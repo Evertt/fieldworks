@@ -1,6 +1,7 @@
 # Undo
 
-A wish of 23 October 2026, after grilling (Q1–Q11 below). Not built yet.
+A wish of 23 October 2026, after grilling (Q1–Q11 below). Built on the `undo` branch, 24 October
+2026: see "As built" at the end.
 
 ## Problem
 
@@ -54,10 +55,11 @@ new values (`ActivityChanges`). That's what an undo needs for an update.
   - they're younger than the window (30 s, plus a few seconds for latency, checked on the server);
   - they weren't undone yet.
 
-  Then it reverses them in one transaction, newest first. It marks each original entry undone (a
-  new `activity.undoneAt` column) and logs the undo itself as an entry with the new action
-  `"undone"`, which lists the fields put back and points at the original (Q7). The live feeds and
-  the record's history update as for any change.
+  Then it reverses them newest first, each in a transaction of its own (as `bulkChange()` does), so
+  a record that's refused halfway (its status back, then a module refusing its stock) keeps nothing
+  of it. It marks each original entry undone (a new `activity.undoneAt` column) and logs the undo
+  itself as an entry with the new action `"undone"`, which lists the fields put back and points at
+  the original (Q7). The live feeds and the record's history update as for any change.
 
 - **Nothing is overwritten silently.** A field is only put back if it still has the value the entry
   set. If someone changed it since, the undo is refused for that record: "Changed by Anna since". In
@@ -180,3 +182,70 @@ the tray drops them. Live feeds need nothing: the undo is a change like any othe
   - delete a unit from its page (no dialog), press Undo on the list and find it there;
   - Ctrl/Cmd+Z undoes, but not while typing in a field;
   - one tampered `undo` call with a foreign token.
+
+## As built
+
+All five steps, one commit each. Where it differs from the design above:
+
+- **The token is always a group id.** Every entry a mutation that offers undo logs gets the same
+  random id (`activity.groupId`, from step 1 on), a single change's too; `undo({ token })` puts
+  back all of them. The entry stores how it's undone (`activity.undoWay`, a name) and an `undone`
+  entry points at the original (`activity.undoesId`).
+- **The opt-in** is `undoable(work)` around the mutation (`#lib/server/activity/offer.ts`) plus an
+  `undoWay` on each entry it logs (`recordActivity(tx, { …, undoWay })`): `undoFields()` for a
+  record's own columns, `orderStatusUndo` (back through `transitionOrder()`'s `set`), and each
+  `defineHiding()`'s undo of a delete. A token is answered only when every entry the mutation
+  committed has a way, so an order edit in which a module logged its part offers none. The ways
+  and the deletions that can be undone are listed per record type in
+  `#lib/server/activity/core-undo.ts`, which the undo and the purge read (specs check it's
+  complete, and that the Durable Object's start-up query names each hiding table); a module would
+  add its own through an extension point, not built yet. The `undo` command is the office shell's
+  (`src/routes/(app)/undo.remote.ts`, which refreshes the records it put back), handed to the
+  toasts by its layout (`provideUndo()`), so `#lib/components/undo/` names no domain.
+- **Forms that redirect** can't carry a token, so the undoable ones answer `{ location, undo }`
+  (`doneAt()`, `#lib/server/forms.ts`, which still redirects when there's no token) and
+  `RecordForm`/`DeleteDialog` go there themselves. The toast is `toastChange()`/`undoOptions()`
+  (`#lib/components/undo/undo-toast.ts`), called by `RecordForm`, the status cell, the bulk
+  action bar and `DeleteDialog`, not inside `submitted()`, which toasts only failures.
+- **An order's edit form** offers undo only when its status and units stay: a status changed
+  there, or its units, aren't undone (the modules' parts follow those). The way decides
+  (`UndoWay.offers()`, asked as the change is logged): `orderFieldsUndo` puts back the order's
+  columns but its status, and the units are none of them. The list's status cell
+  and the bulk status do offer it. Assigning an engineer exists only as the bulk action (the
+  schedule module's planning didn't opt in).
+- **Undoing a status move** goes through `set`, whose completion date follows the status: a move
+  away from completed, undone, gets the moment of the undo as its completion date, not the old one.
+- **Deletes** check their refusals by making the deletion in a transaction they roll back, then
+  hide the row (`defineHiding()`, `#lib/server/records.ts`). `sameTenant()` leaves hidden rows out
+  too, `notHidden()` covers the engineer scope's literal-tenant SQL and a customer's units
+  (relational load), and order numbers and serial numbers are checked `withHidden()`, so a hidden
+  record keeps them. The guard spec is `src/tests/unit/lib/server/auth/hidden.spec.ts`. A hidden
+  row still holds its parents (the database's keys see it): deleting a customer, site, location,
+  category or engineer whose last unit or order was just deleted is refused until the purge
+  (`heldByHidden()`). A deletion that can be undone refuses to run inside another transaction: its
+  rolled-back check would stay in the Durable Object, which has no savepoints.
+- **The purge** (`runLater()`, `#lib/server/jobs/later-run.ts`, `POST /_ops/later`) runs as the
+  system, through the old deletion path without logging again. On Node it's a timer set in the
+  deleting request's context, plus one after a process's first request; on Cloudflare the Durable
+  Object's alarm, also set when the object starts and finds hidden rows. As the system, what it
+  writes is in the fallback language (a returned stock movement's note), and the materials module
+  now stores no user for the system's stock movements (they failed the user key before).
+- **Delayed outside effects were not built**: none of the mutations that offer undo sends
+  anything out of the app (mail goes only from the daily jobs and invitations). `runLater()` is
+  where such an effect would wait, e.g. the service report PDF.
+- **The history** marks an undone change with an "Undone" badge, and the undo refreshes the
+  record's history card.
+- **The toast's Undo button** has a ring that runs down the window (`UndoRing`), and the toast
+  goes by the clock when the window ends, not by svelte-sonner's timer, which pauses under the
+  pointer. The Cloudflare alarm and its start-up catch-up were run in workerd
+  (`pnpm dev:cloudflare`) on 24 October 2026: both purged as they should.
+- **The wiki** explains it at `/wiki/across/undo` (`src/wiki/pages/across/undo.md` and its Dutch
+  twin), with a playground and a timeline (`src/wiki/widgets/undo/`).
+
+Open:
+
+- Undoing a unit's edit that changed its serial number, made on its page, leaves the page on the
+  serial number that's gone (Q11: undo never navigates): it shows the 404.
+- The modules' undo ways (an extension point) and their mutations.
+- `orders.live.test.ts`'s "opens no live query's stream…" failed once (a catch-up of one record)
+  and passed on the two runs after; worth a look if it recurs.

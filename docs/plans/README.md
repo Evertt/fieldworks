@@ -185,3 +185,14 @@ Three ideas, not grilled yet, each using a Cloudflare feature the app doesn't us
 [undo.md](undo.md) (design, grilled): an Undo button on the toast for 30 seconds. Changes go
 to the server at once; the server reverses them from the activity log, deletes hide the row until a
 purge, and outside effects wait out the window.
+
+[reversibility.md](reversibility.md) (design, not grilled): takes it further, with modules
+registering their ways back, a catalogue of how far each change can be taken back, and an outbox
+that holds mail and other outside effects until the window has passed.
+
+[undo-groundwork.md](undo-groundwork.md) (implementation plan, for a fresh branch from `develop`):
+Undo on order statuses, assigning, unit statuses, deletes and the schedule board, and a check on
+save, with each change as a named operation, so that escrow, edit locks and the outbox can follow.
+
+[recently-deleted.md](recently-deleted.md) (outline, follows the groundwork): deleted records can be
+restored for 30 days, by managers and customer service.
