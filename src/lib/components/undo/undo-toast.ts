@@ -220,7 +220,7 @@ function showExceptions({ skipped = [], missing = 0, final }: Partial<BulkResult
 	const summary =
 		skipped.length || missing
 			? summarizeBulkResult({ done: 0, skipped, missing })
-			: { title: m.common_undo_unavailable(), details: [] };
+			: { title: m.common_undo_remaining(), details: [] };
 	show({ ...summary, tone: "info" }, undefined, { final });
 }
 

@@ -280,10 +280,23 @@ describe("what can't be undone", () => {
 	});
 
 	test("a single change that can't says why, without counting", async () => {
-		changed("ORD-12 is now Scheduled", undefined, { final: [told("ORD-12")] });
+		changed("ORD-12 is now scheduled", undefined, { final: [told("ORD-12")] });
 		await expect.element(page.getByText(/ORD-12 can't be undone/)).toBeVisible();
 		expect(page.getByText(/Undo covers/).elements()).toHaveLength(0);
 		expect(undoButton().elements()).toHaveLength(0);
+	});
+
+	test("after Undo a late answer with only final reasons names what stayed changed", async () => {
+		const change = offer();
+		showOpenOffers([change], Date.now());
+		await pressUndo();
+		await expect.element(page.getByText("Undone")).toBeVisible();
+		toastBulkResult(undone({ done: 2, undo: change, final: [told("ORD-12")] }), {
+			sentAt: Date.now(),
+		});
+		await expect.element(page.getByText(/ORD-12 can't be undone/)).toBeVisible();
+		expect(page.getByText("These changes remain").elements()).toHaveLength(1);
+		expect(page.getByText("This change can't be undone").elements()).toHaveLength(0);
 	});
 
 	test("a late bulk answer keeps the skipped and final reasons after Undo", async () => {
