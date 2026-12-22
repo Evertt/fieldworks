@@ -395,7 +395,7 @@ describe("the due list, in North", () => {
 	test("deleting the order later doesn't move the plan back", async () => {
 		expect(
 			await as(north.member, () => submit(deleteOrder, { id: String(plan.last_order_id) })),
-		).toMatchObject({ status: 303 });
+		).toMatchObject({ status: 200, data: { location: "/orders" } });
 		expect(await planById(plan.id)).toMatchObject({
 			next_due_on: plan.next_due_on,
 			last_order_id: null,

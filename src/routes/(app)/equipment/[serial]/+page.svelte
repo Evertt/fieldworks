@@ -14,7 +14,12 @@
 	} from "#lib/equipment/components.ts";
 	import { points } from "#lib/equipment/extensions.ts";
 	import { equipmentStatusDisplay, unitLine, unitTitle } from "#lib/equipment/index.ts";
-	import { deleteEquipment, getEquipment } from "#lib/equipment/remotes.ts";
+	import {
+		deleteEquipment,
+		getEquipment,
+		getEquipmentFacets,
+		getEquipmentList,
+	} from "#lib/equipment/remotes.ts";
 
 	import type { PageProps } from "./$types";
 
@@ -38,6 +43,10 @@
 		id: String(unit.id),
 		title: m.equipment_delete_title({ serial: unit.serialNumber }),
 		description: m.equipment_delete_description(),
+		undoable: {
+			done: m.common_bulk_deleted({ count: unit.serialNumber }),
+			updates: () => [getEquipmentList, getEquipmentFacets],
+		},
 	}}
 	subject={{ type: "equipment", id: unit.id }}
 	slots={points.detail}

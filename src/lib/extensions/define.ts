@@ -96,7 +96,7 @@ export interface SaveHookPoint<In, Problem> extends Typed<{ input: In; problem: 
  * Declares a collector: contributors answer with `Out` about `In`. With `now: true`, they answer
  * at once (an `ImmediateCollectorPoint`, asked with `collectNow()`). With `alsoOff: true` the
  * modules the tenant has switched off are asked too: for what concerns the records a module that's
- * off still keeps, such as the stored files a unit's removal takes with it (`equipment.removing`).
+ * off still keeps, such as the stored files the daily run sweeps (`jobs.fileSweeps`).
  */
 export function defineCollector<In, Out>(
 	id: string,

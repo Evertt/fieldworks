@@ -15,8 +15,8 @@ import { forMembers } from "#lib/server/remote-functions.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 
 import { ordersSql } from "../server/list-sql.ts";
-import { orderAssign, orderStatus } from "../server/operations.ts";
-import { assigneeProblem, removeOrder } from "../server/order-changes.ts";
+import { orderAssign, orderStatus, removeOrder } from "../server/operations.ts";
+import { assigneeProblem } from "../server/order-changes.ts";
 import { getOrderFacets, getOrders } from "./order-list.remote.ts";
 import { ordersList } from "./orders-list.ts";
 
@@ -82,7 +82,7 @@ export const bulkDeleteOrders = forMembers.command(ordersTarget, async (target) 
 		table: order,
 		label: order.number,
 		list: ordersSql,
-		change: (o) => removeOrder(o.id),
+		change: ({ id }, batch) => removeOrder(id, { batch }),
 	});
 	await refreshRequested(getOrders, getOrderFacets);
 	return result;

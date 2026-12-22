@@ -4,7 +4,7 @@
  * never sniffed), renaming and deleting, and who reads them: the office, every engineer, the
  * customer's contacts who see the unit's site; a 404 for anyone else (another customer's contact,
  * another tenant, a site-limited contact for a unit at another site), also by tampered ids. Then
- * the clean-up: a deleted unit's files, and the daily sweep of the documents' files, which the
+ * the clean-up: a deleted unit's files, which stay while it can come back, and the daily sweep of the documents' files, which the
  * photos' sweep leaves alone (and the other way round). The seed's demo documents are checked too.
  */
 import { existsSync, readFileSync, utimesSync } from "node:fs";
@@ -359,7 +359,7 @@ describe("renaming and deleting", () => {
 });
 
 describe("clean-up", () => {
-	test("deleting a unit deletes its documents' files", async () => {
+	test("a deleted unit's documents' files stay while it can come back, then the sweep deletes them", async () => {
 		// A unit no order refers to, so it may be deleted.
 		const spare = await value<number>(
 			`select id from equipment e where organization_id = ?
@@ -373,10 +373,20 @@ describe("clean-up", () => {
 		expect(existsSync(join(settings.photosFolder, key))).toBe(true);
 		expect(
 			await as(shltr.member, () => submit(deleteEquipment, { id: String(spare) })),
-		).toMatchObject({ status: 303 });
+		).toMatchObject({ status: 200, data: { location: "/equipment" } });
 		expect(
 			await value(`select count(*) from equipment_document where equipment_id = ?`, [spare]),
 		).toBe(0);
+		const old = new Date(Date.now() - 48 * 3600_000);
+		utimesSync(join(settings.photosFolder, key), old, old);
+		await asSystem("shltr", () => sweepUnitDocuments());
+		expect(existsSync(join(settings.photosFolder, key))).toBe(true);
+
+		await rows(`delete from deletion where organization_id = ? and subject_id = ?`, [
+			shltrId,
+			spare,
+		]);
+		await asSystem("shltr", () => sweepUnitDocuments());
 		expect(existsSync(join(settings.photosFolder, key))).toBe(false);
 	});
 

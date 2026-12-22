@@ -233,7 +233,8 @@ describe("South, with materials switched off", () => {
 				status: 303,
 			});
 			expect(await as(south.owner, () => submit(deleteOrder, { id: String(id) }))).toMatchObject({
-				status: 303,
+				status: 200,
+				data: { location: "/orders" },
 			});
 			expect(await orderId(number, southId)).toBeUndefined();
 		});

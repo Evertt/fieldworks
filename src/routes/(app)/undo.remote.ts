@@ -4,6 +4,8 @@ import { getSubjectActivity } from "#lib/components/activity/activity.remote.ts"
 import { getEquipment, getEquipmentFacets, getEquipmentList } from "#lib/equipment/remotes.ts";
 import { getOrder, getOrderFacets, getOrders } from "#lib/orders/remotes.ts";
 import { orderCommitted } from "#lib/orders/server/index.ts";
+import { mayRead } from "#lib/server/access/index.ts";
+import { linkTo, type SubjectLink } from "#lib/server/activity/index.ts";
 import { refreshRequested } from "#lib/server/lists/index.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 import { operations } from "#lib/server/undo/operations.ts";
@@ -14,7 +16,8 @@ import { undoToken } from "#lib/server/undo/undo.ts";
  * Undoes the current user's change of `token` (what its command answered), within the window: a
  * 400 with the reason when it can't (too late, undone already, changed since, not theirs). Answers
  * what it did, as a bulk action does (the records it skipped, with the reason), and refreshes the
- * requested lists. For a single record, refresh its page and history too.
+ * requested lists. For a single record, refresh its page and history too. When it brought back one
+ * deleted record that the user may open, it answers the `link` to it.
  */
 export const undo = forMembers.command(
 	v.object({ token: v.pipe(v.string(), v.maxLength(64)) }),
@@ -30,9 +33,21 @@ export const undo = forMembers.command(
 			if (type === "equipment") void getEquipment(label).refresh();
 		}
 		await refreshRequested(getOrders, getOrderFacets, getEquipmentList, getEquipmentFacets);
-		return result;
+		const link = await linkToRestored(result.undone);
+		return { ...result, ...(link && { link }) };
 	},
 );
+
+/** The link to the one record that was brought back, if that's what the undo did. */
+async function linkToRestored(
+	undone: Awaited<ReturnType<typeof undoToken>>["undone"],
+): Promise<SubjectLink | undefined> {
+	const [one] = undone;
+	if (undone.length !== 1 || !one.restored || !(await mayRead(one))) return;
+	const { type, id, label } = one;
+	const link = await linkTo({ type, id: String(id), label });
+	return link.target ? link : undefined;
+}
 
 /**
  * The user's changes that can still be undone, newest first, for the shell to offer again after a

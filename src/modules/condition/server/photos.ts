@@ -10,16 +10,15 @@
  * transaction that records the defect records them. Should it fail, `discardDefectPhotos()` takes
  * the files away again.
  *
- * Deleting a unit or a component takes its photos' rows with it (the keys cascade): the transaction
- * that deletes it asks first what lets go of their files (`unitPhotoFiles()`, through core's
- * `equipment.removing`; `componentPhotoFiles()`), which runs once it has committed. Whatever is
- * missed the daily sweep deletes (`sweepConditionPhotos()`, `jobs.fileSweeps`): the tenant's files
- * under `<tenant>/conditions/` that no row points to.
+ * Deleting a unit or a component takes its photos' rows with it (the keys cascade). The transaction
+ * that deletes a component asks first what lets go of their files (`componentPhotoFiles()`), which
+ * runs once it has committed. A deleted unit can come back, so its files wait for the daily sweep
+ * (`sweepConditionPhotos()`, `jobs.fileSweeps`), which deletes whatever no row points to, live or
+ * kept, under `<tenant>/conditions/`.
  */
 import { error } from "@sveltejs/kit";
 import { and, eq, or } from "drizzle-orm";
 
-import type { UnitRemoval } from "#lib/equipment/extensions.ts";
 import { formatNumber, numberFormatter } from "#lib/i18n/format.ts";
 import type { DailyReport } from "#lib/jobs/extensions.ts";
 import { readOrNotFound } from "#lib/server/access/index.ts";
@@ -142,52 +141,33 @@ async function referencedPhotoKeys(tx: Transaction, keys: readonly string[]) {
 }
 
 /**
- * What lets go of the files of the photos that `query` (in `tx`) finds, which the transaction that
- * deletes a unit or a component takes with it: asked in it before the delete, it answers what
- * deletes, once it has committed, those of the files no photo points to any more (a checklist's
- * defect on a component shares its files with the unit's, which may stay).
+ * What lets go of the files of the photos of the component `componentId`, which its removal in `tx`
+ * takes with it: those of the defects on it, and of the defects of its conditions. Asked in `tx`
+ * before the delete, it answers what deletes, once it has committed, those of the files no photo
+ * points to any more (a checklist's defect on a component shares its files with the unit's, which
+ * may stay).
  */
-async function photoFilesOf(query: PromiseLike<{ objectKey: string }[]>) {
-	const keys = [...new Set((await query).map((row) => row.objectKey))];
+export async function componentPhotoFiles(tx: Transaction, componentId: number) {
+	const found = await tx
+		.selectDistinct({ objectKey: conditionDefectPhoto.objectKey })
+		.from(conditionDefectPhoto)
+		.innerJoin(...tenantJoin(conditionDefect, conditionDefectPhoto.defectId))
+		.innerJoin(...tenantJoin(unitCondition, conditionDefect.conditionId))
+		.where(
+			and(
+				inTenant(conditionDefectPhoto),
+				or(
+					eq(conditionDefect.componentId, componentId),
+					eq(unitCondition.componentId, componentId),
+				),
+			),
+		);
+	const keys = found.map((row) => row.objectKey);
 	return async () => {
 		if (!keys.length) return;
 		await discardDefectPhotos(await unreferencedFiles(keys, referencedPhotoKeys));
 	};
 }
-
-/**
- * `equipment.removing`: what lets go of the files of the photos of the unit core deletes in `tx`
- * (its defects', its components' and its checklist's rejected points'), once that has committed.
- */
-export const unitPhotoFiles = ({ tx, unitId }: UnitRemoval) =>
-	photoFilesOf(
-		tx
-			.select({ objectKey: conditionDefectPhoto.objectKey })
-			.from(conditionDefectPhoto)
-			.where(and(eq(conditionDefectPhoto.equipmentId, unitId), inTenant(conditionDefectPhoto))),
-	);
-
-/**
- * What lets go of the files of the photos of the component `componentId`, which its removal in
- * `tx` takes with it: those of the defects on it, and of the defects of its conditions.
- */
-export const componentPhotoFiles = (tx: Transaction, componentId: number) =>
-	photoFilesOf(
-		tx
-			.select({ objectKey: conditionDefectPhoto.objectKey })
-			.from(conditionDefectPhoto)
-			.innerJoin(...tenantJoin(conditionDefect, conditionDefectPhoto.defectId))
-			.innerJoin(...tenantJoin(unitCondition, conditionDefect.conditionId))
-			.where(
-				and(
-					inTenant(conditionDefectPhoto),
-					or(
-						eq(conditionDefect.componentId, componentId),
-						eq(unitCondition.componentId, componentId),
-					),
-				),
-			),
-	);
 
 /**
  * Deletes the tenant's stored defect photos (in `store`, the request's photo store by default) that

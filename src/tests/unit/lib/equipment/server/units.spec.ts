@@ -318,10 +318,7 @@ describe("in South", () => {
 
 		const own = await unitId(busy.serial, southId);
 		expect(await as(south.owner, () => submit(deleteEquipment, { id: String(own) }))).toMatchObject(
-			{
-				status: 303,
-				location: "/equipment",
-			},
+			{ status: 200, data: { location: "/equipment" } },
 		);
 		expect(await unitId(busy.serial, southId)).toBeUndefined();
 		expect(await unitId(busy.serial, northId)).toBe(busy.id);

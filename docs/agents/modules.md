@@ -51,10 +51,9 @@ true })`, whose contributors answer at once, without awaiting: for an owner that
   removal (a `Refused`, about the form's units unless its problem says otherwise).
 - **Stored files of a module** (keys under `<tenant>/<module's folder>/`, in a core store): a
   collector declared with `alsoOff: true` asks the modules the tenant has off too, as such a vote
-  does. A unit's removal asks `equipment.removing` (`src/lib/equipment/extensions.ts`, a `fail`
-  collector, its input the deletion's `tx`) in its transaction before the delete, and each module
-  answers what lets go of its files once it has committed; the daily run asks `jobs.fileSweeps`
-  (`src/lib/jobs/extensions.ts`, a `skip` collector) for each module's `sweepFiles()` of its prefix.
+  does. The daily run asks `jobs.fileSweeps` (`src/lib/jobs/extensions.ts`, a `skip` collector)
+  for each module's `sweepFiles()` of its prefix, which is also what deletes the files of a deleted
+  unit, once it can't come back.
   Condition's defect photos (`server/photos.ts`) are the example.
 - **Daily jobs** (`jobs.daily`, a `skip` collector in `src/lib/jobs/extensions.ts`): what a
   module does by itself once a day. `runDaily()` (`src/lib/server/jobs/daily.ts`) asks each

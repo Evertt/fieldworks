@@ -82,5 +82,6 @@ export const deleteOrders: BulkAction<OrderBulkRow, AnyListWhere> = {
 		description: m.orders_bulk_delete_description,
 	},
 	run: (target) => bulkDeleteOrders(target).updates(getOrders, getOrderFacets),
+	undoUpdates: () => [getOrders, getOrderFacets],
 	done: m.common_bulk_deleted,
 };

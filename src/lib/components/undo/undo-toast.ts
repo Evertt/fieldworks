@@ -24,6 +24,7 @@ import type { RemoteCommand, RemoteQueryUpdate } from "$app/server";
 import type { Component } from "svelte";
 import { toast } from "svelte-sonner";
 
+import { subjectHref } from "#lib/activity/index.ts";
 import { type Final, UNDO_SECONDS, type UndoOffer } from "#lib/activity/undo.ts";
 import {
 	type BulkResult,
@@ -34,12 +35,17 @@ import { ran } from "#lib/components/form/submitted.ts";
 import { statusOf } from "#lib/errors/classify.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { m } from "#lib/paraglide/messages.js";
+import type { SubjectLink } from "#lib/server/activity/index.ts";
 
 import UndoButton from "./undo-button.svelte";
 import UndoDetails from "./undo-details.svelte";
+import UndoOpen from "./undo-open.svelte";
 
-/** The command that puts a change back by its token, answering what it did as a bulk action. */
-type UndoCommand = RemoteCommand<{ token: string }, BulkResult>;
+/** What an undo did, as a bulk action, and the link to the one deleted record it brought back. */
+type UndoResult = BulkResult & { link?: SubjectLink };
+
+/** The command that puts a change back by its token. */
+type UndoCommand = RemoteCommand<{ token: string }, UndoResult>;
 
 let undo: UndoCommand | undefined;
 
@@ -120,7 +126,7 @@ async function undoChange(change: Running) {
 	if (Date.now() >= change.until) return end(change);
 	change.busy = true;
 	toast.dismiss(change.token);
-	let result: BulkResult | undefined;
+	let result: UndoResult | undefined;
 	let refused = false;
 	await ran(async () => {
 		try {
@@ -139,11 +145,24 @@ async function undoChange(change: Running) {
 	end(change);
 	if (!result) return;
 	if (result.done && !result.skipped.length && !result.missing) {
-		toast.success(m.common_undone());
+		showUndone(result.link);
 		return;
 	}
 	const label = change.records === 1 ? result.skipped[0]?.label : undefined;
 	show(summarizeBulkResult(result, m.common_bulk_undone, label));
+}
+
+/** Says that a change was undone, with a link to the record that brought back, if any. */
+function showUndone(link: SubjectLink | undefined) {
+	const href = link?.target && subjectHref(link.type, link.target);
+	if (!link || !href) {
+		toast.success(m.common_undone());
+		return;
+	}
+	const { label } = link;
+	const action: Component = (anchor) =>
+		UndoOpen(anchor, { href, label, onopen: () => toast.dismiss(id) });
+	const id = toast.success(m.common_undone(), { action, duration: 12_000 });
 }
 
 /** Why a record's change can't be undone. */

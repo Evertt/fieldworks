@@ -26,7 +26,13 @@
 		orderPriorityDisplay,
 		orderStatusDisplay,
 	} from "#lib/orders/index.ts";
-	import { deleteOrder, getOrder, getOrderHistory } from "#lib/orders/remotes.ts";
+	import {
+		deleteOrder,
+		getOrder,
+		getOrderFacets,
+		getOrderHistory,
+		getOrders,
+	} from "#lib/orders/remotes.ts";
 
 	import type { PageProps } from "./$types";
 
@@ -50,6 +56,10 @@
 				id: String(order.id),
 				title: m.orders_delete_title({ number: order.number }),
 				description: m.orders_delete_description(),
+				undoable: {
+					done: m.common_bulk_deleted({ count: order.number }),
+					updates: () => [getOrders, getOrderFacets],
+				},
 			}
 		: undefined}
 	subject={{ type: "order", id: order.id }}

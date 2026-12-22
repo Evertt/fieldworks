@@ -42,6 +42,7 @@
 	"common_undo_changed_since": "Sindsdien gewijzigd",
 	"common_undo": "Ongedaan maken",
 	"common_undone": "Ongedaan gemaakt",
+	"common_undo_open": "{label} openen",
 	"common_undo_failed": "De wijziging kon niet ongedaan worden gemaakt",
 	"common_undo_covers": "Ongedaan maken geldt voor {records} van {done}",
 	"common_undo_final_customer_told": "{label} kan niet ongedaan worden gemaakt: de klant heeft het gemeld en krijgt bericht van wijzigingen",

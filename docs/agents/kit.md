@@ -169,7 +169,7 @@ Read `docs/agents/tenancy.md`, "One way"; `hand-written.spec.ts` refuses the res
 - **Refusing:** services in `server/` throw a `Refused`, which `gated()` turns into the form's
   issues or a 400. Remote files hold no transactions.
 - **Looking up a record:** `unitBySerial()`, `customerByCode()` or `orderByNumber()`.
-- **Deleting a record:** `deleteAndLog()` or `defineRemoval()`.
+- **Deleting a record:** `deleteAndLog()` or `defineRemoval()`, whose answer has an offer to undo it.
 - **Ordering:** `nextPosition()`/`reorder()`.
 - **Checking a name:** `nameTaken()`.
 
@@ -178,8 +178,8 @@ These live in `src/lib/server/records.ts`. A lookup done once per request is `pe
 
 **A record's stored files** (an order's photos, a unit's documents) go through
 `#lib/server/files/stored.ts`: `withStoredFiles()` stores before the transaction that records them,
-`discardFiles()` deletes after the one that lets go of them (a removal's `afterwards`),
-`sweepFiles()` is the daily sweep of a kind's prefix, and `serveStoredFile()` serves one to whoever
+`discardFiles()` deletes after the one that lets go of them for good, `sweepFiles()` is the daily
+sweep of a kind's prefix (also what a deleted record's files wait for, since it can come back), and `serveStoredFile()` serves one to whoever
 may read its record. A file's type is what its bytes say (`sniffType()`, `files/types.ts`). See
 `docs/agents/orders.md`, "Photos".
 

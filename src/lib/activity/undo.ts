@@ -10,3 +10,9 @@ export interface UndoOffer {
 	records: number;
 	expiresAt: string;
 }
+
+/** A delete form's answer; the dialog goes to `location` itself, since a redirect carries no token. */
+export interface UndoableDeletion {
+	location: string;
+	undo: UndoOffer;
+}
