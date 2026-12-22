@@ -114,11 +114,12 @@
 			{...form.enhance(async (instance) => {
 				const { element, submit } = instance;
 				const send = updates ? () => submit().updates(...updates()) : submit;
+				const sentAt = Date.now();
 				if (!(await submitted(send))) return;
 				// Before the reset, which may forget it.
 				const result = instance.result as FormResult<Form>;
 				if (reset) element.reset();
-				await finish(dialog(), result, finished);
+				await finish(dialog(), result, finished, sentAt);
 			})}
 			class="flex flex-col gap-6"
 		>

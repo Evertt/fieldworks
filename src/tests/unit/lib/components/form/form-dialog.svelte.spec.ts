@@ -56,10 +56,16 @@ test("submitting sends the fields and the hidden inputs, then closes and says it
 	expect(toast.success).toHaveBeenCalledWith("Saved.");
 });
 
-test("the toast and `ondone` read the server's answer", async () => {
+test("the toast and `ondone` read the server's answer, `ondone` with when it was sent", async () => {
 	const ondone = vi.fn();
+	let arrived = 0;
+	// The server takes a moment, so its answer comes later than it was sent.
+	const onsubmit = () => {
+		arrived = Date.now();
+		while (Date.now() < arrived + 20);
+	};
 	render(Harness, {
-		form: form({ result: { code: "Z-A" } }),
+		form: form({ result: { code: "Z-A" }, onsubmit }),
 		...props,
 		done: (result) => `Saved ${result?.code}.`,
 		ondone,
@@ -69,7 +75,9 @@ test("the toast and `ondone` read the server's answer", async () => {
 	await page.getByRole("button", { name: "Save" }).click();
 
 	await expect.poll(() => toast.success.mock.calls).toEqual([["Saved Z-A."]]);
-	expect(ondone).toHaveBeenCalledWith({ code: "Z-A" });
+	expect(ondone).toHaveBeenCalledWith({ code: "Z-A" }, expect.any(Number));
+	expect(ondone.mock.calls[0][1]).toBeLessThanOrEqual(arrived);
+	expect(arrived - ondone.mock.calls[0][1]).toBeLessThan(5000);
 });
 
 test("`reset` empties the fields for the next one", async () => {

@@ -4,12 +4,11 @@
 	with the chosen day once the server has saved it. Open while the board's `history` entry is.
 -->
 <script lang="ts">
-	import { toast } from "svelte-sonner";
-
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import type { HistoryDialog } from "#lib/components/history-dialog.svelte.ts";
+	import { toastChange } from "#lib/components/undo/undo-toast.ts";
 	import { getTimeZone } from "#lib/dates.ts";
 	import { fittingFirst, engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { formatDate } from "#lib/i18n/index.ts";
@@ -54,12 +53,17 @@
 		})),
 	);
 
-	function saved() {
+	function saved(answer: typeof form.result, sentAt: number) {
 		const day = parseDay(form.fields.day.value());
-		toast.success(
+		toastChange(
 			day
 				? m.schedule_scheduled_for({ number: order.number, date: formatDate(day) })
 				: m.schedule_scheduled({ number: order.number }),
+			answer?.undo,
+			{
+				sentAt,
+				final: answer?.final && [{ label: order.number, reason: answer.final }],
+			},
 		);
 		// Before it closes, so it can leave the page from the dialog (see `historyDialog()`).
 		if (day) onscheduled?.(day);

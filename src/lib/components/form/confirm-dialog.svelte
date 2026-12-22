@@ -104,9 +104,11 @@
 	let running = $state(false);
 	async function confirm() {
 		running = true;
+		const sentAt = Date.now();
 		await ran(async () => {
 			const result = await onconfirm!();
-			if (result !== false) await finish<FormResult<Form> | Confirmed>(dialog(), result, finished);
+			if (result !== false)
+				await finish<FormResult<Form> | Confirmed>(dialog(), result, finished, sentAt);
 		});
 		running = false;
 	}
@@ -137,7 +139,7 @@
 						const result = instance.result as FormResult<Form>;
 						const change = undoable?.(result);
 						if (change) toastChange(change.done, change.undo, { sentAt });
-						await finish(dialog(), result, finished);
+						await finish(dialog(), result, finished, sentAt);
 					})
 				: {
 						onsubmit: (event: SubmitEvent) => {
