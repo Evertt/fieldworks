@@ -97,7 +97,7 @@ describe("in North", () => {
 			.toBeGreaterThan(0);
 	});
 
-	test("the list an order was opened from drops it on delete and shows it again on Undo", async () => {
+	test("after five searches, the last and earlier lists reflect deletion and Undo", async () => {
 		const { page } = app;
 		const number = "ORD-2026-99777";
 		const [{ id }] = await fixture<{ id: number }>(
@@ -109,12 +109,31 @@ describe("in North", () => {
 		try {
 			await app.go("/orders");
 			const row = page.locator(`tbody tr[data-row-id="${id}"]`);
+			const search = page.getByLabel("Search orders…");
+			const find = async (q: string) => {
+				await search.fill(q);
+				await page.waitForURL((url) => url.searchParams.get("q") === q);
+				await app.tableSettled();
+			};
+			const earlier = number.slice(0, -4);
+			for (let length = earlier.length; length <= number.length; length++) {
+				await find(number.slice(0, length));
+				await row.waitFor();
+			}
 			await row.getByRole("link", { name: number }).click();
 			await page.getByRole("button", { name: "Delete", exact: true }).click();
 			await page.waitForURL((url) => url.pathname === "/orders");
 			await app.tableSettled();
+			expect(await page.locator("main").innerText()).not.toContain(
+				"Requested update was not handled",
+			);
+			expect(await search.inputValue()).toBe(number);
+			await page.getByText("No orders found").waitFor();
+			await find(earlier);
 			await expect.poll(() => row.count()).toBe(0);
 			await undoOf(`${number} deleted`).click();
+			await expect.poll(() => row.count()).toBe(1);
+			await find(number);
 			await expect.poll(() => row.count()).toBe(1);
 		} finally {
 			await fixture('delete from "order" where organization_id = ? and id = ?', [north.id, id]);

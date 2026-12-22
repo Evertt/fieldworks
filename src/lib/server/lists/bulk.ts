@@ -165,14 +165,10 @@ export async function bulkChange<
 	return forEachRecord(found, ids.length, (record) => record.label, change);
 }
 
-/** How many pages of a server-side list the client may ask a command to refresh. */
-export const REQUESTED_PAGES = 4;
-
 /**
- * Refreshes the pages of these server-side lists' queries that the client asked for (see
- * `requested()`), e.g. a list's rows and its filters' counts after a bulk action or a schedule
- * change. Call it in a command or form.
+ * A form or command can be asked for every cached search, in creation order. Any of them
+ * can be opened next. SvelteKit fails entries past a limit, and `ignore()` keeps stale rows.
  */
 export async function refreshRequested(...queries: RemoteQueryFunction<any, any, any>[]) {
-	for (const query of queries) await requested(query, REQUESTED_PAGES).refreshAll();
+	for (const query of queries) await requested(query, Infinity).refreshAll();
 }

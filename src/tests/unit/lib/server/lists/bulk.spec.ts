@@ -6,23 +6,21 @@ import { code, defineList } from "#lib/components/data-table/list-definition.ts"
 import { inTenant, type Tenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { equipment } from "#lib/server/db/schema.ts";
-import {
-	bulkChange,
-	idsTarget,
-	listTarget,
-	REQUESTED_PAGES,
-	refreshRequested,
-} from "#lib/server/lists/bulk.ts";
+import { bulkChange, idsTarget, listTarget, refreshRequested } from "#lib/server/lists/bulk.ts";
 import type { ListSql } from "#lib/server/lists/plan.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
-const refreshAll = vi.fn();
-const requested = vi.fn((_query: unknown, _limit: number) => ({ refreshAll }));
+const refresh = vi.fn();
 
 vi.mock("$app/server", () => ({
 	getRequestEvent: () => ({ locals }),
-	requested: (query: unknown, limit: number) => requested(query, limit),
+	requested: (query: () => number[], limit: number) => ({
+		refreshAll: () =>
+			query()
+				.slice(0, limit)
+				.forEach((page) => refresh(query, page)),
+	}),
 }));
 
 // An in-memory database instead of the app's, which needs `DATABASE_URL`.
@@ -55,8 +53,7 @@ beforeAll(async () => {
 beforeEach(() => {
 	locals.user = { id: "u1", name: "Jo" };
 	locals.tenant = tenantOf("north");
-	requested.mockClear();
-	refreshAll.mockClear();
+	refresh.mockClear();
 });
 
 const unitList = defineList({ columns: { serial: { filter: code } } });
@@ -191,14 +188,12 @@ describe("targets", () => {
 });
 
 describe("refreshRequested", () => {
-	test("refreshes the requested pages of each query", async () => {
-		const first = () => {};
-		const second = () => {};
-		await refreshRequested(first as never, second as never);
-		expect(requested.mock.calls).toEqual([
-			[first, REQUESTED_PAGES],
-			[second, REQUESTED_PAGES],
-		]);
-		expect(refreshAll).toHaveBeenCalledTimes(2);
+	test("answers every cached search, including earlier ones that can be reopened", async () => {
+		const rows = () => [1, 2, 3, 4, 5, 6];
+		const facets = () => [1, 2, 3, 4, 5];
+		await refreshRequested(rows as never, facets as never);
+		for (const query of [rows, facets]) {
+			for (const page of query()) expect(refresh).toHaveBeenCalledWith(query, page);
+		}
 	});
 });

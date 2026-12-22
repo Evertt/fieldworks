@@ -89,7 +89,8 @@ export function createRowNavigation(
 		}
 		queueMicrotask(() => {
 			// Give the current render a chance to put back focus lost to a DOM move.
-			if (focus === previous) focus = undefined;
+			// A window losing focus leaves its active element in place.
+			if (focus === previous && document.activeElement !== previous?.target) focus = undefined;
 		});
 	}
 
