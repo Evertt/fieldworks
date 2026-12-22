@@ -120,7 +120,7 @@ describe("invitations", () => {
 		]);
 		expect(await invitationRow(robin.email).innerText()).toContain("Admin");
 		const [mail] = sentMail(robin.email);
-		expect(mail.subject).toBe(`${userNames.admin} invited you to ${north.name} on Fieldworks`);
+		expect(mail.subject).toBe(`${userNames.admin} invited you to ${north.name} on Solofy Connect`);
 		expect(linkInMail(robin.email)).toBe(
 			`${baseURL}/invite/${(await invitations(robin.email))[0].id}`,
 		);

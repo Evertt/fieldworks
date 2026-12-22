@@ -60,7 +60,7 @@ describe("in Dutch", () => {
 		await choose("Nederlands", "nl");
 
 		expect(await language()).toEqual({ html: "nl", cookie: "nl" });
-		await page.getByText("Log in met je Fieldworks-account", { exact: false }).waitFor();
+		await page.getByText("Log in met je Solofy Connect-account", { exact: false }).waitFor();
 		expect(await page.getByRole("button", { name: "Taal: Nederlands" }).count()).toBe(1);
 	});
 

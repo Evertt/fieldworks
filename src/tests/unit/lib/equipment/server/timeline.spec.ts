@@ -57,10 +57,25 @@ const kinds = (entries: TimelineEntry[]) => entries.map((entry) => entry.kind);
 const ofStory = (entries: TimelineEntry[]) =>
 	entries.filter((entry) => entry.order === story.number);
 
+/** Every entry of the unit's timeline as SHLTR's planner reads it, page after page. */
+async function wholeTimeline() {
+	const seen: TimelineEntry[] = [];
+	let before: { at: string; id: string } | undefined;
+	for (let pages = 0; pages < 200; pages++) {
+		const page = await as(shltr.member, () => data(getUnitTimeline, { serial, before }));
+		seen.push(...page.entries);
+		if (!page.next) break;
+		before = { at: page.next.at.toString(), id: page.next.id };
+	}
+	return seen;
+}
+
 describe("the office", () => {
 	test("reads the slide's day: the opening, the report, the planning and the completion", async () => {
 		const page = await as(shltr.member, () => data(getUnitTimeline, { serial }));
-		const own = ofStory(page.entries);
+		// The story may be yesterday's, with today's openings filling the first page.
+		const entries = await wholeTimeline();
+		const own = ofStory(entries);
 		expect(kinds(own)).toEqual([
 			"order.completed",
 			"order.started",
@@ -79,11 +94,11 @@ describe("the office", () => {
 		// The photos are the completion's, not an entry of their own as well.
 		expect(kinds(own)).not.toContain("order.photos");
 
-		const opening = page.entries.find(
+		const opening = entries.find(
 			(entry) => entry.kind === "energy.opening" && entry.title.startsWith("14 min open"),
 		);
 		expect(opening?.title).toBe("14 min open — energy loss measured");
-		expect(kinds(page.entries)).toContain("energy.alert");
+		expect(kinds(entries)).toContain("energy.alert");
 		expect(page.figures?.map((figure) => figure.key)).toEqual(
 			expect.arrayContaining(["energy.opened", "energy.lost"]),
 		);
@@ -93,14 +108,7 @@ describe("the office", () => {
 	});
 
 	test("reads the timeline page by page, in order, without gaps or repeats", async () => {
-		const seen: TimelineEntry[] = [];
-		let before: { at: string; id: string } | undefined;
-		for (let pages = 0; pages < 200; pages++) {
-			const page = await as(shltr.member, () => data(getUnitTimeline, { serial, before }));
-			seen.push(...page.entries);
-			if (!page.next) break;
-			before = { at: page.next.at.toString(), id: page.next.id };
-		}
+		const seen = await wholeTimeline();
 		expect(seen.length).toBeGreaterThan(25);
 		expect(new Set(seen.map((entry) => entry.id)).size).toBe(seen.length);
 		expect(seen).toEqual(seen.toSorted(compareEntries));

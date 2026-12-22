@@ -38,7 +38,7 @@ describe("signed out", () => {
 		await app.go("/wiki");
 		expect(app.path()).toBe(first);
 		expect(await app.page.getByRole("heading", { level: 1 }).innerText()).toBe(
-			"What Fieldworks is",
+			"What Solofy Connect is",
 		);
 	});
 
@@ -120,7 +120,7 @@ describe("signed out", () => {
 		const { page } = app;
 		await app.go(first);
 		expect(await langOf(page, "main article")).toBe("en");
-		expect(await page.locator("main h1").innerText()).toBe("What Fieldworks is");
+		expect(await page.locator("main h1").innerText()).toBe("What Solofy Connect is");
 		expect(await page.getByTestId("wiki-untranslated").count()).toBe(0);
 	});
 
@@ -129,7 +129,7 @@ describe("signed out", () => {
 		await inDutch(page, async () => {
 			await app.go(first);
 			expect(await page.evaluate(() => document.documentElement.lang)).toBe("nl");
-			expect(await page.locator("main h1").innerText()).toBe("Wat Fieldworks is");
+			expect(await page.locator("main h1").innerText()).toBe("Wat Solofy Connect is");
 			expect(await page.locator("main article").innerText()).toContain(
 				"Drie soorten mensen gebruiken het",
 			);
@@ -137,8 +137,8 @@ describe("signed out", () => {
 			expect(await page.getByTestId("wiki-untranslated").count()).toBe(0);
 			const nav = page.locator("nav[aria-label=Wiki]");
 			expect(await langOf(page, "nav[aria-label=Wiki]")).toBe("nl");
-			expect(await nav.getByRole("link", { name: "Wat Fieldworks is" }).count()).toBe(1);
-			expect(await nav.getByRole("link", { name: "What Fieldworks is" }).count()).toBe(0);
+			expect(await nav.getByRole("link", { name: "Wat Solofy Connect is" }).count()).toBe(1);
+			expect(await nav.getByRole("link", { name: "What Solofy Connect is" }).count()).toBe(0);
 		});
 	});
 
@@ -194,7 +194,7 @@ describe("signed out", () => {
 		const { page } = app;
 		await inDutch(page, async () => {
 			await app.expectingErrors(() => app.go("/wiki/nope"));
-			expect(await page.title()).toBe("Pagina niet gevonden · Fieldworks-wiki");
+			expect(await page.title()).toBe("Pagina niet gevonden · Solofy Connect-wiki");
 			expect(
 				await page.getByRole("link", { name: "Terug naar de wiki" }).getAttribute("href"),
 			).toBe("/wiki");
