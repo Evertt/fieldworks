@@ -107,7 +107,7 @@ test("a draft waits for a part that loads later, and stays while it's missing", 
 	const record = { id: 7, version: 42 };
 	const { rerender } = await render(RecordForm, { form, record, part: false });
 	const kept = {
-		name: "earlier",
+		sent: null,
 		filled: { id: 7, version: 41 },
 		input: null,
 		parts: { part: "3" },
@@ -118,13 +118,15 @@ test("a draft waits for a part that loads later, and stays while it's missing", 
 	await expect.element(quantity()).toHaveValue("3");
 });
 
-test("a draft that was saved after leaving doesn't come back, nor does its version", async () => {
+test("a draft that was saved doesn't come back, nor does its version", async () => {
 	const { form } = versioned();
 	const first = await render(RecordForm, { form, record: { id: 7, version: 41 } });
 	await quantity().fill("2");
-	const kept = draft().capture();
 	await page.getByRole("button", { name: "Save" }).click();
 	await expect.element(page.getByRole("button", { name: "Save" })).toBeEnabled();
+	// The redirect leaves the page, which keeps the draft once more.
+	const kept = draft().capture();
+	expect(kept).not.toBeNull();
 	await first.unmount();
 
 	app.kept.length = 0;
@@ -184,9 +186,24 @@ test("nor when its form was opened again before the answer", async () => {
 	expect(draft().capture()).toBeNull();
 });
 
+test("what was changed after sending comes back, though what was sent was accepted", async () => {
+	const { form, kept, answer } = await leftWhileCreating();
+	const again = await render(RecordForm, { form });
+	draft().restore(kept);
+	await quantity().fill("3");
+	const newer = draft().capture();
+	await again.unmount();
+	await answer();
+
+	app.kept.length = 0;
+	await render(RecordForm, { form });
+	draft().restore(newer);
+	await expect.element(quantity()).toHaveValue("3");
+});
+
 test.each([
 	["the fields alone, as an earlier version of the app kept them", { description: "Typed" }],
-	["no version", { name: "earlier", filled: null, input: null, parts: { part: "3" } }],
+	["no version", { sent: null, filled: null, input: null, parts: { part: "3" } }],
 	["nothing", null],
 ])("a form that checks the version drops a draft with %s", async (_, kept) => {
 	const { form } = versioned();

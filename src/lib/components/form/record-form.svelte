@@ -62,7 +62,7 @@
 	const edited = $derived(filled ?? record);
 
 	// Registered once, with the page's history entry: the name doesn't change.
-	const draftSaved = formSnapshot(
+	const draftSent = formSnapshot(
 		untrack(() => snapshot),
 		() => form,
 		{
@@ -89,11 +89,12 @@
 		// On success the server redirects to the record; otherwise the fields show what's wrong.
 		answered = false;
 		if (reload) reload.saving = true;
+		const answeredDraft = draftSent();
 		const accepted = await submitted(submit);
+		answeredDraft(accepted);
 		if (reload) reload.saving = false;
 		answered = true;
 		if (!accepted) return;
-		draftSaved();
 		toast.success(done);
 	})}
 	inert={reload?.loading}

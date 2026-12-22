@@ -8,8 +8,14 @@
  * record as it is now. Call it while the form's component initializes, with an `id` unique on the
  * page.
  *
- * A draft is kept until the server accepted it, also while it's being saved: the page is left
- * before the answer is known, by the redirect after saving as much as by the user.
+ * A draft comes back unless the server has it: exactly that draft was sent, and accepted. As the
+ * page may be left before the answer is known (the redirect after saving does), a draft says which
+ * submission sent it, and what became of that is looked up on coming back:
+ * - not sent, or changed since: it comes back;
+ * - refused, or failed: it comes back;
+ * - still being sent: it comes back, unless the page was loaded afresh meanwhile. Then the answer
+ *   never arrives, and sending it again could create a record twice;
+ * - accepted: it doesn't.
  *
  * It's one draft because its pieces are only safe together: old lines under a newer version would
  * overwrite what changed in between. So a part never calls SvelteKit's `snapshot()` itself
@@ -33,8 +39,8 @@ export type Filled = v.InferOutput<typeof filledSchema>;
 
 /** A draft as it's stored; an earlier version of the app may have stored something else. */
 const draftSchema = v.object({
-	/** Its name, to tell once it was saved. */
-	name: v.string(),
+	/** The submission that sent exactly this, if any. */
+	sent: v.nullable(v.string()),
 	filled: v.nullable(filledSchema),
 	input: v.nullable(v.record(v.string(), v.unknown())),
 	parts: v.record(v.string(), v.unknown()),
@@ -50,35 +56,43 @@ interface Part {
 
 const [getAddPart, setAddPart] = createContext<(part: Part) => () => void>();
 
-/** The drafts the server accepted, by name: stored where the drafts are, as they outlive a reload. */
-const savedKey = "saved-drafts";
-const saved = new Set<string>(browser ? readSaved() : []);
+/** The submissions that weren't refused, stored where the drafts are, as those outlive a reload. */
+const storageKey = "sent-drafts";
+const submissions = new Set<string>(browser ? readSubmissions() : []);
+/** Those of them this page still awaits the answer to. */
+const awaited = new Set<string>();
+/** Whether the page is being unloaded, which breaks off its requests: that says nothing of their answer. */
+let unloading = false;
+if (browser) addEventListener("beforeunload", () => (unloading = true));
 
-function readSaved(): string[] {
+function readSubmissions(): string[] {
 	try {
-		return JSON.parse(sessionStorage.getItem(savedKey) ?? "[]") as string[];
+		return JSON.parse(sessionStorage.getItem(storageKey) ?? "[]") as string[];
 	} catch {
 		return [];
 	}
 }
 
-function markSaved(name: string) {
-	saved.add(name);
+function storeSubmissions() {
 	try {
-		sessionStorage.setItem(savedKey, JSON.stringify([...saved]));
+		sessionStorage.setItem(storageKey, JSON.stringify([...submissions]));
 	} catch {
 		// No storage: then the drafts don't outlive a reload either.
 	}
 }
 
-/** Keeps the form's draft (see above). Answers what to call once the server saved it. */
+/**
+ * Keeps the form's draft (see above). Answers what to call when the form is sent, which answers
+ * what to call with whether the server accepted it.
+ */
 export function formSnapshot(
 	id: string,
 	form: () => SnapshotForm,
 	/** What a form that checks its record's version was filled from, which comes back with a draft. */
 	filled: { current: Filled | undefined },
-): () => void {
-	let name: string = crypto.randomUUID();
+): () => (accepted: boolean) => void {
+	/** The last submission of this draft, and what it sent. */
+	let sent: { id: string; content: string } | undefined;
 	const parts = new Map<string, Part>();
 	/** What came back for a part that isn't there (yet): one that has to load, or failed to. */
 	const waiting = new Map<string, unknown>();
@@ -91,33 +105,35 @@ export function formSnapshot(
 		return () => parts.delete(part.id);
 	});
 
+	/** What's typed; `null` if nothing is. */
+	function typed(): Omit<Draft, "sent"> | null {
+		const value = form().fields.value() as Record<string, unknown> | undefined;
+		const input = value && Object.keys(value).length ? value : null;
+		const changed = new Map(waiting);
+		for (const part of parts.values()) {
+			const rows = part.capture();
+			if (rows !== null) changed.set(part.id, rows);
+		}
+		if (!input && !changed.size) return null;
+		return { filled: filled.current ?? null, input, parts: Object.fromEntries(changed) };
+	}
+
 	// A form keeps its input for as long as the tab is open, also once the page is left (or the
 	// record saved): start afresh, unless the snapshot brings this visit's input back.
 	if (browser) form().fields.set({} as never);
 	snapshot<Draft | null>({
 		id: `form:${id}`,
 		capture: () => {
-			const typed = form().fields.value() as Record<string, unknown> | undefined;
-			const input = typed && Object.keys(typed).length ? typed : null;
-			const changed = new Map(waiting);
-			for (const part of parts.values()) {
-				const value = part.capture();
-				if (value !== null) changed.set(part.id, value);
-			}
-			if (!input && !changed.size) return null;
-			return {
-				name,
-				filled: filled.current ?? null,
-				input,
-				parts: Object.fromEntries(changed),
-			};
+			const draft = typed();
+			if (!draft) return null;
+			return { ...draft, sent: sent?.content === JSON.stringify(draft) ? sent.id : null };
 		},
-		restore: (draft) => {
+		restore: (stored) => {
 			// What was typed without its version could overwrite what changed since.
-			if (!v.is(draftSchema, draft) || !draft.filled !== !filled.current) return;
-			if (saved.has(draft.name)) return;
-			// The same draft still: it may be accepted yet, if the page was left while it was being saved.
-			name = draft.name;
+			if (!v.is(draftSchema, stored) || !stored.filled !== !filled.current) return;
+			const { sent: submission, ...draft } = stored;
+			if (submission && submissions.has(submission) && !awaited.has(submission)) return;
+			sent = submission ? { id: submission, content: JSON.stringify(draft) } : undefined;
 			filled.current = draft.filled ?? undefined;
 			if (draft.input) form().fields.set(draft.input as never);
 			for (const [part, value] of Object.entries(draft.parts)) {
@@ -126,7 +142,23 @@ export function formSnapshot(
 			}
 		},
 	});
-	return () => markSaved(name);
+
+	return () => {
+		const submission = crypto.randomUUID();
+		// It wasn't after all (a download, say).
+		unloading = false;
+		sent = { id: submission, content: JSON.stringify(typed()) };
+		submissions.add(submission);
+		awaited.add(submission);
+		storeSubmissions();
+		return (accepted) => {
+			if (unloading) return;
+			awaited.delete(submission);
+			if (accepted) return;
+			submissions.delete(submission);
+			storeSubmissions();
+		};
+	};
 }
 
 /**

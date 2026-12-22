@@ -359,6 +359,116 @@ describe("saving an order that changed since its form was opened", () => {
 		await page.waitForURL(/\/orders\/ORD-/);
 	});
 
+	/** Loads the page afresh, as the user would. */
+	const reload = async (page: Page) => {
+		await page.reload();
+		await quiet(page);
+	};
+	const withDescription = (text: string) =>
+		value<number>(`select count(*) from "order" where description = ?`, [text]);
+
+	/** Goes back to the form at `path`, past what a late redirect added after it. */
+	const backTo = async (page: Page, path: string) => {
+		await expect
+			.poll(async () => {
+				if (new URL(page.url()).pathname !== path) await page.goBack();
+				await quiet(page);
+				return new URL(page.url()).pathname;
+			})
+			.toBe(path);
+	};
+
+	test("a new order opened again while it was being sent is gone once it was created", async () => {
+		const { page } = anouk;
+		await newOrder(page, "Created while away");
+		const saves = await holdSaves(page);
+		await create(page).click();
+		await saves.arrived;
+		const leave = async () => {
+			await page.getByRole("link", { name: "Cancel" }).click();
+			await create(page).waitFor({ state: "detached" });
+		};
+		await leave();
+		await back(page);
+		await expect.poll(() => quantity(page).inputValue()).toBe("7");
+		expect(await description(page).inputValue()).toBe("Created while away");
+		await leave();
+		await saves.release();
+
+		await backTo(page, "/orders/new");
+		expect(await description(page).inputValue()).toBe("");
+		expect(await quantity(page).count()).toBe(0);
+	});
+
+	test("a new order comes back after a reload, unless it was being sent", async () => {
+		const { page } = anouk;
+		// Refused, for want of a description.
+		await newOrder(page, "");
+		await create(page).click();
+		await page.getByRole("alert").first().waitFor();
+		await quiet(page);
+		await reload(page);
+		await expect.poll(() => quantity(page).inputValue()).toBe("7");
+		// Not sent since it was changed.
+		await description(page).fill("Sent once");
+		await reload(page);
+		await expect.poll(() => description(page).inputValue()).toBe("Sent once");
+		expect(await quantity(page).inputValue()).toBe("7");
+
+		// Sent, but it never got there.
+		await page.route(/createOrder/, (route) => route.abort());
+		await anouk.expectingErrors(async () => {
+			await create(page).click();
+			await quiet(page);
+			await expect.poll(() => create(page).isEnabled()).toBe(true);
+		});
+		await page.unrouteAll({ behavior: "wait" });
+		await reload(page);
+		await expect.poll(() => description(page).inputValue()).toBe("Sent once");
+
+		// The server has it, but its answer never arrives.
+		const saves = await holdSaves(page);
+		await create(page).click();
+		await saves.arrived;
+		await expect.poll(() => withDescription("Sent once")).toBe(1);
+		await reload(page);
+		await saves.release();
+		expect(await description(page).inputValue()).toBe("");
+		expect(await quantity(page).count()).toBe(0);
+	});
+
+	test("what's typed after sending comes back, though what was sent is saved", async () => {
+		const { page } = anouk;
+		const number = await scheduled(8);
+		const formPath = `/orders/${number}/edit`;
+		await anouk.go(`/orders/${number}`);
+		await follow(page, formPath);
+		const first = Number(await quantity(page).inputValue());
+		const [sent, newer] = [String(first + 1), String(first + 2)];
+		await quantity(page).fill(sent);
+		const saves = await holdSaves(page);
+		await save(page).click();
+		await saves.arrived;
+		const leave = async () => {
+			await page.getByRole("link", { name: "Cancel" }).click();
+			await save(page).waitFor({ state: "detached" });
+		};
+		await leave();
+		await page.goBack();
+		await page.waitForURL((url) => url.pathname === formPath);
+		await expect.poll(() => quantity(page).inputValue()).toBe(sent);
+		await quantity(page).fill(newer);
+		await leave();
+		await saves.release();
+
+		await backTo(page, formPath);
+		await expect.poll(() => quantity(page).inputValue()).toBe(newer);
+		// Typed on the version before the save, so it's refused rather than written over it.
+		await save(page).click();
+		await refusal(page).waitFor();
+		expect(await quantity(page).inputValue()).toBe(newer);
+	});
+
 	test("going back after creating an order doesn't offer it again, also after a reload", async () => {
 		const { page } = anouk;
 		await newOrder(page, "Created once");
