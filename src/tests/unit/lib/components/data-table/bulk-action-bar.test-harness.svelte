@@ -14,6 +14,7 @@
 <script lang="ts">
 	import { renderComponent } from "@tanstack/svelte-table";
 
+	import BadgeSelect from "#lib/components/badge-select.svelte";
 	import BulkActionBar from "#lib/components/data-table/bulk-action-bar.svelte";
 	import type { BulkAction } from "#lib/components/data-table/bulk-actions.ts";
 	import RowActions from "#lib/components/data-table/row-actions.svelte";
@@ -24,10 +25,12 @@
 
 	let {
 		jobs,
+		onstatus,
 		actions,
 		matching,
 	}: {
 		jobs: Job[];
+		onstatus?: (id: number, status: string) => void;
 		actions: BulkAction<Job, any>[];
 		/** As for a server-side table: all the rows that match. */
 		matching?: { where: unknown; key: string; count: number };
@@ -43,7 +46,21 @@
 			enableHiding: false,
 		}),
 		column.accessor("name", { meta: { label: "Name" } }),
-		column.accessor("status", { meta: { label: "Status" } }),
+		column.accessor("status", {
+			meta: { label: "Status" },
+			cell: ({ row, getValue }) =>
+				onstatus
+					? renderComponent(BadgeSelect, {
+							current: { value: getValue(), label: getValue() },
+							options: [
+								{ value: "open", label: "open" },
+								{ value: "done", label: "done" },
+							],
+							label: `Status of ${row.original.name}`,
+							onchange: (status: string) => onstatus?.(row.original.id, status),
+						})
+					: getValue(),
+		}),
 		column.display({
 			id: "actions",
 			cell: ({ row }) => renderComponent(RowActions, { label: row.original.name }),

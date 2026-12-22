@@ -253,10 +253,8 @@
 			{...navigation.body}
 			class={cn("transition-opacity", loading && "opacity-50 delay-150")}
 		>
-			<!-- The rows aren't keyed: each <tr> (and its cells, keyed by column) is updated with
-			     whichever row is in its place now, which is much cheaper than making new rows when
-			     sorting or filtering changes them all (more rows only add <tr>s at the end). Grouped
-			     rows are keyed by the row itself: a group's rows come and go when it's collapsed. -->
+			<!-- Keep open selects and menus with their record, even when a refresh moves it or
+			     replaces the row object. Removing the record closes them. -->
 			{#if grouped}
 				{#each grouped.groups as group, index (group.key)}
 					<GroupRow
@@ -270,7 +268,7 @@
 						{pinning}
 					/>
 					{#if !expansion.isCollapsed(grouped.column.id, group.key)}
-						{#each group.rows as row (row)}
+						{#each group.rows as row (row.id)}
 							{@render dataRow(row)}
 						{/each}
 					{/if}
@@ -278,7 +276,7 @@
 					{@render empty()}
 				{/each}
 			{:else}
-				{#each table.getRowModel().rows as row}
+				{#each table.getRowModel().rows as row (row.id)}
 					{@render dataRow(row)}
 				{:else}
 					{@render empty()}
