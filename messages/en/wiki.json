@@ -184,7 +184,7 @@
 	"wiki_undo_band_toast": "Undo in the toast",
 	"wiki_undo_mark_done": "done",
 	"wiki_undo_mark_toast_gone": "toast closes · {seconds} s",
-	"wiki_undo_mark_server_stops": "server stops · {seconds} s",
+	"wiki_undo_mark_too_late": "too late · {seconds} s",
 	"wiki_undo_record_deleted": "deleted, with a copy kept for {minutes} minutes",
 	"wiki_undo_record_changed": "changed",
 	"wiki_undo_arrives": "The undo arrives after {seconds} s",

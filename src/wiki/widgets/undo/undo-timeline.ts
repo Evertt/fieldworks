@@ -24,7 +24,7 @@ export const timelineEnd = serverStops + 10;
 export const timelineMarks = [
 	{ at: 0, label: m.wiki_undo_mark_done },
 	{ at: UNDO_SECONDS, label: m.wiki_undo_mark_toast_gone },
-	{ at: serverStops, label: m.wiki_undo_mark_server_stops },
+	{ at: serverStops, label: m.wiki_undo_mark_too_late },
 ] as const;
 
 /** For how many minutes a deleted record's copy is kept, as text. */

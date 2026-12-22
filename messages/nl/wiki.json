@@ -184,7 +184,7 @@
 	"wiki_undo_band_toast": "Knop in de melding",
 	"wiki_undo_mark_done": "gedaan",
 	"wiki_undo_mark_toast_gone": "melding weg · {seconds} s",
-	"wiki_undo_mark_server_stops": "server stopt · {seconds} s",
+	"wiki_undo_mark_too_late": "te laat · {seconds} s",
 	"wiki_undo_record_deleted": "verwijderd, met een kopie die {minutes} minuten blijft",
 	"wiki_undo_record_changed": "gewijzigd",
 	"wiki_undo_arrives": "Je klik komt aan na {seconds} s",

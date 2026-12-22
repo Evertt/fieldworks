@@ -25,7 +25,7 @@ Its sidebar entry sits after Materials.
   the price on request and not to order in the shop), and which checklist points it fixes. Its price
   and stock are the material's. Only owners and admins change the shop's categories. A category with
   products can't be deleted; deleting an empty one asks first, and can be
-  [undone](/wiki/across/undo) for 30 seconds.
+  [undone](/wiki/across/undo) within 30 seconds.
 - **The shop in the portal.** A partner searches the catalogue by name or article number, filters by
   category, and builds a cart. The stock level shows as In stock, Low stock or On request.
 - **Checkout with parts credit.** Only parts credit is accepted: no mixed payment, no invoice. The

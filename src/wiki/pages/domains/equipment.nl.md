@@ -26,7 +26,7 @@ Een **locatie** is een plek met een naam op een vestiging: "Expeditie noord", "D
 1e", met een aanwijzing hoe je hem vindt. Met locaties vind je de apparaten van een vestiging terug op de
 plek waar ze staan.
 
-Een apparaat zonder opdrachten kun je verwijderen. Dat kun je 30 seconden lang
+Een apparaat zonder opdrachten kun je verwijderen. Dat kun je binnen 30 seconden
 [ongedaan maken](/wiki/across/undo), en dan komt het apparaat terug met zijn documenten en dezelfde
 QR-code. Ook een nieuwe status die je apparaten vanuit de lijst geeft, kun je ongedaan maken, en het
 verwijderen van een categorie. Dat laatste kan alleen als geen apparaat die categorie heeft.

@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { afterEach, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-svelte";
 
@@ -8,6 +8,8 @@ import UndoTimeline from "#wiki/widgets/undo/undo-timeline.svelte";
 const status = () => document.querySelector("[data-playground-status]")?.textContent?.trim() ?? "";
 const toasts = () => document.querySelectorAll("[data-playground-toasts] li").length;
 const undoButton = () => page.getByRole("button", { name: "Undo" });
+
+afterEach(() => vi.restoreAllMocks());
 
 /** Gives the playground's order `label` as you, from its select. */
 async function give(label: string) {
@@ -63,6 +65,40 @@ test("the offer goes when its time is up, for Ctrl+Z too", async () => {
 	await expect.poll(toasts, { timeout: 3000 }).toBe(0);
 	await userEvent.keyboard("{Control>}z{/Control}");
 	expect(status()).toBe("Cancelled");
+});
+
+test("an offer whose time is up undoes nothing, though its timer hasn't run yet", async () => {
+	await render(UndoPlayground);
+	await give("Completed");
+	await expect.poll(status).toBe("Completed");
+	// As after a sleep: the clock went on, the timer stood still.
+	const later = Date.now() + 31_000;
+	vi.spyOn(Date, "now").mockImplementation(() => later);
+	await userEvent.keyboard("{Control>}z{/Control}");
+	expect(status()).toBe("Completed");
+	await undoButton().click();
+	await expect.poll(toasts).toBe(0);
+	expect(status()).toBe("Completed");
+});
+
+test("a status you chose goes when your colleague gives it first, so it's never given twice", async () => {
+	await render(UndoPlayground);
+	const select = page.getByLabelText("Give it a status");
+	await select.selectOptions("Cancelled");
+	await page.getByRole("button", { name: "Anouk de Vries changes it" }).click();
+	await expect.poll(status).toBe("Cancelled");
+	await expect.element(select).toHaveValue("");
+	await expect.element(page.getByRole("button", { name: "Apply" })).toBeDisabled();
+	expect(document.querySelectorAll("[data-playground-history] li")).toHaveLength(1);
+});
+
+test("starting over clears the status you chose", async () => {
+	await render(UndoPlayground);
+	const select = page.getByLabelText("Give it a status");
+	await select.selectOptions("Completed");
+	await page.getByRole("button", { name: "Start over" }).click();
+	await expect.element(select).toHaveValue("");
+	await expect.element(page.getByRole("button", { name: "Apply" })).toBeDisabled();
 });
 
 test("the timeline says what an undo does at the moment it arrives", async () => {

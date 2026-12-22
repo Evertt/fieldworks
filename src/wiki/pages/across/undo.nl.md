@@ -14,8 +14,8 @@ summary: Wat je op kantoor ongedaan kunt maken en hoelang, waarom sommige wijzig
 
 Een vergissing is zo gemaakt: de verkeerde status gekozen in een lijst, een kaart op de verkeerde
 dag gezet, veertig opdrachten bij de verkeerde monteur. Op kantoor gaat zo'n wijziging meteen in, en
-in de melding die dan verschijnt, staat 30 seconden lang de knop **Ongedaan maken**. Een ring op de
-knop loopt leeg met de tijd die je nog hebt.
+in de melding die dan verschijnt, staat maximaal 30 seconden de knop **Ongedaan maken**. Een ring op
+de knop loopt leeg met de tijd die je nog hebt.
 
 ## Wat je ongedaan kunt maken
 
@@ -37,11 +37,11 @@ nog wel, en ook bij een klant en de andere soorten in de laatste rij.
 - **Klik op Ongedaan maken in de melding**, of druk op **Ctrl+Z** (**⌘Z** op een Mac). Die toetsen
   draaien je nieuwste wijziging terug waarvoor dat nog kan. Sta je in een veld, dan draaien ze terug
   wat je daar typte.
-- **Sluit je de melding, dan is alleen de knop weg.** Ctrl+Z werkt de rest van de 30 seconden nog.
-- **Je kunt gewoon doorwerken.** De knop blijft staan als je naar een andere pagina gaat, en na het
-  herladen toont het kantoor hem opnieuw, voor de tijd die nog over is.
-- **Een bulkactie draai je in haar geheel terug**, met één klik.
-- **Opnieuw uitvoeren bestaat niet.** Wil je de wijziging toch, maak haar dan nog een keer.
+- **Sluit je de melding, dan is alleen de knop weg.** Ctrl+Z werkt tot de tijd om is.
+- **Je kunt gewoon doorwerken.** De knop blijft staan als je naar een andere pagina gaat. Na het
+  herladen zie je de knop opnieuw zolang er nog tijd is.
+- **Een bulkactie draai je met één klik terug.** Records die niet terug kunnen, worden overgeslagen.
+- **Een knop Opnieuw is er niet.** Wil je de wijziging toch, voer die dan opnieuw uit.
 
 Probeer het op een verzonnen opdracht. Geef hem een status en maak dat ongedaan, laat je collega hem
 tussendoor wijzigen, of maak er een opdracht van die de klant heeft gemeld.
@@ -54,10 +54,9 @@ Sommige wijzigingen zijn meteen definitief. Wijzig je veel records tegelijk, dan
 de records waarbij het kan. De melding zegt hoeveel dat er zijn, en waarom het bij de andere niet
 kan.
 
-- **De status of de geplande datum van een opdracht die een klant heeft gemeld.** De klant krijgt
-  over zulke wijzigingen een mail, en die haal je niet terug. Een andere monteur kiezen kun je wel
-  terugdraaien, in de lijst en op het bord, zolang de status en de tijd gelijk blijven: daarover
-  krijgt de klant geen mail.
+- **Een nieuwe status, datum of tijd voor een opdracht die een klant heeft gemeld.** De klant kan
+  daar een mail over krijgen, dus voor de app zijn ze definitief. Een andere monteur kiezen kun je
+  wel terugdraaien, zolang de status, datum en tijd gelijk blijven.
 - **Wat je opslaat in het formulier van een record**: een nieuw record, of een bewerking. Bewerk het
   dan nog een keer.
 - **Een melding van een klant accepteren of afwijzen, en factureren.**
@@ -66,14 +65,14 @@ kan.
 - **Een wijziging die er nog een in gang zette.** Staat er meer in het log dan de wijziging zelf,
   dan krijg je de knop niet, want die zou maar de helft terugzetten.
 
-Op een heel drukke server kan ook een bulkactie de knop missen: wacht ze langer dan 30 seconden
-voordat ze begint, dan is de tijd al om als de melding verschijnt.
+Op een heel drukke server kan ook een bulkactie de knop missen: moet die langer dan 30 seconden
+wachten voordat hij begint, dan is de tijd al om als de melding verschijnt.
 
 ## Wanneer het wordt geweigerd
 
-Een nieuwere wijziging wordt nooit overschreven. Kan een record niet terug, dan zegt de app waarom
-en blijft het zoals het is. Bij een bulkactie wordt dat record overgeslagen, en gaan de andere wel
-terug.
+Een nieuwere wijziging wordt nooit overschreven. Kan een record niet terug, dan blijft het zoals het
+is. De melding zegt waarom, of alleen dat het niet kan. Bij een bulkactie wordt dat record
+overgeslagen, en gaan de andere wel terug.
 
 - **Iemand heeft het record intussen gewijzigd**, ook als dat een ander veld was: "Sindsdien
   gewijzigd door Anouk de Vries". Dat kun je ook zelf zijn. Maak dan eerst je nieuwere wijziging
@@ -83,7 +82,8 @@ terug.
   had, is ergens anders gebruikt.
 - **Een verwijderd record kan nergens meer naartoe**: de klant waar het bij hoorde is ook
   verwijderd, of een ander apparaat heeft het serienummer gekregen, of een andere categorie de naam.
-- **Er is intussen een module aan- of uitgezet.**
+- **Er staan andere modules aan dan toen je de wijziging deed**, of je mag het record niet meer
+  wijzigen.
 - **De tijd is om**, of het is niet jouw wijziging. Je kunt alleen die van jezelf terugdraaien.
 
 Een conceptfactuur houdt je niet tegen. Heeft een collega je afgeronde opdracht op een concept
@@ -94,17 +94,18 @@ geweigerd, met het nummer van de opdracht erbij.
 
 Je krijgt het record zelf terug, geen nieuw exemplaar: een opdracht houdt zijn nummer, regels,
 notities, foto's en aftekening, een apparaat zijn documenten en de QR-code op het label, en een
-klant zijn vestigingen en de portaaltoegang van zijn contactpersonen. Ook wat de modules erover
-bijhielden, is er weer. Een opdracht neemt zijn materialen opnieuw uit de voorraad; is er te weinig
-over, dan wordt het geweigerd.
+klant zijn vestigingen en de portaaltoegang van zijn contactpersonen. Ook wat de modules mee
+verwijderden, is er weer. Een opdracht die voorraad vasthield, neemt die opnieuw; is er te weinig
+over, dan wordt het geweigerd. Een record dat bleef staan, houdt een nieuwere koppeling: een dock
+dat intussen een andere deur kreeg, houdt die deur.
 
 Wat alleen een formulier controleert, wordt niet opnieuw gecontroleerd. Stel, je verwijdert een
-servicecontract, maakt een nieuw contract voor hetzelfde apparaat, en maakt het verwijderen dan
-ongedaan: beide contracten dekken dat apparaat, en dat had het formulier geweigerd. Pas er dan zelf
-een aan.
+servicecontract, maakt een nieuw contract voor hetzelfde apparaat met een overlappende looptijd, en
+maakt het verwijderen dan ongedaan: beide contracten dekken dat apparaat, en dat had het formulier
+geweigerd. Pas er dan zelf een aan.
 
 Je blijft op de pagina waar je bent. Is er één record teruggekomen, dan staat er in de melding een
-link om het te openen.
+link naar waar je het vindt.
 
 De bestanden van een verwijderd record, zoals foto's en documenten, worden niet meteen gewist.
 Daardoor kunnen ze mee terugkomen. Kan het record niet meer terug, dan ruimt de dagelijkse
@@ -116,6 +117,10 @@ langer staan.
 Een wijziging geldt meteen, voor iedereen, en het terugdraaien ervan ook. De geschiedenis van het
 record houdt beide: de wijziging met "Ongedaan gemaakt" erbij, en daarna het terugdraaien zelf.
 Stond er een bericht over de wijziging in de bel, dan verdwijnt dat.
+
+Een open lijst volgt de wijzigingen van haar eigen soort record. Voor andere cijfers moet je de
+pagina soms opnieuw openen, zoals voor de voorraad in de lijst met materialen nadat je een wijziging
+van een opdracht hebt teruggedraaid.
 
 <TryIt as="planner" />
 
@@ -132,17 +137,19 @@ antwoord is een aanbod met een willekeurig token; de stappen van een bulkactie d
 behalve de regel van de wijziging nog iets in het log, dan wordt er geen stap opgeslagen en is de
 wijziging definitief. Zie <SourceLink path="src/lib/server/undo/run.ts" line={95}>runOperation</SourceLink>.
 
-**De melding** telt de 30 seconden vanaf het moment dat ze de wijziging verstuurde. Bij een trage
-verbinding is de knop dus eerder te vroeg weg dan te laat. Bij het laden vraagt de shell van het
-kantoor (de schil om de pagina's) wat er nog openstaat; zo overleeft de knop het herladen. Zie <SourceLink path="src/lib/components/undo/undo-toast.ts" line={245}>toastChange</SourceLink>
+**De melding.** Het aanbod van de server eindigt 30 seconden nadat de wijziging is gemaakt, of na de
+laatste van een bulkactie. De browser telt vanaf het moment dat hij het verzoek verstuurde, dus de
+tijd dat het moest wachten of onderweg was, gaat eraf. Bij het laden vraagt de shell van het kantoor
+(de schil om de pagina's) wat er nog openstaat; zo overleeft de knop het herladen. Zie <SourceLink path="src/lib/components/undo/undo-toast.ts" line={245}>toastChange</SourceLink>
 en <SourceLink path="src/routes/(app)/undo.remote.ts" line={53}>getOpenOffers</SourceLink>.
 
 **Terugdraaien.** Het command `undo` geeft het token aan `undoToken()`, dat de stappen terugzet, de
 nieuwste eerst, elk in een eigen transactie. Een stap is alleen voor de gebruiker die hem maakte, in
-zijn eigen tenant (organisatie), en met dezelfde modules aan. De logregel van de wijziging moet nog
-de nieuwste van het record zijn; wat ongedaan is gemaakt, telt daarbij niet mee. Dan draait de
-`undo` van de operation, krijgt de regel een `undoneAt`, en komt er een regel `undone` in het log.
-Zie <SourceLink path="src/lib/server/undo/undo.ts" line={92}>undoToken</SourceLink> en <SourceLink path="src/lib/server/activity/version.ts" line={152}>newestEntry</SourceLink>.
+zijn eigen tenant (organisatie), met dezelfde modules aan, en zolang hij dat soort record nog mag
+wijzigen. De logregel van de wijziging moet nog de nieuwste van het record zijn; wat ongedaan is
+gemaakt, telt daarbij niet mee. Dan draait de `undo` van de operation, krijgt de regel een
+`undoneAt`, en komt er een regel `undone` in het log. Zie <SourceLink path="src/lib/server/undo/undo.ts" line={92}>undoToken</SourceLink>
+en <SourceLink path="src/lib/server/activity/version.ts" line={152}>newestEntry</SourceLink>.
 
 **Opdrachten.** Status, monteur en afspraak gaan samen terug, via `restoreDecision()`. Dat mailt
 niemand. Zie <SourceLink path="src/lib/orders/server/operations.ts" line={45}>orderStatus</SourceLink>
@@ -151,13 +158,14 @@ en <SourceLink path="src/lib/orders/server/lifecycle.ts" line={108}>restoreDecis
 **Verwijderen is echt verwijderen.** De rijen gaan meteen weg, dus geen enkele query hoeft verborgen
 rijen over te slaan. Vlak daarvoor, in dezelfde transactie, volgt `captureRows()` de foreign keys,
 en kopieert naar `deletion_row` alles wat meegaat of een verwijzing kwijtraakt, ook in de tabellen
-van de modules. Bij het terugdraaien komen de rijen terug met de id's die ze hadden. Eén verband
-komt niet terug: een opdracht geeft zijn voorraad terug vóór de kopie, dus zijn eerdere
-voorraadmutaties verwijzen niet meer naar hem. Een verwijdering die met `defineRemoval()` is
-gemaakt, krijgt dit vanzelf. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={95}>captureRows</SourceLink>
+van de modules. Bij het terugdraaien komen de rijen terug met de id's die ze hadden, en records die
+bleven staan, verwijzen er weer naar, tenzij ze intussen een andere verwijzing hebben. Een opdracht
+geeft zijn voorraad terug vóór de kopie, dus zijn eerdere voorraadmutaties blijven los van hem. Een
+verwijdering die met `defineRemoval()` is gemaakt, krijgt dit vanzelf. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={95}>captureRows</SourceLink>
 en <SourceLink path="src/lib/server/records.ts" line={202}>defineRemoval</SourceLink>.
 
-Verschuif het moment waarop je klik aankomt, en zie wat de server ermee doet.
+Verschuif het moment waarop je klik aankomt, geteld vanaf de wijziging, en zie wat de server ermee
+doet.
 
 <UndoTimeline />
 
@@ -166,9 +174,10 @@ de dagelijkse run. Die ruimt ook de bestanden op: alles ouder dan een dag waar g
 bewaarde kopie nog naar verwijst. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={224}>deleteOldDeletions</SourceLink>
 en <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
 
-**Live pagina's.** Het terugdraaien komt in het log zoals elke wijziging, dus de lijsten, de
-planning en de cijfers op het dashboard volgen het via hun [feed](/wiki/across/live-updates). Een
-pagina die haar records één keer leest, zoals een formulier waarin je een klant kiest, toont ze weer
-als je haar opnieuw opent. De bel laat regels weg die ongedaan zijn gemaakt.
+**Live pagina's.** Het terugdraaien komt in het log zoals elke wijziging, dus het gaat mee op de
+[feed](/wiki/across/live-updates). Een lijst luistert naar haar eigen type record, de planning naar
+wat er op het bord staat, en de eigen cijfers van het dashboard naar alles. Een pagina die haar
+records één keer leest, zoals een formulier waarin je een klant kiest, toont ze weer als je die
+opnieuw opent. De bel laat regels weg die ongedaan zijn gemaakt.
 
 <DocsPointer doc="docs/agents/kit.md" section="Server code" />

@@ -28,10 +28,10 @@ Orders.
 - **Planning with a dialog.** Every card also has **Schedule...**, a dialog with an engineer, a date
   and a time, which shows the problems of the order at its fields. On a narrow screen, where cards
   cannot be dragged, it is the way to plan.
-- **Undo.** After a drag or the dialog, the toast offers [Undo](/wiki/across/undo) for 30 seconds.
-  It puts back the engineer, the date, the time and the status, so an order that came from the
-  backlog returns to it. If a customer reported the order, a new date or status is final, because
-  they get a mail about it; giving it only another engineer can be undone.
+- **Undo.** After a drag or the dialog, the toast offers [Undo](/wiki/across/undo) for up to 30
+  seconds. It puts back the engineer, the date, the time and the status, so an order that came from
+  the backlog returns to it. If a customer reported the order, a new status, date or time is final,
+  since the customer can be mailed about it; giving it only another engineer can be undone.
 - **Month and day views.** Switch the view between Week, Month and Day. The month is a calendar
   with each day's orders, colour-coded by order type with a legend, and a "+n more" link for a full
   day. The day view lists who does what, and when.

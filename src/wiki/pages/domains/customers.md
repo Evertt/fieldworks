@@ -62,7 +62,7 @@ who has access; only owners and admins can change it.
 ## Deleting a customer
 
 A customer can be deleted only while it has no units and no orders; the page says how many it has
-instead. You can [undo](/wiki/across/undo) it for 30 seconds: the customer returns with its sites
+instead. You can [undo](/wiki/across/undo) it within 30 seconds: the customer returns with its sites
 and its contacts' portal access. A site can be deleted only while it has no units, and never the
 customer's last one. A module that keeps records at a site (the docks' dock positions, an energy
 site) can refuse too, and says what to remove first. Deleting a site can't be undone.

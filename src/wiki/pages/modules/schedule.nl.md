@@ -25,11 +25,11 @@ direct na Opdrachten.
 - **Plannen met een dialoog.** Elke kaart heeft ook **Inplannen…**, een dialoog met een monteur,
   een datum en een tijd, die de problemen van de opdracht bij de velden toont. Op een smal scherm,
   waar je kaarten niet kunt slepen, plan je zo.
-- **Ongedaan maken.** Na het slepen of de dialoog kun je de wijziging 30 seconden lang
+- **Ongedaan maken.** Na het slepen of de dialoog kun je de wijziging binnen 30 seconden
   [ongedaan maken](/wiki/across/undo) met de knop in de melding. De monteur, de datum, de tijd en de
   status gaan dan terug, dus een opdracht uit Nog in te plannen komt daar weer te staan. Heeft een
-  klant de opdracht gemeld, dan is een nieuwe datum of status definitief, omdat de klant er een mail
-  over krijgt; alleen een andere monteur kiezen kun je wel terugdraaien.
+  klant de opdracht gemeld, dan is een nieuwe status, datum of tijd definitief, want de klant kan er
+  een mail over krijgen; alleen een andere monteur kiezen kun je wel terugdraaien.
 - **Maand- en dagweergave.** Wissel de weergave tussen Week, Maand en Dag. De maand is een kalender
   met de opdrachten van elke dag, in kleur per soort opdracht met een legenda, en een link "+n meer"
   voor een volle dag. De dagweergave toont wie wat doet, en wanneer.

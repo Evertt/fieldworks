@@ -63,8 +63,8 @@ ziet wie toegang heeft; alleen eigenaren en beheerders kunnen dat wijzigen.
 ## Een klant verwijderen
 
 Een klant kun je alleen verwijderen zolang hij geen apparaten en geen opdrachten heeft; anders zegt
-de pagina hoeveel hij er heeft. Je kunt het 30 seconden lang [ongedaan maken](/wiki/across/undo): de
-klant komt dan terug met zijn vestigingen en de portaaltoegang van zijn contactpersonen. Een
+de pagina hoeveel hij er heeft. Je kunt het binnen 30 seconden [ongedaan maken](/wiki/across/undo):
+de klant komt dan terug met zijn vestigingen en de portaaltoegang van zijn contactpersonen. Een
 vestiging kun je alleen verwijderen zolang die geen apparaten heeft, en de laatste van een klant
 nooit. Een module die gegevens bij een vestiging bewaart (de dockposities van Docks, een
 energielocatie) kan ook weigeren, en zegt dan wat je eerst moet verwijderen. Een vestiging

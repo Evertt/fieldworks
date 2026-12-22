@@ -53,8 +53,8 @@ From then on the engineer lands in the engineer portal and sees only the orders 
 An engineer who has orders assigned can't be deleted; the page says how many. Make them inactive
 instead, and they keep their history but stop being offered for new work.
 
-Deleting an engineer can be [undone](/wiki/across/undo) for 30 seconds. They return with the link to
-their account, so they can use the engineer portal again.
+Deleting an engineer can be [undone](/wiki/across/undo) within 30 seconds. They return with the link
+to their account, so they can use the engineer portal again.
 
 <HowItWorks />
 

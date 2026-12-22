@@ -54,10 +54,10 @@ The moves have a name, a **verb**, and a person who makes them:
   bulk action. By hand it can give an order any of quote, scheduled, on the way, in progress,
   completed or cancelled, but never invoiced, and never to an order that is invoiced or awaiting acceptance.
 
-A status set in the list or by a bulk action can be [undone](/wiki/across/undo) for 30 seconds, and
-so can planning on the [schedule](/wiki/modules/schedule), assigning an engineer from the list, and
-deleting the order. If a customer reported the order, a new status or planned date is final: they
-get a mail about it.
+A status set in the list or by a bulk action can be [undone](/wiki/across/undo) within 30 seconds,
+and so can planning on the [schedule](/wiki/modules/schedule), assigning an engineer from the list,
+and deleting the order. If a customer reported the order, a new status, date or time is final, since
+the customer can be mailed about it.
 
 Once an order is invoiced it can't be edited or deleted: it's on an invoice with its amounts. Void
 the invoice and it's completed again.
