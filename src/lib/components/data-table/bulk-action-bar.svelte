@@ -24,9 +24,9 @@
 	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 	import XIcon from "@lucide/svelte/icons/x";
 	import type { RowData } from "@tanstack/svelte-table";
-	import { toast } from "svelte-sonner";
 
 	import { ran } from "#lib/components/form/submitted.ts";
+	import { toastBulkResult } from "#lib/components/undo/undo-toast.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
 
 	import BulkActionDialog from "./bulk-action-dialog.svelte";
@@ -36,7 +36,6 @@
 		type BulkResult,
 		type BulkTarget,
 		MAX_BULK_RECORDS,
-		summarizeBulkResult,
 	} from "./bulk-actions.ts";
 	import { type BulkRow, getRowBulkActions } from "./row-bulk-actions.svelte.ts";
 	import { useTableContext } from "./table.svelte.ts";
@@ -157,15 +156,15 @@
 		}
 	}
 
-	/** Says how `action` went, e.g. "7 updated, 2 skipped" with the reasons, and clears the selection. */
+	/**
+	 * Says how `action` went, e.g. "7 updated, 2 skipped" with the reasons, and with Undo if it offers
+	 * that, and clears the selection.
+	 */
 	function report(action: BulkAction<TData, Where>, result: BulkResult, row?: BulkRow) {
-		const summary = summarizeBulkResult(result, action.done, row?.label);
-		const show = { success: toast.success, warning: toast.warning, error: toast.error };
-		show[summary.tone](summary.title, {
-			description: summary.details.join("\n") || undefined,
-			// Long enough to read the reasons.
-			duration: summary.details.length ? 12_000 : undefined,
-			classes: { description: "whitespace-pre-line" },
+		toastBulkResult(result, {
+			done: action.done,
+			label: row?.label,
+			updates: action.undoUpdates,
 		});
 		if (!row) clear();
 	}

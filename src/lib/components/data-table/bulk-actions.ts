@@ -14,6 +14,7 @@
  * its own, so one that's refused doesn't hold up the others. The result says what was done and
  * what was skipped, and why.
  */
+import type { RemoteQueryUpdate } from "$app/server";
 import type { Component } from "svelte";
 
 import type { Final, UndoOffer } from "#lib/activity/undo.ts";
@@ -71,7 +72,7 @@ export interface BulkAction<TData, Where = never> {
 	id: string;
 	label: Text;
 	icon?: Component;
-	/** Deletes or otherwise can't be undone: shown in red. */
+	/** Deletes, or otherwise can't be taken back easily: shown in red. */
 	destructive?: boolean;
 	/**
 	 * Why the action doesn't apply to a selected row (e.g. "ORD-… is invoiced"), or `undefined` if
@@ -99,6 +100,8 @@ export interface BulkAction<TData, Where = never> {
 	};
 	/** Calls the action's remote command. */
 	run: (target: BulkTarget<Where>, value?: string) => Promise<BulkResult>;
+	/** For an action that offers Undo: what undoing it refreshes, like `run`'s updates. */
+	undoUpdates?: () => RemoteQueryUpdate[];
 	/**
 	 * What it did, e.g. `m.common_bulk_updated` ("3 updated"); updated by default. Run on a single
 	 * row, `count` is the row's label instead ("ORD-2026-00012 updated"), so word it to read both
@@ -156,8 +159,11 @@ export function actionsForRow<TData, Where>(
 const LISTED_SKIPS = 5;
 
 export interface BulkSummary {
-	/** `success` if everything was done, `warning` if some was, `error` if nothing was. */
-	tone: "success" | "warning" | "error";
+	/**
+	 * `success` if everything was done, `warning` if some was, `error` if nothing was, `info` if there
+	 * was nothing to do.
+	 */
+	tone: "success" | "warning" | "error" | "info";
 	/** E.g. "7 updated, 2 skipped". */
 	title: string;
 	/** Why records were skipped, one per record, e.g. "ORD-2026-00012 is invoiced". */
@@ -175,9 +181,10 @@ export function summarizeBulkResult(
 	label?: string,
 ): BulkSummary {
 	if (label !== undefined) return summarizeRowResult(result, done, label);
+	if (isUnchanged(result)) return { tone: "info", title: m.common_bulk_unchanged(), details: [] };
 	const skipped = result.skipped.length;
 	const parts = [
-		result.done || (!skipped && !result.missing) ? done({ count: formatNumber(result.done) }) : "",
+		result.done ? done({ count: formatNumber(result.done) }) : "",
 		skipped ? m.common_bulk_skipped({ count: formatNumber(skipped) }) : "",
 		result.missing ? m.common_bulk_missing({ count: formatNumber(result.missing) }) : "",
 	].filter(Boolean);
@@ -193,14 +200,21 @@ export function summarizeBulkResult(
 	return { tone, title: parts.join(", "), details };
 }
 
+/** Whether there was nothing to do: every record was as asked already (or there were none). */
+const isUnchanged = (result: BulkResult) =>
+	!result.done && !result.skipped.length && !result.missing;
+
 /** How a result reads for a single row, named by its `label`. */
 function summarizeRowResult(
 	result: BulkResult,
 	done: (inputs: { count: string }) => string,
 	label: string,
 ): BulkSummary {
+	if (isUnchanged(result)) {
+		return { tone: "info", title: m.common_row_unchanged({ label }), details: [] };
+	}
 	const [skip] = result.skipped;
-	if (result.done || (!skip && !result.missing)) {
+	if (result.done) {
 		return { tone: "success", title: done({ count: label }), details: [] };
 	}
 	if (skip) {

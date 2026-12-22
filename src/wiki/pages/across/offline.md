@@ -52,7 +52,7 @@ payloads, kept under a URL of its own.
 
 - **Stale-while-revalidate.** A cached answer under 15 seconds old (`freshFor`) is served as it is.
   An older one is served at once while the worker asks the server again; if the new answer differs,
-  it stores it and tells the tab (`swr:updated`), which refreshes just that query. See <SourceLink path="src/service-worker/index.ts" line={365}>answerQuery</SourceLink>.
+  it stores it and tells the tab (`swr:updated`), which refreshes just that query. See <SourceLink path="src/service-worker/index.ts" line={368}>answerQuery</SourceLink>.
 - **After a change.** Any other request (a command, a form, a sign-in) marks everything stored
   before it as outdated, so those queries go to the network first. The outdated cached answer is
   used only when the server can't be reached.

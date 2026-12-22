@@ -211,7 +211,17 @@ describe("present", () => {
 			parent: null,
 			changes: [],
 			note: "Called ahead",
+			undone: false,
 		});
+	});
+
+	test("says which entries were undone since", async () => {
+		const subject = { subjectType: "order", subjectId: "10", subjectLabel: "ORD-1" };
+		const rows = [
+			await log({ ...subject, action: "undone" }),
+			await log({ ...subject, undoneAt: Temporal.Now.instant() }),
+		];
+		expect((await present(rows)).map((entry) => entry.undone)).toEqual([false, true]);
 	});
 
 	test("has no page for a subject that was deleted, or a type without pages", async () => {
