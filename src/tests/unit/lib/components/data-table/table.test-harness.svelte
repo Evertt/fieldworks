@@ -21,6 +21,7 @@
 	import { type ColumnPinningState, renderComponent } from "@tanstack/svelte-table";
 
 	import FacetedFilter from "#lib/components/data-table/faceted-filter.svelte";
+	import NumberRangeFilter from "#lib/components/data-table/number-range-filter.svelte";
 	import RowActions from "#lib/components/data-table/row-actions.svelte";
 	import {
 		createAppColumnHelper,
@@ -69,11 +70,13 @@
 			meta: { label: "Status", filterValues: ["draft", "open", "closed", noneToken] },
 		}),
 		column.accessor("amount", {
+			filterFn: "inMoneyRange",
 			cell: ({ cell }) => renderComponent(cell.CurrencyCell),
 			enableGlobalFilter: false,
 			meta: { label: "Amount", align: "end", groupSum: (sum) => formatCents(sum) },
 		}),
 		column.accessor("quantity", {
+			filterFn: "inNumberRange",
 			cell: ({ cell }) => renderComponent(cell.NumberCell, { format: m.common_count_units }),
 			enableGlobalFilter: false,
 			meta: { label: "Quantity", align: "end" },
@@ -109,6 +112,8 @@
 <table.AppTable>
 	<table.Toolbar searchLabel="Search items…">
 		<FacetedFilter columnId="status" title="Status" options={statusOptions} none />
+		<NumberRangeFilter columnId="quantity" />
+		<NumberRangeFilter columnId="amount" money />
 	</table.Toolbar>
 	<table.Table emptyTitle="No items found" />
 </table.AppTable>

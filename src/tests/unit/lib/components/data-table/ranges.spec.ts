@@ -148,9 +148,16 @@ describe("number ranges in the URL", () => {
 		expect(isRangeToken("numberRange", token)).toBe(false);
 	});
 
+	test("negative zero has the same spelling and value as zero", () => {
+		expect(parseNumberRange("-0..-0.00")).toEqual({ from: 0, to: 0 });
+		expect(parseMoneyRange("-0..-0.00")).toEqual({ from: 0, to: 0 });
+	});
+
 	test("refuse numbers beyond the limit", () => {
 		expect(parseNumberRange("..1000000000000")).toEqual({ from: null, to: 1e12 });
 		expect(parseNumberRange("..1000000000001")).toBeUndefined();
+		expect(parseNumberRange("0.0000001..100")).toBeUndefined();
+		expect(parseNumberRange("-0.000001..0.000001")).toEqual({ from: -0.000001, to: 0.000001 });
 	});
 
 	test("are written back as they're read", () => {
