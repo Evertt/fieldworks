@@ -60,5 +60,7 @@ test("a material whose name is taken doesn't come back, nor by Undo", () =>
 		await expect(restoreDeletion(kept, operations())).rejects.toThrow(taken);
 		await expect(undoToken(undo!.token, operations())).rejects.toThrow(taken);
 		await rows("update material set name='Another' where id=?", [taker]);
-		expect(await restoreDeletion(kept, operations())).toMatchObject({ label: "FIRST" });
+		expect(await restoreDeletion(kept, operations())).toMatchObject({
+			subject: { label: "FIRST" },
+		});
 	}));

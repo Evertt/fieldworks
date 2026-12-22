@@ -148,7 +148,7 @@ nieuwste eerst, elk in een eigen transactie. Een stap is alleen voor de gebruike
 zijn eigen tenant (organisatie), met dezelfde modules aan, en zolang hij dat soort record nog mag
 wijzigen. De logregel van de wijziging moet nog de nieuwste van het record zijn; wat ongedaan is
 gemaakt, telt daarbij niet mee. Dan draait de `undo` van de operation, krijgt de regel een
-`undoneAt`, en komt er een regel `undone` in het log. Zie <SourceLink path="src/lib/server/undo/undo.ts" line={59}>undoToken</SourceLink>
+`undoneAt`, en komt er een regel `undone` in het log. Zie <SourceLink path="src/lib/server/undo/undo.ts" line={61}>undoToken</SourceLink>
 en <SourceLink path="src/lib/server/activity/version.ts" line={152}>newestEntry</SourceLink>.
 
 **Opdrachten.** Status, monteur en afspraak gaan samen terug, via `restoreDecision()`. Dat mailt
@@ -161,7 +161,7 @@ en kopieert naar `deletion_row` alles wat meegaat of een verwijzing kwijtraakt, 
 van de modules. Bij het terugdraaien komen de rijen terug met de id's die ze hadden, en records die
 bleven staan, verwijzen er weer naar, tenzij ze intussen een andere verwijzing hebben. Een opdracht
 geeft zijn voorraad terug vóór de kopie, dus zijn eerdere voorraadmutaties blijven los van hem. Een
-verwijdering die met `defineRemoval()` is gemaakt, krijgt dit vanzelf. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={115}>captureRows</SourceLink>
+verwijdering die met `defineRemoval()` is gemaakt, krijgt dit vanzelf. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
 en <SourceLink path="src/lib/server/records.ts" line={202}>defineRemoval</SourceLink>.
 
 Verschuif het moment waarop je klik aankomt, geteld vanaf de wijziging, en zie wat de server ermee
@@ -171,7 +171,7 @@ doet.
 
 **Opruimen.** Oude stappen en kopieën verdwijnen bij de volgende wijziging die ongedaan kan, of bij
 de dagelijkse run. Die ruimt ook de bestanden op: alles ouder dan een dag waar geen rij en geen
-bewaarde kopie nog naar verwijst. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={322}>deleteOldDeletions</SourceLink>
+bewaarde kopie nog naar verwijst. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={382}>deleteOldDeletions</SourceLink>
 en <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
 
 **Live pagina's.** Het terugdraaien komt in het log zoals elke wijziging, dus het gaat mee op de

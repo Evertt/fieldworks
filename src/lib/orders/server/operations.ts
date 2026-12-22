@@ -118,7 +118,7 @@ export const orderDelete = defineOperation<{ id: number }, Record<string, never>
 		return { ...(await dropOrder(tx, id)), state: {}, undoable: true };
 	},
 	async undo(tx, { subject, rows }) {
-		await restoreRows(tx, rows);
+		const restored = await restoreRows(tx, rows);
 		const found = orNotFound(
 			await tx.query.order.findFirst({
 				columns: { id: true, number: true, status: true },
@@ -130,6 +130,7 @@ export const orderDelete = defineOperation<{ id: number }, Record<string, never>
 		// again, e.g. its stock.
 		const { status } = found;
 		await saveOrderParts({ tx, order: found, from: status, status }).catch(refusedWhole);
+		return restored;
 	},
 });
 

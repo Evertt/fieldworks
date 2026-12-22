@@ -137,7 +137,7 @@ and <SourceLink path="src/routes/(app)/undo.remote.ts" line={53}>getOpenOffers</
 first, each in a transaction of its own. A step is only for the user who made it, in their tenant,
 with the same modules on, and while they may still change that kind of record. The change's entry
 must still be the record's newest, leaving out what was undone. Then the operation's `undo` runs,
-the entry is marked with `undoneAt`, and an `undone` entry is logged. See <SourceLink path="src/lib/server/undo/undo.ts" line={59}>undoToken</SourceLink>
+the entry is marked with `undoneAt`, and an `undone` entry is logged. See <SourceLink path="src/lib/server/undo/undo.ts" line={61}>undoToken</SourceLink>
 and <SourceLink path="src/lib/server/activity/version.ts" line={152}>newestEntry</SourceLink>.
 
 **Orders.** Status, engineer and appointment go back together, through `restoreDecision()`. It mails
@@ -149,7 +149,7 @@ that, in the same transaction, `captureRows()` follows the foreign keys and copi
 whatever is about to go or to lose a reference, in the modules' tables too. Undo inserts the rows
 again with the ids they had, and links the records that stayed to them again, unless they have
 another link by now. An order gives its stock back before the copy is made, so its earlier stock
-movements stay without it. A removal made with `defineRemoval()` gets this by itself. See <SourceLink path="src/lib/server/undo/rows.ts" line={115}>captureRows</SourceLink>
+movements stay without it. A removal made with `defineRemoval()` gets this by itself. See <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
 and <SourceLink path="src/lib/server/records.ts" line={202}>defineRemoval</SourceLink>.
 
 Slide the moment an undo arrives, counted from when the change was made, to see what the server does
@@ -159,7 +159,7 @@ with it.
 
 **Cleaning up.** Old steps and copies are deleted by the next change that can be undone, or by the
 daily run. That run also sweeps the files: it deletes those older than a day that neither a row nor
-a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={322}>deleteOldDeletions</SourceLink>
+a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={382}>deleteOldDeletions</SourceLink>
 and <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
 
 **Live pages.** An undo is logged like any change, so it goes out on the

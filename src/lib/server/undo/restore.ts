@@ -18,7 +18,7 @@ import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { restoring } from "#lib/undo/extensions.ts";
 
-import type { CapturedRow, Json, Operation } from "./operation.ts";
+import type { CapturedRow, Json, Operation, Restored } from "./operation.ts";
 import { RestoreConflict } from "./rows.ts";
 
 /** The ways back, by name: `operations()`, which the caller gives since they import this folder. */
@@ -54,18 +54,30 @@ export async function putBack(
 	tx: Transaction,
 	operation: Ways[number],
 	step: { subject: Subject & { id: number }; state: Json; rows: CapturedRow[] },
-) {
-	await operation.undo(tx, step);
+): Promise<Restored | void> {
+	const restored = await operation.undo(tx, step);
 	const { type, id } = step.subject;
 	const refusals = await vote(restoring, { tx, type, id });
 	if (refusals.length) throw new Refused(...refusals);
+	return restored;
 }
 
-/** Marks the entry `entryId` as reversed and logs that, its changes the other way round. */
+/**
+ * Marks the entry `entryId` as reversed and logs that, its changes the other way round, but those of
+ * the fields that came back `emptied`.
+ */
 export async function logReversal(
 	tx: Transaction,
 	entryId: number,
-	reversal: { action: "undone" | "restored"; subject: Subject; note?: string },
+	{
+		emptied = [],
+		...reversal
+	}: {
+		action: "undone" | "restored";
+		subject: Subject;
+		note?: string;
+		emptied?: readonly string[];
+	},
 ) {
 	// Without an entry (it may be gone from the log before the deletion is) there's only the reversal.
 	const [entry] = await tx
@@ -76,13 +88,20 @@ export async function logReversal(
 	const before: Record<string, unknown> = {},
 		after: Record<string, unknown> = {};
 	for (const [field, [was, now]] of Object.entries(entry?.changes ?? {})) {
+		if (emptied.includes(field)) continue;
 		before[field] = now;
 		after[field] = was;
 	}
-	await recordActivity(tx, { ...reversal, ...(entry?.changes ? { before, after } : {}) });
+	// Given no field at all, it would log nothing.
+	const changed = Object.keys(after).length > 0;
+	await recordActivity(tx, { ...reversal, ...(changed && { before, after }) });
 }
 
-/** The tenant's deletion `id`, claimed; a 404 once it's used or too old, or not theirs to change. */
+/**
+ * The tenant's deletion `id`; a 404 once it's used or too old, or where the viewer changes no record
+ * of its type at all (a module that's off, a manager's setting). Not which of them they may change:
+ * the row that would tell is gone, so the gates of who calls this decide who gets here.
+ */
 async function claim(tx: Transaction, id: number) {
 	const [found] = await tx
 		.select()
@@ -90,9 +109,8 @@ async function claim(tx: Transaction, id: number) {
 		.where(and(idInTenant(deletion, id), gt(deletion.keptUntil, Temporal.Now.instant())));
 	const theirs = found && (await visible(found.subjectType, "change"));
 	const kept = orNotFound(theirs && found, m.common_error_not_found());
-	const rows = (await claimRows(tx, id))!;
 	const { subjectType: type, subjectId, subjectLabel: label, operation, entryId } = kept;
-	return { subject: { type, id: subjectId, label }, operation, entryId, rows };
+	return { subject: { type, id: subjectId, label }, operation, entryId };
 }
 
 /** Why the record known by `label` can't come back, as someone who restores it reads it. */
@@ -114,24 +132,32 @@ function restoreRefusal({ reason, first }: RestoreConflict, label: string) {
 /**
  * Puts the record of the tenant's deletion `id` back and logs it (`restored`), with its deletion
  * marked as reversed. Refuses (`Refused`, with the reason) what can't come back as things are now,
- * and then changes nothing. A 404 for a deletion that was used, is too old, or isn't theirs.
+ * and then changes nothing. `leftOut`: whether a part stayed behind, since what that belonged to is
+ * gone for good. A 404 as `claim()`'s.
  */
 export function restoreDeletion(
 	id: number,
 	operations: Ways,
 	{ note }: Options = {},
-): Promise<Subject> {
+): Promise<{ subject: Subject; leftOut: boolean }> {
 	return db.transaction(async (tx) => {
-		const { subject, operation: name, entryId, rows } = await claim(tx, id);
+		const { subject, operation: name, entryId } = await claim(tx, id);
+		const rows = (await claimRows(tx, id))!;
+		let restored: Restored | void;
 		try {
 			const operation = operations.find((each) => each.name === name);
 			if (!operation) throw new RestoreConflict("changed", name);
-			await putBack(tx, operation, { subject, state: {}, rows });
+			restored = await putBack(tx, operation, { subject, state: {}, rows });
 		} catch (thrown) {
 			throw thrown instanceof RestoreConflict ? restoreRefusal(thrown, subject.label) : thrown;
 		}
-		await logReversal(tx, entryId, { action: "restored", subject, note });
-		return subject;
+		await logReversal(tx, entryId, {
+			action: "restored",
+			subject,
+			note,
+			emptied: restored?.emptied,
+		});
+		return { subject, leftOut: restored?.leftOut ?? false };
 	});
 }
 
@@ -142,6 +168,7 @@ export function restoreDeletion(
 export function eraseDeletion(id: number, { note }: Options = {}): Promise<Subject> {
 	return db.transaction(async (tx) => {
 		const { subject } = await claim(tx, id);
+		await tx.delete(deletion).where(idInTenant(deletion, id));
 		await recordActivity(tx, { action: "erased", subject, note });
 		return subject;
 	});

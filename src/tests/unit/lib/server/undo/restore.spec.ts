@@ -9,6 +9,7 @@ import { beforeAll, expect, test, vi } from "vite-plus/test";
 
 import { KEPT_FOR } from "#lib/activity/undo.ts";
 import { removeCustomer } from "#lib/customers/server/customers.ts";
+import { removeEngineer } from "#lib/engineers/server/engineers.ts";
 import { removeCategory } from "#lib/equipment/server/categories.ts";
 import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
 import { removeEquipment } from "#lib/equipment/server/equipment.ts";
@@ -94,9 +95,8 @@ test("a restore is logged with its note, and the record links again; its deletio
 				?.deleted;
 		expect(await deleted()).toBe(true);
 		expect(await restoreDeletion(kept, operations(), { note: "By mistake" })).toEqual({
-			type: "equipment",
-			id,
-			label,
+			subject: { type: "equipment", id, label },
+			leftOut: false,
 		});
 		expect(await deleted()).toBe(false);
 		expect(
@@ -248,6 +248,19 @@ test("a row that no longer fits its table refuses", () =>
 		await refused("equipment", id, m.common_restore_changed({ label }));
 	}));
 
+test("a row its table's CHECK refuses by now refuses", () =>
+	owner(async () => {
+		const id = await addUnit();
+		const label = await labelOf("equipment", "serial_number", id);
+		const plan = await addPlan(id, null);
+		await removeEquipment(id);
+		await rows(
+			`update deletion_row set "values"=json_set("values",'$.last_order_id',null,'$.last_order_organization_id','other') where deletion_id=? and table_name='maintenance_plan' and json_extract("values",'$.id')=?`,
+			[await keptOf("equipment", id), plan],
+		);
+		await refused("equipment", id, m.common_restore_changed({ label }));
+	}));
+
 test("an order takes its stock at today's level, or refuses", () =>
 	owner(async () => {
 		const material = await addMaterial("Restored lamp", 3);
@@ -281,6 +294,97 @@ test("a link to an account that's gone comes back empty", () =>
 		await restore("order", order);
 		expect(await rows("select text, user_id from order_note where id=?", [note])).toEqual([
 			{ text: "Hello", user_id: null },
+		]);
+	}));
+
+test("a customer comes back without the contact whose account is gone, whose address is in use", () =>
+	owner(async () => {
+		const addCustomer = (code: string) =>
+			value<number>(
+				"insert into customer(organization_id,code,name,contact_name,email,phone,city,country,segment) values(?,?,'Portal','Jo','jo@example.com','1','Ede','NL','industrial') returning id",
+				[org, code],
+			);
+		const [owned, elsewhere] = [await addCustomer("PORTAL"), await addCustomer("ELSEWHERE")];
+		const place = await value<number>(
+			"insert into customer_site(organization_id,customer_id,name,address,city,country) values(?,?,'Hall','Road 1','Ede','NL') returning id",
+			[org, owned],
+		);
+		const contacts: number[] = [];
+		for (const name of ["left", "stays"]) {
+			await rows(
+				"insert into user(id,name,email,email_verified,created_at,updated_at) values(?,?,?,1,0,0)",
+				[name, name, `${name}@example.com`],
+			);
+			const contact = await value<number>(
+				"insert into portal_contact(organization_id,customer_id,email,user_id,all_sites) values(?,?,?,?,0) returning id",
+				[org, owned, `${name}@example.com`, name],
+			);
+			await rows(
+				"insert into portal_contact_site(organization_id,contact_id,customer_id,site_id) values(?,?,?,?)",
+				[org, contact, owned, place],
+			);
+			contacts.push(contact);
+		}
+		await removeCustomer(owned);
+		await rows("delete from user where id='left'");
+		await rows(
+			"insert into portal_contact(organization_id,customer_id,email) values(?,?,'left@example.com')",
+			[org, elsewhere],
+		);
+		expect(await restore("customer", owned)).toMatchObject({
+			subject: { id: owned },
+			leftOut: true,
+		});
+		expect(await rows("select id from portal_contact where customer_id=?", [owned])).toEqual([
+			{ id: contacts[1] },
+		]);
+		expect(
+			await rows("select contact_id from portal_contact_site where site_id=?", [place]),
+		).toEqual([{ contact_id: contacts[1] }]);
+	}));
+
+test("an order whose engineer is gone for good keeps its status, and isn't logged as assigned", () =>
+	owner(async () => {
+		const engineer = await value<number>(
+			"insert into engineer(organization_id,name,email,phone,specialty,region,hourly_rate,hired_at,active) select organization_id,'Erased','erased@example.com',phone,specialty,region,hourly_rate,hired_at,1 from engineer where organization_id=? limit 1 returning id",
+			[org],
+		);
+		const order = await addOrder("scheduled");
+		const label = await labelOf("order", "number", order);
+		await rows('update "order" set engineer_id=? where id=?', [engineer, order]);
+		await removeOrder(order);
+		await removeEngineer(engineer);
+		await refused(
+			"order",
+			order,
+			m.common_restore_first({ subject: `${m.activity_subject_engineer()} Erased`, label }),
+		);
+		await erase("engineer", engineer);
+		expect(await restore("order", order, "Asked for")).toMatchObject({ leftOut: false });
+		expect(await rows('select status, engineer_id from "order" where id=?', [order])).toEqual([
+			{ status: "scheduled", engineer_id: null },
+		]);
+		expect(
+			await rows(
+				"select action, changes, note from activity where subject_type='order' and subject_id=? order by id desc limit 1",
+				[String(order)],
+			),
+		).toEqual([{ action: "restored", changes: null, note: "Asked for" }]);
+	}));
+
+test("a unit whose location alone is gone comes back to its site", () =>
+	owner(async () => {
+		const id = await addUnit();
+		const location = await value<number>(
+			"insert into equipment_location(organization_id,site_id,name,position) values(?,?,'Restore dock',99) returning id",
+			[org, site],
+		);
+		await rows("update equipment set location_id=? where id=?", [location, id]);
+		await removeEquipment(id);
+		await rows("delete from equipment_location where id=?", [location]);
+		expect(await restore("equipment", id)).toMatchObject({ leftOut: false });
+		expect(await rows("select site_id, location_id from equipment where id=?", [id])).toEqual([
+			{ site_id: site, location_id: null },
 		]);
 	}));
 
