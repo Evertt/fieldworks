@@ -78,7 +78,7 @@ const maxQueriesPerPage = 40;
 /** How many live queries' last answers the worker remembers (see `passLiveStream`). */
 const maxLiveQueries = 100;
 
-/** Queries the worker leaves alone: their answer is of the moment (it holds the server's clock). */
+/** Queries the worker leaves alone: their answer says how long something runs from now. */
 const uncached = new Set(["getOpenOffers"]);
 
 /** Changes that outdate only the answers of their own remote file (by its hash). */

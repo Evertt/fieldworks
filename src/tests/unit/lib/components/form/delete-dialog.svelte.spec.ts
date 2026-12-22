@@ -104,7 +104,7 @@ test("the confirm button is disabled while deleting", async () => {
 });
 
 describe("a deletion that can be undone", () => {
-	const undo = { token: "t", records: 1, expiresAt: "2026-10-01T10:00:30Z" };
+	const undo = { token: "t", records: 1, runsFor: 30_000 };
 	const undoable = { done: "ORD-1 deleted", updates: () => [] };
 	const undoableForm = (options: Parameters<typeof fakeIdForm>[0] = {}) =>
 		fakeIdForm({ result: { location: "/orders", undo }, ...options }) as RemoteForm<
@@ -127,7 +127,7 @@ describe("a deletion that can be undone", () => {
 		expect(Object.fromEntries(onsubmit.mock.calls[0][0])).toEqual({ id: "42" });
 		expect(onupdates.mock.calls).toEqual([[]]);
 		expect(vi.mocked(toastChange).mock.calls).toEqual([
-			["ORD-1 deleted", undo, { updates: undoable.updates }],
+			["ORD-1 deleted", undo, { updates: undoable.updates, sentAt: expect.any(Number) }],
 		]);
 		// Gone, so it can't be pressed again on the way to the list.
 		await expect.element(page.getByRole("button", { name: "Loading Delete" })).toBeDisabled();

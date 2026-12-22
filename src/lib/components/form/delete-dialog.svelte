@@ -54,10 +54,10 @@
 
 	async function leave(
 		{ location, undo }: UndoableDeletion,
-		{ done, updates }: { done: string; updates: () => RemoteQueryUpdate[] },
+		{ done, ...options }: { done: string; updates: () => RemoteQueryUpdate[]; sentAt: number },
 	) {
 		leaving = true;
-		toastChange(done, undo, { updates });
+		toastChange(done, undo, options);
 		try {
 			await goto(location);
 		} finally {
@@ -71,7 +71,9 @@
 	{@const pending = !!form.pending || leaving}
 	<form
 		{...form.enhance(async ({ submit }) => {
-			if (await submitted(() => submit().updates())) await leave(form.result!, undoable);
+			const sentAt = Date.now();
+			if (await submitted(() => submit().updates()))
+				await leave(form.result!, { ...undoable, sentAt });
 			else for (const { message } of form.fields.allIssues() ?? []) toast.error(message);
 		})}
 		class="contents"

@@ -3,8 +3,8 @@
 	The one way to lay out a record's page (an order, a customer, a contract): its header, with the
 	trail to it (`list`, then the record), `badges`, `actions` and the Edit and Delete buttons
 	(`edit`, `remove`); the notice that someone else changed it (`<ChangedElsewhere>`, for the
-	types in `watchedTypes`), and the page read again after the user's own undo; `summary` (key figures) above the two columns, `main` (two thirds) and
-	`side`; the modules' cards in each column after the page's own (`slots`, the record's
+	types in `watchedTypes`), and the page read again after the user's own undo or a change the feed
+	missed; `summary` (key figures) above the two columns, `main` (two thirds) and `side`; the modules' cards in each column after the page's own (`slots`, the record's
 	`points.detail` from `defineRecordPoints()`, given `slotProps`); and its "Activity" card last.
 
 	`layout="masonry"` packs `main` (two columns wide) and `side`'s cards together instead
@@ -84,11 +84,13 @@
 
 	// The user's own undo, from a toast of a list or in another tab: the notice below doesn't speak of
 	// their own changes, and the undo doesn't know which pages show the record. So everything on the
-	// page is asked for again, the modules' cards too.
+	// page is asked for again, the modules' cards too. Also after a change the feed can't tell (made
+	// while it reconnected), which may have been one; but only a real one, as `refreshAll()` reconnects
+	// the feed too.
 	onRecordChange(
 		() => subject,
-		(change) => {
-			if (change?.mine && change.action === "undone") void refreshAll();
+		(change, at) => {
+			if (change ? change.mine && change.action === "undone" : at > 0) void refreshAll();
 		},
 	);
 

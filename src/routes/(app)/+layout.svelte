@@ -33,11 +33,12 @@
 	// Undo on the toast of a change, and again after a reload for what can still be undone.
 	provideUndo(undo);
 	onMount(() => {
+		const sentAt = Date.now();
 		const open = getOpenOffers();
-		// Asked afresh: an earlier visit's answer has the clock of then. Without an answer, nothing is
+		// Asked afresh: an earlier visit's answer counts from then. Without an answer, nothing is
 		// offered again.
 		void open.refresh().then(
-			() => open.current && showOpenOffers(open.current),
+			() => open.current && showOpenOffers(open.current, sentAt),
 			() => {},
 		);
 	});

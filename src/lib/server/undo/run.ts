@@ -24,13 +24,18 @@ export interface Ran {
 }
 export interface Batch {
 	readonly token: string;
+	/** When its command began, which its offer's `runsFor` counts from. */
+	readonly startedAt: Temporal.Instant;
 }
 export interface RunOptions {
 	batch?: Batch;
 	required?: boolean;
 }
 
-export const newBatch = (): Batch => ({ token: crypto.randomUUID() });
+export const newBatch = (): Batch => ({
+	token: crypto.randomUUID(),
+	startedAt: Temporal.Now.instant(),
+});
 export const ownSteps = (token?: string) =>
 	and(
 		inTenant(undoStep),
@@ -43,26 +48,31 @@ const expiry = () =>
 		.add({ seconds: UNDO_SECONDS })
 		.round({ smallestUnit: "millisecond", roundingMode: "floor" });
 
-export async function offerOf({ token }: Batch): Promise<UndoOffer | undefined> {
+/** How long an offer that ends at `expiresAt` runs from `startedAt`, its request's start. */
+const runsFor = (startedAt: Temporal.Instant, expiresAt: Temporal.Instant) =>
+	expiresAt.epochMilliseconds - startedAt.epochMilliseconds;
+
+export async function offerOf({ token, startedAt }: Batch): Promise<UndoOffer | undefined> {
 	const expiresAt = expiry();
 	const steps = await db
 		.update(undoStep)
 		.set({ expiresAt })
 		.where(and(ownSteps(token), isNull(undoStep.expiresAt)))
 		.returning({ id: undoStep.id });
-	if (steps.length) return { token, records: steps.length, expiresAt: expiresAt.toString() };
+	if (steps.length) return { token, records: steps.length, runsFor: runsFor(startedAt, expiresAt) };
 }
 
 export async function openOffers() {
+	const startedAt = Temporal.Now.instant();
 	const steps = await db
 		.select({ token: undoStep.token, label: undoStep.subjectLabel, expiresAt: undoStep.expiresAt })
 		.from(undoStep)
-		.where(and(ownSteps(), gt(undoStep.expiresAt, Temporal.Now.instant())))
+		.where(and(ownSteps(), gt(undoStep.expiresAt, startedAt)))
 		.orderBy(desc(undoStep.expiresAt), desc(undoStep.id));
 	return [...Map.groupBy(steps, (s) => s.token)].map(([token, group]) => ({
 		token,
 		records: group.length,
-		expiresAt: group[0].expiresAt!.toString(),
+		runsFor: runsFor(startedAt, group[0].expiresAt!),
 		...(group.length === 1 ? { label: group[0].label } : {}),
 	}));
 }
@@ -96,6 +106,7 @@ export async function runIn<I extends OperationInput, S extends Json>(
 	input: I,
 	{ batch, required }: RunOptions = {},
 ): Promise<Ran> {
+	const { token, startedAt } = batch ?? newBatch();
 	await deleteOldSteps(tx);
 	await deleteOldDeletions(tx, Temporal.Now.instant());
 	const { organizationId, user, modules } = currentTenant();
@@ -150,7 +161,6 @@ export async function runIn<I extends OperationInput, S extends Json>(
 		);
 	}
 	if (final) return { changed: true, final };
-	const { token } = batch ?? newBatch();
 	const expiresAt = batch ? null : expiry();
 	await tx.insert(undoStep).values({
 		...record,
@@ -163,6 +173,6 @@ export async function runIn<I extends OperationInput, S extends Json>(
 		expiresAt,
 	});
 	return expiresAt
-		? { changed: true, undo: { token, records: 1, expiresAt: expiresAt.toString() } }
+		? { changed: true, undo: { token, records: 1, runsFor: runsFor(startedAt, expiresAt) } }
 		: { changed: true };
 }

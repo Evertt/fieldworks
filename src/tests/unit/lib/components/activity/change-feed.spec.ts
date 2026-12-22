@@ -170,6 +170,22 @@ describe("what the feed can't tell", () => {
 		expect(heard).toEqual([null]);
 	});
 
+	test("says when a change it can't tell was made, and 0 when there may be none", async () => {
+		for (const changedAt of [150, 0]) {
+			const { feed } = setUp(changedAt);
+			const listener = vi.fn();
+			feed.receive(answer(100, 100));
+			feed.subscribe(order, listener);
+			feed.receive(answer(200, 200));
+			await settle();
+			expect(listener.mock.calls).toEqual([[null, changedAt]]);
+			// Told once: another reconnection has nothing new to say of the change at 150.
+			feed.receive(answer(300, 300));
+			await settle();
+			expect(listener).toHaveBeenCalledTimes(changedAt ? 1 : 2);
+		}
+	});
+
 	test("a first load answered 0 needs no look: its data was just read", async () => {
 		const { feed, heard, listen } = setUp(0);
 		listen(90);
