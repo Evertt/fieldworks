@@ -7,7 +7,7 @@ import { and, desc, eq, isNotNull } from "drizzle-orm";
 import * as v from "valibot";
 
 import { doneOrderStatuses } from "#lib/models.ts";
-import { date, time } from "#lib/schema.ts";
+import { date, recordId, time } from "#lib/schema.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -16,8 +16,7 @@ import { forMembers } from "#lib/server/remote-functions.ts";
 
 import { getOrder } from "../order.remote.ts";
 import { orderCommitted } from "../server/hooks.ts";
-import { transitionOrder } from "../server/lifecycle.ts";
-import { orderByNumber } from "../server/lookup.ts";
+import { acceptProposal } from "../server/proposals.ts";
 import { listedUnitsOf } from "../server/units.ts";
 
 /** The tenant's reports awaiting acceptance, newest first, with their customer and units. */
@@ -78,7 +77,7 @@ export const approveProposals = forMembers.command(
 		v.array(
 			v.object({
 				number: v.string(),
-				engineerId: v.pipe(v.number(), v.integer(), v.minValue(1)),
+				engineerId: recordId(),
 				day: date(),
 				time: time(),
 			}),
@@ -88,21 +87,14 @@ export const approveProposals = forMembers.command(
 	async (proposals) => {
 		const accepted: string[] = [];
 		const refused: string[] = [];
-		for (const proposal of proposals) {
+		for (const { number, ...plan } of proposals) {
 			try {
-				const { id } = await orderByNumber(proposal.number);
-				await db.transaction((tx) =>
-					transitionOrder(tx, {
-						verb: "accept",
-						id,
-						plan: { engineerId: proposal.engineerId, day: proposal.day, time: proposal.time },
-					}),
-				);
-				accepted.push(proposal.number);
-				void getOrder(proposal.number).refresh();
-				orderCommitted({ number: proposal.number });
+				await acceptProposal(number, plan);
+				accepted.push(number);
+				void getOrder(number).refresh();
+				orderCommitted({ number });
 			} catch {
-				refused.push(proposal.number);
+				refused.push(number);
 			}
 		}
 		void getAssistantQueue().refresh();

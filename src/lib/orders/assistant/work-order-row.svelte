@@ -7,9 +7,10 @@
 <script lang="ts">
 	import ClipboardPlusIcon from "@lucide/svelte/icons/clipboard-plus";
 
+	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatDateTime } from "#lib/i18n/index.ts";
 
-	import { verdictBadge } from "../detail/verdicts.ts";
+	import { verdictDisplay } from "../detail/verdicts.ts";
 	import { getWorkCheck } from "../detail/work-check.remote.ts";
 	import OrderLink from "../ui/order-link.svelte";
 
@@ -49,7 +50,6 @@
 		{/if}
 	</div>
 	{#if check}
-		{@const verdict = verdictBadge(check.verdict)}
-		<Badge variant={verdict.tone}>{verdict.label}</Badge>
+		<EnumBadge display={verdictDisplay} value={check.verdict} />
 	{/if}
 </li>

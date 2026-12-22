@@ -112,6 +112,6 @@ gemaakt en in het geheugen bewaard.
   en <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={175} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={62}><code>reportOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/triage.ts" line={488}><code>triageReport()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/triage.ts" line={489}><code>triageReport()</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Orders awaiting acceptance" />

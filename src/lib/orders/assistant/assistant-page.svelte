@@ -77,14 +77,14 @@
 			delete selected[number];
 			delete slots[number];
 		}
-		toast.success(m.assistant_approved({ count: result.accepted.length }));
+		toast.success(m.orders_assistant_approved({ count: result.accepted.length }));
 		if (result.refused.length) {
-			toast.warning(m.assistant_refused({ numbers: result.refused.join(", ") }));
+			toast.warning(m.orders_assistant_refused({ numbers: result.refused.join(", ") }));
 		}
 	}
 </script>
 
-<PageHeader title={m.assistant_title()} description={m.assistant_description()} />
+<PageHeader title={m.orders_assistant_title()} description={m.orders_assistant_description()} />
 
 <div class="flex flex-col gap-6">
 	<section
@@ -96,12 +96,12 @@
 				class="inline-flex items-center gap-2 rounded-full bg-sidebar-primary/15 px-3 py-1 text-xs font-medium text-sidebar-primary"
 			>
 				<SparklesIcon class="size-3.5" aria-hidden="true" />
-				{m.assistant_kicker()}
+				{m.orders_assistant_kicker()}
 			</span>
 			<h2 id="assistant-hero" class="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">
-				{m.assistant_hero_title()}
+				{m.orders_assistant_hero_title()}
 			</h2>
-			<p class="mt-2 text-sm opacity-80">{m.assistant_hero_text()}</p>
+			<p class="mt-2 text-sm opacity-80">{m.orders_assistant_hero_text()}</p>
 		</div>
 		<div
 			class="pointer-events-none absolute -top-10 -right-10 size-64 rounded-full bg-sidebar-primary/20 blur-3xl"
@@ -112,7 +112,7 @@
 	</section>
 
 	<ol class="grid gap-4 md:grid-cols-3">
-		{#each [{ icon: TargetIcon, title: m.assistant_step_scan(), text: m.assistant_step_scan_text() }, { icon: SparklesIcon, title: m.assistant_step_check(), text: m.assistant_step_check_text() }, { icon: CheckCheckIcon, title: m.assistant_step_approve(), text: m.assistant_step_approve_text() }] as step, index (step.title)}
+		{#each [{ icon: TargetIcon, title: m.orders_assistant_step_scan(), text: m.orders_assistant_step_scan_text() }, { icon: SparklesIcon, title: m.orders_assistant_step_check(), text: m.orders_assistant_step_check_text() }, { icon: CheckCheckIcon, title: m.orders_assistant_step_approve(), text: m.orders_assistant_step_approve_text() }] as step, index (step.title)}
 			{@const Icon = step.icon}
 			<li class="rounded-xl border bg-card p-5">
 				<div class="flex items-center gap-3">
@@ -131,21 +131,23 @@
 		<section class="rounded-xl border bg-card lg:col-span-2" aria-labelledby="assistant-queue">
 			<header class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
 				<div>
-					<h3 id="assistant-queue" class="text-sm font-semibold">{m.assistant_queue_title()}</h3>
+					<h3 id="assistant-queue" class="text-sm font-semibold">
+						{m.orders_assistant_queue_title()}
+					</h3>
 					<p class="text-xs text-muted-foreground">
-						{m.assistant_queue_count({ count: queue.length })}
+						{m.orders_assistant_queue_count({ count: queue.length })}
 					</p>
 				</div>
 				<Button onclick={() => (scanning = true)} disabled={!queue.length} data-scan>
 					<ScanSearchIcon data-icon="inline-start" />
-					{scanning ? m.assistant_rescan() : m.assistant_scan()}
+					{scanning ? m.orders_assistant_rescan() : m.orders_assistant_scan()}
 				</Button>
 			</header>
 
 			{#if !queue.length}
 				<p class="flex items-center gap-2 p-5 text-sm text-muted-foreground">
 					<InboxIcon class="size-4" aria-hidden="true" />
-					{m.assistant_empty()}
+					{m.orders_assistant_empty()}
 				</p>
 			{:else}
 				<ul class="divide-y">
@@ -168,7 +170,7 @@
 											<p class="text-sm font-medium">{report.description}</p>
 											<p class="inline-flex items-center gap-2 text-xs text-primary" data-thinking>
 												<SparklesIcon class="size-3.5 animate-pulse" aria-hidden="true" />
-												{m.assistant_thinking()}
+												{m.orders_assistant_thinking()}
 											</p>
 										</div>
 									</li>
@@ -194,46 +196,46 @@
 
 			<footer class="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
 				<p class="text-xs text-muted-foreground">
-					{m.assistant_selected({ count: ticked.length, total: queue.length })}
+					{m.orders_assistant_selected({ count: ticked.length, total: queue.length })}
 				</p>
 				<Button onclick={approve} disabled={!ticked.length || approving} data-approve>
 					<ListChecksIcon data-icon="inline-start" />
-					{m.assistant_approve()}
+					{m.orders_assistant_approve()}
 				</Button>
 			</footer>
 		</section>
 
 		<aside class="flex flex-col gap-6">
 			<section class="rounded-xl border bg-card p-5" aria-labelledby="assistant-summary">
-				<h3 id="assistant-summary" class="text-sm font-semibold">{m.assistant_summary()}</h3>
+				<h3 id="assistant-summary" class="text-sm font-semibold">{m.orders_assistant_summary()}</h3>
 				<dl class="mt-4 grid grid-cols-2 gap-4">
 					<div>
 						<dd class="text-2xl font-semibold">{formatNumber(proposed)}</dd>
-						<dt class="text-xs text-muted-foreground">{m.assistant_proposed()}</dt>
+						<dt class="text-xs text-muted-foreground">{m.orders_assistant_proposed()}</dt>
 					</div>
 					<div>
 						<dd class="text-2xl font-semibold text-primary">{formatNumber(ticked.length)}</dd>
-						<dt class="text-xs text-muted-foreground">{m.assistant_to_plan()}</dt>
+						<dt class="text-xs text-muted-foreground">{m.orders_assistant_to_plan()}</dt>
 					</div>
 				</dl>
 				<div class="mt-4 rounded-md bg-muted p-3">
 					<p class="flex items-center gap-2 text-xs font-medium">
 						<ClockIcon class="size-3.5 text-muted-foreground" aria-hidden="true" />
-						{m.assistant_time_saved()}
+						{m.orders_assistant_time_saved()}
 					</p>
 					<p class="mt-1 text-xs text-muted-foreground">
-						{m.assistant_time_saved_text({
+						{m.orders_assistant_time_saved_text({
 							minutes: formatNumber(Math.max(proposed, queue.length) * MANUAL_MINUTES),
 						})}
 					</p>
 				</div>
 			</section>
 			<section class="rounded-xl border border-info/30 bg-info/5 p-5 text-xs">
-				<h3 class="text-sm font-semibold">{m.assistant_rules_title()}</h3>
+				<h3 class="text-sm font-semibold">{m.orders_assistant_rules_title()}</h3>
 				<ul class="mt-2 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
-					<li>{m.assistant_rule_decide()}</li>
-					<li>{m.assistant_rule_times()}</li>
-					<li>{m.assistant_rule_data()}</li>
+					<li>{m.orders_assistant_rule_decide()}</li>
+					<li>{m.orders_assistant_rule_times()}</li>
+					<li>{m.orders_assistant_rule_data()}</li>
 				</ul>
 			</section>
 		</aside>
@@ -268,7 +270,7 @@
 									<p class="text-sm font-medium">{workOrder.number} · {workOrder.description}</p>
 									<p class="inline-flex items-center gap-2 text-xs text-primary">
 										<SparklesIcon class="size-3.5 animate-pulse" aria-hidden="true" />
-										{m.assistant_thinking()}
+										{m.orders_assistant_thinking()}
 									</p>
 								</li>
 							{/snippet}

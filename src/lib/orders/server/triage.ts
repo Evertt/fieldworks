@@ -12,7 +12,7 @@ import { ANTHROPIC_API_KEY } from "$app/env/private";
  * fails, the keyword rules answer alone, so the page never waits on it for long or breaks.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { and, asc, desc, eq, gte, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ne } from "drizzle-orm";
 
 import { getTimeZone } from "#lib/dates.ts";
 import { type OrderPriority, orderPriorities, type ReportFault } from "#lib/models.ts";
@@ -25,6 +25,7 @@ import {
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
+import { inList } from "#lib/server/db/parameters.ts";
 import {
 	customer,
 	engineer,
@@ -164,12 +165,12 @@ async function suggestSlot(
 		.where(
 			and(
 				inTenant(order),
-				inArray(
+				inList(
 					order.engineerId,
 					candidates.map((each) => each.id),
 				),
 				gte(order.scheduledFor, today.startOfDay().toInstant()),
-				inArray(order.status, ["scheduled", "in_progress"]),
+				inList(order.status, ["scheduled", "in_progress"]),
 			),
 		);
 	const load = new Map<string, number>();
@@ -276,7 +277,7 @@ async function triageFacts(number: string) {
 				.from(orderUnit)
 				.innerJoin(...tenantJoin(order, orderUnit.orderId))
 				.where(
-					and(inTenant(orderUnit), inArray(orderUnit.equipmentId, unitIds), ne(order.id, found.id)),
+					and(inTenant(orderUnit), inList(orderUnit.equipmentId, unitIds), ne(order.id, found.id)),
 				)
 				.orderBy(desc(order.createdAt))
 				.limit(6)

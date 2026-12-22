@@ -18,7 +18,7 @@
 	import { formatCents, formatNumber } from "#lib/i18n/index.ts";
 
 	import { orderPriorityDisplay } from "../display.ts";
-	import { verdictBadge } from "./verdicts.ts";
+	import { verdictDisplay } from "./verdicts.ts";
 	import { createFollowUp, getWorkCheck } from "./work-check.remote.ts";
 
 	let { number }: { number: string } = $props();
@@ -57,7 +57,6 @@
 </script>
 
 {#if check}
-	{@const verdict = verdictBadge(check.verdict)}
 	<Card.Root data-work-check={check.source} data-verdict={check.verdict}>
 		<Card.Header>
 			<Card.Title class="flex items-center gap-2">
@@ -68,7 +67,7 @@
 				{check.source === "claude" ? m.orders_check_by_claude() : m.orders_check_by_rules()}
 			</Card.Description>
 			<Card.Action>
-				<Badge variant={verdict.tone}>{verdict.label}</Badge>
+				<EnumBadge display={verdictDisplay} value={check.verdict} />
 			</Card.Action>
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-4 text-sm">
@@ -80,7 +79,7 @@
 				<ul class="flex flex-col gap-2" aria-label={m.orders_check_points()}>
 					{#each check.points as point, i (i)}
 						<li class="flex flex-wrap items-start gap-2" data-check-point={point.topic}>
-							<Badge variant={verdictBadge(point.verdict).tone}>{topics[point.topic]()}</Badge>
+							<Badge variant={verdictDisplay[point.verdict].tone}>{topics[point.topic]()}</Badge>
 							<span class="min-w-0 flex-1">{point.reason}</span>
 						</li>
 					{/each}

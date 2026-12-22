@@ -101,7 +101,7 @@ describe("readWikiPages", () => {
 			headings: expect.arrayContaining([{ text: "Try the moves", id: "try-the-moves" }]),
 		});
 		expect(pages["./pages/start/what-fieldworks-is.nl.md"]).toMatchObject({
-			title: "Wat Fieldworks is",
+			title: "Wat Solofy Connect is",
 		});
 	}, 30_000);
 });

@@ -63,7 +63,7 @@
 		class="mt-1 size-4 shrink-0 accent-primary"
 		bind:checked={selected}
 		disabled={!triage.slot}
-		aria-label={m.assistant_select({ number: report.number })}
+		aria-label={m.orders_assistant_select({ number: report.number })}
 	/>
 	<div class="flex min-w-0 flex-1 flex-col gap-2">
 		<div class="flex flex-wrap items-center gap-2">
@@ -98,7 +98,7 @@
 					{formatLongDay(Temporal.PlainDate.from(triage.slot.day))}
 					{m.orders_triage_at({ time: plannedTime ?? triage.slot.time })}
 					<span class="text-muted-foreground">
-						· {m.assistant_respond_before({ time: formatDateTime(triage.respondBefore) })}
+						· {m.orders_assistant_respond_before({ time: formatDateTime(triage.respondBefore) })}
 					</span>
 				</p>
 			{/if}

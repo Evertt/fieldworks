@@ -62,6 +62,7 @@ describe("the database", () => {
 			"select id, name from organization order by id",
 		);
 		expect(organizations.map((o) => o.name)).toEqual([
+			"AMEX Logistics",
 			"Fieldworks Noord",
 			"Salvo Connect",
 			"SHLTR",
