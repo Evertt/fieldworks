@@ -76,8 +76,24 @@ describe("parsing", () => {
 		expect(parse("group=").grouping).toEqual([]);
 	});
 
+	test("hand-edited links allow spaces around sort columns and the group", () => {
+		expect(parse("sort= priority , -scheduled &group= engineer ")).toMatchObject({
+			sorting: [
+				{ id: "priority", desc: false },
+				{ id: "scheduledFor", desc: true },
+			],
+			grouping: ["engineerId"],
+		});
+	});
+
+	test("only a leading hyphen sets the sort direction", () => {
+		const using = { columns: [{ id: "due", param: "due-on", sortable: true }] };
+		expect(parse("sort=due-on", using).sorting).toEqual([{ id: "due", desc: false }]);
+		expect(parse("sort=-due-on", using).sorting).toEqual([{ id: "due", desc: true }]);
+	});
+
 	test("a repeated filter adds its values", () => {
-		expect(parse("status=quote&status=scheduled,quote").columnFilters).toEqual([
+		expect(parse("status=quote&status=&status=scheduled,quote").columnFilters).toEqual([
 			{ id: "status", value: ["quote", "scheduled"] },
 		]);
 	});
@@ -97,7 +113,7 @@ describe("parsing", () => {
 			{ id: "status", value: ["quote"] },
 		]);
 		expect(parse("status=cancelled").columnFilters).toEqual([]);
-		expect(parse("region=North,,West").columnFilters).toEqual([
+		expect(parse("region=North,,+,West").columnFilters).toEqual([
 			{ id: "region", value: ["North", "West"] },
 		]);
 	});
@@ -114,6 +130,7 @@ describe("parsing", () => {
 			parseTablePosition(new URLSearchParams(search), using);
 		expect(position("")).toBe(0);
 		expect(position("row=121")).toBe(120);
+		expect(position("row=+121+")).toBe(120);
 		for (const row of ["0", "-1", "two", "1.5", "", "99999999999"]) {
 			expect(position(`row=${row}`), row).toBe(0);
 		}
@@ -125,6 +142,10 @@ describe("parsing", () => {
 			{ id: "region", value: ["Smith, Jones", "A\\B"] },
 		]);
 	});
+
+	test("an unmatched final backslash in a link is literal", () => {
+		expect(parse("region=West%5C").columnFilters).toEqual([{ id: "region", value: ["West\\"] }]);
+	});
 });
 
 describe("writing", () => {
@@ -135,7 +156,7 @@ describe("writing", () => {
 
 	test("writes readable parameters", () => {
 		const state: TableUrlState = {
-			globalFilter: "boiler room",
+			globalFilter: "main boiler room",
 			sorting: [
 				{ id: "priority", desc: true },
 				{ id: "scheduledFor", desc: false },
@@ -144,8 +165,18 @@ describe("writing", () => {
 			grouping: ["engineerId"],
 		};
 		expect(write(state)).toBe(
-			"?q=boiler+room&status=quote,scheduled&sort=-priority,scheduled&group=engineer",
+			"?q=main+boiler+room&status=quote,scheduled&sort=-priority,scheduled&group=engineer",
 		);
+	});
+
+	test("reversing the default sort changes the URL and its comparison key", () => {
+		const ascending = { ...defaults, sorting: [{ id: "number", desc: false }] };
+		expect(write(ascending)).toBe("?sort=number");
+		expect(tableUrlKey(ascending, spec)).toBe("?sort=number");
+	});
+
+	test("a scalar in place of filter selections cannot become a URL filter", () => {
+		expect(write({ ...defaults, columnFilters: [{ id: "region", value: "West" }] })).toBe("");
 	});
 
 	test("writes the position, and leaves it out at the top", () => {
@@ -174,7 +205,7 @@ describe("writing", () => {
 			columnFilters: [{ id: "region", value: ["Smith, Jones", "A\\B"] }],
 		};
 		expect(write(state)).toBe("?region=Smith%5C,+Jones,A%5C%5CB");
-		expect(joinValues(["a,b", "c"])).toBe("a\\,b,c");
+		expect(joinValues(["a,b,c", "d"])).toBe("a\\,b\\,c,d");
 		expect(splitValues("a\\,b,c")).toEqual(["a,b", "c"]);
 	});
 
@@ -267,6 +298,28 @@ describe("defaults", () => {
 		expect(write(parse("", filtered), "", filtered)).toBe("");
 	});
 
+	test("blank parameters clear the defaults, including sorting and grouping", () => {
+		const using = { ...filtered, defaults: { ...filtered.defaults, grouping: ["status"] } };
+		expect(parse("sort=+&group=+&status=+", using)).toEqual({
+			...defaults,
+			sorting: [],
+			columnFilters: [],
+			grouping: [],
+		});
+	});
+
+	test("a URL override leaves defaults outside the URL alone", () => {
+		const local = { id: "notes", value: ["internal"] };
+		const using = {
+			...spec,
+			defaults: { columnFilters: [local, { id: "status", value: ["quote"] }] },
+		};
+		expect(parse("status=completed", using).columnFilters).toEqual([
+			local,
+			{ id: "status", value: ["completed"] },
+		]);
+	});
+
 	test("the same values in another order are still the default", () => {
 		const both: TableUrlSpec = {
 			...spec,
@@ -325,6 +378,12 @@ describe("specs", () => {
 			]),
 		).toThrow();
 		expect(refused([{ id: "q", filter: "set" }])).toThrow();
+		expect(
+			refused([
+				{ id: "a", param: "x", filter: "set" },
+				{ id: "x", filter: "numberRange" },
+			]),
+		).toThrow();
 		expect(refused([{ id: "a", param: "-a", sortable: true }])).toThrow();
 		expect(refused([{ id: "a", param: "a,b", filter: "set" }])).toThrow();
 		expect(
@@ -380,7 +439,7 @@ describe("range filters", () => {
 		expect(filtersOf("scheduled=none&quantity=none")).toEqual([
 			{ id: "scheduledFor", value: ["none"] },
 		]);
-		expect(filtersOf("quantity=none,..10")).toEqual([{ id: "stock", value: ["..10"] }]);
+		expect(filtersOf("quantity=+none+,..10")).toEqual([{ id: "stock", value: ["..10"] }]);
 	});
 
 	test("are written as they are, readable", () => {

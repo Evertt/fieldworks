@@ -1,4 +1,8 @@
 {
+	"14ad1twmuoa": {
+		"reason": "With no parameter, parsing the empty value list produces no selections. The parsed.length guard leaves the default intact.",
+		"where": "src/lib/components/data-table/url-state.ts:254:12 raw.length -> true"
+	},
 	"19at9wyfilf": {
 		"reason": "When the lines already add up to the total, the correction adds zero.",
 		"where": "src/modules/invoices/invoice.ts:144:6 sum !== price.total -> true"
@@ -6,6 +10,10 @@
 	"19p34og51ti": {
 		"reason": "Intl knows no time zone near 64 characters: the length only spares it an absurd text.",
 		"where": "src/lib/dates.ts:60:45 value.length > 64 -> value.length >= 64"
+	},
+	"1lrwghj7p74": {
+		"reason": "encodeURIComponent always escapes a comma as uppercase %2C. A literal percent in the input is itself escaped.",
+		"where": "src/lib/components/data-table/url-state.ts:358:35 /%2C/gi -> /%2C/g"
 	},
 	"1lz1cc5jaz": {
 		"reason": "When the lines already add up to the total, the correction adds zero.",
@@ -31,6 +39,22 @@
 		"reason": "The sum only differs from the total when adjustments took it below zero, and then the total is zero.",
 		"where": "src/modules/invoices/invoice.ts:146:34 last.amount + price.total -> last.amount - price.total"
 	},
+	"27qfo400zum": {
+		"reason": "The digit check admits only nonnegative rows. Returning zero instead of undefined still selects the top in parseTablePosition.",
+		"where": "src/lib/components/data-table/url-state.ts:213:9 number > 0 -> true"
+	},
+	"2bigp5rfz0p": {
+		"reason": "A second separator leaves '..' in the upper endpoint. No date, preset, number or euro endpoint accepts it.",
+		"where": "src/lib/components/data-table/ranges.ts:107:9 rest.includes(separator) -> false"
+	},
+	"2c4j3v72czh": {
+		"reason": "The only extra row admitted by >= is 0. Both 0 and undefined are falsy in parseTablePosition, so both give index 0.",
+		"where": "src/lib/components/data-table/url-state.ts:213:9 number > 0 -> number >= 0"
+	},
+	"2tbm400484": {
+		"reason": "The preceding digit check already validated the trimmed row. Number() ignores the same surrounding whitespace.",
+		"where": "src/lib/components/data-table/url-state.ts:212:24 raw.trim() -> raw"
+	},
 	"6hvy3wo1j7": {
 		"reason": "When the lines already add up to the total, the correction adds zero.",
 		"where": "src/modules/invoices/invoice.ts:144:6 sum !== price.total && lines.length > 1 -> (sum !== price.total || lines.length > 1)"
@@ -42,5 +66,9 @@
 	"o9d304lmar": {
 		"reason": "Two equal moments: either one is the answer.",
 		"where": "src/lib/dates.ts:48:2 Temporal.Instant.compare(a, b) >= 0 -> Temporal.Instant.compare(a, b) > 0"
+	},
+	"vlftejzpu1": {
+		"reason": "A month that ends on the contract's last day ends on that day either way.",
+		"where": "src/modules/contracts/server/billing.ts:34:12 Temporal.PlainDate.compare(endsOn, contract.endsOn) < 0 -> Temporal.PlainDate.compare(endsOn, contract.endsOn) <= 0"
 	}
 }

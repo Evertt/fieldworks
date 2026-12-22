@@ -12,6 +12,7 @@ export default defineConfig({
 		"src/lib/components/data-table/url-state.ts",
 		"src/lib/dates.ts",
 		"src/lib/orders/server/pricing.ts",
+		"src/modules/contracts/server/billing.ts",
 		"src/modules/invoices/credit-note.ts",
 		"src/modules/invoices/invoice.ts",
 	],
