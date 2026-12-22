@@ -1,4 +1,4 @@
-import { sql, is, getTableName } from "drizzle-orm";
+import { and, eq, sql, is, getTableName } from "drizzle-orm";
 import {
 	integer,
 	real,
@@ -13,14 +13,14 @@ import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
 import { createOrder } from "#lib/orders/order.remote.ts";
 import { sweepOrderPhotos } from "#lib/orders/server/photos.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { idInTenant } from "#lib/server/auth/index.ts";
+import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { day, moment } from "#lib/server/db/columns.ts";
 import { db } from "#lib/server/db/index.ts";
 import * as modules from "#lib/server/db/modules.gen.ts";
 import * as core from "#lib/server/db/schema.ts";
 import * as photos from "#lib/server/files/photos.ts";
 import { bucketStore } from "#lib/server/files/store.ts";
-import { defineOperation } from "#lib/server/undo/operation.ts";
+import { defineOperation, type CapturedRow } from "#lib/server/undo/operation.ts";
 import { captureRows, restoreRows, deleteOldDeletions, heldKeys } from "#lib/server/undo/rows.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 import { undoToken } from "#lib/server/undo/undo.ts";
@@ -175,9 +175,13 @@ beforeAll(async () => {
 		"insert into equipment_document(organization_id,equipment_id,title,kind,object_key,content_type,size,filename) values(?,?,'Test','manual',?,'application/pdf',1,'unit.pdf')",
 		[org, unit, doc],
 	);
-	await rows(
-		"insert into condition_point_defect(organization_id,checklist_point_id,equipment_id,severity,extent,intensity,updated_at) values(?,987654,?,'low',1,'low',123)",
+	const pointDefect = await value<number>(
+		"insert into condition_point_defect(organization_id,checklist_point_id,equipment_id,severity,extent,intensity,updated_at) values(?,987654,?,'low',1,'low',123) returning id",
 		[org, unit],
+	);
+	await rows(
+		"insert into condition_defect_photo(organization_id,equipment_id,point_defect_id,object_key,content_type,size,position) values(?,?,?,?,'image/png',1,0)",
+		[org, unit, pointDefect, org + "/conditions/point.png"],
 	);
 	await addComponent(unit);
 });
@@ -206,17 +210,39 @@ async function addComponent(id: number) {
 	return component;
 }
 
-function closure(root: SQLiteTable) {
-	const all = Object.values({ ...core, ...modules }).filter((t) => is(t, SQLiteTable));
+function checkClosure(root: SQLiteTable, captured: CapturedRow[]) {
+	const keys = Object.values({ ...core, ...modules })
+		.filter((t) => is(t, SQLiteTable))
+		.flatMap((table) => getTableConfig(table).foreignKeys)
+		.filter((fk) => fk.onDelete === "cascade" || fk.onDelete === "set null");
+	const byTable = Map.groupBy(captured, (row) => row.table);
 	const cascade = new Set([root]);
 	const names = new Set([getTableName(root)]);
-	for (const parent of cascade)
-		for (const child of all)
-			for (const fk of getTableConfig(child).foreignKeys) {
-				if (fk.reference().foreignTable !== parent) continue;
-				if (fk.onDelete === "cascade") cascade.add(child);
-				if (fk.onDelete === "cascade" || fk.onDelete === "set null") names.add(getTableName(child));
-			}
+	for (const parent of cascade) {
+		const parents = byTable.get(getTableName(parent))?.filter((row) => !row.cleared) ?? [];
+		for (const fk of keys) {
+			const { foreignTable, columns, foreignColumns } = fk.reference();
+			if (foreignTable !== parent) continue;
+			if (fk.onDelete === "cascade") cascade.add(fk.table);
+			const name = getTableName(fk.table);
+			names.add(name);
+
+			const children =
+				byTable.get(name)?.filter((row) => row.cleared === (fk.onDelete === "set null")) ?? [];
+			const matches = (child: CapturedRow, target: CapturedRow) =>
+				columns.every(
+					(column, i) =>
+						child.values[column.name] != null &&
+						child.values[column.name] === target.values[foreignColumns[i].name],
+				);
+			expect
+				.soft(
+					children.some((child) => parents.some((target) => matches(child, target))),
+					fk.getName(),
+				)
+				.toBe(true);
+		}
+	}
 	return names;
 }
 
@@ -246,13 +272,19 @@ for (const table of [order, equipment]) {
 		as(north.owner, async () => {
 			const before = await tenantDump(org);
 			const token = await keep(table, table === order ? work : unit);
-			const captured = await rows<{ table_name: string }>(
-				"select table_name from deletion_row where deletion_id=?",
-				[await keptId(token)],
-			);
-			expect(new Set(captured.map((r) => r.table_name))).toEqual(closure(table));
+			const { deletionRow } = core;
+			const captured = await db
+				.select({
+					table: deletionRow.tableName,
+					cleared: deletionRow.cleared,
+					values: deletionRow.values,
+				})
+				.from(deletionRow)
+				.where(and(inTenant(deletionRow), eq(deletionRow.deletionId, await keptId(token))));
+			const names = checkClosure(table, captured);
+			expect(new Set(captured.map((r) => r.table))).toEqual(names);
 			const after = await tenantDump(org);
-			for (const name of closure(table)) expect(after[name], name).not.toEqual(before[name]);
+			for (const name of names) expect(after[name], name).not.toEqual(before[name]);
 			await back(token);
 			expect(await tenantDump(org)).toEqual(before);
 		}),
@@ -365,7 +397,7 @@ test("the next operation expires only its own tenant's unclaimed deletions", asy
 	});
 });
 
-test("schema drift refuses unknown or missing required columns and accepts a new default", () =>
+test("restore refuses null in a required column and applies its default only when absent", () =>
 	as(north.owner, async () => {
 		const id = await addOrder("ORD-2026-81000");
 		const token = await keep(order, id);
@@ -376,7 +408,10 @@ test("schema drift refuses unknown or missing required columns and accepts a new
 		await expect(back(token)).rejects.toThrow("order");
 		await edit(`json_remove("values",'$.obsolete','$.description')`);
 		await expect(back(token)).rejects.toThrow("order");
-		await edit(`json_remove(json_set("values",'$.description','Test'),'$.labor_hours')`);
+		await edit(`json_set("values",'$.description','Test','$.labor_hours',null)`);
+		await expect(back(token)).rejects.toThrow(m.common_undo_no_room({ label: "order" }));
+		expect(await keptId(token)).toBe(deletion);
+		await edit(`json_remove("values",'$.labor_hours')`);
 		await back(token);
 		expect(await value('select labor_hours from "order" where id=?', [id])).toBe(0);
 	}));

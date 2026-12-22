@@ -141,7 +141,9 @@ export async function restoreRows(tx: Transaction, rows: readonly CapturedRow[])
 		if (
 			!cleared &&
 			shape.columns.some(
-				(c) => c.notNull && c.default === undefined && !Object.hasOwn(values, c.name),
+				(c) =>
+					c.notNull &&
+					(Object.hasOwn(values, c.name) ? values[c.name] === null : c.default === undefined),
 			)
 		)
 			throw noRoom(name);
