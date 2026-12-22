@@ -115,7 +115,6 @@
 	"checklists_activity_subject_template": "checklistsjabloon",
 	"checklists_activity_subject_point": "checklistpunt",
 	"checklists_activity_action_retired": "{user} heeft {subject} buiten gebruik gesteld",
-	"checklists_activity_action_restored": "{user} heeft {subject} teruggezet",
 	"checklists_enum_checklist_kind_inspection": "Keuring",
 	"checklists_enum_checklist_kind_maintenance": "Onderhoud",
 	"checklists_enum_point_result_ok": "Goed",

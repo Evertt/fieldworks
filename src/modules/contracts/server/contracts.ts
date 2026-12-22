@@ -3,14 +3,16 @@
  * rules themselves are in `../coverage.ts`; the contributions that make coverage count in core
  * are in `./index.ts`.
  */
-import { and, asc, lte, gte, ne } from "drizzle-orm";
+import { and, asc, eq, lte, gte, ne } from "drizzle-orm";
 
+import { formatDate } from "#lib/i18n/format.ts";
 import type { OrderFacts } from "#lib/orders/extensions.ts";
 import { tenantJoin } from "#lib/server/auth/index.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { equipment } from "#lib/server/db/schema.ts";
 import type { NumberTarget } from "#lib/server/numbering.ts";
+import type { Restoring } from "#lib/undo/extensions.ts";
 
 import { coveringAllUnits, isCoveredWork } from "../coverage.ts";
 import { contractNumberFormat } from "../model.ts";
@@ -76,8 +78,9 @@ export function overlappingCoverage(
 	equipmentIds: number[],
 	period: { startsOn: Temporal.PlainDate; endsOn: Temporal.PlainDate },
 	exceptId: number | null,
+	runner: Runner = db,
 ) {
-	return db
+	return runner
 		.select({
 			serialNumber: equipment.serialNumber,
 			number: contract.number,
@@ -95,4 +98,35 @@ export function overlappingCoverage(
 			),
 		)
 		.orderBy(asc(equipment.serialNumber));
+}
+
+/** The refusal of a unit that another contract covers in the same period. */
+export const alreadyCovered = (row: Awaited<ReturnType<typeof overlappingCoverage>>[number]) =>
+	m.contracts_unit_already_covered({
+		serial: row.serialNumber,
+		number: row.number,
+		date: formatDate(row.endsOn),
+	});
+
+/**
+ * Whether a deleted contract may come back (`restoring`), or a unit with the coverage it had: not
+ * when a unit is covered by another contract in the same period by now.
+ */
+export async function refuseOverlap({ tx, type, id }: Restoring): Promise<string | undefined> {
+	if (type !== "contract" && type !== "equipment") return;
+	const back = await tx
+		.select({
+			contractId: contract.id,
+			startsOn: contract.startsOn,
+			endsOn: contract.endsOn,
+			equipmentId: contractEquipment.equipmentId,
+		})
+		.from(contractEquipment)
+		.innerJoin(...tenantJoin(contract, contractEquipment.contractId))
+		.where(eq(type === "contract" ? contract.id : contractEquipment.equipmentId, id));
+	for (const [contractId, rows] of Map.groupBy(back, (row) => row.contractId)) {
+		const units = rows.map((row) => row.equipmentId);
+		const [covered] = await overlappingCoverage(units, rows[0], contractId, tx);
+		if (covered) return alreadyCovered(covered);
+	}
 }

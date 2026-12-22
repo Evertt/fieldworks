@@ -4,6 +4,8 @@
 	one), with a part that keeps its own rows, for `record-form.svelte.spec.ts`.
 -->
 <script lang="ts">
+	import { refreshAll } from "$app/navigation";
+
 	import EditedRecord from "#lib/components/form/edited-record.svelte";
 	import RecordForm from "#lib/components/form/record-form.svelte";
 
@@ -31,7 +33,11 @@
 {/snippet}
 
 {#if record}
-	<EditedRecord type="order" {record} {latest}>{@render recordForm()}</EditedRecord>
+	{#if latest}
+		<EditedRecord type="order" {record} {latest}>{@render recordForm()}</EditedRecord>
+	{:else}
+		<EditedRecord type="order" {record} refresh={refreshAll}>{@render recordForm()}</EditedRecord>
+	{/if}
 {:else}
 	{@render recordForm()}
 {/if}

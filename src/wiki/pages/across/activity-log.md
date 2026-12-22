@@ -34,7 +34,7 @@ log isn't padded with empty "updated" lines. And an entry is never written for a
 refused or failed halfway, so what the log says happened did.
 
 A change that was [undone](/wiki/across/undo) stays in the log, marked **Undone**, and the undo gets
-an entry of its own.
+an entry of its own. Restoring a deleted record and deleting it for good each get an entry too.
 
 The log is also the source of the [notifications](/wiki/across/notifications) in the bell, and
 what tells open pages to [stay live](/wiki/across/live-updates).

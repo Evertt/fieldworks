@@ -96,7 +96,7 @@
 	"wiki_gate_users_admits": "Anyone signed in, with or without an organization.",
 	"wiki_gate_users_for": "Functions that touch no tenant data.",
 	"wiki_gate_developers_admits": "A signed-in user whose email is in DEVELOPER_EMAILS, across tenants.",
-	"wiki_gate_developers_for": "The bug reports' pages. A 404 for everyone else.",
+	"wiki_gate_developers_for": "The bug reports, and any organization's deleted records. A 404 for everyone else.",
 	"wiki_gate_anyone_admits": "Everyone, signed in or not.",
 	"wiki_gate_anyone_for": "What is public on purpose: signing in, the theme, an invitation's link.",
 
@@ -185,12 +185,12 @@
 	"wiki_undo_mark_done": "done",
 	"wiki_undo_mark_toast_gone": "toast closes · {seconds} s",
 	"wiki_undo_mark_too_late": "too late · {seconds} s",
-	"wiki_undo_record_deleted": "deleted, with a copy kept for {minutes} minutes",
+	"wiki_undo_record_deleted": "deleted, with a copy kept for {days} days",
 	"wiki_undo_record_changed": "changed",
 	"wiki_undo_arrives": "The undo arrives after {seconds} s",
 	"wiki_undo_outcome_put_back": "Put back, as long as nobody has changed the record since.",
 	"wiki_undo_outcome_restored": "Back: the record is put back from its copy, with what was deleted along with it.",
 	"wiki_undo_outcome_grace": "Still put back: the toast has gone, but an Undo pressed at its last moment may still be on its way, so the server accepts one a few seconds longer.",
 	"wiki_undo_outcome_too_late": "Too late: the server refuses (“{reason}”), and the change stays.",
-	"wiki_undo_outcome_gone": "Too late: the server refuses (“{reason}”), and the record stays deleted. Its copy may be removed once {minutes} minutes have passed."
+	"wiki_undo_outcome_gone": "Too late: the server refuses (“{reason}”), and the record stays deleted. An owner or admin can still restore it for {days} days from deletion."
 }

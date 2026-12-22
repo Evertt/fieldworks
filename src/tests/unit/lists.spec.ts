@@ -126,7 +126,10 @@ describe("a list's page", () => {
 	});
 
 	test("brings the table back as the member left it (loadTableMemory)", () => {
-		const pages = appFiles.filter((file) => /^src\/routes\/.*\+page\.svelte$/.test(file));
+		// The developers' pages (`forDevelopers`) have no member whose table memory they could load.
+		const pages = appFiles.filter((file) =>
+			/^src\/routes\/(?!\(ops\)\/).*\+page\.svelte$/.test(file),
+		);
 		const missing = pages.filter((page) => {
 			const source = code(page);
 			if (!tables.some(({ name }) => new RegExp(`<${name}\\b`).test(source))) return false;

@@ -27,8 +27,8 @@ export const timelineMarks = [
 	{ at: serverStops, label: m.wiki_undo_mark_too_late },
 ] as const;
 
-/** For how many minutes a deleted record's copy is kept, as text. */
-export const keptMinutes = () => formatNumber(KEPT_FOR.minutes);
+/** For how many days a deleted record's copy is kept, as text. */
+export const keptDays = () => formatNumber(KEPT_FOR.hours / 24);
 
 /** Where `seconds` after the change falls. */
 export function momentAt(seconds: number): UndoMoment {
@@ -52,7 +52,7 @@ export function undoOutcome(kind: UndoKind, seconds: number): { undone: boolean;
 		undone: false,
 		text:
 			kind === "delete"
-				? m.wiki_undo_outcome_gone({ reason, minutes: keptMinutes() })
+				? m.wiki_undo_outcome_gone({ reason, days: keptDays() })
 				: m.wiki_undo_outcome_too_late({ reason }),
 	};
 }

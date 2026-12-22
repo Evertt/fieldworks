@@ -1,9 +1,9 @@
 <!--
 	@component
-	Asks before a bulk action runs (a `ConfirmDialog`): to confirm it (e.g. a delete), or to choose its
-	parameter (e.g. the engineer to assign), whose options load when it opens. Says how many of the
-	selected rows it applies to, if not all. For a single row's action, `record` names the row in the
-	title. `onrun` runs the action with the chosen value; once it went through, `ondone` gets its
+	Asks before a bulk action runs (a `ConfirmDialog`): to confirm it (e.g. a delete), or for its
+	parameter: a choice (e.g. the engineer to assign), whose options load when it opens, or a text.
+	Says how many of the selected rows it applies to, if not all. For a single row's action, `record`
+	names the row in the title. `onrun` runs the action with the chosen value; once it went through, `ondone` gets its
 	result and the dialog closes, or leaves for the page the result points to. Make it anew for
 	each time it asks (e.g. in a `{#key}`), so it starts without a choice.
 -->
@@ -35,15 +35,19 @@
 		ondone: (result: BulkResult) => void;
 	} = $props();
 
-	const selectId = $props.id();
+	const fieldId = $props.id();
 	let value = $state("");
 	// The parameter's choices, loaded when it opens (it's made anew for each action it asks about).
-	const choices = $derived(action.parameter && Promise.resolve(action.parameter.options()));
+	const choices = $derived(
+		action.parameter && "options" in action.parameter
+			? Promise.resolve(action.parameter.options())
+			: undefined,
+	);
 
 	const title = $derived(
 		record !== undefined
 			? m.common_row_action_title({ action: action.label(), label: record })
-			: (action.parameter?.title(count) ?? action.confirm?.title(count) ?? action.label()),
+			: (action.parameter?.title?.(count) ?? action.confirm?.title(count) ?? action.label()),
 	);
 	const description = $derived(
 		action.parameter?.description?.() ?? action.confirm?.description() ?? "",
@@ -54,9 +58,9 @@
 	bind:open
 	{title}
 	{description}
-	confirmLabel={action.parameter ? m.common_bulk_apply() : action.label()}
+	confirmLabel={choices ? m.common_bulk_apply() : action.label()}
 	destructive={action.destructive}
-	disabled={!!action.parameter && !value}
+	disabled={!!action.parameter && !value.trim()}
 	onconfirm={() => onrun(action.parameter ? value : undefined)}
 	ondone={(result) => result && ondone(result)}
 	leave={(result) => result?.href}
@@ -66,21 +70,25 @@
 			{m.common_bulk_applies({ applies: formatNumber(applies), count: formatNumber(count) })}
 		</p>
 	{/if}
-	{#if action.parameter && choices}
+	{#if action.parameter}
 		<Field.Field>
-			<Field.Label for={selectId}>{action.parameter.label()}</Field.Label>
-			{#await choices}
-				<NativeSelect.Root id={selectId} disabled class="w-full">
-					<NativeSelect.Option value="">{m.common_table_loading()}</NativeSelect.Option>
-				</NativeSelect.Root>
-			{:then options}
-				<NativeSelect.Root id={selectId} bind:value required class="w-full">
-					<NativeSelect.Option value="" disabled>{m.common_bulk_choose()}</NativeSelect.Option>
-					{#each options as option (option.value)}
-						<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
-					{/each}
-				</NativeSelect.Root>
-			{/await}
+			<Field.Label for={fieldId}>{action.parameter.label()}</Field.Label>
+			{#if "maxLength" in action.parameter}
+				<Textarea id={fieldId} bind:value required maxlength={action.parameter.maxLength} />
+			{:else}
+				{#await choices}
+					<NativeSelect.Root id={fieldId} disabled class="w-full">
+						<NativeSelect.Option value="">{m.common_table_loading()}</NativeSelect.Option>
+					</NativeSelect.Root>
+				{:then options}
+					<NativeSelect.Root id={fieldId} bind:value required class="w-full">
+						<NativeSelect.Option value="" disabled>{m.common_bulk_choose()}</NativeSelect.Option>
+						{#each options as option (option.value)}
+							<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
+						{/each}
+					</NativeSelect.Root>
+				{/await}
+			{/if}
 		</Field.Field>
 	{/if}
 </ConfirmDialog>

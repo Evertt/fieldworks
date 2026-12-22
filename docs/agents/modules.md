@@ -39,7 +39,7 @@ true })`, whose contributors answer at once, without awaiting: for an owner that
   Anything that shows or adds up order totals prices them with `priceOrders()`
   (`src/lib/orders/server/pricing.ts`): labour, the costs the modules add (`orders.costs`, e.g.
   materials, with what they're made of when asked for `items`) and their adjustments.
-  Every change to an order's status, its form's save and its deletion goes through
+  Status changes, form saves, deletion and restoration of an order all go through
   `saveOrderParts()` (`orders.saving`), which throws a `Refused` with the problems of a module
   that refuses (e.g. a shortage of stock; its problems are `{ message, path? }`, the path from the
   form's root, `#lib/server/refused.ts`): the form shows them on its fields, a change without the
@@ -49,11 +49,15 @@ true })`, whose contributors answer at once, without awaiting: for an owner that
   `saveUnitParts()`) once the new units are in and before the ones it loses go, so a module's rows
   about an order's unit (a checklist, which refers to `order_unit`) can follow, or refuse a unit's
   removal (a `Refused`, about the form's units unless its problem says otherwise).
+- **Restoring a record.** Contribute to `restoring` (`undo.restoring`, `#lib/undo/extensions.ts`)
+  for a rule the form checks but the database doesn't. Undo and Recently deleted ask enabled
+  modules with `{ tx, type, id }` after the rows are back. Check the types that can bring the
+  conflict back. Contracts checks both contracts and units for overlapping coverage.
 - **Stored files of a module** (keys under `<tenant>/<module's folder>/`, in a core store): a
   collector declared with `alsoOff: true` asks the modules the tenant has off too, as such a vote
   does. The daily run asks `jobs.fileSweeps` (`src/lib/jobs/extensions.ts`, a `skip` collector)
-  for each module's `sweepFiles()` of its prefix, which is also what deletes the files of a deleted
-  unit, once it can't come back.
+  for each module's `sweepFiles()` of its prefix. Count references in kept rows too. A deleted
+  unit keeps its files for 30 days unless someone chooses Delete for good.
   Condition's defect photos (`server/photos.ts`) are the example.
 - **Daily jobs** (`jobs.daily`, a `skip` collector in `src/lib/jobs/extensions.ts`): what a
   module does by itself once a day. `runDaily()` (`src/lib/server/jobs/daily.ts`) asks each

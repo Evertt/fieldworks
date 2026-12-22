@@ -24,7 +24,9 @@ contracts**, with its own list at `/contracts`.
   and end date, a monthly fee, a response time in hours and the customer's units it covers. A
   contract is Upcoming, Active or Expired by its dates. The contract's page lists the covered units
   and the covered work done on them in the contract's period. Deleting a contract can be
-  [undone](/wiki/across/undo) within 30 seconds; it returns with the units it covered.
+  [undone](/wiki/across/undo) within 30 seconds. Both Undo and [Recently deleted](/wiki/across/undo)
+  refuse overlapping coverage. If a unit is gone for good or has changed customers, only Recently
+  deleted can bring the contract back without it.
 - **Free work.** An order is covered when its units were covered by a contract that was active on
   the day the order was created. What is included depends on the level:
   - Basic: nothing, only the guaranteed response time.
@@ -83,7 +85,7 @@ maintenance adds its plans there without touching contracts' tables.
 - <SourceLink path="src/modules/contracts/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/contracts">the module's folder</SourceLink>.
 - <SourceLink path="src/modules/contracts/coverage.ts">coverage.ts</SourceLink>: coverage, price and
   response time, in one place.
-- <SourceLink path="src/modules/contracts/server/index.ts" line={44} symbol="defineServerModule">server/index.ts</SourceLink>:
+- <SourceLink path="src/modules/contracts/server/index.ts" line={45} symbol="defineServerModule">server/index.ts</SourceLink>:
   the four contributions.
 - <SourceLink path="src/modules/contracts/api/extensions.ts">api/extensions.ts</SourceLink>: the
   contract page's own slots.

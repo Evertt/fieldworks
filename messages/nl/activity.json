@@ -48,6 +48,8 @@
 	"activity_action_undone": "{user} heeft een wijziging van {subject} ongedaan gemaakt",
 	"activity_entry_undone": "Ongedaan gemaakt",
 	"activity_action_deleted": "{user} heeft {subject} verwijderd",
+	"activity_action_restored": "{user} heeft {subject} teruggezet",
+	"activity_action_erased": "{user} heeft {subject} definitief verwijderd",
 	"activity_action_scheduled": "{user} heeft {subject} ingepland",
 	"activity_action_module_enabled": "{user} heeft {subject} ingeschakeld",
 	"activity_action_module_disabled": "{user} heeft {subject} uitgeschakeld",

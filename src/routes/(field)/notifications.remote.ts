@@ -25,7 +25,8 @@ export const getMyUnreadNotifications = forEngineers.query(async () =>
 
 /**
  * The bell's tray: the engineer's newest notifications, and how far they had read. Each links to
- * its order's page in the portal (`link`, its number) while the order is theirs.
+ * its order's page in the portal (`link`, its number) while the order is theirs. Only what the bell
+ * shows: an entry's note (e.g. why customer service restored the order) stays with the office.
  */
 export const getMyNotifications = forEngineers.query(async () => {
 	const tray = await notificationTray("engineer");
@@ -48,7 +49,15 @@ export const getMyNotifications = forEngineers.query(async () => {
 	return {
 		...tray,
 		entries: tray.entries.map((entry) => ({
-			...entry,
+			id: entry.id,
+			at: entry.at,
+			user: entry.user,
+			action: entry.action,
+			subject: entry.subject,
+			parent: entry.parent,
+			changes: entry.changes,
+			category: entry.category,
+			unread: entry.unread,
 			link:
 				entry.subject.type === "order"
 					? (numbers.get(entry.subject.target?.id ?? "") ?? null)

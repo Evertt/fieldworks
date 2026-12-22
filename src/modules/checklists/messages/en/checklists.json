@@ -115,7 +115,6 @@
 	"checklists_activity_subject_template": "checklist template",
 	"checklists_activity_subject_point": "checklist point",
 	"checklists_activity_action_retired": "{user} retired {subject}",
-	"checklists_activity_action_restored": "{user} restored {subject}",
 	"checklists_enum_checklist_kind_inspection": "Inspection",
 	"checklists_enum_checklist_kind_maintenance": "Maintenance",
 	"checklists_enum_point_result_ok": "OK",

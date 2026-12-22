@@ -2,7 +2,8 @@ import { and, countDistinct, eq } from "drizzle-orm";
 
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner } from "#lib/server/db/index.ts";
-import { defineRemoval } from "#lib/server/records.ts";
+import { defineRemoval, nameTaken } from "#lib/server/records.ts";
+import type { Restoring } from "#lib/undo/extensions.ts";
 
 import { material, orderLine } from "./schema.ts";
 
@@ -18,6 +19,19 @@ export const ordersUsing = async (materialId: number, runner: Runner = db) => {
 /** A material of the current tenant, by id (ids come from the client, so check the tenant). */
 export const findMaterial = (id: number) =>
 	db.query.material.findFirst({ where: idInTenant(material, id) });
+
+/** The refusal of a name another of the tenant's materials (than `except`) has, in any case. */
+export async function nameRefusal(name: string, except?: number, runner: Runner = db) {
+	const taken = await nameTaken(runner, material, name, { except });
+	return taken && m.materials_name_taken({ sku: taken.sku });
+}
+
+/** Whether a deleted material may come back (`restoring`): not when its name is taken by now. */
+export async function refuseTakenName({ tx, type, id }: Restoring): Promise<string | undefined> {
+	if (type !== "material") return;
+	const back = await tx.query.material.findFirst({ where: idInTenant(material, id) });
+	return back && nameRefusal(back.name, id, tx);
+}
 
 /**
  * Deletes one of the tenant's materials with its stock history; refuses one that orders use (or

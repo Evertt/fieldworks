@@ -80,7 +80,8 @@ Both start at the list's defaults; `initialState` adds the rest (hidden columns)
 
 The component renders `<ListLayout {table} {facets} searchLabel emptyTitle actions filters>`:
 whatever goes above (`header`, in the table's context, e.g. chips that set its filters), the
-toolbar, the rows and the bulk action bar. The toolbar (`ListToolbar`) has a filter for each column
+toolbar, the rows and the bulk action bar. Outside the office `views={false}` leaves out
+the members' saved views (`/ops`, whose pages have no `loadTableMemory` either). The toolbar (`ListToolbar`) has a filter for each column
 that filters, in the definition's order, picked by the filter's kind, titled with the column's
 label and counted with `facets` (a server list's counts by column id; a client list counts its rows).
 `filters` gives each what only the page knows, typed by the list:

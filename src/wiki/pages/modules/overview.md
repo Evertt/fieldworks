@@ -99,7 +99,7 @@ for a tenant without it.
 - <SourceLink path="src/lib/modules/graph.ts" line={28}>effectiveModules()</SourceLink> and <SourceLink path="src/lib/modules/graph.ts" line={99}>changeModules()</SourceLink>: what is on,
   and what a change may do.
 - <SourceLink path="src/lib/modules/define.ts" line={16}>defineModule()</SourceLink>: the manifest.
-- <SourceLink path="src/lib/server/auth/session.ts" line={267}>requireModule()</SourceLink>: the
+- <SourceLink path="src/lib/server/auth/session.ts" line={269}>requireModule()</SourceLink>: the
   gate behind a module's pages and data.
 - <SourceLink path="scripts/modules.ts">scripts/modules.ts</SourceLink>: the generator.
 

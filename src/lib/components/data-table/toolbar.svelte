@@ -22,9 +22,16 @@
 
 	let {
 		searchLabel = m.common_table_search(),
+		views = true,
 		children,
 		actions,
-	}: { searchLabel?: string; children?: Snippet; actions?: Snippet } = $props();
+	}: {
+		searchLabel?: string;
+		/** Whether it has the saved views, which are a member's. */
+		views?: boolean;
+		children?: Snippet;
+		actions?: Snippet;
+	} = $props();
 
 	const table = useTableContext();
 	const filters = provideTableFilters();
@@ -80,7 +87,9 @@
 	>
 		<RowCount />
 		{@render actions?.()}
-		<ViewsMenu />
+		{#if views}
+			<ViewsMenu />
+		{/if}
 		<table.ViewOptions />
 	</div>
 </div>

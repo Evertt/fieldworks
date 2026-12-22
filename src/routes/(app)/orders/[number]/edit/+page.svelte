@@ -3,6 +3,7 @@
 	import LockIcon from "@lucide/svelte/icons/lock";
 
 	import EditedRecord from "#lib/components/form/edited-record.svelte";
+	import HeldDraft from "#lib/components/form/held-draft.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { isEditableOrder } from "#lib/models.ts";
@@ -15,6 +16,7 @@
 	let { params }: PageProps = $props();
 
 	const { order } = $derived(await getOrder(params.number));
+	const editable = $derived(isEditableOrder(order.status));
 	const orderHref = $derived(resolve("/(app)/orders/[number]", { number: order.number }));
 
 	/** Reads the order afresh, for its version: the modules' parts are read after it. */
@@ -35,10 +37,11 @@
 	]}
 />
 
-{#if isEditableOrder(order.status)}
-	{#key order.number}
-		<EditedRecord type="order" record={order} {latest}>
-			{#snippet children(version)}
+<!-- Whether it can be edited is known once it's read afresh; a draft waits while it can't be. -->
+{#key order.number}
+	<EditedRecord type="order" record={order} locked={!editable} {latest}>
+		{#snippet children(version)}
+			{#if editable}
 				<OrderForm
 					form={updateOrder}
 					order={{ ...order, version }}
@@ -54,20 +57,21 @@
 						/>
 					{/snippet}
 				</OrderForm>
-			{/snippet}
-		</EditedRecord>
-	{/key}
-{:else}
-	<Empty.Root class="border">
-		<Empty.Header>
-			<Empty.Media variant="icon">
-				<LockIcon />
-			</Empty.Media>
-			<Empty.Title>{m.orders_invoiced_title({ number: order.number })}</Empty.Title>
-			<Empty.Description>{m.orders_invoiced_description()}</Empty.Description>
-		</Empty.Header>
-		<Empty.Content>
-			<Button href={orderHref}>{m.orders_back_to_order()}</Button>
-		</Empty.Content>
-	</Empty.Root>
-{/if}
+			{:else}
+				<HeldDraft id="order" />
+				<Empty.Root class="border">
+					<Empty.Header>
+						<Empty.Media variant="icon">
+							<LockIcon />
+						</Empty.Media>
+						<Empty.Title>{m.orders_invoiced_title({ number: order.number })}</Empty.Title>
+						<Empty.Description>{m.orders_invoiced_description()}</Empty.Description>
+					</Empty.Header>
+					<Empty.Content>
+						<Button href={orderHref}>{m.orders_back_to_order()}</Button>
+					</Empty.Content>
+				</Empty.Root>
+			{/if}
+		{/snippet}
+	</EditedRecord>
+{/key}

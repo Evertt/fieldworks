@@ -11,6 +11,7 @@
 	let { params }: PageProps = $props();
 
 	const { engineer } = $derived(await getEngineer(params.id));
+	const refresh = () => getEngineer(params.id).refresh();
 	const engineerHref = $derived(resolve("/(app)/engineers/[id]", { id: String(engineer.id) }));
 </script>
 
@@ -25,7 +26,7 @@
 />
 
 {#key engineer.id}
-	<EditedRecord type="engineer" record={engineer}>
+	<EditedRecord type="engineer" record={engineer} {refresh}>
 		<EngineerForm form={updateEngineer} {engineer} cancelHref={engineerHref} />
 	</EditedRecord>
 {/key}

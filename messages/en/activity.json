@@ -48,6 +48,8 @@
 	"activity_action_undone": "{user} undid a change to {subject}",
 	"activity_entry_undone": "Undone",
 	"activity_action_deleted": "{user} deleted {subject}",
+	"activity_action_restored": "{user} restored {subject}",
+	"activity_action_erased": "{user} deleted {subject} for good",
 	"activity_action_scheduled": "{user} scheduled {subject}",
 	"activity_action_module_enabled": "{user} enabled {subject}",
 	"activity_action_module_disabled": "{user} disabled {subject}",

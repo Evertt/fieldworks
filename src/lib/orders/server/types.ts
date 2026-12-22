@@ -3,14 +3,13 @@
  * something needs offered, the settings as they work for the request's tenant, the labels the
  * server renders, and saving a manager's change, logged.
  */
-import { getRequestEvent } from "$app/server";
 import { and, eq } from "drizzle-orm";
 
 import { type OrderType, orderTypes } from "#lib/models.ts";
 import { type AppModule, modules } from "#lib/modules/manifests.ts";
 import { locales } from "#lib/paraglide/runtime.js";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { currentTenant, inTenant, systemTenant } from "#lib/server/auth/index.ts";
+import { currentTenant, inTenant, loadedTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { orderTypeSetting } from "#lib/server/db/schema.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
@@ -52,14 +51,12 @@ export function tenantOrderTypes(): OrderTypeSettings {
 }
 
 /**
- * The request's tenant's settings as stored, for the labels: the system's tenant in a daily job,
- * else the signed-in user's; none outside a request (scripts).
+ * The settings as stored of the tenant the code works in, for the labels; none outside a request
+ * (scripts).
  */
 function requestOrderTypes(): OrderTypeSettings | undefined {
-	const system = systemTenant();
-	if (system) return system.orderTypes;
 	try {
-		return getRequestEvent().locals.tenant?.orderTypes;
+		return loadedTenant()?.orderTypes;
 	} catch {
 		return undefined;
 	}
@@ -157,6 +154,6 @@ export async function saveOrderTypeSetting(type: OrderType, next: OrderTypeSetti
 	});
 	// The tenant was loaded at the start of this request: bring it up to date, so what this request
 	// refreshes (and renders) has the new names.
-	const { tenant: loaded } = getRequestEvent().locals;
+	const loaded = loadedTenant();
 	if (loaded) loaded.orderTypes = saved;
 }

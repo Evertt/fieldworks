@@ -13,6 +13,12 @@
  * their fields and values read is in `#lib/activity/format.ts`.
  */
 import { resolve } from "$app/paths";
+import Building2Icon from "@lucide/svelte/icons/building-2";
+import ClipboardListIcon from "@lucide/svelte/icons/clipboard-list";
+import CogIcon from "@lucide/svelte/icons/cog";
+import HardHatIcon from "@lucide/svelte/icons/hard-hat";
+import TagsIcon from "@lucide/svelte/icons/tags";
+import type { Component } from "svelte";
 
 import { parseRoles } from "#lib/auth/index.ts";
 import {
@@ -51,6 +57,8 @@ export const actionVerbs: Record<CoreActivityAction, Sentence> = {
 	updated: m.activity_action_updated,
 	undone: m.activity_action_undone,
 	deleted: m.activity_action_deleted,
+	restored: m.activity_action_restored,
+	erased: m.activity_action_erased,
 	scheduled: m.activity_action_scheduled,
 	module_enabled: m.activity_action_module_enabled,
 	module_disabled: m.activity_action_module_disabled,
@@ -71,10 +79,12 @@ export const actionVerbs: Record<CoreActivityAction, Sentence> = {
 };
 
 /**
- * Whether a logged action ends the record in the tenant: deleted, or a member removed from it (the
- * user goes on, elsewhere). A page that shows the record has nothing left to refresh.
+ * Whether a logged action ends the record in the tenant: deleted (or, after that, erased for good),
+ * or a member removed from it (the user goes on, elsewhere). A page that shows the record has
+ * nothing left to refresh.
  */
-export const isGone = (action: string | undefined) => action === "deleted" || action === "removed";
+export const isGone = (action: string | undefined) =>
+	action === "deleted" || action === "erased" || action === "removed";
 
 /**
  * The action of a feed's change that tells someone their access to a record was revoked (an order
@@ -111,6 +121,8 @@ export interface FieldFormat {
 }
 
 export interface SubjectType {
+	restorable?: true;
+	icon?: Component;
 	/** Lower case and singular, as in "updated order ORD-…". */
 	noun: Text;
 	/**
@@ -179,6 +191,8 @@ const legacyCategory = (value: unknown) => {
 
 export const coreSubjectTypes = {
 	customer: {
+		restorable: true,
+		icon: Building2Icon,
 		noun: m.activity_subject_customer,
 		href: ({ label }) => resolve("/(app)/customers/[code]", { code: label }),
 		fields: { segment: { format: labelled("customerSegment") } },
@@ -196,6 +210,8 @@ export const coreSubjectTypes = {
 		},
 	},
 	engineer: {
+		restorable: true,
+		icon: HardHatIcon,
 		noun: m.activity_subject_engineer,
 		href: ({ id }) => resolve("/(app)/engineers/[id]", { id }),
 		fields: {
@@ -205,6 +221,8 @@ export const coreSubjectTypes = {
 		},
 	},
 	equipment: {
+		restorable: true,
+		icon: CogIcon,
 		noun: m.activity_subject_equipment,
 		href: ({ label }) => resolve("/(app)/equipment/[serial]", { serial: label }),
 		fields: {
@@ -228,6 +246,8 @@ export const coreSubjectTypes = {
 	},
 	/** One of the tenant's equipment categories, by its name; they're kept on the settings page. */
 	equipment_category: {
+		restorable: true,
+		icon: TagsIcon,
 		noun: m.activity_subject_equipment_category,
 		href: () => resolve("/(app)/settings/equipment-categories"),
 		fields: {
@@ -255,6 +275,8 @@ export const coreSubjectTypes = {
 		},
 	},
 	order: {
+		restorable: true,
+		icon: ClipboardListIcon,
 		noun: m.activity_subject_order,
 		href: ({ label }) => resolve("/(app)/orders/[number]", { number: label }),
 		fields: {

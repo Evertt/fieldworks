@@ -351,7 +351,7 @@ describe("a deletion that can be undone", () => {
 				expect([...objects.keys()].sort()).toEqual(files.sort());
 
 				for (const token of tokens) await rows(`delete from undo_step where token = ?`, [token]);
-				const later = now.add({ minutes: 11 });
+				const later = now.add({ hours: 31 * 24 });
 				expect(await db.transaction((tx) => deleteOldDeletions(tx, later))).toBe(2);
 				await sweep();
 				expect(objects.size).toBe(0);

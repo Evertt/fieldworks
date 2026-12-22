@@ -75,6 +75,7 @@ What is recorded, and what isn't:
   folder. Both sit behind one small `BugReportStore`.
 - **Who may replay.** The pages are at `/ops/bug-reports` and use the `forDevelopers` gate: only
   signed-in users whose email is in `DEVELOPER_EMAILS`, in any organization, and a 404 for everyone
-  else, so the pages don't say they exist. See [the gates](/wiki/internals/gates).
+  else, so the pages don't say they exist. The same list opens every organization's deleted records, at
+  `/ops/deleted`. See [the gates](/wiki/internals/gates).
 
 <DocsPointer doc="docs/plans/bug-recorder.md" />

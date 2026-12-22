@@ -1,5 +1,54 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"settings_deleted_title": "Onlangs verwijderd",
+	"settings_deleted_description": "Je kunt gegevens tot 30 dagen na verwijdering terugzetten.",
+	"settings_deleted_kind": "Soort",
+	"settings_deleted_by": "Verwijderd door",
+	"settings_deleted_on": "Verwijderd op",
+	"settings_deleted_until": "Bewaard tot",
+	"settings_deleted_search": "Zoek op naam",
+	"settings_deleted_empty": "Geen onlangs verwijderde gegevens",
+	"settings_deleted_restore": "Terugzetten",
+	"settings_deleted_restored": "{count} teruggezet",
+	"settings_deleted_left_out": "{labels}: teruggezet, maar een deel van wat erbij hoorde is definitief weg.",
+	"settings_deleted_erase": "Definitief verwijderen",
+	"settings_deleted_confirm": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} record definitief verwijderen?",
+				"countPlural=*": "{countText} records definitief verwijderen?"
+			}
+		}
+	],
+	"settings_deleted_final": "Je kunt dit niet ongedaan maken. Foto’s en documenten worden binnen twee dagen verwijderd. Andere verwijderde records blijven staan tot hun eigen 30 dagen om zijn. Ook het activiteitenlog blijft bewaard, en daar kunnen contactgegevens in staan.",
+	"settings_deleted_erased": "{count} definitief verwijderd",
+	"settings_deleted_choose": "Organisaties zoeken",
+	"settings_deleted_choose_description": "Kies een organisatie om haar verwijderde gegevens terug te zetten of definitief te verwijderen.",
+	"settings_deleted_support_description": "Gegevens blijven tot 30 dagen na verwijdering bewaard. De organisatie kan je naam en reden lezen in haar activiteitenlog.",
+	"settings_deleted_support_nav": "Klantenservice",
+	"settings_deleted_support_note": "Klantenservice: {reason}",
+	"settings_deleted_reason": "Reden",
+	"settings_deleted_reason_required": "Geef een reden op",
+	"settings_deleted_restore_confirm": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} record terugzetten?",
+				"countPlural=*": "{countText} records terugzetten?"
+			}
+		}
+	],
 	"settings_modules": "Modules",
 	"settings_modules_description": "Optionele functies bovenop de basis.",
 	"settings_modules_subscription": "In een echte omgeving zouden deze het abonnement van de organisatie volgen.",

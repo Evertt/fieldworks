@@ -5,7 +5,6 @@ import { error } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import type * as v from "valibot";
 
-import { formatDate } from "#lib/i18n/index.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { currentTenant, idInTenant, idsInTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -16,7 +15,7 @@ import { defineRemoval } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 
 import type { contractFields } from "../form/contract-schema.ts";
-import { contractNumbers, overlappingCoverage } from "./contracts.ts";
+import { alreadyCovered, contractNumbers, overlappingCoverage } from "./contracts.ts";
 import { contract, contractEquipment } from "./schema.ts";
 
 type ContractInput = v.InferOutput<v.ObjectSchema<typeof contractFields, undefined>>;
@@ -54,14 +53,7 @@ async function checkContract(id: number | null, input: ContractInput): Promise<P
 	} else {
 		const covered = await overlappingCoverage(input.equipmentIds, input, id);
 		for (const row of covered) {
-			problems.push({
-				path: ["equipmentIds"],
-				message: m.contracts_unit_already_covered({
-					serial: row.serialNumber,
-					number: row.number,
-					date: formatDate(row.endsOn),
-				}),
-			});
+			problems.push({ path: ["equipmentIds"], message: alreadyCovered(row) });
 		}
 	}
 	return problems;

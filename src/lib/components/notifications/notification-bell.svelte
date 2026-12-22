@@ -6,7 +6,7 @@
 	entry it shows (`markSeen`), so one that comes in while it's open stays unread; the entries that
 	were unread when it opened stay highlighted. Each shell gives its own remote functions.
 -->
-<script lang="ts" generics="Entry extends NotificationEntry">
+<script lang="ts" generics="Entry extends BellEntry">
 	import BellIcon from "@lucide/svelte/icons/bell";
 
 	import { currentDay, getTimeZone } from "#lib/dates.ts";
@@ -18,7 +18,7 @@
 		unreadLabel,
 	} from "#lib/notifications/display.ts";
 	import type { SubjectLink } from "#lib/server/activity/index.ts";
-	import type { NotificationEntry, UnreadNotifications } from "#lib/server/notifications/index.ts";
+	import type { BellEntry, UnreadNotifications } from "#lib/server/notifications/index.ts";
 	import { cn } from "#lib/utils.ts";
 
 	import ActivitySentence from "../activity/activity-sentence.svelte";

@@ -15,9 +15,11 @@ and commit it with the change; `pnpm db:migrate` applies it to `local.db` (`pnpm
 over from the migrations and the seed). `src/tests/unit/lib/server/db/migrations.spec.ts` fails while the
 schema has changes no migration makes. Never edit a migration that's been committed: add another.
 
-When a column is renamed or changes meaning, migrate the kept rows in `deletion_row` too, in both
-migration sets. Match `table_name` and convert the SQL column keys or data in the JSON `values`,
-including rows marked `cleared` (references that Undo reconnects).
+Deleted rows can come back for 30 days. When you rename or drop a column, change its meaning
+or add a required column without a default, migrate `deletion_row` in both migration sets too.
+Match `table_name` and update the SQL column names and data in the JSON `values`, including
+references marked `cleared`. If a kept row no longer fits, Undo and Recently deleted refuse
+the whole record.
 
 ### Tenant tables
 

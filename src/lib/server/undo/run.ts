@@ -144,7 +144,7 @@ export async function runIn<I extends OperationInput, S extends Json>(
 	if (rows) {
 		const [kept] = await tx
 			.insert(deletion)
-			.values({ ...record, keptUntil: createdAt.add(KEPT_FOR) })
+			.values({ ...record, operation: operation.name, keptUntil: createdAt.add(KEPT_FOR) })
 			.returning({ id: deletion.id });
 		deletionId = kept.id;
 		await insertRows(

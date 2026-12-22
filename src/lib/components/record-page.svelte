@@ -82,7 +82,7 @@
 		| { slots?: undefined; slotProps?: undefined }
 	) = $props();
 
-	// The user's own undo, from a toast of a list or in another tab: the notice below doesn't speak of
+	// The user's own undo or restore, from a toast of a list or in another tab: the notice below doesn't speak of
 	// their own changes, and the undo doesn't know which pages show the record. So everything on the
 	// page is asked for again, the modules' cards too. Also after a change the feed can't tell (made
 	// while it reconnected), which may have been one; but only a real one, as `refreshAll()` reconnects
@@ -90,7 +90,8 @@
 	onRecordChange(
 		() => subject,
 		(change, at) => {
-			if (change ? change.mine && change.action === "undone" : at > 0) void refreshAll();
+			if (change ? change.mine && ["undone", "restored"].includes(change.action) : at > 0)
+				void refreshAll();
 		},
 	);
 

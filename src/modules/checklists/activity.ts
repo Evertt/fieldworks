@@ -5,10 +5,9 @@ import { resolve } from "$app/paths";
 import type { Sentence, SubjectType } from "#lib/activity/index.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 
-/** What a manager did to a template besides changing it, as a sentence per verb. */
+/** What a manager did to a template that the core has no verb for, as a sentence per verb. */
 export const checklistActions = {
 	retired: m.checklists_activity_action_retired,
-	restored: m.checklists_activity_action_restored,
 } satisfies Record<string, Sentence>;
 
 /** A place in an order, from 0 as stored, read from 1. */

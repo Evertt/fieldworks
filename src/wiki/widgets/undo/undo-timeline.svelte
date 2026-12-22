@@ -16,7 +16,7 @@
 	import Diagram from "#wiki/parts/diagram.svelte";
 
 	import {
-		keptMinutes,
+		keptDays,
 		momentAt,
 		serverStops,
 		timelineEnd,
@@ -133,7 +133,7 @@
 				class="fill-foreground"
 			>
 				{kind === "delete"
-					? m.wiki_undo_record_deleted({ minutes: keptMinutes() })
+					? m.wiki_undo_record_deleted({ days: keptDays() })
 					: m.wiki_undo_record_changed()}
 			</text>
 			<!-- The moment the Undo arrives, between the texts of the band and the record. -->

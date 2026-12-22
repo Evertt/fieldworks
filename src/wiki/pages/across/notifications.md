@@ -59,7 +59,7 @@ entries too, because nothing was stored when they happened.
    asks only modules a tenant has on, so a module that is off adds none. See <SourceLink path="src/lib/notifications/extensions.ts" line={97}>notificationRules</SourceLink>.
 3. **The query** keeps entries of the tenant, other people's (or the system's), newer than 30 days,
    and newer than `lastSeen` for the dot, then picks the category with one `case` over all the
-   rules. See <SourceLink path="src/lib/server/notifications/notifications.ts" line={56}>rulesFor</SourceLink>.
+   rules. See <SourceLink path="src/lib/server/notifications/notifications.ts" line={59}>rulesFor</SourceLink>.
 4. **The dot is live.** The office shell's live query (`watchShell`) answers again after every
    logged change, and the bell reads the new count from it.
 

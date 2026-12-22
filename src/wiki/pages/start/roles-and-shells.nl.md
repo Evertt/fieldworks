@@ -30,7 +30,7 @@ organisatie beheren. Hij begint op `/`, het dashboard, en het hele bedrijf zit e
 - **Modules**: wat de organisatie heeft aangezet, zoals Planning of Facturatie, elk met een eigen
   plek in het menu.
 - **Instellingen**, alleen voor eigenaren en beheerders: leden, uitnodigingen, opdrachttypes,
-  apparatuurcategorieën, welke modules aan staan.
+  apparatuurcategorieën, welke modules aan staan en [Onlangs verwijderd](/wiki/across/undo).
 
 De rollen op kantoor: `owner` en `admin` (eigenaar en beheerder: de managers) en `member`
 (medewerker). Een medewerker doet alles hierboven, behalve de instellingen.
@@ -106,7 +106,8 @@ beheerder nodigt een klantcontact uit vanaf de pagina van de klant, onder Portaa
 
 ## En een vierde plek: /ops
 
-Ontwikkelaars hebben een klein gedeelte op `/ops` om de meldingen te lezen die mensen via Probleem melden vastleggen.
+Ontwikkelaars hebben een klein gedeelte op `/ops` om de meldingen te lezen die mensen via Probleem melden vastleggen,
+en om verwijderde records van elke organisatie terug te zetten of definitief te verwijderen.
 Het is geen shell van een tenant (een organisatie in de app) en staat niet in `shells.ts`; alleen
 de e-mailadressen in `DEVELOPER_EMAILS` komen erin.
 

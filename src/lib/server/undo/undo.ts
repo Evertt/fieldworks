@@ -4,18 +4,17 @@ import { and, desc, eq } from "drizzle-orm";
 import { UNDO_GRACE_SECONDS } from "#lib/activity/undo.ts";
 import type { BulkResult } from "#lib/components/data-table/bulk-actions.ts";
 import { visible } from "#lib/server/access/index.ts";
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+import type { Subject } from "#lib/server/activity/index.ts";
 import { newestEntry } from "#lib/server/activity/version.ts";
-import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
+import { currentTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { activity, deletion, deletionRow, undoStep } from "#lib/server/db/schema.ts";
+import { undoStep } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import type { Operation } from "./operation.ts";
+import { claimRows, logReversal, putBack, type Ways } from "./restore.ts";
 import { RestoreConflict } from "./rows.ts";
 import { ownSteps } from "./run.ts";
 
-type Ways = readonly Pick<Operation, "name" | "undo">[];
 /** `undone`: the records it put back, and whether that brought them back from being deleted. */
 type UndoResult = BulkResult & { undone: (Subject & { restored: boolean })[] };
 
@@ -28,28 +27,10 @@ async function undoOne(tx: Transaction, token: string, id: number, operations: W
 	const [step] = await tx.select().from(undoStep).where(where);
 	if (!step) throw unavailable();
 	const { deletionId, entryId, subjectType: type, subjectId, subjectLabel: label, state } = step;
-	// Deleting the snapshot cascades to its rows and steps. Read everything first.
-	const rows =
-		deletionId === null
-			? []
-			: await tx
-					.select({
-						table: deletionRow.tableName,
-						cleared: deletionRow.cleared,
-						values: deletionRow.values,
-					})
-					.from(deletionRow)
-					.where(and(inTenant(deletionRow), eq(deletionRow.deletionId, deletionId)))
-					.orderBy(deletionRow.position);
 	const [claimed] = await tx.delete(undoStep).where(where).returning({ id: undoStep.id });
 	if (!claimed) throw unavailable();
-	if (deletionId !== null) {
-		const [removed] = await tx
-			.delete(deletion)
-			.where(idInTenant(deletion, deletionId))
-			.returning({ id: deletion.id });
-		if (!removed) throw unavailable();
-	}
+	const rows = deletionId === null ? [] : await claimRows(tx, deletionId);
+	if (!rows) throw unavailable();
 	const subject = { type, id: subjectId, label };
 	const { modules, user } = currentTenant();
 	if (
@@ -69,23 +50,13 @@ async function undoOne(tx: Transaction, token: string, id: number, operations: W
 	}
 	const operation = operations.find((o) => o.name === step.operation);
 	if (!operation) throw unavailable();
-	await operation.undo(tx, { subject, state, rows });
-	const [entry] = await tx
-		.update(activity)
-		.set({ undoneAt: Temporal.Now.instant() })
-		.where(idInTenant(activity, entryId))
-		.returning({ changes: activity.changes });
-	const before: Record<string, unknown> = {},
-		after: Record<string, unknown> = {};
-	for (const [field, [was, now]] of Object.entries(entry.changes ?? {})) {
-		before[field] = now;
-		after[field] = was;
-	}
-	await recordActivity(tx, {
-		action: "undone",
-		subject,
-		...(entry.changes ? { before, after } : {}),
-	});
+	const back = { subject, state, rows };
+	const restored = await (deletionId === null
+		? operation.undo(tx, back)
+		: putBack(tx, operation, back));
+	// Undo promises it whole. A restore may leave a part out, and says so: the deletion stays for that.
+	if (restored?.leftOut) throw new RestoreConflict("gone", type);
+	await logReversal(tx, entryId, { action: "undone", subject, emptied: restored?.emptied });
 	return { ...subject, restored: deletionId !== null };
 }
 

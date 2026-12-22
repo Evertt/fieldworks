@@ -12,6 +12,14 @@ export interface CapturedRow {
 	values: Record<string, Json>;
 }
 
+/** How a deleted record came back: not always whole. */
+export interface Restored {
+	/** Whether a part was left out, since what that belonged to is gone for good. */
+	leftOut: boolean;
+	/** The record's own fields that came back empty, for they linked to what's gone or kept. */
+	emptied: string[];
+}
+
 export interface Applied<State> {
 	subject: Subject;
 	state: State;
@@ -30,7 +38,7 @@ export interface Operation<
 	undo(
 		tx: Transaction,
 		step: { subject: Subject; state: State; rows: CapturedRow[] },
-	): Promise<void>;
+	): Promise<Restored | void>;
 }
 
 export function defineOperation<I extends OperationInput, S extends Json>(

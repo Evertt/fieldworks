@@ -197,6 +197,9 @@ export const activityActions = [
 	"updated",
 	"undone",
 	"deleted",
+	// Put back from "Recently deleted", or deleted for good there (`#lib/server/undo/restore.ts`).
+	"restored",
+	"erased",
 	"scheduled",
 	"module_enabled",
 	"module_disabled",

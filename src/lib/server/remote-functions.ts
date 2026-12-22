@@ -20,7 +20,7 @@
  * - `forAnyRole`: any member, field engineers too (`requireTenant()`); the app shell's tenant.
  * - `forUsers`: signed in, with or without an organization (`requireUser()`).
  * - `forDevelopers`: the developers, signed-in users whose email is in `DEVELOPER_EMAILS`
- *   (`requireDeveloper()`), across tenants: the bug reports' pages. A 404 for everyone else.
+ *   (`requireDeveloper()`), across tenants: bug reports, any tenant's deleted records. Else a 404.
  * - `forAnyone`: public on purpose (signing in, the theme, an invitation's link).
  * - `moduleRemote(id)`: an optional module's (`requireModule(id)`), only in its
  *   `remote-functions.ts`.

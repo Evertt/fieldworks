@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
+import { getSubjectActivity } from "#lib/components/activity/activity.remote.ts";
 import { moduleIds } from "#lib/modules/ids.ts";
 import {
 	engineerCategories,
@@ -21,6 +22,8 @@ import {
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { notificationsFor, rulesFor } from "#lib/server/notifications/index.ts";
+import { operations } from "#lib/server/undo/operations.ts";
+import { restoreDeletion } from "#lib/server/undo/restore.ts";
 import { getNotifications, markNotificationsSeen, watchShell } from "#routes/(app)/shell.remote.ts";
 import { reportBreakdown } from "#routes/(customer)/portal/client.remote.ts";
 import { getMyNotifications } from "#routes/(field)/notifications.remote.ts";
@@ -37,6 +40,7 @@ import {
 	submit,
 	value,
 } from "#unit/lib/server/harness/index.ts";
+import { keptOf } from "#unit/lib/server/undo/round-trip.test-support.ts";
 
 const northId = organizationId("north");
 const erik = north.engineer;
@@ -273,6 +277,37 @@ describe("the engineer's rules", () => {
 			{ category: "cancelled", link: null },
 			{ category: "assigned", link: null },
 		]);
+	});
+
+	test("a restored order is theirs again, without the note that says why, which the office reads", async () => {
+		const restored = await makeOrder(north.owner, { engineerId: erikId });
+		const note = "Customer service: asked by jo@example.com";
+		await as(north.owner, async () => {
+			await removeOrder(restored.id);
+			await restoreDeletion(await keptOf("order", restored.id), operations(), { note });
+		});
+		const tray = await as(erik, () => data(getMyNotifications));
+		expect(JSON.stringify(tray)).not.toContain(note);
+		const entry = tray.entries.find(
+			({ subject, action }) => subject.label === restored.number && action === "restored",
+		)!;
+		expect(entry).toMatchObject({ category: "assigned", link: restored.number });
+		expect(Object.keys(entry).toSorted()).toEqual([
+			"action",
+			"at",
+			"category",
+			"changes",
+			"id",
+			"link",
+			"parent",
+			"subject",
+			"unread",
+			"user",
+		]);
+		const history = await as(north.member, () =>
+			data(getSubjectActivity, { type: "order", id: String(restored.id) }),
+		);
+		expect(history).toContainEqual(expect.objectContaining({ action: "restored", note }));
 	});
 });
 

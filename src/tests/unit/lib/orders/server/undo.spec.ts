@@ -17,6 +17,8 @@ import { transitionOrder } from "#lib/orders/server/lifecycle.ts";
 import * as mail from "#lib/orders/server/reporter-mail.ts";
 import { db } from "#lib/server/db/index.ts";
 import { generatedServerModules } from "#lib/server/modules/hooks.gen.ts";
+import { operations } from "#lib/server/undo/operations.ts";
+import { restoreDeletion } from "#lib/server/undo/restore.ts";
 import { undo } from "#routes/(app)/undo.remote.ts";
 import { getPortalOrder, getPortalOrders } from "#routes/(customer)/portal/client.remote.ts";
 import { addNote, getMyOrder, getMyWork, startWork } from "#routes/(field)/my/portal.remote.ts";
@@ -31,7 +33,7 @@ import {
 	value,
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
-import { tenantDump } from "#unit/lib/server/undo/round-trip.test-support.ts";
+import { keptOf, tenantDump } from "#unit/lib/server/undo/round-trip.test-support.ts";
 
 const org = organizationId("north");
 let erik: number;
@@ -391,6 +393,12 @@ describe("deleting an order", () => {
 			expect(await dump()).toEqual(before);
 			expect(await ledger()).toEqual(sums);
 			expect(await held(id)).toBe(from === "quote" ? 0 : 2);
+
+			await remove(id);
+			const deletion = await keptOf("order", id);
+			await as(north.owner, () => restoreDeletion(deletion, operations()));
+			expect(await dump()).toEqual(before);
+			expect(await ledger()).toEqual(sums);
 		},
 	);
 

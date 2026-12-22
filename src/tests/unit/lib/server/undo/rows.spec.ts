@@ -341,7 +341,7 @@ test("the next operation expires only its own tenant's unclaimed deletions", asy
 	const deletion = await keptId(token);
 	await rows("update deletion set kept_until=0 where id=?", [deletion]);
 	await rows("delete from undo_step where token=?", [token]);
-	expect(await as(south.owner, () => clean(11))).toBe(0);
+	expect(await as(south.owner, () => clean(31))).toBe(0);
 	const next = await addUnit("next");
 	await as(north.owner, async () => {
 		const offer = await keep(equipment, next);
@@ -355,35 +355,36 @@ test("restore refuses null in a required column and applies its default only whe
 		const id = await addOrder("ORD-2026-81000");
 		const token = await keep(order, id);
 		const deletion = await keptId(token);
+		const refusal = m.common_undo_no_room({ label: String(id) });
 		const edit = (expression: string) =>
 			rows(`update deletion_row set "values"=${expression} where deletion_id=?`, [deletion]);
 		await edit(`json_set("values",'$.obsolete',1)`);
-		await expect(back(token)).rejects.toThrow("order");
+		await expect(back(token)).rejects.toThrow(refusal);
 		await edit(`json_remove("values",'$.obsolete','$.description')`);
-		await expect(back(token)).rejects.toThrow("order");
+		await expect(back(token)).rejects.toThrow(refusal);
 		await edit(`json_set("values",'$.description','Test','$.labor_hours',null)`);
-		await expect(back(token)).rejects.toThrow(m.common_undo_no_room({ label: "order" }));
+		await expect(back(token)).rejects.toThrow(refusal);
 		expect(await keptId(token)).toBe(deletion);
 		await edit(`json_remove("values",'$.labor_hours')`);
 		await back(token);
 		expect(await value('select labor_hours from "order" where id=?', [id])).toBe(0);
 	}));
 
-const clean = (minutes: number) =>
-	db.transaction((tx) => deleteOldDeletions(tx, Temporal.Now.instant().add({ minutes })));
+const clean = (days: number) =>
+	db.transaction((tx) => deleteOldDeletions(tx, Temporal.Now.instant().add({ hours: days * 24 })));
 test("a step protects a deletion, an account does not own it", async () => {
 	const id = await addUnit("account");
 	const token = await as(north.admin, () => keep(equipment, id));
 	const deletion = await keptId(token);
 	await as(north.owner, async () => {
-		expect(await clean(11)).toBe(0);
+		expect(await clean(31)).toBe(0);
 		await rows("delete from user where id=(select user_id from undo_step where token=?)", [token]);
 		expect(await keptId(token)).toBeUndefined();
-		expect(await clean(9)).toBe(0);
+		expect(await clean(29)).toBe(0);
 		expect(await value("select count(*) from deletion_row where deletion_id=?", [deletion])).toBe(
 			1,
 		);
-		expect(await clean(11)).toBe(1);
+		expect(await clean(31)).toBe(1);
 		expect(await value("select count(*) from deletion_row where deletion_id=?", [deletion])).toBe(
 			0,
 		);
@@ -409,7 +410,7 @@ test("the sweeps keep files until the last kept reference goes", () =>
 			await db.transaction((tx) => heldKeys(tx, [key, ...Array<string>(101).fill("unknown")])),
 		).toEqual([key]);
 		for (const token of tokens) await rows("delete from undo_step where token=?", [token]);
-		expect(await clean(11)).toBe(2);
+		expect(await clean(31)).toBe(2);
 		await sweep();
 		expect(objects.size).toBe(0);
 	}));

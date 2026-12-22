@@ -19,6 +19,7 @@ import type { Component } from "svelte";
 
 import type { Final, UndoOffer } from "#lib/activity/undo.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
+import type { SubjectLink } from "#lib/server/activity/index.ts";
 
 import type { ListColumns, ListWhere } from "./list-definition.ts";
 
@@ -48,6 +49,9 @@ interface BulkSkip {
 /** What a bulk command did. */
 export interface BulkResult {
 	undo?: UndoOffer;
+	/** A record to open from the toast. */
+	link?: SubjectLink;
+	warning?: string;
 	final?: { label: string; reason: Final }[];
 	/** Successful records. Operations count only those that changed. */
 	done: number;
@@ -90,14 +94,22 @@ export interface BulkAction<TData, Where = never> {
 	row?: boolean;
 	/** Asks before running, e.g. before deleting. */
 	confirm?: { title: (count: number) => string; description: Text };
-	/** A value to choose first, e.g. the engineer to assign, in a dialog. */
+	/** A value to give first in a dialog: a choice, e.g. the engineer to assign, or a text. */
 	parameter?: {
 		label: Text;
-		/** The choices, loaded when the dialog opens. */
-		options: () => BulkOption[] | Promise<BulkOption[]>;
-		title: (count: number) => string;
+		/** The dialog's, if not `confirm`'s. */
+		title?: (count: number) => string;
 		description?: Text;
-	};
+	} & (
+		| {
+				/** The choices, loaded when the dialog opens. */
+				options: () => BulkOption[] | Promise<BulkOption[]>;
+		  }
+		| {
+				/** A required text instead, e.g. a reason, of at most so many characters. */
+				maxLength: number;
+		  }
+	);
 	/** Calls the action's remote command. */
 	run: (target: BulkTarget<Where>, value?: string) => Promise<BulkResult>;
 	/** For an action that offers Undo: what undoing it refreshes, like `run`'s updates. */
@@ -156,7 +168,7 @@ export function actionsForRow<TData, Where>(
 }
 
 /** How many reasons for skipping a result lists; the rest are counted. */
-const LISTED_SKIPS = 5;
+export const LISTED_SKIPS = 5;
 
 export interface BulkSummary {
 	/**
