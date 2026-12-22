@@ -11,6 +11,8 @@
 	let { params }: PageProps = $props();
 
 	const { customer } = $derived(await getCustomer(params.code));
+	const refresh = () =>
+		Promise.all([getCustomer(params.code).refresh(), getCustomerFormOptions().refresh()]);
 	const customerHref = $derived(resolve("/(app)/customers/[code]", { code: customer.code }));
 </script>
 
@@ -25,7 +27,7 @@
 />
 
 {#key customer.code}
-	<EditedRecord type="customer" record={customer}>
+	<EditedRecord type="customer" record={customer} {refresh}>
 		<CustomerForm
 			form={updateCustomer}
 			{customer}

@@ -92,6 +92,22 @@ function storeSubmissions() {
 	}
 }
 
+const snapshotId = (id: string) => `form:${id}`;
+
+/**
+ * Keeps the draft of the form `id` as it was stored, for as long as the form isn't there yet: its
+ * own `formSnapshot()` brings it back. Call it while a component initializes that goes when the form
+ * comes (`held-draft.svelte`).
+ */
+export function holdDraft(id: string) {
+	let held: unknown = null;
+	snapshot({
+		id: snapshotId(id),
+		capture: () => held,
+		restore: (stored) => (held = stored),
+	});
+}
+
 /**
  * Keeps the form's draft (see above). Answers what to call when the form is sent, which answers
  * what to call with whether the server accepted it.
@@ -133,7 +149,7 @@ export function formSnapshot(
 	// record saved): start afresh, unless the snapshot brings this visit's input back.
 	if (browser) form().fields.set({} as never);
 	snapshot<Draft | null>({
-		id: `form:${id}`,
+		id: snapshotId(id),
 		capture: () => {
 			const draft = typed();
 			if (!draft) return null;

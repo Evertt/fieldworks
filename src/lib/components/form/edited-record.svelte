@@ -6,11 +6,18 @@
 
 	A form is filled once, from the record as it was read then, and its save is refused once the
 	record changed after that version (`refuseIfChanged()`). So what fills the form may be newer than
-	its version, but never older. A form whose modules' parts have queries of their own (an order's
-	lines) passes `latest`, which reads the record's version afresh: the form then waits for that
-	version and, after it, for everything the page reads. Only the server's own page has read them in
-	that order: a query the browser asked for on an earlier visit, or for a preload, may be from
-	before the change that the version counts.
+	its version, but never older.
+
+	Only the server's own page has just read them. After a navigation in the browser, a query may
+	still hold the answer to an earlier visit, a preload or a hover card, so the form waits until
+	they're read afresh:
+	- `refresh` reads the queries that fill the form, for a record that comes with its version in one
+	  answer.
+	- `latest` is for a form whose modules' parts have queries of their own (an order's lines). It
+	  reads the record's version afresh; after it, everything the page reads is read again.
+
+	A draft that comes back with the page is kept while the form waits (`HeldDraft`). So the form's
+	`snapshot` is the record's `type`.
 
 	Put it in a `{#key}` of the record's name in the address, so another record starts afresh.
 -->
@@ -23,27 +30,37 @@
 	import type { WatchedType } from "#lib/components/activity/watched.ts";
 
 	import { isFirstPage, provideReload, Reload } from "./edited-record.svelte.ts";
+	import HeldDraft from "./held-draft.svelte";
 
 	let {
 		type,
 		record,
+		refresh,
 		latest,
 		children,
 	}: {
 		/** The record's activity subject type, e.g. `order`. */
 		type: WatchedType;
 		record: { id: number; version: number };
-		/** Reads the record afresh and answers its version, for a form with modules' parts. */
-		latest?: () => Promise<number>;
 		/** The form, given the version it's filled from. */
 		children: Snippet<[version: number]>;
-	} = $props();
+	} & (
+		| {
+				/** Reads the queries that fill the form afresh. */
+				refresh: () => Promise<unknown>;
+				latest?: never;
+		  }
+		| {
+				refresh?: never;
+				/** Reads the record afresh and answers its version, for a form with modules' parts. */
+				latest: () => Promise<number>;
+		  }
+	) = $props();
 
 	/** The version read before the page's other data; none while the page is as the server sent it. */
 	let version = $state<number>();
 	/** How often the latest version was loaded: each time starts the form afresh. */
 	let loaded = $state(0);
-	// A client navigation can reuse an old hover card's answer. Refresh before filling the form.
 	let ready = $state(isFirstPage());
 	let failure = $state.raw<{ error: unknown }>();
 
@@ -51,11 +68,13 @@
 	onDestroy(() => (gone = true));
 
 	async function load() {
-		const read = await latest?.();
-		// The user went on to another page meanwhile, which has its own data to load.
-		if (gone) return;
-		await refreshAll();
-		version = read;
+		if (latest) {
+			const read = await latest();
+			// The user went on to another page meanwhile, which has its own data to load.
+			if (gone) return;
+			await refreshAll();
+			version = read;
+		} else await refresh?.();
 		loaded++;
 		ready = true;
 	}
@@ -93,6 +112,7 @@
 	{:else if ready}
 		{@render children(version ?? record.version)}
 	{:else}
+		<HeldDraft id={type} />
 		<Spinner class="mx-auto my-12 size-6" />
 	{/if}
 {/key}

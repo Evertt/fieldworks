@@ -10,8 +10,9 @@ before writing the code.
   header, trail, Edit/Delete, `<ChangedElsewhere>`, the two columns (`main`, `side`), the modules'
   slots and the activity card. Its cards live in the domain's `detail/`. Its form is a
   `<RecordForm>` with `<FormSection>`s (`#lib/components/form/`), and its props are a union of the
-  create and update forms, never a cast. Its edit page puts it in an `<EditedRecord>`, and the save
-  refuses a record that changed since the form was filled: the query reads `versionsOf()` before the
+  create and update forms, never a cast. Its edit page puts it in an `<EditedRecord>`, whose
+  `refresh` reads the queries that fill the form afresh and whose `type` is the form's `snapshot`,
+  and the save refuses a record that changed since the form was filled: the query reads `versionsOf()` before the
   record, the form posts it as `version`, and the save calls `refuseIfChanged()` in its transaction
   (`#lib/server/activity/version.ts`). What a part of a form holds outside its fields (rows) comes
   back with the form's draft through `partSnapshot()` (`form-snapshot.ts`), never through

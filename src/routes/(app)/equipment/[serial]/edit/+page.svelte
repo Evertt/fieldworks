@@ -15,6 +15,8 @@
 	let { params }: PageProps = $props();
 
 	const { unit, orderCount } = $derived(await getEquipment(params.serial));
+	const refresh = () =>
+		Promise.all([getEquipment(params.serial).refresh(), getEquipmentFormOptions().refresh()]);
 	const unitHref = $derived(resolve("/(app)/equipment/[serial]", { serial: unit.serialNumber }));
 </script>
 
@@ -29,7 +31,7 @@
 />
 
 {#key unit.serialNumber}
-	<EditedRecord type="equipment" record={unit}>
+	<EditedRecord type="equipment" record={unit} {refresh}>
 		<EquipmentForm
 			form={updateEquipment}
 			{unit}
