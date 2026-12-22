@@ -18,6 +18,7 @@ import {
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
+import { deletedTo } from "#lib/server/forms.ts";
 import { bulkChange, idsTarget } from "#lib/server/lists/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { orNotFound, byKey } from "#lib/server/records.ts";
@@ -230,9 +231,9 @@ export const updateCustomer = forMembers.form(
 );
 
 export const deleteCustomer = forMembers.form(v.object({ id: id() }), async ({ id }) => {
-	await removeCustomer(id);
+	const result = await removeCustomer(id, { required: true });
 	void getCustomers().refresh();
-	redirect(303, "/customers");
+	return deletedTo("/customers", result);
 });
 
 /** Deletes the selected customers, with the same refusals as deleting one. */
@@ -240,7 +241,7 @@ export const bulkDeleteCustomers = forMembers.command(idsTarget, async (target) 
 	const result = await bulkChange(target, {
 		table: customer,
 		label: customer.code,
-		change: (each) => removeCustomer(each.id),
+		change: ({ id }, batch) => removeCustomer(id, { batch }),
 	});
 	void getCustomers().refresh();
 	return result;

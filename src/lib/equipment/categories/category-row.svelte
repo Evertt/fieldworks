@@ -115,7 +115,7 @@
 			description={m.equipment_category_delete_description()}
 			confirmLabel={m.common_delete()}
 			destructive
-			done={m.equipment_category_deleted()}
+			undoable={(result) => ({ done: m.equipment_category_deleted(), undo: result?.undo })}
 			bind:open={deleting}
 		/>
 	</Table.Cell>

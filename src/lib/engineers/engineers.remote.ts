@@ -18,6 +18,7 @@ import {
 import { db, type Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, order } from "#lib/server/db/schema.ts";
+import { deletedTo } from "#lib/server/forms.ts";
 import { bulkChange, idsTarget } from "#lib/server/lists/index.ts";
 import { orNotFound, byKey } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -297,7 +298,7 @@ export const setEngineerActive = forMembers.command(
 );
 
 export const deleteEngineer = forMembers.form(v.object({ id: id() }), async ({ id }) => {
-	await removeEngineer(id);
+	const result = await removeEngineer(id, { required: true });
 	void getEngineers().refresh();
-	redirect(303, "/engineers");
+	return deletedTo("/engineers", result);
 });

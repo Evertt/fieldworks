@@ -256,6 +256,22 @@ describe("in North", () => {
 		expect((await engineer(created)).user_id).toBeNull();
 	});
 
+	test("Undo puts the deleted engineer back in the list", async () => {
+		const { page } = app;
+		await app.go(`/engineers/${created}`);
+		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+		await page.waitForURL((url) => url.pathname === "/engineers");
+		const row = page.locator("tbody tr", { hasText: "Test Engineer" });
+		expect(await row.count()).toBe(0);
+		await page
+			.locator("[data-sonner-toast]")
+			.filter({ hasText: "Test Engineer" })
+			.getByRole("button", { name: "Undo" })
+			.click();
+		await row.waitFor();
+	});
+
 	test("selected engineers are deactivated and activated together, and it's logged", async () => {
 		const { page } = app;
 		const picked = await rows<{ id: number; name: string }>(

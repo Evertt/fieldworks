@@ -57,7 +57,7 @@
 	"customers_delete_refused": "Deze klant heeft nog {references}. Verwijder die of zet ze over op een andere klant voordat je de klant verwijdert.",
 	"customers_delete_referenced": "Er verwijzen nog andere gegevens naar deze klant, zoals servicecontracten. Verwijder die eerst.",
 	"customers_delete_title": "{name} verwijderen?",
-	"customers_delete_description": "De klant wordt definitief verwijderd. Klanten met apparatuur of opdrachten kun je niet verwijderen.",
+	"customers_delete_description": "De klant en de vestigingen worden verwijderd. Contactpersonen verliezen toegang tot het portaal. Klanten met apparatuur of opdrachten kun je niet verwijderen.",
 	"customers_stats_orders_total": [
 		{
 			"declarations": [
@@ -134,7 +134,7 @@
 	"customers_recent_empty_title": "Geen opdrachten",
 	"customers_recent_empty_description": "Er is nog niets geoffreerd of gedaan voor deze klant.",
 	"customers_bulk_delete_title": "Geselecteerde klanten verwijderen?",
-	"customers_bulk_delete_description": "De klanten worden definitief verwijderd. Klanten met apparatuur of opdrachten kun je niet verwijderen.",
+	"customers_bulk_delete_description": "De klanten en hun vestigingen worden verwijderd. Contactpersonen verliezen toegang tot het portaal. Klanten met apparatuur of opdrachten kun je niet verwijderen.",
 	"customers_card_company": "Bedrijf",
 	"customers_card_contact": "Contactpersoon",
 	"customers_card_email": "E-mailadres",

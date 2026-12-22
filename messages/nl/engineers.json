@@ -70,7 +70,7 @@
 	],
 	"engineers_delete_referenced": "Er verwijzen nog andere gegevens naar deze monteur. Maak ze in plaats daarvan inactief.",
 	"engineers_delete_title": "{name} verwijderen?",
-	"engineers_delete_description": "De monteur wordt definitief verwijderd.",
+	"engineers_delete_description": "De monteur wordt verwijderd.",
 	"engineers_stats_open_orders": "Open opdrachten",
 	"engineers_preview_today": "Opdrachten vandaag",
 	"engineers_stats_hours": "Geboekte uren, laatste 30 dagen",

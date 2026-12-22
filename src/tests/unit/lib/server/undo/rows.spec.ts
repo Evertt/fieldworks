@@ -1,12 +1,5 @@
-import { and, eq, sql, is, getTableName } from "drizzle-orm";
-import {
-	integer,
-	real,
-	sqliteTable,
-	text,
-	getTableConfig,
-	SQLiteTable,
-} from "drizzle-orm/sqlite-core";
+import { and, eq, sql, getTableName } from "drizzle-orm";
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { expect, test, beforeAll } from "vite-plus/test";
 
 import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
@@ -16,10 +9,9 @@ import { recordActivity } from "#lib/server/activity/index.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { day, moment } from "#lib/server/db/columns.ts";
 import { db } from "#lib/server/db/index.ts";
-import * as modules from "#lib/server/db/modules.gen.ts";
 import * as core from "#lib/server/db/schema.ts";
 import { bucketStore } from "#lib/server/files/store.ts";
-import { defineOperation, type CapturedRow } from "#lib/server/undo/operation.ts";
+import { defineOperation } from "#lib/server/undo/operation.ts";
 import { captureRows, restoreRows, deleteOldDeletions, heldKeys } from "#lib/server/undo/rows.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 import { undoToken } from "#lib/server/undo/undo.ts";
@@ -35,7 +27,7 @@ import {
 	submit,
 } from "#unit/lib/server/harness/index.ts";
 
-import { tenantDump } from "./round-trip.test-support.ts";
+import { checkClosure, tenantDump } from "./round-trip.test-support.ts";
 
 const sample = sqliteTable("sample", {
 	id: integer("id").primaryKey(),
@@ -205,42 +197,6 @@ async function addComponent(id: number) {
 		"insert into condition_defect_photo(organization_id,equipment_id,defect_id,object_key,content_type,size,position) values(?,?,?,?,'image/png',1,0)",
 		[org, id, defect, key],
 	);
-}
-
-function checkClosure(root: SQLiteTable, captured: CapturedRow[]) {
-	const keys = Object.values({ ...core, ...modules })
-		.filter((t) => is(t, SQLiteTable))
-		.flatMap((table) => getTableConfig(table).foreignKeys)
-		.filter((fk) => fk.onDelete === "cascade" || fk.onDelete === "set null");
-	const byTable = Map.groupBy(captured, (row) => row.table);
-	const cascade = new Set([root]);
-	const names = new Set([getTableName(root)]);
-	for (const parent of cascade) {
-		const parents = byTable.get(getTableName(parent))?.filter((row) => !row.cleared) ?? [];
-		for (const fk of keys) {
-			const { foreignTable, columns, foreignColumns } = fk.reference();
-			if (foreignTable !== parent) continue;
-			if (fk.onDelete === "cascade") cascade.add(fk.table);
-			const name = getTableName(fk.table);
-			names.add(name);
-
-			const children =
-				byTable.get(name)?.filter((row) => row.cleared === (fk.onDelete === "set null")) ?? [];
-			const matches = (child: CapturedRow, target: CapturedRow) =>
-				columns.every(
-					(column, i) =>
-						child.values[column.name] != null &&
-						child.values[column.name] === target.values[foreignColumns[i].name],
-				);
-			expect
-				.soft(
-					children.some((child) => parents.some((target) => matches(child, target))),
-					fk.getName(),
-				)
-				.toBe(true);
-		}
-	}
-	return names;
 }
 
 function remove(table: typeof order | typeof equipment) {

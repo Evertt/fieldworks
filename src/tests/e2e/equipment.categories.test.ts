@@ -132,14 +132,18 @@ describe("an owner, in North", () => {
 		]);
 	});
 
-	test("deletes one that no equipment has", async () => {
+	test("deletes one that no equipment has and puts it back with Undo", async () => {
 		await app.go("/settings/equipment-categories");
 		const [unused] = (await categoriesOf(north.id)).filter((c) => c.name === "Sectionaaldeur");
 		await remove("Sectionaaldeur");
-		await app.toast("Category deleted");
+		const toast = page().locator("[data-sonner-toast]").filter({ hasText: "Category deleted" });
+		await toast.waitFor();
 		await expect.poll(() => categoryRow("Sectionaaldeur").count()).toBe(0);
 		expect((await categoriesOf(north.id)).map((category) => category.id)).not.toContain(unused.id);
 		expect((await logged(north.id, unused.id)).at(-1)).toMatchObject({ action: "deleted" });
+		await toast.getByRole("button", { name: "Undo" }).click();
+		await categoryRow("Sectionaaldeur").waitFor();
+		expect(await categoriesOf(north.id)).toContainEqual(unused);
 	});
 });
 

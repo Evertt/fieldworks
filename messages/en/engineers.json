@@ -70,7 +70,7 @@
 	],
 	"engineers_delete_referenced": "Other records still refer to this engineer. Mark them inactive instead.",
 	"engineers_delete_title": "Delete {name}?",
-	"engineers_delete_description": "The engineer is removed permanently.",
+	"engineers_delete_description": "The engineer is removed.",
 	"engineers_stats_open_orders": "Open orders",
 	"engineers_preview_today": "Orders today",
 	"engineers_stats_hours": "Hours booked, last 30 days",

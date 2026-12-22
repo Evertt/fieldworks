@@ -9,6 +9,7 @@ import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { customer, order, user } from "#lib/server/db/schema.ts";
+import { deletedTo } from "#lib/server/forms.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { nameTaken, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
@@ -170,6 +171,6 @@ export const updateMaterial = form(v.object({ id: id(), ...materialFields }), as
 });
 
 export const deleteMaterial = form(v.object({ id: id() }), async ({ id }) => {
-	await removeMaterial(id);
-	redirect(303, "/materials");
+	const result = await removeMaterial(id, { required: true });
+	return deletedTo("/materials", result);
 });

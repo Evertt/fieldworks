@@ -44,6 +44,7 @@
 		id: String(customer.id),
 		title: m.customers_delete_title({ name: customer.name }),
 		description: m.customers_delete_description(),
+		undoable: { done: m.common_bulk_deleted({ count: customer.name }) },
 	}}
 	subject={{ type: "customer", id: customer.id }}
 	slots={points.detail}
