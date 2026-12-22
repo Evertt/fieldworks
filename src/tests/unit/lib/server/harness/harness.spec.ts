@@ -241,7 +241,7 @@ describe("a command", () => {
 			status: 200,
 			data: {
 				changed: true,
-				undo: { token: expect.any(String), records: 1, expiresAt: expect.any(String) },
+				undo: { token: expect.any(String), records: 1, runsFor: expect.any(Number) },
 			},
 			refreshed: [],
 		});
