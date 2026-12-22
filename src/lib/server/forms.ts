@@ -3,7 +3,8 @@ import { type FormSlotId, formPartsShown, partsOfModulesOff } from "#lib/extensi
 import { modules } from "#lib/modules/manifests.ts";
 
 import { outdated } from "./activity/version.ts";
-import { currentTenant } from "./auth/session.ts";
+import { currentTenant, enabledModules } from "./auth/session.ts";
+import type { Transaction } from "./db/index.ts";
 import { Refused } from "./refused.ts";
 
 /**
@@ -24,9 +25,16 @@ export function refuseOffParts(parts: Readonly<Record<string, unknown>>) {
  * now, as the record's version does (`refuseIfChanged()`): a module was switched on or off while it
  * was open. A form without a part reads as a part left empty, so saving it would empty an order's
  * lines when materials was switched on since.
+ *
+ * Asks what's on in the save's transaction, and that the request (`currentTenant()`) had the same:
+ * the modules' hooks that save the parts are picked by the request's.
  */
-export function refuseOtherParts(id: FormSlotId, shown: readonly string[]) {
-	const now = formPartsShown(id, currentTenant().modules);
-	if (now.length === shown.length && now.every((key) => shown.includes(key))) return;
+export async function refuseOtherParts(tx: Transaction, id: FormSlotId, shown: readonly string[]) {
+	const { organizationId, modules: requested } = currentTenant();
+	const same = (enabled: readonly string[]) => {
+		const parts = formPartsShown(id, enabled);
+		return parts.length === shown.length && parts.every((key) => shown.includes(key));
+	};
+	if (same(requested) && same(await enabledModules(tx, organizationId))) return;
 	throw outdated(m.common_save_modules_changed());
 }

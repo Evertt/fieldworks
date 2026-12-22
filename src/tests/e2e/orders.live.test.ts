@@ -245,6 +245,77 @@ describe("saving an order that changed since its form was opened", () => {
 		},
 	);
 
+	/**
+	 * Holds the answers to `page`'s saves until `release()`, so the page can be left meanwhile;
+	 * `arrived` once a save was sent.
+	 */
+	async function holdSaves(page: Page) {
+		const arrived = Promise.withResolvers<void>();
+		const held = Promise.withResolvers<void>();
+		await page.route(/updateOrder/, async (route) => {
+			arrived.resolve();
+			const answer = await route.fetch();
+			await held.promise;
+			// The page may have dropped the request when it was left.
+			await route.fulfill({ response: answer }).catch(() => {});
+		});
+		return {
+			arrived: arrived.promise,
+			async release() {
+				held.resolve();
+				await page.unrouteAll({ behavior: "wait" });
+				await quiet(page);
+			},
+		};
+	}
+
+	test("a line typed on an old version stays refused after leaving during its save", async () => {
+		const { page } = anouk;
+		const number = await scheduled(6);
+		await anouk.go(`/orders/${number}/edit`);
+		const first = Number(await quantity(page).inputValue());
+		const [mine, theirs] = [String(first + 1), String(first + 2)];
+		await quantity(page).fill(mine);
+
+		await pieter.go(`/orders/${number}/edit`);
+		await quantity(pieter.page).fill(theirs);
+		await save(pieter.page).click();
+		await pieter.page.waitForURL((url) => url.pathname === `/orders/${number}`);
+		await quiet(pieter.page);
+
+		const saves = await holdSaves(page);
+		await save(page).click();
+		await saves.arrived;
+		await page.getByRole("link", { name: "Cancel" }).click();
+		await page.waitForURL((url) => url.pathname === `/orders/${number}`);
+		await saves.release();
+
+		await page.goBack();
+		await page.waitForURL((url) => url.pathname === `/orders/${number}/edit`);
+		await expect.poll(() => quantity(page).inputValue()).toBe(mine);
+		await save(page).click();
+		await refusal(page).waitFor();
+		await pieter.go(`/orders/${number}/edit`);
+		expect(await quantity(pieter.page).inputValue()).toBe(theirs);
+	});
+
+	test("going back after saving shows the order as saved, to change again", async () => {
+		const { page } = anouk;
+		const number = await scheduled(7);
+		await anouk.go(`/orders/${number}`);
+		await follow(page, `/orders/${number}/edit`);
+		const next = String(Number(await quantity(page).inputValue()) + 1);
+		await quantity(page).fill(next);
+		await saveDescription(page, number, "Saved once");
+
+		await page.goBack();
+		await page.waitForURL((url) => url.pathname === `/orders/${number}/edit`);
+		await expect.poll(() => description(page).inputValue()).toBe("Saved once");
+		expect(await quantity(page).inputValue()).toBe(next);
+		await saveDescription(page, number, "Saved twice");
+		expect(await stored(number)).toBe("Saved twice");
+	});
+
 	test("a form opened again shows the lines as they are now, not as an earlier visit read them", async () => {
 		const { page } = anouk;
 		const number = await scheduled(5);

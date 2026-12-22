@@ -5,7 +5,7 @@
 	quietly undo their changes. Nothing for the user's own changes. It follows the record through the
 	tab's feed of changes (`onRecordChange()`, `change-feed.svelte.ts`), for the types in
 	`watchedTypes` (`./watched.ts`). `RecordPage` shows it on
-	a record's page; `EditedRecord` shows it above an edit page's form, with `onreload`.
+	a record's page; `EditedRecord` shows it above an edit page's form, with its `reload`.
 -->
 <script lang="ts">
 	import { refreshAll } from "$app/navigation";
@@ -16,13 +16,14 @@
 	import { Clock } from "#lib/hooks/clock.svelte.ts";
 	import { formatTimeAgo } from "#lib/i18n/index.ts";
 
+	import { Reload } from "../form/edited-record.svelte.ts";
 	import { onRecordChange } from "./change-feed.svelte.ts";
 	import type { WatchedType } from "./watched.ts";
 
 	let {
 		type,
 		id,
-		onreload,
+		reload = new Reload(refreshAll),
 	}: {
 		/** The record's activity subject type, e.g. `order`. */
 		type: WatchedType;
@@ -31,7 +32,7 @@
 		 * Loads the latest version, for a page that does more than read everything again, e.g. start
 		 * its form afresh (a remote form keeps what was typed, which would cover the latest values).
 		 */
-		onreload?: () => Promise<void>;
+		reload?: Reload;
 	} = $props();
 
 	/** The latest change someone else made, of the record it was made to. */
@@ -50,15 +51,8 @@
 	// "1 minute ago" moves on while it shows.
 	const clock = new Clock(30_000);
 
-	let reloading = $state(false);
-	async function reload() {
-		reloading = true;
-		try {
-			await (onreload ?? refreshAll)();
-			shown = undefined;
-		} finally {
-			reloading = false;
-		}
+	async function load() {
+		if (await reload.run()) shown = undefined;
 	}
 </script>
 
@@ -85,7 +79,12 @@
 					</p>
 				</div>
 				{#if !deleted}
-					<Button variant="outline" size="sm" disabled={reloading} onclick={reload}>
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={reload.loading || reload.saving}
+						onclick={load}
+					>
 						<RefreshIcon data-icon="inline-start" />
 						{m.activity_changed_elsewhere_reload()}
 					</Button>

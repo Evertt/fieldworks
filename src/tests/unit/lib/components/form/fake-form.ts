@@ -40,6 +40,8 @@ interface FakeFormOptions {
 	onsubmit?: (data: FormData) => void;
 	/** Called with what an `enhance` callback passes to its submission's `updates(…)`. */
 	onupdates?: (...updates: unknown[]) => void;
+	/** When the server answers a submission; at once by default. */
+	answered?: Promise<void>;
 	/** What the server answers once it accepted the submission (`form.result`). */
 	result?: unknown;
 }
@@ -59,7 +61,7 @@ type EnhanceCallback = (submission: {
  */
 export function fakeForm<Input extends RemoteFormInput>(
 	fields: (keyof Input & string)[],
-	{ issues = [], pending = 0, onsubmit, onupdates, result }: FakeFormOptions = {},
+	{ issues = [], pending = 0, onsubmit, onupdates, answered: ready, result }: FakeFormOptions = {},
 ) {
 	let enhanced: EnhanceCallback | undefined;
 	let answered: unknown;
@@ -67,7 +69,7 @@ export function fakeForm<Input extends RemoteFormInput>(
 		onsubmit?.(data);
 		const accepted = issues.length === 0;
 		if (accepted) answered = result;
-		const sent = Promise.resolve(accepted);
+		const sent = Promise.resolve(ready).then(() => accepted);
 		return Object.assign(sent, {
 			updates: (...updates: unknown[]) => {
 				onupdates?.(...updates);

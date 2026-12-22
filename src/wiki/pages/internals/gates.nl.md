@@ -50,7 +50,7 @@ Een functie die zijn gate vergeet, valt niet te schrijven, en dat is precies de 
   klantportaal tot de klant.
 - **De sets** zijn `remoteSet(gate, admits)`: elke set heeft `query` (met `.batch` en `.live`),
   `form` en `command`. Zie <SourceLink path="src/lib/server/remote-functions.ts" line={97}>remoteSet</SourceLink>.
-  De controles (`requireMember()` en de rest) staan in <SourceLink path="src/lib/server/auth/session.ts" line={133} symbol="requireMember">session.ts</SourceLink>.
+  De controles (`requireMember()` en de rest) staan in <SourceLink path="src/lib/server/auth/session.ts" line={141} symbol="requireMember">session.ts</SourceLink>.
 - **De set van een module** is `moduleRemote("<id>")` (of
   `moduleRemote(id, "manager" | "engineer" | "customer")`), één keer aangeroepen in de
   `remote-functions.ts` van de module. Die voegt `requireModule(id)` toe: een tenant (een

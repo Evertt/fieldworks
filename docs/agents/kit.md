@@ -13,7 +13,9 @@ before writing the code.
   create and update forms, never a cast. Its edit page puts it in an `<EditedRecord>`, and the save
   refuses a record that changed since the form was filled: the query reads `versionsOf()` before the
   record, the form posts it as `version`, and the save calls `refuseIfChanged()` in its transaction
-  (`#lib/server/activity/version.ts`). A key figure is a `<StatTile>` (`layout="card"` on a page,
+  (`#lib/server/activity/version.ts`). What a part of a form holds outside its fields (rows) comes
+  back with the form's draft through `partSnapshot()` (`form-snapshot.ts`), never through
+  SvelteKit's `snapshot()`. A key figure is a `<StatTile>` (`layout="card"` on a page,
   `"figure"` in a card). `PageHeader` titles the tab, so no `<title>` beside it
   (`src/tests/unit/record-pages.spec.ts`).
 - **A record's extension points** are one `defineRecordPoints("<domain>", { detail, listColumns,

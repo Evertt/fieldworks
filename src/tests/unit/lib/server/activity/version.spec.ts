@@ -5,6 +5,7 @@
  * photo; on a customer, an engineer and a unit only their own fields do. The forms themselves are
  * `src/tests/e2e/orders.live.test.ts`'s.
  */
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import { getCustomer, updateCustomer } from "#lib/customers/customers.remote.ts";
@@ -12,14 +13,18 @@ import { addCustomerSite } from "#lib/customers/detail/sites.remote.ts";
 import { getEngineer, setEngineerActive, updateEngineer } from "#lib/engineers/engineers.remote.ts";
 import { addDocument } from "#lib/equipment/documents/documents.remote.ts";
 import { getEquipment, updateEquipment } from "#lib/equipment/equipment.remote.ts";
+import { bulkSetEquipmentStatus } from "#lib/equipment/list/equipment-list.remote.ts";
 import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
 import { getOrder, updateOrder } from "#lib/orders/order.remote.ts";
 import { addPhotos } from "#lib/orders/photos.remote.ts";
 import type { ActivityRecord } from "#lib/server/activity/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Transaction } from "#lib/server/db/index.ts";
+import { organizationModule } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { getOrderLines } from "#modules/materials/orders/order-lines.remote.ts";
+import { undo } from "#routes/(app)/undo.remote.ts";
 import { addNote, logHours } from "#routes/(field)/my/portal.remote.ts";
 import { editForm, snapshot } from "#unit/lib/orders/server/order-form.test-support.ts";
 import {
@@ -50,11 +55,19 @@ vi.mock("#lib/server/files/settings.ts", () => ({ fileSettings: settings }));
 const during = vi.hoisted(() => ({
 	before: undefined as (() => Promise<unknown>) | undefined,
 	after: undefined as (() => Promise<unknown>) | undefined,
+	/** What happens between a save's request and its transaction. */
+	saving: undefined as ((tx: Transaction) => Promise<unknown>) | undefined,
 }));
 vi.mock("#lib/server/activity/version.ts", async (original) => {
 	const real = await original<typeof import("#lib/server/activity/version.ts")>();
 	return {
 		...real,
+		refuseIfChanged: async (...args: Parameters<typeof real.refuseIfChanged>) => {
+			const { saving } = during;
+			during.saving = undefined;
+			await saving?.(args[0]);
+			return real.refuseIfChanged(...args);
+		},
 		versionsOf: async (...args: Parameters<typeof real.versionsOf>) => {
 			const { before, after } = during;
 			during.before = during.after = undefined;
@@ -127,7 +140,7 @@ const withLines = (lines: { materialId: string; quantity: number }[]) => ({
 });
 
 beforeEach(() => {
-	during.before = during.after = undefined;
+	during.before = during.after = during.saving = undefined;
 });
 
 describe("an order's form", () => {
@@ -284,12 +297,44 @@ describe("an order's form", () => {
 		expect(await linesOf(order.id)).toEqual([]);
 	});
 
+	test("is refused once materials was switched on or off between its request and its save", async () => {
+		const order = await freshOrder();
+		await withMetres(order, 1, 101);
+		const before = await snapshot(order.id);
+		const materials = and(
+			eq(organizationModule.organizationId, northId),
+			eq(organizationModule.moduleId, "materials"),
+		);
+
+		const shown = await editForm(mine, order.number, { status: "cancelled" });
+		during.saving = (tx) => tx.delete(organizationModule).where(materials);
+		expect(await as(mine, () => submit(updateOrder, shown))).toMatchObject(
+			refusedWith("module was switched on or off"),
+		);
+		expect(during.saving).toBeUndefined();
+
+		const [row] = await db.select().from(organizationModule).where(materials);
+		await withoutModule("north", "materials", async () => {
+			const { modules: _, ...hidden } = await editForm(mine, order.number, {
+				status: "cancelled",
+			});
+			during.saving = (tx) => tx.insert(organizationModule).values(row);
+			expect(await as(mine, () => submit(updateOrder, hidden))).toMatchObject(
+				refusedWith("module was switched on or off"),
+			);
+			expect(during.saving).toBeUndefined();
+		});
+		expect(await snapshot(order.id)).toEqual(before);
+	});
+
 	test("doesn't overwrite a change made while the order was read", async () => {
 		for (const moment of ["before", "after"] as const) {
 			const order = await freshOrder();
+			const material = await withMetres(order, 1, 101);
 			const changed = await editForm(theirs, order.number, {
 				description: "Theirs",
 				equipmentIds: [],
+				...withLines([{ materialId: material, quantity: 2 }]),
 			});
 			during[moment] = () => as(theirs, () => submit(updateOrder, changed));
 			const form = await editForm(mine, order.number);
@@ -297,13 +342,46 @@ describe("an order's form", () => {
 			const answer = await as(mine, () => submit(updateOrder, { ...form, priority: "urgent" }));
 			// Either the form showed it, or its save is refused.
 			if (answer.status === 303) {
-				expect(form).toMatchObject({ description: "Theirs", equipmentIds: [] });
+				expect(form).toMatchObject({
+					description: "Theirs",
+					equipmentIds: [],
+					...withLines([{ materialId: material, quantity: 2 }]),
+				});
 			} else {
 				expect(answer).toMatchObject(refusedWith("Changed by"));
 			}
 			expect(await value(`select description from "order" where id = ?`, [order.id])).toBe(
 				"Theirs",
 			);
+			expect(await linesOf(order.id)).toEqual([{ material: Number(material), quantity: 2 }]);
+		}
+	});
+
+	test("doesn't overwrite lines changed just before or after its part reads them", async () => {
+		for (const moment of ["before", "after"] as const) {
+			const order = await freshOrder();
+			const material = await withMetres(order, 1, 101);
+			const change = async () => {
+				const changed = await editForm(
+					theirs,
+					order.number,
+					withLines([{ materialId: material, quantity: 2 }]),
+				);
+				expect(await as(theirs, () => submit(updateOrder, changed))).toMatchObject({ status: 303 });
+			};
+			const { order: read } = await as(mine, () => data(getOrder, order.number));
+			if (moment === "before") await change();
+			const lines = await as(mine, () => data(getOrderLines, order.id));
+			if (moment === "after") await change();
+			expect(lines.map((line) => line.quantity)).toEqual([moment === "before" ? 2 : 1]);
+			const form = await editForm(mine, order.number, {
+				version: String(read.version),
+				...withLines(lines.map((line) => ({ materialId: material, quantity: line.quantity }))),
+			});
+			expect(await as(mine, () => submit(updateOrder, form))).toMatchObject(
+				refusedWith("Changed by", "order line"),
+			);
+			expect(await linesOf(order.id)).toEqual([{ material: Number(material), quantity: 2 }]);
 		}
 	});
 });
@@ -445,6 +523,24 @@ describe("a unit's form", () => {
 			refusedWith("Changed by", "serial"),
 		);
 		expect([await stored(unit.id), await stored(other.id)]).toEqual(before);
+	});
+
+	test("is refused after a change that was undone since: it was filled in between", async () => {
+		const [, , , unit] = await units();
+		const change = await as(theirs, () =>
+			data(bulkSetEquipmentStatus, { target: { ids: [unit.id] }, status: "decommissioned" }),
+		);
+		const between = await unitForm(unit.serial, { model: "Typed" });
+		expect(between.status).toBe("decommissioned");
+		expect(await as(theirs, () => call(undo, { token: change.undo!.token }))).toMatchObject({
+			status: 200,
+			data: { done: 1 },
+		});
+		const before = await stored(unit.id);
+		expect(await as(mine, () => submit(updateEquipment, between))).toMatchObject(
+			refusedWith("Changed by", "status"),
+		);
+		expect(await stored(unit.id)).toEqual(before);
 	});
 
 	test("isn't refused after a document, a component or a defect of it", async () => {

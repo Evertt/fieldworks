@@ -132,7 +132,12 @@ export async function recordOrderLines(
 	if (moved !== undefined) {
 		const { materialId: id } = has[moved] ?? had[moved];
 		const listed = (lines: readonly LineInput[]) =>
-			lines.map(({ materialId, quantity }) => ({ material: nameOf(materialId), quantity }));
+			lines.map(({ materialId, quantity }) => ({
+				// Two materials may have the same name.
+				id: materialId,
+				material: nameOf(materialId),
+				quantity,
+			}));
 		await recordActivity(tx, {
 			action: "updated",
 			subject: { type: "order_line", id, label: nameOf(id) },

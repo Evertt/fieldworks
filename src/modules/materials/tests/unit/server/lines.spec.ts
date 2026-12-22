@@ -145,6 +145,7 @@ describe("recordOrderLines", () => {
 		const [pipe, half] = [2, 1].map((quantity) => ({ materialId: 1, quantity }));
 		const valve = { materialId: 2, quantity: 1 };
 		const named = (line: { materialId: number; quantity: number }) => ({
+			id: line.materialId,
 			material: line.materialId === 1 ? "Copper pipe" : "Ball valve",
 			quantity: line.quantity,
 		});
@@ -159,6 +160,22 @@ describe("recordOrderLines", () => {
 			["updated", "Ball valve", { lines: [[half, valve].map(named), [valve, half].map(named)] }],
 			["created", "#3", { quantity: [null, 4] }],
 			["updated", "Copper pipe", { lines: [[named(pipe)], [named(half), named(half)]] }],
+		]);
+	});
+
+	test("logs two materials of the same name trading places", async () => {
+		await db.$client.execute(
+			"insert into material values (4, 'north', 'MAT-0004', 'Ball valve', 'pcs', 1900, 5)",
+		);
+		const lines = [2, 4].map((materialId) => ({ materialId, quantity: 1 }));
+		await inTransaction((tx) => recordOrderLines(tx, order, lines, lines.toReversed()));
+		const valves = lines.map((line) => ({
+			id: line.materialId,
+			material: "Ball valve",
+			quantity: 1,
+		}));
+		expect((await log()).map((row) => row.changes)).toEqual([
+			{ lines: [valves, valves.toReversed()] },
 		]);
 	});
 });

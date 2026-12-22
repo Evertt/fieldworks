@@ -226,7 +226,7 @@ async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 		// acceptance), or a 404.
 		const change = await beginOrderChange(tx, edited?.id ?? null, fields.status, edited?.version);
 		const existing = change.before;
-		if (edited) refuseOtherParts("orders.form", edited.parts);
+		if (edited) await refuseOtherParts(tx, "orders.form", edited.parts);
 		await refuseProblems(tx, input);
 		// A type the tenant hid is no choice, unless the order has it already.
 		if (!offeredOrderTypes(tenantOrderTypes(), existing?.type).includes(fields.type)) {

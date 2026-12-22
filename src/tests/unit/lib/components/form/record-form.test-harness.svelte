@@ -1,20 +1,31 @@
 <!--
 	@component
-	An edit form that checks its record's version, with an input that isn't one of the form's fields,
-	as a module's part keeps its own (an order's lines), for `record-form.svelte.spec.ts`.
+	An edit page's form that checks its record's version, with a part that keeps its own rows, for
+	`record-form.svelte.spec.ts`.
 -->
 <script lang="ts">
+	import EditedRecord from "#lib/components/form/edited-record.svelte";
 	import RecordForm from "#lib/components/form/record-form.svelte";
 
-	import { fakeForm } from "./fake-form.ts";
+	import type { fakeForm } from "./fake-form.ts";
+	import Part from "./record-form.part.test-harness.svelte";
 
-	let { record }: { record: { id: number; version: number } } = $props();
-
-	const form = fakeForm<{ id: string; version: string }>(["id", "version"]);
-	// What `formSnapshot()` uses of the fields.
-	Object.assign(form.fields, { set: () => {}, value: () => ({}) });
+	let {
+		form,
+		record,
+		latest,
+		part = true,
+	}: {
+		form: ReturnType<typeof fakeForm<{ id: string; version: string }>>;
+		record: { id: number; version: number };
+		latest?: () => Promise<number>;
+		part?: boolean;
+	} = $props();
 </script>
 
-<RecordForm {form} {record} snapshot="order" submitLabel="Save" done="Saved" cancelHref="/orders">
-	<input name="part" value="1" />
-</RecordForm>
+<EditedRecord type="order" {record} {latest}>
+	<RecordForm {form} {record} snapshot="order" submitLabel="Save" done="Saved" cancelHref="/orders">
+		<input aria-label="Description" />
+		{#if part}<Part />{/if}
+	</RecordForm>
+</EditedRecord>

@@ -22,7 +22,7 @@
 	import ChangedElsewhere from "#lib/components/activity/changed-elsewhere.svelte";
 	import type { WatchedType } from "#lib/components/activity/watched.ts";
 
-	import { isFirstPage, provideReload } from "./edited-record.ts";
+	import { isFirstPage, provideReload, Reload } from "./edited-record.svelte.ts";
 
 	let {
 		type,
@@ -59,17 +59,24 @@
 		ready = true;
 	}
 
-	async function reload() {
+	const reload = new Reload(async () => {
 		// The history entry may still hold what was typed (after coming back to the page), which would
 		// fill the form again: replacing the entry drops it.
 		await goto("", { shallow: true, replace: true, state: page.state });
 		await load();
-	}
+	});
 	provideReload(reload);
 
 	// Once mounted, so a preload of the page (a fork, which mounts nothing) doesn't load everything.
-	onMount(() => {
-		if (!ready) load().catch((error: unknown) => (failure = { error }));
+	onMount(async () => {
+		if (ready) return;
+		reload.loading = true;
+		try {
+			await load();
+		} catch (error) {
+			failure = { error };
+		}
+		reload.loading = false;
 	});
 
 	/** Fails the page's boundary with what `latest` or its data failed with. */
@@ -79,7 +86,7 @@
 </script>
 
 {#key loaded}
-	<ChangedElsewhere {type} id={record.id} onreload={reload} />
+	<ChangedElsewhere {type} id={record.id} {reload} />
 	{#if failure}
 		{fail(failure.error)}
 	{:else if ready}

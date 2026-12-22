@@ -11,20 +11,20 @@
 	A refusal because of it shows with a button that loads the latest version (see `EditedRecord`,
 	which the page puts around the form).
 
-	What's typed and not saved yet comes back with the page (`formSnapshot`, as `snapshot`). Once
+	What's typed and not saved yet comes back with the page (`formSnapshot`, as `snapshot`), with the
+	version it was typed on; a part that keeps rows of its own adds them with `partSnapshot()`. Once
 	the server accepted it (and redirected to the record), it toasts `done`; if submitting failed,
 	`submitted()` toasts why. `preflight` checks the input in the browser before submitting.
 -->
 <script lang="ts" generics="Form extends RecordFormLike">
-	import { snapshot as keep } from "$app/navigation";
 	import { type Snippet, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
-	import { isFirstPage, useReload } from "./edited-record.ts";
+	import { isFirstPage, useReload } from "./edited-record.svelte.ts";
 	import FormActions from "./form-actions.svelte";
 	import { formSnapshot } from "./form-snapshot.ts";
 	import type { EditedRecord, RecordFormLike } from "./record-form.ts";
-	import { ran, submitted } from "./submitted.ts";
+	import { submitted } from "./submitted.ts";
 
 	let {
 		form,
@@ -51,12 +51,6 @@
 		children: Snippet;
 	} = $props();
 
-	// Registered once, with the page's history entry: the name doesn't change.
-	formSnapshot(
-		untrack(() => snapshot),
-		() => form,
-	);
-
 	/** What the form was filled from, for a form that checks it. */
 	let filled = $state.raw(
 		untrack(() =>
@@ -67,29 +61,21 @@
 	);
 	const edited = $derived(filled ?? record);
 
-	let element: HTMLFormElement | undefined;
-	/** Everything the form would submit now, also the inputs a module's part keeps itself. */
-	const inputs = () => (element ? JSON.stringify([...new FormData(element)]) : "");
-	let untouched = "";
-	let restored = false;
-	// What's typed comes back with what the form was filled from then, or its save would overwrite
-	// what changed since. A form left as it was comes back filled afresh.
-	keep<typeof filled | null>({
-		id: `form:${untrack(() => snapshot)}:filled`,
-		capture: () => {
-			const typed = Object.keys((form.fields.value() as object | undefined) ?? {}).length > 0;
-			const touched = restored || typed || inputs() !== untouched;
-			return filled && !form.pending && touched ? filled : null;
+	// Registered once, with the page's history entry: the name doesn't change.
+	const draftSaved = formSnapshot(
+		untrack(() => snapshot),
+		() => form,
+		{
+			get current() {
+				return filled;
+			},
+			set current(from) {
+				filled = from;
+			},
 		},
-		restore: (from) => {
-			if (!from || !filled) return;
-			filled = from;
-			restored = true;
-		},
-	});
+	);
 
 	const reload = useReload();
-	let reloading = $state(false);
 	// A remote form keeps its issues once the page is left or its form started afresh, so only
 	// those of a submission from this one count (or from the page the server answered with).
 	let answered = $state(isFirstPage());
@@ -102,14 +88,15 @@
 	{...checked.enhance(async ({ submit }) => {
 		// On success the server redirects to the record; otherwise the fields show what's wrong.
 		answered = false;
+		if (reload) reload.saving = true;
 		const accepted = await submitted(submit);
+		if (reload) reload.saving = false;
 		answered = true;
-		if (accepted) toast.success(done);
+		if (!accepted) return;
+		draftSaved();
+		toast.success(done);
 	})}
-	{@attach (node) => {
-		element = node;
-		untouched = inputs();
-	}}
+	inert={reload?.loading}
 	class="flex flex-col gap-6"
 >
 	<!-- A form that edits a record has its `id` field (`EditedRecord`). -->
@@ -132,12 +119,8 @@
 					type="button"
 					variant="outline"
 					size="sm"
-					disabled={reloading}
-					onclick={async () => {
-						reloading = true;
-						await ran(reload);
-						reloading = false;
-					}}
+					disabled={reload.loading || reload.saving}
+					onclick={() => reload.run()}
 				>
 					{m.activity_changed_elsewhere_reload()}
 				</Button>
