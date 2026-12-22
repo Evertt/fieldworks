@@ -34,7 +34,7 @@ import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { photoStore } from "#lib/server/files/photos.ts";
 import type { FileStore } from "#lib/server/files/store.ts";
-import { discardFiles, sweepFiles } from "#lib/server/files/stored.ts";
+import { discardFiles, sweepFiles, unreferencedFiles } from "#lib/server/files/stored.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -133,8 +133,8 @@ export async function discardDefectPhotos(keys: readonly string[]) {
 }
 
 /** Of `keys`, those a photo row of the tenant points to (one statement: `inList()`). */
-async function referencedPhotoKeys(keys: readonly string[]) {
-	const rows = await db
+async function referencedPhotoKeys(tx: Transaction, keys: readonly string[]) {
+	const rows = await tx
 		.select({ objectKey: conditionDefectPhoto.objectKey })
 		.from(conditionDefectPhoto)
 		.where(and(inList(conditionDefectPhoto.objectKey, keys), inTenant(conditionDefectPhoto)));
@@ -151,8 +151,7 @@ async function photoFilesOf(query: PromiseLike<{ objectKey: string }[]>) {
 	const keys = [...new Set((await query).map((row) => row.objectKey))];
 	return async () => {
 		if (!keys.length) return;
-		const kept = new Set(await referencedPhotoKeys(keys));
-		await discardDefectPhotos(keys.filter((key) => !kept.has(key)));
+		await discardDefectPhotos(await unreferencedFiles(keys, referencedPhotoKeys));
 	};
 }
 

@@ -35,6 +35,7 @@
 	"common_error_not_found": "Niet gevonden",
 	"common_preview_failed": "Dit voorbeeld kon niet worden geladen",
 	"common_error_generic": "Er ging iets mis",
+	"common_undo_no_room": "{label} kan niet terug: iets waar het bij hoort is weg, of het nummer is al in gebruik",
 	"common_undo_unavailable": "Deze wijziging kan niet ongedaan worden gemaakt",
 	"common_undo_changed_by": "Sindsdien gewijzigd door {name}",
 	"common_undo_changed_by_you": "Je hebt het sindsdien zelf gewijzigd",

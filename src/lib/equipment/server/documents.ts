@@ -226,9 +226,9 @@ export const sweepUnitDocuments = (now = Temporal.Now.instant(), store = documen
 		{
 			store,
 			prefix: documentPrefix,
-			referenced: async (keys) =>
+			referenced: async (tx, keys) =>
 				(
-					await db
+					await tx
 						.select({ objectKey: equipmentDocument.objectKey })
 						.from(equipmentDocument)
 						.where(and(inList(equipmentDocument.objectKey, keys), inTenant(equipmentDocument)))

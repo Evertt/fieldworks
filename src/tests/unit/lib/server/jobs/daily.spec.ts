@@ -50,7 +50,8 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	const schema = await import("#lib/server/db/schema.ts");
 	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
 	await client.executeMultiple(`
-		create table undo_step (organization_id text, expires_at integer, created_at integer);
+		create table deletion (id integer primary key, organization_id text, kept_until integer);
+		create table undo_step (id integer primary key, deletion_id integer, organization_id text, expires_at integer, created_at integer);
 		create table organization (
 			id text primary key, name text not null, slug text not null, logo text,
 			created_at integer not null, metadata text
@@ -82,9 +83,12 @@ beforeEach(() => {
 describe("runDaily", () => {
 	test("sweeps expired and abandoned steps in each tenant, leaving a running batch", async () => {
 		await db.$client.execute(
-			"insert into undo_step values ('north',1,0), ('south',null,0), ('north',null,9999999999)",
+			"insert into undo_step (organization_id, expires_at, created_at) values ('north',1,0), ('south',null,0), ('north',null,9999999999)",
 		);
+		await db.$client.execute("insert into deletion values (1,'north',0),(2,'south',9999999999)");
 		await runDaily();
+		const remaining = await db.$client.execute("select id from deletion");
+		expect(remaining.rows.map((row) => row.id)).toEqual([2]);
 		const result = await db.$client.execute("select created_at from undo_step");
 		expect(result.rows.map((row) => row.created_at)).toEqual([9999999999]);
 	});

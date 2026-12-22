@@ -15,6 +15,7 @@ import { activity, deletion, deletionRow, undoStep } from "#lib/server/db/schema
 import { Refused } from "#lib/server/refused.ts";
 
 import type { Json, Operation, OperationInput } from "./operation.ts";
+import { deleteOldDeletions } from "./rows.ts";
 
 export interface Ran {
 	changed: boolean;
@@ -96,6 +97,7 @@ export async function runIn<I extends OperationInput, S extends Json>(
 	{ batch, required }: RunOptions = {},
 ): Promise<Ran> {
 	await deleteOldSteps(tx);
+	await deleteOldDeletions(tx, Temporal.Now.instant());
 	const { organizationId, user, modules } = currentTenant();
 	const [{ last }] = await tx
 		.select({ last: max(activity.id) })

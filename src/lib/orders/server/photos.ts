@@ -292,9 +292,9 @@ export const sweepOrderPhotos = (now = Temporal.Now.instant(), store = photoStor
 		{
 			store,
 			prefix: photoPrefix,
-			referenced: async (keys) =>
+			referenced: async (tx, keys) =>
 				(
-					await db
+					await tx
 						.select({ objectKey: orderPhoto.objectKey })
 						.from(orderPhoto)
 						.where(and(inList(orderPhoto.objectKey, keys), inTenant(orderPhoto)))
