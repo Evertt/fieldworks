@@ -19,6 +19,8 @@ export interface RecordFormLike {
 	preflight(schema: Parameters<RemoteForm<never, unknown>["preflight"]>[0]): RecordFormLike;
 	readonly fields: {
 		issues(): RemoteFormIssue[] | undefined;
+		/** Its fields' too. */
+		allIssues(): RemoteFormIssue[] | undefined;
 		value(): unknown;
 		set(value: never): unknown;
 		/** An update form's: the record's id, in a hidden input. */

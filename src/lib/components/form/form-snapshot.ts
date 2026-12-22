@@ -30,7 +30,11 @@ import * as v from "valibot";
 
 /** What the snapshot needs of a remote form (SvelteKit's `RemoteForm`). */
 interface SnapshotForm {
-	readonly fields: { value(): unknown; set(value: never): unknown };
+	readonly fields: {
+		value(): unknown;
+		set(value: never): unknown;
+		allIssues(): unknown[] | undefined;
+	};
 }
 
 const filledSchema = v.object({ id: v.number(), version: v.number() });
@@ -61,8 +65,15 @@ const storageKey = "sent-drafts";
 const submissions = new Set<string>(browser ? readSubmissions() : []);
 /** Those of them this page still awaits the answer to. */
 const awaited = new Set<string>();
-/** Whether the page is being unloaded, which breaks off its requests: that says nothing of their answer. */
+/**
+ * Whether the page may be unloading, which breaks off its requests: they fail, though the server may
+ * have accepted them. An acceptance or a refusal (which has issues) is still the server's answer.
+ * Any other failure counts only after `unloadTime`: a page that's gone by then never gets there, and
+ * one that's still there wasn't unloading (a download, a cancelled navigation). It's long because
+ * the page stays alive for as long as a slow server takes to answer with the next one.
+ */
 let unloading = false;
+const unloadTime = 60_000;
 if (browser) addEventListener("beforeunload", () => (unloading = true));
 
 function readSubmissions(): string[] {
@@ -145,18 +156,23 @@ export function formSnapshot(
 
 	return () => {
 		const submission = crypto.randomUUID();
-		// It wasn't after all (a download, say).
-		unloading = false;
+		const { fields } = form();
 		sent = { id: submission, content: JSON.stringify(typed()) };
 		submissions.add(submission);
 		awaited.add(submission);
 		storeSubmissions();
 		return (accepted) => {
-			if (unloading) return;
-			awaited.delete(submission);
-			if (accepted) return;
-			submissions.delete(submission);
-			storeSubmissions();
+			if (accepted) {
+				awaited.delete(submission);
+				return;
+			}
+			const refused = () => {
+				awaited.delete(submission);
+				submissions.delete(submission);
+				storeSubmissions();
+			};
+			if (unloading && !fields.allIssues()?.length) setTimeout(refused, unloadTime);
+			else refused();
 		};
 	};
 }

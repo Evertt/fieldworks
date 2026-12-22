@@ -437,6 +437,32 @@ describe("saving an order that changed since its form was opened", () => {
 		expect(await quantity(page).count()).toBe(0);
 	});
 
+	test("an answer still counts when the page seemed to unload, but stayed", async () => {
+		const { page } = anouk;
+		/** Sends the new order, and has the page think it's left while the answer is held. */
+		const createAndStay = async () => {
+			const saves = await holdSaves(page);
+			await create(page).click();
+			await saves.arrived;
+			await page.evaluate(() => window.dispatchEvent(new Event("beforeunload")));
+			await saves.release();
+		};
+		// Refused, for want of a description.
+		await newOrder(page, "");
+		await createAndStay();
+		await page.getByRole("alert").first().waitFor();
+		await reload(page);
+		await expect.poll(() => quantity(page).inputValue()).toBe("7");
+
+		await description(page).fill("Created and stayed");
+		await createAndStay();
+		await page.waitForURL(/\/orders\/ORD-/);
+		await quiet(page);
+		await backTo(page, "/orders/new");
+		expect(await description(page).inputValue()).toBe("");
+		expect(await quantity(page).count()).toBe(0);
+	});
+
 	test("what's typed after sending comes back, though what was sent is saved", async () => {
 		const { page } = anouk;
 		const number = await scheduled(8);

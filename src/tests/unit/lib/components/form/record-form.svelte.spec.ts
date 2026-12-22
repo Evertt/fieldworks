@@ -186,6 +186,31 @@ test("nor when its form was opened again before the answer", async () => {
 	expect(draft().capture()).toBeNull();
 });
 
+test("a save that fails while the page may be unloading counts as failed once it's still there", async () => {
+	const answered = Promise.withResolvers<void>();
+	const { form } = versioned({ answered: answered.promise });
+	const listed = () => JSON.parse(sessionStorage.getItem("sent-drafts") ?? "[]") as string[];
+	await render(RecordForm, { form });
+	await quantity().fill("2");
+	const before = listed();
+	formOf(document.body).requestSubmit();
+	const [sent] = listed().filter((id) => !before.includes(id));
+	expect(draft().capture()).toMatchObject({ sent });
+	vi.useFakeTimers({ toFake: ["setTimeout"] });
+	try {
+		window.dispatchEvent(new Event("beforeunload"));
+		answered.reject(new Error("broken off"));
+		await vi.waitUntil(() => vi.getTimerCount() > 0);
+		// A slow reload: the next page would find it was sent.
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(listed()).toContain(sent);
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(listed()).not.toContain(sent);
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
 test("what was changed after sending comes back, though what was sent was accepted", async () => {
 	const { form, kept, answer } = await leftWhileCreating();
 	const again = await render(RecordForm, { form });
