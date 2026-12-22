@@ -109,8 +109,13 @@ async function forEachRecord<T>(
 		}
 	}
 	if (hasSteps) {
-		const offer = await offerOf(batch);
-		if (offer) result.undo = offer;
+		try {
+			const offer = await offerOf(batch);
+			if (offer) result.undo = offer;
+		} catch (error) {
+			// The changes have already committed. The sweep will remove unfinished steps.
+			console.error(error);
+		}
 	}
 	return result;
 }

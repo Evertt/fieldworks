@@ -5,7 +5,7 @@ import { UNDO_GRACE_SECONDS } from "#lib/activity/undo.ts";
 import type { BulkResult } from "#lib/components/data-table/bulk-actions.ts";
 import { visible } from "#lib/server/access/index.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
-import { isNewest, newestEntry } from "#lib/server/activity/version.ts";
+import { newestEntry } from "#lib/server/activity/version.ts";
 import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { activity, deletion, deletionRow, undoStep } from "#lib/server/db/schema.ts";
@@ -55,8 +55,8 @@ async function undoOne(tx: Transaction, token: string, id: number, operations: W
 		!(await visible(type, "change"))
 	)
 		throw unavailable();
-	if (!(await isNewest(tx, subject, entryId))) {
-		const latest = await newestEntry(tx, subject);
+	const latest = await newestEntry(tx, subject);
+	if (latest?.id !== entryId) {
 		throw new Refused(
 			latest?.userId === user.id
 				? m.common_undo_changed_by_you()
@@ -100,6 +100,7 @@ export async function undoToken(token: string, operations: Ways): Promise<UndoRe
 	)
 		throw unavailable();
 	const result: UndoResult = { done: 0, skipped: [], missing: 0, undone: [] };
+	let unexpected = false;
 	for (const { id, label } of steps) {
 		try {
 			const restored = await db.transaction((tx) => undoOne(tx, token, id, operations));
@@ -108,9 +109,14 @@ export async function undoToken(token: string, operations: Ways): Promise<UndoRe
 		} catch (error) {
 			if (error instanceof Refused) result.skipped.push({ label, reason: error.message });
 			else if (isHttpError(error, 404)) result.missing++;
-			else throw error;
+			else {
+				console.error(error);
+				unexpected = true;
+				result.skipped.push({ label, reason: m.common_error_generic() });
+			}
 		}
 	}
-	if (!result.done) throw new Refused(result.skipped[0]?.reason ?? m.common_undo_unavailable());
+	if (!result.done && !unexpected)
+		throw new Refused(result.skipped[0]?.reason ?? m.common_undo_unavailable());
 	return result;
 }

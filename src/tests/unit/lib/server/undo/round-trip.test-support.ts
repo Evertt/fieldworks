@@ -9,7 +9,17 @@ export async function tenantDump(
 	organizationId: string,
 	{ except = [] }: { except?: string[] } = {},
 ) {
-	const skip = new Set(["activity", "undo_step", "deletion", "deletion_row", ...except]);
+	const skip = new Set([
+		"user",
+		"session",
+		"account",
+		"verification",
+		"activity",
+		"undo_step",
+		"deletion",
+		"deletion_row",
+		...except,
+	]);
 	const dump: Record<string, unknown[]> = {};
 	for (const table of Object.values({ ...core, ...modules })) {
 		if (!is(table, SQLiteTable)) continue;
@@ -23,7 +33,7 @@ export async function tenantDump(
 				: name === "organization"
 					? "id = ?"
 					: undefined;
-		if (!where) continue;
+		if (!where) throw new Error(`tenantDump needs a tenant scope for ${name}`);
 		dump[name] = await rows(
 			`select * from "${name}" where ${where} order by ${key.map((c) => `"${c.name}"`).join(",")}`,
 			[organizationId],

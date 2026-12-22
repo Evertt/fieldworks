@@ -113,7 +113,7 @@ export async function runIn<I extends OperationInput, S extends Json>(
 		.where(and(inTenant(activity), gt(activity.id, last ?? 0)));
 	const { subject, state, rows, undoable } = applied;
 	const target: RecordRef = { type: operation.type ?? subject.type, id: input.id };
-	const entry = entries.find((e) => e.type === target.type && e.subjectId === String(target.id));
+	const entry = entries.find((e) => e.type === subject.type && e.subjectId === String(subject.id));
 	const matches = entry && subject.type === target.type && String(subject.id) === String(target.id);
 	const final =
 		!matches || entries.length !== 1 ? "more_changed" : undoable === true ? undefined : undoable;
@@ -122,7 +122,7 @@ export async function runIn<I extends OperationInput, S extends Json>(
 	const record = {
 		organizationId,
 		subjectType: subject.type,
-		subjectId: input.id,
+		subjectId: Number(subject.id),
 		subjectLabel: subject.label,
 		entryId: entry?.id ?? 0,
 		createdAt,

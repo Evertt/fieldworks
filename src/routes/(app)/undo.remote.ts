@@ -14,14 +14,14 @@ import { undoToken } from "#lib/server/undo/undo.ts";
  * Undoes the current user's change of `token` (what its command answered), within the window: a
  * 400 with the reason when it can't (too late, undone already, changed since, not theirs). Answers
  * what it did, as a bulk action does (the records it skipped, with the reason), and refreshes the
- * records it put back (their pages and history), and the lists' pages the client asks for.
+ * requested lists. For a single record, refresh its page and history too.
  */
 export const undo = forMembers.command(
 	v.object({ token: v.pipe(v.string(), v.maxLength(64)) }),
 	async ({ token }) => {
 		const result = await undoToken(token, operations());
-		for (const { type, id, label } of result.undone) {
-			// Its history card, with the change marked undone and the undo after it.
+		if (result.done === 1 && !result.skipped.length && !result.missing) {
+			const [{ type, id, label }] = result.undone;
 			void getSubjectActivity({ type, id: String(id) }).refresh();
 			if (type === "order") {
 				void getOrder(label).refresh();

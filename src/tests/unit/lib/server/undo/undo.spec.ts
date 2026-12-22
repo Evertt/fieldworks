@@ -8,7 +8,7 @@ import { isNewest } from "#lib/server/activity/version.ts";
 import { idInTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { equipment } from "#lib/server/db/schema.ts";
-import { bulkChange } from "#lib/server/lists/index.ts";
+import * as lists from "#lib/server/lists/index.ts";
 import { notificationsFor } from "#lib/server/notifications/notifications.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { defineOperation, type Applied, type CapturedRow } from "#lib/server/undo/operation.ts";
@@ -165,7 +165,7 @@ test("expired, running and abandoned steps", async ({ onTestFinished }) => {
 test("the last ten refusals come before the whole batch's window starts", async () => {
 	let count = 0;
 	const result = await as(north.owner, () =>
-		bulkChange(
+		lists.bulkChange(
 			{ ids },
 			{
 				table: equipment,
@@ -257,7 +257,7 @@ test.each(["second", "other", "final"] as const)(
 
 test("bulk counts a final change separately from the offer", async () => {
 	const result = await as(north.owner, () =>
-		bulkChange(
+		lists.bulkChange(
 			{ ids: ids.slice(11) },
 			{
 				table: equipment,
@@ -381,4 +381,97 @@ test("only orders count their parts, except photos and notes", async () => {
 	const part = await log("checklist", "updated", "order");
 	expect(await newest("order", order)).toBe(false);
 	expect(await newest("order", part)).toBe(true);
+});
+
+test("an unexpected error in the middle skips only that step and still refreshes requested lists", async ({
+	onTestFinished,
+}) => {
+	const selected = ids.slice(0, 3);
+	const { token } = (await change(selected)).undo!;
+	const [first, middle, last] = await rows<{ id: number; label: string }>(
+		"select subject_id as id,subject_label as label from undo_step where token=? order by undo_step.id desc",
+		[token],
+	);
+	const failure = new Error("Unexpected inverse failure");
+	const restore = unitStatus.undo.bind(unitStatus);
+	const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+	const refresh = vi.spyOn(lists, "refreshRequested");
+	const inverse = vi.spyOn(unitStatus, "undo").mockImplementation(async (tx, step) => {
+		await restore(tx, step);
+		if (step.subject.id === middle.id) throw failure;
+	});
+	onTestFinished(() => {
+		vi.restoreAllMocks();
+	});
+	const skipped = [{ label: middle.label, reason: "Something went wrong" }];
+	expect(await back(token)).toMatchObject({
+		status: 200,
+		refreshed: [],
+		data: { done: 2, skipped, undone: [{ id: first.id }, { id: last.id }] },
+	});
+	expect(refresh).toHaveBeenCalledOnce();
+	expect(logged).toHaveBeenCalledWith(failure);
+	expect(await steps(token)).toBe(1);
+	expect(await status(middle.id)).toBe("decommissioned");
+	for (const id of selected.filter((id) => id !== middle.id))
+		expect(await status(id)).toBe(id === ids[1] ? "needs_service" : "operational");
+	expect(await back(token)).toMatchObject({ status: 200, data: { done: 0, skipped, undone: [] } });
+	expect(await steps(token)).toBe(1);
+	inverse.mockRestore();
+	expect(await back(token)).toMatchObject({
+		status: 200,
+		data: { done: 1 },
+		refreshed: expect.arrayContaining(["getSubjectActivity", "getEquipment"]),
+	});
+});
+
+test("a bulk undo with one success still leaves per-record refreshes to the feed", async () => {
+	const { token } = (await change(ids.slice(0, 2))).undo!;
+	await change([ids[0]], "needs_service", north.member);
+	expect(await back(token)).toMatchObject({ status: 200, data: { done: 1 }, refreshed: [] });
+});
+
+test("a batch whose expiry cannot be saved still reports committed changes", async ({
+	onTestFinished,
+}) => {
+	const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+	await rows(
+		"create trigger fail_expiry before update of expires_at on undo_step begin select raise(abort,'expiry failed'); end",
+	);
+	onTestFinished(async () => {
+		logged.mockRestore();
+		await rows("drop trigger fail_expiry");
+	});
+	const result = await change(ids.slice(0, 2));
+	expect(result).toEqual({ done: 2, skipped: [], missing: 0 });
+	expect(logged).toHaveBeenCalledOnce();
+	expect(await status(ids[0])).toBe("decommissioned");
+	expect(await status(ids[1])).toBe("decommissioned");
+});
+
+test("a module enabled after the change also prevents undo", async () => {
+	const { token } = (await withoutModule("north", "materials", () => change([ids[10]]))).undo!;
+	expect(await back(token)).toMatchObject({ status: 400 });
+	expect(await steps(token)).toBe(1);
+});
+
+test("a mismatched deletion is final and identifies the actual subject", async () => {
+	const actual = ids[1];
+	const withRows = example("rows");
+	const op = defineOperation({
+		...withRows,
+		async apply(tx, input: Parameters<typeof unitStatus.apply>[1]) {
+			return withRows.apply(tx, { ...input, id: actual });
+		},
+	});
+	const result = await as(north.owner, () =>
+		runOperation(op, { id: ids[0], to: "out_of_service" }),
+	);
+	expect(result).toEqual({ changed: true, final: "more_changed" });
+	expect(
+		await value(
+			"select d.subject_id from deletion d join activity a on a.id=d.entry_id and a.organization_id=d.organization_id and a.subject_id=cast(d.subject_id as text) where d.organization_id=? order by d.id desc limit 1",
+			[org],
+		),
+	).toBe(actual);
 });

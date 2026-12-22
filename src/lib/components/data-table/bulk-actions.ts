@@ -48,7 +48,7 @@ interface BulkSkip {
 export interface BulkResult {
 	undo?: UndoOffer;
 	final?: { label: string; reason: Final }[];
-	/** How many records it changed (or that were already as asked). */
+	/** Successful records. Operations count only those that changed. */
 	done: number;
 	/** The records it refused to change, with the reason. */
 	skipped: BulkSkip[];
