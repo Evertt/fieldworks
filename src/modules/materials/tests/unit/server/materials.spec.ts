@@ -407,7 +407,10 @@ describe("South", () => {
 		);
 		expect(await movements(created.id)).toHaveLength(1);
 		const answer = await as(south.owner, () => submit(deleteMaterial, { id: String(created.id) }));
-		expect(answer).toMatchObject({ status: 303, location: "/materials" });
+		expect(answer).toMatchObject({
+			status: 200,
+			data: { location: "/materials", undo: { records: 1 } },
+		});
 		expect(await snapshot(created.id)).toEqual([]);
 		expect(await movements(created.id)).toEqual([]);
 		expect(await snapshot(victim.id)).toHaveLength(1);

@@ -151,7 +151,7 @@ describe("in North", () => {
 		expect(await page.locator("table").first().locator("tbody tr").count()).toBe(1);
 	});
 
-	test("deleting it goes back to the list, without it", async () => {
+	test("deleting it returns to the list without it, and Undo puts it back", async () => {
 		const { page } = app;
 		await page.getByRole("button", { name: "Delete" }).click();
 		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
@@ -159,6 +159,13 @@ describe("in North", () => {
 		await quiet(page);
 		expect(await app.rowCount()).toBe(await countIn("contract", north.id));
 		expect(await page.getByRole("link", { name: number }).count()).toBe(0);
+		const remaining = await app.rowCount();
+		await page
+			.locator("[data-sonner-toast]")
+			.filter({ hasText: number })
+			.getByRole("button", { name: "Undo" })
+			.click();
+		await expect.poll(() => app.rowCount()).toBe(remaining + 1);
 	});
 });
 

@@ -60,6 +60,7 @@ export const moveEquipmentCategory = forManagers.form(moveSchema, async ({ id, d
 });
 
 export const deleteEquipmentCategory = forManagers.form(v.object({ id: id() }), async ({ id }) => {
-	await removeCategory(id);
+	const result = await removeCategory(id, { required: true });
 	refreshCategories();
+	return result;
 });

@@ -67,7 +67,7 @@ export const bulkDeleteMaterials = command(listTarget(materialsList.where), asyn
 		table: material,
 		label: material.sku,
 		list: materialsSql,
-		change: (each) => removeMaterial(each.id),
+		change: ({ id }, batch) => removeMaterial(id, { batch }),
 	});
 	await refreshRequested(getMaterials, getMaterialFacets);
 	return result;

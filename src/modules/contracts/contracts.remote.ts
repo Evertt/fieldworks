@@ -7,6 +7,7 @@ import { id } from "#lib/schema.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { customer, equipment, equipmentCategory, order } from "#lib/server/db/schema.ts";
+import { deletedTo } from "#lib/server/forms.ts";
 import { bulkChange, idsTarget, inDays } from "#lib/server/lists/index.ts";
 import { orNotFound } from "#lib/server/records.ts";
 
@@ -156,9 +157,9 @@ export const updateContract = form(v.object({ id: id(), ...contractFields }), as
 });
 
 export const deleteContract = form(v.object({ id: id() }), async ({ id }) => {
-	await removeContract(id);
+	const result = await removeContract(id, { required: true });
 	void getContracts().refresh();
-	redirect(303, "/contracts");
+	return deletedTo("/contracts", result);
 });
 
 /** Deletes the selected contracts, with their coverage. */
@@ -166,7 +167,7 @@ export const bulkDeleteContracts = command(idsTarget, async (target) => {
 	const result = await bulkChange(target, {
 		table: contract,
 		label: contract.number,
-		change: (each) => removeContract(each.id),
+		change: ({ id }, batch) => removeContract(id, { batch }),
 	});
 	void getContracts().refresh();
 	return result;

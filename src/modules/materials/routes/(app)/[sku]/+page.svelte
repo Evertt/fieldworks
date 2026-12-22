@@ -37,6 +37,7 @@
 		id: String(material.id),
 		title: m.materials_delete_title({ name: material.name }),
 		description: m.materials_delete_description(),
+		undoable: { done: m.common_bulk_deleted({ count: material.name }) },
 	}}
 	subject={{ type: "material", id: material.id }}
 >

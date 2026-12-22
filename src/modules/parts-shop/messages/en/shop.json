@@ -55,6 +55,8 @@
 	"shop_category_choose": "Choose a category",
 	"shop_category_new": "New category",
 	"shop_category_add": "Add",
+	"shop_category_delete_title": "Delete {name}?",
+	"shop_category_deleted": "Category deleted",
 	"shop_category_added": "Category added",
 	"shop_category_saved": "Category saved",
 	"shop_categories_title": "Shop categories",

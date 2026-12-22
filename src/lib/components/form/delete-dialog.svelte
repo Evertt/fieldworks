@@ -4,9 +4,9 @@
 	first: `ConfirmDialog` with a destructive button for its trigger. If the server refuses with
 	`invalid("…")`, the reason is shown in the dialog.
 
-	With `undoable` it asks nothing, since the deletion can be undone: the form has to answer where
-	to go with an offer (`UndoableDeletion`, from a removal that is `required` to have one), and the
-	page is left for that with a toast that offers Undo. A refusal is a toast.
+	With `undoable` the form answers where to go with an offer (`UndoableDeletion`). Without a
+	title the button skips confirmation and toasts a refusal. With a title it confirms first and
+	shows refusals in the dialog.
 
 	The submission doesn't refresh the page's queries (which SvelteKit does by default): `form` says
 	what changes itself, refreshing it on the server or redirecting to a page that loads afresh (the
@@ -38,6 +38,12 @@
 		| { form: IdForm<unknown>; title: string; description: string; undoable?: never }
 		| {
 				form: IdForm<UndoableDeletion>;
+				title: string;
+				description: string;
+				undoable: { done: string };
+		  }
+		| {
+				form: IdForm<UndoableDeletion>;
 				title?: never;
 				description?: never;
 				undoable: {
@@ -66,7 +72,7 @@
 	}
 </script>
 
-{#if deletion.undoable}
+{#if deletion.undoable && deletion.title === undefined}
 	{@const { form, undoable } = deletion}
 	{@const pending = !!form.pending || leaving}
 	<form
@@ -99,6 +105,9 @@
 		hidden={{ id }}
 		updates={() => []}
 		title={deletion.title}
+		undoable={() =>
+			deletion.undoable && { done: deletion.undoable.done, undo: deletion.form.result!.undo }}
+		leave={() => (deletion.undoable ? deletion.form.result!.location : undefined)}
 		description={deletion.description}
 		confirmLabel={label}
 		destructive

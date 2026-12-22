@@ -1,8 +1,15 @@
-import { is } from "drizzle-orm";
+import { getTableName, is, and, eq } from "drizzle-orm";
 import { getTableConfig, SQLiteTable } from "drizzle-orm/sqlite-core";
+import { expect } from "vite-plus/test";
 
+import type { UndoOffer } from "#lib/activity/undo.ts";
+import { inTenant } from "#lib/server/auth/index.ts";
+import { db } from "#lib/server/db/index.ts";
 import * as modules from "#lib/server/db/modules.gen.ts";
 import * as core from "#lib/server/db/schema.ts";
+import { recordDelete } from "#lib/server/records.ts";
+import type { CapturedRow } from "#lib/server/undo/operation.ts";
+import { undoToken } from "#lib/server/undo/undo.ts";
 import { rows } from "#unit/lib/server/harness/index.ts";
 
 export async function tenantDump(
@@ -40,4 +47,74 @@ export async function tenantDump(
 		);
 	}
 	return dump;
+}
+
+export function checkClosure(root: SQLiteTable, captured: CapturedRow[]) {
+	const keys = Object.values({ ...core, ...modules })
+		.filter((t) => is(t, SQLiteTable))
+		.flatMap((table) => getTableConfig(table).foreignKeys)
+		.filter((fk) => fk.onDelete === "cascade" || fk.onDelete === "set null");
+	const byTable = Map.groupBy(captured, (row) => row.table);
+	const cascade = new Set([root]);
+	const names = new Set([getTableName(root)]);
+	for (const parent of cascade) {
+		const parents = byTable.get(getTableName(parent))?.filter((row) => !row.cleared) ?? [];
+		for (const fk of keys) {
+			const { foreignTable, columns, foreignColumns } = fk.reference();
+			if (foreignTable !== parent) continue;
+			if (fk.onDelete === "cascade") cascade.add(fk.table);
+			const name = getTableName(fk.table);
+			names.add(name);
+
+			const children =
+				byTable.get(name)?.filter((row) => row.cleared === (fk.onDelete === "set null")) ?? [];
+			const matches = (child: CapturedRow, target: CapturedRow) =>
+				columns.every(
+					(column, i) =>
+						child.values[column.name] != null &&
+						child.values[column.name] === target.values[foreignColumns[i].name],
+				);
+			expect
+				.soft(
+					children.some((child) => parents.some((target) => matches(child, target))),
+					fk.getName(),
+				)
+				.toBe(true);
+		}
+	}
+	return names;
+}
+
+export async function checkRemoval(
+	org: string,
+	table: SQLiteTable,
+	id: number,
+	remove: () => Promise<{ status: number; data?: { undo?: UndoOffer } }>,
+) {
+	const before = await tenantDump(org);
+	const answer = await remove();
+	expect(answer).toMatchObject({ status: 200, data: { undo: { records: 1 } } });
+	const { token } = answer.data!.undo!;
+	const { deletionRow, undoStep } = core;
+	const captured = await db
+		.select({
+			table: deletionRow.tableName,
+			cleared: deletionRow.cleared,
+			values: deletionRow.values,
+		})
+		.from(deletionRow)
+		.innerJoin(undoStep, and(inTenant(undoStep), eq(undoStep.deletionId, deletionRow.deletionId)))
+		.where(and(inTenant(deletionRow), eq(undoStep.token, token)));
+	const names = checkClosure(table, captured);
+	expect(new Set(captured.map((r) => r.table))).toEqual(names);
+	expect(
+		await rows(`select id from "${getTableName(table)}" where organization_id=? and id=?`, [
+			org,
+			id,
+		]),
+	).toEqual([]);
+	const after = await tenantDump(org);
+	for (const name of names) expect(after[name], name).not.toEqual(before[name]);
+	expect(await undoToken(token, [recordDelete])).toMatchObject({ done: 1 });
+	expect(await tenantDump(org)).toEqual(before);
 }
