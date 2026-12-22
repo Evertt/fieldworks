@@ -1,8 +1,7 @@
 # Undo, with the groundwork for escrow: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or
-> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`)
-> syntax for tracking.
+> **Built.** The steps below record the implementation plan. For the next operation, see
+> [the kit](../agents/kit.md#undo).
 
 **Goal:** Undo for 30 seconds on order statuses, assigning, unit statuses, deletes and the schedule
 board, plus a check on save, built so that every feature of the escrow plan can be added later
@@ -132,8 +131,8 @@ overwrite.
 
 ### What isn't offered
 
-- Status and planning on an order reported in the customer portal: the reporter is mailed at once.
-  The toast says so.
+- A manual status change or a new appointment on an order reported in the customer portal
+  mails the reporter at once. Changing only its engineer can be undone.
 - A change that logged anything besides its own entry. That catches a hook that does more than
   expected, not a write nobody logs; the round-trip specs are for those.
 - The edit forms, creating, invoicing, modules' own commands, both portals.
@@ -347,11 +346,11 @@ interface Applied<State> {
 /** A kept row (Task 5 fills these). */
 interface CapturedRow { table: string; cleared: boolean; values: Record<string, Json> }
 
-/** `expiresAt` in ISO: the toast never offers longer. */
-interface UndoOffer { token: string; records: number; expiresAt: string }
+/** Milliseconds from the request start. The browser counts from its own sentAt. */
+interface UndoOffer { token: string; records: number; runsFor: number }
 /** Whether anything changed, which a bulk action counts, apart from whether it can be undone. */
 interface Ran { changed: boolean; undo?: UndoOffer; final?: Final }
-interface Batch { readonly token: string }
+interface Batch { readonly token: string; readonly startedAt: Temporal.Instant }
 interface RunOptions {
 	batch?: Batch;
 	/** Throws, so nothing is changed, when the change couldn't be undone. */
@@ -410,7 +409,7 @@ The log has other readers than the history and the bell. Go through every `from(
 lists the readers with the decision.
 
 `getOpenOffers()` (`forMembers.query`) answers the user's own offers in this tenant that still run,
-newest first: token, the record's label or the number of records, `expiresAt`. No contents.
+newest first, each with `token`, `records`, `runsFor` and, for one record, `label`. No contents.
 
 `unitStatus` is named `equipment.status`, with input `{ id, to }` and state `{ status }`. It reads
 the unit inside the transaction, not from the bulk's list.
@@ -458,7 +457,7 @@ the unit inside the transaction, not from the bulk's list.
   was skipped, the history card and `feed.ts` (`undone` on an entry)
 - Test: `src/tests/e2e/equipment.undo.test.ts`
 
-**Interfaces, produces:** `toastChange(message: string, undo: UndoOffer | undefined, options?: { final?: BulkResult["final"]; updates?: () => RemoteQueryUpdate[] })`.
+**Interfaces, produces:** `toastChange(message: string, undo: UndoOffer | undefined, options: { sentAt: number; final?: BulkResult["final"]; updates?: () => RemoteQueryUpdate[] })`.
 
 The shell asks `getOpenOffers()` once when it loads, and shows a toast for each with the time that's
 left. Closing a toast only hides it: the shortcut works until the offer ends, and a reload shows it
@@ -692,8 +691,8 @@ A deletion with `undoneAt` no longer counts as gone in `subjectStates()`.
 - Test: `src/tests/unit/lib/server/undo/removals.spec.ts`, `src/tests/e2e/customers.undo.test.ts`
 
 **Interfaces:** consumes `Remove`. The commands answer its offer; a bulk delete passes its batch. The
-toast passes the module's own list in `updates`. That's all a module does, and leaving it out only
-means there's no button.
+module list follows Undo through `refreshOnActivity`. Keep module queries out of the toast's
+`updates` because SvelteKit fails queries the core `undo` command doesn't answer.
 
 These deletes keep their question: they're rare, and a customer takes its sites and portal access
 along. Parts with a removal of their own (sites, documents, components, zones) stay as they are.
@@ -720,14 +719,16 @@ along. Parts with a removal of their own (sites, documents, components, zones) s
 **Interfaces:** consumes `restoreDecision()`. Produces `orders.plan`, input
 `{ id, engineerId, day, time }` with the day as text, which `apply` turns into the `Temporal.PlainDate` that
 `transitionOrder()`'s `plan` takes; a move to where the order already is changes and logs nothing;
-`undoable: "customer_told"` for a reported order. The toast passes `getSchedule` in `updates`, since core's
-`undo` command doesn't know the board. Planning while accepting a report, and the assistant's
-proposals, keep calling `plan` without Undo.
+a reported order gets `undoable: "customer_told"` only if its status or exact appointment changes.
+A move to another engineer alone can be undone. The move requests `getSchedule`. The board
+follows Undo through `watchSchedule`, so the toast omits `updates`. Planning while accepting
+a report and the assistant's proposals still call `plan` without Undo.
 
 - [ ] **Step 1: Failing spec:** planning a quote without engineer or date and undoing gives back a
       quote with neither, and its stock; a move to another engineer and time comes back; a move
       after which the engineer set out is refused; dropping it where it was answers no offer; a
-      reported order is planned, offers nothing and says why.
+      reported order gets a new appointment, offers nothing and says why. Changing only its
+      engineer still offers Undo.
 - [ ] **Step 2:** Run: FAIL. Implement; it passes.
 - [ ] **Step 3: E2e:** drag an order to another engineer, press Ctrl/Cmd+Z, and it's back in place; the same
       from the dialog.

@@ -28,10 +28,10 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`, `.list.columns`
   `CustomerLink`, `EquipmentLink`, `EngineerLink`; in a table cell with `secondary`), never a
   `resolve()`d anchor: it gives the office the record's hover card (`RecordLink`). Breadcrumbs,
   page headers and buttons stay plain.
-- **A dialog** is `FormDialog` (a form with fields) or `ConfirmDialog` (a question; `DeleteDialog`
-  is its delete button, which asks nothing with `undoable`: an order's and a unit's), from
-  `#lib/components/form/`. They submit, toast, close, show the server's
-  refusal, and give the dialog a history entry so back closes it. `Dialog.Root` and
+- **A dialog** is `FormDialog` (a form with fields) or `ConfirmDialog` (a question), from
+  `#lib/components/form/`. A `DeleteDialog` with a `title` always asks, even with `undoable`.
+  Omit the title only with `undoable` to delete immediately (orders and units).
+  Dialogs handle submission, toasts and refusals. Each has a history entry so back closes it. `Dialog.Root` and
   `AlertDialog.Root` live only in `src/lib/components/` (`src/tests/unit/dialogs.spec.ts`).
 - **A single choice among a few options** is `FilterChips` (chips, each with an `href` when the
   choice is kept in the URL) or `SegmentedNav` (a page's views), from `#lib/components/`. A
@@ -103,6 +103,28 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
   Fields hand-built from `v.minValue()`, `v.integer()` and the like are refused
   (`schema-helpers.spec.ts`).
 
+A full reload during creation doesn't restore a draft already being sent (see `form-snapshot.ts`).
+
+## Undo
+
+- Define a change once with `defineOperation()` in the domain. Give it a stable name and add it
+  to `operations()` in `src/lib/server/undo/operations.ts`. Use JSON for the input (including
+  `id`) and saved state. Run it with `runOperation()` or, inside a transaction, `runIn()`.
+- Every caller uses the same write path as `apply`, including bulk actions. Log one change.
+  Send nothing outside the app, or return a `Final` reason in `undoable` and send after commit.
+  Implement `undo` and compare `tenantDump()` before the change and after Undo
+  (`src/tests/unit/lib/server/undo/round-trip.test-support.ts`).
+- `defineRemoval()` already supplies Undo through `record.delete`. For a delete form pass
+  `{ required: true }`, return `deletedTo(location, result)` and refresh the destination list.
+  For a server list use `refreshRequested()` with the form's `updates` (see materials).
+- Capture `const sentAt = Date.now()` just before sending the command. Call
+  `toastChange(message, answer.undo, { sentAt })`. The offer ends at `sentAt + offer.runsFor` (ms).
+  The toast's `updates` callback may return only queries the core `undo` command answers
+  (`getOrders`, `getOrderFacets`, `getEquipmentList`, `getEquipmentFacets`). SvelteKit fails
+  unanswered queries. Module lists follow `refreshOnActivity` (see "Staying live").
+- Another tab can still offer an undone change until expiry. The server refuses a second Undo.
+- A bulk command delayed over 30 seconds before its first write can return without a button.
+
 ## Permissions
 
 An office page hides manager-only controls with `await canManage()` (`#lib/auth/can-manage.ts`,
@@ -170,7 +192,7 @@ Read `docs/agents/tenancy.md`, "One way"; `hand-written.spec.ts` refuses the res
 - **Refusing:** services in `server/` throw a `Refused`, which `gated()` turns into the form's
   issues or a 400. Remote files hold no transactions.
 - **Looking up a record:** `unitBySerial()`, `customerByCode()` or `orderByNumber()`.
-- **Deleting a record:** `deleteAndLog()` or `defineRemoval()`, whose answer has an offer to undo it.
+- **Deleting a record:** `defineRemoval()` includes Undo. `deleteAndLog()` alone doesn't.
 - **Ordering:** `nextPosition()`/`reorder()`.
 - **Checking a name:** `nameTaken()`.
 

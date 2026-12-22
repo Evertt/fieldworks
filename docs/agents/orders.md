@@ -26,7 +26,7 @@ the server agree. Core's status sets stay in `src/lib/models.ts` (`openOrderStat
 `doneOrderStatuses`, …), shared with the schema and the queries; a module keeps a rule of its own
 (materials' statuses that hold stock), and uses the core's set where it means the same.
 
-Every status change goes through `transitionOrder(tx, { verb, … })`
+A status command goes through `transitionOrder(tx, { verb, … })`
 (`src/lib/orders/server/lifecycle.ts`), in the caller's transaction. It finds the order in the
 verb's scope (the tenant's; for the engineer's verbs, their own), checks the row, makes one update,
 asks the modules (`saveOrderParts()`, every move: invoicing's too, for each order; they get the
@@ -51,6 +51,11 @@ The order form saves its own fields and units, so it takes a handle instead:
 the status columns to write with the form's; `finish()` asks the modules with the form's parts
 (also when the status stays) and logs the one `updated` entry of an edited order (a new one's
 creation is logged by `createOrders()`).
+
+Undo uses `restoreDecision()` in the same file to put back the status, completion time, engineer
+and appointment. It checks that the status can still be set and the returning engineer can be
+assigned. A status change runs `saveOrderParts()` again. The engine logs the undo.
+A draft invoice allows Undo of completion. Issuing it then fails and names the affected orders.
 
 A new way to change an order's status is a row and a verb in `transitionOrder()`, never an update
 of `order.status` of its own. Not transitions: creating an order (`createOrders()`,
