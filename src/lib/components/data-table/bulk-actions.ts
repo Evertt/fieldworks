@@ -19,6 +19,7 @@ import type { Component } from "svelte";
 
 import type { Final, UndoOffer } from "#lib/activity/undo.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
+import type { SubjectLink } from "#lib/server/activity/index.ts";
 
 import type { ListColumns, ListWhere } from "./list-definition.ts";
 
@@ -48,6 +49,9 @@ interface BulkSkip {
 /** What a bulk command did. */
 export interface BulkResult {
 	undo?: UndoOffer;
+	/** A record to open from the toast. */
+	link?: SubjectLink;
+	warning?: string;
 	final?: { label: string; reason: Final }[];
 	/** Successful records. Operations count only those that changed. */
 	done: number;
@@ -156,7 +160,7 @@ export function actionsForRow<TData, Where>(
 }
 
 /** How many reasons for skipping a result lists; the rest are counted. */
-const LISTED_SKIPS = 5;
+export const LISTED_SKIPS = 5;
 
 export interface BulkSummary {
 	/**

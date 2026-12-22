@@ -79,7 +79,7 @@ export async function targetIds<C>(target: ListTarget<C>, list?: () => ListSql<C
  * a bug: it's logged, and the record is skipped with a generic reason, so the result still says
  * what was done to the others.
  */
-async function forEachRecord<T>(
+export async function forEachRecord<T>(
 	records: T[],
 	requested: number,
 	label: (record: T) => string,

@@ -1,5 +1,6 @@
 /** How the activity log reads for the materials module's records (see `#lib/activity/subjects.ts`). */
 import { resolve } from "$app/paths";
+import PackageIcon from "@lucide/svelte/icons/package";
 
 // Only types from `#lib/activity/subjects.ts`: it imports the modules, and so this file, in turn.
 import type { Sentence, SubjectType } from "#lib/activity/index.ts";
@@ -17,6 +18,8 @@ export const materialActions = {
 
 export const materialSubjects = {
 	material: {
+		restorable: true,
+		icon: PackageIcon,
 		noun: m.materials_activity_subject,
 		href: ({ label }) => resolve("/(app)/(modules)/materials/[sku]", { sku: label }),
 		fields: {
