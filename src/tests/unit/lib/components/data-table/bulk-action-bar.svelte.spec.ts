@@ -247,6 +247,28 @@ describe("on a single row, from its menu", () => {
 		return page.getByRole("menu");
 	};
 
+	test("Delete follows its job when the rows shift and closes if it disappears", async () => {
+		const run = vi.fn(async () => done());
+		const remove: BulkAction<Job, any> = {
+			id: "delete",
+			label: () => "Delete",
+			destructive: true,
+			run,
+		};
+		const { rerender } = render(Harness, { jobs, actions: [remove] });
+		const menu = await menuOf("Chiller repair");
+		const choice = menu.getByRole("menuitem", { name: "Delete" });
+		await expect.element(choice).toBeVisible();
+		await rerender({ jobs: jobs.slice(1).map((job) => ({ ...job })) });
+		await choice.click();
+		expect(run).toHaveBeenCalledWith({ ids: [2] }, undefined);
+		await menuOf("Chiller repair");
+		await expect.element(choice).toBeVisible();
+		await rerender({ jobs: jobs.slice(2) });
+		await expect.element(menu).not.toBeInTheDocument();
+		expect(run).toHaveBeenCalledOnce();
+	});
+
 	test("offers the actions that apply to the row, and runs one on it alone", async () => {
 		const run = vi.fn(async () => done());
 		render(Harness, { jobs, actions: [close(run)] });
@@ -309,6 +331,24 @@ describe("on a single row, from its menu", () => {
 		await menu.getByRole("menuitem", { name: "Close" }).click();
 		await expect.element(page.getByText("Boiler service is locked")).toBeVisible();
 	});
+});
+
+test("an open status select follows its job when the rows shift and closes if it disappears", async () => {
+	const onstatus = vi.fn();
+	const openJobs = jobs.map((job) => ({ ...job, status: "open" as const }));
+	const { rerender } = render(Harness, { jobs: openJobs, actions: [], onstatus });
+	const trigger = page.getByRole("button", { name: "Status of Chiller repair: open" });
+	const choice = page.getByRole("option", { name: "done" });
+	await trigger.click();
+	await expect.element(choice).toBeVisible();
+	await rerender({ jobs: openJobs.slice(1).map((job) => ({ ...job })) });
+	await choice.click();
+	expect(onstatus).toHaveBeenCalledWith(2, "done");
+	await trigger.click();
+	await expect.element(choice).toBeVisible();
+	await rerender({ jobs: openJobs.slice(2) });
+	await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
+	expect(onstatus).toHaveBeenCalledOnce();
 });
 
 test("the table shows the new values of rows that come back changed, e.g. after an action", async () => {
