@@ -7,6 +7,7 @@
 	import { resolve } from "$app/paths";
 	import type { RouteParams } from "$app/types";
 
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { formatCents, formatNumber } from "#lib/i18n/index.ts";
 	import ProductDialog from "#modules/parts-shop/form/product-dialog.svelte";
@@ -25,6 +26,10 @@
 	let dialogOpen = $state(false);
 	const edited = $derived(data.materials.find((each) => each.materialId === editing));
 	const inShop = $derived(data.materials.filter((each) => each.product).length);
+
+	refreshOnActivity(() => getShopProducts().refresh(), {
+		types: ["material", "shop_category", "shop_product"],
+	});
 </script>
 
 <PageHeader

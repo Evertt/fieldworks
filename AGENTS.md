@@ -70,7 +70,7 @@ Organizations own all business data.
   `sameTenant(a, b)`). Ids come from the client.
 - Inserts take `organizationId` from `currentTenant()`. Numbers come from `nextNumber(tx, …)` in the
   same transaction. Orders are created only through `createOrders(tx, drafts)`, and change status
-  only through `transitionOrder()` (the order form through `beginOrderChange()`).
+  through `transitionOrder()`, the order form's `beginOrderChange()` or Undo's `restoreDecision()`.
 - References between tenant tables are composite foreign keys that include the tenant
   (`tenantTable()`, `tenantRef()`: see the kit).
 - Every section's tests cover isolation: South can't see or change North's records, also by

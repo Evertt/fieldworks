@@ -170,7 +170,11 @@ describe("in North", () => {
 			asked.push(Buffer.from(url.searchParams.get("payload") ?? "", "base64url").toString());
 		};
 		page.on("request", record);
-		const stored = () => rows("select * from equipment where serial_number = ?", [serial]);
+		const stored = () =>
+			rows("select * from equipment where organization_id = ? and serial_number = ?", [
+				north.id,
+				serial,
+			]);
 		const before = await stored();
 		await page.getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/equipment");

@@ -21,11 +21,13 @@ import {
 	user,
 } from "#lib/server/db/schema.ts";
 import { deletedTo, refuseOffParts, refuseOtherParts } from "#lib/server/forms.ts";
+import { refreshRequested } from "#lib/server/lists/index.ts";
 import { byKey, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 
 import { orderFields } from "./form/order-schema.ts";
+import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
 import { createOrders } from "./server/creation.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
 import { beginOrderChange } from "./server/lifecycle.ts";
@@ -342,6 +344,8 @@ export const updateOrder = forMembers.form(
 );
 
 /** Deletes an order, if that can be undone: its page asks nothing first. */
-export const deleteOrder = forMembers.form(v.object({ id: id() }), async ({ id }) =>
-	deletedTo("/orders", await removeOrder(id, { required: true })),
-);
+export const deleteOrder = forMembers.form(v.object({ id: id() }), async ({ id }) => {
+	const result = await removeOrder(id, { required: true });
+	await refreshRequested(getOrders, getOrderFacets);
+	return deletedTo("/orders", result);
+});

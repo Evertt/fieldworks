@@ -13,10 +13,21 @@ test("a manager confirms deleting a shop category and Undo returns it to setting
 	await row.getByRole("button", { name: "Delete" }).click();
 	await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 	await row.waitFor({ state: "detached" });
-	await page
-		.locator("[data-sonner-toast]")
-		.filter({ hasText: "Category deleted" })
-		.getByRole("button", { name: "Undo" })
-		.click();
-	expect(await row.getByRole("textbox").inputValue()).toBe("Spare lamps");
+	const products = await app.anotherTab();
+	try {
+		await products.goto(new URL("/parts-shop/products", page.url()).href);
+		await products.locator("[data-shop-material] button").first().click();
+		const categories = products.getByRole("dialog").getByLabel("Category");
+		await categories.waitFor();
+		expect(await categories.innerText()).not.toContain("Spare lamps");
+		await page
+			.locator("[data-sonner-toast]")
+			.filter({ hasText: "Category deleted" })
+			.getByRole("button", { name: "Undo" })
+			.click();
+		expect(await row.getByRole("textbox").inputValue()).toBe("Spare lamps");
+		await expect.poll(() => categories.innerText()).toContain("Spare lamps");
+	} finally {
+		await products.context().close();
+	}
 });

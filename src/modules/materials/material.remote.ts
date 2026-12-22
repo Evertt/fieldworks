@@ -10,12 +10,14 @@ import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/aut
 import { db } from "#lib/server/db/index.ts";
 import { customer, order, user } from "#lib/server/db/schema.ts";
 import { deletedTo } from "#lib/server/forms.ts";
+import { refreshRequested } from "#lib/server/lists/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { nameTaken, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 
 import { materialFields, newMaterialFields } from "./form/material-schema.ts";
 import { materialLabels } from "./labels.ts";
+import { getMaterials, getMaterialFacets } from "./list/material-list.remote.ts";
 import { fitsUnit, type MaterialUnit, materialNumberFormat } from "./model.ts";
 import { form, query } from "./remote-functions.ts";
 import { lineTotalSql } from "./server/costs.ts";
@@ -172,5 +174,6 @@ export const updateMaterial = form(v.object({ id: id(), ...materialFields }), as
 
 export const deleteMaterial = form(v.object({ id: id() }), async ({ id }) => {
 	const result = await removeMaterial(id, { required: true });
+	await refreshRequested(getMaterials, getMaterialFacets);
 	return deletedTo("/materials", result);
 });

@@ -278,6 +278,8 @@ describe("in North", () => {
 	test("Undo brings the deleted material back into the list", async () => {
 		const { page } = app;
 		const before = await countIn("material", north.id);
+		await app.go("/materials");
+		await page.getByRole("link", { name: testName }).click();
 		await page.getByRole("button", { name: "Delete", exact: true }).click();
 		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/materials");

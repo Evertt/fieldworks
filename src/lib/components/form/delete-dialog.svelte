@@ -8,9 +8,8 @@
 	title the button skips confirmation and toasts a refusal. With a title it confirms first and
 	shows refusals in the dialog.
 
-	The submission doesn't refresh the page's queries (which SvelteKit does by default): `form` says
-	what changes itself, refreshing it on the server or redirecting to a page that loads afresh (the
-	list), and the record's own queries would only answer that it's gone. Asked again while the page
+	Refresh just the destination list: it can still be cached with the record in it, and
+	the record's own queries would only answer that it's gone. Asked again while the page
 	is left, they failed in the parts that show their errors, the modules' slots.
 -->
 <script lang="ts">
@@ -41,6 +40,8 @@
 				title: string;
 				description: string;
 				undoable: { done: string };
+				/** The delete form can refresh a module list that core Undo cannot. */
+				updates?: () => RemoteQueryUpdate[];
 		  }
 		| {
 				form: IdForm<UndoableDeletion>;
@@ -78,7 +79,7 @@
 	<form
 		{...form.enhance(async ({ submit }) => {
 			const sentAt = Date.now();
-			if (await submitted(() => submit().updates()))
+			if (await submitted(() => submit().updates(...undoable.updates())))
 				await leave(form.result!, { ...undoable, sentAt });
 			else for (const { message } of form.fields.allIssues() ?? []) toast.error(message);
 		})}
@@ -103,7 +104,7 @@
 	<ConfirmDialog
 		form={deletion.form}
 		hidden={{ id }}
-		updates={() => []}
+		updates={() => ("updates" in deletion ? deletion.updates?.() : undefined) ?? []}
 		title={deletion.title}
 		undoable={() =>
 			deletion.undoable && { done: deletion.undoable.done, undo: deletion.form.result!.undo }}

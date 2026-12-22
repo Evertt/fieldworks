@@ -31,6 +31,17 @@ back in time, and it's refused with a reason when:
 Unlike Undo, it doesn't mind that modules were switched on or off, or that something was logged since. No
 mail is sent. Portal access and account links don't come back by themselves: the page says so.
 
+## Settle before raising `KEPT_FOR` to 30 days
+
+- How should optional links survive separate restores? Delete an order, then the unit whose
+  maintenance plan named it as its last order. Restore the order first and the plan is absent
+  when Undo reconnects it. Restoring the unit brings back a plan without that link. The daily
+  run can create a duplicate order.
+- What should happen to authorship? A kept note or photo still names its author after their
+  account is removed. The missing foreign key target blocks the whole restore.
+- Which save checks must run again? Restoring rows skips checks made only on save. A contract
+  can overlap one saved meanwhile for the same unit, and two materials can share a name.
+
 ## Personal data
 
 A deleted customer's or engineer's data, signatures and photos stay up to 30 days. So "Delete for good"

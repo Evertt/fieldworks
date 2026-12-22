@@ -18,6 +18,10 @@ Both have the same columns, toolbar and URL grammar, from one definition. The or
 (`src/lib/orders/list/`) is the server example, the customers list (`src/lib/customers/list/`) the
 client one. `src/tests/unit/lists.spec.ts` refuses the hand-written forms of what follows.
 
+Keep rows keyed by record (`row.id`) within each group. Otherwise a refresh can leave a menu
+open on a different record. `row-navigation.svelte.ts` restores lost focus to the same control
+when a row moves, or to the row at its old position when it leaves.
+
 ## The definition: `defineList()`
 
 `list/<section>-list.ts` (`orders-list.ts`; isomorphic, no server imports) names every column of the
