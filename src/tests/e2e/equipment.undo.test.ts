@@ -1,5 +1,5 @@
 /**
- * Undo of a bulk status change: the toast's button puts the units back in the list and marks the
+ * Undo of a bulk delete, which still asks first, and of a bulk status change: the toast's button puts the units back in the list and marks the
  * change undone in their history, another planner's list follows without a reload, and so does the
  * page of a unit that was opened meanwhile, also one whose feed of changes missed the undo; after a
  * reload the offer is still there, with less time left. What `undo` puts back and refuses, also for
@@ -266,5 +266,43 @@ describe("in North", () => {
 		await app.toast("Undone");
 		await shows(page, [unit], "Operational");
 		expect(await statusesOf([unit])).toEqual(["operational"]);
+	});
+
+	test("a bulk delete still asks, and Undo puts the units back in the list", async () => {
+		const { page } = app;
+		// A customer with two units that never had an order, which would refuse the delete.
+		const spare = `from equipment e join customer c on c.id = e.customer_id
+			where e.organization_id = ? and not exists
+				(select 1 from order_unit u where u.equipment_id = e.id)`;
+		const [{ code }] = await rows<{ code: string }>(
+			`select c.code ${spare} group by c.id having count(*) >= 2 order by c.id limit 1`,
+			[north.id],
+		);
+		const picked = await rows<{ id: number; serial: string }>(
+			`select e.id, e.serial_number as serial ${spare} and c.code = ? order by e.id limit 2`,
+			[north.id, code],
+		);
+		await app.go(`/equipment?customer=${code}`);
+		await app.tableSettled();
+		for (const { serial } of picked) {
+			await row(page, serial).getByRole("checkbox", { name: "Select row" }).click();
+		}
+		await page
+			.getByRole("region", { name: "Actions on the selected rows" })
+			.getByRole("button", { name: "Delete" })
+			.click();
+		const dialog = page.getByRole("alertdialog");
+		await dialog.waitFor();
+		expect(await dialog.innerText()).not.toContain("permanently");
+		expect(await statusesOf(picked)).toHaveLength(2);
+		await dialog.getByRole("button", { name: "Delete" }).click();
+		await undo("2 deleted").waitFor();
+		expect(await statusesOf(picked)).toEqual([]);
+		for (const { serial } of picked) await row(page, serial).waitFor({ state: "detached" });
+
+		await undo("2 deleted").click();
+		await app.toast("Undone");
+		for (const { serial } of picked) await row(page, serial).waitFor();
+		expect(await statusesOf(picked)).toHaveLength(2);
 	});
 });

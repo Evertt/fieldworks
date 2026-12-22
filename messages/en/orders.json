@@ -101,7 +101,7 @@
 	"orders_bulk_already_unassigned": "{number} is already unassigned",
 	"orders_bulk_status_unchanged": "{number} is already {status}",
 	"orders_bulk_delete_title": "Delete {orders}?",
-	"orders_bulk_delete_description": "The orders and their material lines are removed permanently; the materials go back into stock. Invoiced orders can't be deleted.",
+	"orders_bulk_delete_description": "The orders and their material lines are removed; the materials go back into stock. Invoiced orders can't be deleted.",
 	"orders_status_of": "Change status of {number}",
 	"orders_status_changed": "{number} is now {status}",
 	"orders_status_change_failed": "Couldn't change the status of {number}.",

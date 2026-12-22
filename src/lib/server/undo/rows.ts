@@ -55,9 +55,10 @@ const pick = (columns: SQLiteColumn[], values: Values) =>
 	Object.fromEntries(columns.map((c) => [c.name, values[c.name]]));
 
 /**
- * The rows (`found`) that point to one of `parents` through `link`. The parents' keys go in one
- * parameter and are joined, in that order, so each finds its rows by the link's index: with
- * `(a, b) in (select …)` SQLite searched by the tenant alone.
+ * The rows (`found`) that point to one of `parents` through `link`, whose keys go in one parameter.
+ * A join, not `(a, b) in (select … from json_each(?))`: where `b` is the table's rowid
+ * (`order_signoff`, `order_request`), SQLite 3.45 seeks the covering index with the wrong column
+ * for that in an `exists`, and answers that there are no rows.
  */
 function pointingTo({ child, columns, foreignColumns }: Link, parents: readonly Values[]) {
 	const keys = JSON.stringify(parents.map((values) => foreignColumns.map((c) => values[c.name])));

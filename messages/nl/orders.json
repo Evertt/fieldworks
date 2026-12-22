@@ -101,7 +101,7 @@
 	"orders_bulk_already_unassigned": "{number} heeft al geen monteur",
 	"orders_bulk_status_unchanged": "{number} is al {status}",
 	"orders_bulk_delete_title": "{orders} verwijderen?",
-	"orders_bulk_delete_description": "De opdrachten en hun materiaalregels worden definitief verwijderd; de materialen gaan terug naar de voorraad. Gefactureerde opdrachten kun je niet verwijderen.",
+	"orders_bulk_delete_description": "De opdrachten en hun materiaalregels worden verwijderd; de materialen gaan terug naar de voorraad. Gefactureerde opdrachten kun je niet verwijderen.",
 	"orders_status_of": "Status van {number} wijzigen",
 	"orders_status_changed": "{number} is nu {status}",
 	"orders_status_change_failed": "De status van {number} kon niet worden gewijzigd.",

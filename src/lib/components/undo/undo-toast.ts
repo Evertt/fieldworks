@@ -159,25 +159,13 @@ async function undoChange(change: Running) {
 	end(change);
 	if (!result) return;
 	if (result.done) offered.set(change.token, "undone");
+	const { link } = result;
 	if (result.done && !result.skipped.length && !result.missing) {
-		showUndone(result.link);
+		show({ tone: "success", title: m.common_undone(), details: [] }, undefined, { link });
 		return;
 	}
 	const label = change.records === 1 ? result.skipped[0]?.label : undefined;
-	show(summarizeBulkResult(result, m.common_bulk_undone, label));
-}
-
-/** Says that a change was undone, with a link to the record that brought back, if any. */
-function showUndone(link: SubjectLink | undefined) {
-	const href = link?.target && subjectHref(link.type, link.target);
-	if (!link || !href) {
-		toast.success(m.common_undone());
-		return;
-	}
-	const { label } = link;
-	const action: Component = (anchor) =>
-		UndoOpen(anchor, { href, label, onopen: () => toast.dismiss(id) });
-	const id = toast.success(m.common_undone(), { action, duration: 12_000 });
+	show(summarizeBulkResult(result, m.common_bulk_undone, label), undefined, { link });
 }
 
 /** Why a record's change can't be undone. */
@@ -187,13 +175,18 @@ const finalReasons: Record<Final, (inputs: { label: string }) => string> = {
 };
 
 /**
- * Shows the toast of a change that reads as `summary`, with Undo while its offer runs (`change`).
- * `done` is how many records changed, which the offer may not all cover.
+ * Shows the toast of a change that reads as `summary`, with Undo while its offer runs (`change`),
+ * or of an undo, with `link` to the deleted record it brought back. `done` is how many records
+ * changed, which the offer may not all cover.
  */
 function show(
 	summary: BulkSummary,
 	change?: Running,
-	{ final = [], done }: { final?: BulkResult["final"]; done?: number } = {},
+	{
+		final = [],
+		done,
+		link,
+	}: { final?: BulkResult["final"]; done?: number; link?: SubjectLink } = {},
 ) {
 	const lines = [...summary.details];
 	if (change) {
@@ -206,16 +199,21 @@ function show(
 		}
 	}
 	const reasons = final.map(({ label, reason }) => finalReasons[reason]({ label }));
+	let id: string | number | undefined = change?.token;
+	const href = link?.target && subjectHref(link.type, link.target);
 	// svelte-sonner draws a component without props: these are the toast's own.
-	const action: Component | undefined =
-		change &&
-		((anchor) =>
+	let action: Component | undefined;
+	if (change) {
+		action = (anchor) =>
 			UndoButton(anchor, {
 				until: change.until,
 				seconds: UNDO_SECONDS,
 				onundo: () => void undoChange(change),
-			}));
-	let id: string | number | undefined = change?.token;
+			});
+	} else if (link && href) {
+		const { label } = link;
+		action = (anchor) => UndoOpen(anchor, { href, label, onopen: () => toast.dismiss(id) });
+	}
 	function draw(open: boolean) {
 		const details: Component = (anchor) =>
 			UndoDetails(anchor, { lines, final: reasons, open, onopen: () => draw(true) });
@@ -224,8 +222,8 @@ function show(
 			id,
 			action,
 			description: described ? details : undefined,
-			// Until `end()`; without Undo, long enough to read the reasons.
-			duration: change ? Number.POSITIVE_INFINITY : described ? 12_000 : undefined,
+			// Until `end()`; without Undo, long enough to read the reasons or open the record.
+			duration: change ? Number.POSITIVE_INFINITY : described || action ? 12_000 : undefined,
 		});
 	}
 	if (change) change.show = () => draw(false);

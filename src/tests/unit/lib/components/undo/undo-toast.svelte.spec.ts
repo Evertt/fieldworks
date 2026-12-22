@@ -128,6 +128,20 @@ describe("the toast", () => {
 		await expect.element(open).not.toBeInTheDocument();
 	});
 
+	test("links to the one that came back beside why another didn't", async () => {
+		answer = async () =>
+			undone({
+				link: { type: "order", noun: "Order", label: "ORD-1", target: { id: "7", label: "ORD-1" } },
+				skipped: [{ label: "ORD-2", reason: "Only 0 filters in stock" }],
+			});
+		changed("2 deleted", offer({ records: 2 }));
+		await press(undoButton());
+		await expect.element(page.getByText("1 undone, 1 skipped")).toBeVisible();
+		await expect.element(page.getByText("ORD-2: Only 0 filters in stock")).toBeVisible();
+		const open = page.getByRole("link", { name: "Open ORD-1" });
+		await expect.element(open).toHaveAttribute("href", "/orders/ORD-1");
+	});
+
 	test("without a link only says it's undone", async () => {
 		changed("SN-1 updated", offer());
 		await press(undoButton());

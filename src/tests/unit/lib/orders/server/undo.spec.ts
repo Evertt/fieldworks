@@ -466,6 +466,31 @@ describe("deleting an order", () => {
 		expect(await dump()).toEqual(before);
 	});
 
+	test("when only one of two comes back, the answer links to it and says why not the other", async () => {
+		const [short, whole] = [await full(), await full("quote")];
+		const result = await removeAll([short.id, whole.id]);
+		const [{ material_id: material }] = await rows<{ material_id: number }>(
+			`select json_extract(r."values",'$.material_id') as material_id from deletion_row r
+			 join deletion d on d.id=r.deletion_id where d.subject_id=? and r.table_name='order_line' limit 1`,
+			[short.id],
+		);
+		const stock = await value<number>("select stock from material where id=?", [material]);
+		await rows("update material set stock=0 where id=?", [material]);
+		try {
+			expect(await back(result.undo!.token)).toMatchObject({
+				status: 200,
+				data: {
+					done: 1,
+					skipped: [{ label: short.number, reason: expect.stringMatching(/in stock/) }],
+					link: { type: "order", target: { id: String(whole.id), label: whole.number } },
+				},
+			});
+			expect([await exists(short.id), await exists(whole.id)]).toEqual([false, true]);
+		} finally {
+			await rows("update material set stock=? where id=?", [stock, material]);
+		}
+	});
+
 	test("nobody finds it while it can come back, and everybody does after", async () => {
 		const { id, number } = await full();
 		const query = {
