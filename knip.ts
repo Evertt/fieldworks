@@ -37,6 +37,9 @@ const config: KnipConfig = {
 		// The tests of every Vitest project: `src/tests/{unit,e2e}/` and the modules' `tests/{unit,e2e}/`.
 		"src/**/*.{test,spec}.{ts,js}",
 		"scripts/**/*.spec.ts",
+		// Mutation testing (`pnpm test:mutation`): its config, and the Vitest config that names.
+		"mutator.config.ts",
+		"src/tests/mutation/{vite.config,seed}.ts",
 		// The Worker on Cloudflare (`wrangler.jsonc`'s `main`), its migrations' config (run by
 		// drizzle-kit through `scripts/db-generate.ts`) and its export script, run by hand.
 		"cloudflare/{entry,drizzle.config,export-database}.ts",

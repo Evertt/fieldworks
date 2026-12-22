@@ -44,6 +44,9 @@ project.inlang/cache/
 .dev.vars
 .wrangler
 
+# Mutation testing: cached verdicts and reports (`pnpm test:mutation`)
+/.mutator/
+
 # Bug reports' recordings, off Cloudflare (`BUG_REPORTS_DIR`)
 /.bug-reports/
 

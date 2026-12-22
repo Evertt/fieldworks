@@ -173,6 +173,7 @@ development, copy the invitation link from the terminal running `pnpm dev`).
 pnpm test          # everything, once
 pnpm test:unit     # unit and component tests, in watch mode
 pnpm test:e2e      # end-to-end tests only
+pnpm test:mutation # changes the code in small ways: which changes does no test notice?
 ```
 
 The browser tests use Playwright's own Chromium, which `pnpm install` downloads (or run
