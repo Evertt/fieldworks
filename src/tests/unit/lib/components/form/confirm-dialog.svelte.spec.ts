@@ -98,7 +98,7 @@ test("what `onconfirm` answers is the result `ondone`, `done` and `leave` read",
 	await confirm();
 
 	await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
-	expect(ondone).toHaveBeenCalledWith(result);
+	expect(ondone).toHaveBeenCalledWith(result, expect.any(Number));
 	expect(toast.success).toHaveBeenCalledWith("Opened /invoices/7.");
 	expect(leave).toHaveBeenCalledWith(result);
 });

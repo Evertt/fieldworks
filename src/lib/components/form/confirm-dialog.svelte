@@ -95,9 +95,11 @@
 	let running = $state(false);
 	async function confirm() {
 		running = true;
+		const sentAt = Date.now();
 		await ran(async () => {
 			const result = await onconfirm!();
-			if (result !== false) await finish<FormResult<Form> | Confirmed>(dialog(), result, finished);
+			if (result !== false)
+				await finish<FormResult<Form> | Confirmed>(dialog(), result, finished, sentAt);
 		});
 		running = false;
 	}
@@ -123,8 +125,9 @@
 				? form.enhance(async (instance) => {
 						const { submit } = instance;
 						const send = updates ? () => submit().updates(...updates()) : submit;
+						const sentAt = Date.now();
 						if (!(await submitted(send))) return;
-						await finish(dialog(), instance.result as FormResult<Form>, finished);
+						await finish(dialog(), instance.result as FormResult<Form>, finished, sentAt);
 					})
 				: {
 						onsubmit: (event: SubmitEvent) => {

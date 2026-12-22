@@ -80,21 +80,25 @@ export function dialogHistory(
 
 /** What a dialog does once its form or confirmation went through, besides closing. */
 export interface DialogDone<Result> {
-	/** Called first, with the form's result. */
-	ondone?: (result: Result | undefined) => unknown;
+	/** Called first, with the form's result and when it was sent (`Date.now()`, for `toastChange()`). */
+	ondone?: (result: Result | undefined, sentAt: number) => unknown;
 	/** The toast, e.g. `m.x_saved()`; a function to read the result. None if not given. */
 	done?: string | ((result: Result | undefined) => string | undefined);
 	/** The page to go to from the dialog, in place of its history entry (see `leave()`). */
 	leave?: string | ((result: Result | undefined) => string | undefined);
 }
 
-/** Closes `dialog` once it went through: `ondone`, the toast, then closing it or leaving. */
+/**
+ * Closes `dialog` once what it sent at `sentAt` went through: `ondone`, the toast, then closing it or
+ * leaving.
+ */
 export async function finish<Result>(
 	dialog: HistoryDialog,
 	result: Result | undefined,
 	{ ondone, done, leave }: DialogDone<Result>,
+	sentAt: number,
 ) {
-	await ondone?.(result);
+	await ondone?.(result, sentAt);
 	const message = typeof done === "function" ? done(result) : done;
 	if (message) toast.success(message);
 	const to = typeof leave === "function" ? leave(result) : leave;
