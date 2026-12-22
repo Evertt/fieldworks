@@ -36,17 +36,13 @@ import { ran } from "#lib/components/form/submitted.ts";
 import { statusOf } from "#lib/errors/classify.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { m } from "#lib/paraglide/messages.js";
-import type { SubjectLink } from "#lib/server/activity/index.ts";
 
 import UndoButton from "./undo-button.svelte";
 import UndoDetails from "./undo-details.svelte";
 import UndoOpen from "./undo-open.svelte";
 
-/** What an undo did, as a bulk action, and the link to the one deleted record it brought back. */
-type UndoResult = BulkResult & { link?: SubjectLink };
-
 /** The command that puts a change back by its token. */
-type UndoCommand = RemoteCommand<{ token: string }, UndoResult>;
+type UndoCommand = RemoteCommand<{ token: string }, BulkResult>;
 
 let undo: UndoCommand | undefined;
 
@@ -140,7 +136,7 @@ async function undoChange(change: Running) {
 	if (Date.now() >= change.until) return end(change);
 	change.busy = true;
 	toast.dismiss(change.token);
-	let result: UndoResult | undefined;
+	let result: BulkResult | undefined;
 	let refused = false;
 	await ran(async () => {
 		try {
@@ -176,19 +172,18 @@ const finalReasons: Record<Final, (inputs: { label: string }) => string> = {
 
 /**
  * Shows the toast of a change that reads as `summary`, with Undo while its offer runs (`change`),
- * or of an undo, with `link` to the deleted record it brought back. `done` is how many records
- * changed, which the offer may not all cover.
+ * or of an undo or restore, with `link` to the record it brought back.
+ * `warning` adds a detail even on success, e.g. a part left out of a restore.
+ * `done` is how many records changed, which the offer may not all cover.
  */
 function show(
 	summary: BulkSummary,
 	change?: Running,
-	{
-		final = [],
-		done,
-		link,
-	}: { final?: BulkResult["final"]; done?: number; link?: SubjectLink } = {},
+	{ final = [], done, link, warning }: Partial<BulkResult> = {},
 ) {
 	const lines = [...summary.details];
+	if (warning) lines.push(warning);
+	const tone = warning ? "warning" : summary.tone;
 	if (change) {
 		const { records } = change;
 		const changed = done ?? records + final.length;
@@ -218,7 +213,7 @@ function show(
 		const details: Component = (anchor) =>
 			UndoDetails(anchor, { lines, final: reasons, open, onopen: () => draw(true) });
 		const described = lines.length > 0 || reasons.length > 0;
-		id = toast[summary.tone](summary.title, {
+		id = toast[tone](summary.title, {
 			id,
 			action,
 			description: described ? details : undefined,
@@ -267,10 +262,7 @@ export function toastBulkResult(
 	const change = start(result.undo, options);
 	if (result.undo && (change?.busy || offered.get(result.undo.token) === "undone"))
 		return showExceptions(result);
-	show(summarizeBulkResult(result, done, label), change, {
-		final: result.final,
-		done: result.done,
-	});
+	show(summarizeBulkResult(result, done, label), change, result);
 }
 
 /**

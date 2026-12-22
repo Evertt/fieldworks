@@ -79,16 +79,19 @@ export async function targetIds<C>(target: ListTarget<C>, list?: () => ListSql<C
  * a bug: it's logged, and the record is skipped with a generic reason, so the result still says
  * what was done to the others.
  */
-async function forEachRecord<T>(
+export async function forEachRecord<T>(
 	records: T[],
 	requested: number,
 	label: (record: T) => string,
 	change: (record: T, batch: Batch) => Promise<unknown>,
+	retryRefused = false,
 ): Promise<BulkResult> {
 	const result: BulkResult = { done: 0, skipped: [], missing: requested - records.length };
 	const batch = newBatch();
 	let hasSteps = false;
-	for (const record of records) {
+	// A later restore can bring back a dependency. Give refusals one more turn at the end.
+	const queue = retryRefused ? [...records] : records;
+	for (const [index, record] of queue.entries()) {
 		try {
 			const ran = await change(record, batch);
 			if (isRan(ran)) {
@@ -99,7 +102,8 @@ async function forEachRecord<T>(
 			result.done++;
 		} catch (thrown) {
 			if (thrown instanceof Refused) {
-				result.skipped.push({ label: label(record), reason: thrown.message });
+				if (retryRefused && index < records.length - 1) queue.push(record);
+				else result.skipped.push({ label: label(record), reason: thrown.message });
 			} else if (isHttpError(thrown) && thrown.status === 404) {
 				result.missing++;
 			} else {

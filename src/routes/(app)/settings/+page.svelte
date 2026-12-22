@@ -30,7 +30,15 @@
 	};
 </script>
 
-<PageHeader title={m.common_organization_settings()} description={settings.name} />
+<PageHeader title={m.common_organization_settings()} description={settings.name}>
+	{#snippet actions()}
+		{#if manager}
+			<Button href={resolve("/(app)/settings/deleted")} variant="outline"
+				>{m.settings_deleted_title()}</Button
+			>
+		{/if}
+	{/snippet}
+</PageHeader>
 
 <!-- The cards, packed into columns (`#lib/components/masonry.ts`): columns at least 20rem wide (the
 	members' table still fits), two at most, by the page's width rather than the window's (the sidebar

@@ -1,5 +1,6 @@
 /** How the activity log reads for the contracts module's records (see `#lib/activity/subjects.ts`). */
 import { resolve } from "$app/paths";
+import FileCheckIcon from "@lucide/svelte/icons/file-check";
 
 // Only types from `#lib/activity/subjects.ts`: it imports the modules, and so this file, in turn.
 import type { SubjectType } from "#lib/activity/index.ts";
@@ -11,6 +12,7 @@ const day = formatStoredDay;
 
 export const contractSubjects = {
 	contract: {
+		icon: FileCheckIcon,
 		noun: m.contracts_activity_subject,
 		href: ({ label }) => resolve("/(app)/(modules)/contracts/[number]", { number: label }),
 		fields: {

@@ -1,5 +1,6 @@
 /** How the activity log reads for the parts shop's records (see `#lib/activity/subjects.ts`). */
 import { resolve } from "$app/paths";
+import ShoppingCartIcon from "@lucide/svelte/icons/shopping-cart";
 
 // Only types from `#lib/activity/subjects.ts`: it imports the modules, and so this file, in turn.
 import type { Sentence, SubjectType } from "#lib/activity/index.ts";
@@ -42,6 +43,7 @@ export const shopSubjects = {
 	},
 	/** A category of the shop, by its name. */
 	shop_category: {
+		icon: ShoppingCartIcon,
 		noun: m.shop_activity_subject_category,
 		href: () => resolve("/(app)/(modules)/parts-shop/settings"),
 		fields: { name: { label: m.shop_field_name } },

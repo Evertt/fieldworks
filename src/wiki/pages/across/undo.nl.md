@@ -140,7 +140,7 @@ wijziging definitief. Zie <SourceLink path="src/lib/server/undo/run.ts" line={95
 **De melding.** Het aanbod van de server eindigt 30 seconden nadat de wijziging is gemaakt, of nadat
 de bulkactie is afgelopen. De browser telt vanaf het moment dat hij het verzoek verstuurde, dus de
 tijd dat het op zijn beurt wachtte of onderweg was, gaat eraf. Bij het laden vraagt de shell van het kantoor
-(de schil om de pagina's) wat er nog openstaat; zo overleeft de knop het herladen. Zie <SourceLink path="src/lib/components/undo/undo-toast.ts" line={245}>toastChange</SourceLink>
+(de schil om de pagina's) wat er nog openstaat; zo overleeft de knop het herladen. Zie <SourceLink path="src/lib/components/undo/undo-toast.ts" line={240}>toastChange</SourceLink>
 en <SourceLink path="src/routes/(app)/undo.remote.ts" line={53}>getOpenOffers</SourceLink>.
 
 **Terugdraaien.** Het command `undo` geeft het token aan `undoToken()`, dat de stappen terugzet, de

@@ -13,6 +13,12 @@
  * their fields and values read is in `#lib/activity/format.ts`.
  */
 import { resolve } from "$app/paths";
+import Building2Icon from "@lucide/svelte/icons/building-2";
+import ClipboardListIcon from "@lucide/svelte/icons/clipboard-list";
+import CogIcon from "@lucide/svelte/icons/cog";
+import HardHatIcon from "@lucide/svelte/icons/hard-hat";
+import TagsIcon from "@lucide/svelte/icons/tags";
+import type { Component } from "svelte";
 
 import { parseRoles } from "#lib/auth/index.ts";
 import {
@@ -115,6 +121,7 @@ export interface FieldFormat {
 }
 
 export interface SubjectType {
+	icon?: Component;
 	/** Lower case and singular, as in "updated order ORD-…". */
 	noun: Text;
 	/**
@@ -183,6 +190,7 @@ const legacyCategory = (value: unknown) => {
 
 export const coreSubjectTypes = {
 	customer: {
+		icon: Building2Icon,
 		noun: m.activity_subject_customer,
 		href: ({ label }) => resolve("/(app)/customers/[code]", { code: label }),
 		fields: { segment: { format: labelled("customerSegment") } },
@@ -200,6 +208,7 @@ export const coreSubjectTypes = {
 		},
 	},
 	engineer: {
+		icon: HardHatIcon,
 		noun: m.activity_subject_engineer,
 		href: ({ id }) => resolve("/(app)/engineers/[id]", { id }),
 		fields: {
@@ -209,6 +218,7 @@ export const coreSubjectTypes = {
 		},
 	},
 	equipment: {
+		icon: CogIcon,
 		noun: m.activity_subject_equipment,
 		href: ({ label }) => resolve("/(app)/equipment/[serial]", { serial: label }),
 		fields: {
@@ -232,6 +242,7 @@ export const coreSubjectTypes = {
 	},
 	/** One of the tenant's equipment categories, by its name; they're kept on the settings page. */
 	equipment_category: {
+		icon: TagsIcon,
 		noun: m.activity_subject_equipment_category,
 		href: () => resolve("/(app)/settings/equipment-categories"),
 		fields: {
@@ -259,6 +270,7 @@ export const coreSubjectTypes = {
 		},
 	},
 	order: {
+		icon: ClipboardListIcon,
 		noun: m.activity_subject_order,
 		href: ({ label }) => resolve("/(app)/orders/[number]", { number: label }),
 		fields: {
