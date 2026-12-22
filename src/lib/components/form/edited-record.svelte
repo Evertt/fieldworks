@@ -35,6 +35,7 @@
 	let {
 		type,
 		record,
+		locked = false,
 		refresh,
 		latest,
 		children,
@@ -42,6 +43,11 @@
 		/** The record's activity subject type, e.g. `order`. */
 		type: WatchedType;
 		record: { id: number; version: number };
+		/**
+		 * Whether `children` shows that it can't be edited now, instead of the form: then there's no
+		 * notice to load the latest version, which would drop a draft that isn't shown.
+		 */
+		locked?: boolean;
 		/** The form, given the version it's filled from. */
 		children: Snippet<[version: number]>;
 	} & (
@@ -106,7 +112,9 @@
 </script>
 
 {#key loaded}
-	<ChangedElsewhere {type} id={record.id} {reload} />
+	{#if !locked}
+		<ChangedElsewhere {type} id={record.id} {reload} />
+	{/if}
 	{#if failure}
 		{fail(failure.error)}
 	{:else if ready}
