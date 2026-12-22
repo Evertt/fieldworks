@@ -21,8 +21,9 @@ vi.mock("$app/server", async (importOriginal) => ({
 }));
 // The work record's scopes ask the registry, which this service doesn't.
 vi.mock("#lib/server/access/index.ts", () => ({}));
-vi.mock("#lib/server/activity/index.ts", () => ({
+vi.mock("#lib/server/activity/index.ts", async () => ({
 	recordActivity: (_tx: unknown, record: unknown) => logged(record),
+	...(await import("#lib/server/activity/standing.ts")),
 }));
 vi.mock("#lib/orders/server/hooks.ts", () => ({
 	OrderRefused: class extends Error {},
