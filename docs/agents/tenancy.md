@@ -133,8 +133,12 @@ in `hand-written.spec.ts`; move it out when you change one, and take it off the 
   tenant's record and logs it;
   `defineRemoval({ table, find, notFound, subject, blockers, referenced })` makes a section's
   `removeX(id)` (find or 404, refuse while `blockers` name something, delete and log, in one
-  transaction, keeping its rows aside for an undo), which its page and the list's bulk delete
-  share: a page that offers Undo passes `{ required: true }`, a bulk action its `batch`.
+  transaction, keeping its rows for 30 days). Its page and bulk delete share it. A page that
+  requires Undo passes `{ required: true }`, a bulk action its `batch`.
+- Recently deleted uses `forManagers`. Run the list, `restoreDeletion()` and `eraseDeletion()`
+  inside the same tenant. Check the right to change the subject type and whether its module is
+  on. Customer service runs these actions in the chosen tenant under its own name and supplies
+  the required reason as `note`.
 - Ordered and named lists: `nextPosition(tx, table, scope?)` for a new record's place,
   `reorder(tx, table, id, direction, scope?)` for a move (the form is `moveSchema` in
   `#lib/schema.ts`; `moved()` in `#lib/ordering.ts` is the pure swap), and

@@ -21,7 +21,8 @@ staat in de zijbalk na Monteurs.
   opdrachten niet: die houden de prijs waarvoor ze zijn aangeboden. Een materiaal dat op een
   opdracht staat, kan niet worden verwijderd. Verwijder je een ander materiaal, dan kun je dat
   binnen 30 seconden [ongedaan maken](/wiki/across/undo): het komt terug met zijn voorraadhistorie,
-  en met zijn plek in Onderdelen Shop als het die had.
+  en met zijn plek in Onderdelen Shop als het die had. Een eigenaar of beheerder kan het nog
+  30 dagen terugzetten. In beide gevallen moet de naam nog vrij zijn.
 - **Een voorraadboek.** Voorraad wordt nooit bewerkt, hij beweegt. Elke wijziging is een mutatie:
   de beginvoorraad, **Ontvangen**, een **telcorrectie** (je vult in wat je hebt geteld en het
   verschil wordt vastgelegd), **Verbruikt op opdracht**, **Retour van opdracht**, en met

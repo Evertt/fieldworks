@@ -56,7 +56,8 @@ The moves have a name, a **verb**, and a person who makes them:
 
 A status set in the list or by a bulk action can be [undone](/wiki/across/undo) within 30 seconds,
 and so can planning on the [schedule](/wiki/modules/schedule), assigning an engineer from the list,
-and deleting the order. If a customer reported the order, a new status, date or time is final, since
+and deleting the order. Managers can restore a deleted order for 30 days, including its photos.
+If a customer reported the order, a new status, date or time is final, since
 the customer can be mailed about it.
 
 Once an order is invoiced it can't be edited or deleted: it's on an invoice with its amounts. Void

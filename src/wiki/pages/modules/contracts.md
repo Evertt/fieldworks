@@ -24,7 +24,9 @@ contracts**, with its own list at `/contracts`.
   and end date, a monthly fee, a response time in hours and the customer's units it covers. A
   contract is Upcoming, Active or Expired by its dates. The contract's page lists the covered units
   and the covered work done on them in the contract's period. Deleting a contract can be
-  [undone](/wiki/across/undo) within 30 seconds; it returns with the units it covered.
+  [undone](/wiki/across/undo) within 30 seconds. Both Undo and [Recently deleted](/wiki/across/undo)
+  refuse overlapping coverage. If a unit is gone for good or has changed customers, only Recently
+  deleted can bring the contract back without it.
 - **Free work.** An order is covered when its units were covered by a contract that was active on
   the day the order was created. What is included depends on the level:
   - Basic: nothing, only the guaranteed response time.

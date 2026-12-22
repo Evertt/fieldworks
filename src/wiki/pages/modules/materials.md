@@ -23,7 +23,8 @@ link between them and the orders that use them. Its sidebar entry sits after Eng
   kilograms or litres), a list price per unit and its stock. Changing a price does not touch
   existing orders, which keep the price they were quoted. A material used on an order cannot be
   deleted. Deleting another one can be [undone](/wiki/across/undo) within 30 seconds: it returns
-  with its stock history, and with its place in the parts shop if it had one.
+  with its stock history, and with its place in the parts shop if it had one. Managers
+  can restore it for 30 days. Both actions fail if the name is taken.
 - **A stock ledger.** Stock is never edited, it moves. Every change is an entry: the opening
   balance, **Received**, a **count adjustment** (you enter what you counted and the difference is
   recorded), **Used on order**, **Returned from order**, and with the parts shop **Reserved for a

@@ -90,27 +90,50 @@ Een conceptfactuur houdt je niet tegen. Heeft een collega je afgeronde opdracht 
 gezet, dan kun je "afgerond" nog steeds ongedaan maken. Die factuur versturen wordt daarna
 geweigerd, met het nummer van de opdracht erbij.
 
-## Als een verwijderd record terugkomt
+## Onlangs verwijderd
 
-Je krijgt het record zelf terug, geen nieuw exemplaar: een opdracht houdt zijn nummer, regels,
-notities, foto's en aftekening, een apparaat zijn documenten en de QR-code op het label, en een
-klant zijn vestigingen en de portaaltoegang van zijn contactpersonen. Ook wat de modules mee
-verwijderden, is er weer. Een opdracht die voorraad vasthield, neemt die opnieuw; is er te weinig
-over, dan wordt het geweigerd. Een record dat bleef staan, houdt een nieuwere koppeling: een dock
-dat intussen een andere deur kreeg, houdt die deur.
+Ga naar **Organisatie-instellingen → Onlangs verwijderd**. Als eigenaar of beheerder kun je hier
+30 dagen lang opdrachten, apparaten, klanten, monteurs, contracten, materialen en categorieën van
+apparaten of de shop terugzetten. Dat kan ook als een collega ze heeft verwijderd.
+Een foto die je los hebt verwijderd, staat er niet bij.
+Staat een module uit, dan zie je de records van die module pas weer als je hem aanzet.
 
-Wat alleen een formulier controleert, wordt niet opnieuw gecontroleerd. Stel, je verwijdert een
-servicecontract, maakt een nieuw contract voor hetzelfde apparaat met een overlappende looptijd, en
-maakt het verwijderen dan ongedaan: beide contracten dekken dat apparaat, en dat had het formulier
-geweigerd. Pas er dan zelf een aan.
+Zoek op naam of filter op soort. Je ziet wanneer het record is verwijderd, door wie (als dat nog
+bekend is) en tot wanneer je het kunt terugzetten. Kies **Terugzetten** bij een record of vink er
+meerdere aan. Je hoeft niets te bevestigen. Komt er één record terug, dan staat er een link in de
+melding.
 
-Je blijft op de pagina waar je bent. Is er één record teruggekomen, dan staat er in de melding een
-link naar waar je het vindt.
+In de eerste 30 seconden kun je kiezen. Zet je het record hier terug, dan vervalt **Ongedaan
+maken**. Gebruik je die knop eerst, dan verdwijnt het record uit de lijst.
 
-De bestanden van een verwijderd record, zoals foto's en documenten, worden niet meteen gewist.
-Daardoor kunnen ze mee terugkomen. Kan het record niet meer terug, dan ruimt de dagelijkse
-opschoning ze op, meestal de eerstvolgende keer. Een bestand van nog geen dag oud blijft een keer
-langer staan.
+Een opdracht houdt zijn nummer, regels, notities, foto's en ondertekening. Bij een apparaat werken
+de QR-code en de links naar de documenten weer. Bij een klant komen de vestigingen terug. Contactpersonen
+met een bestaand account krijgen weer toegang tot het portaal. Zijn de opdracht en de monteur allebei
+verwijderd? Zodra je beide hebt teruggezet, is de opdracht weer aan die monteur toegewezen.
+De volgorde maakt daarbij niet uit. Heeft een dock intussen een andere deur gekregen, dan houdt het die.
+
+**Als terugzetten niet lukt**, zie je waarom. De andere aangevinkte records kunnen wel terugkomen.
+
+- Is de klant van een apparaat ook verwijderd? Zet eerst de klant terug of vink beide aan. De app
+  begint met wat het laatst is verwijderd. Is de klant definitief weg, dan kan het apparaat niet terug.
+- Een serienummer kan alweer in gebruik zijn. Staat Materialen aan, dan moet er nu genoeg
+  voorraad zijn voor de opdracht. Staat Contracten aan, dan mogen twee contracten niet op dezelfde
+  dag hetzelfde apparaat dekken. **Ongedaan maken** controleert dit ook.
+- Soms past een oud record na een wijziging in de app niet meer in de database.
+
+**Als er iets ontbreekt**, noemt de melding het record dat onvolledig terugkwam. Zo komt een
+contract terug zonder een apparaat dat definitief weg is of nu van een andere klant is.
+**Ongedaan maken** weigert dan het hele contract. Een eigenaar of beheerder kan hier de rest
+nog terugzetten. Is de monteur definitief weg, dan kun je de opdracht op beide manieren
+terughalen. De opdracht heeft dan geen monteur meer.
+
+**Definitief verwijderen** vraagt om bevestiging. Controleer de naam of het aantal aangevinkte
+records. Daarna kan niemand ze meer terugzetten. Na 30 dagen vervalt die mogelijkheid vanzelf.
+In beide gevallen verdwijnen de bijbehorende foto's en documenten binnen twee dagen, tenzij ze
+nog ergens anders in gebruik zijn.
+
+Ook de klantenservice kan records terugzetten of definitief verwijderen. De medewerker moet een
+reden opgeven. In het log van je organisatie zie je wie het deed en waarom.
 
 ## Wat anderen zien
 
@@ -131,11 +154,11 @@ gemaakt met `defineOperation()`: een naam, een `apply` en een `undo`. `apply` vo
 met dezelfde code als elke andere aanroeper, en geeft de stand terug waar het record weer naartoe
 moet, of de reden waarom de wijziging definitief is. De lijst staat in <SourceLink path="src/lib/server/undo/operations.ts" line={5}>operations</SourceLink>.
 
-**Uitvoeren.** `runOperation()` voert `apply` uit in een transactie en slaat daarin ook een
-`undo_step` op: de naam van de operation, de oude stand, en de logregel van de wijziging. Het
-antwoord is een aanbod met een willekeurig token; de stappen van een bulkactie delen er één. Kwam er
-behalve de regel van de wijziging nog iets in het log, dan wordt er geen stap opgeslagen en is de
-wijziging definitief. Zie <SourceLink path="src/lib/server/undo/run.ts" line={95}>runOperation</SourceLink>.
+**Uitvoeren.** `runOperation()` voert `apply` uit in een transactie. Kan de gebruiker de wijziging
+ongedaan maken, dan bewaart `undo_step` de naam van de operation, de vorige toestand en de
+logregel. De stappen van een bulkactie delen één willekeurig token. Komen er bij een wijziging
+extra logregels, dan vervalt het aanbod. Een verwijderd record blijft wel 30 dagen bewaard.
+Zie <SourceLink path="src/lib/server/undo/run.ts" line={95}>runOperation</SourceLink>.
 
 **De melding.** Het aanbod van de server eindigt 30 seconden nadat de wijziging is gemaakt, of nadat
 de bulkactie is afgelopen. De browser telt vanaf het moment dat hij het verzoek verstuurde, dus de
@@ -164,17 +187,37 @@ geeft zijn voorraad terug vóór de kopie, dus zijn eerdere voorraadmutaties bli
 verwijdering die met `defineRemoval()` is gemaakt, krijgt dit vanzelf. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
 en <SourceLink path="src/lib/server/records.ts" line={202}>defineRemoval</SourceLink>.
 
+**Terugzetten.** Bij de verwijdering legt `deletion` de operation en de eindtijd `keptUntil` vast.
+De pagina gebruikt `forManagers`. Zowel <SourceLink path="src/lib/server/undo/restore.ts" line={138}>restoreDeletion</SourceLink>
+als <SourceLink path="src/lib/server/undo/restore.ts" line={168}>eraseDeletion</SourceLink>
+verbruikt de bewaarde kopie en daarmee ook de kans om de verwijdering ongedaan te maken.
+Elk record heeft een eigen transactie. Lukt het niet, dan blijft de kopie staan.
+De klantenservice voert dezelfde acties uit in de gekozen organisatie met de verplichte reden als `note`.
+
+**Twee verwijderingen.** Wijst een optionele verwijzing naar een record dat ook is verwijderd?
+Dan bewaart <SourceLink path="src/lib/server/undo/rows.ts" line={345}>restoreRows</SourceLink>
+de verwijzing bij die andere verwijdering. Zodra ook dat record terugkomt, wordt de koppeling
+hersteld. Staat de eerste rij intussen zelf weer bij de verwijderde records, dan wordt de
+bewaarde rij bijgewerkt. Een nieuwere koppeling blijft staan.
+
+**Controle voor het vastleggen.** Ook Ongedaan maken gebruikt
+<SourceLink path="src/lib/server/undo/restore.ts" line={53}>putBack</SourceLink>.
+Na het terugzetten mogen actieve modules via
+<SourceLink path="src/lib/undo/extensions.ts" line={24}>restoring</SourceLink>
+de transactie nog tegenhouden. Zo controleren ze de regels uit het formulier voor overlappende
+contracten en dubbele materiaalnamen.
+
 Verschuif het moment waarop je klik aankomt, geteld vanaf de wijziging, en zie wat de server ermee
 doet.
 
 <UndoTimeline />
 
-**Opruimen.** Oude stappen en kopieën verdwijnen bij de volgende wijziging die ongedaan kan, of bij
+**Opruimen.** Verlopen stappen en kopieën verdwijnen bij de volgende wijziging die ongedaan kan, of bij
 de dagelijkse run. Die ruimt ook de bestanden op: alles ouder dan een dag waar geen rij en geen
 bewaarde kopie nog naar verwijst. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={398}>deleteOldDeletions</SourceLink>
 en <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
 
-**Live pagina's.** Het terugdraaien komt in het log zoals elke wijziging, dus het gaat mee op de
+**Live pagina's.** Ook terugzetten en definitief verwijderen gaan mee op de
 [feed](/wiki/across/live-updates). Een lijst luistert naar haar eigen type record, de planning naar
 wat er op het bord staat, en de eigen cijfers van het dashboard naar alles. Een pagina die haar
 records één keer leest, zoals een formulier waarin je een klant kiest, toont ze weer als je die

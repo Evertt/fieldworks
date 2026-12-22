@@ -54,8 +54,9 @@ Een monteur met toegewezen opdrachten kun je niet verwijderen; de pagina zegt ho
 Maak hem in plaats daarvan inactief: dan houdt hij zijn geschiedenis, maar wordt hij niet meer
 aangeboden voor nieuw werk.
 
-Een monteur verwijderen kun je binnen 30 seconden [ongedaan maken](/wiki/across/undo). De koppeling
-met het account komt mee terug, dus de monteur kan het monteursportaal dan weer gebruiken.
+Een monteur verwijderen kun je binnen 30 seconden [ongedaan maken](/wiki/across/undo). Een eigenaar of
+beheerder kan de monteur nog 30 dagen terugzetten. Is het account weg, dan komt de monteur terug
+zonder te kunnen inloggen.
 
 <HowItWorks />
 
