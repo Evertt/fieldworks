@@ -83,6 +83,10 @@ materials' `server/`.
   North's; an expired one is a 404; a restored record links again in the log; the sweep deletes an erased
   record's files and leaves a kept one's.
 - Measure what a deleted order, unit and customer from the seed take in `deletion_row`, and write it here.
+  Measured (the JSON in `values`, without the row's own columns): the median order takes 2 to 4 rows
+  and 0.6 to 2.6 kB (the largest 183 rows, 37 kB: signatures), a unit 2 to 3 rows and 0.4 to 0.9 kB
+  (27 rows, 6.5 kB), a customer 4 to 9 rows and 1 to 1.9 kB. A customer with energy meters is the
+  exception: one of the seed's would take 27,725 rows and 2.6 MB, nearly all of it readings.
 
 ### Task 2: the managers' page
 

@@ -12,6 +12,8 @@ import {
 } from "#lib/equipment/list/equipment-list.remote.ts";
 import { equipmentList } from "#lib/equipment/list/equipment-list.ts";
 import { moduleIds } from "#lib/modules/ids.ts";
+import { operations } from "#lib/server/undo/operations.ts";
+import { restoreDeletion } from "#lib/server/undo/restore.ts";
 import { undo } from "#routes/(app)/undo.remote.ts";
 import { getPortalUnit } from "#routes/(customer)/portal/client.remote.ts";
 import {
@@ -26,7 +28,7 @@ import {
 	value,
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
-import { tenantDump } from "#unit/lib/server/undo/round-trip.test-support.ts";
+import { keptOf, tenantDump } from "#unit/lib/server/undo/round-trip.test-support.ts";
 
 const org = organizationId("north");
 let customer: number;
@@ -121,6 +123,11 @@ test.each(["on", "off"])("a unit comes back with everything it had, modules %s",
 				link: { type: "equipment", target: { id: String(id), label: serial } },
 			},
 		});
+		expect(await tenantDump(org)).toEqual(before);
+
+		await remove(id);
+		const deletion = await keptOf("equipment", id);
+		await as(north.owner, () => restoreDeletion(deletion, operations()));
 		expect(await tenantDump(org)).toEqual(before);
 	};
 	await (state === "on" ? run() : withoutModule("north", "condition", run));

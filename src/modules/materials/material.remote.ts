@@ -12,7 +12,7 @@ import { customer, order, user } from "#lib/server/db/schema.ts";
 import { deletedTo } from "#lib/server/forms.ts";
 import { refreshRequested } from "#lib/server/lists/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
-import { nameTaken, orNotFound } from "#lib/server/records.ts";
+import { orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 
 import { materialFields, newMaterialFields } from "./form/material-schema.ts";
@@ -21,7 +21,7 @@ import { getMaterials, getMaterialFacets } from "./list/material-list.remote.ts"
 import { fitsUnit, type MaterialUnit, materialNumberFormat } from "./model.ts";
 import { form, query } from "./remote-functions.ts";
 import { lineTotalSql } from "./server/costs.ts";
-import { findMaterial, ordersUsing, removeMaterial } from "./server/materials.ts";
+import { findMaterial, nameRefusal, ordersUsing, removeMaterial } from "./server/materials.ts";
 import { material, orderLine, stockMovement } from "./server/schema.ts";
 import { moveStock, withBalances } from "./server/stock.ts";
 
@@ -103,10 +103,10 @@ export const getMaterial = query(v.string(), async (sku) => {
 	};
 });
 
-/** The problem of a name another of the tenant's materials (than `except`) has, in any case. */
+/** The name's problem (`nameRefusal()`), on the form's field. */
 async function nameProblems(name: string, except?: number): Promise<Problem[]> {
-	const taken = await nameTaken(db, material, name, { except });
-	return taken ? [{ path: ["name"], message: m.materials_name_taken({ sku: taken.sku }) }] : [];
+	const message = await nameRefusal(name, except);
+	return message ? [{ path: ["name"], message }] : [];
 }
 
 export const createMaterial = form(v.object(newMaterialFields), async (input) => {

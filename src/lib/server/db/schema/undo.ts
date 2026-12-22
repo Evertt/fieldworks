@@ -18,6 +18,8 @@ export const deletion = tenantTable(
 	"deletion",
 	{
 		...record(),
+		/** The operation whose `undo` puts it back: any removal's, or the record's own (an order's). */
+		operation: text("operation").notNull().default("record.delete"),
 		keptUntil: moment("kept_until").notNull(),
 	},
 	(t) => [index("deletion_kept").on(t.organizationId, t.keptUntil)],

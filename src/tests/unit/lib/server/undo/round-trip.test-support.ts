@@ -9,8 +9,9 @@ import * as modules from "#lib/server/db/modules.gen.ts";
 import * as core from "#lib/server/db/schema.ts";
 import { recordDelete } from "#lib/server/records.ts";
 import type { CapturedRow } from "#lib/server/undo/operation.ts";
+import { restoreDeletion } from "#lib/server/undo/restore.ts";
 import { undoToken } from "#lib/server/undo/undo.ts";
-import { rows } from "#unit/lib/server/harness/index.ts";
+import { rows, value } from "#unit/lib/server/harness/index.ts";
 
 export async function tenantDump(
 	organizationId: string,
@@ -85,6 +86,11 @@ export function checkClosure(root: SQLiteTable, captured: CapturedRow[]) {
 	return names;
 }
 
+/** The deletion that keeps the record. */
+export const keptOf = (type: string, id: number) =>
+	value<number>("select id from deletion where subject_type=? and subject_id=?", [type, id]);
+
+/** Deletes the record twice: Undo puts it back whole, and so does a restore. */
 export async function checkRemoval(
 	org: string,
 	table: SQLiteTable,
@@ -116,5 +122,9 @@ export async function checkRemoval(
 	const after = await tenantDump(org);
 	for (const name of names) expect(after[name], name).not.toEqual(before[name]);
 	expect(await undoToken(token, [recordDelete])).toMatchObject({ done: 1 });
+	expect(await tenantDump(org)).toEqual(before);
+	expect(await remove()).toMatchObject({ status: 200 });
+	const kept = await value<number>("select max(id) from deletion where organization_id=?", [org]);
+	expect(await restoreDeletion(kept, [recordDelete])).toMatchObject({ id });
 	expect(await tenantDump(org)).toEqual(before);
 }

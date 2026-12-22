@@ -91,7 +91,7 @@ raken.
 - <SourceLink path="src/modules/contracts/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/contracts">de map van de module</SourceLink>.
 - <SourceLink path="src/modules/contracts/coverage.ts">coverage.ts</SourceLink>: dekking, prijs en
   reactietijd, op één plek.
-- <SourceLink path="src/modules/contracts/server/index.ts" line={44} symbol="defineServerModule">server/index.ts</SourceLink>:
+- <SourceLink path="src/modules/contracts/server/index.ts" line={45} symbol="defineServerModule">server/index.ts</SourceLink>:
   de vier bijdragen.
 - <SourceLink path="src/modules/contracts/api/extensions.ts">api/extensions.ts</SourceLink>: de
   eigen slots van de contractpagina.

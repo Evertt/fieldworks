@@ -1,8 +1,8 @@
 /**
  * The service contracts module's contributions (see `#lib/server/extensions.ts`): contracts make
  * the work they include free of charge in an order's price, flag orders whose response is at risk,
- * and offer their monthly fees to
- * invoicing, when the tenant has it (contracts enhance invoicing). The rules themselves are in
+ * offer their monthly fees to invoicing, when the tenant has it (contracts enhance invoicing), and
+ * keep a deleted contract from coming back when another covers its units by now. The rules themselves are in
  * `../coverage.ts` and `../billing.ts`.
  */
 import { and, eq, gte, lte } from "drizzle-orm";
@@ -13,13 +13,14 @@ import { adjustPrices, type OrderFacts, type OrderTag, tag } from "#lib/orders/e
 import { inTenant } from "#lib/server/auth/session.ts";
 import { db } from "#lib/server/db/index.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
+import { restoring } from "#lib/undo/extensions.ts";
 import { billableItems } from "#modules/invoices/api/extensions.ts";
 
 import { coveredAmount, coveredBy, includedLabel, responseDeadline } from "../coverage.ts";
 import { contractLabels } from "../labels.ts";
 import { contractAccess } from "./access.ts";
 import { contractMonths, monthlyFee } from "./billing.ts";
-import { type Coverage, coverageOf } from "./contracts.ts";
+import { type Coverage, coverageOf, refuseOverlap } from "./contracts.ts";
 import { contract } from "./schema.ts";
 
 /** The badge for a covered order whose response is at risk or overdue. */
@@ -43,6 +44,7 @@ function responseTag(
 
 export default defineServerModule("contracts", [
 	contribute(accessRules, () => contractAccess),
+	contribute(restoring, refuseOverlap),
 	contribute(adjustPrices, async (orders) => {
 		const coverage = await coverageOf(orders);
 		return new Map(

@@ -1,7 +1,26 @@
-import { and, eq, getTableName, is, isNull, lte, notExists, type SQL, sql } from "drizzle-orm";
+import {
+	and,
+	eq,
+	getTableName,
+	gt,
+	is,
+	isNull,
+	lte,
+	max,
+	notExists,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 import { getTableConfig, SQLiteTable, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 
-import { currentTenant, idInTenant, inTenant, type TenantTable } from "#lib/server/auth/index.ts";
+import type { Subject } from "#lib/server/activity/index.ts";
+import {
+	currentTenant,
+	idInTenant,
+	inTenant,
+	type TenantTable,
+	tenantJoin,
+} from "#lib/server/auth/index.ts";
 import { isForeignKeyViolation, isUniqueViolation } from "#lib/server/db/errors.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
 import * as modules from "#lib/server/db/modules.gen.ts";
@@ -44,6 +63,7 @@ function schema() {
 	return { tables, children, fileTables };
 }
 
+const { deletion, deletionRow, undoStep } = core;
 const { tables, children, fileTables } = schema();
 const shapeOf = (table: SQLiteTable) => tables.get(getTableName(table))!;
 
@@ -140,10 +160,85 @@ export async function captureRows(tx: Transaction, table: SQLiteTable & TenantTa
 	return result.concat(cleared);
 }
 
-function noRoom(label: string) {
-	return new Refused(m.common_undo_no_room({ label }));
+/**
+ * Why kept rows can't go back: what they belong to is `gone`, or, if that is itself kept, has to
+ * come back `first`; a unique value is `in_use` again; or the table `changed` too much. In an undo's
+ * words, with the table's name: the engine has the record's label, and a restore its own words.
+ */
+export class RestoreConflict extends Refused {
+	constructor(
+		readonly reason: "gone" | "in_use" | "changed",
+		table: string,
+		readonly first?: Pick<Subject, "type" | "label">,
+	) {
+		super(m.common_undo_no_room({ label: table }));
+	}
 }
 
+/** The kept rows of the table `name` whose `columns` are the `source` columns of `values`. */
+const isKept = (name: string, columns: SQLiteColumn[], values: Values, source = columns) =>
+	and(
+		inTenant(deletionRow),
+		eq(deletionRow.tableName, name),
+		eq(deletionRow.cleared, false),
+		...columns.map((c, i) => sql`${keptValue(c)} = ${values[source[i].name]}`),
+	);
+const keptValue = (column: SQLiteColumn) =>
+	sql`json_extract(${deletionRow.values}, ${`$.${column.name}`})`;
+
+const exists = async (tx: Transaction, table: SQLiteTable, where: SQL) =>
+	(await tx.all(sql`select 1 from ${table} where ${where} limit 1`)).length > 0;
+
+/**
+ * Inserts a kept row. Where a foreign key refuses it, its optional links to what's gone come back
+ * empty; one to a record that is itself kept is kept there too, as if that had been deleted last, so
+ * it returns with it.
+ */
+async function insert(tx: Transaction, { table, name, identity, links }: Shape, values: Values) {
+	try {
+		return await insertRow(tx, table, values);
+	} catch (error) {
+		if (!isForeignKeyViolation(error)) throw error;
+	}
+	const left = { ...values };
+	for (const { columns, foreignTable, foreignColumns, action } of links) {
+		if (columns.some((c) => values[c.name] == null)) continue;
+		if (await exists(tx, foreignTable, match(foreignColumns, values, columns))) continue;
+		const [keeper] = await tx
+			.select({ id: deletion.id, type: deletion.subjectType, label: deletion.subjectLabel })
+			.from(deletionRow)
+			.innerJoin(...tenantJoin(deletion, deletionRow.deletionId))
+			.where(
+				and(
+					isKept(getTableName(foreignTable), foreignColumns, values, columns),
+					gt(deletion.keptUntil, Temporal.Now.instant()),
+				),
+			)
+			.limit(1);
+		if (action !== "set null") throw new RestoreConflict("gone", name, keeper);
+		for (const column of columns) left[column.name] = null;
+		if (!keeper) continue;
+		const ofKeeper = and(inTenant(deletionRow), eq(deletionRow.deletionId, keeper.id));
+		const [{ last }] = await tx
+			.select({ last: max(deletionRow.position) })
+			.from(deletionRow)
+			.where(ofKeeper);
+		await tx.insert(deletionRow).values({
+			organizationId: currentTenant().organizationId,
+			deletionId: keeper.id,
+			position: last! + 1,
+			tableName: name,
+			cleared: true,
+			values: pick([...identity, ...columns], values),
+		});
+	}
+	await insertRow(tx, table, left);
+}
+
+/**
+ * Links a row that stayed to what's back, unless it has another link by now. If it was deleted
+ * itself meanwhile, its kept copy gets the link.
+ */
 async function reconnect(tx: Transaction, shape: Shape, values: Values) {
 	const { identity, columns, links, name, table } = shape;
 	const fields = columns.filter((c) => !identity.includes(c) && Object.hasOwn(values, c.name));
@@ -154,13 +249,21 @@ async function reconnect(tx: Transaction, shape: Shape, values: Values) {
 			link.every((c) => fields.includes(c))
 		);
 	});
-	if (!known || identity.some((c) => values[c.name] == null)) throw noRoom(name);
+	if (!known || identity.some((c) => values[c.name] == null))
+		throw new RestoreConflict("changed", name);
 	const set = sql.join(
 		fields.map((c) => sql`${sql.identifier(c.name)} = ${values[c.name]}`),
 		sql`, `,
 	);
 	const where = and(match(identity, values), ...fields.map((c) => isNull(c)));
-	await tx.run(sql`update ${table} set ${set} where ${where}`);
+	const linked = await tx.all(sql`update ${table} set ${set} where ${where} returning 1`);
+	if (linked.length || (await exists(tx, table, match(identity, values)))) return;
+	await tx
+		.update(deletionRow)
+		.set({
+			values: sql`json_patch(${deletionRow.values}, ${JSON.stringify(pick(fields, values))})`,
+		})
+		.where(and(isKept(name, identity, values), ...fields.map((c) => isNull(keptValue(c)))));
 }
 
 // A join without organization_id (contract coverage) belongs to its captured parent.
@@ -179,14 +282,11 @@ function belongsToTenant(shape: Shape, values: Values, rows: readonly CapturedRo
 	});
 }
 
-/** The engine has the record's label. A direct restore can only name its table. */
-export class RestoreConflict extends Refused {}
-
 export async function restoreRows(tx: Transaction, rows: readonly CapturedRow[]) {
 	for (const { table: name, values, cleared } of rows) {
 		const shape = tables.get(name);
 		if (!shape || Object.keys(values).some((key) => !shape.columns.some((c) => c.name === key)))
-			throw noRoom(name);
+			throw new RestoreConflict("changed", name);
 		if (!belongsToTenant(shape, values, rows)) throw new Refused(m.common_undo_unavailable());
 		if (
 			!cleared &&
@@ -196,19 +296,17 @@ export async function restoreRows(tx: Transaction, rows: readonly CapturedRow[])
 					(Object.hasOwn(values, c.name) ? values[c.name] === null : c.default === undefined),
 			)
 		)
-			throw noRoom(name);
+			throw new RestoreConflict("changed", name);
 		try {
 			if (cleared) await reconnect(tx, shape, values);
-			else await insertRow(tx, shape.table, values);
+			else await insert(tx, shape, values);
 		} catch (error) {
-			if (isForeignKeyViolation(error) || isUniqueViolation(error))
-				throw new RestoreConflict(m.common_undo_no_room({ label: name }));
+			if (isForeignKeyViolation(error)) throw new RestoreConflict("gone", name);
+			if (isUniqueViolation(error)) throw new RestoreConflict("in_use", name);
 			throw error;
 		}
 	}
 }
-
-const { deletion, deletionRow, undoStep } = core;
 
 export async function heldKeys(tx: Transaction, keys: readonly string[]) {
 	const key = sql<string>`json_extract(${deletionRow.values}, '$.object_key')`;

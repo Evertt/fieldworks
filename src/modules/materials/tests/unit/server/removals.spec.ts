@@ -1,7 +1,11 @@
-import { test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 
+import { operations } from "#lib/server/undo/operations.ts";
+import { restoreDeletion } from "#lib/server/undo/restore.ts";
+import { undoToken } from "#lib/server/undo/undo.ts";
 import { bulkDeleteMaterials } from "#modules/materials/list/material-list.remote.ts";
 import { deleteMaterial } from "#modules/materials/material.remote.ts";
+import { removeMaterial } from "#modules/materials/server/materials.ts";
 import { material } from "#modules/materials/server/schema.ts";
 import {
 	as,
@@ -12,7 +16,7 @@ import {
 	submit,
 	call,
 } from "#unit/lib/server/harness/index.ts";
-import { checkRemoval } from "#unit/lib/server/undo/round-trip.test-support.ts";
+import { checkRemoval, keptOf } from "#unit/lib/server/undo/round-trip.test-support.ts";
 
 const org = organizationId("north");
 test("material with stock history, shop product and checklist points, also in bulk", () =>
@@ -39,4 +43,22 @@ test("material with stock history, shop product and checklist points, also in bu
 		);
 		await checkRemoval(org, material, id, () => submit(deleteMaterial, { id: String(id) }));
 		await checkRemoval(org, material, id, () => call(bulkDeleteMaterials, { ids: [id] }));
+	}));
+
+test("a material whose name is taken doesn't come back, nor by Undo", () =>
+	as(north.owner, async () => {
+		const add = (sku: string, name: string) =>
+			value<number>(
+				"insert into material(organization_id,sku,name,unit,unit_price,stock) values(?,?,?,'pcs',100,0) returning id",
+				[org, sku, name],
+			);
+		const id = await add("FIRST", "Restored hinge");
+		const { undo } = await removeMaterial(id);
+		const taker = await add("SECOND", "restored HINGE");
+		const taken = m.materials_name_taken({ sku: "SECOND" });
+		const kept = await keptOf("material", id);
+		await expect(restoreDeletion(kept, operations())).rejects.toThrow(taken);
+		await expect(undoToken(undo!.token, operations())).rejects.toThrow(taken);
+		await rows("update material set name='Another' where id=?", [taker]);
+		expect(await restoreDeletion(kept, operations())).toMatchObject({ label: "FIRST" });
 	}));

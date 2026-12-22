@@ -185,12 +185,12 @@
 	"wiki_undo_mark_done": "gedaan",
 	"wiki_undo_mark_toast_gone": "melding weg · {seconds} s",
 	"wiki_undo_mark_too_late": "te laat · {seconds} s",
-	"wiki_undo_record_deleted": "verwijderd, met een kopie die {minutes} minuten blijft",
+	"wiki_undo_record_deleted": "verwijderd, met een kopie die {days} dagen blijft",
 	"wiki_undo_record_changed": "gewijzigd",
 	"wiki_undo_arrives": "Je klik komt aan na {seconds} s",
 	"wiki_undo_outcome_put_back": "Teruggezet, zolang niemand het record intussen heeft gewijzigd.",
 	"wiki_undo_outcome_restored": "Terug: het record wordt teruggezet vanuit de kopie, met alles wat ermee was verwijderd.",
 	"wiki_undo_outcome_grace": "Nog steeds teruggezet: de melding is weg, maar een klik op het laatste moment kan nog onderweg zijn. Daarom accepteert de server hem een paar seconden langer.",
 	"wiki_undo_outcome_too_late": "Te laat: de server weigert (“{reason}”), en de wijziging blijft staan.",
-	"wiki_undo_outcome_gone": "Te laat: de server weigert (“{reason}”), en het record blijft verwijderd. De kopie mag na {minutes} minuten worden opgeruimd."
+	"wiki_undo_outcome_gone": "Te laat: de server weigert (“{reason}”), en het record blijft verwijderd. De kopie blijft {days} dagen bewaard."
 }

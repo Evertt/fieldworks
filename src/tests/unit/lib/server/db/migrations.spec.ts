@@ -879,3 +879,20 @@ test.each(streams)(
 		client.close();
 	},
 );
+
+test.each([
+	["0044_deletion-operation", migrationsFolder],
+	["0036_deletion-operation", durableFolder],
+])("%s names what puts back each record that's kept already", async (tag, stream) => {
+	const client = createClient({ url: `file:${join(folder, `${tag}.db`)}` });
+	await migrate(drizzle(client), { migrationsFolder: streamBefore(stream, tag, `before-${tag}`) });
+	await client.executeMultiple(`
+		insert into organization (id, name, slug, created_at) values ('north', 'North', 'north', 0);
+		insert into deletion (organization_id, subject_type, subject_id, subject_label, entry_id, kept_until)
+		values ('north', 'order', 1, 'ORD-1', 1, 0), ('north', 'customer', 1, 'CUST-1', 2, 0);
+	`);
+	await migrate(drizzle(client), { migrationsFolder: stream });
+	const { rows } = await client.execute("select operation from deletion order by id");
+	expect(rows.map((row) => row.operation)).toEqual(["orders.delete", "record.delete"]);
+	client.close();
+});

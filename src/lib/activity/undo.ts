@@ -2,7 +2,8 @@
 export const UNDO_SECONDS = 30;
 /** Extra time for an undo request on its way. */
 export const UNDO_GRACE_SECONDS = 5;
-export const KEPT_FOR = { minutes: 10 };
+/** How long a deleted record can be restored: 30 days, in hours since an `Instant` adds no days. */
+export const KEPT_FOR = { hours: 30 * 24 };
 
 export type Final = "customer_told" | "more_changed";
 export interface UndoOffer {

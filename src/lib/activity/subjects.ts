@@ -51,6 +51,8 @@ export const actionVerbs: Record<CoreActivityAction, Sentence> = {
 	updated: m.activity_action_updated,
 	undone: m.activity_action_undone,
 	deleted: m.activity_action_deleted,
+	restored: m.activity_action_restored,
+	erased: m.activity_action_erased,
 	scheduled: m.activity_action_scheduled,
 	module_enabled: m.activity_action_module_enabled,
 	module_disabled: m.activity_action_module_disabled,
@@ -71,10 +73,12 @@ export const actionVerbs: Record<CoreActivityAction, Sentence> = {
 };
 
 /**
- * Whether a logged action ends the record in the tenant: deleted, or a member removed from it (the
- * user goes on, elsewhere). A page that shows the record has nothing left to refresh.
+ * Whether a logged action ends the record in the tenant: deleted (or, after that, erased for good),
+ * or a member removed from it (the user goes on, elsewhere). A page that shows the record has
+ * nothing left to refresh.
  */
-export const isGone = (action: string | undefined) => action === "deleted" || action === "removed";
+export const isGone = (action: string | undefined) =>
+	action === "deleted" || action === "erased" || action === "removed";
 
 /**
  * The action of a feed's change that tells someone their access to a record was revoked (an order
