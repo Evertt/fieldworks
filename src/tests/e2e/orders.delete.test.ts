@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
-import { organizations, quiet, rows, useApp, users, value } from "./app.ts";
+import { fixture, organizations, quiet, rows, useApp, users, value } from "./app.ts";
 
 const { north } = organizations;
 const app = useApp({ user: users.planner });
@@ -95,6 +95,30 @@ describe("in North", () => {
 		await expect
 			.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
 			.toBeGreaterThan(0);
+	});
+
+	test("the list an order was opened from drops it on delete and shows it again on Undo", async () => {
+		const { page } = app;
+		const number = "ORD-2026-99777";
+		const [{ id }] = await fixture<{ id: number }>(
+			`insert into "order" (organization_id, number, customer_id, type, status, priority, description)
+			 select organization_id, ?, id, 'inspection', 'quote', 'normal', 'Undo test'
+			 from customer where organization_id = ? limit 1 returning id`,
+			[number, north.id],
+		);
+		try {
+			await app.go("/orders");
+			const row = page.locator(`tbody tr[data-row-id="${id}"]`);
+			await row.getByRole("link", { name: number }).click();
+			await page.getByRole("button", { name: "Delete", exact: true }).click();
+			await page.waitForURL((url) => url.pathname === "/orders");
+			await app.tableSettled();
+			await expect.poll(() => row.count()).toBe(0);
+			await undoOf(`${number} deleted`).click();
+			await expect.poll(() => row.count()).toBe(1);
+		} finally {
+			await fixture('delete from "order" where organization_id = ? and id = ?', [north.id, id]);
+		}
 	});
 
 	test("a bulk delete still asks, and offers Undo", async () => {

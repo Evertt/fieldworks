@@ -27,11 +27,13 @@ import {
 	orderUnit,
 } from "#lib/server/db/schema.ts";
 import { deletedTo } from "#lib/server/forms.ts";
+import { refreshRequested } from "#lib/server/lists/index.ts";
 import { orNotFound, byKey } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 
 import { equipmentFields, newLocationToken } from "./form/equipment-schema.ts";
+import { getEquipmentList, getEquipmentFacets } from "./list/equipment-list.remote.ts";
 import { removeEquipment } from "./server/equipment.ts";
 import { locationAt } from "./server/locations.ts";
 import { newQrToken } from "./server/qr.ts";
@@ -285,6 +287,8 @@ export const updateEquipment = forMembers.form(
 );
 
 /** Deletes a unit, if that can be undone: its page asks nothing first. */
-export const deleteEquipment = forMembers.form(v.object({ id: id() }), async ({ id }) =>
-	deletedTo("/equipment", await removeEquipment(id, { required: true })),
-);
+export const deleteEquipment = forMembers.form(v.object({ id: id() }), async ({ id }) => {
+	const result = await removeEquipment(id, { required: true });
+	await refreshRequested(getEquipmentList, getEquipmentFacets);
+	return deletedTo("/equipment", result);
+});
