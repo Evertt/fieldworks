@@ -1,0 +1,26 @@
+{
+	"14ad1twmuoa": {
+		"reason": "With no parameter, parsing the empty value list produces no selections. The parsed.length guard leaves the default intact.",
+		"where": "src/lib/components/data-table/url-state.ts:254:12 raw.length -> true"
+	},
+	"1lrwghj7p74": {
+		"reason": "encodeURIComponent always escapes a comma as uppercase %2C. A literal percent in the input is itself escaped.",
+		"where": "src/lib/components/data-table/url-state.ts:358:35 /%2C/gi -> /%2C/g"
+	},
+	"27qfo400zum": {
+		"reason": "The digit check admits only nonnegative rows. Returning zero instead of undefined still selects the top in parseTablePosition.",
+		"where": "src/lib/components/data-table/url-state.ts:213:9 number > 0 -> true"
+	},
+	"2bigp5rfz0p": {
+		"reason": "A second separator leaves '..' in the upper endpoint. No date, preset, number or euro endpoint accepts it.",
+		"where": "src/lib/components/data-table/ranges.ts:107:9 rest.includes(separator) -> false"
+	},
+	"2c4j3v72czh": {
+		"reason": "The only extra row admitted by >= is 0. Both 0 and undefined are falsy in parseTablePosition, so both give index 0.",
+		"where": "src/lib/components/data-table/url-state.ts:213:9 number > 0 -> number >= 0"
+	},
+	"2tbm400484": {
+		"reason": "The preceding digit check already validated the trimmed row. Number() ignores the same surrounding whitespace.",
+		"where": "src/lib/components/data-table/url-state.ts:212:24 raw.trim() -> raw"
+	}
+}

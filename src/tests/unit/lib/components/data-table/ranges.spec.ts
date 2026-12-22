@@ -8,6 +8,7 @@ import {
 	datePresets,
 	euroCents,
 	inAnyRange,
+	isRangeCents,
 	isRangeToken,
 	moneyRangeToken,
 	numberInRange,
@@ -124,7 +125,7 @@ describe("date ranges in the URL", () => {
 
 describe("number ranges in the URL", () => {
 	test("read both ends, either end, or one number", () => {
-		expect(parseNumberRange("5..10")).toEqual({ from: 5, to: 10 });
+		expect(parseNumberRange(" 5..10 ")).toEqual({ from: 5, to: 10 });
 		expect(parseNumberRange("..10")).toEqual({ from: null, to: 10 });
 		expect(parseNumberRange("5..")).toEqual({ from: 5, to: null });
 		expect(parseNumberRange("0")).toEqual({ from: 0, to: 0 });
@@ -300,11 +301,19 @@ describe("money", () => {
 		expect(centsEuros(0)).toBe("0");
 	});
 
+	test("a money endpoint must be a whole cent that fits in the URL", () => {
+		for (const cents of [-1e12, 1e12, 12.5]) {
+			expect(isRangeCents(cents), String(cents)).toBe(false);
+		}
+	});
+
 	test("money ranges preserve every cent through the URL, including open ends", () => {
 		const limit = 999_999_999_999;
 		const cents = fc.integer({ min: -limit, max: limit });
 		fc.assert(
 			fc.property(cents, cents, (a, b) => {
+				expect(isRangeCents(a)).toBe(true);
+				expect(isRangeCents(b)).toBe(true);
 				const from = Math.min(a, b);
 				const to = Math.max(a, b);
 				for (const range of [
@@ -327,7 +336,7 @@ describe("money", () => {
 
 	test("a money range is in cents, and written back in euros", () => {
 		expect(parseMoneyRange("500..")).toEqual({ from: 50000, to: null });
-		expect(parseMoneyRange("..12.50")).toEqual({ from: null, to: 1250 });
+		expect(parseMoneyRange(" ..12.50 ")).toEqual({ from: null, to: 1250 });
 		expect(parseMoneyRange("0.1..0.2")).toEqual({ from: 10, to: 20 });
 		expect(parseMoneyRange("20..10")).toBeUndefined();
 		expect(parseMoneyRange("5.001..")).toBeUndefined();
@@ -362,6 +371,12 @@ describe("several values", () => {
 		expect(inAnyRange("numberRange", 9, ["2", "5..8", "12"])).toBe(false);
 		expect(inAnyRange("moneyRange", 1250, ["..12.50"])).toBe(true);
 		expect(inAnyRange("moneyRange", 1251, ["..12.50"])).toBe(false);
+	});
+
+	test("a lone none token with surrounding spaces keeps only missing values", () => {
+		expect(isRangeToken("numberRange", " none ")).toBe(true);
+		expect(inAnyRange("numberRange", null, [" none "])).toBe(true);
+		expect(inAnyRange("numberRange", 0, [" none "])).toBe(false);
 	});
 
 	test("that aren't values are left out; with none left, every row is kept", () => {
