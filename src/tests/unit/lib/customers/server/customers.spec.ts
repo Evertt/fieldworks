@@ -19,6 +19,7 @@ import {
 import { getCustomerActivity } from "#lib/customers/detail/activity.remote.ts";
 import { isDoneOrder } from "#lib/models.ts";
 import { getOrder, updateOrder } from "#lib/orders/order.remote.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import { batchQueryTests } from "#unit/lib/server/batch-query.test-support.ts";
 import {
 	as,
@@ -48,6 +49,7 @@ async function customerForm(id: number, changes: Record<string, unknown> = {}) {
 	const [found] = await customer(id);
 	return {
 		id: String(id),
+		version: await versionOf(north.member, "customer", id),
 		name: found.name,
 		segment: found.segment,
 		contactName: found.contact_name,

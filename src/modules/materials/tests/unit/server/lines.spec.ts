@@ -132,17 +132,33 @@ describe("recordOrderLines", () => {
 	});
 
 	test("logs nothing when the lines stay the same", async () => {
-		await inTransaction((tx) =>
-			recordOrderLines(
-				tx,
-				order,
-				[{ materialId: 1, quantity: 2 }],
-				[
-					{ materialId: 1, quantity: 1 },
-					{ materialId: 1, quantity: 1 },
-				],
-			),
-		);
+		const lines = [
+			{ materialId: 1, quantity: 1 },
+			{ materialId: 2, quantity: 1 },
+			{ materialId: 1, quantity: 1 },
+		];
+		await inTransaction((tx) => recordOrderLines(tx, order, lines, [...lines]));
 		expect(await log()).toEqual([]);
+	});
+
+	test("logs lines split or put in another order as one entry, besides changed quantities", async () => {
+		const [pipe, half] = [2, 1].map((quantity) => ({ materialId: 1, quantity }));
+		const valve = { materialId: 2, quantity: 1 };
+		const named = (line: { materialId: number; quantity: number }) => ({
+			material: line.materialId === 1 ? "Copper pipe" : "Ball valve",
+			quantity: line.quantity,
+		});
+		await inTransaction((tx) => recordOrderLines(tx, order, [pipe], [half, half]));
+		await inTransaction((tx) => recordOrderLines(tx, order, [half, valve], [valve, half]));
+		// The gasket is new, and the pipe split.
+		await inTransaction((tx) =>
+			recordOrderLines(tx, order, [pipe], [half, { materialId: 3, quantity: 4 }, half]),
+		);
+		expect((await log()).map((row) => [row.action, row.subject_label, row.changes])).toEqual([
+			["updated", "Copper pipe", { lines: [[named(pipe)], [named(half), named(half)]] }],
+			["updated", "Ball valve", { lines: [[half, valve].map(named), [valve, half].map(named)] }],
+			["created", "#3", { quantity: [null, 4] }],
+			["updated", "Copper pipe", { lines: [[named(pipe)], [named(half), named(half)]] }],
+		]);
 	});
 });

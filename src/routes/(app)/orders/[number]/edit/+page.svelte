@@ -2,7 +2,7 @@
 	import { resolve } from "$app/paths";
 	import LockIcon from "@lucide/svelte/icons/lock";
 
-	import ChangedElsewhere from "#lib/components/activity/changed-elsewhere.svelte";
+	import EditedRecord from "#lib/components/form/edited-record.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { isEditableOrder } from "#lib/models.ts";
@@ -16,8 +16,13 @@
 
 	const { order } = $derived(await getOrder(params.number));
 	const orderHref = $derived(resolve("/(app)/orders/[number]", { number: order.number }));
-	// Counts the reloads of the latest version, which start the form (and its parts) afresh.
-	let loaded = $state(0);
+
+	/** Reads the order afresh, for its version: the modules' parts are read after it. */
+	async function latest() {
+		const query = getOrder(params.number);
+		await query.refresh();
+		return query.current?.order.version ?? order.version;
+	}
 </script>
 
 <PageHeader
@@ -30,20 +35,27 @@
 	]}
 />
 
-<ChangedElsewhere type="order" id={order.id} onreload={() => loaded++} />
-
 {#if isEditableOrder(order.status)}
-	{#key loaded}
-		<OrderForm
-			form={updateOrder}
-			{order}
-			options={await getOrderFormOptions()}
-			cancelHref={orderHref}
-		>
-			{#snippet parts(fields)}
-				<ExtensionSlot point={formParts} props={{ order: { id: order.id } }} {fields} />
+	{#key order.number}
+		<EditedRecord type="order" record={order} {latest}>
+			{#snippet children(version)}
+				<OrderForm
+					form={updateOrder}
+					order={{ ...order, version }}
+					options={await getOrderFormOptions()}
+					cancelHref={orderHref}
+				>
+					{#snippet parts(fields)}
+						<ExtensionSlot
+							point={formParts}
+							props={{ order: { id: order.id } }}
+							{fields}
+							shown={updateOrder.fields.parts}
+						/>
+					{/snippet}
+				</OrderForm>
 			{/snippet}
-		</OrderForm>
+		</EditedRecord>
 	{/key}
 {:else}
 	<Empty.Root class="border">

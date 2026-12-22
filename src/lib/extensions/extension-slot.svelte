@@ -27,6 +27,7 @@
 -->
 <script lang="ts" generics="Props extends Record<string, unknown>">
 	import { browser } from "$app/env";
+	import type { RemoteFormField } from "$app/server";
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 
 	import { getTenantModules } from "#lib/auth/session.remote.ts";
@@ -42,14 +43,21 @@
 		point,
 		props,
 		fields,
+		shown,
 		class: className = "contents",
 		notice = "card",
 	}: (
-		| { point: SlotPoint<Props>; fields?: undefined }
+		| { point: SlotPoint<Props>; fields?: undefined; shown?: undefined }
 		| {
 				point: FormSlotPoint<Props>;
 				/** The form's `modules` field, whose `<key>` (`formPartKey()`) is each module's part. */
 				fields: object;
+				/**
+				 * The form's field for the keys of the parts it shows, for a form that edits a record:
+				 * its save refuses one that showed other parts than the tenant has (`refuseOtherParts()`),
+				 * also one with a part that failed to load.
+				 */
+				shown?: Pick<RemoteFormField<string[]>, "as">;
 		  }
 	) & {
 		props: Props;
@@ -95,6 +103,9 @@
 					{/if}
 					{#if Slot}
 						<Slot {...props} {...partOf(module)} />
+						{#if shown}
+							<input {...shown.as("checkbox", formPartKey(module), true)} hidden />
+						{/if}
 					{:else if browser}
 						<!-- In the browser, fails the boundary once mounted, not while rendering: a chunk that
 							loaded on the server and not in the browser would fail it mid-hydration, after

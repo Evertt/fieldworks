@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 
-	import ChangedElsewhere from "#lib/components/activity/changed-elsewhere.svelte";
+	import EditedRecord from "#lib/components/form/edited-record.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { AccountCard, EngineerForm } from "#lib/engineers/components.ts";
 	import { getEngineer, updateEngineer } from "#lib/engineers/remotes.ts";
@@ -12,8 +12,6 @@
 
 	const { engineer } = $derived(await getEngineer(params.id));
 	const engineerHref = $derived(resolve("/(app)/engineers/[id]", { id: String(engineer.id) }));
-	// Counts the reloads of the latest version, which start the form afresh.
-	let loaded = $state(0);
 </script>
 
 <PageHeader
@@ -26,10 +24,10 @@
 	]}
 />
 
-<ChangedElsewhere type="engineer" id={engineer.id} onreload={() => loaded++} />
-
-{#key loaded}
-	<EngineerForm form={updateEngineer} {engineer} cancelHref={engineerHref} />
+{#key engineer.id}
+	<EditedRecord type="engineer" record={engineer}>
+		<EngineerForm form={updateEngineer} {engineer} cancelHref={engineerHref} />
+	</EditedRecord>
 {/key}
 
 <AccountCard engineerId={engineer.id} />

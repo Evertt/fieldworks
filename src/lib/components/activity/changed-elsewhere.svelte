@@ -5,7 +5,7 @@
 	quietly undo their changes. Nothing for the user's own changes. It follows the record through the
 	tab's feed of changes (`onRecordChange()`, `change-feed.svelte.ts`), for the types in
 	`watchedTypes` (`./watched.ts`). `RecordPage` shows it on
-	a record's page; an edit page shows it above its form, with `onreload`.
+	a record's page; `EditedRecord` shows it above an edit page's form, with `onreload`.
 -->
 <script lang="ts">
 	import { refreshAll } from "$app/navigation";
@@ -28,10 +28,10 @@
 		type: WatchedType;
 		id: number;
 		/**
-		 * Runs once the page has the latest version, e.g. to start its form afresh (a remote form
-		 * keeps what was typed, which would cover the latest values).
+		 * Loads the latest version, for a page that does more than read everything again, e.g. start
+		 * its form afresh (a remote form keeps what was typed, which would cover the latest values).
 		 */
-		onreload?: () => void;
+		onreload?: () => Promise<void>;
 	} = $props();
 
 	/** The latest change someone else made, of the record it was made to. */
@@ -54,8 +54,7 @@
 	async function reload() {
 		reloading = true;
 		try {
-			await refreshAll();
-			onreload?.();
+			await (onreload ?? refreshAll)();
 			shown = undefined;
 		} finally {
 			reloading = false;

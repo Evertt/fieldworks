@@ -2,8 +2,10 @@
  * "Changed by someone else": an order's pages say so when another user changes it while it's
  * open (`<ChangedElsewhere>`, through the tab's feed of changes, `watchTenantChanges`), and not for
  * the user's own changes; and that feed is the one stream the tab needs, however many records it
- * goes through. That a
- * customer's save is announced to its pages, and that another tenant's record can't be watched,
+ * goes through. And the check on save (`refuseIfChanged()`): a form that was open while the order
+ * changed is refused, however often it's saved and also after leaving it and coming back, until its
+ * latest version is loaded (what counts as a change is `lib/server/activity/version.spec.ts`'s).
+ * That a customer's save is announced to its pages, and that another tenant's record can't be watched,
  * is `components/activity/server/activity.spec.ts`'s.
  */
 import type { Page, Request } from "playwright";
@@ -28,6 +30,18 @@ async function saveDescription(page: Page, number: string, description: string) 
 	await page.getByLabel("Description").fill(description);
 	await page.getByRole("button", { name: "Save order" }).click();
 	await page.waitForURL((url) => url.pathname === `/orders/${number}`);
+	await quiet(page);
+}
+
+/** Follows a link to `path` (without a new document), as one on the page would. */
+async function follow(page: Page, path: string) {
+	await page.evaluate((href) => {
+		const link = Object.assign(document.createElement("a"), { href });
+		document.body.append(link);
+		link.click();
+		link.remove();
+	}, path);
+	await page.waitForURL((url) => url.pathname === path);
 	await quiet(page);
 }
 
@@ -105,19 +119,155 @@ describe("an order", () => {
 	});
 });
 
-describe("going from record to record", () => {
-	/** Follows a link to `path` (without a new document), as one on the page would. */
-	async function follow(page: Page, path: string) {
-		await page.evaluate((href) => {
-			const link = Object.assign(document.createElement("a"), { href });
-			document.body.append(link);
-			link.click();
-			link.remove();
-		}, path);
-		await page.waitForURL((url) => url.pathname === path);
-		await quiet(page);
+describe("saving an order that changed since its form was opened", () => {
+	/** The refusal at the form, with its own Reload. */
+	const refusal = (page: Page) => page.getByRole("alert").filter({ hasText: "Load the latest" });
+	const description = (page: Page) => page.getByLabel("Description");
+	const save = (page: Page) => page.getByRole("button", { name: "Save order" });
+	const quantity = (page: Page) => page.getByRole("spinbutton", { name: "Quantity" }).first();
+	const stored = (number: string) =>
+		value<string>(`select description from "order" where number = ? and organization_id = ?`, [
+			number,
+			north.id,
+		]);
+
+	/** A scheduled order with a line, which no other test here uses. */
+	const scheduled = async (offset: number) =>
+		(
+			await rows<{ number: string }>(
+				`select number from "order" o where organization_id = ? and status = 'scheduled'
+				 and exists (select 1 from order_line l where l.order_id = o.id)
+				 order by id desc limit 1 offset ?`,
+				[north.id, offset],
+			)
+		)[0].number;
+
+	/** Pieter opens the order's form and saves it with another description. */
+	async function pieterSaves(number: string, text: string) {
+		await pieter.go(`/orders/${number}/edit`);
+		await saveDescription(pieter.page, number, text);
 	}
 
+	test("is refused, again and again, until the latest version is loaded", async () => {
+		const { page } = anouk;
+		const number = await scheduled(1);
+		await anouk.go(`/orders/${number}/edit`);
+		await description(page).fill("Typed by Anouk");
+		await pieterSaves(number, "Saved by Pieter");
+		await notice(page).waitFor();
+
+		await save(page).click();
+		await refusal(page).waitFor();
+		expect(await refusal(page).innerText()).toContain(
+			`Changed by ${userNames.planner} since you opened this: description`,
+		);
+		expect(await description(page).inputValue()).toBe("Typed by Anouk");
+
+		// The page reads the order again (a link to the page it's on refreshes it), but the form was
+		// still filled from the version before.
+		await follow(page, `/orders/${number}/edit`);
+		await save(page).click();
+		await quiet(page);
+		await refusal(page).waitFor();
+		expect(page.url()).toContain(`/orders/${number}/edit`);
+		expect(await description(page).inputValue()).toBe("Typed by Anouk");
+		expect(await stored(number)).toBe("Saved by Pieter");
+
+		await notice(page).getByRole("button", { name: "Reload" }).click();
+		await expect.poll(() => description(page).inputValue()).toBe("Saved by Pieter");
+		expect(await refusal(page).count()).toBe(0);
+		await saveDescription(page, number, "Anouk's, on the latest");
+		expect(await stored(number)).toBe("Anouk's, on the latest");
+	});
+
+	test("the user's own change in another tab is refused with a Reload of its own", async () => {
+		const { page } = anouk;
+		const number = await scheduled(2);
+		await anouk.go(`/orders/${number}/edit`);
+		await description(page).fill("Typed in the first tab");
+		const other = await anouk.anotherTab();
+		try {
+			await other.goto(new URL(`/orders/${number}/edit`, page.url()).href);
+			await quiet(other);
+			await saveDescription(other, number, "Saved in the second tab");
+		} finally {
+			await other.context().close();
+		}
+		await save(page).click();
+		await refusal(page).waitFor();
+		expect(await refusal(page).innerText()).toContain("You changed this in another tab");
+		expect(await notice(page).count()).toBe(0);
+
+		await page.getByRole("button", { name: "Reload" }).click();
+		await expect.poll(() => description(page).inputValue()).toBe("Saved in the second tab");
+		expect(await refusal(page).count()).toBe(0);
+	});
+
+	test.each([
+		{
+			what: "a description",
+			offset: 3,
+			field: description,
+			typed: "Typed, then left",
+			latest: "Saved meanwhile",
+		},
+		{ what: "a line", offset: 4, field: quantity, typed: "3", latest: undefined },
+	])(
+		"$what typed before leaving the page comes back, and is refused",
+		async ({ offset, field, typed, latest }) => {
+			const { page } = anouk;
+			const number = await scheduled(offset);
+			await anouk.go(`/orders/${number}/edit`);
+			const before = await field(page).inputValue();
+			await field(page).fill(typed);
+			await follow(page, `/orders/${number}`);
+			await pieterSaves(number, "Saved meanwhile");
+
+			await page.goBack();
+			await page.waitForURL((url) => url.pathname === `/orders/${number}/edit`);
+			await expect.poll(() => field(page).inputValue()).toBe(typed);
+			await save(page).click();
+			await refusal(page).waitFor();
+			expect(await field(page).inputValue()).toBe(typed);
+			expect(await stored(number)).toBe("Saved meanwhile");
+
+			// The history entry held what was typed: loading the latest version drops it.
+			await page
+				.locator("form")
+				.filter({ has: save(page) })
+				.getByRole("button", { name: "Reload" })
+				.click();
+			// The form that was refused is gone, not only filled with the lines read again.
+			await refusal(page).waitFor({ state: "detached" });
+			await expect.poll(() => field(page).inputValue()).toBe(latest ?? before);
+			await save(page).click();
+			await page.waitForURL((url) => url.pathname === `/orders/${number}`);
+		},
+	);
+
+	test("a form opened again shows the lines as they are now, not as an earlier visit read them", async () => {
+		const { page } = anouk;
+		const number = await scheduled(5);
+		await anouk.go(`/orders/${number}/edit`);
+		const changed = String(Number(await quantity(page).inputValue()) + 1);
+		await follow(page, `/orders/${number}`);
+
+		await pieter.go(`/orders/${number}/edit`);
+		await quantity(pieter.page).fill(changed);
+		await save(pieter.page).click();
+		await pieter.page.waitForURL((url) => url.pathname === `/orders/${number}`);
+		await quiet(pieter.page);
+
+		await follow(page, `/orders/${number}/edit`);
+		// The first it shows: saving that puts back nothing.
+		expect(await quantity(page).inputValue()).toBe(changed);
+		await saveDescription(page, number, "On Pieter's lines");
+		await anouk.go(`/orders/${number}/edit`);
+		expect(await quantity(page).inputValue()).toBe(changed);
+	});
+});
+
+describe("going from record to record", () => {
 	test("opens no live query's stream after the shell's, and asks nothing else", async () => {
 		const { page } = anouk;
 		const walk = await rows<{ number: string; serial: string }>(

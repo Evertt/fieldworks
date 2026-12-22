@@ -10,7 +10,10 @@ before writing the code.
   header, trail, Edit/Delete, `<ChangedElsewhere>`, the two columns (`main`, `side`), the modules'
   slots and the activity card. Its cards live in the domain's `detail/`. Its form is a
   `<RecordForm>` with `<FormSection>`s (`#lib/components/form/`), and its props are a union of the
-  create and update forms, never a cast. A key figure is a `<StatTile>` (`layout="card"` on a page,
+  create and update forms, never a cast. Its edit page puts it in an `<EditedRecord>`, and the save
+  refuses a record that changed since the form was filled: the query reads `versionsOf()` before the
+  record, the form posts it as `version`, and the save calls `refuseIfChanged()` in its transaction
+  (`#lib/server/activity/version.ts`). A key figure is a `<StatTile>` (`layout="card"` on a page,
   `"figure"` in a card). `PageHeader` titles the tab, so no `<title>` beside it
   (`src/tests/unit/record-pages.spec.ts`).
 - **A record's extension points** are one `defineRecordPoints("<domain>", { detail, listColumns,

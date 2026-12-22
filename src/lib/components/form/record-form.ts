@@ -23,11 +23,21 @@ export interface RecordFormLike {
 		set(value: never): unknown;
 		/** An update form's: the record's id, in a hidden input. */
 		readonly id?: { as(type: "hidden", value: string): HTMLInputAttributes };
+		/** The same form's, if its save checks it: the version of the record it was filled from. */
+		readonly version?: {
+			as(type: "hidden", value: string): HTMLInputAttributes;
+			issues(): RemoteFormIssue[] | undefined;
+		};
 	};
 }
 
 /**
  * The record a `Form` edits, by its id, for its hidden `id` input: only a form with an `id` field
- * (an update form, or either of a create and an update form) takes one.
+ * (an update form, or either of a create and an update form) takes one. With its version, for a
+ * form with a `version` field (`refuseIfChanged()`).
  */
-export type EditedRecord<Form> = "id" extends keyof HiddenInputs<Form> ? { id: number } : never;
+export type EditedRecord<Form> = "id" extends keyof HiddenInputs<Form>
+	? "version" extends keyof HiddenInputs<Form>
+		? { id: number; version: number }
+		: { id: number }
+	: never;

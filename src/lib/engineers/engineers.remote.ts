@@ -5,8 +5,9 @@ import * as v from "valibot";
 import { getTimeZone } from "#lib/dates.ts";
 import { doneOrderStatuses, openOrderStatuses } from "#lib/models.ts";
 import { laborCost } from "#lib/orders/server/index.ts";
-import { id, recordId } from "#lib/schema.ts";
+import { hiddenInt, id, recordId } from "#lib/schema.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+import { refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
 	idInTenant,
@@ -14,7 +15,7 @@ import {
 	inTenant,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, order } from "#lib/server/db/schema.ts";
 import { bulkChange, idsTarget } from "#lib/server/lists/index.ts";
@@ -69,10 +70,12 @@ const workStatuses = [...openOrderStatuses, ...doneOrderStatuses];
  * planned for today (in the user's time zone): what their page shows of them, and their hover card
  * (`EngineerLink`). A batch query, so the cards of a page's links come in one request, and a hover
  * card and the page share their answer. An unknown id (or another tenant's) is a 404 for that one.
- * Their orders and last month's numbers are `getEngineerWork`.
+ * Their orders and last month's numbers are `getEngineerWork`. Each has the `version` their edit form
+ * saves against, read before the rest (`versionsOf()`).
  */
 export const getEngineer = forMembers.query.batch(v.string(), async (params) => {
 	const ids = params.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0);
+	const versions = await versionsOf(db, "engineer", ids);
 	const found = ids.length
 		? await db.query.engineer.findMany({ where: idsInTenant(engineer, ids) })
 		: [];
@@ -115,7 +118,7 @@ export const getEngineer = forMembers.query.batch(v.string(), async (params) => 
 		const one = find(Number(param), param);
 		const counted = countsOf.get(one.id);
 		return {
-			engineer: one,
+			engineer: { ...one, version: versions.get(one.id) ?? 0 },
 			counts: {
 				openOrders: Number(counted?.openOrders ?? 0),
 				today: Number(counted?.today ?? 0),
@@ -188,8 +191,8 @@ export const getEngineerWork = forMembers.query(v.string(), async (param) => {
 });
 
 /** Whether another of the tenant's engineers already uses this email address. */
-async function emailTaken(email: string, exceptId?: number) {
-	const other = await db.query.engineer.findFirst({
+async function emailTaken(runner: Runner, email: string, exceptId?: number) {
+	const other = await runner.query.engineer.findFirst({
 		columns: { id: true },
 		where: and(
 			inTenant(engineer),
@@ -201,15 +204,15 @@ async function emailTaken(email: string, exceptId?: number) {
 }
 
 /** Refuses an email address another engineer uses, on the form's `email` field. */
-async function refuseTakenEmail(email: string, exceptId?: number) {
-	if (await emailTaken(email, exceptId)) {
+async function refuseTakenEmail(runner: Runner, email: string, exceptId?: number) {
+	if (await emailTaken(runner, email, exceptId)) {
 		throw new Refused({ path: ["email"], message: m.engineers_email_taken() });
 	}
 }
 
 export const createEngineer = forMembers.form(v.object(engineerFields), async (input) => {
 	const { organizationId } = currentTenant();
-	await refuseTakenEmail(input.email);
+	await refuseTakenEmail(db, input.email);
 	const created = await db.transaction(async (tx) => {
 		const [created] = await tx
 			.insert(engineer)
@@ -224,15 +227,16 @@ export const createEngineer = forMembers.form(v.object(engineerFields), async (i
 });
 
 export const updateEngineer = forMembers.form(
-	v.object({ id: id(), ...engineerFields }),
+	v.object({ id: id(), version: hiddenInt(), ...engineerFields }),
 	async (data) => {
-		const { id, ...input } = data;
-		const found = orNotFound(
-			await db.query.engineer.findFirst({ where: idInTenant(engineer, id) }),
-			m.engineers_not_found(),
-		);
-		await refuseTakenEmail(input.email, id);
+		const { id, version, ...input } = data;
 		await db.transaction(async (tx) => {
+			const found = orNotFound(
+				await tx.query.engineer.findFirst({ where: idInTenant(engineer, id) }),
+				m.engineers_not_found(),
+			);
+			await refuseIfChanged(tx, { type: "engineer", id }, version);
+			await refuseTakenEmail(tx, input.email, id);
 			await tx.update(engineer).set(input).where(idInTenant(engineer, id));
 			const subject: Subject = { type: "engineer", id, label: input.name };
 			await recordActivity(tx, { action: "updated", subject, before: found, after: input });

@@ -21,7 +21,8 @@ later, in every browser that has them open.
 
 - **A record's page** refreshes when the record changes. If you are editing it and someone else
   saves first, a notice says "Changed by Anouk de Vries, 1 minute ago" with a button that loads the
-  latest version, so your save doesn't quietly undo theirs.
+  latest version. Until you do, [your save is refused](/wiki/across/activity-log), so it can't undo
+  theirs.
 - **Lists, the dashboard and the bells** look again when anything of the kinds they show changes. A
   burst of changes (a bulk action on fifty orders) brings one refresh, not fifty.
 - **Hidden tabs wait.** A list or dashboard in a tab you aren't looking at refreshes when the tab

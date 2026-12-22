@@ -207,6 +207,7 @@
 	"materials_activity_field_unit_price": "stukprijs",
 	"materials_activity_field_stock": "voorraad",
 	"materials_activity_field_quantity": "aantal",
+	"materials_activity_field_lines": "regels",
 	"materials_order_line_amount": "Bedrag",
 	"materials_order_line_quantity": "Aantal",
 	"materials_parts_title": "Onderdelen",

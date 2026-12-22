@@ -356,5 +356,10 @@
 	"common_scan_code_label": "Serial number or code",
 	"common_scan_code_placeholder": "Under the QR code",
 	"common_scan_open": "Open",
+	"common_save_changed_by": "Changed by {name} since you opened this: {fields}. Load the latest version first.",
+	"common_save_changed_by_you": "You changed this in another tab since you opened it here: {fields}. Load the latest version first.",
+	"common_save_changed": "This has changed since you opened it. Load the latest version first.",
+	"common_save_changed_more": "{fields} and {count} more",
+	"common_save_modules_changed": "A module was switched on or off since you opened this. Load the latest version first.",
 	"common_nav_assistant": "Planning assistant"
 }
