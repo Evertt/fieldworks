@@ -160,7 +160,7 @@ export function actionsForRow<TData, Where>(
 }
 
 /** How many reasons for skipping a result lists; the rest are counted. */
-const LISTED_SKIPS = 5;
+export const LISTED_SKIPS = 5;
 
 export interface BulkSummary {
 	/**

@@ -33,6 +33,7 @@ async function deleteCategory(name: string) {
 async function erase(name: string) {
 	await actions(name).click();
 	await app.page.getByRole("menuitem", { name: "Delete for good" }).click();
+	expect(await dialog().innerText()).toContain(`Delete for good: ${name}`);
 	expect(await dialog().innerText()).toContain(
 		"This is final. Photos and documents will be deleted within two days.",
 	);
@@ -46,15 +47,16 @@ test("a manager restores a just-deleted order from Settings and finds it in Orde
 		[north.id],
 	);
 	await app.go(`/orders/${number}`);
-	await page.getByRole("button", { name: "Delete", exact: true }).click();
-	await page.waitForURL((url) => url.pathname === "/orders");
-	await app.go("/settings");
-	await page.getByRole("link", { name: "Recently deleted" }).click();
 	const watching = await app.anotherTab();
 	try {
 		await watching.goto(new URL(path, page.url()).href);
 		await hydrated(watching);
 		const openRow = watching.getByRole("button", { name: `Actions for ${number}` });
+		expect(await openRow.count()).toBe(0);
+		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await page.waitForURL((url) => url.pathname === "/orders");
+		await app.go("/settings");
+		await page.getByRole("link", { name: "Recently deleted" }).click();
 		await openRow.waitFor();
 		await actions(number).click();
 		await page.getByRole("menuitem", { name: "Restore" }).click();
@@ -79,8 +81,17 @@ test("shows a refusal, then restores the other selected record", async () => {
 	await actions(taken).click();
 	await page.getByRole("menuitem", { name: "Restore" }).click();
 	await app.toast(`${taken} can't be restored`);
-	for (const name of [taken, other])
-		await row(name).getByRole("checkbox", { name: "Select row" }).click();
+	const check = (name: string) => row(name).getByRole("checkbox", { name: "Select row" }).click();
+	const confirmTitle = async (title: string) => {
+		await page.getByRole("button", { name: "Delete for good", exact: true }).click();
+		expect(await dialog().innerText()).toContain(title);
+		await dialog().getByRole("button", { name: "Cancel" }).click();
+		await dialog().waitFor({ state: "hidden" });
+	};
+	await check(taken);
+	await confirmTitle(`Delete for good: ${taken}`);
+	await check(other);
+	await confirmTitle("Delete 2 records for good?");
 	await app.submit(page.getByRole("button", { name: "Restore", exact: true }));
 	await app.toast("1 restored, 1 skipped");
 	await row(other).waitFor({ state: "hidden" });

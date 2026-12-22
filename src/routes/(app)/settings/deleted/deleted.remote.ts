@@ -11,7 +11,7 @@ import {
 export const getDeleted = forManagers.query(deletedList.query, deletedRows);
 export const getDeletedFacets = forManagers.query(deletedList.where, deletedFacets);
 export const restoreDeleted = forManagers.command(deletionTarget, async (target) => {
-	const answer = await changeDeletions("restore", target);
+	const answer = await changeDeletions("restore", target, { link: true });
 	await refreshRequested(getDeleted, getDeletedFacets);
 	return answer;
 });

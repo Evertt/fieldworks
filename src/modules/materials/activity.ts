@@ -18,6 +18,7 @@ export const materialActions = {
 
 export const materialSubjects = {
 	material: {
+		restorable: true,
 		icon: PackageIcon,
 		noun: m.materials_activity_subject,
 		href: ({ label }) => resolve("/(app)/(modules)/materials/[sku]", { sku: label }),

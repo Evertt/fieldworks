@@ -1,16 +1,21 @@
-import type { LoggedType } from "#lib/activity/index.ts";
+import { type coreSubjectTypes, subjectTypes } from "#lib/activity/index.ts";
 import { defineList, oneOf } from "#lib/components/data-table/list-definition.ts";
+import { moduleIds } from "#lib/modules/ids.ts";
+import type { modules } from "#lib/modules/manifests.ts";
 
-export const kinds = [
-	"order",
-	"equipment",
-	"customer",
-	"engineer",
-	"contract",
-	"material",
-	"equipment_category",
-	"shop_category",
-] as const satisfies readonly LoggedType[];
+type ModuleSubjects = Extract<(typeof modules)[number], { subjects: unknown }>["subjects"];
+type Restorable<T> = T extends unknown
+	? {
+			[K in keyof T]: T[K] extends { restorable: true } ? K : never;
+		}[keyof T]
+	: never;
+type Kind = Restorable<typeof coreSubjectTypes | ModuleSubjects>;
+
+export const subjects = subjectTypes(moduleIds);
+export const kinds = Object.keys(subjects).filter((kind) => subjects[kind].restorable) as [
+	Kind,
+	...Kind[],
+];
 
 export const deletedList = defineList({
 	columns: {

@@ -8,6 +8,7 @@
 	import type { BulkAction } from "#lib/components/data-table/bulk-actions.ts";
 	import ListLayout from "#lib/components/data-table/list-layout.svelte";
 	import { createServerTable } from "#lib/components/data-table/server-table.svelte.ts";
+	import { formatNumber } from "#lib/i18n/index.ts";
 
 	import { columns, type DeletedRow } from "./columns.ts";
 	import { deletedList, kinds } from "./deleted-list.ts";
@@ -59,8 +60,20 @@
 			id: "erase",
 			label: m.settings_deleted_erase,
 			icon: Trash2Icon,
+			matching: false,
 			destructive: true,
-			confirm: { title: m.settings_deleted_confirm, description: m.settings_deleted_final },
+			confirm: {
+				title: (count) => {
+					const one = count === 1 && table.table.getFilteredSelectedRowModel().rows[0];
+					return one
+						? m.common_row_action_title({
+								action: m.settings_deleted_erase(),
+								label: one.original.name,
+							})
+						: m.settings_deleted_confirm({ count: formatNumber(count) });
+				},
+				description: m.settings_deleted_final,
+			},
 			run: erase,
 			done: m.settings_deleted_erased,
 		},

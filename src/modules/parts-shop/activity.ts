@@ -43,6 +43,7 @@ export const shopSubjects = {
 	},
 	/** A category of the shop, by its name. */
 	shop_category: {
+		restorable: true,
 		icon: ShoppingCartIcon,
 		noun: m.shop_activity_subject_category,
 		href: () => resolve("/(app)/(modules)/parts-shop/settings"),

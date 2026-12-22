@@ -84,14 +84,11 @@ export async function forEachRecord<T>(
 	requested: number,
 	label: (record: T) => string,
 	change: (record: T, batch: Batch) => Promise<unknown>,
-	retryRefused = false,
 ): Promise<BulkResult> {
 	const result: BulkResult = { done: 0, skipped: [], missing: requested - records.length };
 	const batch = newBatch();
 	let hasSteps = false;
-	// A later restore can bring back a dependency. Give refusals one more turn at the end.
-	const queue = retryRefused ? [...records] : records;
-	for (const [index, record] of queue.entries()) {
+	for (const record of records) {
 		try {
 			const ran = await change(record, batch);
 			if (isRan(ran)) {
@@ -102,8 +99,7 @@ export async function forEachRecord<T>(
 			result.done++;
 		} catch (thrown) {
 			if (thrown instanceof Refused) {
-				if (retryRefused && index < records.length - 1) queue.push(record);
-				else result.skipped.push({ label: label(record), reason: thrown.message });
+				result.skipped.push({ label: label(record), reason: thrown.message });
 			} else if (isHttpError(thrown) && thrown.status === 404) {
 				result.missing++;
 			} else {

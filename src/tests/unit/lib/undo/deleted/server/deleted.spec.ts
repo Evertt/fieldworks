@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { removeCustomer } from "#lib/customers/server/customers.ts";
 import { removeOrder } from "#lib/orders/server/operations.ts";
 import { deletedList } from "#lib/undo/deleted/deleted-list.ts";
+import { changeDeletions } from "#lib/undo/deleted/server/deleted.ts";
 import {
 	getDeleted,
 	getDeletedFacets,
@@ -32,7 +33,7 @@ const query: Parameters<typeof getDeleted>[0] = {
 	pageSize: deletedList.pageSize,
 };
 
-test("rows, counts and all matching respect tenant, expiry, kind and module access even without log entries", async () => {
+test("rows, counts and actions respect tenant, expiry, kind and module access even without log entries", async () => {
 	const add = (name: string, type = "order", tenant = org, seconds = 300) =>
 		value<number>(
 			"insert into deletion(organization_id,subject_type,subject_id,subject_label,entry_id,kept_until) values(?,?,1,?,-1,unixepoch()+?) returning id",
@@ -66,7 +67,10 @@ test("rows, counts and all matching respect tenant, expiry, kind and module acce
 		const facets = await as(north.owner, () => data(getDeletedFacets, where));
 		expect(facets.types).not.toContain("material");
 		expect(facets.counts.kind).toEqual({ order: 1 });
-		expect(await as(north.owner, () => data(eraseDeleted, { matching: where }))).toMatchObject({
+		expect(await as(north.owner, () => call(eraseDeleted, { matching: where }))).toMatchObject({
+			status: 400,
+		});
+		expect(await as(north.owner, () => data(eraseDeleted, { ids: [id] }))).toMatchObject({
 			done: 1,
 		});
 	});
@@ -79,8 +83,8 @@ const addCustomer = (code: string) =>
 		[org, code],
 	);
 
-test("a restore with a missing part warns and still links to the restored record", async () => {
-	const customer = await addCustomer("PARTIAL");
+async function incomplete(code: string) {
+	const customer = await addCustomer(code);
 	await rows(
 		"insert into user(id,name,email,email_verified,created_at,updated_at) values('former','Former','former@example.com',1,0,0)",
 	);
@@ -90,37 +94,69 @@ test("a restore with a missing part warns and still links to the restored record
 	);
 	await as(north.owner, () => removeCustomer(customer));
 	await rows("delete from user where id='former'");
-	const id = await keptOf("customer", customer);
+	return keptOf("customer", customer);
+}
+
+test("a restore warns by name and still links to the restored record", async () => {
+	const id = await incomplete("PARTIAL");
 	const result = await as(north.owner, () => data(restoreDeleted, { ids: [id] }));
 	expect(result).toMatchObject({
 		done: 1,
 		skipped: [],
-		warning: m.settings_deleted_left_out(),
+		warning: m.settings_deleted_left_out({ labels: "PARTIAL" }),
 		link: { type: "customer", target: { label: "PARTIAL" } },
 	});
 });
 
-test.each([false, true])(
-	"restores a dependent order and customer together (reverse deletion timestamps: %s)",
-	async (reverse) => {
-		const code = reverse ? "RETRY" : "FIRST";
-		const customer = await addCustomer(code);
-		const order = await value<number>(
-			`insert into "order"(organization_id,number,customer_id,type,status,priority,description) values(?,?,?,'repair','quote','normal','Test') returning id`,
-			[org, reverse ? "ORD-2026-79001" : "ORD-2026-79002", customer],
-		);
-		await as(north.owner, async () => {
-			await removeOrder(order);
-			await removeCustomer(customer);
-		});
-		const ids = [await keptOf("order", order), await keptOf("customer", customer)];
-		if (reverse) {
-			await rows("update deletion set created_at=created_at+60 where id=?", [ids[0]]);
-			ids.reverse();
-		}
-		const result = await as(north.owner, () => data(restoreDeleted, { ids }));
-		expect(result).toMatchObject({ done: 2, skipped: [], missing: 0 });
-		expect(result.warning).toBeUndefined();
-		expect(await value('select customer_id from "order" where id=?', [order])).toBe(customer);
-	},
-);
+test("several restores name only the incomplete one and report the skipped record's reason", async () => {
+	await incomplete("PARTIAL2");
+	for (const code of ["WHOLE", "TAKEN"]) {
+		const id = await addCustomer(code);
+		await as(north.owner, () => removeCustomer(id));
+	}
+	await addCustomer("TAKEN");
+	const result = await as(north.owner, () =>
+		data(restoreDeleted, { matching: { q: "", filters: { kind: ["customer"] } } }),
+	);
+	expect(result).toMatchObject({
+		done: 2,
+		warning: m.settings_deleted_left_out({ labels: "PARTIAL2" }),
+		skipped: [{ label: "TAKEN", reason: m.common_restore_in_use({ label: "TAKEN" }) }],
+	});
+	expect(result.link).toBeUndefined();
+});
+
+test("a warning lists five incomplete records and counts the rest", async () => {
+	const ids: number[] = [];
+	for (let i = 1; i <= 6; i++) ids.push(await incomplete(`LEFT-${i}`));
+	const result = await as(north.owner, () => data(restoreDeleted, { ids }));
+	expect(result.warning).toBe(
+		m.settings_deleted_left_out({ labels: "LEFT-6, LEFT-5, LEFT-4, LEFT-3, LEFT-2, and 1 more" }),
+	);
+});
+
+test("the shared action defaults to no office link", async () => {
+	const customer = await addCustomer("NOLINK");
+	await as(north.owner, () => removeCustomer(customer));
+	const id = await keptOf("customer", customer);
+	const result = await as(north.owner, () => changeDeletions("restore", { ids: [id] }));
+	expect(result.done).toBe(1);
+	expect(result.link).toBeUndefined();
+});
+
+test("restores the newest deletion first even when the dependent order was picked first", async () => {
+	const customer = await addCustomer("FIRST");
+	const order = await value<number>(
+		`insert into "order"(organization_id,number,customer_id,type,status,priority,description) values(?,?,?,'repair','quote','normal','Test') returning id`,
+		[org, "ORD-2026-79002", customer],
+	);
+	await as(north.owner, async () => {
+		await removeOrder(order);
+		await removeCustomer(customer);
+	});
+	const ids = [await keptOf("order", order), await keptOf("customer", customer)];
+	const result = await as(north.owner, () => data(restoreDeleted, { ids }));
+	expect(result).toMatchObject({ done: 2, skipped: [], missing: 0 });
+	expect(result.warning).toBeUndefined();
+	expect(await value('select customer_id from "order" where id=?', [order])).toBe(customer);
+});

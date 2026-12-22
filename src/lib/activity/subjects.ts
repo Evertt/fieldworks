@@ -121,6 +121,7 @@ export interface FieldFormat {
 }
 
 export interface SubjectType {
+	restorable?: true;
 	icon?: Component;
 	/** Lower case and singular, as in "updated order ORD-…". */
 	noun: Text;
@@ -190,6 +191,7 @@ const legacyCategory = (value: unknown) => {
 
 export const coreSubjectTypes = {
 	customer: {
+		restorable: true,
 		icon: Building2Icon,
 		noun: m.activity_subject_customer,
 		href: ({ label }) => resolve("/(app)/customers/[code]", { code: label }),
@@ -208,6 +210,7 @@ export const coreSubjectTypes = {
 		},
 	},
 	engineer: {
+		restorable: true,
 		icon: HardHatIcon,
 		noun: m.activity_subject_engineer,
 		href: ({ id }) => resolve("/(app)/engineers/[id]", { id }),
@@ -218,6 +221,7 @@ export const coreSubjectTypes = {
 		},
 	},
 	equipment: {
+		restorable: true,
 		icon: CogIcon,
 		noun: m.activity_subject_equipment,
 		href: ({ label }) => resolve("/(app)/equipment/[serial]", { serial: label }),
@@ -242,6 +246,7 @@ export const coreSubjectTypes = {
 	},
 	/** One of the tenant's equipment categories, by its name; they're kept on the settings page. */
 	equipment_category: {
+		restorable: true,
 		icon: TagsIcon,
 		noun: m.activity_subject_equipment_category,
 		href: () => resolve("/(app)/settings/equipment-categories"),
@@ -270,6 +275,7 @@ export const coreSubjectTypes = {
 		},
 	},
 	order: {
+		restorable: true,
 		icon: ClipboardListIcon,
 		noun: m.activity_subject_order,
 		href: ({ label }) => resolve("/(app)/orders/[number]", { number: label }),

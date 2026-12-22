@@ -12,6 +12,7 @@ const day = formatStoredDay;
 
 export const contractSubjects = {
 	contract: {
+		restorable: true,
 		icon: FileCheckIcon,
 		noun: m.contracts_activity_subject,
 		href: ({ label }) => resolve("/(app)/(modules)/contracts/[number]", { number: label }),

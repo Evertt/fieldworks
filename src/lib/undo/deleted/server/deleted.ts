@@ -1,6 +1,8 @@
 import { and, desc, gt } from "drizzle-orm";
 
+import { LISTED_SKIPS } from "#lib/components/data-table/bulk-actions.ts";
 import type { ListQuery, ListWhere } from "#lib/components/data-table/list-definition.ts";
+import { formatNumber } from "#lib/i18n/index.ts";
 import { mayRead, visible } from "#lib/server/access/index.ts";
 import { linkTo, type Subject } from "#lib/server/activity/index.ts";
 import { idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
@@ -16,6 +18,7 @@ import {
 	planList,
 	targetIds,
 } from "#lib/server/lists/index.ts";
+import { Refused } from "#lib/server/refused.ts";
 import { operations } from "#lib/server/undo/operations.ts";
 import { eraseDeletion, restoreDeletion } from "#lib/server/undo/restore.ts";
 
@@ -75,8 +78,10 @@ export const deletionTarget = listTarget(deletedList.where);
 export async function changeDeletions(
 	action: "restore" | "erase",
 	target: ListTarget<Columns>,
-	note?: string,
+	{ note, link = false }: { note?: string; link?: boolean } = {},
 ) {
+	if (action === "erase" && "matching" in target)
+		throw new Refused(m.common_bulk_not_for_all_matching());
 	const { sql } = await deletedSql();
 	const ids = await targetIds(target, () => sql);
 	// Even explicit ids must pass the list scope before their labels can appear in a refusal.
@@ -86,7 +91,7 @@ export async function changeDeletions(
 		.where(and(sql.scope(), idsInTenant(deletion, ids)))
 		.orderBy(desc(deletion.createdAt), desc(deletion.id));
 	let restored: Subject | undefined;
-	let incomplete = false;
+	const incomplete: string[] = [];
 	const result = await forEachRecord(
 		records,
 		ids.length,
@@ -95,12 +100,16 @@ export async function changeDeletions(
 			if (action === "erase") return eraseDeletion(id, { note });
 			const { subject, leftOut } = await restoreDeletion(id, operations(), { note });
 			restored = subject;
-			incomplete ||= leftOut;
+			if (leftOut) incomplete.push(subject.label);
 		},
-		action === "restore",
 	);
-	if (restored && result.done === 1 && (await mayRead(restored)))
+	if (link && restored && result.done === 1 && (await mayRead(restored)))
 		result.link = await linkTo({ ...restored, id: String(restored.id) });
-	if (incomplete) result.warning = m.settings_deleted_left_out();
+	if (incomplete.length) {
+		const shown = incomplete.slice(0, LISTED_SKIPS);
+		const more = incomplete.length - shown.length;
+		if (more) shown.push(m.common_bulk_more({ count: formatNumber(more) }));
+		result.warning = m.settings_deleted_left_out({ labels: shown.join(", ") });
+	}
 	return result;
 }

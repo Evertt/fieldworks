@@ -1,20 +1,18 @@
 import { renderComponent } from "@tanstack/svelte-table";
 
-import { subjectTypes, subjectTypeLabel } from "#lib/activity/index.ts";
+import { subjectTypeLabel } from "#lib/activity/index.ts";
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
 import RowActions from "#lib/components/data-table/row-actions.svelte";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import { formatDateTime } from "#lib/i18n/index.ts";
-import { modules } from "#lib/modules/manifests.ts";
 
-import { deletedList, kinds } from "./deleted-list.ts";
+import { deletedList, kinds, subjects } from "./deleted-list.ts";
 import type { deletedRows } from "./server/deleted.ts";
 
 export type DeletedRow = Awaited<ReturnType<typeof deletedRows>>["rows"][number];
 const column = createAppColumnHelper<DeletedRow>();
 
 export function columns(types: readonly string[]) {
-	const subjects = subjectTypes(modules.map((module) => module.id));
 	const display = Object.fromEntries(
 		kinds.map((kind) => [
 			kind,
