@@ -23,7 +23,7 @@ export const renameShopCategory = forManagers.form(renameCategorySchema, async (
 
 /** Deletes a category without products. */
 export const deleteShopCategory = forManagers.form(categoryIdSchema, async (input) => {
-	const result = await deleteCategory(input.id, { required: true });
+	const result = await deleteCategory(input.id);
 	void getShopCategories().refresh();
 	return result;
 });

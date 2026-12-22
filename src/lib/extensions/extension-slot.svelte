@@ -36,7 +36,7 @@
 	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 	import { slotContributions } from "#lib/extensions/contributions.gen.ts";
 	import { type FormSlotPoint, loadContributions, type SlotPoint } from "#lib/extensions/define.ts";
-	import { formPartKey } from "#lib/extensions/form-part-key.ts";
+	import { failedFormPart, formPartKey } from "#lib/extensions/form-part-key.ts";
 	import { type ModuleId, modules } from "#lib/modules/manifests.ts";
 
 	let {
@@ -118,6 +118,9 @@
 					{/if}
 
 					{#snippet failed()}
+						{#if shown}
+							<input {...shown.as("checkbox", failedFormPart, true)} hidden />
+						{/if}
 						{#if notice === "inline"}
 							<span
 								class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"

@@ -378,6 +378,7 @@
 	"common_save_changed_by_you": "You changed this in another tab since you opened it here: {fields}. Load the latest version first.",
 	"common_save_changed": "This has changed since you opened it. Load the latest version first.",
 	"common_save_changed_more": "{fields} and {count} more",
+	"common_save_part_failed": "Part of the form couldn't load. Reload the form before saving.",
 	"common_save_modules_changed": "A module was switched on or off since you opened this. Load the latest version first.",
 	"common_nav_assistant": "Planning assistant"
 }

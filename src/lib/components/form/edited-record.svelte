@@ -17,7 +17,7 @@
 <script lang="ts">
 	import { goto, refreshAll } from "$app/navigation";
 	import { page } from "$app/state";
-	import { onDestroy, onMount, type Snippet, untrack } from "svelte";
+	import { onDestroy, onMount, type Snippet } from "svelte";
 
 	import ChangedElsewhere from "#lib/components/activity/changed-elsewhere.svelte";
 	import type { WatchedType } from "#lib/components/activity/watched.ts";
@@ -43,7 +43,8 @@
 	let version = $state<number>();
 	/** How often the latest version was loaded: each time starts the form afresh. */
 	let loaded = $state(0);
-	let ready = $state(untrack(() => !latest) || isFirstPage());
+	// A client navigation can reuse an old hover card's answer. Refresh before filling the form.
+	let ready = $state(isFirstPage());
 	let failure = $state.raw<{ error: unknown }>();
 
 	let gone = false;

@@ -157,7 +157,7 @@ export const updateContract = form(v.object({ id: id(), ...contractFields }), as
 });
 
 export const deleteContract = form(v.object({ id: id() }), async ({ id }) => {
-	const result = await removeContract(id, { required: true });
+	const result = await removeContract(id);
 	void getContracts().refresh();
 	return deletedTo("/contracts", result);
 });

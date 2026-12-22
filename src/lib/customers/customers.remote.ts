@@ -231,7 +231,7 @@ export const updateCustomer = forMembers.form(
 );
 
 export const deleteCustomer = forMembers.form(v.object({ id: id() }), async ({ id }) => {
-	const result = await removeCustomer(id, { required: true });
+	const result = await removeCustomer(id);
 	void getCustomers().refresh();
 	return deletedTo("/customers", result);
 });

@@ -1,5 +1,5 @@
 import type { UndoableDeletion } from "#lib/activity/undo.ts";
-import { formPartKey } from "#lib/extensions/form-part-key.ts";
+import { failedFormPart, formPartKey } from "#lib/extensions/form-part-key.ts";
 import { type FormSlotId, formPartsShown, partsOfModulesOff } from "#lib/extensions/form-parts.ts";
 import { modules } from "#lib/modules/manifests.ts";
 
@@ -32,6 +32,7 @@ export function refuseOffParts(parts: Readonly<Record<string, unknown>>) {
  * the modules' hooks that save the parts are picked by the request's.
  */
 export async function refuseOtherParts(tx: Transaction, id: FormSlotId, shown: readonly string[]) {
+	if (shown.includes(failedFormPart)) throw outdated(m.common_save_part_failed());
 	const { organizationId, modules: requested } = currentTenant();
 	const same = (enabled: readonly string[]) => {
 		const parts = formPartsShown(id, enabled);
@@ -41,11 +42,7 @@ export async function refuseOtherParts(tx: Transaction, id: FormSlotId, shown: r
 	throw outdated(m.common_save_modules_changed());
 }
 
-/**
- * A delete form's answer after a removal that had to be undoable (`required`, so it has an offer):
- * `DeleteDialog` goes to `location` and offers Undo there.
- */
+/** The list to open after deletion, with an offer when the change can be undone. */
 export function deletedTo(location: string, { undo }: Ran): UndoableDeletion {
-	if (!undo) throw new Error("Deleted without `required`: there's no offer to undo it");
 	return { location, undo };
 }

@@ -107,6 +107,7 @@ A full reload during creation doesn't restore a draft already being sent (see `f
 
 ## Undo
 
+- Only core can register operations today. A module can still use `defineRemoval()`.
 - Define a change once with `defineOperation()` in the domain. Give it a stable name and add it
   to `operations()` in `src/lib/server/undo/operations.ts`. Use JSON for the input (including
   `id`) and saved state. Run it with `runOperation()` or, inside a transaction, `runIn()`.
@@ -116,10 +117,11 @@ A full reload during creation doesn't restore a draft already being sent (see `f
   Send nothing outside the app, or return a `Final` reason in `undoable` and send after commit.
   Implement `undo` and compare `tenantDump()` before the change and after Undo
   (`src/tests/unit/lib/server/undo/round-trip.test-support.ts`).
-- `defineRemoval()` already supplies Undo through `record.delete`. For a delete form pass
-  `{ required: true }`, return `deletedTo(location, result)` and refresh the destination list.
+- `defineRemoval()` already supplies Undo through `record.delete`. Only orders and units skip
+  confirmation and pass `{ required: true }`. A confirmed delete can succeed without an offer.
+  Return `deletedTo(location, result)` when leaving the page and refresh the destination list.
   For a server list use `refreshRequested()` with the form's `updates` (see materials).
-  Refresh every requested search. SvelteKit keeps stale rows for entries you `ignore()`.
+  It refreshes the four newest entries per query and ignores older ones, which can stay stale.
 - Capture `const sentAt = Date.now()` just before sending the command. Call
   `toastChange(message, answer.undo, { sentAt })`. The offer ends at `sentAt + offer.runsFor` (ms).
   The toast's `updates` callback may return only queries the core `undo` command answers

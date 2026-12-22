@@ -7,3 +7,6 @@ import { camelCase } from "#lib/camel-case.ts";
  * own key (`materials`). Plain TypeScript, for the module generator (`scripts/modules/`) too.
  */
 export const formPartKey = (moduleId: string) => camelCase(moduleId);
+
+/** A failed slot posts this instead of its key. It cannot be a module's camel-case key. */
+export const failedFormPart = "!failed";

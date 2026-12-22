@@ -55,5 +55,6 @@ test("each activity reader has a decision about reversed changes", () => {
 			.filter((f) => /\.from\(\s*(?:activity|sameSubject)\s*\)/.test(f.source))
 			.map((f) => f.path)
 			.sort(),
+		"Decide whether each new reader needs both entries or should filter with stillStands(activity).",
 	).toEqual(Object.keys(decisions).sort());
 });

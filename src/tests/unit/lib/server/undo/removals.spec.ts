@@ -1,6 +1,7 @@
 import { expect, test } from "vite-plus/test";
 
 import { bulkDeleteCustomers, deleteCustomer } from "#lib/customers/customers.remote.ts";
+import { removeCustomer } from "#lib/customers/server/customers.ts";
 import { deleteEngineer } from "#lib/engineers/engineers.remote.ts";
 import { deleteEquipmentCategory } from "#lib/equipment/categories/categories.remote.ts";
 import { customer, engineer, equipmentCategory } from "#lib/server/db/schema.ts";
@@ -8,6 +9,7 @@ import { recordDelete } from "#lib/server/records.ts";
 import { undoToken } from "#lib/server/undo/undo.ts";
 import {
 	as,
+	asSystem,
 	north,
 	organizationId,
 	rows,
@@ -24,6 +26,49 @@ const addCustomer = (code: string) =>
 		"insert into customer(organization_id,code,name,contact_name,email,phone,city,country,segment) values(?,?,'Undo','Jo','jo@example.com','123','Ede','NL','industrial') returning id",
 		[org, code],
 	);
+
+test("a system removal keeps the deleted rows without a user step", async () => {
+	const id = await addCustomer("AUTO");
+	expect(await asSystem("north", () => removeCustomer(id))).toEqual({ changed: true });
+	expect(
+		await rows("select id from customer where organization_id = ? and id = ?", [org, id]),
+	).toEqual([]);
+	expect(
+		await rows(
+			`select r.table_name, json_extract(r."values", '$.code') as code
+		 from deletion d join deletion_row r on r.organization_id=d.organization_id and r.deletion_id=d.id
+		 where d.organization_id=? and d.subject_type='customer' and d.subject_id=?`,
+			[org, id],
+		),
+	).toEqual([{ table_name: "customer", code: "AUTO" }]);
+	expect(
+		await rows(
+			"select id from undo_step where organization_id=? and subject_type='customer' and subject_id=?",
+			[org, id],
+		),
+	).toEqual([]);
+});
+
+test("a confirmed removal succeeds even if a second entry rules out Undo", async ({
+	onTestFinished,
+}) => {
+	const id = await addCustomer("FINAL");
+	await rows(`create trigger also_log after insert on activity
+		when new.subject_type='customer' and new.action='deleted'
+		begin
+			insert into activity (organization_id, user_name, action, subject_type, subject_id, subject_label)
+			values (new.organization_id, '', 'updated', new.subject_type, new.subject_id, new.subject_label);
+		end`);
+	onTestFinished(async () => {
+		await rows("drop trigger also_log");
+	});
+	const answer = await as(north.owner, () => submit(deleteCustomer, { id: String(id) }));
+	expect(answer).toMatchObject({ status: 200, data: { location: "/customers" } });
+	expect(answer.data?.undo).toBeUndefined();
+	expect(
+		await rows("select id from customer where organization_id = ? and id = ?", [org, id]),
+	).toEqual([]);
+});
 
 test("customer with access notes, portal access and the modules' site and customer records", () =>
 	as(north.owner, async () => {

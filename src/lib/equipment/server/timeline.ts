@@ -8,7 +8,7 @@
  * photos added, documents added. A customer's contact reads no one's name but the engineer's first
  * name, nor anything the office keeps to itself; an engineer reads first names only.
  */
-import { and, desc, eq, ne, isNull, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, lte, or, sql } from "drizzle-orm";
 
 import { currentDay, dayOf, startOfDay } from "#lib/dates.ts";
 import { firstName } from "#lib/engineers/index.ts";
@@ -17,6 +17,7 @@ import type { OrderType, ReportChannel } from "#lib/models.ts";
 import { onUnit, photosOf } from "#lib/orders/server/index.ts";
 import { readOrNotFound, visibleOrNone } from "#lib/server/access/index.ts";
 import { type MemberViewer, viewer } from "#lib/server/access/viewer.ts";
+import { stillStands } from "#lib/server/activity/index.ts";
 import { inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -74,8 +75,7 @@ const statusSet = (row: Row) => {
 const changedTo = (row: Row, field: string) => (row.changes?.[field] as unknown[] | undefined)?.[1];
 
 /**
- * The core's entries of the unit for a page after `before`: its installation, its warranty's end
- * (the office's), and what the log says of it and of its orders the viewer reads.
+ * A page of the unit's installation, warranty (office only) and visible service history.
  */
 async function coreEntries(
 	query: TimelineQuery,
@@ -121,7 +121,8 @@ async function coreEntries(
 	const orderById = new Map(orders.map((each) => [String(each.id), each]));
 	const orderIds = [...orderById.keys()];
 
-	// A page's rows, and a few more, as steps close together become one entry.
+	// Show the service history that still stands. The audit log shows reversals too.
+	// Fetch a few extra rows as steps close together become one entry.
 	const fetch = limit * 2 + 4;
 	const rows = await db
 		.select()
@@ -129,8 +130,7 @@ async function coreEntries(
 		.where(
 			and(
 				inTenant(activity),
-				isNull(activity.undoneAt),
-				ne(activity.action, "undone"),
+				stillStands(activity),
 				before ? lte(activity.createdAt, before.at) : undefined,
 				or(
 					and(

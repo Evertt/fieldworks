@@ -165,10 +165,18 @@ export async function bulkChange<
 	return forEachRecord(found, ids.length, (record) => record.label, change);
 }
 
+/** Limit the database work per query, even when the browser cached many searches. */
+const REQUESTED_PAGES = 4;
+
 /**
- * A form or command can be asked for every cached search, in creation order. Any of them
- * can be opened next. SvelteKit fails entries past a limit, and `ignore()` keeps stale rows.
+ * SvelteKit sends cached searches in creation order. Refresh the newest four and explicitly
+ * ignore the rest: passing a limit to requested() leaves the others in an error state.
  */
 export async function refreshRequested(...queries: RemoteQueryFunction<any, any, any>[]) {
-	for (const query of queries) await requested(query, Infinity).refreshAll();
+	for (const query of queries) {
+		const asked = [];
+		for await (const entry of requested(query, Infinity)) asked.push(entry);
+		for (const entry of asked.slice(0, -REQUESTED_PAGES)) entry.ignore();
+		for (const entry of asked.slice(-REQUESTED_PAGES)) void entry.query.refresh();
+	}
 }

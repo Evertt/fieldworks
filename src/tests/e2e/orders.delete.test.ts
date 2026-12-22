@@ -115,8 +115,9 @@ describe("in North", () => {
 				await page.waitForURL((url) => url.searchParams.get("q") === q);
 				await app.tableSettled();
 			};
-			const earlier = number.slice(0, -4);
-			for (let length = earlier.length; length <= number.length; length++) {
+			// Of five searches, revisit one of the four newest that the server refreshes.
+			const earlier = number.slice(0, -2);
+			for (let length = number.length - 4; length <= number.length; length++) {
 				await find(number.slice(0, length));
 				await row.waitFor();
 			}

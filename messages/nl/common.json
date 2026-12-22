@@ -378,6 +378,7 @@
 	"common_save_changed_by_you": "Je hebt dit in een ander tabblad gewijzigd sinds je het hier opende: {fields}. Laad eerst de nieuwste versie.",
 	"common_save_changed": "Dit is gewijzigd sinds je het opende. Laad eerst de nieuwste versie.",
 	"common_save_changed_more": "{fields} en nog {count}",
+	"common_save_part_failed": "Een deel van het formulier kon niet worden geladen. Laad het formulier opnieuw voordat je opslaat.",
 	"common_save_modules_changed": "Er is een module aan- of uitgezet sinds je dit opende. Laad eerst de nieuwste versie.",
 	"common_nav_assistant": "Planningsassistent"
 }

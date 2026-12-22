@@ -15,6 +15,7 @@ import { getEngineer, setEngineerActive, updateEngineer } from "#lib/engineers/e
 import { addDocument } from "#lib/equipment/documents/documents.remote.ts";
 import { getEquipment, updateEquipment } from "#lib/equipment/equipment.remote.ts";
 import { bulkSetEquipmentStatus } from "#lib/equipment/list/equipment-list.remote.ts";
+import { failedFormPart } from "#lib/extensions/form-part-key.ts";
 import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
 import { getOrder, updateOrder } from "#lib/orders/order.remote.ts";
 import { addPhotos } from "#lib/orders/photos.remote.ts";
@@ -260,6 +261,20 @@ describe("an order's form", () => {
 		const form = await editForm(mine, order.number, { version: "999999999", description: "No" });
 		expect(await as(mine, () => submit(updateOrder, form))).toMatchObject(
 			refusedWith("changed since you opened it"),
+		);
+		expect(await snapshot(order.id)).toEqual(before);
+	});
+
+	test("a crashed part refuses the save without blaming a module switch", async () => {
+		const order = await freshOrder();
+		await withMetres(order, 1, 101);
+		const before = await snapshot(order.id);
+		const { modules: _, ...form } = await editForm(mine, order.number, {
+			description: "Not saved",
+		});
+		form.parts = form.parts.map((key) => (key === "materials" ? failedFormPart : key));
+		expect(await as(mine, () => submit(updateOrder, form))).toMatchObject(
+			refusedWith("Part of the form couldn't load"),
 		);
 		expect(await snapshot(order.id)).toEqual(before);
 	});

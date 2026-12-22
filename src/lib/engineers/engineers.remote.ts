@@ -298,7 +298,7 @@ export const setEngineerActive = forMembers.command(
 );
 
 export const deleteEngineer = forMembers.form(v.object({ id: id() }), async ({ id }) => {
-	const result = await removeEngineer(id, { required: true });
+	const result = await removeEngineer(id);
 	void getEngineers().refresh();
 	return deletedTo("/engineers", result);
 });

@@ -110,6 +110,52 @@ describe("in the office", () => {
 		await restElsewhere(page);
 	});
 
+	test.each([
+		["customer", "customers", "City", "Utrecht test"],
+		["equipment", "equipment", "Model", "Model test"],
+		["order", "orders", "Description", "Repair the seal (preview test)"],
+	])(
+		"the %s edit form opened after a preview uses the change made in another tab",
+		async (type, section, field, changed) => {
+			const { page } = app;
+			const order = await anOrder();
+			await app.go(type === "order" ? "/orders?status=quote" : `/orders/${order.number}`);
+			const link =
+				type === "order"
+					? page.locator('[data-slot="data-table"] a[href*="/orders/ORD-"]').first()
+					: page
+							.locator(
+								`main a[href="/${section}/${type === "customer" ? order.code : order.serial}"]`,
+							)
+							.first();
+			await link.hover();
+			await page.locator(`[data-${type}-preview]`).waitFor();
+			const path = (await link.getAttribute("href"))!;
+			await restElsewhere(page);
+
+			const other = await app.anotherTab();
+			try {
+				await other.goto(new URL(path + "/edit", page.url()).href);
+				await hydrated(other);
+				const input = other.getByLabel(field);
+				const before = await input.inputValue();
+				await input.fill(changed);
+				await other.getByRole("button", { name: "Save " + type }).click();
+				await other.waitForURL((url) => url.pathname === path);
+
+				await link.click();
+				await page.getByRole("link", { name: "Edit", exact: true }).click();
+				const edit = page.getByLabel(field);
+				expect(await edit.inputValue()).toBe(changed);
+				await edit.fill(before);
+				await page.getByRole("button", { name: "Save " + type }).click();
+				await page.waitForURL((url) => url.pathname === path);
+			} finally {
+				await other.context().close();
+			}
+		},
+	);
+
 	test("a card opens only once the pointer rested on the link half a second", async () => {
 		const { page } = app;
 		await page.evaluate((key) => sessionStorage.setItem(key, "500"), previewDelayKey);

@@ -33,6 +33,7 @@ mail is sent. Portal access and account links don't come back by themselves: the
 
 ## Settle before raising `KEPT_FOR` to 30 days
 
+- Add a guard before raising `KEPT_FOR`. File tables are recognised by the column name `object_key`.
 - How should optional links survive separate restores? Delete an order, then the unit whose
   maintenance plan named it as its last order. Restore the order first and the plan is absent
   when Undo reconnects it. Restoring the unit brings back a plan without that link. The daily

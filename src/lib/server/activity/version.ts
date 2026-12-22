@@ -1,11 +1,9 @@
 /**
- * Whether a record changed since: its version is its newest entry in the activity log. An edit form
- * keeps the version it was filled from and posts it, and its save refuses with `refuseIfChanged()`,
- * in its transaction, once there's a newer one.
+ * An edit form posts the version it was filled from (the newest activity entry).
+ * In the save transaction, `refuseIfChanged()` refuses the save if a newer version exists.
  *
- * A query that fills a form finds the records' ids, reads their versions, and only then the records
- * by those ids: a change made meanwhile costs a refusal that wasn't needed at worst, where a version
- * newer than its data would overwrite the change silently.
+ * Read ids, then versions, then records. A concurrent change can cost a refusal, but a version
+ * newer than the data could silently overwrite that change.
  *
  * What counts is what the record's form saves. An order's form saves its modules' parts too, so the
  * entries of its parts (a line, a checklist) count, but its notes and photos, which no form shows,
@@ -14,7 +12,7 @@
  * An undo asks the same (`newestEntry()`), but leaves out what was undone: once B's change on top of
  * A's is undone, A may undo theirs. For a form both count, since it may have been filled in between.
  */
-import { and, desc, eq, gt, isNull, max, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gt, max, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { fieldLabel, subjectNoun, subjectTypes } from "#lib/activity/index.ts";
 import { modules } from "#lib/modules/manifests.ts";
@@ -23,6 +21,8 @@ import { currentUser, idsInTenant, inTenant } from "#lib/server/auth/index.ts";
 import type { Runner, Transaction } from "#lib/server/db/index.ts";
 import { activity, customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
+
+import { stillStands } from "./standing.ts";
 
 /** A record whose edit form checks its version, by its activity subject type. */
 export type Versioned = "order" | "customer" | "engineer" | "equipment";
@@ -164,8 +164,7 @@ export async function newestEntry(
 					and(countsItself(type), eq(activity.subjectId, String(id))),
 					parts && and(parts, eq(activity.parentId, String(id))),
 				),
-				isNull(activity.undoneAt),
-				ne(activity.action, "undone"),
+				stillStands(activity),
 			),
 		)
 		.orderBy(desc(activity.id))

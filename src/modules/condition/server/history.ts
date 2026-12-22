@@ -5,9 +5,9 @@
  * themselves (with their advice), newest first, as the activity feed shows entries (`present()`).
  * A customer's are those whose order, or unit, is the customer's: their subject's or their parent's.
  */
-import { and, desc, eq, ne, isNull, or, type SQL, type SQLWrapper, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, or, type SQL, type SQLWrapper, sql } from "drizzle-orm";
 
-import { present } from "#lib/server/activity/index.ts";
+import { present, stillStands } from "#lib/server/activity/index.ts";
 import { inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { activity, equipment, order } from "#lib/server/db/schema.ts";
@@ -57,8 +57,7 @@ export async function serviceHistory(customerId: number | null, limit: number) {
 		.where(
 			and(
 				inTenant(activity),
-				isNull(activity.undoneAt),
-				ne(activity.action, "undone"),
+				stillStands(activity),
 				or(
 					and(eq(activity.subjectType, "order"), completedOrder, among(activity.subjectId, orders)),
 					and(

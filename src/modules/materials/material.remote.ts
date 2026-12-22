@@ -173,7 +173,7 @@ export const updateMaterial = form(v.object({ id: id(), ...materialFields }), as
 });
 
 export const deleteMaterial = form(v.object({ id: id() }), async ({ id }) => {
-	const result = await removeMaterial(id, { required: true });
+	const result = await removeMaterial(id);
 	await refreshRequested(getMaterials, getMaterialFacets);
 	return deletedTo("/materials", result);
 });

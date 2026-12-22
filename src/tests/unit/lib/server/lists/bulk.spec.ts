@@ -12,15 +12,17 @@ import { Refused } from "#lib/server/refused.ts";
 
 const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
 const refresh = vi.fn();
+const ignore = vi.fn();
 
 vi.mock("$app/server", () => ({
 	getRequestEvent: () => ({ locals }),
-	requested: (query: () => number[], limit: number) => ({
-		refreshAll: () =>
-			query()
-				.slice(0, limit)
-				.forEach((page) => refresh(query, page)),
-	}),
+	requested: (query: () => number[], limit: number) =>
+		query()
+			.slice(0, limit)
+			.map((page) => ({
+				query: { refresh: () => refresh(query, page) },
+				ignore: () => ignore(query, page),
+			})),
 }));
 
 // An in-memory database instead of the app's, which needs `DATABASE_URL`.
@@ -54,6 +56,7 @@ beforeEach(() => {
 	locals.user = { id: "u1", name: "Jo" };
 	locals.tenant = tenantOf("north");
 	refresh.mockClear();
+	ignore.mockClear();
 });
 
 const unitList = defineList({ columns: { serial: { filter: code } } });
@@ -188,12 +191,26 @@ describe("targets", () => {
 });
 
 describe("refreshRequested", () => {
-	test("answers every cached search, including earlier ones that can be reopened", async () => {
+	test("refreshes the last four per query and explicitly ignores every earlier entry", async () => {
 		const rows = () => [1, 2, 3, 4, 5, 6];
 		const facets = () => [1, 2, 3, 4, 5];
-		await refreshRequested(rows as never, facets as never);
-		for (const query of [rows, facets]) {
-			for (const page of query()) expect(refresh).toHaveBeenCalledWith(query, page);
-		}
+		const detail = () => [1];
+		await refreshRequested(rows as never, facets as never, detail as never);
+		expect(ignore.mock.calls).toEqual([
+			[rows, 1],
+			[rows, 2],
+			[facets, 1],
+		]);
+		expect(refresh.mock.calls).toEqual([
+			[rows, 3],
+			[rows, 4],
+			[rows, 5],
+			[rows, 6],
+			[facets, 2],
+			[facets, 3],
+			[facets, 4],
+			[facets, 5],
+			[detail, 1],
+		]);
 	});
 });

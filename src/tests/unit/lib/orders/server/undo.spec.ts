@@ -383,7 +383,7 @@ describe("deleting an order", () => {
 				expect(gone[table].length, table).toBeLessThan(before[table].length);
 			expect(await held(id)).toBe(0);
 
-			const undone = await back(answer.data!.undo.token);
+			const undone = await back(answer.data!.undo!.token);
 			expect(undone).toMatchObject({
 				status: 200,
 				data: { done: 1, link: { type: "order", target: { id: String(id), label: number } } },
@@ -400,7 +400,7 @@ describe("deleting an order", () => {
 			const before = await tenantDump(org);
 			const answer = await remove(id);
 			expect(await exists(id)).toBe(false);
-			expect(await back(answer.data!.undo.token)).toMatchObject({ status: 200 });
+			expect(await back(answer.data!.undo!.token)).toMatchObject({ status: 200 });
 			expect(await tenantDump(org)).toEqual(before);
 			expect(await value("select count(*) from order_line where order_id=?", [id])).toBe(2);
 		});
@@ -526,7 +526,7 @@ describe("deleting an order", () => {
 			await as(north.owner, () => call(setOrderStatus, { id, status: "quote" })),
 		).toMatchObject({ status: 404 });
 		expect(await remove(id)).toMatchObject({ status: 404 });
-		expect(await back(answer.data!.undo.token)).toMatchObject({ status: 200 });
+		expect(await back(answer.data!.undo!.token)).toMatchObject({ status: 200 });
 		expect(await seen()).toEqual(everywhere);
 	});
 
@@ -540,14 +540,14 @@ describe("deleting an order", () => {
 		const stock = await value<number>("select stock from material where id=?", [material]);
 		await rows("update material set stock=0 where id=?", [material]);
 		const before = await tenantDump(org);
-		expect(await back(answer.data!.undo.token)).toMatchObject({
+		expect(await back(answer.data!.undo!.token)).toMatchObject({
 			status: 400,
 			message: expect.stringMatching(/Only 0 .* in stock/),
 		});
 		expect(await exists(id)).toBe(false);
 		expect(await tenantDump(org)).toEqual(before);
 		await rows("update material set stock=? where id=?", [stock, material]);
-		expect(await back(answer.data!.undo.token)).toMatchObject({ status: 200 });
+		expect(await back(answer.data!.undo!.token)).toMatchObject({ status: 200 });
 	});
 
 	test("what is refused today still is, offers nothing and keeps nothing", async () => {
@@ -586,7 +586,7 @@ describe("deleting an order", () => {
 			).map((entry) => entry.subject.target);
 		const answer = await remove(id);
 		expect(new Set(await targets())).toEqual(new Set([null]));
-		await back(answer.data!.undo.token);
+		await back(answer.data!.undo!.token);
 		const after = await targets();
 		expect(after.length).toBeGreaterThan(1);
 		for (const target of after) expect(target).toEqual({ id: String(id), label: number });

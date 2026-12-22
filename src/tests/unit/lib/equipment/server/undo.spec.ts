@@ -114,7 +114,7 @@ test.each(["on", "off"])("a unit comes back with everything it had, modules %s",
 			expect(gone[table].length, table).toBeLessThan(before[table].length);
 		expect(await value("select door_id from dock_position where id=?", [dock])).toBeNull();
 
-		expect(await back(answer.data!.undo.token)).toMatchObject({
+		expect(await back(answer.data!.undo!.token)).toMatchObject({
 			status: 200,
 			data: {
 				done: 1,
@@ -183,7 +183,7 @@ test("nobody finds it while it can come back, and everybody does after", async (
 	const answer = await remove(id);
 	expect(await seen()).toEqual({ list: 0, page: 404, portal: 404 });
 	expect(await remove(id)).toMatchObject({ status: 404 });
-	expect(await back(answer.data!.undo.token)).toMatchObject({ status: 200 });
+	expect(await back(answer.data!.undo!.token)).toMatchObject({ status: 200 });
 	expect(await seen()).toEqual({ list: 1, page: 200, portal: 200 });
 
 	const history = await as(north.owner, () =>

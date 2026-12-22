@@ -3,7 +3,7 @@
  * subject's noun, its changes with the names they refer to, and what its link is found by, in the
  * request's language. The queries that use it are in `#lib/components/activity/activity.remote.ts`.
  */
-import { and, desc, eq, ne, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 
 import {
 	type Change,
@@ -28,6 +28,8 @@ import {
 	equipmentCategory,
 	equipmentLocation,
 } from "#lib/server/db/schema.ts";
+
+import { stillStands } from "./standing.ts";
 
 export interface SubjectLink {
 	/** E.g. `order`. */
@@ -138,8 +140,7 @@ export async function subjectStates(keys: Map<string, Set<string>>) {
 		.where(
 			and(
 				inTenant(activity),
-				isNull(activity.undoneAt),
-				ne(activity.action, "undone"),
+				stillStands(activity),
 				or(
 					...[...keys].map(([type, ids]) =>
 						and(eq(activity.subjectType, type), inList(activity.subjectId, [...ids])),

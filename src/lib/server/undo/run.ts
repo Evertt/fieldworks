@@ -8,7 +8,7 @@ import {
 	type UndoOffer,
 } from "#lib/activity/undo.ts";
 import type { RecordRef } from "#lib/server/access/index.ts";
-import { currentTenant, inTenant } from "#lib/server/auth/index.ts";
+import { currentTenant, inTenant, isSystemUser } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
 import { activity, deletion, deletionRow, undoStep } from "#lib/server/db/schema.ts";
@@ -160,6 +160,8 @@ export async function runIn<I extends OperationInput, S extends Json>(
 			})),
 		);
 	}
+	// System changes have no user to claim a step. Their deleted rows still belong to the tenant.
+	if (isSystemUser(user)) return { changed: true };
 	if (final) return { changed: true, final };
 	const expiresAt = batch ? null : expiry();
 	await tx.insert(undoStep).values({
