@@ -28,7 +28,7 @@ const findOrder = async (tx: Transaction, id: number) =>
 		m.orders_not_found_plain(),
 	);
 
-/** A reported order's status and planning are final: the customer is told of them at once. */
+/** A change the customer is told of at once is final when they reported the order. */
 async function unlessReported(tx: Transaction, id: number) {
 	const reported = await tx.query.orderRequest.findFirst({
 		columns: { orderId: true },
@@ -82,7 +82,11 @@ function planned(
 	);
 }
 
-/** The planner's move (`OrderPlan`, its day as text). Final when the customer reported the order. */
+/**
+ * The planner's move (`OrderPlan`, its day as text). Final when the customer reported the order,
+ * unless it left the status and the exact appointment as they were: then nobody is mailed. That's
+ * read back, as another engineer can also schedule a quote or take the seconds off the appointment.
+ */
 export const orderPlan = defineOperation<
 	{ id: number; engineerId: number | null; day: string; time: string },
 	OrderDecision
@@ -94,8 +98,11 @@ export const orderPlan = defineOperation<
 		const plan = { ...to, day: Temporal.PlainDate.from(day) };
 		if (planned(found, plan)) return;
 		await transitionOrder(tx, { verb: "plan", id, ...plan });
-		const undoable = await unlessReported(tx, id);
-		return { subject: orderSubject(found), state: decisionOf(found), undoable };
+		const now = decisionOf(await findOrder(tx, id));
+		const state = decisionOf(found);
+		const untold = now.status === state.status && now.scheduledFor === state.scheduledFor;
+		const undoable = untold || (await unlessReported(tx, id));
+		return { subject: orderSubject(found), state, undoable };
 	},
 	undo,
 });

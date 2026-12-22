@@ -1,11 +1,13 @@
 /**
  * Undo on the schedule board: Ctrl/Cmd+Z after a drag, and Undo on the toast of the dialog, put the
- * order back in its place without a reload; a reported order's toast says why it offers none. What an
- * undo restores and refuses is `undo.spec.ts`'s; the toast itself `undo-toast.svelte.spec.ts`'s.
+ * order back in its place without a reload; a reported order's toast says why it offers none; a drop
+ * in its own cell does nothing. What an undo restores and refuses is `undo.spec.ts`'s; the toast
+ * itself `undo-toast.svelte.spec.ts`'s.
  */
+import type { Request } from "playwright";
 import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 
-import { fixture, organizations, useApp, users } from "#e2e/app.ts";
+import { fixture, organizations, quiet, useApp, users } from "#e2e/app.ts";
 
 import {
 	activeEngineers,
@@ -32,7 +34,7 @@ afterEach(async () => {
 });
 
 /** An order without materials, so no other test's stock matters; from the backlog if not placed. */
-async function place(placed?: { engineerId: number; at: Date }) {
+async function place(placed?: { engineerId: number; at: Date; status?: string }) {
 	const [{ id }] = await fixture<{ id: number }>(
 		`insert into "order"(organization_id, number, customer_id, type, status, priority, description,
 		   engineer_id, scheduled_for)
@@ -40,7 +42,7 @@ async function place(placed?: { engineerId: number; at: Date }) {
 		 from customer where organization_id = ? limit 1 returning id`,
 		[
 			number,
-			placed ? "scheduled" : "quote",
+			placed ? (placed.status ?? "scheduled") : "quote",
 			placed?.engineerId ?? null,
 			placed ? seconds(placed.at) : null,
 			north.id,
@@ -110,10 +112,37 @@ test("a reported order's move says why it can't be undone, without Undo", async 
 		[north.id, id],
 	);
 	await open();
-	const target = cell(second.name, weekday(2));
+	const target = cell(second.name, weekday(3));
 	await drag(cell(first.name, weekday(2)).locator(card), target);
 	const told = toast(`${number} can't be undone: the customer reported it and is told of changes`);
 	await told.waitFor();
 	expect(await told.getByRole("button", { name: "Undo" }).count()).toBe(0);
 	await target.locator(card).waitFor();
+});
+
+test("a quote dropped in its own cell stays as it is, also when its time has seconds", async () => {
+	const { page } = app;
+	const [engineer] = engineers;
+	const at = weekday(2, 9);
+	at.setSeconds(20);
+	await place({ engineerId: engineer.id, at, status: "quote" });
+	await open();
+	const before = await stored();
+	const own = cell(engineer.name, weekday(2));
+	const sent: string[] = [];
+	const onrequest = (request: Request) => {
+		if (request.method() === "POST" && request.url().includes("moveOrder"))
+			sent.push(request.url());
+	};
+	page.on("request", onrequest);
+	try {
+		await own.locator(card).dragTo(own);
+		await quiet(page);
+	} finally {
+		page.off("request", onrequest);
+	}
+	expect(sent).toEqual([]);
+	expect(await stored()).toEqual(before);
+	expect(await toast(number).count()).toBe(0);
+	await own.locator(card).waitFor();
 });

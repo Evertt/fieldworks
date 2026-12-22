@@ -2,7 +2,7 @@ import { SvelteSet } from "svelte/reactivity";
 
 import { ran } from "#lib/components/form/submitted.ts";
 import { toastChange } from "#lib/components/undo/undo-toast.ts";
-import { getTimeZone } from "#lib/dates.ts";
+import { dayOf, getTimeZone } from "#lib/dates.ts";
 
 import { getSchedule, moveOrder } from "../schedule.remote.ts";
 import { applyMove, DEFAULT_TIME, formatDay, type RowId, type ScheduleOrder } from "./board.ts";
@@ -27,6 +27,13 @@ export function createBoardDrag(options: {
 	let started = 0;
 
 	async function move(order: ScheduleOrder, engineerId: number | null, day: Temporal.PlainDate) {
+		// Its own cell. Not by the time below: that has lost the order's seconds, if it had any.
+		if (
+			order.engineerId === engineerId &&
+			order.scheduledFor &&
+			dayOf(order.scheduledFor).equals(day)
+		)
+			return;
 		// Moves keep the time of day; orders from the backlog start at the default time.
 		const timeZone = getTimeZone();
 		const time =
@@ -35,7 +42,6 @@ export function createBoardDrag(options: {
 				.toPlainTime()
 				.toString({ smallestUnit: "minute" }) ?? DEFAULT_TIME;
 		const scheduledFor = day.toZonedDateTime({ timeZone, plainTime: time }).toInstant();
-		if (order.engineerId === engineerId && order.scheduledFor?.equals(scheduledFor)) return;
 
 		moving.add(order.id);
 		started++;

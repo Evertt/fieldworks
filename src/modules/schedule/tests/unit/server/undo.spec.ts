@@ -80,12 +80,13 @@ async function fixture({ status = "quote", engineerId = null, scheduledFor = nul
 	if (status !== "quote") {
 		await rows(
 			`insert into stock_movement(organization_id,material_id,order_id,kind,quantity)
-			 select organization_id,material_id,order_id,'consumption',-quantity from order_line where order_id=?`,
-			[id],
+			 select organization_id,material_id,order_id,'consumption',-quantity from order_line where organization_id=? and order_id=?`,
+			[org, id],
 		);
 		await rows(
-			"update material set stock=stock-1 where id in (select material_id from order_line where order_id=?)",
-			[id],
+			`update material set stock=stock-1 where organization_id=?
+			 and id in (select material_id from order_line where organization_id=? and order_id=?)`,
+			[org, org, id],
 		);
 	}
 	return { id, number };
@@ -102,12 +103,15 @@ const back = (token: string) => as(north.member, () => call(undo, { token }));
 const stored = async (id: number) =>
 	(
 		await rows(
-			`select status, engineer_id as engineerId, scheduled_for as scheduledFor from "order" where id=?`,
-			[id],
+			`select status, engineer_id as engineerId, scheduled_for as scheduledFor from "order" where organization_id=? and id=?`,
+			[org, id],
 		)
 	)[0];
 const held = (id: number) =>
-	value("select -coalesce(sum(quantity),0) from stock_movement where order_id=?", [id]);
+	value(
+		"select -coalesce(sum(quantity),0) from stock_movement where organization_id=? and order_id=?",
+		[org, id],
+	);
 const entries = (id: number) =>
 	value(
 		"select count(*) from activity where organization_id=? and subject_type='order' and subject_id=?",
@@ -243,6 +247,38 @@ test("a reported order is planned, offers nothing and says why", async () => {
 			id,
 		]),
 	).toBe(0);
+});
+
+test("a reported order that only gets another engineer can go back, and nobody is mailed", async () => {
+	const was = {
+		status: "scheduled",
+		engineerId: colleague,
+		scheduledFor: at("2026-11-03", "09:00"),
+	};
+	const { id } = await fixture(was);
+	await report(id);
+	const tell = vi.spyOn(mail, "tellReporter");
+	const moved = await move(id, erik);
+	expect(moved).toMatchObject({ changed: true, undo: { records: 1 } });
+	expect(moved.final).toBeUndefined();
+	expect(await stored(id)).toEqual({ ...was, engineerId: erik });
+	expect(await back(moved.undo!.token)).toMatchObject({ status: 200, data: { done: 1 } });
+	expect(await stored(id)).toEqual(was);
+	expect(tell).not.toHaveBeenCalled();
+});
+
+// Asked for another engineer only, but the customer is mailed.
+test.each([
+	{ what: "a quote becomes scheduled", status: "quote", seconds: 0 },
+	{ what: "the appointment loses its seconds", status: "scheduled", seconds: 20 },
+])("a reported order's new engineer is final when $what", async ({ status, seconds }) => {
+	const scheduledFor = at("2026-11-03", "09:00");
+	const { id } = await fixture({ status, scheduledFor: scheduledFor + seconds });
+	await report(id);
+	const tell = vi.spyOn(mail, "tellReporter");
+	expect(await move(id, erik)).toEqual({ changed: true, final: "customer_told" });
+	expect(tell).toHaveBeenCalledExactlyOnceWith(id, "planned");
+	expect(await stored(id)).toEqual({ status: "scheduled", engineerId: erik, scheduledFor });
 });
 
 test("South can't undo North's move", async () => {
