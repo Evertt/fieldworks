@@ -34,11 +34,5 @@ export const undo = forMembers.command(
 	},
 );
 
-/**
- * The user's changes that can still be undone, newest first, for the shell to offer again after a
- * reload, and the server's clock (`now`, epoch ms), which their windows go by.
- */
-export const getOpenOffers = forMembers.query(async () => ({
-	offers: await openOffers(),
-	now: Date.now(),
-}));
+/** The user's changes that can still be undone, newest first, for the shell to offer after a reload. */
+export const getOpenOffers = forMembers.query(openOffers);

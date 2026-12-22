@@ -85,6 +85,8 @@
 	const menu = $derived(states.length > inline ? states.slice(inline - 1) : []);
 
 	let busy = $state(false);
+	/** When the action under way was sent (`toastBulkResult()`). */
+	let sentAt = 0;
 	/**
 	 * The action whose dialog is open, if any, how many rows it's for and applies to, and the single
 	 * row it's for, if it is. The count stays as it was asked while the dialog closes.
@@ -149,6 +151,7 @@
 					: { ids: selected.map((each) => Number(each.id)) }
 		) as BulkTarget<Where>;
 		busy = true;
+		sentAt = Date.now();
 		try {
 			return await action.run(target, value);
 		} finally {
@@ -162,6 +165,7 @@
 	 */
 	function report(action: BulkAction<TData, Where>, result: BulkResult, row?: BulkRow) {
 		toastBulkResult(result, {
+			sentAt,
 			done: action.done,
 			label: row?.label,
 			updates: action.undoUpdates,

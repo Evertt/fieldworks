@@ -34,12 +34,18 @@ const sent = vi.fn<(token: string) => void>();
 const updated = vi.fn<(...updates: unknown[]) => void>();
 
 let made = 0;
-/** An offer made now, on the server's clock (`ahead` ms ahead of this one). */
-const offer = ({ records = 1, seconds = UNDO_SECONDS, ahead = 0 } = {}): UndoOffer => ({
+/** An offer that runs for `seconds` from when its request reached the server. */
+const offer = ({ records = 1, seconds = UNDO_SECONDS } = {}): UndoOffer => ({
 	token: `token-${++made}`,
 	records,
-	expiresAt: new Date(Date.now() + ahead + seconds * 1000).toISOString(),
+	runsFor: seconds * 1000,
 });
+/** Toasts a change whose command was sent just now. */
+const changed = (
+	message: string,
+	change: UndoOffer | undefined,
+	options: Partial<Parameters<typeof toastChange>[2]> = {},
+) => toastChange(message, change, { sentAt: Date.now(), ...options });
 
 const undoButton = () => page.getByRole("button", { name: "Undo" });
 /** An element, once it shows. */
@@ -68,7 +74,6 @@ beforeEach(() => {
 			},
 		});
 	}) as unknown as Parameters<typeof provideUndo>[0]);
-	showOpenOffers({ now: Date.now(), offers: [] });
 	render(Harness);
 });
 
@@ -88,7 +93,7 @@ describe("the toast", () => {
 		const running = Promise.withResolvers<BulkResult>();
 		answer = () => running.promise;
 		const change = offer();
-		toastChange("SN-1 updated", change, { updates: () => ["the list"] as never });
+		changed("SN-1 updated", change, { updates: () => ["the list"] as never });
 		const button = await shown(undoButton());
 		button.click();
 		button.click();
@@ -102,7 +107,7 @@ describe("the toast", () => {
 	});
 
 	test("without an offer has no Undo", async () => {
-		toastChange("SN-1 updated", undefined);
+		changed("SN-1 updated", undefined);
 		await expect.element(page.getByText("SN-1 updated")).toBeVisible();
 		expect(undoButton().elements()).toHaveLength(0);
 		expect(undoNewest()).toBe(false);
@@ -110,7 +115,7 @@ describe("the toast", () => {
 
 	test("offers Undo for 30 seconds by the clock, also with the pointer on it", async () => {
 		vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-		toastChange("SN-1 updated", offer());
+		changed("SN-1 updated", offer());
 		await undoButton().hover();
 		await vi.advanceTimersByTimeAsync(29_500);
 		await expect.element(undoButton()).toBeVisible();
@@ -122,7 +127,7 @@ describe("the toast", () => {
 
 	test("ends once the clock says so, when the computer slept meanwhile", async () => {
 		vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-		toastChange("SN-1 updated", offer());
+		changed("SN-1 updated", offer());
 		await expect.element(undoButton()).toBeVisible();
 		// Asleep: the clock moves on, the timers don't.
 		vi.setSystemTime(Date.now() + 60_000);
@@ -132,20 +137,29 @@ describe("the toast", () => {
 		await expect.element(undoButton()).not.toBeInTheDocument();
 	});
 
-	test.each([-20_000, 20_000])("goes by the server's clock, %d ms from this one", async (ahead) => {
+	test("a late answer shortens the offer, by the time since the command was sent", async () => {
 		vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-		showOpenOffers({ now: Date.now() + ahead, offers: [] });
-		toastChange("SN-1 updated", offer({ ahead }));
-		await vi.advanceTimersByTimeAsync(29_000);
+		const sentAt = Date.now();
+		await vi.advanceTimersByTimeAsync(8_000);
+		toastChange("SN-1 updated", offer(), { sentAt });
+		await vi.advanceTimersByTimeAsync(21_000);
 		await expect.element(undoButton()).toBeVisible();
-		await vi.advanceTimersByTimeAsync(2_000);
+		await vi.advanceTimersByTimeAsync(1_500);
 		await expect.element(undoButton()).not.toBeInTheDocument();
+	});
+
+	test("has no Undo when the answer came after its offer ended", async () => {
+		toastChange("SN-1 updated", offer({ seconds: 2 }), { sentAt: Date.now() - 8_000 });
+		await expect.element(page.getByText("SN-1 updated")).toBeVisible();
+		expect(undoButton().elements()).toHaveLength(0);
+		await pressUndo();
+		expect(sent).not.toHaveBeenCalled();
 	});
 
 	test("says what an undo skipped, and why", async () => {
 		answer = async () =>
 			undone({ done: 1, skipped: [{ label: "SN-2", reason: "Changed by Pieter since" }] });
-		toastChange("2 updated", offer({ records: 2 }));
+		changed("2 updated", offer({ records: 2 }));
 		await press(undoButton());
 		await expect.element(page.getByText("1 undone, 1 skipped")).toBeVisible();
 		await expect.element(page.getByText("SN-2: Changed by Pieter since")).toBeVisible();
@@ -154,7 +168,7 @@ describe("the toast", () => {
 	test("says that nothing was undone when the answer says so", async () => {
 		answer = async () =>
 			undone({ done: 0, skipped: [{ label: "SN-1", reason: "Something went wrong" }] });
-		toastChange("SN-1 updated", offer());
+		changed("SN-1 updated", offer());
 		await press(undoButton());
 		await expect.element(page.getByText("SN-1: Something went wrong")).toBeVisible();
 		expect(page.getByText("Undone").elements()).toHaveLength(0);
@@ -162,7 +176,7 @@ describe("the toast", () => {
 
 	test("a refused undo says why, and is over", async () => {
 		answer = async () => error(400, "Changed by Pieter since");
-		toastChange("SN-1 updated", offer());
+		changed("SN-1 updated", offer());
 		await press(undoButton());
 		await expect.element(page.getByText("Changed by Pieter since")).toBeVisible();
 		await expect.element(undoButton()).not.toBeInTheDocument();
@@ -172,7 +186,7 @@ describe("the toast", () => {
 	test("an undo that didn't reach the server can be tried again", async () => {
 		answer = () => Promise.reject(new TypeError("Failed to fetch"));
 		const change = offer();
-		toastChange("SN-1 updated", change);
+		changed("SN-1 updated", change);
 		await press(undoButton());
 		await expect.element(page.getByText("Couldn't undo the change")).toBeVisible();
 		answer = async () => undone();
@@ -185,8 +199,8 @@ describe("the toast", () => {
 describe("Ctrl/Cmd+Z", () => {
 	test("undoes the newest offer, then the one before it", async () => {
 		const [first, second] = [offer(), offer()];
-		toastChange("SN-1 updated", first);
-		toastChange("SN-2 updated", second);
+		changed("SN-1 updated", first);
+		changed("SN-2 updated", second);
 		await pressUndo();
 		await pressUndo();
 		await pressUndo();
@@ -195,7 +209,7 @@ describe("Ctrl/Cmd+Z", () => {
 
 	test("still works when the toast was closed", async () => {
 		const change = offer();
-		toastChange("SN-1 updated", change);
+		changed("SN-1 updated", change);
 		await press(page.getByRole("button", { name: "Close toast" }));
 		await expect.element(page.getByText("SN-1 updated")).not.toBeInTheDocument();
 		await pressUndo();
@@ -203,7 +217,7 @@ describe("Ctrl/Cmd+Z", () => {
 	});
 
 	test("does nothing while a text field has the focus", async () => {
-		toastChange("SN-1 updated", offer());
+		changed("SN-1 updated", offer());
 		for (const name of ["Text", "Long text", "Rich text"]) {
 			(await shown(page.getByLabelText(name, { exact: true }))).focus();
 			await pressUndo();
@@ -216,8 +230,8 @@ describe("Ctrl/Cmd+Z", () => {
 	});
 
 	test("held down undoes one change, and with Shift (redo) none", () => {
-		toastChange("SN-1 updated", offer());
-		toastChange("SN-2 updated", offer());
+		changed("SN-1 updated", offer());
+		changed("SN-2 updated", offer());
 		const press = (init: KeyboardEventInit) =>
 			window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, ...init }));
 		press({ shiftKey: true });
@@ -240,6 +254,7 @@ describe("what can't be undone", () => {
 				undo: offer({ records: 37 }),
 				final: [told("ORD-12"), { label: "ORD-13", reason: "more_changed" }, told("ORD-14")],
 			}),
+			{ sentAt: Date.now() },
 		);
 		await expect.element(page.getByText("40 updated")).toBeVisible();
 		await expect.element(page.getByText("Undo covers 37 of 40")).toBeVisible();
@@ -260,12 +275,12 @@ describe("what can't be undone", () => {
 	});
 
 	test("is counted without a reason too", async () => {
-		toastBulkResult(undone({ done: 3, undo: offer({ records: 2 }) }));
+		toastBulkResult(undone({ done: 3, undo: offer({ records: 2 }) }), { sentAt: Date.now() });
 		await expect.element(page.getByText("Undo covers 2 of 3")).toBeVisible();
 	});
 
 	test("a single change that can't says why, without counting", async () => {
-		toastChange("ORD-12 is now Scheduled", undefined, { final: [told("ORD-12")] });
+		changed("ORD-12 is now Scheduled", undefined, { final: [told("ORD-12")] });
 		await expect.element(page.getByText(/ORD-12 can't be undone/)).toBeVisible();
 		expect(page.getByText(/Undo covers/).elements()).toHaveLength(0);
 		expect(undoButton().elements()).toHaveLength(0);
@@ -279,6 +294,7 @@ describe("what can't be undone", () => {
 				undo: offer(),
 				final: [told("ORD-12")],
 			}),
+			{ sentAt: Date.now() },
 		);
 		await expect.element(page.getByText("2 updated, 1 skipped")).toBeVisible();
 		await expect.element(page.getByText("ORD-11 is invoiced")).toBeVisible();
@@ -292,7 +308,7 @@ describe("after a reload", () => {
 		// Newest first, as the server answers.
 		const newest = { ...offer({ seconds: 20 }), label: "SN-9" };
 		const older = offer({ seconds: 5, records: 3 });
-		showOpenOffers({ now: Date.now(), offers: [newest, older] });
+		showOpenOffers([newest, older], Date.now());
 		await expect.element(page.getByText("You just changed SN-9")).toBeVisible();
 		await expect.element(page.getByText("You just changed 3 records")).toBeInTheDocument();
 		await vi.advanceTimersByTimeAsync(6_000);
@@ -303,12 +319,61 @@ describe("after a reload", () => {
 
 	test("an offer this page knows already isn't shown twice, nor once it's used", async () => {
 		const change = offer();
-		toastChange("SN-1 updated", change);
-		showOpenOffers({ now: Date.now(), offers: [{ ...change, label: "SN-1" }] });
+		changed("SN-1 updated", change);
+		showOpenOffers([{ ...change, label: "SN-1" }], Date.now());
 		await press(undoButton());
 		await expect.element(page.getByText("Undone")).toBeVisible();
-		showOpenOffers({ now: Date.now(), offers: [{ ...change, label: "SN-1" }] });
+		showOpenOffers([{ ...change, label: "SN-1" }], Date.now());
 		expect(page.getByText(/You just changed/).elements()).toHaveLength(0);
+		expect(sent).toHaveBeenCalledOnce();
+	});
+
+	test("a late answer doesn't stretch an offer past its end", async () => {
+		const ended = { ...offer({ seconds: 2 }), label: "SN-1" };
+		const open = { ...offer({ seconds: 20 }), label: "SN-2" };
+		showOpenOffers([open, ended], Date.now() - 8_000);
+		await expect.element(page.getByText("You just changed SN-2")).toBeVisible();
+		expect(page.getByText("You just changed SN-1").elements()).toHaveLength(0);
+	});
+
+	test("an offer shown before its change's own answer came stays one offer", async () => {
+		const running = Promise.withResolvers<BulkResult>();
+		answer = () => running.promise;
+		const change = offer({ records: 2 });
+		showOpenOffers([change], Date.now());
+		await expect.element(page.getByText("You just changed 2 records")).toBeVisible();
+		toastBulkResult(undone({ done: 2, undo: change }), {
+			sentAt: Date.now(),
+			updates: () => ["the list"] as never,
+		});
+		await expect.element(page.getByText("2 updated")).toBeVisible();
+		await expect.element(page.getByText("You just changed 2 records")).not.toBeInTheDocument();
+		await press(undoButton());
+		await pressUndo();
+		running.resolve(undone({ done: 2 }));
+		await expect.element(page.getByText("Undone")).toBeVisible();
+		await pressUndo();
+		expect(sent.mock.calls).toEqual([[change.token]]);
+		expect(updated.mock.calls).toEqual([["the list"]]);
+	});
+
+	test("an offer undone before its change's own answer came isn't offered again", async () => {
+		const running = Promise.withResolvers<BulkResult>();
+		answer = () => running.promise;
+		const change = { ...offer(), label: "SN-1" };
+		showOpenOffers([change], Date.now());
+		await pressUndo();
+		await expect.element(undoButton()).not.toBeInTheDocument();
+		// While the undo is under way, and once it's done.
+		changed("SN-1 updated", change);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(undoButton().elements()).toHaveLength(0);
+		running.resolve(undone());
+		await expect.element(page.getByText("Undone")).toBeVisible();
+		changed("SN-1 updated", change);
+		await expect.element(page.getByText("SN-1 updated")).toBeVisible();
+		expect(undoButton().elements()).toHaveLength(0);
+		await pressUndo();
 		expect(sent).toHaveBeenCalledOnce();
 	});
 });

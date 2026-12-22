@@ -8,5 +8,10 @@ export type Final = "customer_told" | "more_changed";
 export interface UndoOffer {
 	token: string;
 	records: number;
-	expiresAt: string;
+	/**
+	 * How long it runs (ms), counted from when the request that answers it reached the server. The
+	 * browser counts it from when it sent that request, so it needs no clock that agrees with the
+	 * server's, and a slow connection ends the offer early rather than late.
+	 */
+	runsFor: number;
 }

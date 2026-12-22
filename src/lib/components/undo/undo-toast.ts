@@ -3,18 +3,19 @@
  * (`runOperation()` on the server); its toast then has an Undo button until the offer ends:
  *
  * ```ts
- * if (await ran(async () => (ran = await setStatus(…).updates(…)))) {
- * 	toastChange(m.orders_status_changed(…), ran.undo, { updates: () => [getOrders(…)] });
+ * const sentAt = Date.now();
+ * if (await ran(async () => (answer = await setStatus(…).updates(…)))) {
+ * 	toastChange(m.orders_status_changed(…), answer.undo, { sentAt, updates: () => [getOrders(…)] });
  * }
  * ```
  *
  * A bulk action's result is `toastBulkResult()`. Both name what can't be undone (`final`), and why.
  *
  * Undo asks the server to put the change back, refreshing what `updates` names, and says what came
- * of it; there's no redo. An offer runs by the server's clock, whatever happens to its toast:
- * closing that only hides it, and Ctrl/Cmd+Z still undoes the newest one (`undoNewest()`, see
- * `undo-shortcut.svelte`). It's used once. After a reload the shell shows the offers that still run
- * again (`showOpenOffers()`).
+ * of it; there's no redo. An offer runs from when its request was sent (`sentAt`, see
+ * `UndoOffer.runsFor`), whatever happens to its toast: closing that only hides it, and Ctrl/Cmd+Z
+ * still undoes the newest one (`undoNewest()`, see `undo-shortcut.svelte`). It's used once. After a
+ * reload the shell shows the offers that still run again (`showOpenOffers()`).
  *
  * The command is the office shell's (`src/routes/(app)/undo.remote.ts`), which its layout hands
  * over (`provideUndo()`): it refreshes the domains' records, which this folder doesn't name.
@@ -49,6 +50,8 @@ export function provideUndo(command: UndoCommand) {
 }
 
 interface ChangeOptions {
+	/** When the command that made the change was sent (`Date.now()`). */
+	sentAt: number;
 	/** The records whose change can't be undone, and why. */
 	final?: BulkResult["final"];
 	/**
@@ -76,16 +79,27 @@ interface Running {
 const running: Running[] = [];
 /** Every token this document has offered, so none comes back after it was used. */
 const offered = new Set<string>();
-/** How far the server's clock is ahead of this computer's (ms), as `showOpenOffers()` measured. */
-let ahead = 0;
 
-/** Keeps `offer` until it ends; nothing if that's now, or if nothing can undo it. */
-function start(offer: UndoOffer, updates: ChangeOptions["updates"]): Running | undefined {
-	const until = Math.min(
-		Temporal.Instant.from(offer.expiresAt).epochMilliseconds - ahead,
-		Date.now() + UNDO_SECONDS * 1000,
-	);
-	if (!undo || until <= Date.now()) return;
+/**
+ * Keeps `offer` until it ends, once per token: the change's own answer and the shell's question for
+ * open offers can both bring it, in either order. Nothing if it ended or was used already, or if
+ * nothing can undo it.
+ */
+function start(
+	offer: UndoOffer | undefined,
+	{ sentAt, updates }: Pick<ChangeOptions, "sentAt" | "updates">,
+): Running | undefined {
+	if (!offer) return;
+	const until = sentAt + offer.runsFor;
+	const known = running.find((change) => change.token === offer.token);
+	if (known) {
+		// Neither can be later than the server's end, so the later one is the closer.
+		known.until = Math.max(known.until, until);
+		known.updates = updates ?? known.updates;
+		running.sort((a, b) => a.until - b.until);
+		return known;
+	}
+	if (!undo || until <= Date.now() || offered.has(offer.token)) return;
 	const { token, records } = offer;
 	const change: Running = { token, records, until, updates, busy: false, show: () => {} };
 	offered.add(token);
@@ -153,24 +167,23 @@ const finalReasons: Record<Final, (inputs: { label: string }) => string> = {
 };
 
 /**
- * Shows the toast of a change that reads as `summary`, with Undo while its offer runs. `done` is how
- * many records changed, which the offer may not all cover.
+ * Shows the toast of a change that reads as `summary`, with Undo while its offer runs (`change`).
+ * `done` is how many records changed, which the offer may not all cover.
  */
 function show(
 	summary: BulkSummary,
-	offer?: UndoOffer,
-	{ final = [], updates, done }: ChangeOptions & { done?: number } = {},
+	change?: Running,
+	{ final = [], done }: { final?: BulkResult["final"]; done?: number } = {},
 ) {
-	const change = offer && start(offer, updates);
 	const lines = [...summary.details];
-	const changed = done ?? (offer?.records ?? 0) + final.length;
-	if (change && change.records < changed) {
-		lines.push(
-			m.common_undo_covers({
-				records: formatNumber(change.records),
-				done: formatNumber(changed),
-			}),
-		);
+	if (change) {
+		const { records } = change;
+		const changed = done ?? records + final.length;
+		if (records < changed) {
+			lines.push(
+				m.common_undo_covers({ records: formatNumber(records), done: formatNumber(changed) }),
+			);
+		}
 	}
 	const reasons = final.map(({ label, reason }) => finalReasons[reason]({ label }));
 	// svelte-sonner draws a component without props: these are the toast's own.
@@ -196,16 +209,13 @@ function show(
 		});
 	}
 	if (change) change.show = () => draw(false);
-	draw(false);
+	// While its undo is under way it has no toast: that says how it went.
+	if (!change?.busy) draw(false);
 }
 
 /** Toasts that a change went through (`message`), with Undo if it offers that (`offer`). */
-export function toastChange(
-	message: string,
-	offer: UndoOffer | undefined,
-	options?: ChangeOptions,
-) {
-	show({ tone: "success", title: message, details: [] }, offer, options);
+export function toastChange(message: string, offer: UndoOffer | undefined, options: ChangeOptions) {
+	show({ tone: "success", title: message, details: [] }, start(offer, options), options);
 }
 
 /**
@@ -217,40 +227,33 @@ export function toastBulkResult(
 	{
 		done,
 		label,
-		updates,
+		...options
 	}: {
 		done?: (inputs: { count: string }) => string;
 		label?: string;
-		updates?: ChangeOptions["updates"];
-	} = {},
+	} & Pick<ChangeOptions, "sentAt" | "updates">,
 ) {
-	show(summarizeBulkResult(result, done, label), result.undo, {
+	show(summarizeBulkResult(result, done, label), start(result.undo, options), {
 		final: result.final,
-		updates,
 		done: result.done,
 	});
 }
 
 /**
  * Shows the user's changes that can still be undone (`offers`, newest first) for the time they have
- * left, after a reload, but those this document offered already. `now` is the server's clock, which
- * every offer goes by from here on.
+ * left, after a reload, but those this document offered already. `sentAt` is when they were asked
+ * for (`Date.now()`).
  */
-export function showOpenOffers({
-	offers,
-	now,
-}: {
-	offers: (UndoOffer & { label?: string })[];
-	now: number;
-}) {
-	ahead = now - Date.now();
+export function showOpenOffers(offers: (UndoOffer & { label?: string })[], sentAt: number) {
 	for (const { label, ...offer } of offers.toReversed()) {
 		if (offered.has(offer.token)) continue;
+		const change = start(offer, { sentAt });
+		if (!change) continue;
 		const title =
 			label === undefined
 				? m.common_undo_recent_records({ count: formatNumber(offer.records) })
 				: m.common_undo_recent({ label });
-		show({ tone: "info", title, details: [] }, offer);
+		show({ tone: "info", title, details: [] }, change);
 	}
 }
 
