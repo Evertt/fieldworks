@@ -127,8 +127,8 @@ the operation's name, the state, and the log entry the change made. It answers a
 random token; a bulk action's steps share one. If the log got any entry besides the change's own, no
 step is stored and the change is final. See <SourceLink path="src/lib/server/undo/run.ts" line={95}>runOperation</SourceLink>.
 
-**The toast.** The server's offer ends 30 seconds after the change was made, or after the last one
-of a bulk action. The browser counts from when it sent the request, so time spent waiting or on the
+**The toast.** The server's offer ends 30 seconds after the change was made, or after the bulk action
+finished. The browser counts from when it sent the request, so time spent waiting to start or on the
 way comes off it. The office shell asks for the open offers when it loads, which is how one survives
 a reload. See <SourceLink path="src/lib/components/undo/undo-toast.ts" line={245}>toastChange</SourceLink>
 and <SourceLink path="src/routes/(app)/undo.remote.ts" line={53}>getOpenOffers</SourceLink>.

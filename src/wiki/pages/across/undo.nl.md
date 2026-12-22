@@ -137,9 +137,9 @@ antwoord is een aanbod met een willekeurig token; de stappen van een bulkactie d
 behalve de regel van de wijziging nog iets in het log, dan wordt er geen stap opgeslagen en is de
 wijziging definitief. Zie <SourceLink path="src/lib/server/undo/run.ts" line={95}>runOperation</SourceLink>.
 
-**De melding.** Het aanbod van de server eindigt 30 seconden nadat de wijziging is gemaakt, of na de
-laatste van een bulkactie. De browser telt vanaf het moment dat hij het verzoek verstuurde, dus de
-tijd dat het moest wachten of onderweg was, gaat eraf. Bij het laden vraagt de shell van het kantoor
+**De melding.** Het aanbod van de server eindigt 30 seconden nadat de wijziging is gemaakt, of nadat
+de bulkactie is afgelopen. De browser telt vanaf het moment dat hij het verzoek verstuurde, dus de
+tijd dat het op zijn beurt wachtte of onderweg was, gaat eraf. Bij het laden vraagt de shell van het kantoor
 (de schil om de pagina's) wat er nog openstaat; zo overleeft de knop het herladen. Zie <SourceLink path="src/lib/components/undo/undo-toast.ts" line={245}>toastChange</SourceLink>
 en <SourceLink path="src/routes/(app)/undo.remote.ts" line={53}>getOpenOffers</SourceLink>.
 
