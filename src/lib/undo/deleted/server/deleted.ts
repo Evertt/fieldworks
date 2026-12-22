@@ -93,10 +93,7 @@ export async function changeDeletions(
 		(row) => row.label,
 		async ({ id }) => {
 			if (action === "erase") return eraseDeletion(id, { note });
-			const { subject, leftOut } = {
-				subject: await restoreDeletion(id, operations(), { note }),
-				leftOut: false,
-			};
+			const { subject, leftOut } = await restoreDeletion(id, operations(), { note });
 			restored = subject;
 			incomplete ||= leftOut;
 		},

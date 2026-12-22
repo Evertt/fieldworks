@@ -73,14 +73,38 @@ test("rows, counts and all matching respect tenant, expiry, kind and module acce
 	expect((await list()).rows.map((row) => row.name)).toEqual(["Kept material"]);
 });
 
+const addCustomer = (code: string) =>
+	value<number>(
+		"insert into customer(organization_id,code,name,contact_name,email,phone,city,country,segment) values(?,?,'Restore','Jo','jo@example.com','1','Ede','NL','industrial') returning id",
+		[org, code],
+	);
+
+test("a restore with a missing part warns and still links to the restored record", async () => {
+	const customer = await addCustomer("PARTIAL");
+	await rows(
+		"insert into user(id,name,email,email_verified,created_at,updated_at) values('former','Former','former@example.com',1,0,0)",
+	);
+	await rows(
+		"insert into portal_contact(organization_id,customer_id,email,user_id) values(?,?,'former@example.com','former')",
+		[org, customer],
+	);
+	await as(north.owner, () => removeCustomer(customer));
+	await rows("delete from user where id='former'");
+	const id = await keptOf("customer", customer);
+	const result = await as(north.owner, () => data(restoreDeleted, { ids: [id] }));
+	expect(result).toMatchObject({
+		done: 1,
+		skipped: [],
+		warning: m.settings_deleted_left_out(),
+		link: { type: "customer", target: { label: "PARTIAL" } },
+	});
+});
+
 test.each([false, true])(
 	"restores a dependent order and customer together (reverse deletion timestamps: %s)",
 	async (reverse) => {
 		const code = reverse ? "RETRY" : "FIRST";
-		const customer = await value<number>(
-			"insert into customer(organization_id,code,name,contact_name,email,phone,city,country,segment) values(?,?,'Restore','Jo','jo@example.com','1','Ede','NL','industrial') returning id",
-			[org, code],
-		);
+		const customer = await addCustomer(code);
 		const order = await value<number>(
 			`insert into "order"(organization_id,number,customer_id,type,status,priority,description) values(?,?,?,'repair','quote','normal','Test') returning id`,
 			[org, reverse ? "ORD-2026-79001" : "ORD-2026-79002", customer],
@@ -96,6 +120,7 @@ test.each([false, true])(
 		}
 		const result = await as(north.owner, () => data(restoreDeleted, { ids }));
 		expect(result).toMatchObject({ done: 2, skipped: [], missing: 0 });
+		expect(result.warning).toBeUndefined();
 		expect(await value('select customer_id from "order" where id=?', [order])).toBe(customer);
 	},
 );
