@@ -57,17 +57,17 @@ const kinds = (entries: TimelineEntry[]) => entries.map((entry) => entry.kind);
 const ofStory = (entries: TimelineEntry[]) =>
 	entries.filter((entry) => entry.order === story.number);
 
-/** Every entry of the unit's timeline as SHLTR's planner reads it, page after page. */
-async function wholeTimeline() {
+/** Every entry of the unit's timeline as the viewer reads it, page after page. */
+async function wholeTimeline(viewer = shltr.member, read = getUnitTimeline) {
 	const seen: TimelineEntry[] = [];
 	let before: { at: string; id: string } | undefined;
 	for (let pages = 0; pages < 200; pages++) {
-		const page = await as(shltr.member, () => data(getUnitTimeline, { serial, before }));
+		const page = await as(viewer, () => data(read, { serial, before }));
 		seen.push(...page.entries);
-		if (!page.next) break;
+		if (!page.next) return seen;
 		before = { at: page.next.at.toString(), id: page.next.id };
 	}
-	return seen;
+	throw new Error("Timeline still has another page after 200 pages");
 }
 
 describe("the office", () => {
@@ -125,18 +125,19 @@ describe("the office", () => {
 describe("the customer's contact", () => {
 	test("reads their unit without the planner's or reporter's name, the engineer by first name", async () => {
 		const page = await as(shltr.customer, () => data(getPortalUnitTimeline, { serial }));
-		const own = ofStory(page.entries);
+		const entries = await wholeTimeline(shltr.customer, getPortalUnitTimeline);
+		const own = ofStory(entries);
 		expect(kinds(own)).toContain("order.reported");
 		const planned = own.find((entry) => entry.kind === "order.planned")!;
 		const [first, ...rest] = story.engineer.split(" ");
 		expect(planned.detail).toContain(first);
 		if (rest.length) expect(planned.detail).not.toContain(story.engineer);
-		const text = JSON.stringify(page.entries);
+		const text = JSON.stringify(entries);
 		expect(text).not.toContain(story.planner);
 		expect(text).not.toContain("Marieke Verhoeven");
 		// The office's: its alerts and the warranty.
-		expect(kinds(page.entries)).not.toContain("energy.alert");
-		expect(kinds(page.entries)).not.toContain("unit.warranty");
+		expect(kinds(entries)).not.toContain("energy.alert");
+		expect(kinds(entries)).not.toContain("unit.warranty");
 		// Their own door's figures.
 		expect(page.figures?.map((figure) => figure.key)).toContain("energy.opened");
 	});
@@ -166,10 +167,11 @@ describe("the customer's contact", () => {
 describe("an engineer", () => {
 	test("reads the unit, but not orders that aren't theirs, and names by first name", async () => {
 		const page = await as(shltr.engineer, () => data(getFieldUnitTimeline, { serial }));
-		expect(ofStory(page.entries)).toEqual([]);
-		expect(kinds(page.entries)).toContain("unit.installed");
+		const entries = await wholeTimeline(shltr.engineer, getFieldUnitTimeline);
+		expect(ofStory(entries)).toEqual([]);
+		expect(kinds(entries)).toContain("unit.installed");
 		// The door's openings are an engineer's only on a unit of their own orders.
-		expect(kinds(page.entries)).not.toContain("energy.opening");
+		expect(kinds(entries)).not.toContain("energy.opening");
 		expect(page.figures?.map((figure) => figure.key) ?? []).not.toContain("energy.opened");
 	});
 
@@ -181,9 +183,10 @@ describe("an engineer", () => {
 			[shltr.engineer.email, shltrId, story.number, shltrId],
 		);
 		const page = await as(shltr.engineer, () => data(getFieldUnitTimeline, { serial }));
-		expect(kinds(ofStory(page.entries))).toContain("order.completed");
-		expect(kinds(page.entries)).toContain("energy.opening");
-		expect(kinds(page.entries)).not.toContain("energy.alert");
+		const entries = await wholeTimeline(shltr.engineer, getFieldUnitTimeline);
+		expect(kinds(ofStory(entries))).toContain("order.completed");
+		expect(kinds(entries)).toContain("energy.opening");
+		expect(kinds(entries)).not.toContain("energy.alert");
 		expect(page.figures?.map((figure) => figure.key)).toEqual(
 			expect.arrayContaining(["energy.opened", "energy.lost"]),
 		);

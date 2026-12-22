@@ -80,7 +80,7 @@ describe("in Dutch", () => {
 		const sidebar = page.locator('[data-sidebar="content"]');
 		await sidebar.getByRole("link", { name: "Opdrachten" }).waitFor();
 		for (const name of ["Dashboard", "Opdrachten", "Planning", "Klanten", "Servicecontracten"]) {
-			expect(await sidebar.getByRole("link", { name }).count(), name).toBe(1);
+			expect(await sidebar.getByRole("link", { name, exact: true }).count(), name).toBe(1);
 		}
 		await page
 			.getByRole("heading", { level: 1, name: /^(Goedemorgen|Goedemiddag|Goedenavond), / })

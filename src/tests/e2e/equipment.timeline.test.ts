@@ -37,12 +37,25 @@ const entries = (page: typeof app.page) =>
 		.locator("[data-unit-timeline] [data-timeline-entry]")
 		.evaluateAll((items) => items.map((item) => item.textContent?.replace(/\s+/g, " ") ?? ""));
 
+/** Today's openings can push yesterday's story onto the next page. */
+async function story(page: typeof app.page) {
+	const timeline = page.locator("[data-unit-timeline]");
+	const more = timeline.getByRole("button", { name: "Load more" });
+	let shown = await entries(page);
+	while (!shown.some((entry) => entry.includes("14 min open")) && (await more.isVisible())) {
+		await more.click();
+		await timeline.locator("[data-timeline-entry]").nth(shown.length).waitFor();
+		shown = await entries(page);
+	}
+	return shown.join("\n");
+}
+
 describe("a unit's timeline", () => {
 	test("tells the office the slide's day on the unit's page, with today's figures", async () => {
 		await app.go(`/equipment/${await serial()}`);
 		const timeline = app.page.locator("[data-unit-timeline]");
 		await timeline.locator("[data-timeline-entry]").first().waitFor();
-		const text = (await entries(app.page)).join("\n");
+		const text = await story(app.page);
 		expect(text).toContain("Fault reported via the QR code");
 		expect(text).toContain("Order created, engineer scheduled");
 		expect(text).toContain("Order completed, with 2 photos");
@@ -83,7 +96,7 @@ describe("a unit's timeline", () => {
 			await hydrated(page);
 			const timeline = page.getByRole("region", { name: "What's happening" });
 			await timeline.locator("[data-timeline-entry]").first().waitFor();
-			const text = (await entries(page)).join("\n");
+			const text = await story(page);
 			expect(text).toContain("Fault reported via the QR code");
 			expect(text).toContain("Order completed, with 2 photos");
 			expect(text).toContain("14 min open — energy loss measured");

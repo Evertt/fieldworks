@@ -1,7 +1,7 @@
 /**
- * The user menus' "View as" in the SHLTR demo (`viewAs` in `src/routes/demo.remote.ts`): from the
+ * The user menus' "View as" in the Salvo Connect demo (`viewAs` in `src/routes/demo.remote.ts`): from the
  * office, the engineer portal (on a phone and in the desk's phone frame) and the customer portal
- * to each other role, ending the old session; only for SHLTR's sessions, only with
+ * to each other role, ending the old session; only in the demo tenants, only with
  * `DEMO_SIGN_IN` (the lanes' servers have it, one of this file's own hasn't).
  */
 import { hashPassword } from "better-auth/crypto";
@@ -25,17 +25,43 @@ import { startServer } from "./global-setup.ts";
 import { lane } from "./lane.ts";
 import { inCustomerPortal, openFieldMenu, openMoreTab, signOutOfPortal } from "./portal-helpers.ts";
 
-const app = useApp({ user: users.shltrPlanner });
+const { salvo, shltr, amex } = demoOrganizations;
 
-const shltr = demoOrganizations.shltr;
-
-/** Each role's home and demo user, as the switch's items name them. */
+/** Each role's home, account and active tenant, in menu order. */
 const roles = {
-	Planner: { path: "/", email: users.shltrPlanner, name: "Jan Weggemans" },
-	Engineer: { path: "/my", email: users.shltrEngineer, name: "Lev Hoekstra" },
-	Customer: { path: "/portal", email: users.riedel, name: "Marieke Verhoeven" },
-	"Head office": { path: "/portal", email: users.headOffice, name: "Ilse Brouwer" },
+	Planner: {
+		path: "/",
+		email: "planner@salvo.example",
+		name: "Lotte Janssen",
+		organization: salvo.id,
+	},
+	Engineer: {
+		path: "/my",
+		email: "engineer@salvo.example",
+		name: "Martijn Vos",
+		organization: salvo.id,
+	},
+	Customer: {
+		path: "/portal",
+		email: "facilitair@dclelystad.example",
+		name: "Esther Kramer",
+		organization: salvo.id,
+	},
+	"Energy (SHLTR)": {
+		path: "/",
+		email: users.shltrOwner,
+		name: "Marloes Hendriks",
+		organization: shltr.id,
+	},
+	"Transport (AMEX)": {
+		path: "/",
+		email: "planner@amex.example",
+		name: "Jaap Wisse",
+		organization: amex.id,
+	},
 };
+const demoRoles = ["planner", "engineer", "customer", "energy", "transport"];
+const app = useApp({ user: roles.Planner.email });
 type Role = keyof typeof roles;
 
 /**
@@ -118,8 +144,8 @@ async function items(menu: Locator) {
  */
 async function shownUser(role: Role) {
 	const { page } = app;
-	if (role === "Planner") return page.locator('[data-slot="sidebar-footer"]').innerText();
-	if (role === "Customer" || role === "Head office") {
+	if (roles[role].path === "/") return page.locator('[data-slot="sidebar-footer"]').innerText();
+	if (role === "Customer") {
 		await openMoreTab(page);
 		return page.locator("[data-more-account]").innerText();
 	}
@@ -128,30 +154,34 @@ async function shownUser(role: Role) {
 
 /**
  * Views the demo as `to` from the switch on `side` (or in `menu`, if it's open), which shows `from`
- * checked: lands on its home, signed in as its user in SHLTR, with the previous session gone.
+ * checked: lands on its home, signed in as its user in the right tenant, with the previous session gone.
  */
 async function switchTo(side: Side, from: Role, to: Role, menu?: Locator) {
 	const { page } = app;
 	const before = await session();
-	expect(before.row?.email).toBe(roles[from].email);
+	expect(before.row).toEqual({ email: roles[from].email, organization: roles[from].organization });
 	menu ??= await openMenu(side);
 	expect(await items(menu)).toEqual({
-		names: ["Planner", "Engineer", "Customer", "Head office"],
+		names: Object.keys(roles),
 		checked: [from],
 	});
 	await Promise.all([
-		page.waitForURL((url) => url.pathname === roles[to].path),
+		// Switching between offices reloads the same path under a different session.
+		page.waitForEvent(
+			"framenavigated",
+			(frame) => frame === page.mainFrame() && new URL(frame.url()).pathname === roles[to].path,
+		),
 		menu.getByRole("menuitemradio", { name: to }).click(),
 	]);
 	await hydrated(page);
 	await quiet(page);
 
 	// The office's sidebar (where it shows who's signed in) is a closed sheet on a phone.
-	if (to !== "Planner" || page.viewportSize()!.width >= 1024) {
+	if (roles[to].path !== "/" || page.viewportSize()!.width >= 1024) {
 		expect(await shownUser(to)).toContain(roles[to].name);
 	}
 	const after = await session();
-	expect(after.row).toEqual({ email: roles[to].email, organization: shltr.id });
+	expect(after.row).toEqual({ email: roles[to].email, organization: roles[to].organization });
 	expect(after.token).not.toBe(before.token);
 	expect(await rows("select id from session where token = ?", [before.token])).toEqual([]);
 }
@@ -199,31 +229,38 @@ const signsIn = (response: Response) =>
 		.getSetCookie()
 		.some((cookie) => /session_token=[^;]/.test(cookie) && !/max-age=0/i.test(cookie));
 
-describe("with DEMO_SIGN_IN, in SHLTR", () => {
+// The direct POST checks need the form even when a menu assertion fails or is skipped.
+beforeAll(async () => {
+	const { page } = app;
+	const menu = await openMenu("office");
+	const engineer = page.getByRole("menuitemradio", { name: "Engineer", exact: true });
+	action = (await page.locator("form").filter({ has: engineer }).getAttribute("action"))!;
+	roleField = (await engineer.getAttribute("name"))!;
+	expect(action).toMatch(/^\?\/remote=/);
+	expect(roleField).toMatch(/^role\//);
+	expect(await engineer.getAttribute("value")).toBe("engineer");
+	await page.keyboard.press("Escape");
+	await menu.waitFor({ state: "detached" });
+});
+
+describe("with DEMO_SIGN_IN, in the demo tenants", () => {
 	test("the office's user menu has View as above Sign out, Planner checked", async () => {
 		const { page } = app;
 		const menu = await openMenu("office");
 		expect(await items(menu)).toEqual({
-			names: ["Planner", "Engineer", "Customer", "Head office"],
+			names: Object.keys(roles),
 			checked: ["Planner"],
 		});
 		const texts = await menu.innerText();
 		expect(texts.indexOf("View as")).toBeGreaterThan(-1);
 		expect(texts.indexOf("View as")).toBeLessThan(texts.indexOf("Sign out"));
-		// (`has` takes a locator relative to the form, so not one from the menu.)
-		const engineer = page.getByRole("menuitemradio", { name: "Engineer" });
-		action = (await page.locator("form").filter({ has: engineer }).getAttribute("action"))!;
-		roleField = (await engineer.getAttribute("name"))!;
-		expect(action).toMatch(/^\?\/remote=/);
-		expect(roleField).toMatch(/^role\//);
-		expect(await engineer.getAttribute("value")).toBe("engineer");
 		await page.keyboard.press("Escape");
 		await menu.waitFor({ state: "detached" });
 	});
 
-	test("from the office to the engineer portal, as Lev", async () => {
+	test("from the office to the engineer portal, as Martijn", async () => {
 		await switchTo("office", "Planner", "Engineer");
-		expect(await app.page.locator("header").first().innerText()).toContain(shltr.name);
+		expect(await app.page.locator("header").first().innerText()).toContain(salvo.name);
 	});
 
 	test("from the engineer portal in the desk's phone frame to the customer portal", async () => {
@@ -241,16 +278,21 @@ describe("with DEMO_SIGN_IN, in SHLTR", () => {
 		expect(inner!.x + inner!.width).toBeLessThanOrEqual(outer!.x + outer!.width + 1);
 		expect(inner!.y + inner!.height).toBeLessThanOrEqual(outer!.y + outer!.height + 1);
 		await switchTo("portal", "Engineer", "Customer", menu);
-		expect(await page.locator("[data-more-account]").innerText()).toContain("Riedel B.V.");
+		expect(await page.locator("[data-more-account]").innerText()).toContain(
+			"Distributiecentrum Lelystad",
+		);
 	});
 
-	test("from the customer portal to the office, as Jan", async () => {
+	test("from the customer portal to the office, as Lotte", async () => {
 		await switchTo("portal", "Customer", "Planner");
 	});
 
-	// The office's switch to the customer portal, and the customer portal's to the engineer portal,
-	// are the same forms as the ones above with another role (the roles' homes and users are
-	// `demo-accounts.spec.ts`'s).
+	test("the office switches between Salvo Connect, SHLTR and AMEX", async () => {
+		await switchTo("office", "Planner", "Energy (SHLTR)");
+		await switchTo("office", "Energy (SHLTR)", "Transport (AMEX)");
+		await switchTo("office", "Transport (AMEX)", "Planner");
+	});
+
 	test("from the engineer portal on a phone to the office", async () => {
 		const { page } = app;
 		await switchTo("office", "Planner", "Engineer");
@@ -279,7 +321,7 @@ describe("with DEMO_SIGN_IN, in SHLTR", () => {
 		const own = await session();
 		const before = await rows("select id from session order by id");
 		for (const role of [
-			// No owner or admin any more, whatever it's called.
+			"headOffice",
 			"owner",
 			"admin",
 			"Admin",
@@ -322,11 +364,11 @@ describe("with DEMO_SIGN_IN, in SHLTR", () => {
 		const credential = `user_id = (select id from user where email = ?) and provider_id = 'credential'`;
 		const [{ password }] = await rows<{ password: string }>(
 			`select password from account where ${credential}`,
-			[users.shltrEngineer],
+			[roles.Engineer.email],
 		);
 		await fixture(`update account set password = ? where ${credential}`, [
 			await hashPassword("not-the-demo-password"),
-			users.shltrEngineer,
+			roles.Engineer.email,
 		]);
 		try {
 			const response = await post(baseURL, cookie, "engineer");
@@ -338,7 +380,7 @@ describe("with DEMO_SIGN_IN, in SHLTR", () => {
 		} finally {
 			await fixture(`update account set password = ? where ${credential}`, [
 				password,
-				users.shltrEngineer,
+				roles.Engineer.email,
 			]);
 		}
 		expect(await rows("select id from session order by id")).toEqual(before);
@@ -349,7 +391,7 @@ describe("with DEMO_SIGN_IN, in SHLTR", () => {
 
 	test("signed out, the switch is a 404", async () => {
 		const before = await rows("select id from session order by id");
-		for (const role of ["planner", "engineer", "customer"]) {
+		for (const role of demoRoles) {
 			const response = await post(baseURL, null, role);
 			expect(response.status, role).toBe(404);
 			expect(signsIn(response), role).toBe(false);
@@ -371,7 +413,7 @@ describe("other tenants' users", () => {
 
 		const own = await session();
 		const before = await rows("select id from session order by id");
-		for (const role of ["planner", "engineer", "customer"]) {
+		for (const role of demoRoles) {
 			const response = await post(baseURL, await cookieHeader(), role);
 			expect(response.status, role).toBe(404);
 			expect(signsIn(response), role).toBe(false);
@@ -400,20 +442,20 @@ describe("other tenants' users", () => {
 		expect(app.path()).toBe("/portal");
 		const menu = await openMenu("portal");
 		expect(await items(menu)).toEqual({
-			names: ["Planner", "Engineer", "Customer", "Head office"],
+			names: Object.keys(roles),
 			checked: [],
 		});
 		await page.keyboard.press("Escape");
 		await signOut("portal");
 	});
 
-	test("SHLTR's owner too, who is no role of the demo's", async () => {
+	test("SHLTR's owner has Energy checked", async () => {
 		const { page } = app;
 		await app.signIn(users.shltrOwner);
 		const menu = await openMenu("office");
 		expect(await items(menu)).toEqual({
-			names: ["Planner", "Engineer", "Customer", "Head office"],
-			checked: [],
+			names: Object.keys(roles),
+			checked: ["Energy (SHLTR)"],
 		});
 		await page.keyboard.press("Escape");
 		await menu.waitFor({ state: "detached" });
@@ -467,8 +509,8 @@ describe("without DEMO_SIGN_IN", () => {
 
 	test("nor have the portals", async () => {
 		for (const [email, path] of [
-			[users.shltrEngineer, "/my"],
-			[users.riedel, "/portal"],
+			[roles.Engineer.email, "/my"],
+			[roles.Customer.email, "/portal"],
 		]) {
 			const page = await signInThere(email);
 			expect(new URL(page.url()).pathname, email).toBe(path);
@@ -482,7 +524,7 @@ describe("without DEMO_SIGN_IN", () => {
 		const own = await session(context);
 		expect(own.row).toEqual({ email: users.shltrOwner, organization: shltr.id });
 		const before = await rows("select id from session order by id");
-		for (const role of ["planner", "engineer", "customer", "admin", "owner", "", undefined]) {
+		for (const role of [...demoRoles, "headOffice", "admin", "owner", "", undefined]) {
 			const response = await post(server.baseURL, await cookieHeader(context), role);
 			expect(response.status, String(role)).toBe(404);
 			expect(signsIn(response), String(role)).toBe(false);
