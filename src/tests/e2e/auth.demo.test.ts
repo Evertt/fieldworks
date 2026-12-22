@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 
-import { demoOrganizations, HEAD_OFFICE } from "#lib/server/db/demo.ts";
+import { demoOrganizations } from "#lib/server/db/demo.ts";
 
 import { baseURL, rows, useApp } from "./app.ts";
 import { startServer } from "./global-setup.ts";
@@ -14,7 +14,8 @@ import { signOutOfPortal } from "./portal-helpers.ts";
 
 const app = useApp({ user: null });
 
-const shltr = demoOrganizations.shltr;
+const { salvo, shltr, amex } = demoOrganizations;
+const demoRoles = ["planner", "engineer", "customer", "energy", "transport"];
 
 /** The demo form's action (`?/remote=<id>`), the same on every server of the build. */
 let action: string;
@@ -48,39 +49,48 @@ async function sessions(email: string) {
 	return { latest: found[0]?.organization, count: found.length };
 }
 
+// Read the actual form independently of the button and account assertions below.
+beforeAll(async () => {
+	await app.go("/login");
+	const { page } = app;
+	const planner = page.getByRole("button", { name: "Planner", exact: true });
+	action = (await page.locator("form").filter({ has: planner }).getAttribute("action"))!;
+	roleField = (await planner.getAttribute("name"))!;
+	expect(action).toMatch(/^\?\/remote=/);
+	expect(roleField).toMatch(/^role\//);
+});
+
 describe("with DEMO_SIGN_IN", () => {
 	test("the login page has the demo's buttons under its form", async () => {
 		const { page } = app;
-		await app.go("/login");
 		expect(await page.getByText("Log in as:").isVisible()).toBe(true);
 		const demo = page.locator("form").filter({ hasText: "Log in as:" });
-		expect((await demo.getByRole("button").allInnerTexts()).map((name) => name.trim())).toEqual([
+		const buttons = demo.getByRole("button");
+		expect((await buttons.allInnerTexts()).map((name) => name.trim())).toEqual([
 			"Planner",
 			"Engineer",
 			"Customer",
-			"Head office",
+			"Energy (SHLTR)",
+			"Transport (AMEX)",
 		]);
-		expect(await page.getByText("The SHLTR demo").isVisible()).toBe(true);
-		const planner = page.getByRole("button", { name: "Planner", exact: true });
-		action = (await page.locator("form").filter({ has: planner }).getAttribute("action"))!;
-		roleField = (await planner.getAttribute("name"))!;
-		expect(action).toMatch(/^\?\/remote=/);
-		expect(roleField).toMatch(/^role\//);
-		expect(await planner.getAttribute("value")).toBe("planner");
+		expect(
+			await buttons.evaluateAll((items) => items.map((item) => item.getAttribute("value"))),
+		).toEqual(demoRoles);
+		expect(await page.getByText("Today's demo:", { exact: false }).isVisible()).toBe(true);
 	});
 
-	test("Planner signs in as SHLTR's planner, on the office dashboard", async () => {
+	test("Planner signs in as Salvo Connect's planner, on the office dashboard", async () => {
 		const { page } = app;
-		const before = await sessions("jan@shltr.example");
+		const before = await sessions("planner@salvo.example");
 		await page.getByRole("button", { name: "Planner", exact: true }).click();
 		await page.waitForURL((url) => url.pathname === "/");
 		await app.go("/");
 		expect(await page.locator('[data-slot="sidebar-footer"]').innerText()).toContain(
-			"Jan Weggemans",
+			"Lotte Janssen",
 		);
-		expect(await page.locator('[data-sidebar="header"]').innerText()).toContain(shltr.name);
-		expect(await sessions("jan@shltr.example")).toEqual({
-			latest: shltr.id,
+		expect(await page.locator('[data-sidebar="header"]').innerText()).toContain(salvo.name);
+		expect(await sessions("planner@salvo.example")).toEqual({
+			latest: salvo.id,
 			count: before.count + 1,
 		});
 	});
@@ -94,22 +104,22 @@ describe("with DEMO_SIGN_IN", () => {
 		expect(app.path()).toBe("/login");
 	});
 
-	test("Engineer signs in as Lev, in SHLTR's engineer portal", async () => {
+	test("Engineer signs in as Martijn, in Salvo Connect's engineer portal", async () => {
 		const { page } = app;
 		await page.getByRole("button", { name: "Engineer", exact: true }).click();
 		await page.waitForURL((url) => url.pathname === "/my");
 		await app.go("/my");
 		const header = await page.locator("header").first().innerText();
-		expect(header).toContain("Lev Hoekstra");
-		expect(header).toContain(shltr.name);
-		expect((await sessions("lev@shltr.example")).latest).toBe(shltr.id);
+		expect(header).toContain("Martijn Vos");
+		expect(header).toContain(salvo.name);
+		expect((await sessions("engineer@salvo.example")).latest).toBe(salvo.id);
 
 		await signOutOfPortal(app.page);
 		await app.go("/my");
 		expect(app.path()).toBe("/login");
 	});
 
-	test("Customer signs in as Riedel's contact, in SHLTR's customer portal", async () => {
+	test("Customer signs in as Distributiecentrum Lelystad's contact, in Salvo Connect's customer portal", async () => {
 		const { page } = app;
 		await app.go("/login");
 		await page.getByRole("button", { name: "Customer", exact: true }).click();
@@ -117,29 +127,32 @@ describe("with DEMO_SIGN_IN", () => {
 		// Who's signed in, for which customer, at whose portal: on its More tab.
 		await app.go("/portal/more");
 		const account = await page.locator("[data-more-account]").innerText();
-		expect(account).toContain("Riedel B.V.");
-		expect(account).toContain("Marieke Verhoeven");
-		expect(account).toContain(shltr.name);
-		expect((await sessions("facilitair@riedel.example")).latest).toBe(shltr.id);
+		expect(account).toContain("Distributiecentrum Lelystad");
+		expect(account).toContain("Esther Kramer");
+		expect(account).toContain(salvo.name);
+		expect((await sessions("facilitair@dclelystad.example")).latest).toBe(salvo.id);
 
 		await signOutOfPortal(app.page);
 		await app.go("/portal");
 		expect(app.path()).toBe("/login");
 	});
 
-	test("Head office signs in as Distributiecentrum Zutphen's head office, with its three sites", async () => {
+	test.each([
+		["Energy (SHLTR)", "Marloes Hendriks", "owner@shltr.example", shltr],
+		["Transport (AMEX)", "Jaap Wisse", "planner@amex.example", amex],
+	] as const)("%s signs in to its own office", async (label, name, email, organization) => {
 		const { page } = app;
 		await app.go("/login");
-		await page.getByRole("button", { name: "Head office", exact: true }).click();
-		await page.waitForURL((url) => url.pathname === "/portal");
-		await app.go("/portal/sites");
-		await page.locator("[data-site-card]").first().waitFor();
-		expect(await page.locator("[data-site-card]").count()).toBe(3);
-		expect((await sessions(HEAD_OFFICE.email)).latest).toBe(shltr.id);
-
-		await signOutOfPortal(app.page);
-		await app.go("/portal");
-		expect(app.path()).toBe("/login");
+		const before = await sessions(email);
+		await page.getByRole("button", { name: label, exact: true }).click();
+		await page.waitForURL((url) => url.pathname === "/");
+		await app.go("/");
+		expect(await page.locator('[data-slot="sidebar-footer"]').innerText()).toContain(name);
+		expect(await page.locator('[data-sidebar="header"]').innerText()).toContain(organization.name);
+		expect(await sessions(email)).toEqual({ latest: organization.id, count: before.count + 1 });
+		await page.locator('[data-slot="sidebar-footer"] button').first().click();
+		await page.getByRole("menuitem", { name: "Sign out" }).click();
+		await page.waitForURL((url) => url.pathname === "/login");
 	});
 
 	test("works without JavaScript, as a plain form post", async () => {
@@ -150,9 +163,9 @@ describe("with DEMO_SIGN_IN", () => {
 	});
 
 	test("anything but a demo role is refused, and signs no one in", async () => {
-		const before = await rows("select id from session");
+		const before = await rows("select id from session order by id");
 		for (const role of [
-			// No owner or admin any more, whatever it's called.
+			"headOffice",
 			"owner",
 			"admin",
 			"Admin",
@@ -180,23 +193,24 @@ describe("with DEMO_SIGN_IN", () => {
 			expect(response.status, JSON.stringify(unbound)).not.toBe(303);
 			expect(signsIn(response), JSON.stringify(unbound)).toBe(false);
 		}
-		expect(await rows("select id from session")).toEqual(before);
+		expect(await rows("select id from session order by id")).toEqual(before);
 	});
 
 	test("an email posted with the role is ignored: the role's own account signs in", async () => {
 		const other = await sessions("admin@fieldworks.example");
-		const planner = await sessions("jan@shltr.example");
+		const planner = await sessions("planner@salvo.example");
 		const email = roleField.replace(/^role/, "email");
 		const response = await post(baseURL, "planner", { [email]: "admin@fieldworks.example" });
 		expect(response.status).toBe(303);
 		expect(await sessions("admin@fieldworks.example")).toEqual(other);
-		expect(await sessions("jan@shltr.example")).toEqual({
-			latest: shltr.id,
+		expect(await sessions("planner@salvo.example")).toEqual({
+			latest: salvo.id,
 			count: planner.count + 1,
 		});
 	});
 
 	test("a post from another site is refused", async () => {
+		const before = await rows("select id from session order by id");
 		const response = await fetch(new URL(`/login${action}`, baseURL), {
 			method: "POST",
 			headers: { origin: "https://evil.example", accept: "text/html" },
@@ -204,6 +218,7 @@ describe("with DEMO_SIGN_IN", () => {
 			redirect: "manual",
 		});
 		expect(response.status).toBe(403);
+		expect(await rows("select id from session order by id")).toEqual(before);
 		expect(signsIn(response)).toBe(false);
 	});
 });
@@ -232,8 +247,8 @@ describe("without DEMO_SIGN_IN", () => {
 	});
 
 	test("the demo form is a 404, whatever is posted", async () => {
-		const before = await rows("select id from session");
-		for (const role of ["planner", "engineer", "customer", "admin", "owner", "", undefined]) {
+		const before = await rows("select id from session order by id");
+		for (const role of [...demoRoles, "headOffice", "admin", "owner", "", undefined]) {
 			const response = await post(server.baseURL, role);
 			expect(response.status, String(role)).toBe(404);
 			expect(signsIn(response), String(role)).toBe(false);
@@ -242,6 +257,6 @@ describe("without DEMO_SIGN_IN", () => {
 		const unbound = await post(server.baseURL, "planner", { email: "owner@shltr.example" });
 		expect(unbound.ok).toBe(false);
 		expect(signsIn(unbound)).toBe(false);
-		expect(await rows("select id from session")).toEqual(before);
+		expect(await rows("select id from session order by id")).toEqual(before);
 	});
 });

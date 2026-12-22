@@ -60,7 +60,7 @@ describe("in South, which doesn't have the schedule", () => {
 	test("South's sidebar has no Schedule, and its page is a 404", async () => {
 		await app.go("/");
 		expect(await app.page.locator('[data-sidebar="header"]').innerText()).toContain(south.name);
-		expect(await operations()).toEqual(["Dashboard", "Orders", "Activity"]);
+		expect(await operations()).toEqual(["Dashboard", "Orders", "Planning assistant", "Activity"]);
 		expect(
 			await app.page
 				.locator('[data-sidebar="content"]')
@@ -146,7 +146,9 @@ describe("in South, with the schedule on", () => {
 			{ action: "module_enabled" },
 			{ action: "module_disabled" },
 		]);
-		await expect.poll(operations).toEqual(["Dashboard", "Orders", "Activity"]);
+		await expect
+			.poll(operations)
+			.toEqual(["Dashboard", "Orders", "Planning assistant", "Activity"]);
 		expect((await app.go("/schedule"))?.status()).toBe(404);
 		expect(await plans()).toEqual(before);
 	});
