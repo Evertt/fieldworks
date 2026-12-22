@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
 import type { TableState } from "@tanstack/svelte-table";
+import fc from "fast-check";
 import * as v from "valibot";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
 
@@ -702,6 +703,8 @@ describe("range filters", () => {
 			["a moment rather than a day", { scheduledFor: [{ from: "2026-10-01T00:00", to: null }] }],
 			["a number for a day", { scheduledFor: [{ from: 20261001, to: null }] }],
 			["a text for a number", { stock: [{ from: "5", to: null }] }],
+			["a seventh decimal place", { stock: [{ from: 0.0000001, to: 100 }] }],
+			["excess precision above one", { stock: [{ from: null, to: -1.1234567 }] }],
 			["a number too big", { stock: [{ from: null, to: 1e13 }] }],
 			["not a number", { stock: [{ from: Number.NaN, to: null }] }],
 			["a missing end", { stock: [{ from: 5 }] }],
@@ -747,6 +750,39 @@ describe("range filters", () => {
 		});
 	});
 
+	test("the query and the URL agree on numbers up to six decimal places", () => {
+		// Build decimal strings so large whole parts don't have to fit in safe integer millionths.
+		const decimal = fc
+			.tuple(
+				fc.boolean(),
+				fc.integer({ min: 0, max: 999_999_999_999 }),
+				fc.integer({ min: 0, max: 999_999 }),
+			)
+			.map(([negative, whole, fraction]) =>
+				Number(`${negative ? "-" : ""}${whole}.${String(fraction).padStart(6, "0")}`),
+			);
+		fc.assert(
+			fc.property(decimal, (value) => {
+				const range = v.parse(numberRange.value, { from: value, to: null });
+				expect(range.from).toBe(value || 0);
+				expect(numberRange.fromUrl(numberRange.toUrl(range))).toEqual(range);
+			}),
+			{ examples: [[-1e12], [1e12], [-0], [0.000001], [-123.456789]] },
+		);
+	});
+
+	test("the query and the URL agree on every whole cent in ten digits of euros", () => {
+		const limit = 999_999_999_999;
+		fc.assert(
+			fc.property(fc.integer({ min: -limit, max: limit }), (value) => {
+				const range = v.parse(moneyRange.value, { from: null, to: value });
+				expect(range.to).toBe(value || 0);
+				expect(moneyRange.fromUrl(moneyRange.toUrl(range))).toEqual(range);
+			}),
+			{ examples: [[-limit], [limit], [-0]] },
+		);
+	});
+
 	test("money is in euros in the URL and in cents in the query, exactly", () => {
 		const money = defineList({ columns: { total: { filter: moneyRange } } });
 		const filtersOf = (search: string) =>
@@ -761,6 +797,9 @@ describe("range filters", () => {
 		const accepts = (total: unknown) =>
 			v.safeParse(money.where, { q: "", filters: { total } }).success;
 		expect(accepts([{ from: 1250, to: null }])).toBe(true);
+		expect(accepts([{ from: -999_999_999_999, to: 999_999_999_999 }])).toBe(true);
+		expect(accepts([{ from: -1e12, to: null }])).toBe(false);
+		expect(accepts([{ from: null, to: 1e12 }])).toBe(false);
 		// Cents are whole.
 		expect(accepts([{ from: 12.5, to: null }])).toBe(false);
 		expect(money.urlSpec.columns).toEqual([{ id: "total", filter: "moneyRange" }]);
