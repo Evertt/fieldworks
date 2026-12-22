@@ -1,7 +1,8 @@
 <!--
 	@component
 	Activity log entries, newest first: "Anouk de Vries updated order ORD-2026-00012", with the
-	changed fields and when. Subjects link to their page while they exist.
+	changed fields and when, and "Undone" on a change that was undone. Subjects link to their page
+	while they exist.
 -->
 <script lang="ts">
 	import { formatDateTime } from "#lib/i18n/index.ts";
@@ -26,7 +27,12 @@
 	<ul aria-label={label} class="flex flex-col divide-y">
 		{#each entries as entry (entry.id)}
 			<li class="flex flex-col gap-1 py-3 text-sm first:pt-0 last:pb-0" data-activity={entry.id}>
-				<p><ActivitySentence {entry} /></p>
+				<p>
+					<ActivitySentence {entry} />
+					{#if entry.undone}
+						<Badge variant="secondary">{m.activity_entry_undone()}</Badge>
+					{/if}
+				</p>
 				{#if entry.changes.length}
 					<ul class="flex flex-col gap-0.5 text-muted-foreground">
 						{#each entry.changes as change (change.field)}

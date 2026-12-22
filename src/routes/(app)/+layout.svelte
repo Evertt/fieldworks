@@ -9,6 +9,8 @@
 	import { watchTenantChanges } from "#lib/components/activity/activity.remote.ts";
 	import { provideChangeFeed } from "#lib/components/activity/change-feed.svelte.ts";
 	import { showRecordPreviews } from "#lib/components/record-link/previews.ts";
+	import UndoShortcut from "#lib/components/undo/undo-shortcut.svelte";
+	import { provideUndo, showOpenOffers } from "#lib/components/undo/undo-toast.ts";
 
 	import NavigationSkeleton from "../navigation-skeleton.svelte";
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
@@ -18,6 +20,7 @@
 	import PageSkeleton from "./page-skeleton.svelte";
 	import { loadModuleSkeletons } from "./page-skeleton.ts";
 	import { connectSwrWorker } from "./swr-worker.ts";
+	import { getOpenOffers, undo } from "./undo.remote.ts";
 
 	let { children }: LayoutProps = $props();
 
@@ -26,6 +29,18 @@
 
 	// One feed of the tenant's changes for the tab, which the pages' records follow.
 	provideChangeFeed(watchTenantChanges);
+
+	// Undo on the toast of a change, and again after a reload for what can still be undone.
+	provideUndo(undo);
+	onMount(() => {
+		const open = getOpenOffers();
+		// Asked afresh: an earlier visit's answer has the clock of then. Without an answer, nothing is
+		// offered again.
+		void open.refresh().then(
+			() => open.current && showOpenOffers(open.current),
+			() => {},
+		);
+	});
 
 	const orderTypes = useTenantOrderTypes();
 
@@ -48,6 +63,8 @@
 		});
 	});
 </script>
+
+<UndoShortcut />
 
 <!-- A list page whose table fills the viewport (see `data-table.svelte`) is as high as the screen,
 	and scrolls itself only if it can't shrink enough. On paper only the page: no sidebar, no header

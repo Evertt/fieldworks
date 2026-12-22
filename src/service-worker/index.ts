@@ -78,6 +78,9 @@ const maxQueriesPerPage = 40;
 /** How many live queries' last answers the worker remembers (see `passLiveStream`). */
 const maxLiveQueries = 100;
 
+/** Queries the worker leaves alone: their answer is of the moment (it holds the server's clock). */
+const uncached = new Set(["getOpenOffers"]);
+
 /** Changes that outdate only the answers of their own remote file (by its hash). */
 const quietChanges = new Set(["rememberTable"]);
 /** Changes after which nothing cached is the user's any more. */
@@ -546,6 +549,7 @@ self.addEventListener("fetch", (event) => {
 		event.respondWith(passLiveStream(event.request));
 		return;
 	}
+	if (url.pathname.startsWith(remotePath) && uncached.has(remoteName(url).name)) return;
 	if (url.pathname.startsWith(remotePath) || isPageData(url)) {
 		event.respondWith(answerQuery(event, url));
 	}

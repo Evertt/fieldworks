@@ -39,7 +39,7 @@ const steps = (token: string) =>
 const change = (selected = ids, to: EquipmentStatus = "decommissioned", actor = north.owner) =>
 	as(actor, () => data(bulkSetEquipmentStatus, { target: { ids: selected }, status: to }));
 const back = (token: string, actor = north.owner) => as(actor, () => call(undo, { token }));
-const offers = (actor = north.owner) => as(actor, () => data(getOpenOffers));
+const offers = async (actor = north.owner) => (await as(actor, () => data(getOpenOffers))).offers;
 const age = (token: string, seconds: number) =>
 	rows(
 		"update undo_step set expires_at = expires_at - ?, created_at = created_at - ? where token = ?",

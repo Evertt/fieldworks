@@ -28,6 +28,7 @@ export const changeStatus: BulkAction<EquipmentRow, AnyListWhere> = {
 			getEquipmentList,
 			getEquipmentFacets,
 		),
+	undoUpdates: () => [getEquipmentList, getEquipmentFacets],
 };
 
 // Whether a unit has orders (closed ones too), only the server knows.
