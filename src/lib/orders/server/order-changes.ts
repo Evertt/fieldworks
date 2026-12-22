@@ -7,52 +7,45 @@ import { orderSubject } from "#lib/activity/index.ts";
 import { isAwaitingAcceptance, isEditableOrder } from "#lib/models.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { idInTenant } from "#lib/server/auth/index.ts";
-import { refuseIfReferenced } from "#lib/server/db/errors.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { engineer, order } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { captureRows } from "#lib/server/undo/rows.ts";
 
 import { acceptFirst, notEditable } from "../lifecycle.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
-import { discardPhotoFiles, photoFilesOf } from "./photos.ts";
 
 /**
- * Deletes one of the current tenant's orders, after the modules have let go of it (e.g. what it
- * held goes back into stock). Refuses an invoiced order, one that a module refuses to let go of,
- * and one that an optional module's record (e.g. an invoice) still refers to; a 404 if there's no
- * such order. Its photos' rows go with it; their files are deleted once it has committed. The
- * order's page and the list's bulk delete share it.
+ * Deletes one of the current tenant's orders in `tx`, after the modules have let go of it (e.g. what
+ * it held goes back into stock), and logs it. Refuses an invoiced order and one that a module
+ * refuses to let go of; a 404 if there's no such order. Answers its log subject and the rows that
+ * went with it, as the modules left them, to put back (`orderDelete`, `./operations.ts`). Its
+ * photos' files stay in the store until the daily sweep finds that nothing names them any more.
  */
-export async function removeOrder(id: number) {
-	const deleting = db.transaction(async (tx) => {
-		const found = orNotFound(
-			await tx.query.order.findFirst({
-				columns: { id: true, number: true, status: true, engineerId: true },
-				where: idInTenant(order, id),
-			}),
-			m.orders_not_found_plain(),
-		);
-		if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "deleted"));
-		await saveOrderParts({ tx, order: found, from: found.status, status: null }).catch(
-			refusedWhole,
-		);
-		const photos = await photoFilesOf(tx, [found.id]);
-		await tx.delete(order).where(idInTenant(order, found.id));
-		await recordActivity(tx, {
-			action: "deleted",
-			subject: orderSubject({ id, number: found.number }),
-			// The engineer it had, as a change to none: their notifications read it.
-			...(found.engineerId !== null && {
-				before: { engineerId: found.engineerId },
-				after: { engineerId: null },
-			}),
-		});
-		return photos;
+export async function dropOrder(tx: Transaction, id: number) {
+	const found = orNotFound(
+		await tx.query.order.findFirst({
+			columns: { id: true, number: true, status: true, engineerId: true },
+			where: idInTenant(order, id),
+		}),
+		m.orders_not_found_plain(),
+	);
+	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "deleted"));
+	await saveOrderParts({ tx, order: found, from: found.status, status: null }).catch(refusedWhole);
+	const rows = await captureRows(tx, order, found.id);
+	await tx.delete(order).where(idInTenant(order, found.id));
+	const subject = orderSubject(found);
+	await recordActivity(tx, {
+		action: "deleted",
+		subject,
+		// The engineer it had, as a change to none: their notifications read it.
+		...(found.engineerId !== null && {
+			before: { engineerId: found.engineerId },
+			after: { engineerId: null },
+		}),
 	});
-	// E.g. an optional module's record, such as an invoice, may still refer to it.
-	const photos = await refuseIfReferenced(() => deleting, m.orders_delete_referenced());
-	await discardPhotoFiles(photos);
+	return { subject, rows };
 }
 
 /**

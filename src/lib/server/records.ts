@@ -7,7 +7,8 @@
  *   (`#lib/equipment/server/index.ts`), `customerByCode()` (`#lib/customers/server/index.ts`) and
  *   `orderByNumber()` (`#lib/orders/server/index.ts`).
  * - `deleteAndLog()` deletes a record and logs it; `defineRemoval()` makes a section's
- *   `removeX(id)`: find it or 404, refuse while something still needs it, delete and log.
+ *   `removeX(id)`: find it or 404, refuse while something still needs it, delete and log, keeping
+ *   its rows aside for Undo.
  * - `nextPosition()`, `reorder()` and `nameTaken()` for the lists a tenant keeps in its own order
  *   with unique names (categories, locations, zones, components, …); `moveSchema`
  *   (`#lib/schema.ts`) is the form that moves one.
@@ -27,6 +28,9 @@ import { idInTenant, inTenant, type TenantTable } from "./auth/session.ts";
 import { refuseIfReferenced } from "./db/errors.ts";
 import { db, type Runner, type Transaction } from "./db/index.ts";
 import { Refused } from "./refused.ts";
+import type { Operation } from "./undo/operation.ts";
+import { captureRows, restoreRows } from "./undo/rows.ts";
+import { type Ran, type RunOptions, runOperation } from "./undo/run.ts";
 
 /**
  * `row`, or a 404 with `message` when there's none: `orNotFound(await tx.query.x.findFirst(…),
@@ -153,14 +157,11 @@ interface Removal<Row extends { id: number }> {
 	 * none. Asked in the deletion's transaction.
 	 */
 	blockers?: (row: Row, tx: Transaction) => Promise<string | undefined>;
-	/** What goes with it first, e.g. a contract's coverage. */
-	before?: (row: Row, tx: Transaction) => Promise<void>;
 	/**
-	 * What it holds outside the database, e.g. its documents' stored files: asked in the deletion's
-	 * transaction, before the delete (their rows go with it), it answers what lets go of them, which
-	 * runs once the transaction has committed (never inside one: `#lib/server/files/stored.ts`).
+	 * What goes with it first, e.g. a contract's coverage: only what the delete would take along
+	 * anyway, since the rows an undo puts back are copied before this.
 	 */
-	afterwards?: (row: Row, tx: Transaction) => Promise<() => Promise<void>>;
+	before?: (row: Row, tx: Transaction) => Promise<void>;
 	/**
 	 * The refusal when other rows (also optional modules') still refer to it; none for a record
 	 * nothing refers to.
@@ -169,10 +170,23 @@ interface Removal<Row extends { id: number }> {
 }
 
 /**
+ * What `defineRemoval()` answers. It runs as an operation (`#lib/server/undo/run.ts`) with an offer
+ * to undo it: in a bulk action's `batch`, or, with `required`, only if it can be undone.
+ */
+export type Remove = (id: number, options?: RunOptions) => Promise<Ran>;
+
+/** Puts back what any removal kept. Registered once; each removal brings its own `apply`. */
+export const recordDelete: Pick<Operation, "name" | "undo"> = {
+	name: "record.delete",
+	undo: (tx, { rows }) => restoreRows(tx, rows),
+};
+
+/**
  * A section's `removeX(id)`, which its page's delete and the list's bulk delete share: finds the
  * tenant's record (a 404 if there's none), refuses (`Refused`) while `blockers` name something that
- * still needs it, then deletes and logs it (`deleteAndLog()`), all in one transaction; then lets go
- * of what it held outside the database (`afterwards`).
+ * still needs it, then copies the rows that go with it aside (`captureRows()`), deletes and logs it
+ * (`deleteAndLog()`), all in one transaction. The files its rows name stay in their store, for an
+ * undo: the daily sweep deletes them once the kept rows are gone.
  *
  * ```ts
  * export const removeEngineer = defineRemoval({
@@ -185,22 +199,25 @@ interface Removal<Row extends { id: number }> {
  * });
  * ```
  */
-export function defineRemoval<Row extends { id: number }>(rule: Removal<Row>) {
-	const remove = async (id: number) => {
-		const release = await db.transaction(async (tx) => {
+export function defineRemoval<Row extends { id: number }>(rule: Removal<Row>): Remove {
+	const operation: Operation<{ id: number }, Record<string, never>> = {
+		...recordDelete,
+		async apply(tx, { id }) {
 			const row = orNotFound(await rule.find(tx, id), rule.notFound());
 			const blocked = await rule.blockers?.(row, tx);
 			if (blocked) throw new Refused(blocked);
+			const rows = await captureRows(tx, rule.table, row.id);
 			await rule.before?.(row, tx);
-			const then = await rule.afterwards?.(row, tx);
-			await deleteAndLog(rule.table, { tx, subject: rule.subject(row) });
-			return then;
-		});
-		await release?.();
+			const subject = rule.subject(row);
+			await deleteAndLog(rule.table, { tx, subject });
+			return { subject, state: {}, undoable: true, rows };
+		},
 	};
 	const { referenced } = rule;
-	return (id: number): Promise<void> =>
-		referenced ? refuseIfReferenced(() => remove(id), referenced()) : remove(id);
+	return (id, options) => {
+		const remove = () => runOperation(operation, { id }, options);
+		return referenced ? refuseIfReferenced(remove, referenced()) : remove();
+	};
 }
 
 /** A table whose records the tenant keeps in an order of its own, by `position`. */

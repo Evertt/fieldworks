@@ -20,7 +20,7 @@ import {
 	orderRequest,
 	user,
 } from "#lib/server/db/schema.ts";
-import { refuseOffParts, refuseOtherParts } from "#lib/server/forms.ts";
+import { deletedTo, refuseOffParts, refuseOtherParts } from "#lib/server/forms.ts";
 import { byKey, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
@@ -30,7 +30,7 @@ import { createOrders } from "./server/creation.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
 import { beginOrderChange } from "./server/lifecycle.ts";
 import { orderByNumber } from "./server/lookup.ts";
-import { removeOrder } from "./server/order-changes.ts";
+import { removeOrder } from "./server/operations.ts";
 import { photosOf } from "./server/photos.ts";
 import { STANDARD_HOURLY_RATE, priceOrders } from "./server/pricing.ts";
 import { tenantOrderTypes } from "./server/types.ts";
@@ -341,7 +341,7 @@ export const updateOrder = forMembers.form(
 	},
 );
 
-export const deleteOrder = forMembers.form(v.object({ id: id() }), async ({ id }) => {
-	await removeOrder(id);
-	redirect(303, "/orders");
-});
+/** Deletes an order, if that can be undone: its page asks nothing first. */
+export const deleteOrder = forMembers.form(v.object({ id: id() }), async ({ id }) =>
+	deletedTo("/orders", await removeOrder(id, { required: true })),
+);

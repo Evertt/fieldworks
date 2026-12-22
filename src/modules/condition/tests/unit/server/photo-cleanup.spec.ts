@@ -1,7 +1,6 @@
 /**
- * The defect photos' files never outlive their rows for long: deleting a unit deletes its photos'
- * files once its transaction has committed (core's `equipment.removing`, also with the module
- * off, whose rows go just the same); removing a component deletes those of the defects that went
+ * The defect photos' files never outlive their rows for long: a deleted unit's go in the daily sweep
+ * once it can't come back (also with the module off, whose rows go just the same); removing a component deletes those of the defects that went
  * with it, and keeps those another defect still points to; and the daily sweep deletes the files
  * under `<tenant>/conditions/` that no photo points to and are older than a day, of its own tenant
  * only, also with the module off, and leaves the orders' photos alone. A deletion that can still be
@@ -127,22 +126,39 @@ describe("deleting a unit", () => {
 			"with the module off",
 			(work: () => Promise<unknown>) => withoutModule("shltr", "condition", work),
 		],
-	])("deletes its defect photos' files, %s", async (_, around) => {
-		const unit = await spareUnit();
-		await recordWith(unit, [["", [jpeg(), jpeg("tweede.jpg")]]]);
-		const keys = await photoKeys("p.equipment_id = ?", [unit.id]);
-		expect(keys).toHaveLength(2);
-		for (const key of keys) expect(stored(key)).toBe(true);
+	])(
+		"leaves its defect photos' files while it can come back, then the sweep deletes them, %s",
+		async (_, around) => {
+			const unit = await spareUnit();
+			await recordWith(unit, [["", [jpeg(), jpeg("tweede.jpg")]]]);
+			const keys = await photoKeys("p.equipment_id = ?", [unit.id]);
+			expect(keys).toHaveLength(2);
+			for (const key of keys) expect(stored(key)).toBe(true);
 
-		await around(async () => {
-			const answer = await as(shltr.member, () => submit(deleteEquipment, { id: String(unit.id) }));
-			expect(answer).toMatchObject({ status: 303 });
-		});
-		expect(
-			await value(`select count(*) from condition_defect_photo where equipment_id = ?`, [unit.id]),
-		).toBe(0);
-		for (const key of keys) expect(stored(key)).toBe(false);
-	});
+			await around(async () => {
+				const answer = await as(shltr.member, () =>
+					submit(deleteEquipment, { id: String(unit.id) }),
+				);
+				expect(answer).toMatchObject({ status: 200, data: { location: "/equipment" } });
+			});
+			expect(
+				await value(`select count(*) from condition_defect_photo where equipment_id = ?`, [
+					unit.id,
+				]),
+			).toBe(0);
+			for (const key of keys) age(key, 48);
+			const sweep = () => sweepConditionPhotos({ now: Temporal.Now.instant() });
+			await around(() => asSystem("shltr", sweep));
+			for (const key of keys) expect(stored(key)).toBe(true);
+
+			await rows(`delete from deletion where organization_id = ? and subject_id = ?`, [
+				shltrId,
+				unit.id,
+			]);
+			await around(() => asSystem("shltr", sweep));
+			for (const key of keys) expect(stored(key)).toBe(false);
+		},
+	);
 });
 
 describe("removing a component", () => {

@@ -42,5 +42,6 @@ export const deleteEquipment: BulkAction<EquipmentRow, AnyListWhere> = {
 		description: m.equipment_bulk_delete_description,
 	},
 	run: (target) => bulkDeleteEquipment(target).updates(getEquipmentList, getEquipmentFacets),
+	undoUpdates: () => [getEquipmentList, getEquipmentFacets],
 	done: m.common_bulk_deleted,
 };

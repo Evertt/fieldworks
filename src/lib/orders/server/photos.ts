@@ -8,8 +8,9 @@
  * rule's change).
  *
  * The files follow the records' files' one way (`#lib/server/files/stored.ts`): stored before the
- * transaction that records them (`withStoredPhotos()`), deleted after the one that deletes them
- * (`discardPhotoFiles()`), and swept daily (`sweepOrderPhotos()`).
+ * transaction that records them (`withStoredPhotos()`), deleted after the one that deletes a photo
+ * (`discardPhotoFiles()`), and swept daily (`sweepOrderPhotos()`), which is what deletes a deleted
+ * order's, once it can't come back.
  */
 import { and, asc, count, eq, sql } from "drizzle-orm";
 
@@ -86,7 +87,7 @@ async function readPhotos(files: readonly File[]) {
  * Deletes the files `keys` from the photo store (`store`, the request's by default), once nothing
  * points to them any more (`discardFiles()`: a failure is left to the sweep).
  */
-export const discardPhotoFiles = (keys: readonly string[], store = photoStore()) =>
+const discardPhotoFiles = (keys: readonly string[], store = photoStore()) =>
 	discardFiles(store, keys);
 
 /**
@@ -231,20 +232,6 @@ export async function removeOrderPhoto(id: number) {
 	});
 	await discardPhotoFiles([removed.objectKey]);
 	return removed.number;
-}
-
-/**
- * The files of the orders `orderIds`' photos, in `tx`: the transaction that deletes the orders
- * (their photos' rows go with them) answers them, to delete once it has committed
- * (`discardPhotoFiles()`).
- */
-export async function photoFilesOf(tx: Transaction, orderIds: readonly number[]) {
-	if (!orderIds.length) return [];
-	const found = await tx
-		.select({ objectKey: orderPhoto.objectKey })
-		.from(orderPhoto)
-		.where(and(inList(orderPhoto.orderId, orderIds), inTenant(orderPhoto)));
-	return found.map((row) => row.objectKey);
 }
 
 /**

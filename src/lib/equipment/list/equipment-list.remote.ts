@@ -161,7 +161,7 @@ export const bulkDeleteEquipment = forMembers.command(equipmentTarget, async (ta
 		table: equipment,
 		label: equipment.serialNumber,
 		list: equipmentSql,
-		change: (unit) => removeEquipment(unit.id),
+		change: ({ id }, batch) => removeEquipment(id, { batch }),
 	});
 	await refreshRequested(getEquipmentList, getEquipmentFacets);
 	return result;

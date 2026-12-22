@@ -26,6 +26,7 @@ import {
 	order,
 	orderUnit,
 } from "#lib/server/db/schema.ts";
+import { deletedTo } from "#lib/server/forms.ts";
 import { orNotFound, byKey } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
@@ -283,7 +284,7 @@ export const updateEquipment = forMembers.form(
 	},
 );
 
-export const deleteEquipment = forMembers.form(v.object({ id: id() }), async ({ id }) => {
-	await removeEquipment(id);
-	redirect(303, "/equipment");
-});
+/** Deletes a unit, if that can be undone: its page asks nothing first. */
+export const deleteEquipment = forMembers.form(v.object({ id: id() }), async ({ id }) =>
+	deletedTo("/equipment", await removeEquipment(id, { required: true })),
+);

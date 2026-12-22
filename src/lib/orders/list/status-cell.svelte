@@ -81,7 +81,10 @@
 		}, m.orders_status_change_failed({ number }));
 		if (!answer?.changed) return;
 		toastChange(
-			m.orders_status_changed({ number, status: orderStatusDisplay[to].label }),
+			m.orders_status_changed({
+				number,
+				status: orderStatusDisplay[to].label.toLowerCase(),
+			}),
 			answer.undo,
 			{
 				sentAt,

@@ -160,7 +160,7 @@ describe("in North", () => {
 	// The bulk actions are equipment.list's ("selecting all the loaded units…"); skipping a unit
 	// the change refuses, with the reason, is `bulk.spec.ts`'s.
 
-	test("deleting it removes it, after which it's a 404", async () => {
+	test("deleting it asks nothing, Undo brings it back, and deleted it's a 404", async () => {
 		const { page } = app;
 		/** The arguments of the queries the page asks for, as sent. */
 		const asked: string[] = [];
@@ -170,8 +170,9 @@ describe("in North", () => {
 			asked.push(Buffer.from(url.searchParams.get("payload") ?? "", "base64url").toString());
 		};
 		page.on("request", record);
+		const stored = () => rows("select * from equipment where serial_number = ?", [serial]);
+		const before = await stored();
 		await page.getByRole("button", { name: "Delete" }).click();
-		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/equipment");
 		// The list, not an error page: the page being left, asking for its queries again, asked for
 		// the unit with the list's params (no serial), and its 400 became the page's error.
@@ -183,6 +184,26 @@ describe("in North", () => {
 		// Nor does it ask about the unit again: it would only hear it's gone, and the parts of the
 		// page that show their errors (the modules' slots) would.
 		expect(asked.filter((argument) => argument.includes(serial))).toEqual([]);
+		expect(await unitId(serial, north.id)).toBeUndefined();
+		const listed = await app.rowCount();
+
+		await page
+			.locator("[data-sonner-toast]")
+			.filter({ hasText: `${serial} deleted` })
+			.getByRole("button", { name: "Undo" })
+			.click();
+		const open = page.getByRole("link", { name: `Open ${serial}` });
+		await open.waitFor();
+		await expect.poll(() => app.rowCount()).toBe(listed + 1);
+		expect(await stored()).toEqual(before);
+		expect(app.path()).toBe("/equipment");
+		await open.click();
+		await page.waitForURL((url) => url.pathname === `/equipment/${serial}`);
+		await page.locator("h1", { hasText: "Automatische deur kantine" }).waitFor();
+		await quiet(page);
+
+		await page.getByRole("button", { name: "Delete" }).click();
+		await page.waitForURL((url) => url.pathname === "/equipment");
 		expect(await unitId(serial, north.id)).toBeUndefined();
 		expect((await app.go(`/equipment/${serial}`))?.status()).toBe(404);
 	});

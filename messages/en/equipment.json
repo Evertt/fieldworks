@@ -99,8 +99,6 @@
 		}
 	],
 	"equipment_delete_referenced": "Other records still refer to this unit. Remove those first.",
-	"equipment_delete_title": "Delete {serial}?",
-	"equipment_delete_description": "The unit is removed permanently. Units with orders can't be deleted; decommission them instead.",
 	"equipment_specifications": "Specifications",
 	"equipment_detail_model": "Model",
 	"equipment_owner": "Owner",
@@ -149,7 +147,7 @@
 	"equipment_bulk_status": "Change status",
 	"equipment_bulk_status_title": "Change the status of the selected units",
 	"equipment_bulk_delete_title": "Delete the selected units?",
-	"equipment_bulk_delete_description": "The units are removed permanently. Units with orders can't be deleted; decommission them instead.",
+	"equipment_bulk_delete_description": "The units are removed. Units with orders can't be deleted; decommission them instead.",
 	"equipment_site_required": "Choose a site",
 	"equipment_site_unknown": "Choose one of the customer's sites",
 	"equipment_site_placeholder": "Choose a site",

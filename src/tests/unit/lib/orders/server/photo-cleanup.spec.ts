@@ -1,7 +1,7 @@
 /**
  * The orders' photo files never outlive their rows for long, in a folder (Node) and in an R2 bucket
- * (Cloudflare, here in memory): deleting an order deletes its photos' files once its transaction
- * has committed; a report that fails after its files were stored deletes them again; a file that
+ * (Cloudflare, here in memory): deleting an order leaves its photos' files while it can be undone,
+ * and the daily sweep deletes them after that; a report that fails after its files were stored deletes them again; a file that
  * couldn't be stored takes the others it came with along; and the daily sweep deletes the files no
  * photo points to that are older than a day, of its own tenant only.
  */
@@ -121,14 +121,21 @@ describe.each(Object.entries(kinds))("in a %s", (_, make) => {
 		return { id, keys };
 	}
 
-	test("deleting an order deletes its photos' files", async () => {
+	test("a deleted order's photos' files stay while it can come back, then the sweep deletes them", async () => {
 		const { id, keys } = await reported(2);
 		expect(keys).toHaveLength(2);
 		for (const key of keys) expect(await kind.has(key)).toBe(true);
 		expect(await as(shltr.member, () => submit(deleteOrder, { id: String(id) }))).toMatchObject({
-			status: 303,
+			status: 200,
+			data: { location: "/orders" },
 		});
 		expect(await value(`select count(*) from order_photo where order_id = ?`, [id])).toBe(0);
+		for (const key of keys) kind.age(key, 48);
+		await asSystem("shltr", () => sweepOrderPhotos());
+		for (const key of keys) expect(await kind.has(key)).toBe(true);
+
+		await rows(`delete from deletion where organization_id = ? and subject_id = ?`, [shltrId, id]);
+		await asSystem("shltr", () => sweepOrderPhotos());
 		for (const key of keys) expect(await kind.has(key)).toBe(false);
 	});
 

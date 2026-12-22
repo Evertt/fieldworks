@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 
-import { fixture, organizations, useApp, users, value } from "./app.ts";
+import { fixture, isRemote, organizations, useApp, users, value } from "./app.ts";
 
 const { north } = organizations;
 const app = useApp({ user: users.planner });
@@ -74,7 +74,7 @@ test("Undo puts the status back in the cell and the list in another tab", async 
 		await app.page.getByRole("option", { name: "Cancelled" }).click();
 		await cell(ordinary, "Cancelled").waitFor();
 		await status("Cancelled").waitFor();
-		await undo(`${ordinary} is now Cancelled`);
+		await undo(`${ordinary} is now cancelled`);
 		await cell(ordinary, "Scheduled").waitFor();
 		await status("Scheduled").waitFor();
 		expect(
@@ -86,6 +86,39 @@ test("Undo puts the status back in the cell and the list in another tab", async 
 	} finally {
 		await other.context().close();
 	}
+});
+
+test("a delayed status answer names the reported order after its cell changes rows", async () => {
+	const { page } = app;
+	await Promise.all([
+		page.waitForResponse(/watchTenantChanges/),
+		app.go(`/orders?q=${prefix}&status=scheduled&sort=-number`),
+	]);
+	const first = page.locator('[data-slot="data-table"] tbody tr').first();
+	expect(await first.innerText()).toContain(reported);
+	const release = Promise.withResolvers<void>();
+	await page.route(
+		(url) => isRemote(url.href, "setOrderStatus"),
+		async (route) => {
+			const response = await route.fetch();
+			await release.promise;
+			await route.fulfill({ response });
+		},
+		{ times: 1 },
+	);
+	try {
+		await cell(reported, "Scheduled").click();
+		await page.getByRole("option", { name: "Cancelled" }).click();
+		await expect.poll(() => row(reported).count()).toBe(0);
+		expect(await first.innerText()).toContain(ordinary);
+	} finally {
+		release.resolve();
+	}
+	const confirmation = toast("is now");
+	await confirmation.waitFor();
+	expect(await confirmation.innerText()).toContain(`${reported} is now cancelled`);
+	expect(await confirmation.innerText()).toContain(reason);
+	expect(await confirmation.getByRole("button", { name: "Undo" }).count()).toBe(0);
 });
 
 test("a reported order's status toast gives the reason without Undo", async () => {

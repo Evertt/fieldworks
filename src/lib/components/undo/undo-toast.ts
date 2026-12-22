@@ -25,6 +25,7 @@ import type { RemoteCommand, RemoteQueryUpdate } from "$app/server";
 import type { Component } from "svelte";
 import { toast } from "svelte-sonner";
 
+import { subjectHref } from "#lib/activity/index.ts";
 import { type Final, UNDO_SECONDS, type UndoOffer } from "#lib/activity/undo.ts";
 import {
 	type BulkResult,
@@ -35,12 +36,17 @@ import { ran } from "#lib/components/form/submitted.ts";
 import { statusOf } from "#lib/errors/classify.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { m } from "#lib/paraglide/messages.js";
+import type { SubjectLink } from "#lib/server/activity/index.ts";
 
 import UndoButton from "./undo-button.svelte";
 import UndoDetails from "./undo-details.svelte";
+import UndoOpen from "./undo-open.svelte";
 
-/** The command that puts a change back by its token, answering what it did as a bulk action. */
-type UndoCommand = RemoteCommand<{ token: string }, BulkResult>;
+/** What an undo did, as a bulk action, and the link to the one deleted record it brought back. */
+type UndoResult = BulkResult & { link?: SubjectLink };
+
+/** The command that puts a change back by its token. */
+type UndoCommand = RemoteCommand<{ token: string }, UndoResult>;
 
 let undo: UndoCommand | undefined;
 
@@ -134,7 +140,7 @@ async function undoChange(change: Running) {
 	if (Date.now() >= change.until) return end(change);
 	change.busy = true;
 	toast.dismiss(change.token);
-	let result: BulkResult | undefined;
+	let result: UndoResult | undefined;
 	let refused = false;
 	await ran(async () => {
 		try {
@@ -153,12 +159,13 @@ async function undoChange(change: Running) {
 	end(change);
 	if (!result) return;
 	if (result.done) offered.set(change.token, "undone");
+	const { link } = result;
 	if (result.done && !result.skipped.length && !result.missing) {
-		toast.success(m.common_undone());
+		show({ tone: "success", title: m.common_undone(), details: [] }, undefined, { link });
 		return;
 	}
 	const label = change.records === 1 ? result.skipped[0]?.label : undefined;
-	show(summarizeBulkResult(result, m.common_bulk_undone, label));
+	show(summarizeBulkResult(result, m.common_bulk_undone, label), undefined, { link });
 }
 
 /** Why a record's change can't be undone. */
@@ -168,13 +175,18 @@ const finalReasons: Record<Final, (inputs: { label: string }) => string> = {
 };
 
 /**
- * Shows the toast of a change that reads as `summary`, with Undo while its offer runs (`change`).
- * `done` is how many records changed, which the offer may not all cover.
+ * Shows the toast of a change that reads as `summary`, with Undo while its offer runs (`change`),
+ * or of an undo, with `link` to the deleted record it brought back. `done` is how many records
+ * changed, which the offer may not all cover.
  */
 function show(
 	summary: BulkSummary,
 	change?: Running,
-	{ final = [], done }: { final?: BulkResult["final"]; done?: number } = {},
+	{
+		final = [],
+		done,
+		link,
+	}: { final?: BulkResult["final"]; done?: number; link?: SubjectLink } = {},
 ) {
 	const lines = [...summary.details];
 	if (change) {
@@ -187,16 +199,21 @@ function show(
 		}
 	}
 	const reasons = final.map(({ label, reason }) => finalReasons[reason]({ label }));
+	let id: string | number | undefined = change?.token;
+	const href = link?.target && subjectHref(link.type, link.target);
 	// svelte-sonner draws a component without props: these are the toast's own.
-	const action: Component | undefined =
-		change &&
-		((anchor) =>
+	let action: Component | undefined;
+	if (change) {
+		action = (anchor) =>
 			UndoButton(anchor, {
 				until: change.until,
 				seconds: UNDO_SECONDS,
 				onundo: () => void undoChange(change),
-			}));
-	let id: string | number | undefined = change?.token;
+			});
+	} else if (link && href) {
+		const { label } = link;
+		action = (anchor) => UndoOpen(anchor, { href, label, onopen: () => toast.dismiss(id) });
+	}
 	function draw(open: boolean) {
 		const details: Component = (anchor) =>
 			UndoDetails(anchor, { lines, final: reasons, open, onopen: () => draw(true) });
@@ -205,8 +222,8 @@ function show(
 			id,
 			action,
 			description: described ? details : undefined,
-			// Until `end()`; without Undo, long enough to read the reasons.
-			duration: change ? Number.POSITIVE_INFINITY : described ? 12_000 : undefined,
+			// Until `end()`; without Undo, long enough to read the reasons or open the record.
+			duration: change ? Number.POSITIVE_INFINITY : described || action ? 12_000 : undefined,
 		});
 	}
 	if (change) change.show = () => draw(false);
@@ -220,7 +237,7 @@ function showExceptions({ skipped = [], missing = 0, final }: Partial<BulkResult
 	const summary =
 		skipped.length || missing
 			? summarizeBulkResult({ done: 0, skipped, missing })
-			: { title: m.common_undo_unavailable(), details: [] };
+			: { title: m.common_undo_remaining(), details: [] };
 	show({ ...summary, tone: "info" }, undefined, { final });
 }
 

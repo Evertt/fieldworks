@@ -1,4 +1,4 @@
-import { and, eq, getTableName, is, isNull, lte, notExists, sql } from "drizzle-orm";
+import { and, eq, getTableName, is, isNull, lte, notExists, type SQL, sql } from "drizzle-orm";
 import { getTableConfig, SQLiteTable, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { currentTenant, idInTenant, inTenant, type TenantTable } from "#lib/server/auth/index.ts";
@@ -54,30 +54,80 @@ function match(columns: SQLiteColumn[], values: Values, source = columns) {
 const pick = (columns: SQLiteColumn[], values: Values) =>
 	Object.fromEntries(columns.map((c) => [c.name, values[c.name]]));
 
-/** The same child can hang from several parents. Finish all its parents before inserting it. */
+/**
+ * The rows (`found`) that point to one of `parents` through `link`, whose keys go in one parameter.
+ * A join, not `(a, b) in (select … from json_each(?))`: where `b` is the table's rowid
+ * (`order_signoff`, `order_request`), SQLite 3.45 seeks the covering index with the wrong column
+ * for that in an `exists`, and answers that there are no rows.
+ */
+function pointingTo({ child, columns, foreignColumns }: Link, parents: readonly Values[]) {
+	const keys = JSON.stringify(parents.map((values) => foreignColumns.map((c) => values[c.name])));
+	const on = columns.map(
+		(c, i) => sql`found.${sql.identifier(c.name)} = parent.value ->> ${sql.raw(String(i))}`,
+	);
+	return sql`from json_each(${keys}) as parent cross join ${child} as found on ${sql.join(on, sql` and `)}`;
+}
+
+/** A result has at most 100 columns on Cloudflare. */
+const MAX_PROBES = 100;
+
+/**
+ * Those of `lookups` that find any row, asked in one statement: a record can have rows in many
+ * tables, most of them the optional modules', and has them in few.
+ */
+async function withRows(tx: Transaction, lookups: readonly { link: Link; from: SQL }[]) {
+	const found: { link: Link; from: SQL }[] = [];
+	for (let start = 0; start < lookups.length; start += MAX_PROBES) {
+		const asked = lookups.slice(start, start + MAX_PROBES);
+		const probes = asked.map(
+			({ from }, i) => sql`exists (select 1 ${from}) as ${sql.identifier(`p${i}`)}`,
+		);
+		const [row] = await tx.all<Record<string, number>>(sql`select ${sql.join(probes, sql`, `)}`);
+		found.push(...asked.filter((_, i) => row[`p${i}`]));
+	}
+	return found;
+}
+
+/**
+ * The row `id` of `table` and all that go or are cleared with it, read a level of the keys at a
+ * time. The same child can hang from several parents: all its parents come before it.
+ */
 export async function captureRows(tx: Transaction, table: SQLiteTable & TenantTable, id: number) {
 	const deleted = new Map<SQLiteTable, Map<string, CapturedRow>>();
 	const cleared: CapturedRow[] = [];
-	async function visit(parent: SQLiteTable, values: Values) {
-		const rows = deleted.get(parent) ?? new Map<string, CapturedRow>();
-		const key = JSON.stringify(pick(shapeOf(parent).identity, values));
-		if (rows.has(key)) return;
-		rows.set(key, { table: getTableName(parent), cleared: false, values });
-		deleted.set(parent, rows);
-		for (const { child, columns, foreignColumns, action } of children.get(parent) ?? []) {
-			const where = match(columns, values, foreignColumns);
-			for (const row of await readRows(tx, child, where)) {
-				if (action === "set null") {
-					cleared.push({
-						table: getTableName(child),
-						cleared: true,
-						values: pick([...shapeOf(child).identity, ...columns], row),
-					});
-				} else await visit(child, row);
-			}
-		}
+	/** Keeps the rows of `of`, and answers those that weren't kept yet. */
+	function keep(of: SQLiteTable, found: readonly Values[]) {
+		const rows = deleted.get(of) ?? new Map<string, CapturedRow>();
+		deleted.set(of, rows);
+		return found.filter((values) => {
+			const key = JSON.stringify(pick(shapeOf(of).identity, values));
+			if (rows.has(key)) return false;
+			rows.set(key, { table: getTableName(of), cleared: false, values });
+			return true;
+		});
 	}
-	for (const row of await readRows(tx, table, idInTenant(table, id))) await visit(table, row);
+	let level = new Map([
+		[table as SQLiteTable, keep(table, await readRows(tx, table, idInTenant(table, id)))],
+	]);
+	while (level.size) {
+		const lookups = [...level].flatMap(([parent, rows]) =>
+			(children.get(parent) ?? []).map((link) => ({ link, from: pointingTo(link, rows) })),
+		);
+		const next = new Map<SQLiteTable, Values[]>();
+		for (const { link, from } of await withRows(tx, lookups)) {
+			const { child, columns, action } = link;
+			const rows = await tx.all<Values>(sql`select found.* ${from}`);
+			if (action === "set null") {
+				const fields = [...shapeOf(child).identity, ...columns];
+				for (const row of rows)
+					cleared.push({ table: getTableName(child), cleared: true, values: pick(fields, row) });
+				continue;
+			}
+			const added = keep(child, rows);
+			if (added.length) next.set(child, [...(next.get(child) ?? []), ...added]);
+		}
+		level = next;
+	}
 	const result: CapturedRow[] = [];
 	function append(parent: SQLiteTable) {
 		const rows = deleted.get(parent);

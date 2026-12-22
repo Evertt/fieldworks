@@ -1,16 +1,25 @@
-import { beforeAll, expect, test, vi } from "vite-plus/test";
+import { beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
+import { getSubjectActivity } from "#lib/components/activity/activity.remote.ts";
 import { manualOrderStatuses, type ManualOrderStatus } from "#lib/models.ts";
 import { moduleIds } from "#lib/modules/ids.ts";
 import { saving, units } from "#lib/orders/extensions.ts";
-import { bulkAssignOrders, bulkSetOrderStatus } from "#lib/orders/list/order-bulk.remote.ts";
+import {
+	bulkAssignOrders,
+	bulkDeleteOrders,
+	bulkSetOrderStatus,
+} from "#lib/orders/list/order-bulk.remote.ts";
+import { getOrders } from "#lib/orders/list/order-list.remote.ts";
 import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
+import { ordersList } from "#lib/orders/list/orders-list.ts";
+import { deleteOrder, getOrder } from "#lib/orders/order.remote.ts";
 import { transitionOrder } from "#lib/orders/server/lifecycle.ts";
 import * as mail from "#lib/orders/server/reporter-mail.ts";
 import { db } from "#lib/server/db/index.ts";
 import { generatedServerModules } from "#lib/server/modules/hooks.gen.ts";
 import { undo } from "#routes/(app)/undo.remote.ts";
-import { addNote, startWork } from "#routes/(field)/my/portal.remote.ts";
+import { getPortalOrder, getPortalOrders } from "#routes/(customer)/portal/client.remote.ts";
+import { addNote, getMyOrder, getMyWork, startWork } from "#routes/(field)/my/portal.remote.ts";
 import {
 	as,
 	call,
@@ -290,4 +299,296 @@ test("restoring a status leaves the same inactive engineer in place", async () =
 	} finally {
 		await rows("update engineer set active=1 where id=?", [erik]);
 	}
+});
+
+describe("deleting an order", () => {
+	const remove = (id: number) => as(north.member, () => submit(deleteOrder, { id: String(id) }));
+	const removeAll = (ids: number[]) => as(north.member, () => data(bulkDeleteOrders, { ids }));
+	const exists = async (id: number) =>
+		(await value<number>('select count(*) from "order" where id=?', [id])) === 1;
+	const kept = () => value<number>("select count(*) from deletion where organization_id=?", [org]);
+
+	/** A deletable order of the portal contact's customer with everything an order can have. */
+	async function full(from: ManualOrderStatus = "scheduled") {
+		const made = await fixture(from);
+		const { id } = made;
+		const customer = await value<number>(
+			"select customer_id from portal_contact p join user u on u.id=p.user_id where p.organization_id=? and u.email=?",
+			[org, north.customer.email],
+		);
+		const units = await rows<{ id: number }>(
+			"select id from equipment where organization_id=? and customer_id=? order by id limit 2",
+			[org, customer],
+		);
+		expect(units).toHaveLength(2);
+		await rows("delete from checklist where order_id=?", [id]);
+		await rows("delete from order_unit where order_id=?", [id]);
+		await rows('update "order" set customer_id=? where id=?', [customer, id]);
+		for (const [position, unit] of units.entries()) {
+			await rows(
+				"insert into order_unit(organization_id,order_id,customer_id,equipment_id,position) values(?,?,?,?,?)",
+				[org, id, customer, unit.id, position],
+			);
+		}
+		const checklist = await value<number>(
+			"insert into checklist(organization_id,order_id,equipment_id,template_id,name,validity_months,kind,status) values(?,?,?,1,'Test',12,'inspection','draft') returning id",
+			[org, id, units[0].id],
+		);
+		await rows(
+			"insert into checklist_result(organization_id,checklist_id,text,position) values(?,?,'Point',0)",
+			[org, checklist],
+		);
+		await rows("insert into order_note(organization_id,order_id,text) values(?,?,'Note')", [
+			org,
+			id,
+		]);
+		await rows(
+			"insert into order_signoff(organization_id,order_id,signer_name,signature,signed_at) values(?,?,'A','data:image/png;base64,abc',12345)",
+			[org, id],
+		);
+		await rows(
+			"insert into order_photo(organization_id,order_id,position,object_key,content_type,size) values(?,?,0,?,'image/png',1)",
+			[org, id, `${org}/orders/${id}.png`],
+		);
+		await rows(
+			"insert into order_request(organization_id,order_id,reporter_name) values(?,?,'Reporter')",
+			[org, id],
+		);
+		return { ...made, checklist };
+	}
+
+	test.each(["scheduled", "completed", "quote"] as const)(
+		"a %s order comes back with everything on it, and its stock",
+		async (from) => {
+			const { id, number } = await full(from);
+			const [before, sums] = [await dump(), await ledger()];
+			const answer = await remove(id);
+			expect(answer).toMatchObject({
+				status: 200,
+				data: { location: "/orders", undo: { records: 1 } },
+			});
+			const gone = await dump();
+			for (const table of [
+				"order",
+				"order_unit",
+				"order_line",
+				"order_note",
+				"order_photo",
+				"order_signoff",
+				"order_request",
+				"checklist",
+				"checklist_result",
+				"partner_order_classification",
+			])
+				expect(gone[table].length, table).toBeLessThan(before[table].length);
+			expect(await held(id)).toBe(0);
+
+			const undone = await back(answer.data!.undo.token);
+			expect(undone).toMatchObject({
+				status: 200,
+				data: { done: 1, link: { type: "order", target: { id: String(id), label: number } } },
+			});
+			expect(await dump()).toEqual(before);
+			expect(await ledger()).toEqual(sums);
+			expect(await held(id)).toBe(from === "quote" ? 0 : 2);
+		},
+	);
+
+	test("with materials off all along a quote's lines come back too", async () => {
+		await withoutModule("north", "materials", async () => {
+			const { id } = await full("quote");
+			const before = await tenantDump(org);
+			const answer = await remove(id);
+			expect(await exists(id)).toBe(false);
+			expect(await back(answer.data!.undo.token)).toMatchObject({ status: 200 });
+			expect(await tenantDump(org)).toEqual(before);
+			expect(await value("select count(*) from order_line where order_id=?", [id])).toBe(2);
+		});
+	});
+
+	/** Logs an entry of its own whenever an order goes, as a hook that does more would. */
+	async function withSecondEntry(work: () => Promise<void>) {
+		await rows(
+			`create trigger second_entry after delete on "order" begin
+			 insert into activity(organization_id,user_name,action,subject_type,subject_id,subject_label)
+			 values(old.organization_id,'Hook','updated','customer',old.customer_id,'CUST'); end`,
+		);
+		try {
+			await work();
+		} finally {
+			await rows("drop trigger second_entry");
+		}
+	}
+
+	test("one that changes more is refused from the page, and deletes nothing", async () => {
+		const { id } = await full();
+		const before = await tenantDump(org);
+		const keeping = await kept();
+		await withSecondEntry(async () => {
+			expect(await remove(id)).toMatchObject({
+				status: 400,
+				issues: [{ message: "This change can't be undone" }],
+			});
+		});
+		expect(await tenantDump(org)).toEqual(before);
+		expect(await kept()).toBe(keeping);
+	});
+
+	test("in bulk it goes, is kept, and isn't among those Undo covers", async () => {
+		const first = await full();
+		await withSecondEntry(async () => {
+			const keeping = await kept();
+			const result = await removeAll([first.id]);
+			expect(result).toMatchObject({
+				done: 1,
+				final: [{ label: first.number, reason: "more_changed" }],
+			});
+			expect(result.undo).toBeUndefined();
+			expect(await exists(first.id)).toBe(false);
+			expect(await kept()).toBe(keeping + 1);
+			expect(
+				await value(
+					"select count(*) from deletion_row r join deletion d on d.id=r.deletion_id where d.subject_id=? and r.table_name='order_line'",
+					[first.id],
+				),
+			).toBe(2);
+		});
+	});
+
+	test("two deleted together come back together, without a link", async () => {
+		const [first, second] = [await full(), await full("quote")];
+		const before = await dump();
+		const result = await removeAll([first.id, second.id]);
+		expect(result).toMatchObject({ done: 2, undo: { records: 2 } });
+		const undone = await back(result.undo!.token);
+		expect(undone).toMatchObject({ status: 200, data: { done: 2 } });
+		expect(undone.data).not.toHaveProperty("link");
+		expect(await dump()).toEqual(before);
+	});
+
+	test("when only one of two comes back, the answer links to it and says why not the other", async () => {
+		const [short, whole] = [await full(), await full("quote")];
+		const result = await removeAll([short.id, whole.id]);
+		const [{ material_id: material }] = await rows<{ material_id: number }>(
+			`select json_extract(r."values",'$.material_id') as material_id from deletion_row r
+			 join deletion d on d.id=r.deletion_id where d.subject_id=? and r.table_name='order_line' limit 1`,
+			[short.id],
+		);
+		const stock = await value<number>("select stock from material where id=?", [material]);
+		await rows("update material set stock=0 where id=?", [material]);
+		try {
+			expect(await back(result.undo!.token)).toMatchObject({
+				status: 200,
+				data: {
+					done: 1,
+					skipped: [{ label: short.number, reason: expect.stringMatching(/in stock/) }],
+					link: { type: "order", target: { id: String(whole.id), label: whole.number } },
+				},
+			});
+			expect([await exists(short.id), await exists(whole.id)]).toEqual([false, true]);
+		} finally {
+			await rows("update material set stock=? where id=?", [stock, material]);
+		}
+	});
+
+	test("nobody finds it while it can come back, and everybody does after", async () => {
+		const { id, number } = await full();
+		const query = {
+			q: number,
+			filters: {},
+			sort: [],
+			group: null,
+			pageIndex: 0,
+			pageSize: ordersList.pageSize,
+		};
+		const seen = async () => ({
+			list: (await as(north.owner, () => data(getOrders, query))).rowCount,
+			page: (await as(north.owner, () => call(getOrder, number))).status,
+			work: JSON.stringify(await as(north.engineer, () => data(getMyWork))).includes(number),
+			job: (await as(north.engineer, () => call(getMyOrder, number))).status,
+			portal: JSON.stringify(await as(north.customer, () => data(getPortalOrders))).includes(
+				number,
+			),
+			report: (await as(north.customer, () => call(getPortalOrder, number))).status,
+		});
+		const everywhere = { list: 1, page: 200, work: true, job: 200, portal: true, report: 200 };
+		expect(await seen()).toEqual(everywhere);
+		const answer = await remove(id);
+		expect(await seen()).toEqual({
+			list: 0,
+			page: 404,
+			work: false,
+			job: 404,
+			portal: false,
+			report: 404,
+		});
+		expect(
+			await as(north.owner, () => call(setOrderStatus, { id, status: "quote" })),
+		).toMatchObject({ status: 404 });
+		expect(await remove(id)).toMatchObject({ status: 404 });
+		expect(await back(answer.data!.undo.token)).toMatchObject({ status: 200 });
+		expect(await seen()).toEqual(everywhere);
+	});
+
+	test("stock used meanwhile refuses the undo, and the order stays deleted", async () => {
+		const { id } = await full();
+		const [{ material_id: material }] = await rows<{ material_id: number }>(
+			"select material_id from order_line where order_id=? limit 1",
+			[id],
+		);
+		const answer = await remove(id);
+		const stock = await value<number>("select stock from material where id=?", [material]);
+		await rows("update material set stock=0 where id=?", [material]);
+		const before = await tenantDump(org);
+		expect(await back(answer.data!.undo.token)).toMatchObject({
+			status: 400,
+			message: expect.stringMatching(/Only 0 .* in stock/),
+		});
+		expect(await exists(id)).toBe(false);
+		expect(await tenantDump(org)).toEqual(before);
+		await rows("update material set stock=? where id=?", [stock, material]);
+		expect(await back(answer.data!.undo.token)).toMatchObject({ status: 200 });
+	});
+
+	test("what is refused today still is, offers nothing and keeps nothing", async () => {
+		const { id: checked, checklist } = await full();
+		await rows("update checklist_result set result='approved' where checklist_id=?", [checklist]);
+		const invoiced = await value<number>(
+			`select id from "order" where organization_id=? and status='invoiced' limit 1`,
+			[org],
+		);
+		const before = await tenantDump(org);
+		const keeping = await kept();
+		for (const [id, reason] of [
+			[checked, /filled in/],
+			[invoiced, /invoiced/],
+		] as const) {
+			expect(await remove(id)).toMatchObject({
+				status: 400,
+				issues: [{ message: expect.stringMatching(reason) }],
+			});
+			const bulk = await removeAll([id]);
+			expect(bulk).toMatchObject({
+				done: 0,
+				skipped: [{ reason: expect.stringMatching(reason) }],
+			});
+			expect(bulk.undo).toBeUndefined();
+		}
+		expect(await tenantDump(org)).toEqual(before);
+		expect(await kept()).toBe(keeping);
+	});
+
+	test("its history links to it again once it's back", async () => {
+		const { id, number } = await full();
+		const targets = async () =>
+			(
+				await as(north.owner, () => data(getSubjectActivity, { type: "order", id: String(id) }))
+			).map((entry) => entry.subject.target);
+		const answer = await remove(id);
+		expect(new Set(await targets())).toEqual(new Set([null]));
+		await back(answer.data!.undo.token);
+		const after = await targets();
+		expect(after.length).toBeGreaterThan(1);
+		for (const target of after) expect(target).toEqual({ id: String(id), label: number });
+	});
 });

@@ -54,8 +54,8 @@ creation is logged by `createOrders()`).
 
 A new way to change an order's status is a row and a verb in `transitionOrder()`, never an update
 of `order.status` of its own. Not transitions: creating an order (`createOrders()`,
-`requestOrder()`), deleting it (`removeOrder()`) and assigning it (`assignOrder()`, in
-`order-changes.ts`), which keep their own checks.
+`requestOrder()`), deleting it (`removeOrder()`, in `operations.ts`) and assigning it
+(`assignOrder()`, in `order-changes.ts`), which keep their own checks.
 
 ## Orders awaiting acceptance
 
@@ -94,9 +94,10 @@ from `#lib/orders/components.ts`; a unit's timeline shows an order's as thumbnai
   `/photos/<id>` (`servePhoto()`), a 404 for anyone else.
 - **Files and transactions:** never write the store in a transaction. Adding:
   `withStoredPhotos(files, (photos) => db.transaction(… addOrderPhotos(tx, order, photos)))` stores
-  first and deletes the files if the transaction fails. Deleting a photo or an order: the
-  transaction answers the keys (`photoFilesOf()`), deleted after it commits (`discardPhotoFiles()`,
-  which logs a failure and leaves it to the sweep).
+  first and deletes the files if the transaction fails. Deleting a photo (`removeOrderPhoto()`): the
+  transaction answers its key, deleted after it commits (a failure is logged and left to the sweep).
+  Deleting an order leaves its files, since it can be undone: the sweep deletes them once the order's
+  kept rows are gone.
 - **Sweep:** `runDaily()` calls `sweepOrderPhotos()` per tenant: files under the tenant's prefix
   (`FileStore.list()`) that no row points to and that are over a day old.
 - **Shared helpers:** these are the photos' uses of the records' files' one way,
@@ -108,12 +109,11 @@ from `#lib/orders/components.ts`; a unit's timeline shows an order's as thumbnai
   registry's 404, `nosniff`, and a `Content-Disposition` with the file's name when the row gives
   one). A file is what its bytes say (`fileSignatures`, `sniffType()` in `files/types.ts`); keys are
   `files/keys.ts`'s, each kind under its own prefix (`<tenant>/orders/`, `<tenant>/equipment/`), so
-  one kind's sweep never lists another's. A record whose deletion lets go of files is a
-  `defineRemoval()` with `afterwards` (the unit's documents: `documentFilesOf()`). A module's files
-  on a core record its keys cascade from: the record's removal asks the module in its transaction
-  (`equipment.removing`, a unit's: condition's defect photos, `unitPhotoFiles()`), and the module
-  adds its prefix's sweep to the daily run (`jobs.fileSweeps`, `sweepConditionPhotos()`); both
-  points ask the modules that are off too.
+  one kind's sweep never lists another's. A deleted record can come back, so its
+  removal (`defineRemoval()`) leaves its files to the sweep, whose `referenced` counts the rows kept
+  of a deletion too. A module with files on a core record its keys cascade from adds its prefix's
+  sweep to the daily run (`jobs.fileSweeps`, condition's `sweepConditionPhotos()`), which asks the
+  modules that are off too.
 
 ## The work record
 

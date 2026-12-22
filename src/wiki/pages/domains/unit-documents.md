@@ -63,10 +63,10 @@ entries) and refuses anything else, or a file over 25 MB, before anything is sto
 
 **Files and transactions.** The same helpers as the photos' (`#lib/server/files/stored.ts`): the
 upload stores the file first, outside the transaction, and deletes it again if the transaction
-fails (`withStoredFiles()`); deleting a document or its unit deletes the file once the transaction
-has committed (`discardFiles()`, the unit's through `defineRemoval()`'s `afterwards`); the daily run's
-`sweepUnitDocuments()` deletes day-old files under the documents' prefix that no row points to
-(`sweepFiles()`), which the photos' sweep never lists.
+fails (`withStoredFiles()`); deleting a document deletes its file once the transaction has
+committed (`discardFiles()`); a deleted unit can come back, so its documents' files stay; the daily
+run's `sweepUnitDocuments()` deletes day-old files under the documents' prefix that no row points
+to, a deleted unit's kept rows included (`sweepFiles()`), which the photos' sweep never lists.
 
 **The demo.** The seed gives SHLTR's units a few small PDFs: a manual and a CE declaration on the
 Sectionaaldeur D-07 at Riedel, a manual, a certificate and a drawing on others. Their files go to
@@ -75,8 +75,8 @@ only once uploaded again.
 
 - <SourceLink path="src/lib/equipment/server/documents.ts" line={100}><code>addUnitDocument()</code></SourceLink>
   and <SourceLink path="src/lib/equipment/server/documents.ts" line={173}><code>removeUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={246}><code>serveUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={224}><code>sweepUnitDocuments()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/documents.ts" line={232}><code>serveUnitDocument()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/documents.ts" line={210}><code>sweepUnitDocuments()</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={133}><code>sweepFiles()</code></SourceLink>
   and <SourceLink path="src/lib/server/files/stored.ts" line={172}><code>serveStoredFile()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={132}><code>equipment_document</code></SourceLink>

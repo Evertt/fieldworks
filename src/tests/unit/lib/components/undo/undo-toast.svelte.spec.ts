@@ -18,10 +18,12 @@ import {
 	toastChange,
 	undoNewest,
 } from "#lib/components/undo/undo-toast.ts";
+import type { SubjectLink } from "#lib/server/activity/index.ts";
 
 import Harness from "./undo-toast.test-harness.svelte";
 
-const undone = (result: Partial<BulkResult> = {}): BulkResult => ({
+type Answer = BulkResult & { link?: SubjectLink };
+const undone = (result: Partial<Answer> = {}): Answer => ({
 	done: 1,
 	skipped: [],
 	missing: 0,
@@ -29,7 +31,7 @@ const undone = (result: Partial<BulkResult> = {}): BulkResult => ({
 });
 
 /** What the undo command answers next, and the tokens and updates it was sent. */
-let answer: () => Promise<BulkResult>;
+let answer: () => Promise<Answer>;
 const sent = vi.fn<(token: string) => void>();
 const updated = vi.fn<(...updates: unknown[]) => void>();
 
@@ -104,6 +106,47 @@ describe("the toast", () => {
 		await expect.element(page.getByText("Undone")).toBeVisible();
 		await expect.element(page.getByText("SN-1 updated")).not.toBeInTheDocument();
 		expect(undoNewest()).toBe(false);
+	});
+
+	test("links to the deleted record an undo brought back, and goes nowhere by itself", async () => {
+		const here = location.href;
+		answer = async () =>
+			undone({
+				link: { type: "order", noun: "Order", label: "ORD-1", target: { id: "7", label: "ORD-1" } },
+			});
+		changed("ORD-1 deleted", offer());
+		await press(undoButton());
+		const open = page.getByRole("link", { name: "Open ORD-1" });
+		await expect.element(open).toHaveAttribute("href", "/orders/ORD-1");
+		await expect.element(page.getByText("Undone")).toBeVisible();
+		expect(location.href).toBe(here);
+
+		// Opening it takes the toast away.
+		const link = await shown(open);
+		link.addEventListener("click", (event) => event.preventDefault());
+		link.click();
+		await expect.element(open).not.toBeInTheDocument();
+	});
+
+	test("links to the one that came back beside why another didn't", async () => {
+		answer = async () =>
+			undone({
+				link: { type: "order", noun: "Order", label: "ORD-1", target: { id: "7", label: "ORD-1" } },
+				skipped: [{ label: "ORD-2", reason: "Only 0 filters in stock" }],
+			});
+		changed("2 deleted", offer({ records: 2 }));
+		await press(undoButton());
+		await expect.element(page.getByText("1 undone, 1 skipped")).toBeVisible();
+		await expect.element(page.getByText("ORD-2: Only 0 filters in stock")).toBeVisible();
+		const open = page.getByRole("link", { name: "Open ORD-1" });
+		await expect.element(open).toHaveAttribute("href", "/orders/ORD-1");
+	});
+
+	test("without a link only says it's undone", async () => {
+		changed("SN-1 updated", offer());
+		await press(undoButton());
+		await expect.element(page.getByText("Undone")).toBeVisible();
+		expect(page.getByRole("link").elements()).toHaveLength(0);
 	});
 
 	test("without an offer has no Undo", async () => {
@@ -280,10 +323,23 @@ describe("what can't be undone", () => {
 	});
 
 	test("a single change that can't says why, without counting", async () => {
-		changed("ORD-12 is now Scheduled", undefined, { final: [told("ORD-12")] });
+		changed("ORD-12 is now scheduled", undefined, { final: [told("ORD-12")] });
 		await expect.element(page.getByText(/ORD-12 can't be undone/)).toBeVisible();
 		expect(page.getByText(/Undo covers/).elements()).toHaveLength(0);
 		expect(undoButton().elements()).toHaveLength(0);
+	});
+
+	test("after Undo a late answer with only final reasons names what stayed changed", async () => {
+		const change = offer();
+		showOpenOffers([change], Date.now());
+		await pressUndo();
+		await expect.element(page.getByText("Undone")).toBeVisible();
+		toastBulkResult(undone({ done: 2, undo: change, final: [told("ORD-12")] }), {
+			sentAt: Date.now(),
+		});
+		await expect.element(page.getByText(/ORD-12 can't be undone/)).toBeVisible();
+		expect(page.getByText("These changes remain").elements()).toHaveLength(1);
+		expect(page.getByText("This change can't be undone").elements()).toHaveLength(0);
 	});
 
 	test("a late bulk answer keeps the skipped and final reasons after Undo", async () => {
