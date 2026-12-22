@@ -156,8 +156,9 @@ export function formSnapshot(
 			return { ...draft, sent: sent?.content === JSON.stringify(draft) ? sent.id : null };
 		},
 		restore: (stored) => {
-			// What was typed without its version could overwrite what changed since.
-			if (!v.is(draftSchema, stored) || !stored.filled !== !filled.current) return;
+			// What was typed without its version could overwrite what changed since, and the address may
+			// have gone to another record (a serial number that was given to another unit).
+			if (!v.is(draftSchema, stored) || stored.filled?.id !== filled.current?.id) return;
 			const { sent: submission, ...draft } = stored;
 			if (submission && submissions.has(submission) && !awaited.has(submission)) return;
 			sent = submission ? { id: submission, content: JSON.stringify(draft) } : undefined;

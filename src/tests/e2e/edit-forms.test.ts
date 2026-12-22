@@ -7,7 +7,7 @@
 import type { Page } from "playwright";
 import { afterEach, describe, expect, test } from "vite-plus/test";
 
-import { organizations, quiet, useApp, value } from "./app.ts";
+import { fixture, organizations, quiet, useApp, value } from "./app.ts";
 import { isRemote } from "./remote-functions.ts";
 
 const { north } = organizations;
@@ -91,6 +91,61 @@ describe.each([
 		await input.waitFor();
 		await expect.poll(() => input.inputValue()).toBe("Typed 123");
 	});
+});
+
+test("a draft outlives a visit while its order is locked, and the lock follows the order", async () => {
+	const { page } = app;
+	const id = Number(await newest("id", "order", "and status = 'completed'"));
+	const order = `/orders/${await value<string>('select number from "order" where id = ?', [id])}`;
+	const setStatus = (status: string) =>
+		fixture('update "order" set status = ? where id = ?', [status, id]);
+	const input = page.getByLabel("Description", { exact: true });
+	const locked = page.getByRole("link", { name: "Back to the order" });
+	await app.go(`${order}/edit`);
+	await input.fill("Typed 123");
+	await follow(page, order);
+	try {
+		await setStatus("invoiced");
+		await page.goBack();
+		await locked.waitFor();
+		expect(await input.count()).toBe(0);
+		await page.goForward();
+		await page.waitForURL((url) => url.pathname === order);
+		await quiet(page);
+	} finally {
+		await setStatus("completed");
+	}
+	await page.goBack();
+	await input.waitFor();
+	await expect.poll(() => input.inputValue()).toBe("Typed 123");
+});
+
+test("a draft stays out of another unit that got its serial number", async () => {
+	const { page } = app;
+	const id = Number(await newest("id", "equipment"));
+	const serial = await value<string>("select serial_number from equipment where id = ?", [id]);
+	const other = Number(await newest("id", "equipment", `and id <> ${id}`));
+	const otherSerial = await value<string>("select serial_number from equipment where id = ?", [
+		other,
+	]);
+	const rename = (unit: number, name: string) =>
+		fixture("update equipment set serial_number = ? where id = ?", [name, unit]);
+	const input = page.getByLabel("Model", { exact: true });
+	await app.go(`/equipment/${serial}/edit`);
+	await input.fill("Typed 123");
+	await follow(page, `/equipment/${serial}`);
+	try {
+		await rename(id, `${serial}-old`);
+		await rename(other, serial);
+		await page.goBack();
+		await expect
+			.poll(() => page.locator('main form input[type="hidden"][name*="id"]').first().inputValue())
+			.toBe(String(other));
+		expect(await input.inputValue()).not.toBe("Typed 123");
+	} finally {
+		await rename(other, otherSerial);
+		await rename(id, serial);
+	}
 });
 
 test("opening a customer's edit form reads that customer again, not what other pages read", async () => {
