@@ -1,6 +1,7 @@
 import {
 	and,
 	eq,
+	getTableColumns,
 	getTableName,
 	gt,
 	is,
@@ -21,14 +22,19 @@ import {
 	type TenantTable,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
-import { isForeignKeyViolation, isUniqueViolation } from "#lib/server/db/errors.ts";
+import {
+	isCheckViolation,
+	isConstraintViolation,
+	isForeignKeyViolation,
+	isUniqueViolation,
+} from "#lib/server/db/errors.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
 import * as modules from "#lib/server/db/modules.gen.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import * as core from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import type { CapturedRow } from "./operation.ts";
+import type { CapturedRow, Restored } from "./operation.ts";
 import { insertRow, readRows } from "./values.ts";
 
 type Values = CapturedRow["values"];
@@ -110,7 +116,8 @@ async function withRows(tx: Transaction, lookups: readonly { link: Link; from: S
 
 /**
  * The row `id` of `table` and all that go or are cleared with it, read a level of the keys at a
- * time. The same child can hang from several parents: all its parents come before it.
+ * time, the record's own row first. The same child can hang from several parents: all its parents
+ * come before it.
  */
 export async function captureRows(tx: Transaction, table: SQLiteTable & TenantTable, id: number) {
 	const deleted = new Map<SQLiteTable, Map<string, CapturedRow>>();
@@ -186,22 +193,18 @@ const isKept = (name: string, columns: SQLiteColumn[], values: Values, source = 
 const keptValue = (column: SQLiteColumn) =>
 	sql`json_extract(${deletionRow.values}, ${`$.${column.name}`})`;
 
-const exists = async (tx: Transaction, table: SQLiteTable, where: SQL) =>
-	(await tx.all(sql`select 1 from ${table} where ${where} limit 1`)).length > 0;
+/** Whether `table` has a row for `where`: one of the tenant's, unless it's a table of all tenants. */
+async function exists(tx: Transaction, table: SQLiteTable, where: SQL) {
+	const { tenant } = shapeOf(table);
+	const own = tenant && eq(tenant, currentTenant().organizationId);
+	return (await tx.all(sql`select 1 from ${table} where ${and(where, own)} limit 1`)).length > 0;
+}
 
-/**
- * Inserts a kept row. Where a foreign key refuses it, its optional links to what's gone come back
- * empty; one to a record that is itself kept is kept there too, as if that had been deleted last, so
- * it returns with it.
- */
-async function insert(tx: Transaction, { table, name, identity, links }: Shape, values: Values) {
-	try {
-		return await insertRow(tx, table, values);
-	} catch (error) {
-		if (!isForeignKeyViolation(error)) throw error;
-	}
-	const left = { ...values };
-	for (const { columns, foreignTable, foreignColumns, action } of links) {
+/** The links of a kept row whose target isn't there, each with the deletion that keeps it, if any. */
+async function brokenLinks(tx: Transaction, { links }: Shape, values: Values) {
+	const broken: { link: Link; keeper?: Pick<Subject, "type" | "label"> & { id: number } }[] = [];
+	for (const link of links) {
+		const { columns, foreignTable, foreignColumns } = link;
 		if (columns.some((c) => values[c.name] == null)) continue;
 		if (await exists(tx, foreignTable, match(foreignColumns, values, columns))) continue;
 		const [keeper] = await tx
@@ -215,24 +218,61 @@ async function insert(tx: Transaction, { table, name, identity, links }: Shape, 
 				),
 			)
 			.limit(1);
-		if (action !== "set null") throw new RestoreConflict("gone", name, keeper);
-		for (const column of columns) left[column.name] = null;
-		if (!keeper) continue;
-		const ofKeeper = and(inTenant(deletionRow), eq(deletionRow.deletionId, keeper.id));
-		const [{ last }] = await tx
-			.select({ last: max(deletionRow.position) })
-			.from(deletionRow)
-			.where(ofKeeper);
-		await tx.insert(deletionRow).values({
-			organizationId: currentTenant().organizationId,
-			deletionId: keeper.id,
-			position: last! + 1,
-			tableName: name,
-			cleared: true,
-			values: pick([...identity, ...columns], values),
-		});
+		broken.push({ link, keeper });
 	}
-	await insertRow(tx, table, left);
+	return broken;
+}
+
+/** The columns that empty `link` and nothing else: nullable, and not another link's too. */
+const ownColumns = ({ links, tenant }: Shape, link: Link) =>
+	link.columns.filter(
+		(c) => !c.notNull && c !== tenant && !links.some((l) => l !== link && l.columns.includes(c)),
+	);
+
+/**
+ * Inserts a kept row as the database would have left it, had it been there when what it links to
+ * went. A `part` of the record that would have gone too stays out, whatever else is wrong with it;
+ * what hangs from it follows, as parents come first. Other optional links to what's gone come back
+ * empty. One the database would have emptied (`set null`) to a record that is itself kept is kept
+ * there too, as if that had been deleted last, so it returns with it. Answers the columns it
+ * emptied, or `undefined` for a row left out.
+ */
+async function insert(tx: Transaction, shape: Shape, values: Values, part: boolean) {
+	const { table, name, identity } = shape;
+	const emptied: SQLiteColumn[] = [];
+	try {
+		await insertRow(tx, table, values);
+		return emptied;
+	} catch (error) {
+		if (!isConstraintViolation(error)) throw error;
+		const broken = await brokenLinks(tx, shape, values);
+		if (part && broken.some(({ link, keeper }) => link.action === "cascade" && !keeper)) return;
+		if (!isForeignKeyViolation(error)) throw error;
+		for (const { link, keeper } of broken) {
+			const { columns } = link;
+			const waits = link.action === "set null";
+			const empty = waits ? columns : keeper ? [] : ownColumns(shape, link);
+			if (!empty.length) throw new RestoreConflict("gone", name, keeper);
+			emptied.push(...empty);
+			if (!keeper) continue;
+			const ofKeeper = and(inTenant(deletionRow), eq(deletionRow.deletionId, keeper.id));
+			const [{ last }] = await tx
+				.select({ last: max(deletionRow.position) })
+				.from(deletionRow)
+				.where(ofKeeper);
+			await tx.insert(deletionRow).values({
+				organizationId: currentTenant().organizationId,
+				deletionId: keeper.id,
+				position: last! + 1,
+				tableName: name,
+				cleared: true,
+				values: pick([...identity, ...columns], values),
+			});
+		}
+	}
+	const cleared = Object.fromEntries(emptied.map((c) => [c.name, null]));
+	await insertRow(tx, table, { ...values, ...cleared });
+	return emptied;
 }
 
 /**
@@ -282,8 +322,16 @@ function belongsToTenant(shape: Shape, values: Values, rows: readonly CapturedRo
 	});
 }
 
-export async function restoreRows(tx: Transaction, rows: readonly CapturedRow[]) {
-	for (const { table: name, values, cleared } of rows) {
+/**
+ * Puts back what `captureRows()` answered, as close as what's gone since allows (`insert()`), or
+ * refuses (`RestoreConflict`).
+ */
+export async function restoreRows(
+	tx: Transaction,
+	rows: readonly CapturedRow[],
+): Promise<Restored> {
+	const restored: Restored = { leftOut: false, emptied: [] };
+	for (const [i, { table: name, values, cleared }] of rows.entries()) {
 		const shape = tables.get(name);
 		if (!shape || Object.keys(values).some((key) => !shape.columns.some((c) => c.name === key)))
 			throw new RestoreConflict("changed", name);
@@ -298,14 +346,26 @@ export async function restoreRows(tx: Transaction, rows: readonly CapturedRow[])
 		)
 			throw new RestoreConflict("changed", name);
 		try {
-			if (cleared) await reconnect(tx, shape, values);
-			else await insert(tx, shape, values);
+			if (cleared) {
+				await reconnect(tx, shape, values);
+				continue;
+			}
+			const emptied = await insert(tx, shape, values, i > 0);
+			if (!emptied) restored.leftOut = true;
+			else if (i === 0)
+				restored.emptied = Object.entries(getTableColumns(shape.table))
+					.filter(([, column]) => emptied.includes(column))
+					.map(([field]) => field);
 		} catch (error) {
+			// What it linked to was left out: it stays without.
+			if (cleared && isForeignKeyViolation(error)) continue;
 			if (isForeignKeyViolation(error)) throw new RestoreConflict("gone", name);
 			if (isUniqueViolation(error)) throw new RestoreConflict("in_use", name);
+			if (isCheckViolation(error)) throw new RestoreConflict("changed", name);
 			throw error;
 		}
 	}
+	return restored;
 }
 
 export async function heldKeys(tx: Transaction, keys: readonly string[]) {

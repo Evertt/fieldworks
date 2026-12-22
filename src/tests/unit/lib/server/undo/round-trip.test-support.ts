@@ -125,6 +125,9 @@ export async function checkRemoval(
 	expect(await tenantDump(org)).toEqual(before);
 	expect(await remove()).toMatchObject({ status: 200 });
 	const kept = await value<number>("select max(id) from deletion where organization_id=?", [org]);
-	expect(await restoreDeletion(kept, [recordDelete])).toMatchObject({ id });
+	expect(await restoreDeletion(kept, [recordDelete])).toMatchObject({
+		subject: { id },
+		leftOut: false,
+	});
 	expect(await tenantDump(org)).toEqual(before);
 }

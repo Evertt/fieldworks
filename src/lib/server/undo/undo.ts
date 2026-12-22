@@ -51,8 +51,10 @@ async function undoOne(tx: Transaction, token: string, id: number, operations: W
 	const operation = operations.find((o) => o.name === step.operation);
 	if (!operation) throw unavailable();
 	const back = { subject, state, rows };
-	await (deletionId === null ? operation.undo(tx, back) : putBack(tx, operation, back));
-	await logReversal(tx, entryId, { action: "undone", subject });
+	const restored = await (deletionId === null
+		? operation.undo(tx, back)
+		: putBack(tx, operation, back));
+	await logReversal(tx, entryId, { action: "undone", subject, emptied: restored?.emptied });
 	return { ...subject, restored: deletionId !== null };
 }
 
@@ -76,7 +78,7 @@ export async function undoToken(token: string, operations: Ways): Promise<UndoRe
 			result.undone.push(restored);
 			result.done++;
 		} catch (error) {
-			if (error instanceof RestoreConflict && error.reason !== "changed")
+			if (error instanceof RestoreConflict)
 				result.skipped.push({ label, reason: m.common_undo_no_room({ label }) });
 			else if (error instanceof Refused) result.skipped.push({ label, reason: error.message });
 			else if (isHttpError(error, 404)) result.missing++;

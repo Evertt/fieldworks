@@ -355,14 +355,15 @@ test("restore refuses null in a required column and applies its default only whe
 		const id = await addOrder("ORD-2026-81000");
 		const token = await keep(order, id);
 		const deletion = await keptId(token);
+		const refusal = m.common_undo_no_room({ label: String(id) });
 		const edit = (expression: string) =>
 			rows(`update deletion_row set "values"=${expression} where deletion_id=?`, [deletion]);
 		await edit(`json_set("values",'$.obsolete',1)`);
-		await expect(back(token)).rejects.toThrow("order");
+		await expect(back(token)).rejects.toThrow(refusal);
 		await edit(`json_remove("values",'$.obsolete','$.description')`);
-		await expect(back(token)).rejects.toThrow("order");
+		await expect(back(token)).rejects.toThrow(refusal);
 		await edit(`json_set("values",'$.description','Test','$.labor_hours',null)`);
-		await expect(back(token)).rejects.toThrow(m.common_undo_no_room({ label: "order" }));
+		await expect(back(token)).rejects.toThrow(refusal);
 		expect(await keptId(token)).toBe(deletion);
 		await edit(`json_remove("values",'$.labor_hours')`);
 		await back(token);
