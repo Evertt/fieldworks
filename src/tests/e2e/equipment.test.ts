@@ -171,7 +171,6 @@ describe("in North", () => {
 		};
 		page.on("request", record);
 		await page.getByRole("button", { name: "Delete" }).click();
-		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/equipment");
 		// The list, not an error page: the page being left, asking for its queries again, asked for
 		// the unit with the list's params (no serial), and its 400 became the page's error.

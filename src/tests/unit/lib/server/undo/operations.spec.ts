@@ -27,7 +27,13 @@ test("each operation is registered once under a unique stored name", () => {
 			return name![1];
 		}),
 	);
-	expect(declared.sort()).toEqual(names.sort());
+	// A way back that others bring their own `apply` to (`recordDelete`).
+	const ways = files.flatMap(({ source }) =>
+		[...source.matchAll(/: Pick<Operation, "name" \| "undo"> = \{\s*name: "([^"]+)"/g)].map(
+			([, name]) => name,
+		),
+	);
+	expect([...declared, ...ways].sort()).toEqual(names.sort());
 });
 
 test("each activity reader has a decision about reversed changes", () => {

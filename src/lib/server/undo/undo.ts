@@ -16,7 +16,8 @@ import { RestoreConflict } from "./rows.ts";
 import { ownSteps } from "./run.ts";
 
 type Ways = readonly Pick<Operation, "name" | "undo">[];
-type UndoResult = BulkResult & { undone: Subject[] };
+/** `undone`: the records it put back, and whether that brought them back from being deleted. */
+type UndoResult = BulkResult & { undone: (Subject & { restored: boolean })[] };
 
 function unavailable() {
 	return new Refused(m.common_undo_unavailable());
@@ -85,7 +86,7 @@ async function undoOne(tx: Transaction, token: string, id: number, operations: W
 		subject,
 		...(entry.changes ? { before, after } : {}),
 	});
-	return subject;
+	return { ...subject, restored: deletionId !== null };
 }
 
 export async function undoToken(token: string, operations: Ways): Promise<UndoResult> {

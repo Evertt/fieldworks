@@ -1,3 +1,4 @@
+import type { UndoableDeletion } from "#lib/activity/undo.ts";
 import { formPartKey } from "#lib/extensions/form-part-key.ts";
 import { type FormSlotId, formPartsShown, partsOfModulesOff } from "#lib/extensions/form-parts.ts";
 import { modules } from "#lib/modules/manifests.ts";
@@ -6,6 +7,7 @@ import { outdated } from "./activity/version.ts";
 import { currentTenant, enabledModules } from "./auth/session.ts";
 import type { Transaction } from "./db/index.ts";
 import { Refused } from "./refused.ts";
+import type { Ran } from "./undo/run.ts";
 
 /**
  * Refuses a form that submitted a part of a module the tenant doesn't have (`parts`, the form's
@@ -37,4 +39,13 @@ export async function refuseOtherParts(tx: Transaction, id: FormSlotId, shown: r
 	};
 	if (same(requested) && same(await enabledModules(tx, organizationId))) return;
 	throw outdated(m.common_save_modules_changed());
+}
+
+/**
+ * A delete form's answer after a removal that had to be undoable (`required`, so it has an offer):
+ * `DeleteDialog` goes to `location` and offers Undo there.
+ */
+export function deletedTo(location: string, { undo }: Ran): UndoableDeletion {
+	if (!undo) throw new Error("Deleted without `required`: there's no offer to undo it");
+	return { location, undo };
 }

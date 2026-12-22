@@ -109,7 +109,6 @@ describe("an order", () => {
 
 		await pieter.go(`/orders/${number}`);
 		await pieter.page.getByRole("button", { name: "Delete" }).click();
-		await pieter.page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await pieter.page.waitForURL((url) => url.pathname === "/orders");
 		await quiet(pieter.page);
 

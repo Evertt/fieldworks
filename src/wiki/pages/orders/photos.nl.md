@@ -69,11 +69,11 @@ daarna legt de transactie ze vast en logt ze. Mislukt die, dan worden de opgesla
 verwijderd. De fotokiezer (`photo-picker.svelte`) verkleint elke foto tot 1600 pixels als JPEG; de
 server controleert elk bestand opnieuw op zijn bytes (JPEG, PNG of WebP) en zijn grootte.
 
-**Opruimen.** Een foto of een opdracht verwijderen haalt de rijen weg in een transactie, en daarna
-de bestanden, zodra die is vastgelegd. Wat er gemist wordt (een server die ertussenin stopte, een
-verwijdering die mislukte, een opdracht die met zijn klant verdween) ruimt `sweepOrderPhotos()` van
-de dagelijkse run op: bestanden van de tenant waar geen rij naar wijst, zodra ze een dag oud zijn,
-zodat een formulier dat nog verstuurd wordt zijn bestanden houdt. Zowel de map als de bucket kunnen
+**Opruimen.** Een foto verwijderen haalt zijn rij weg in een transactie, en daarna het bestand,
+zodra die is vastgelegd. Een verwijderde opdracht kan terugkomen, dus de bestanden van zijn foto's
+blijven staan. Die, en wat er gemist wordt (een server die ertussenin stopte, een verwijdering die
+mislukte), ruimt `sweepOrderPhotos()` van de dagelijkse run op: bestanden van de tenant waar geen
+rij naar wijst, ook geen bewaarde rij van een verwijderde opdracht, zodra ze een dag oud zijn, zodat een formulier dat nog verstuurd wordt zijn bestanden houdt. Zowel de map als de bucket kunnen
 daarvoor hun bestanden op een voorvoegsel opsommen.
 
 **Gedeeld met de documenten van apparaten.** Wegzetten voor de transactie, verwijderen erna, het
@@ -86,12 +86,12 @@ documenten met `<tenant>/equipment/`, dus de ene opruimronde ziet de bestanden v
 **Verzoekgroottes.** Workers nemen 100 MB per verzoek. Een eigen Node-server (`adapter-node`) neemt
 `BODY_SIZE_LIMIT`, 512 KB tenzij ingesteld: zet die op `26M` (README.md).
 
-- <SourceLink path="src/lib/orders/server/photos.ts" line={190}><code>addPhotosLater()</code></SourceLink>
-  en <SourceLink path="src/lib/orders/server/photos.ts" line={208}><code>removeOrderPhoto()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={106}><code>withStoredPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={191}><code>addPhotosLater()</code></SourceLink>
+  en <SourceLink path="src/lib/orders/server/photos.ts" line={209}><code>removeOrderPhoto()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={107}><code>withStoredPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={89}><code>withStoredFiles()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={290}><code>sweepOrderPhotos()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={311}><code>servePhoto()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={277}><code>sweepOrderPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={298}><code>servePhoto()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={123}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   en <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>

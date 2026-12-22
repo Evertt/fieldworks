@@ -133,7 +133,8 @@ in `hand-written.spec.ts`; move it out when you change one, and take it off the 
   tenant's record and logs it;
   `defineRemoval({ table, find, notFound, subject, blockers, referenced })` makes a section's
   `removeX(id)` (find or 404, refuse while `blockers` name something, delete and log, in one
-  transaction), which its page and the list's bulk delete share.
+  transaction, keeping its rows aside for an undo), which its page and the list's bulk delete
+  share: a page that offers Undo passes `{ required: true }`, a bulk action its `batch`.
 - Ordered and named lists: `nextPosition(tx, table, scope?)` for a new record's place,
   `reorder(tx, table, id, direction, scope?)` for a move (the form is `moveSchema` in
   `#lib/schema.ts`; `moved()` in `#lib/ordering.ts` is the pure swap), and

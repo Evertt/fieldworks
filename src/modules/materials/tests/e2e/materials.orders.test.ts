@@ -259,7 +259,6 @@ describe("in North, an order's materials", () => {
 		};
 		page.on("request", record);
 		await page.getByRole("button", { name: "Delete" }).click();
-		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/orders");
 		await page.getByLabel("Search orders…").waitFor();
 		await app.tableSettled();
