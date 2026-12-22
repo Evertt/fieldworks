@@ -400,3 +400,26 @@ Already reported: the `$effect.pending()` leak, https://github.com/sveltejs/svel
   unawaited (`getTenantModules()`) and awaits it itself, so the three list pages hold one `await`
   without a second `$derived` (which would add a step to the script's chain of awaits).
   `src/tests/unit/one-await-per-derived.spec.ts` refuses two.
+
+## 17. Vitest: a `VITEST_POOL_ID` is given to two files at once after a `groupOrder` group ends
+
+- **Versions:** vitest 5.0.1 (with Vite+ 1.0.0), projects with different `sequence.groupOrder`.
+- **What happens:** `VITEST_POOL_ID` numbers the workers that run at the same time (1 to `maxWorkers`),
+  but in the second group two files can have the same one, for the rest of the run. Here each
+  end-to-end worker picks its server and database by it, so in a full `pnpm test` two files changed
+  the same database and tests failed at random, passing on the rerun. With `--project e2e` alone
+  (one group, so CI's shards too) it never happened.
+- **Cause:** `Pool` in `dist/chunks/index.*.js` (`node/pools/pool.ts`). `run()` and `schedule()`
+  both wait for the task's promise, and `run()`'s callers go on first: when a group's last file
+  ends, `executeTests()` calls `setMaxWorkers()` for the next group, which replaces the `workerIds`
+  map, and starts its first files. Only then does the old file's `schedule()` get to
+  `freeWorkerId(poolId)`, which marks its id as free in the new map. If a file of the new group
+  already has that id, the next one gets it as well. (An id above the new group's `maxWorkers` is
+  added to the map the same way.)
+- **Fix (our patch):** `patches/vitest@5.0.1.patch` has `schedule()` keep the map it took the id
+  from, and free the id only while that is still the pool's map.
+- **Reproduction:** `vitest-pool-id-reused/run.mjs`: in an empty folder, `npm install vitest@5.0.1`,
+  then `node <path>/run.mjs`. It writes two projects, the second with `groupOrder: 1`, whose files
+  each claim a folder named after their id: 3 to 5 of its 9 files find it taken. They all pass with
+  `--project second`, and with the patch.
+- **In the app:** `src/tests/e2e/lane.ts` fails a file whose lane another file is using.
