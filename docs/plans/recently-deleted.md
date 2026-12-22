@@ -23,7 +23,8 @@ those allow.
   The refusal names the unit and that contract. This goes for Undo too. A material whose name is taken
   is refused the same way, as its form does.
 - **Parts deleted on their own** (a site, a document, a photo, a component) come later. Parts deleted
-  along with their record come back with it.
+  along with their record normally come back with it. If a contact's account is gone for good,
+  a manager can restore the customer without that contact. Undo refuses an incomplete restore.
 
 ## What a restore does
 
@@ -44,7 +45,7 @@ is sent. It's refused, as a whole and with a reason, when:
   returns when the target does;
 - the record that pointed to it is itself kept: the link is put into that kept row.
 
-So two records restored separately end the same in either order. This lives in `restoreRows()`, from the
+A pair linked this way can come back in either order. This lives in `restoreRows()`, from the
 schema. No module does anything for it.
 
 **Delete for good** deletes the `deletion` with its rows at once. Its files go with the daily sweep, as
@@ -53,6 +54,48 @@ for any deleted record: within two days, which the dialog says.
 **The log.** Two new actions: `restored` and `erased`. A restore marks the deletion's entry with
 `undoneAt`, as Undo does, so the record counts as there again. Both can carry a note: customer
 service's reason.
+
+## Measurements and decisions
+
+The seed measurements count only the JSON in `deletion_row.values`.
+
+| Record   | Median rows |   Median JSON | Large example                              |
+| -------- | ----------: | ------------: | ------------------------------------------ |
+| Order    |      2 to 4 | 0.6 to 2.6 kB | 183 rows, 37 kB with signatures            |
+| Unit     |      2 to 3 | 0.4 to 0.9 kB | 27 rows, 6.5 kB                            |
+| Customer |      4 to 9 |   1 to 1.9 kB | 27,725 rows, 2.6 MB, mostly meter readings |
+
+In a separate test one tenant had 5,000 unexpired deletions and 100,000 kept rows (5,000 orders,
+5,000 photos and 90,000 readings). At about 250 bytes per row that's roughly 25 MB of JSON, before columns and indexes.
+
+Times in milliseconds are medians of nine warm runs on SQLite 3.55.0 in memory. They cover
+only SQL, excluding the live number scan, driver, network and app. The last column used
+experimental expression indexes with fixed JSON paths and number offsets.
+
+| Query                                           | Indexes in 0043 | Experimental |
+| ----------------------------------------------- | --------------: | -----------: |
+| Check for expired deletions, none due           |           0.002 |        0.002 |
+| Find the highest kept order number              |            2.01 |        0.002 |
+| Check two file keys                             |            2.16 |        0.007 |
+| Look up a missing order id                      |           27.61 |         1.57 |
+| Look up a missing reading id (stress test only) |           56.96 |         1.73 |
+
+We left these cases as they are:
+
+- **5. Modules switched off.** Restoring an order with Materials off skips stock checks.
+  Restoring a unit with Contracts off skips the overlap check. Switching the module back on
+  doesn't fix stock or coverage. Its rules run again at the next relevant change.
+- **6. Three rare cases need manual correction.** A restore can commit between a form's check
+  and its save, leaving duplicate material names or overlapping contracts. If the only quote
+  using a material is deleted, changing metres to pieces can turn 0.5 m into half a piece on
+  restore. If two successive last orders of a maintenance plan are both deleted, the first one
+  restored becomes the plan's last order.
+- **7. No extra indexes.** At this size the kept rows add about 2 ms per number and checking for a
+  missing order takes about 28 ms. Repeated misses can hold up other writes. The current
+  queries would also need changes to use the experimental indexes.
+- **8. A unit changed customers.** Leave it out of the old customer's restored contract.
+  Refusing the whole contract could prevent it from ever coming back. The warning names the
+  incomplete contract without identifying the missing unit.
 
 ## Tasks
 
@@ -68,9 +111,11 @@ materials' `server/`.
 - `deletion` gets `operation` (text, not null): which operation puts it back. The migration fills it:
   `orders.delete` for orders, `record.delete` for the rest.
 - `KEPT_FOR` becomes 30 days (in hours: an `Instant` adds no days). What says ten minutes changes too.
-- `restoreDeletion(id, { note }?): Promise<Subject>` and `eraseDeletion(id, { note }?): Promise<Subject>`,
-  each in one transaction. A 404 for another tenant's, an expired or a used one, and for a type the
-  viewer may not change or whose module is off.
+- `restoreDeletion(id, operations, { note }?): Promise<{ subject: Subject, leftOut: boolean }>` and
+  `eraseDeletion(id, { note }?): Promise<Subject>`,
+  each in one transaction. An empty optional link doesn't set `leftOut`. Both return a 404 for
+  another tenant's deletion, an expired or used one, and a type the viewer may not change or whose
+  module is off.
 - `restoreRows()` handles optional links as above, and names the kept record to restore first. Look links
   up only when a foreign key refuses or a relink finds no live row, so the usual restore costs no more.
 - An extension point, a vote asked after the rows are back in the same transaction, by Undo and restore
@@ -79,22 +124,19 @@ materials' `server/`.
 - A spec that every table with files is known: a schema column that holds a stored file's key is named
   `object_key`, or the spec fails.
 - Tests: each refusal; each optional-link case in both orders; a restore after modules changed; the round
-  trip for all seven kinds (`tenantDump()`) through `restoreDeletion()`; South can't restore or erase
+  trip for all eight kinds (`tenantDump()`) through `restoreDeletion()`; South can't restore or erase
   North's; an expired one is a 404; a restored record links again in the log; the sweep deletes an erased
   record's files and leaves a kept one's.
 - Measure what a deleted order, unit and customer from the seed take in `deletion_row`, and write it here.
-  Measured (the JSON in `values`, without the row's own columns): the median order takes 2 to 4 rows
-  and 0.6 to 2.6 kB (the largest 183 rows, 37 kB: signatures), a unit 2 to 3 rows and 0.4 to 0.9 kB
-  (27 rows, 6.5 kB), a customer 4 to 9 rows and 1 to 1.9 kB. A customer with energy meters is the
-  exception: one of the seed's would take 27,725 rows and 2.6 MB, nearly all of it readings.
 
 ### Task 2: the managers' page
 
 `src/routes/(app)/settings/deleted/`, linked from the settings page, `forManagers`. A list with the
 kit's server-side table (`docs/agents/lists.md`): kind, name, deleted by, deleted on, kept until, newest
 first; search by name, filter by kind; Restore and Delete for good, for one and for many. Restore asks
-nothing, toasts with a link to the record. Delete for good asks, and says it's final and that files
-follow within two days. Says that it keeps records for 30 days. Follows the feed.
+nothing. The toast links to the record when one comes back. Delete for good takes only explicit
+selections, asks for confirmation and says it's final and that files follow within two days.
+The page gives the 30-day limit and follows the feed.
 
 - e2e: restore an order and find it in the list; a refusal is shown; restore several, with one refused;
   erase one; a planner gets a 403; one page and one tampered form for South against North.

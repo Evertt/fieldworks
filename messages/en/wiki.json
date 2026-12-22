@@ -192,5 +192,5 @@
 	"wiki_undo_outcome_restored": "Back: the record is put back from its copy, with what was deleted along with it.",
 	"wiki_undo_outcome_grace": "Still put back: the toast has gone, but an Undo pressed at its last moment may still be on its way, so the server accepts one a few seconds longer.",
 	"wiki_undo_outcome_too_late": "Too late: the server refuses (“{reason}”), and the change stays.",
-	"wiki_undo_outcome_gone": "Too late: the server refuses (“{reason}”), and the record stays deleted. Its copy is kept for {days} days."
+	"wiki_undo_outcome_gone": "Too late: the server refuses (“{reason}”), and the record stays deleted. An owner or admin can still restore it for {days} days from deletion."
 }

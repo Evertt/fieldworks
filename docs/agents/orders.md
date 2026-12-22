@@ -55,6 +55,10 @@ creation is logged by `createOrders()`).
 Undo uses `restoreDecision()` in the same file to put back the status, completion time, engineer
 and appointment. It checks that the status can still be set and the returning engineer can be
 assigned. A status change runs `saveOrderParts()` again. The engine logs the undo.
+For a deleted order, Undo and Recently deleted both use `orderDelete` in `server/operations.ts`.
+With Materials on, deletion releases stock before the rows are copied. After `restoreRows()`,
+`saveOrderParts()` takes stock at today's level. A shortage rolls back the restore.
+
 A draft invoice allows Undo of completion. Issuing it then fails and names the affected orders.
 
 A new way to change an order's status is a row and a verb in `transitionOrder()`, never an update
@@ -101,8 +105,8 @@ from `#lib/orders/components.ts`; a unit's timeline shows an order's as thumbnai
   `withStoredPhotos(files, (photos) => db.transaction(… addOrderPhotos(tx, order, photos)))` stores
   first and deletes the files if the transaction fails. Deleting a photo (`removeOrderPhoto()`): the
   transaction answers its key, deleted after it commits (a failure is logged and left to the sweep).
-  Deleting an order leaves its files, since it can be undone: the sweep deletes them once the order's
-  kept rows are gone.
+  Deleting an order keeps its photos available for restoration for 30 days. After expiry or
+  Delete for good, the sweep removes unreferenced files within two days.
 - **Sweep:** `runDaily()` calls `sweepOrderPhotos()` per tenant: files under the tenant's prefix
   (`FileStore.list()`) that no row points to and that are over a day old.
 - **Shared helpers:** these are the photos' uses of the records' files' one way,

@@ -118,8 +118,14 @@ A full reload during creation doesn't restore a draft already being sent (see `f
   Send nothing outside the app, or return a `Final` reason in `undoable` and send after commit.
   Implement `undo` and compare `tenantDump()` before the change and after Undo
   (`src/tests/unit/lib/server/undo/round-trip.test-support.ts`).
-- `defineRemoval()` already supplies Undo through `record.delete`. Only orders and units skip
-  confirmation and pass `{ required: true }`. A confirmed delete can succeed without an offer.
+- A new `defineRemoval()` gets Undo and Recently deleted through `record.delete`. Set
+  `restorable: true` and an `icon` on its subject type. `restorable.spec.ts` checks that the
+  list covers exactly the subjects of these removals and the order delete.
+- If a form checks a rule the database doesn't enforce, reuse that check in the `restoring`
+  vote (`#lib/undo/extensions.ts`). Read through the supplied transaction after the rows are back.
+  A refusal rolls back the whole record, for Undo and Recently deleted alike.
+- Only orders and units skip confirmation and pass `{ required: true }`. A confirmed delete
+  can succeed without an Undo offer. Recently deleted still keeps it for 30 days.
   Return `deletedTo(location, result)` when leaving the page and refresh the destination list.
   For a server list use `refreshRequested()` with the form's `updates` (see materials).
   It refreshes the four newest entries per query and ignores older ones, which can stay stale.
@@ -199,7 +205,8 @@ Read `docs/agents/tenancy.md`, "One way"; `hand-written.spec.ts` refuses the res
 - **Refusing:** services in `server/` throw a `Refused`, which `gated()` turns into the form's
   issues or a 400. Remote files hold no transactions.
 - **Looking up a record:** `unitBySerial()`, `customerByCode()` or `orderByNumber()`.
-- **Deleting a record:** `defineRemoval()` includes Undo. `deleteAndLog()` alone doesn't.
+- **Deleting a record:** `defineRemoval()` includes Undo and Recently deleted.
+  `deleteAndLog()` alone supplies neither.
 - **Ordering:** `nextPosition()`/`reorder()`.
 - **Checking a name:** `nameTaken()`.
 

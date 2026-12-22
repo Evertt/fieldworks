@@ -259,9 +259,8 @@ on (Maintenance plans → Settings). On Cloudflare the Worker's Cron Trigger
 (`triggers.crons` in `wrangler.jsonc`) starts it inside the Durable Object, with `OPS_TOKEN`;
 anything else can with `POST /_ops/daily` (a JSON body, `{}`) and
 `Authorization: Bearer <OPS_TOKEN>`. Running it more than once a day does no harm. Without
-`OPS_TOKEN` set, nothing can start it. Each run also deletes the orders' photo files no photo
-points to any more (left by a failed upload or a delete whose file couldn't go), once they're a
-day old.
+`OPS_TOKEN` set, nothing can start it. Each run also removes expired deletions and sweeps photos and documents.
+It deletes files older than a day if neither a live row nor a kept copy refers to them.
 
 The run's day is the server's (UTC on Cloudflare), and its mail (customer reminders) is
 in English: the cron's request has no user's time zone or language.
@@ -321,7 +320,7 @@ first organization (or the demo data) in a local file and import that; to move f
 Turso's. Name the file store's folder after the database (`PHOTOS_DIR`, `.photos` by default) and
 the export carries its files too (the orders' photos, the units' documents, the defects' photos),
 which the import puts in the `PHOTOS` bucket under the same keys; files already there stay, and the
-daily sweep deletes those no row points to. CI imports the demo data into staging so, with the
+daily sweep skips files still referenced by live or kept rows. CI imports the demo data into staging so, with the
 documents and photos the seed stores (`cloudflare/import.ts`).
 
 ```sh

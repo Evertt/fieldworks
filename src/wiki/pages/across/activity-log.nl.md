@@ -32,7 +32,8 @@ een logregel voor een wijziging die geweigerd is of halverwege mislukte: wat het
 gebeurde, is ook echt gebeurd.
 
 Een wijziging die [ongedaan is gemaakt](/wiki/across/undo), blijft in het log staan met **Ongedaan
-gemaakt** erbij, en het terugdraaien krijgt een eigen logregel.
+gemaakt** erbij, en het terugdraaien krijgt een eigen logregel. Ook terugzetten en definitief
+verwijderen krijgen een eigen logregel.
 
 Het log is ook de bron van de [meldingen](/wiki/across/notifications) in de bel, en wat open
 pagina's vertelt dat ze [moeten bijwerken](/wiki/across/live-updates).

@@ -33,7 +33,7 @@ organization. It starts at `/`, the dashboard, and has the whole company in it:
 - **Modules**: what the organization has switched on, such as Schedule or Invoicing, each with its
   own entry in the menu.
 - **Settings**, for owners and admins only: members, invitations, order types, equipment
-  categories, which modules are on.
+  categories, which modules are on, and [Recently deleted](/wiki/across/undo).
 
 Roles in the office: `owner` and `admin` (the managers) and `member`. A member does everything
 above except the settings.

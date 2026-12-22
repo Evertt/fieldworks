@@ -86,23 +86,43 @@ and the others are put back.
 A draft invoice doesn't stop you. If a colleague has put your completed order on a draft, you can
 still undo "completed". Sending that invoice is then refused, naming the order.
 
-## When a deleted record comes back
+## Recently deleted
 
-It's the same record, not a copy of it: an order keeps its number, its lines, notes, photos and
-sign-off, a unit keeps its documents and the QR code on its label, and a customer its sites and its
-contacts' portal access. What the modules deleted along with it returns too. An order that held
-stock takes it again; if there's too little left, the undo is refused. A record that stayed keeps a
-newer link: a dock that was given another door meanwhile keeps that door.
+Open **Organization settings → Recently deleted**. Owners and admins have 30 days from deletion
+to restore orders, units, customers, engineers, contracts, materials, unit categories and shop
+categories, including those a colleague deleted. Sites, documents and photos deleted on their own
+aren't listed. If a module is off, its records are hidden until you turn it back on. A planner
+doesn't have this page.
 
-What only a form checks isn't checked again. Say you delete a service contract, make a new one for
-the same unit with overlapping dates, and then undo: both contracts cover that unit, which the form
-would have refused. Correct one of them by hand.
+Search by name or filter by kind. You see when each record was deleted, who deleted it (if known)
+and how long you have to restore it. Choose **Restore** on one record or tick several and restore
+them together. There's no confirmation. If one record comes back, the toast links to it.
 
-You stay on the page you're on. If one record came back, the toast has a link to where you find it.
+In the first 30 seconds you can use this page or **Undo**. Once you use one, the other expires.
 
-The files of a deleted record, its photos and documents, aren't erased at once: that's how they can
-come back. Once the record can't return any more, the daily clean-up deletes them, usually the next
-time it runs. A file less than a day old waits for the run after that.
+An order keeps its number, lines, notes, photos and sign-off. A unit keeps its documents and the
+QR code on its label. A customer comes back with its sites. Contacts who still have an account
+can use the portal again.
+
+**If a record can't come back**, you see why. The others you ticked can still come back.
+
+- Was the unit's customer or the order's engineer deleted too? Restore the customer or engineer
+  first, or tick both records. If the customer is gone for good, the unit can't come back.
+- Another unit may have taken the serial number, there may be too little stock for the order,
+  or another contract may cover the unit for overlapping dates. **Undo** checks these too.
+- Occasionally an app update makes an old record impossible to restore.
+
+**If something is missing**, a warning names the record that came back incomplete. A contract,
+for example, comes back without a unit that's gone for good or now belongs to another customer.
+**Undo** refuses the whole contract in that case. If the engineer is gone for good, either
+method brings the order back unassigned.
+
+**Delete for good** asks you to confirm. After that nobody can restore the record. After 30 days
+the app deletes it for good automatically. In either case the photos and documents are deleted
+within two days.
+
+Customer service can also restore records or delete them for good. They must give a reason.
+Your organization's log shows who did it and why.
 
 ## What others see
 
@@ -122,10 +142,10 @@ again, such as the stock in the list of materials after you undo a change to an 
 code as every other caller, and answers the state to go back to, or why the change is final. The
 list of them is in <SourceLink path="src/lib/server/undo/operations.ts" line={5}>operations</SourceLink>.
 
-**Running one.** `runOperation()` runs `apply` in a transaction and stores an `undo_step` with it:
-the operation's name, the state, and the log entry the change made. It answers an offer with a
-random token; a bulk action's steps share one. If the log got any entry besides the change's own, no
-step is stored and the change is final. See <SourceLink path="src/lib/server/undo/run.ts" line={95}>runOperation</SourceLink>.
+**Running one.** `runOperation()` runs `apply` in a transaction. If the user can undo the change,
+`undo_step` holds the operation's name, the previous state and the log entry. The steps of a bulk
+action share a random token. Extra log entries rule out an offer, but a deleted record is still
+kept for 30 days. See <SourceLink path="src/lib/server/undo/run.ts" line={95}>runOperation</SourceLink>.
 
 **The toast.** The server's offer ends 30 seconds after the change was made, or after the bulk action
 finished. The browser counts from when it sent the request, so time spent waiting to start or on the
@@ -152,17 +172,38 @@ another link by now. An order gives its stock back before the copy is made, so i
 movements stay without it. A removal made with `defineRemoval()` gets this by itself. See <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
 and <SourceLink path="src/lib/server/records.ts" line={202}>defineRemoval</SourceLink>.
 
+**Restoring.** At deletion time `deletion` records the operation and its deadline `keptUntil`.
+The page uses `forManagers`. Both <SourceLink path="src/lib/server/undo/restore.ts" line={138}>restoreDeletion</SourceLink>
+and <SourceLink path="src/lib/server/undo/restore.ts" line={168}>eraseDeletion</SourceLink>
+consume the kept copy and its Undo step. Each record gets its own transaction. A refusal rolls
+it back, leaving the copy in place.
+Customer service runs the same actions in the chosen tenant with the required reason as `note`.
+
+**Two deletions.** The database clears some links when their target is deleted (`set null`).
+One example is a maintenance plan's link to its last order. If both records are deleted,
+<SourceLink path="src/lib/server/undo/rows.ts" line={345}>restoreRows</SourceLink>
+can restore them in either order. It keeps the link with the deleted order. When the order returns,
+the plan gets its link back. If the plan has since been deleted again, the link goes into its
+kept copy. A newer link stays in place. For other links, restore the target first. For example,
+the engineer must come back before the order.
+
+**Checking before commit.** Undo also calls
+<SourceLink path="src/lib/server/undo/restore.ts" line={53}>putBack</SourceLink>.
+Once the rows are back, enabled modules can still veto the transaction through
+<SourceLink path="src/lib/undo/extensions.ts" line={24}>restoring</SourceLink>.
+This runs the forms' checks for overlapping contracts and duplicate material names.
+
 Slide the moment an undo arrives, counted from when the change was made, to see what the server does
 with it.
 
 <UndoTimeline />
 
-**Cleaning up.** Old steps and copies are deleted by the next change that can be undone, or by the
+**Cleaning up.** Expired steps and copies are deleted by the next change that can be undone, or by the
 daily run. That run also sweeps the files: it deletes those older than a day that neither a row nor
 a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={398}>deleteOldDeletions</SourceLink>
 and <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
 
-**Live pages.** An undo is logged like any change, so it goes out on the
+**Live pages.** Undo, restore and permanent deletion all go out on the
 [feed](/wiki/across/live-updates). A list listens for its own type of record, the schedule for those
 it shows, and the dashboard's own figures for all. A page that reads its records once, such as a
 form with customers to choose from, has them again when it's reopened. The bell leaves out entries

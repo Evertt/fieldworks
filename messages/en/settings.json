@@ -12,7 +12,20 @@
 	"settings_deleted_restored": "{count} restored",
 	"settings_deleted_left_out": "{labels}: restored, but some related data is gone for good.",
 	"settings_deleted_erase": "Delete for good",
-	"settings_deleted_confirm": "Delete {count} records for good?",
+	"settings_deleted_confirm": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Delete {countText} record for good?",
+				"countPlural=*": "Delete {countText} records for good?"
+			}
+		}
+	],
 	"settings_deleted_final": "This is final. Photos and documents will be deleted within two days.",
 	"settings_deleted_erased": "{count} deleted for good",
 	"settings_deleted_choose": "Search organizations",
@@ -22,7 +35,20 @@
 	"settings_deleted_support_note": "Customer service: {reason}",
 	"settings_deleted_reason": "Reason",
 	"settings_deleted_reason_required": "Give a reason",
-	"settings_deleted_restore_confirm": "Restore {count} records?",
+	"settings_deleted_restore_confirm": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Restore {countText} record?",
+				"countPlural=*": "Restore {countText} records?"
+			}
+		}
+	],
 	"settings_modules": "Modules",
 	"settings_modules_description": "Optional features on top of the core.",
 	"settings_modules_subscription": "In a live setup these would follow the organization's subscription.",

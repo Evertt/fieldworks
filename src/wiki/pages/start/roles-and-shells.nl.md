@@ -30,7 +30,7 @@ organisatie beheren. Hij begint op `/`, het dashboard, en het hele bedrijf zit e
 - **Modules**: wat de organisatie heeft aangezet, zoals Planning of Facturatie, elk met een eigen
   plek in het menu.
 - **Instellingen**, alleen voor eigenaren en beheerders: leden, uitnodigingen, opdrachttypes,
-  apparatuurcategorieën, welke modules aan staan.
+  apparatuurcategorieën, welke modules aan staan en [Onlangs verwijderd](/wiki/across/undo).
 
 De rollen op kantoor: `owner` en `admin` (eigenaar en beheerder: de managers) en `member`
 (medewerker). Een medewerker doet alles hierboven, behalve de instellingen.

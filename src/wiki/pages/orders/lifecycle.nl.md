@@ -56,7 +56,8 @@ Elke stap heeft een naam, een **werkwoord** (in de code een _verb_), en iemand d
 Een status die je in de lijst of met een bulkactie zet, kun je binnen 30 seconden
 [ongedaan maken](/wiki/across/undo). Dat geldt ook voor inplannen op de
 [planning](/wiki/modules/schedule), vanuit de lijst een monteur toewijzen, en de opdracht
-verwijderen. Heeft een klant de opdracht gemeld, dan is een nieuwe status, datum of tijd definitief,
+verwijderen. Een eigenaar of beheerder kan een opdracht met foto's tot 30 dagen na het verwijderen
+terugzetten. Heeft een klant de opdracht gemeld, dan is een nieuwe status, datum of tijd definitief,
 want de klant kan er een mail over krijgen.
 
 Is een opdracht eenmaal gefactureerd, dan kun je hem niet meer bewerken of verwijderen: hij staat

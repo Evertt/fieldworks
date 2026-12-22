@@ -21,7 +21,10 @@ heet **Servicecontracten** (in de code contracts), met een eigen lijst op `/cont
   klant die het dekt. Een contract is Toekomstig, Actief of Verlopen, afhankelijk van zijn begin- en
   einddatum. De pagina van het contract toont de gedekte apparaten en het gedekte werk dat er in de
   looptijd van het contract aan is gedaan. Een contract verwijderen kun je binnen 30 seconden
-  [ongedaan maken](/wiki/across/undo); het komt terug met de apparaten die het dekte.
+  [ongedaan maken](/wiki/across/undo). Dekt een ander contract het apparaat intussen in dezelfde
+  periode, dan wordt terugzetten geweigerd, ook bij [Onlangs verwijderd](/wiki/across/undo).
+  Is een apparaat definitief weg of van klant gewisseld, dan kan het contract alleen via
+  Onlangs verwijderd terug, zonder dat apparaat.
 - **Gratis werk.** Een opdracht is gedekt als de apparaten ervan gedekt waren door een contract dat
   actief was op de dag dat de opdracht werd gemaakt. Wat erbij inbegrepen is, hangt af van het
   niveau:

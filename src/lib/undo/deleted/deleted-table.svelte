@@ -8,7 +8,6 @@
 	import type { BulkAction } from "#lib/components/data-table/bulk-actions.ts";
 	import ListLayout from "#lib/components/data-table/list-layout.svelte";
 	import { createServerTable } from "#lib/components/data-table/server-table.svelte.ts";
-	import { formatNumber } from "#lib/i18n/index.ts";
 
 	import { columns, type DeletedRow } from "./columns.ts";
 	import { deletedList, kinds, REASON_MAX } from "./deleted-list.ts";
@@ -60,11 +59,11 @@
 
 	/** "Restore: ORD-…" for one selected record, `many` for more. */
 	const titled =
-		(action: () => string, many: (inputs: { count: string }) => string) => (count: number) => {
+		(action: () => string, many: (inputs: { count: number }) => string) => (count: number) => {
 			const one = count === 1 && table.table.getFilteredSelectedRowModel().rows[0];
 			return one
 				? m.common_row_action_title({ action: action(), label: one.original.name })
-				: many({ count: formatNumber(count) });
+				: many({ count });
 		};
 
 	const actions: Action[] = $derived([

@@ -12,7 +12,20 @@
 	"settings_deleted_restored": "{count} teruggezet",
 	"settings_deleted_left_out": "{labels}: teruggezet, maar een deel van wat erbij hoorde is definitief weg.",
 	"settings_deleted_erase": "Definitief verwijderen",
-	"settings_deleted_confirm": "{count} records definitief verwijderen?",
+	"settings_deleted_confirm": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} record definitief verwijderen?",
+				"countPlural=*": "{countText} records definitief verwijderen?"
+			}
+		}
+	],
 	"settings_deleted_final": "Je kunt dit niet ongedaan maken. Foto’s en documenten worden binnen twee dagen verwijderd.",
 	"settings_deleted_erased": "{count} definitief verwijderd",
 	"settings_deleted_choose": "Organisaties zoeken",
@@ -22,7 +35,20 @@
 	"settings_deleted_support_note": "Klantenservice: {reason}",
 	"settings_deleted_reason": "Reden",
 	"settings_deleted_reason_required": "Geef een reden op",
-	"settings_deleted_restore_confirm": "{count} records terugzetten?",
+	"settings_deleted_restore_confirm": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} record terugzetten?",
+				"countPlural=*": "{countText} records terugzetten?"
+			}
+		}
+	],
 	"settings_modules": "Modules",
 	"settings_modules_description": "Optionele functies bovenop de basis.",
 	"settings_modules_subscription": "In een echte omgeving zouden deze het abonnement van de organisatie volgen.",
