@@ -96,7 +96,7 @@
 	"wiki_gate_users_admits": "Anyone signed in, with or without an organization.",
 	"wiki_gate_users_for": "Functions that touch no tenant data.",
 	"wiki_gate_developers_admits": "A signed-in user whose email is in DEVELOPER_EMAILS, across tenants.",
-	"wiki_gate_developers_for": "The bug reports' pages. A 404 for everyone else.",
+	"wiki_gate_developers_for": "The bug reports, and any organization's deleted records. A 404 for everyone else.",
 	"wiki_gate_anyone_admits": "Everyone, signed in or not.",
 	"wiki_gate_anyone_for": "What is public on purpose: signing in, the theme, an invitation's link.",
 

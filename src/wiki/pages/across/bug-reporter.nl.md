@@ -80,6 +80,7 @@ Wat er wel en niet wordt opgenomen:
 - **Wie mag terugkijken.** De pagina's staan op `/ops/bug-reports` en gebruiken de gate
   `forDevelopers`: alleen ingelogde gebruikers van wie het e-mailadres in `DEVELOPER_EMAILS` staat,
   in elke organisatie, en een 404 voor iedereen anders, zodat de pagina's niet verraden dat ze
-  bestaan. Zie [de gates](/wiki/internals/gates).
+  bestaan. Dezelfde lijst geeft toegang tot de verwijderde records van elke organisatie, op
+  `/ops/deleted`. Zie [de gates](/wiki/internals/gates).
 
 <DocsPointer doc="docs/plans/bug-recorder.md" />

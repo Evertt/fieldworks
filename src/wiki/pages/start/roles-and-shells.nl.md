@@ -106,7 +106,8 @@ beheerder nodigt een klantcontact uit vanaf de pagina van de klant, onder Portaa
 
 ## En een vierde plek: /ops
 
-Ontwikkelaars hebben een klein gedeelte op `/ops` om de meldingen te lezen die mensen via Probleem melden vastleggen.
+Ontwikkelaars hebben een klein gedeelte op `/ops` om de meldingen te lezen die mensen via Probleem melden vastleggen,
+en om verwijderde records van elke organisatie terug te zetten of definitief te verwijderen.
 Het is geen shell van een tenant (een organisatie in de app) en staat niet in `shells.ts`; alleen
 de e-mailadressen in `DEVELOPER_EMAILS` komen erin.
 

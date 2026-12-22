@@ -2,7 +2,8 @@
 BETTER_AUTH_SECRET=change-me-to-32-random-characters
 OPS_TOKEN=change-me
 ORIGIN=http://localhost:8787
-# Optional: who is mailed about bug reports, and the developers who may open them (comma-separated).
+# Optional: who is mailed about bug reports, and the developers (comma-separated), who may open
+# them and restore or delete for good every organization's deleted records (/ops).
 # BUG_REPORT_EMAIL=bugs@example.com
 # DEVELOPER_EMAILS=you@example.com
 # Optional: sends mail (STARTTLS on port 587; `smtps://` on 465 can't connect from a Worker), from

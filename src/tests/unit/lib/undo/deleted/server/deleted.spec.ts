@@ -109,19 +109,19 @@ test("a restore warns by name and still links to the restored record", async () 
 });
 
 test("several restores name only the incomplete one and report the skipped record's reason", async () => {
-	await incomplete("PARTIAL2");
-	for (const code of ["WHOLE", "TAKEN"]) {
+	await incomplete("MANY-PARTIAL");
+	for (const code of ["MANY-WHOLE", "MANY-TAKEN"]) {
 		const id = await addCustomer(code);
 		await as(north.owner, () => removeCustomer(id));
 	}
-	await addCustomer("TAKEN");
+	await addCustomer("MANY-TAKEN");
 	const result = await as(north.owner, () =>
-		data(restoreDeleted, { matching: { q: "", filters: { kind: ["customer"] } } }),
+		data(restoreDeleted, { matching: { q: "MANY-", filters: { kind: ["customer"] } } }),
 	);
 	expect(result).toMatchObject({
 		done: 2,
-		warning: m.settings_deleted_left_out({ labels: "PARTIAL2" }),
-		skipped: [{ label: "TAKEN", reason: m.common_restore_in_use({ label: "TAKEN" }) }],
+		warning: m.settings_deleted_left_out({ labels: "MANY-PARTIAL" }),
+		skipped: [{ label: "MANY-TAKEN", reason: m.common_restore_in_use({ label: "MANY-TAKEN" }) }],
 	});
 	expect(result.link).toBeUndefined();
 });

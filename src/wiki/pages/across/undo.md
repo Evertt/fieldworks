@@ -107,7 +107,8 @@ can use the portal again.
 **If a record can't come back**, you see why. The others you ticked can still come back.
 
 - Was the unit's customer or the order's engineer deleted too? Restore the customer or engineer
-  first, or tick both records. If the customer is gone for good, the unit can't come back.
+  first, or tick both records. If the customer is gone for good, or the unit's site has been
+  deleted since, the unit can't come back.
 - Another unit may have taken the serial number, there may be too little stock for the order,
   or another contract may cover the unit for overlapping dates. **Undo** checks these too.
 - Occasionally an app update makes an old record impossible to restore.
@@ -120,6 +121,11 @@ method brings the order back unassigned.
 **Delete for good** asks you to confirm. After that nobody can restore the record. After 30 days
 the app deletes it for good automatically. In either case the photos and documents are deleted
 within two days.
+
+Deleting a customer for good doesn't include their orders and units that were deleted earlier.
+Those are separate records in this list, which go by themselves after their own 30 days, or sooner
+if you delete them for good first. The activity log keeps its entries, also the contact details in
+them.
 
 Customer service can also restore records or delete them for good. They must give a reason.
 Your organization's log shows who did it and why.

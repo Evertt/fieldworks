@@ -96,6 +96,14 @@ We left these cases as they are:
 - **8. A unit changed customers.** Leave it out of the old customer's restored contract.
   Refusing the whole contract could prevent it from ever coming back. The warning names the
   incomplete contract without identifying the missing unit.
+- **9. Delete for good takes one record.** A customer's orders and units that were deleted earlier stay
+  until their own 30 days are over, or until they're deleted for good themselves. The activity log
+  keeps its entries, old contact details included, as it did before.
+- **10. A second order for a critical unit.** If its open order is deleted, condition's daily run can
+  plan a new one. Restoring the old order then leaves two open.
+- **11. The daily run needs `OPS_TOKEN`.** Without it nothing goes for good on time, files included.
+- **12. A restored completed order tells its engineer it was assigned to them.** The restore's entry
+  doesn't record the order's status, so the notification's rule can't tell.
 
 ## Tasks
 

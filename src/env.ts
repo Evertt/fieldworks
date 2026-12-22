@@ -49,7 +49,7 @@ export const variables = defineEnvVars({
 	},
 	DEVELOPER_EMAILS: {
 		description:
-			"Optional. The developers, by their accounts' email addresses, comma-separated: only they may open the bug reports' pages (`/ops/bug-reports`), which are a 404 for everyone else. Without it, no one may.",
+			"Optional. The developers, by their accounts' email addresses, comma-separated: only they may open customer service's pages (`/ops`), which are a 404 for everyone else. There they read the bug reports, and see, restore and delete for good the deleted records of every organization. Without it, no one may.",
 		schema: (value) =>
 			(value ?? "")
 				.split(",")

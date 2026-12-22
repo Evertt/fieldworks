@@ -18,7 +18,7 @@
 		entry,
 		href,
 	}: {
-		entry: ActivityEntry;
+		entry: Pick<ActivityEntry, "user" | "action" | "subject" | "parent">;
 		/** Where a subject links to; by default its page in the office. */
 		href?: (link: SubjectLink) => string | null;
 	} = $props();

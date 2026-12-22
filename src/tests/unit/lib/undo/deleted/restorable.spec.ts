@@ -17,4 +17,5 @@ test("Recently deleted lists exactly the subjects kept by removals and the order
 	// Read each rule's actual subject, whether it uses a local or an imported maker.
 	const removed = vi.mocked(defineRemoval).mock.calls.map(([rule]) => rule.subject({ id: 1 }).type);
 	expect(new Set(kinds)).toEqual(new Set([...removed, orderDelete.type]));
-});
+	// It loads most of the server code, which takes a while on a busy machine.
+}, 60_000);

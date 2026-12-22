@@ -225,10 +225,13 @@ Environment variables (see `.env.example` and `src/env.ts`). On Cloudflare `wran
 | `OPS_TOKEN`           | on Cloudflare | Also starts the daily jobs; on Cloudflare it also guards `/_ops/import`                            |
 | `DEMO_SIGN_IN`        | no            | `true` for the login page's demo buttons (see "Demo login"); never in production                   |
 | `BUG_REPORT_EMAIL`    | no            | Gets a mail for each bug report (the headers' record button); otherwise it's logged                |
-| `DEVELOPER_EMAILS`    | no            | Comma-separated: the accounts that may open the bug reports at `/ops/bug-reports`                  |
+| `DEVELOPER_EMAILS`    | no            | Comma-separated: who may use `/ops`: bug reports, and every organization's deleted records         |
 | `BUG_REPORTS_DIR`     | no            | Where bug reports' recordings go (`.bug-reports`); on Cloudflare the `BUG_REPORTS` R2 bucket       |
 | `PHOTOS_DIR`          | no            | Where the orders' photos and units' documents go (`.photos`); on Cloudflare the `PHOTOS` R2 bucket |
 | `BODY_SIZE_LIMIT`     | with Node     | adapter-node's largest request, 512 KB unless set: set `26M` for photos sent without JS            |
+
+Check who `DEVELOPER_EMAILS` lists before you deploy: they can restore any organization's deleted
+records and delete them for good.
 
 ### The first organization
 

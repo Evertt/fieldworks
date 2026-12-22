@@ -1,3 +1,4 @@
+import { isOneOf } from "../../one-of.ts";
 import { type Problem, Refused } from "../refused.ts";
 
 /**
@@ -7,7 +8,7 @@ import { type Problem, Refused } from "../refused.ts";
 function violates(error: unknown, message: RegExp, ...codes: string[]): boolean {
 	for (let cause = error; cause instanceof Error; cause = cause.cause) {
 		const { code } = cause as { code?: unknown };
-		if (codes.includes(code as string) || message.test(cause.message)) return true;
+		if (isOneOf(codes, code) || message.test(cause.message)) return true;
 	}
 	return false;
 }

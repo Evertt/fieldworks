@@ -1,6 +1,6 @@
 /**
- * The developers: signed-in users whose email is in `DEVELOPER_EMAILS`. Only they may open the bug
- * reports' pages (`/ops/bug-reports`), whichever organization they're in, if any.
+ * The developers: signed-in users whose email is in `DEVELOPER_EMAILS`. Only they may open
+ * `/ops` (the bug reports, and every organization's deleted records), whatever their own is, if any.
  */
 import { error } from "@sveltejs/kit";
 

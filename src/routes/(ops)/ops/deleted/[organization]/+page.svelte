@@ -10,7 +10,7 @@
 		eraseDeletedOf,
 		getDeletedFacetsOf,
 		getDeletedOf,
-		getOrganizationName,
+		getOrganization,
 		restoreDeletedOf,
 	} from "../deleted.remote.ts";
 	import type { PageProps } from "./$types";
@@ -23,8 +23,8 @@
 		(query) => getDeletedOf({ organization, query }),
 		(where) => getDeletedFacetsOf({ organization, where }),
 	);
-	const [name, first, facets] = $derived(
-		await Promise.all([getOrganizationName(organization), deleted.rows, deleted.facets]),
+	const [{ name, slug }, first, facets] = $derived(
+		await Promise.all([getOrganization(organization), deleted.rows, deleted.facets]),
 	);
 </script>
 
@@ -35,7 +35,12 @@
 		{ label: m.settings_deleted_title(), href: resolve("/(ops)/ops/deleted") },
 		{ label: name },
 	]}
-/>
+>
+	<!-- Two organizations can have the same name. -->
+	{#snippet badges()}
+		<Badge variant="outline">{slug}</Badge>
+	{/snippet}
+</PageHeader>
 
 {#key organization}
 	<DeletedTable

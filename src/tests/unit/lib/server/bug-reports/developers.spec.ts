@@ -146,13 +146,54 @@ test("refuses everyone else before any work, and an organization that isn't ther
 	expect(work).not.toHaveBeenCalled();
 });
 
-test("only the system's and the developers' wrapper start a run", () => {
+/** What each file imports from `runs.ts`: `startRun()`, which checks nobody, only the two wrappers. */
+const imports: Record<string, string> = {
+	"lib/server/per-request.ts": "currentRun",
+	"lib/server/auth/session.ts": "currentRun",
+	"lib/server/auth/system.ts": "currentRun, startRun",
+	"lib/server/bug-reports/developers.ts": "startRun",
+};
+
+/**
+ * Whether a file reaches `runs.ts` in another way than its line in `imports`. Any import or
+ * re-export has to name the file, whatever it calls what's in it; and a wrapper names `startRun`
+ * twice only, to import and to call it, so it doesn't pass it on.
+ */
+function reachesRuns(path: string, source: string) {
+	const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+	const count = (pattern: RegExp) => code.match(pattern)?.length ?? 0;
+	const named = count(/["'`](?:[^"'`\n]*\/)?runs(?:\.[jt]s)?["'`]/g);
+	const names = imports[path];
+	if (!names) return named > 0;
+	const calls = names.includes("startRun") ? 1 : 0;
+	return (
+		named !== 1 ||
+		!code.includes(`import { ${names} } from`) ||
+		count(/\bstartRun\(/g) !== calls ||
+		count(/\bstartRun\b/g) !== calls * 2
+	);
+}
+
+test("only the system's and the developers' wrapper can start a run", () => {
 	const src = join(import.meta.dirname, "../../../../../../src");
-	const starters = readdirSync(src, { recursive: true, encoding: "utf8" })
-		.filter((path) => /\.(ts|svelte)$/.test(path) && !/(^|\/)tests\//.test(path))
-		.filter((path) => /\bstartRun\(\{/.test(readFileSync(join(src, path), "utf8")));
-	expect(starters.toSorted()).toEqual([
+	const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(
+		(path) => /\.(ts|svelte)$/.test(path) && !/(^|\/)tests\//.test(path),
+	);
+	expect(files).toEqual(expect.arrayContaining(Object.keys(imports)));
+	const others = files.filter((path) => reachesRuns(path, readFileSync(join(src, path), "utf8")));
+	expect(others).toEqual([]);
+});
+
+test.each([
+	["lib/other.ts", `import { startRun as go } from "#lib/server/auth/runs.ts"; go(run, work);`],
+	["lib/other.ts", `import * as all from "../server/auth/runs.ts"; all.startRun<T>(run, work);`],
+	["lib/other.ts", `const { startRun: go } = await import("#lib/server/auth/runs.ts");`],
+	["lib/server/auth/index.ts", `export * from "./runs.ts";`],
+	["lib/server/auth/session.ts", `import { currentRun, startRun } from "./runs.ts";`],
+	[
 		"lib/server/auth/system.ts",
-		"lib/server/bug-reports/developers.ts",
-	]);
+		`import { currentRun, startRun } from "./runs.ts"; startRun(run, work); export { startRun };`,
+	],
+])("the guard finds a way around it in %s: %s", (path, source) => {
+	expect(reachesRuns(path, source)).toBe(true);
 });

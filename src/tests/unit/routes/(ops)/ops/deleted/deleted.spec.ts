@@ -8,7 +8,7 @@ import {
 	eraseDeletedOf,
 	getDeletedFacetsOf,
 	getDeletedOf,
-	getOrganizationName,
+	getOrganization,
 	getOrganizations,
 	restoreDeletedOf,
 } from "#routes/(ops)/ops/deleted/deleted.remote.ts";
@@ -64,7 +64,7 @@ test("is a 404 for everyone but a developer, that organization's own managers to
 		await as(actor, async () => {
 			for (const answer of [
 				await call(getOrganizations),
-				await call(getOrganizationName, organization),
+				await call(getOrganization, organization),
 				await call(getDeletedOf, { organization, query }),
 				await call(getDeletedFacetsOf, { organization, where }),
 				await call(restoreDeletedOf, change),
@@ -80,7 +80,7 @@ test("an unknown organization is a 404", async () => {
 	const nowhere = { organization: "nowhere" };
 	await as(developer, async () => {
 		for (const answer of [
-			await call(getOrganizationName, "nowhere"),
+			await call(getOrganization, "nowhere"),
 			await call(getDeletedOf, { ...nowhere, query }),
 			await call(getDeletedFacetsOf, { ...nowhere, where }),
 			await call(restoreDeletedOf, { ...nowhere, target: { ids: [1] }, reason }),
@@ -109,7 +109,10 @@ test("shows and changes the chosen organization's records only", async () => {
 	const ofSouth = await deleted(south.owner, "OF-SOUTH");
 	await as(developer, async () => {
 		expect((await data(getOrganizations)).map(({ id }) => id)).toContain(organization);
-		expect(await data(getOrganizationName, organization)).toBe("Fieldworks Noord");
+		expect(await data(getOrganization, organization)).toEqual({
+			name: "Fieldworks Noord",
+			slug: "north",
+		});
 		const names = async (key: "north" | "south") =>
 			(await data(getDeletedOf, { organization: organizationId(key), query })).rows.map(
 				(row) => row.name,

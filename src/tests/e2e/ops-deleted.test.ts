@@ -36,6 +36,7 @@ test("a developer finds the organization and restores the category with a reason
 	await page.getByRole("option", { name: organizations.north.name }).click();
 	await page.waitForURL((url) => url.pathname === `/ops/deleted/${organizations.north.id}`);
 	await page.getByRole("heading", { name: organizations.north.name }).waitFor();
+	expect(await page.getByText("north", { exact: true }).isVisible()).toBe(true);
 	expect(await page.getByRole("button", { name: "Saved views" }).count()).toBe(0);
 
 	await actions().click();

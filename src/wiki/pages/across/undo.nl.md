@@ -112,8 +112,8 @@ die nog een account hebben, kunnen het portaal weer in.
 **Als terugzetten niet lukt**, zie je waarom. De andere aangevinkte records kunnen wel terugkomen.
 
 - Is ook de klant van het apparaat of de monteur van de opdracht verwijderd? Zet eerst de klant
-  of de monteur terug, of vink beide records aan. Is de klant definitief weg, dan kan het apparaat
-  niet terug.
+  of de monteur terug, of vink beide records aan. Is de klant definitief weg, of is de vestiging
+  van het apparaat intussen verwijderd, dan kan het apparaat niet terug.
 - Een ander apparaat heeft al hetzelfde serienummer, er is te weinig voorraad voor de opdracht of
   een ander contract dekt het apparaat in dezelfde periode. **Ongedaan maken** controleert dit ook.
 - Heel soms kan een oud record na een update van de app niet meer terug.
@@ -126,6 +126,11 @@ weg, dan komt de opdracht op beide manieren terug zonder monteur.
 **Definitief verwijderen** vraagt om bevestiging. Daarna kan niemand het record nog terugzetten.
 Na 30 dagen verwijdert de app het record vanzelf definitief. In beide gevallen verdwijnen de
 foto's en documenten binnen twee dagen.
+
+Verwijder je een klant definitief, dan gaan de opdrachten en apparaten die eerder zijn verwijderd
+niet mee. Dat zijn aparte records in deze lijst. Ze verdwijnen vanzelf na hun eigen 30 dagen, of
+eerder als je ze eerst zelf definitief verwijdert. Het log houdt zijn regels, ook de
+contactgegevens die erin staan.
 
 Ook de klantenservice kan records terugzetten of definitief verwijderen. Daarvoor is een reden
 verplicht. In het log van je organisatie zie je wie het deed en waarom.

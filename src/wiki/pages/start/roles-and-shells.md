@@ -102,8 +102,9 @@ under Portal access.
 
 ## And a fourth place: /ops
 
-Developers have a small area at `/ops` for reading the bug reports people record. It isn't a
-tenant's shell and isn't in `shells.ts`; only the emails listed in `DEVELOPER_EMAILS` get in.
+Developers have a small area at `/ops` for reading the bug reports people record, and for
+restoring any organization's deleted records or deleting them for good. It isn't a tenant's shell
+and isn't in `shells.ts`; only the emails listed in `DEVELOPER_EMAILS` get in.
 
 <HowItWorks />
 

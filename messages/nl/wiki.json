@@ -96,7 +96,7 @@
 	"wiki_gate_users_admits": "Iedereen die is ingelogd, met of zonder organisatie.",
 	"wiki_gate_users_for": "Functies die geen tenantgegevens aanraken.",
 	"wiki_gate_developers_admits": "Een ingelogde gebruiker wiens e-mailadres in DEVELOPER_EMAILS staat, over tenants heen.",
-	"wiki_gate_developers_for": "De pagina's van de bugmeldingen. Een 404 voor alle anderen.",
+	"wiki_gate_developers_for": "De bugmeldingen, en de verwijderde records van elke organisatie. Een 404 voor alle anderen.",
 	"wiki_gate_anyone_admits": "Iedereen, ingelogd of niet.",
 	"wiki_gate_anyone_for": "Wat bewust openbaar is: inloggen, het thema, de link van een uitnodiging.",
 

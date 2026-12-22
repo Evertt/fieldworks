@@ -28,8 +28,11 @@ export const getOrganizations = forDevelopers.query(() =>
 		.orderBy(asc(nocase(organization.name))),
 );
 
-export const getOrganizationName = forDevelopers.query(v.string(), (id) =>
-	asDeveloperIn(id, () => currentTenant().name),
+export const getOrganization = forDevelopers.query(v.string(), (id) =>
+	asDeveloperIn(id, () => {
+		const { name, slug } = currentTenant();
+		return { name, slug };
+	}),
 );
 
 export const getDeletedOf = forDevelopers.query(

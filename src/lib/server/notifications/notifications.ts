@@ -44,6 +44,9 @@ export interface NotificationEntry extends ActivityEntry {
 	unread: boolean;
 }
 
+/** What a bell shows of one: not its note, which is for who reads the log. */
+export type BellEntry = Omit<NotificationEntry, "note" | "undone">;
+
 /** What the dot says (see `Notifications.unread()`). */
 export interface UnreadNotifications {
 	/** How many came in after what the user has seen, up to one more than `UNREAD_CAP`. */
