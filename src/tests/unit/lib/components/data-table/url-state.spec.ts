@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 
 import {
@@ -211,9 +212,44 @@ describe("round trips", () => {
 		{ ...defaults, grouping: ["region"], sorting: [{ id: "status", desc: true }] },
 	];
 
-	test.each(states)("parsing what was written gives the state back (%#)", (state) => {
-		const url = new URL(`https://example.com/orders${write(state)}`);
-		expect(parseTableUrl(url.searchParams, spec)).toEqual(state);
+	const text = fc.string({
+		unit: fc.oneof(
+			fc.string({ minLength: 1, maxLength: 1 }),
+			fc.constantFrom(",", "\\", "&", "=", "+", "é", "🚲"),
+		),
+	});
+	const state: fc.Arbitrary<TableUrlState> = fc.record({
+		globalFilter: text,
+		sorting: fc.uniqueArray(
+			fc.record({
+				id: fc.constantFrom("number", "status", "priority", "scheduledFor"),
+				desc: fc.boolean(),
+			}),
+			{ selector: (sort) => sort.id },
+		),
+		grouping: fc.subarray(["status", "region", "engineerId"], { maxLength: 1 }),
+		// The parser returns filters in column order and drops blank and duplicate values.
+		columnFilters: fc
+			.record({
+				status: fc.shuffledSubarray(["quote", "scheduled", "completed"]),
+				priority: fc.shuffledSubarray(["low", "high"]),
+				region: fc.uniqueArray(text.filter((value) => value.trim() !== "")),
+			})
+			.map((filters) =>
+				Object.entries(filters)
+					.filter(([, values]) => values.length)
+					.map(([id, value]) => ({ id, value })),
+			),
+	});
+
+	test("parsing what was written gives the state back", () => {
+		fc.assert(
+			fc.property(state, (original) => {
+				const url = new URL(`https://example.com/orders${write(original)}`);
+				expect(parseTableUrl(url.searchParams, spec)).toEqual(original);
+			}),
+			{ examples: states.map((example): [TableUrlState] => [example]) },
+		);
 	});
 });
 

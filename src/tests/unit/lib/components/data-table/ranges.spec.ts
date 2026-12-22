@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import {
@@ -159,6 +160,50 @@ describe("number ranges in the URL", () => {
 	});
 });
 
+test("number ranges include both limits and survive a URL round trip", () => {
+	const millionths = fc.integer({ min: -1_000_000_000, max: 1_000_000_000 });
+	fc.assert(
+		fc.property(millionths, millionths, (a, b) => {
+			const from = Math.min(a, b) / 1_000_000;
+			const to = Math.max(a, b) / 1_000_000;
+			const range = { from, to };
+			expect(parseNumberRange(numberRangeToken(range))).toEqual(range);
+			expect(numberInRange(from, range)).toBe(true);
+			expect(numberInRange(to, range)).toBe(true);
+			expect(numberInRange(from - 0.000001, range)).toBe(false);
+			expect(numberInRange(to + 0.000001, range)).toBe(false);
+		}),
+		{
+			examples: [
+				[-1, 1],
+				[0, 0],
+			],
+		},
+	);
+});
+
+test("date ranges keep the first and last day, excluding their neighbours", () => {
+	const first = fc.integer({ min: -3650, max: 3650 }).map((days) => today.add({ days }).toString());
+	fc.assert(
+		fc.property(first, fc.integer({ min: 0, max: 366 }), (from, days) => {
+			const start = day(from);
+			const end = start.add({ days });
+			const range = { from, to: end.toString() };
+			expect(parseDateRange(dateRangeToken(range), today)).toEqual(range);
+			expect(dateInRange(start, range)).toBe(true);
+			expect(dateInRange(end, range)).toBe(true);
+			expect(dateInRange(start.subtract({ days: 1 }), range)).toBe(false);
+			expect(dateInRange(end.add({ days: 1 }), range)).toBe(false);
+		}),
+		{
+			examples: [
+				["2024-02-29", 0],
+				["2026-12-31", 1],
+			],
+		},
+	);
+});
+
 describe("whether a row's value is in a range", () => {
 	test("a date by its day, both ends included", () => {
 		const range = { from: "2026-10-12", to: "2026-10-18" };
@@ -246,6 +291,31 @@ describe("money", () => {
 		expect(centsEuros(29)).toBe("0.29");
 		expect(centsEuros(-350)).toBe("-3.5");
 		expect(centsEuros(0)).toBe("0");
+	});
+
+	test("money ranges preserve every cent through the URL, including open ends", () => {
+		const limit = 999_999_999_999;
+		const cents = fc.integer({ min: -limit, max: limit });
+		fc.assert(
+			fc.property(cents, cents, (a, b) => {
+				const from = Math.min(a, b);
+				const to = Math.max(a, b);
+				for (const range of [
+					{ from, to },
+					{ from, to: null },
+					{ from: null, to },
+				]) {
+					expect(parseMoneyRange(moneyRangeToken(range))).toEqual(range);
+				}
+			}),
+			{
+				examples: [
+					[-limit, limit],
+					[29, 29],
+					[-1, 0],
+				],
+			},
+		);
 	});
 
 	test("a money range is in cents, and written back in euros", () => {

@@ -1,4 +1,5 @@
 import * as devalue from "devalue";
+import fc from "fast-check";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 
 import {
@@ -97,6 +98,38 @@ test.each([
 	["2027-01-01", "2026-12-28"],
 ])("the Monday of %s's week is %s", (day, monday) => {
 	expect(mondayOf(Temporal.PlainDate.from(day)).toString()).toBe(monday);
+});
+
+test("the local day changes exactly at its start, even across clock changes", () => {
+	const date = fc
+		.integer({ min: 0, max: 14609 })
+		.map((days) => Temporal.PlainDate.from("2000-01-01").add({ days }).toString());
+	const zone = fc.constantFrom(
+		"UTC",
+		"Europe/Amsterdam",
+		"America/Los_Angeles",
+		"Asia/Kathmandu",
+		"Australia/Lord_Howe",
+	);
+	fc.assert(
+		fc.property(date, zone, (iso, name) => {
+			inZone(name, () => {
+				const day = Temporal.PlainDate.from(iso);
+				const start = startOfDay(day);
+				expect(dayOf(start).toString()).toBe(iso);
+				expect(dayOf(start.subtract({ milliseconds: 1 })).toString()).toBe(
+					day.subtract({ days: 1 }).toString(),
+				);
+			});
+		}),
+		{
+			examples: [
+				["2026-03-30", "Europe/Amsterdam"],
+				["2026-10-26", "Europe/Amsterdam"],
+				["2024-02-29", "Asia/Kathmandu"],
+			],
+		},
+	);
 });
 
 test("a day starts at midnight in the user's zone", () => {
