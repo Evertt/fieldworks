@@ -1,5 +1,6 @@
 import blueprint from "./blueprint.ts";
 import brutalist from "./brutalist.ts";
+import connect from "./connect.ts";
 import harbor from "./harbor.ts";
 import lagoon from "./lagoon.ts";
 import neutral from "./neutral.ts";
@@ -10,10 +11,15 @@ import type { Theme } from "./types.ts";
  * The app's themes. Each one is a single file with CSS variables (colours, radius, font) and
  * Tailwind classes per component part. To add one, create the file and register it here.
  */
-export const themes = { neutral, harbor, lagoon, blueprint, brutalist, sorbet } satisfies Record<
-	string,
-	Theme
->;
+export const themes = {
+	neutral,
+	harbor,
+	lagoon,
+	blueprint,
+	brutalist,
+	sorbet,
+	connect,
+} satisfies Record<string, Theme>;
 
 export type ThemeName = keyof typeof themes;
 

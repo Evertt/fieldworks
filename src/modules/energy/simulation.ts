@@ -9,7 +9,7 @@
  */
 import { fromMomentSeconds, later, momentSeconds } from "#lib/dates.ts";
 
-import { INTERVAL_MINUTES } from "./model.ts";
+import { type AssetCategory, type AssetControl, INTERVAL_MINUTES } from "./model.ts";
 
 /** A zone as the simulation runs it: its typical working day's peak and consumption. */
 export interface SimulatedZone {
@@ -312,4 +312,136 @@ export function simulateDoorEvents(options: {
 		events.push({ door: door.code, at, open: state.open });
 	}
 	return events;
+}
+
+// --- The assets ---------------------------------------------------------------------------------
+
+/** An asset as the simulation runs it: its rated power, what it is, and its confirmed state. */
+export interface SimulatedAsset {
+	id: number;
+	category: AssetCategory;
+	ratedKw: number;
+	control: AssetControl;
+	online: boolean;
+	on: boolean;
+	setpoint: number | null;
+	setpointMin: number | null;
+	setpointMax: number | null;
+}
+
+/**
+ * The share of its rated power an asset draws at the profile's weight `weight` (0 at night, 1 at
+ * the morning's peak), by what it is: heating keeps a night setback, IT and compressors run
+ * around the clock, lighting and process machines follow the working day.
+ */
+function assetShare(category: AssetCategory, weight: number) {
+	switch (category) {
+		case "heating":
+			return 0.35 + 0.5 * weight;
+		case "cooling":
+			return 0.15 + 0.7 * weight;
+		case "ventilation":
+			return 0.3 + 0.6 * weight;
+		case "lighting":
+			return 0.06 + 0.9 * weight;
+		case "compressor":
+			return 0.55 + 0.35 * weight;
+		case "door_heater":
+			return 0.05 + 0.8 * weight;
+		case "process":
+			return 0.08 + 0.85 * weight;
+		case "it":
+			return 0.82 + 0.06 * weight;
+	}
+}
+
+/**
+ * What an asset's state does to its power: off draws nothing; a setpoint above the middle of its
+ * range draws more for heating (12 % per degree) and less for cooling, between a fifth and 1.6
+ * times its usual. `commissioned` leaves the state out: the asset as it usually runs, which the
+ * history before the current hour shows.
+ */
+function stateFactor(asset: SimulatedAsset, commissioned: boolean) {
+	if (commissioned) return 1;
+	if (asset.control === "switch") return asset.on ? 1 : 0;
+	if (asset.control !== "setpoint" || asset.setpoint === null) return 1;
+	const min = asset.setpointMin ?? asset.setpoint;
+	const max = asset.setpointMax ?? asset.setpoint;
+	const perDegree = asset.category === "cooling" ? -0.12 : 0.12;
+	return Math.min(1.6, Math.max(0.2, 1 + (asset.setpoint - (min + max) / 2) * perDegree));
+}
+
+/**
+ * An asset's power at `at` in kW (the site's working day in `timeZone`, its weekday factor, ±4 %
+ * per interval, and a slow wobble within it so a live reading moves), or null while its meter is
+ * offline. Deterministic for a seed, asset and moment.
+ */
+export function assetPowerKw(
+	asset: SimulatedAsset,
+	at: Temporal.Instant,
+	options: { timeZone: string; seed: number; commissioned?: boolean },
+): number | null {
+	if (!asset.online) return null;
+	const local = at.toZonedDateTimeISO(options.timeZone);
+	const hour = local.hour + local.minute / 60;
+	const low = Math.floor(hour) % 24;
+	const weight =
+		hourWeights[low] + (hourWeights[(low + 1) % 24] - hourWeights[low]) * (hour - Math.floor(hour));
+	const allHours = asset.category === "it" || asset.category === "compressor";
+	const day = allHours ? 1 : weekdayFactor(local.dayOfWeek);
+	const seconds = momentSeconds(at);
+	const quarter = Math.floor(seconds / (INTERVAL_MINUTES * 60));
+	const noise = 1 + (draw(options.seed, "asset", asset.id, quarter) - 0.5) * 0.08;
+	const wobble = 1 + Math.sin(seconds / 8 + asset.ratedKw) * 0.03;
+	const factor = stateFactor(asset, options.commissioned ?? false);
+	const kw = asset.ratedKw * assetShare(asset.category, weight * day) * factor * noise * wobble;
+	return round(Math.max(0, kw), 3);
+}
+
+/**
+ * An asset's consumption per bucket, now and in the period before: per hour of today against
+ * yesterday (`day`), or per day of the last 7 against the 7 before (`week`), in kWh from its power
+ * every 15 minutes. Today's buckets go up to now; the history before the current hour is the asset
+ * as it usually runs, the current hour follows its confirmed state. Zeros while it's offline.
+ */
+export function assetSeries(
+	asset: SimulatedAsset,
+	now: Temporal.Instant,
+	options: { timeZone: string; seed: number; range: "day" | "week" },
+) {
+	const { timeZone, seed, range } = options;
+	const local = now.toZonedDateTimeISO(timeZone);
+	const today = local.startOfDay();
+	const hourStart = local.round({ smallestUnit: "hour", roundingMode: "floor" });
+	const energy = (from: Temporal.ZonedDateTime, to: Temporal.ZonedDateTime) => {
+		let kwh = 0;
+		for (
+			let at = from;
+			Temporal.ZonedDateTime.compare(at, to) < 0 &&
+			Temporal.Instant.compare(at.toInstant(), now) < 0;
+			at = at.add({ minutes: INTERVAL_MINUTES })
+		) {
+			const commissioned = Temporal.ZonedDateTime.compare(at, hourStart) < 0;
+			kwh += (assetPowerKw(asset, at.toInstant(), { timeZone, seed, commissioned }) ?? 0) / 4;
+		}
+		return round(kwh, 3);
+	};
+	if (range === "day") {
+		const yesterday = today.subtract({ days: 1 });
+		const hours = Array.from({ length: 24 }, (_, hour) => hour);
+		const of = (start: Temporal.ZonedDateTime, hour: number) =>
+			energy(start.add({ hours: hour }), start.add({ hours: hour + 1 }));
+		return {
+			current: hours.map((hour) => of(today, hour)),
+			previous: hours.map((hour) => of(yesterday, hour)),
+		};
+	}
+	const first = today.subtract({ days: 6 });
+	const days = Array.from({ length: 7 }, (_, day) => day);
+	const of = (start: Temporal.ZonedDateTime, day: number) =>
+		energy(start.add({ days: day }), start.add({ days: day + 1 }));
+	return {
+		current: days.map((day) => of(first, day)),
+		previous: days.map((day) => of(first.subtract({ days: 7 }), day)),
+	};
 }

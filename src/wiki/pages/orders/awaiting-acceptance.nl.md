@@ -38,6 +38,21 @@ schreef**.
 Elke kantoormedewerker kan beslissen, net als bij inplannen. Opdrachten die op kantoor worden gemaakt,
 wachten nooit: die beginnen met de status Nieuw.
 
+## Het voorstel van de planningsassistent
+
+Zolang een melding wacht, toont de kaart ook het **voorstel van de planningsassistent**: hoe urgent
+hij is en vóór wanneer iemand moet reageren (spoed binnen 4 uur, hoog binnen 24, normaal binnen 5
+dagen, laag binnen 14), waarom, een waarschuwing **bel de klant direct** als het onveilig klinkt,
+meldingen op dezelfde unit uit de afgelopen 72 uur, en een monteur met een dag en een tijd. Met een
+Claude-API-sleutel schrijft hij ook een briefing voor de monteur, een inschatting en de onderdelen om
+mee te nemen; zonder sleutel bepalen trefwoorden alleen de urgentie. **Voorstel overnemen** vult het
+acceptatievenster in met die monteur en dat tijdslot. De planner beslist nog steeds: er verandert
+niets tot hij accepteert.
+
+De klant ziet er ook iets van: op de pagina van zijn melding in het portaal staat, zolang die wacht,
+een kaart dat hij is ontvangen, hoe urgent de assistent hem inschat en vóór wanneer iemand reageert,
+en, als de assistent zou bellen, dat er gebeld wordt. Niet de reden, de monteur of de briefing.
+
 ## Zolang er niet beslist is, is het geen werk
 
 Een te accepteren opdracht blijft bewust buiten alles wat werk telt of plant:
@@ -81,13 +96,22 @@ Dat zijn `acceptReportedOrder` en `rejectReportedOrder`, met een gate voor elke 
 (`forMembers`): de toegangscontrole die vóór de functie op de server draait. Een opdracht waarover
 al beslist is, wordt geweigerd.
 
+**Het voorstel.** `triageReport(number)` verzamelt de melding, de units en hun laatste opdrachten.
+Vaste code vindt de herhalingen (72 uur), de deadline en het tijdslot: de actieve monteurs, die met
+het specialisme van de unit eerst, op de rustigste dag vóór de deadline (vandaag bij spoed). Pas dan,
+als `ANTHROPIC_API_KEY` is gezet, leest Claude de melding als gegevens, met gestructureerde uitvoer,
+en geeft de prioriteit, de reden, de briefing, de uren en de onderdelen; mislukt dat of is er geen
+sleutel, dan antwoorden de trefwoordregels (`urgencyOf()`). Een voorstel wordt één keer per melding
+gemaakt en in het geheugen bewaard.
+
 **De telling.** `awaitingAcceptance(organizationId)` telt de opdrachten voor de badge in het menu.
 
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={27}><code>requestOrder()</code></SourceLink>
-- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={229}><code>reportBreakdown</code></SourceLink>
+- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={238}><code>reportBreakdown</code></SourceLink>
 - <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={35}><code>acceptReportedOrder</code></SourceLink>
   en <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={175} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={62}><code>reportOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/triage.ts" line={489}><code>triageReport()</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Orders awaiting acceptance" />

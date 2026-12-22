@@ -232,6 +232,20 @@
       "when": 1795011683048,
       "tag": "0032_add-report-via",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1796900953335,
+      "tag": "0033_energy-asset-register",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1796905178761,
+      "tag": "0034_add-transport",
+      "breakpoints": true
     }
   ]
 }

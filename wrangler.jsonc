@@ -60,5 +60,26 @@
 			},
 			"triggers": { "crons": ["0 4 * * *", "*/15 * * * *"] },
 		},
+		// Solofy Connect, the demo of a branch shown to prospects before it's merged (`wrangler deploy
+		// --env solofy`, from CI's `solofy` job): like staging, a Worker of its own, `solofy-connect`,
+		// with its own Durable Object, database and buckets (the import's sweep would delete staging's
+		// files otherwise), so a branch's migrations never touch staging. Not a Workers Preview: their
+		// Cron Triggers run production's, and the simulations' tick needs this Worker's.
+		"solofy": {
+			"name": "solofy-connect",
+			"durable_objects": { "bindings": [{ "name": "APP_DATABASE", "class_name": "AppDatabase" }] },
+			"migrations": [{ "tag": "v1", "new_sqlite_classes": ["AppDatabase"] }],
+			// `wrangler r2 bucket create solofy-connect-bug-reports` (and `…-photos`).
+			"r2_buckets": [
+				{ "binding": "BUG_REPORTS", "bucket_name": "solofy-connect-bug-reports" },
+				{ "binding": "PHOTOS", "bucket_name": "solofy-connect-photos" },
+			],
+			"vars": {
+				"ORIGIN": "https://solofy-connect.devign.workers.dev",
+				"MAIL_FROM": "Solofy Connect (demo) <noreply@devign.nl>",
+				"DEMO_SIGN_IN": "true",
+			},
+			"triggers": { "crons": ["0 4 * * *", "*/15 * * * *"] },
+		},
 	},
 }

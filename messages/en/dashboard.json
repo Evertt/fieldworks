@@ -65,5 +65,20 @@
 	"dashboard_greeting_evening": "Good evening, {name}",
 	"dashboard_greeting_line": "Here's what's happening today.",
 	"dashboard_trend_made": "{count} new in the last 7 days ({change})",
-	"dashboard_trend_revenue": "{change} on the 30 days before"
+	"dashboard_trend_revenue": "{change} on the 30 days before",
+	"dashboard_licences_title": "{name} licences",
+	"dashboard_licences_description": "Recurring revenue to {platform} Connect, by connected asset and customer location",
+	"dashboard_licences_assets": "Connected assets",
+	"dashboard_licences_assets_detail": "Units not decommissioned",
+	"dashboard_licences_locations": "Customer locations",
+	"dashboard_licences_locations_detail": "Sites with a connected asset",
+	"dashboard_licences_mrr": "MRR to {platform}",
+	"dashboard_licences_per_month": "A month, partner licence included",
+	"dashboard_licences_arr": "ARR",
+	"dashboard_licences_arr_detail": "12 × MRR",
+	"dashboard_licences_customers": "End customers pay",
+	"dashboard_licences_customers_detail": "A month, at the advised prices",
+	"dashboard_licences_margin": "Gross margin",
+	"dashboard_licences_margin_detail": "A month, {share} of what customers pay, before the partner licence",
+	"dashboard_licences_terms": "Partner licence {partner} + {location} per location + {asset} per asset a month. Advised: {advisedLocation} per location, {advisedAsset} per asset."
 }

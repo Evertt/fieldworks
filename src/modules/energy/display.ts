@@ -5,10 +5,19 @@
  */
 import { type BadgeDisplay, formatNumber, numberFormatter } from "#lib/i18n/index.ts";
 
+import type { AssetRefusal } from "./assets.ts";
 import { energyLabels } from "./labels.ts";
-import type { AlertMetric, DoorKind, ThresholdState, ZoneTone } from "./model.ts";
+import type {
+	AlertMetric,
+	AssetControl,
+	AssetMedium,
+	DoorKind,
+	ThresholdState,
+	ZoneTone,
+} from "./model.ts";
 
 const oneDecimal = numberFormatter({ maximumFractionDigits: 1 });
+const twoDecimals = numberFormatter({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const whole = numberFormatter({ maximumFractionDigits: 0 });
 const precise = numberFormatter({ maximumFractionDigits: 3 });
 const signed = numberFormatter({ maximumFractionDigits: 1, signDisplay: "exceptZero" });
@@ -113,4 +122,42 @@ export function alertDetail(alert: AlertSubject) {
 				? m.energy_detail_energy(values)
 				: m.energy_detail_power(values);
 	return `${subject} · ${energyLabels.label("alertMetric", alert.metric)} ${amounts}`;
+}
+
+// --- Assets -------------------------------------------------------------------------------------
+
+/** Power of an asset, two decimals under 10 kW: `2.41 kW`, or `kW th.` for a heat meter's. */
+export function formatAssetKw(kw: number, medium: AssetMedium) {
+	const value = kw < 10 ? twoDecimals(kw) : oneDecimal(kw);
+	return medium === "heat" ? m.energy_asset_kw_thermal({ value }) : `${value} kW`;
+}
+
+/** An asset's state as the control shows it: `21 °C`, or On / Off for a switch. */
+export function formatAssetValue(
+	asset: { control: AssetControl; setpointUnit: string | null },
+	value: number,
+) {
+	if (asset.control === "switch") return value ? m.energy_asset_on() : m.energy_asset_off();
+	return `${oneDecimal(value)}${asset.setpointUnit ? ` ${asset.setpointUnit}` : ""}`;
+}
+
+/** Why a demo command to an asset is refused, in the reader's language. */
+export function refusalMessage(
+	refusal: AssetRefusal,
+	asset: { setpointMin: number | null; setpointMax: number | null; setpointUnit: string | null },
+) {
+	switch (refusal) {
+		case "offline":
+			return m.energy_asset_refused_offline();
+		case "monitor_only":
+			return m.energy_asset_refused_monitor_only();
+		case "unchanged":
+			return m.energy_asset_refused_unchanged();
+		case "out_of_range":
+			return m.energy_asset_refused_range({
+				min: oneDecimal(asset.setpointMin ?? 0),
+				max: oneDecimal(asset.setpointMax ?? 1),
+				unit: asset.setpointUnit ?? "",
+			});
+	}
 }

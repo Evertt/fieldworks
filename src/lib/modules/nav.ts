@@ -9,6 +9,7 @@ import type { Component } from "svelte";
 const coreNavIds = [
 	"dashboard",
 	"orders",
+	"assistant",
 	"activity",
 	"customers",
 	"equipment",

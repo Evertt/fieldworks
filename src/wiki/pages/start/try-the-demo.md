@@ -80,6 +80,19 @@ which has three sites.
 2. Open a site: its units and open work, and its maintenance report.
 3. Switch to the planner and accept the fault: the Zutphen card changes without a reload.
 
+## Salvo Connect
+
+A second demo organization, Salvo Connect, shows SHLTR servicing Castell's Salvo dock safety
+systems: every control cabinet, Wheel-Lok, key interlock and dock light at a customer's docks has a
+QR code. It has no buttons: sign in with the password `fieldworks-demo`, as the planner
+(`planner@salvo.example`) or as the contact of Distributiecentrum Lelystad
+(`facilitair@dclelystad.example`), which has 20 Salvo assets.
+
+1. As the contact, open **Equipment** and one of the assets: its manuals, keuring report, history
+   and next service, as a scan of its QR code shows them.
+2. Report a fault on it. The newest report, an emergency stop on dock 4, is waiting already.
+3. As the planner, accept it, and open **Docks** for the distribution centre's docks, live.
+
 ## Switching without signing out
 
 Once you're in, the user menu has **View as** with the same four roles, the current one checked.

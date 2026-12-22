@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import {
@@ -7,6 +8,7 @@ import {
 	datePresets,
 	euroCents,
 	inAnyRange,
+	isRangeCents,
 	isRangeToken,
 	moneyRangeToken,
 	numberInRange,
@@ -123,7 +125,7 @@ describe("date ranges in the URL", () => {
 
 describe("number ranges in the URL", () => {
 	test("read both ends, either end, or one number", () => {
-		expect(parseNumberRange("5..10")).toEqual({ from: 5, to: 10 });
+		expect(parseNumberRange(" 5..10 ")).toEqual({ from: 5, to: 10 });
 		expect(parseNumberRange("..10")).toEqual({ from: null, to: 10 });
 		expect(parseNumberRange("5..")).toEqual({ from: 5, to: null });
 		expect(parseNumberRange("0")).toEqual({ from: 0, to: 0 });
@@ -147,9 +149,16 @@ describe("number ranges in the URL", () => {
 		expect(isRangeToken("numberRange", token)).toBe(false);
 	});
 
+	test("negative zero has the same spelling and value as zero", () => {
+		expect(parseNumberRange("-0..-0.00")).toEqual({ from: 0, to: 0 });
+		expect(parseMoneyRange("-0..-0.00")).toEqual({ from: 0, to: 0 });
+	});
+
 	test("refuse numbers beyond the limit", () => {
 		expect(parseNumberRange("..1000000000000")).toEqual({ from: null, to: 1e12 });
 		expect(parseNumberRange("..1000000000001")).toBeUndefined();
+		expect(parseNumberRange("0.0000001..100")).toBeUndefined();
+		expect(parseNumberRange("-0.000001..0.000001")).toEqual({ from: -0.000001, to: 0.000001 });
 	});
 
 	test("are written back as they're read", () => {
@@ -157,6 +166,50 @@ describe("number ranges in the URL", () => {
 			expect(numberRangeToken(parseNumberRange(token)!)).toBe(token);
 		}
 	});
+});
+
+test("number ranges include both limits and survive a URL round trip", () => {
+	const millionths = fc.integer({ min: -1_000_000_000, max: 1_000_000_000 });
+	fc.assert(
+		fc.property(millionths, millionths, (a, b) => {
+			const from = Math.min(a, b) / 1_000_000;
+			const to = Math.max(a, b) / 1_000_000;
+			const range = { from, to };
+			expect(parseNumberRange(numberRangeToken(range))).toEqual(range);
+			expect(numberInRange(from, range)).toBe(true);
+			expect(numberInRange(to, range)).toBe(true);
+			expect(numberInRange(from - 0.000001, range)).toBe(false);
+			expect(numberInRange(to + 0.000001, range)).toBe(false);
+		}),
+		{
+			examples: [
+				[-1, 1],
+				[0, 0],
+			],
+		},
+	);
+});
+
+test("date ranges keep the first and last day, excluding their neighbours", () => {
+	const first = fc.integer({ min: -3650, max: 3650 }).map((days) => today.add({ days }).toString());
+	fc.assert(
+		fc.property(first, fc.integer({ min: 0, max: 366 }), (from, days) => {
+			const start = day(from);
+			const end = start.add({ days });
+			const range = { from, to: end.toString() };
+			expect(parseDateRange(dateRangeToken(range), today)).toEqual(range);
+			expect(dateInRange(start, range)).toBe(true);
+			expect(dateInRange(end, range)).toBe(true);
+			expect(dateInRange(start.subtract({ days: 1 }), range)).toBe(false);
+			expect(dateInRange(end.add({ days: 1 }), range)).toBe(false);
+		}),
+		{
+			examples: [
+				["2024-02-29", 0],
+				["2026-12-31", 1],
+			],
+		},
+	);
 });
 
 describe("whether a row's value is in a range", () => {
@@ -248,9 +301,42 @@ describe("money", () => {
 		expect(centsEuros(0)).toBe("0");
 	});
 
+	test("a money endpoint must be a whole cent that fits in the URL", () => {
+		for (const cents of [-1e12, 1e12, 12.5]) {
+			expect(isRangeCents(cents), String(cents)).toBe(false);
+		}
+	});
+
+	test("money ranges preserve every cent through the URL, including open ends", () => {
+		const limit = 999_999_999_999;
+		const cents = fc.integer({ min: -limit, max: limit });
+		fc.assert(
+			fc.property(cents, cents, (a, b) => {
+				expect(isRangeCents(a)).toBe(true);
+				expect(isRangeCents(b)).toBe(true);
+				const from = Math.min(a, b);
+				const to = Math.max(a, b);
+				for (const range of [
+					{ from, to },
+					{ from, to: null },
+					{ from: null, to },
+				]) {
+					expect(parseMoneyRange(moneyRangeToken(range))).toEqual(range);
+				}
+			}),
+			{
+				examples: [
+					[-limit, limit],
+					[29, 29],
+					[-1, 0],
+				],
+			},
+		);
+	});
+
 	test("a money range is in cents, and written back in euros", () => {
 		expect(parseMoneyRange("500..")).toEqual({ from: 50000, to: null });
-		expect(parseMoneyRange("..12.50")).toEqual({ from: null, to: 1250 });
+		expect(parseMoneyRange(" ..12.50 ")).toEqual({ from: null, to: 1250 });
 		expect(parseMoneyRange("0.1..0.2")).toEqual({ from: 10, to: 20 });
 		expect(parseMoneyRange("20..10")).toBeUndefined();
 		expect(parseMoneyRange("5.001..")).toBeUndefined();
@@ -285,6 +371,12 @@ describe("several values", () => {
 		expect(inAnyRange("numberRange", 9, ["2", "5..8", "12"])).toBe(false);
 		expect(inAnyRange("moneyRange", 1250, ["..12.50"])).toBe(true);
 		expect(inAnyRange("moneyRange", 1251, ["..12.50"])).toBe(false);
+	});
+
+	test("a lone none token with surrounding spaces keeps only missing values", () => {
+		expect(isRangeToken("numberRange", " none ")).toBe(true);
+		expect(inAnyRange("numberRange", null, [" none "])).toBe(true);
+		expect(inAnyRange("numberRange", 0, [" none "])).toBe(false);
 	});
 
 	test("that aren't values are left out; with none left, every row is kept", () => {

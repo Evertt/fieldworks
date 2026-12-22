@@ -22,6 +22,7 @@
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
 	import { formatCents, formatNumber, formatTime } from "#lib/i18n/index.ts";
 	import { isOneOf } from "#lib/one-of.ts";
+	import ViewsNav from "#modules/energy/assets/views-nav.svelte";
 	import { formatCo2, formatFactor, formatKw, formatKwh } from "#modules/energy/display.ts";
 	import { getEnergyOverview, watchEnergy } from "#modules/energy/energy.remote.ts";
 	import { type Period, periods } from "#modules/energy/model.ts";
@@ -202,6 +203,10 @@
 			})}
 		</p>
 	</HeroBanner>
+
+	<div class="flex flex-wrap items-center gap-2">
+		<ViewsNav site={params.site} current="zones" />
+	</div>
 
 	<SimulationBar module="energy" label={m.energy_simulation_title()} />
 

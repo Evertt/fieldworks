@@ -48,10 +48,20 @@ async function sessions(email: string) {
 	return { latest: found[0]?.organization, count: found.length };
 }
 
+// Read before any test, so a failure in one never leaves the others posting nothing.
+beforeAll(async () => {
+	await app.go("/login");
+	const { page } = app;
+	const planner = page.getByRole("button", { name: "Planner", exact: true });
+	action = (await page.locator("form").filter({ has: planner }).getAttribute("action"))!;
+	roleField = (await planner.getAttribute("name"))!;
+	expect(action).toMatch(/^\?\/remote=/);
+	expect(roleField).toMatch(/^role\//);
+});
+
 describe("with DEMO_SIGN_IN", () => {
 	test("the login page has the demo's buttons under its form", async () => {
 		const { page } = app;
-		await app.go("/login");
 		expect(await page.getByText("Log in as:").isVisible()).toBe(true);
 		const demo = page.locator("form").filter({ hasText: "Log in as:" });
 		expect((await demo.getByRole("button").allInnerTexts()).map((name) => name.trim())).toEqual([
@@ -62,10 +72,6 @@ describe("with DEMO_SIGN_IN", () => {
 		]);
 		expect(await page.getByText("The SHLTR demo").isVisible()).toBe(true);
 		const planner = page.getByRole("button", { name: "Planner", exact: true });
-		action = (await page.locator("form").filter({ has: planner }).getAttribute("action"))!;
-		roleField = (await planner.getAttribute("name"))!;
-		expect(action).toMatch(/^\?\/remote=/);
-		expect(roleField).toMatch(/^role\//);
 		expect(await planner.getAttribute("value")).toBe("planner");
 	});
 
@@ -150,7 +156,7 @@ describe("with DEMO_SIGN_IN", () => {
 	});
 
 	test("anything but a demo role is refused, and signs no one in", async () => {
-		const before = await rows("select id from session");
+		const before = await rows("select id from session order by id");
 		for (const role of [
 			// No owner or admin any more, whatever it's called.
 			"owner",
@@ -180,7 +186,7 @@ describe("with DEMO_SIGN_IN", () => {
 			expect(response.status, JSON.stringify(unbound)).not.toBe(303);
 			expect(signsIn(response), JSON.stringify(unbound)).toBe(false);
 		}
-		expect(await rows("select id from session")).toEqual(before);
+		expect(await rows("select id from session order by id")).toEqual(before);
 	});
 
 	test("an email posted with the role is ignored: the role's own account signs in", async () => {
@@ -197,6 +203,7 @@ describe("with DEMO_SIGN_IN", () => {
 	});
 
 	test("a post from another site is refused", async () => {
+		const before = await rows("select id from session order by id");
 		const response = await fetch(new URL(`/login${action}`, baseURL), {
 			method: "POST",
 			headers: { origin: "https://evil.example", accept: "text/html" },
@@ -204,6 +211,7 @@ describe("with DEMO_SIGN_IN", () => {
 			redirect: "manual",
 		});
 		expect(response.status).toBe(403);
+		expect(await rows("select id from session order by id")).toEqual(before);
 		expect(signsIn(response)).toBe(false);
 	});
 });
@@ -232,8 +240,17 @@ describe("without DEMO_SIGN_IN", () => {
 	});
 
 	test("the demo form is a 404, whatever is posted", async () => {
-		const before = await rows("select id from session");
-		for (const role of ["planner", "engineer", "customer", "admin", "owner", "", undefined]) {
+		const before = await rows("select id from session order by id");
+		for (const role of [
+			"planner",
+			"engineer",
+			"customer",
+			"headOffice",
+			"admin",
+			"owner",
+			"",
+			undefined,
+		]) {
 			const response = await post(server.baseURL, role);
 			expect(response.status, String(role)).toBe(404);
 			expect(signsIn(response), String(role)).toBe(false);
@@ -242,6 +259,6 @@ describe("without DEMO_SIGN_IN", () => {
 		const unbound = await post(server.baseURL, "planner", { email: "owner@shltr.example" });
 		expect(unbound.ok).toBe(false);
 		expect(signsIn(unbound)).toBe(false);
-		expect(await rows("select id from session")).toEqual(before);
+		expect(await rows("select id from session order by id")).toEqual(before);
 	});
 });

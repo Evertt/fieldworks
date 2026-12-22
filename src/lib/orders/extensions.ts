@@ -138,6 +138,17 @@ export const tag = defineCollector<
 >("orders.tag", { onError: "skip" });
 
 /**
+ * What a module found on done orders that the office should look at, by order id, for the work
+ * order check (`checkWorkOrder()` in `server/work-check.ts`): e.g. a checklist's rejected points
+ * with the engineer's remark. Plain sentences, in the language they were written in. A module that
+ * fails is left out: the check still runs, without its findings.
+ */
+export const findings = defineCollector<{ orders: OrderFacts[] }, Map<number, string[]>>(
+	"orders.findings",
+	{ onError: "skip" },
+);
+
+/**
  * Core has saved an order. A module refreshes its own queries about it (e.g. what its card on the
  * order's page shows), so they come back with the save, like core's.
  */

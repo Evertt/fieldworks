@@ -4,7 +4,16 @@ summary: Six looks for the whole app, each in light and dark, picked in the head
 section: across
 order: 7
 status: built
-covers: [theme:neutral, theme:harbor, theme:lagoon, theme:blueprint, theme:brutalist, theme:sorbet]
+covers:
+  [
+    theme:neutral,
+    theme:harbor,
+    theme:lagoon,
+    theme:blueprint,
+    theme:brutalist,
+    theme:sorbet,
+    theme:connect,
+  ]
 ---
 
 <script>
@@ -33,6 +42,9 @@ the page loads. Try them on this wiki: the switchers in this page's header chang
   yellow and pink, uppercase labels and buttons that press in.
 - **Sorbet** is light and breezy: sky-tinted air, coral and sunshine accents, rounded Nunito type,
   pill shapes and controls that bounce when touched. Dark mode is a summer night.
+- **Connect** is a connected platform's look, for white-label demos: midnight navy, a mint accent,
+  blue, magenta and teal in the charts, tight bold Inter and hairline panels. Dark mode is its own
+  register; light keeps the navy for text and the sidebar.
 
 Each card below is the real kit (buttons, badges, an input, a switch) in that theme, light and dark
 side by side:
@@ -45,7 +57,7 @@ good news whether the page is a blueprint or a sorbet.
 
 <HowItWorks />
 
-A theme is one file in `src/lib/themes/`, registered in <SourceLink path="src/lib/themes/index.ts" line={13} symbol="themes">index.ts</SourceLink>. The gallery above and
+A theme is one file in `src/lib/themes/`, registered in <SourceLink path="src/lib/themes/index.ts" line={14} symbol="themes">index.ts</SourceLink>. The gallery above and
 the switchers are built from that list (`themeNames`), so a registered theme appears in both. A
 wiki guard spec also fails until a page's `covers` names the new theme.
 

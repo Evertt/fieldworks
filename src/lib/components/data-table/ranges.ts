@@ -81,13 +81,17 @@ const numberPattern = /^-?\d{1,13}(\.\d{1,6})?$/;
 /** An amount of euros as the URL writes it: at most two decimals (`12.5`, `-3.05`). */
 const euroPattern = /^(-?)(\d{1,10})(?:\.(\d{1,2}))?$/;
 
-/** Whether `value` is a number a number range takes. */
-export const isRangeNumber = (value: unknown): value is number =>
+/** A raw input may still need rounding to cents before it goes in the URL. */
+export const isRangeInput = (value: unknown): value is number =>
 	typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= rangeNumberLimit;
 
-/** Whether `value` is an amount of cents a money range takes: a whole number in reach. */
+/** The number must still fit the URL grammar when written back with String. */
+export const isRangeNumber = (value: unknown): value is number =>
+	isRangeInput(value) && numberPattern.test(String(value));
+
+/** Ten digits of euros and two of cents, as in euroPattern. */
 export const isRangeCents = (value: unknown): value is number =>
-	isRangeNumber(value) && Number.isInteger(value);
+	isRangeInput(value) && Number.isInteger(value) && Math.abs(value) < rangeNumberLimit;
 
 /** Whether a range has an end, and its ends are in order. */
 export function isOrdered<T extends string | number>(range: Range<T>) {
@@ -209,7 +213,7 @@ export function parseNumberRange(token: string): NumberRange | undefined {
 	const both = ends(token.trim());
 	if (!both) return undefined;
 	if (both.some((end) => end !== "" && !numberPattern.test(end))) return undefined;
-	const [from, to] = both.map((end) => (end === "" ? null : Number(end)));
+	const [from, to] = both.map((end) => (end === "" ? null : Number(end) || 0));
 	const range = { from, to };
 	if ([from, to].some((end) => end !== null && !isRangeNumber(end))) return undefined;
 	return isOrdered(range) ? range : undefined;

@@ -13,6 +13,7 @@
 	"common_nav_equipment": "Apparatuur",
 	"common_nav_engineers": "Monteurs",
 	"common_organization_tagline": "Servicebeheer",
+	"common_brand_solofy_tagline": "powered by SOLOFY Connect",
 	"common_organizations": "Organisaties",
 	"common_organization_settings": "Organisatie-instellingen",
 	"common_sign_out": "Afmelden",
@@ -354,5 +355,6 @@
 	"common_scan_type": "Code typen",
 	"common_scan_code_label": "Serienummer of code",
 	"common_scan_code_placeholder": "Onder de QR-code",
-	"common_scan_open": "Openen"
+	"common_scan_open": "Openen",
+	"common_nav_assistant": "Planningsassistent"
 }

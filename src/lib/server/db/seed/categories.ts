@@ -36,14 +36,32 @@ export const shltrCategories = [
 	{ key: "other", name: "Overig", specialty: "mechanical" },
 ] as const satisfies readonly { key: string; name: string; specialty: EngineerSpecialty }[];
 
+/**
+ * Salvo Connect's categories: Castell's Salvo dock safety systems, each asset with its QR code
+ * (the pitch's "Salvo Connect, powered by SOLOFY Connect"). The control cabinets and dock lights
+ * are electricians' work, the wheel chocks mechanics', the key-exchange interlocks the controls
+ * engineers'.
+ */
+export const salvoCategories = [
+	{ key: "salvo_cabinet", name: "Salvo schakelkasten", specialty: "electrical" },
+	{ key: "wheel_lok", name: "Wheel-Lok wielkeggen", specialty: "mechanical" },
+	{ key: "key_interlock", name: "Sleutelinterlocks", specialty: "controls" },
+	{ key: "dock_light", name: "Dockverkeerslichten", specialty: "electrical" },
+] as const satisfies readonly { key: string; name: string; specialty: EngineerSpecialty }[];
+
 /** A Fieldworks demo category by its key, e.g. `chiller`. */
 export type FieldworksCategory = (typeof seedCategories)[number]["key"];
 
-/** A demo category by its key, e.g. `chiller` or SHLTR's `sectional_door`. */
-export type SeedCategory = FieldworksCategory | (typeof shltrCategories)[number]["key"];
+/** A demo category by its key, e.g. `chiller`, SHLTR's `sectional_door` or Salvo's `wheel_lok`. */
+export type SeedCategory =
+	| FieldworksCategory
+	| (typeof shltrCategories)[number]["key"]
+	| (typeof salvoCategories)[number]["key"];
 
 export const seedCategoryKeys = seedCategories.map((category) => category.key);
 
 /** The specialty of the engineers who service a demo category. */
 export const specialtyOf = (key: SeedCategory): EngineerSpecialty =>
-	[...seedCategories, ...shltrCategories].find((category) => category.key === key)!.specialty;
+	[...seedCategories, ...shltrCategories, ...salvoCategories].find(
+		(category) => category.key === key,
+	)!.specialty;

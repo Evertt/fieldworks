@@ -40,7 +40,19 @@ De apparaten staan in elke shell (elke omgeving) op dezelfde manier: een rij per
 categorie en locatie, met een link naar zijn pagina in die shell, met de naam van de vestiging erbij als
 de apparaten van de opdracht op meer dan één vestiging staan.
 
-<TryIt as="engineer" /> <TryIt as="customer" />
+## De controle van de werkbon
+
+Zodra een opdracht klaar is, toont zijn pagina op kantoor de **AI-controle werkbon**, nog voor er
+gefactureerd wordt: een oordeel (_Akkoord_, _Let op_ of _Afwijking_), de punten die een tweede blik
+verdienen met elk een reden, de geboekte uren naast de uren die zo'n klus normaal kost (de mediaan
+van de eigen afgeronde opdrachten van hetzelfde type op hetzelfde soort apparaat), en wat de
+opdracht kost. Als de notities of de afgekeurde punten van een checklist zeggen dat er werk
+overblijft, stelt de controle vervolgwerk voor, met de onderdelen die mee moeten; **Vervolgopdracht
+aanmaken** maakt er een offerte voor een reparatie van, voor dezelfde klant en dezelfde apparaten.
+Zonder die klik gebeurt er niets. De pagina van de planningsassistent toont de laatste werkbonnen
+met hun oordeel.
+
+<TryIt as="planner" /> <TryIt as="engineer" /> <TryIt as="customer" />
 
 <HowItWorks />
 
@@ -81,6 +93,14 @@ gelezen zoals hun doelgroep ze ziet, door `readUnits()` (`src/lib/equipment/serv
 
 **Tonen** gaat met componenten voor elke shell: `<WorkUnits>`, `<SignOff>` en `<NotesList>`
 (`#lib/orders/components.ts`).
+
+**De controle** is `checkWorkOrder()` in `src/lib/orders/server/work-check.ts`, verdeeld zoals bij
+de planningsassistent: vaste code rekent de feiten uit (de mediaan van de uren per apparaat, de prijs
+via `priceOrders()`, een ontbrekende aftekening), modules voegen toe wat ze vonden via
+`orders.findings` (de checklistsmodule haar afgekeurde punten), en met `ANTHROPIC_API_KEY` leest
+Claude de notities en bevindingen als gegevens en schrijft het oordeel, de redenen en het
+vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
+via `createOrders()`, dat het vastlegt in het logboek.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={62}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={211}><code>readWorkRecord()</code></SourceLink>

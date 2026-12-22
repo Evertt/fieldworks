@@ -13,17 +13,26 @@
 	import { useSidebar } from "#ui/sidebar";
 
 	import BrandMark from "../brand-mark.svelte";
+	import { tenantBrand } from "./tenant-brands.ts";
 
 	const sidebar = useSidebar();
 	const tenant = $derived(await getCurrentTenant());
+	// A partner's mark and tagline for a white-label tenant, else the standard ones.
+	const brand = $derived(tenantBrand(tenant.slug));
 </script>
 
 {#snippet identity()}
-	<BrandMark icon={FactoryIcon} sidebar />
+	{#if brand}
+		<brand.mark class="size-8" />
+	{:else}
+		<BrandMark icon={FactoryIcon} sidebar />
+	{/if}
 	<div class="grid flex-1 text-left text-sm leading-tight">
 		<span class="truncate font-medium">{tenant.name}</span>
-		<span class="truncate text-xs text-sidebar-foreground/70"
-			>{m.common_organization_tagline()}</span
+		<!-- A partner's tagline is longer: a little smaller, to fit beside the chevron. -->
+		<span
+			class={["truncate text-sidebar-foreground/70", brand ? "text-[0.6875rem]" : "text-xs"]}
+			data-tenant-tagline>{brand ? brand.tagline() : m.common_organization_tagline()}</span
 		>
 	</div>
 {/snippet}

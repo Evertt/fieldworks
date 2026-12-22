@@ -1,8 +1,9 @@
 /**
  * The demo organizations and accounts the seed creates, see "Demo login" in README.md. Shared by
  * the seed and the end-to-end tests, which sign in with them. The demo is of Dutch field-service
- * companies, so the names are Dutch: two Fieldworks installers, and SHLTR, the client whose
- * business the third shows (`docs/plans/shltr-domain.md`).
+ * companies, so the names are Dutch: two Fieldworks installers, SHLTR, the client whose
+ * business the third shows (`docs/plans/shltr-domain.md`), and Salvo Connect, SHLTR's service of
+ * Castell's Salvo dock safety systems ("powered by SOLOFY Connect", `seed/salvo/`).
  */
 import type { DemoCustomerLink } from "./seed/portal.ts";
 
@@ -14,6 +15,8 @@ export const demoOrganizations = {
 	north: { id: "org-north", name: "Fieldworks Noord" },
 	south: { id: "org-south", name: "Fieldworks Zuid" },
 	shltr: { id: "org-shltr", name: "SHLTR" },
+	salvo: { id: "org-salvo", name: "Salvo Connect" },
+	amex: { id: "org-amex", name: "AMEX Logistics" },
 } as const;
 
 /**
@@ -155,5 +158,94 @@ export const demoUsers: DemoUser[] = [
 		email: HEAD_OFFICE.email,
 		memberships: [{ organizationId: "org-shltr", role: "customer" }],
 		customerIn: { organizationId: "org-shltr", customer: HEAD_OFFICE.customer },
+	},
+	// Salvo Connect's people, in Salvo Connect only (last, so the others' places in this list stay).
+	{
+		name: "Bas van den Berg",
+		email: "owner@salvo.example",
+		memberships: [{ organizationId: "org-salvo", role: "owner" }],
+	},
+	{
+		name: "Lotte Janssen",
+		email: "planner@salvo.example",
+		memberships: [{ organizationId: "org-salvo", role: "member" }],
+	},
+	{
+		// SHLTR's Salvo service engineer, Salvo Connect's first.
+		name: "Martijn Vos",
+		email: "engineer@salvo.example",
+		memberships: [{ organizationId: "org-salvo", role: "engineer" }],
+		engineerIn: "org-salvo",
+	},
+	{
+		// Distributiecentrum Lelystad's facilities contact, who scans its 20 Salvo assets' QR codes.
+		name: "Esther Kramer",
+		email: "facilitair@dclelystad.example",
+		memberships: [{ organizationId: "org-salvo", role: "customer" }],
+		customerIn: {
+			organizationId: "org-salvo",
+			customer: "Distributiecentrum Lelystad",
+			reports: [
+				{
+					description: "Noodstop schakelkast dock 4 reageert niet; dock staat geblokkeerd.",
+					priority: "urgent",
+					hoursAgo: 1,
+					unit: "Salvo schakelkast Dock 04",
+				},
+				{
+					description: "Wheel-Lok dock 7 klemt bij het terugzetten.",
+					priority: "normal",
+					hoursAgo: 22,
+					unit: "Wheel-Lok Dock 07",
+				},
+				{
+					description:
+						"Sleutel zit vast in de schakelkast van dock 6, de deur gaat niet meer dicht en we kunnen niet laden.",
+					priority: "high",
+					hoursAgo: 2,
+					unit: "Salvo schakelkast Dock 06",
+				},
+				{
+					description:
+						"Wheel-Lok dock 7 klemt nog steeds, chauffeur kreeg hem er bijna niet uit. Graag snel kijken.",
+					priority: "normal",
+					hoursAgo: 3,
+					unit: "Wheel-Lok Dock 07",
+				},
+				{
+					description: "Display van de schakelkast dock 10 flikkert af en toe, verder werkt alles.",
+					priority: "normal",
+					hoursAgo: 5,
+					unit: "Salvo schakelkast Dock 10",
+				},
+				{
+					description:
+						"Deurtje van de schakelkast dock 1 heeft een deuk en kras na een tik van een heftruck. Sluit nog wel.",
+					priority: "normal",
+					hoursAgo: 26,
+					unit: "Salvo schakelkast Dock 01",
+				},
+				{
+					description: "Schakelkast dock 9 geeft steeds de melding 'sensor' op het display.",
+					priority: "high",
+					hoursAgo: 76,
+					unit: "Salvo schakelkast Dock 09",
+					decision: { accepted: true },
+				},
+			],
+		},
+	},
+	// AMEX Logistics's people (SOLOFY Connect's TMS/WMS demo), in AMEX only: its planner, the
+	// handbook's signed-in user, and its first driver.
+	{
+		name: "Jaap Wisse",
+		email: "planner@amex.example",
+		memberships: [{ organizationId: "org-amex", role: "member" }],
+	},
+	{
+		name: "Kees Vos",
+		email: "driver@amex.example",
+		memberships: [{ organizationId: "org-amex", role: "engineer" }],
+		engineerIn: "org-amex",
 	},
 ];

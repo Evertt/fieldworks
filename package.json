@@ -36,6 +36,7 @@
 		"test:unit": "vp test run --project 'server-*' --project client",
 		"test:e2e": "vp test run --project e2e",
 		"test": "node scripts/test.ts",
+		"test:mutation": "mutator",
 		"db:generate": "node scripts/db-generate.ts",
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
@@ -47,6 +48,7 @@
 		"knip": "knip"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^1.18.0",
 		"@libsql/client": "^0.17.4",
 		"@rrweb/record": "2.1.7",
 		"@rrweb/rrweb-plugin-console-record": "2.1.7",
@@ -66,6 +68,7 @@
 		"@inlang/paraglide-js": "^2.18.2",
 		"@internationalized/date": "^3.12.4",
 		"@lucide/svelte": "^1.52.0",
+		"@mizchi/mutator": "^0.5.10",
 		"@sveltejs/adapter-auto": "^8.0.0",
 		"@sveltejs/adapter-cloudflare": "^8.0.0",
 		"@sveltejs/kit": "^3.0.0",
@@ -84,6 +87,7 @@
 		"devalue": "5.9.4",
 		"drizzle-kit": "^0.31.10",
 		"drizzle-orm": "^0.45.2",
+		"fast-check": "^4.11.0",
 		"knip": "^6.40.0",
 		"layerchart": "^2.5.2",
 		"magic-string": "^0.30.21",

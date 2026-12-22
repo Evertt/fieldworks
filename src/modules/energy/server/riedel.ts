@@ -1,10 +1,10 @@
 /**
  * SHLTR's demo site, "Riedel Ede — Productielocatie" (`docs/plans/shltr-domain.md` §2.5): its
- * contract, eight zones, eleven consumers and five doors, with how the simulation runs them (a
+ * contract, eight zones, sixteen consumers (its assets) and five doors, with how the simulation runs them (a
  * zone's typical working day: its peak and consumption, the mockup's `piekKw` and `kwhVandaag`).
  * The seed makes the site from it, and the simulator posts its readings. Plain data, plain Node.
  */
-import type { DoorKind, ZoneTone } from "../model.ts";
+import type { AssetCategory, AssetControl, AssetMedium, DoorKind, ZoneTone } from "../model.ts";
 import type { SimulatedDoor, SimulatedZone } from "../simulation.ts";
 
 /**
@@ -114,19 +114,212 @@ export const riedelZones: RiedelZone[] = [
 	},
 ];
 
-/** The consumers ("installaties"), by zone; `unit` names one of Riedel's units, if it's one. */
-export const riedelConsumers: { zone: string; name: string; ratedKw: number; unit?: string }[] = [
-	{ zone: "Z-R61", name: "Vulautomaat R61", ratedKw: 78 },
-	{ zone: "Z-R61", name: "Inpakrobot R61", ratedKw: 42.5 },
-	{ zone: "Z-R62", name: "Etiketteermachine PL1", ratedKw: 18.5 },
-	{ zone: "Z-R62", name: "Lopend transport", ratedKw: 22 },
-	{ zone: "Z-R62", name: "Halverlichting LED", ratedKw: 9.6 },
-	{ zone: "Z-TECH", name: "CO₂-compressor 1", ratedKw: 24.6 },
-	{ zone: "Z-TECH", name: "HVAC-centrale", ratedKw: 18.2 },
-	{ zone: "Z-LAB", name: "Klimaatkast laboratorium", ratedKw: 8.4 },
-	{ zone: "Z-KV", name: "Werkplek & cafetaria", ratedKw: 14.2 },
-	{ zone: "Z-DOCK", name: "Dock-lift & deuren", ratedKw: 16.8, unit: "Leveller L-03" },
-	{ zone: "Z-IT", name: "Serverrack A/B", ratedKw: 38.5 },
+/** A consumer and the asset it is in the register: its meter and how it may be controlled. */
+interface RiedelConsumer {
+	zone: string;
+	name: string;
+	ratedKw: number;
+	/** One of Riedel's units, if it's one. */
+	unit?: string;
+	code: string;
+	category: AssetCategory;
+	meterId: string;
+	protocol: string;
+	medium?: AssetMedium;
+	location: string;
+	control?: AssetControl;
+	setpoint?: number;
+	setpointMin?: number;
+	setpointMax?: number;
+	online?: boolean;
+}
+
+/** A setpoint in °C within a range. */
+const degrees = (setpoint: number, setpointMin: number, setpointMax: number) => ({
+	control: "setpoint" as const,
+	setpoint,
+	setpointMin,
+	setpointMax,
+});
+
+/**
+ * The consumers ("installaties"), by zone, each an asset of the register ("Per asset", the
+ * handbook's asset register): the machines, the critical cooling, IT and the docks are monitored
+ * only; heating, airco and lighting may be controlled (in the demo); two gateways are offline.
+ */
+export const riedelConsumers: RiedelConsumer[] = [
+	{
+		zone: "Z-R61",
+		name: "Vulautomaat R61",
+		ratedKw: 78,
+		code: "PR-R61-1",
+		category: "process",
+		meterId: "EM-R61-1",
+		protocol: "Modbus TCP",
+		location: "Vullijn 1",
+	},
+	{
+		zone: "Z-R61",
+		name: "Inpakrobot R61",
+		ratedKw: 42.5,
+		code: "PR-R61-2",
+		category: "process",
+		meterId: "EM-R61-2",
+		protocol: "Modbus TCP",
+		location: "Vullijn 1",
+	},
+	{
+		zone: "Z-R62",
+		name: "Etiketteermachine PL1",
+		ratedKw: 18.5,
+		code: "PR-PL1",
+		category: "process",
+		meterId: "EM-R62-1",
+		protocol: "Modbus RTU via gateway",
+		location: "Verpaklijn PL1",
+	},
+	{
+		zone: "Z-R62",
+		name: "Lopend transport",
+		ratedKw: 22,
+		code: "PR-TR1",
+		category: "process",
+		meterId: "EM-R62-2",
+		protocol: "Modbus RTU via gateway",
+		location: "Verpakkingshal",
+	},
+	{
+		zone: "Z-R62",
+		name: "Halverlichting LED",
+		ratedKw: 9.6,
+		code: "LI-R62",
+		category: "lighting",
+		meterId: "EM-R62-L",
+		protocol: "Modbus RTU + DALI-gateway",
+		location: "Verpakkingshal",
+		control: "switch",
+	},
+	{
+		zone: "Z-TECH",
+		name: "CO₂-compressor 1",
+		ratedKw: 24.6,
+		code: "CP-01",
+		category: "compressor",
+		meterId: "EM-TD-1",
+		protocol: "Modbus TCP",
+		location: "Compressorruimte",
+	},
+	{
+		zone: "Z-TECH",
+		name: "HVAC-centrale",
+		ratedKw: 18.2,
+		code: "HV-01",
+		category: "heating",
+		meterId: "EM-TD-2",
+		protocol: "BACnet/IP via gebouwgateway",
+		location: "Technische ruimte",
+		...degrees(20, 16, 24),
+	},
+	{
+		zone: "Z-LAB",
+		name: "Klimaatkast laboratorium",
+		ratedKw: 8.4,
+		code: "AC-LAB",
+		category: "cooling",
+		meterId: "EM-LAB-1",
+		protocol: "Fabrikantgateway",
+		location: "Lab 1.01",
+		...degrees(21, 18, 24),
+		online: false,
+	},
+	{
+		zone: "Z-KV",
+		name: "Werkplek & cafetaria",
+		ratedKw: 14.2,
+		code: "PR-KV",
+		category: "process",
+		meterId: "EM-KV-1",
+		protocol: "P1 (slimme meter)",
+		location: "Cafetaria 1.10",
+	},
+	{
+		zone: "Z-KV",
+		name: "Airco kantoor 1.04",
+		ratedKw: 2.4,
+		code: "AC-104",
+		category: "cooling",
+		meterId: "EM-104",
+		protocol: "Modbus TCP + fabrikantgateway",
+		location: "Kantoor 1.04",
+		...degrees(22, 18, 26),
+	},
+	{
+		zone: "Z-KV",
+		name: "Airco vergaderruimte 1.06",
+		ratedKw: 2.1,
+		code: "AC-106",
+		category: "cooling",
+		meterId: "EM-106",
+		protocol: "Fabrikantgateway",
+		location: "Vergaderruimte 1.06",
+		...degrees(22, 18, 26),
+		online: false,
+	},
+	{
+		zone: "Z-KV",
+		name: "Radiatoren kantine",
+		ratedKw: 6,
+		code: "HT-KV",
+		category: "heating",
+		meterId: "WM-KV-1",
+		protocol: "M-Bus + regelgateway",
+		medium: "heat",
+		location: "Kantine 1.08",
+		...degrees(21, 16, 24),
+	},
+	{
+		zone: "Z-KV",
+		name: "Verlichting kantoren 1e",
+		ratedKw: 1.8,
+		code: "LI-1E",
+		category: "lighting",
+		meterId: "EM-1E-L",
+		protocol: "Modbus RTU + DALI-gateway",
+		location: "Gang 1e verdieping",
+		control: "switch",
+	},
+	{
+		zone: "Z-DOCK",
+		name: "Dock-lift & deuren",
+		ratedKw: 16.8,
+		unit: "Leveller L-03",
+		code: "DO-LIFT",
+		category: "process",
+		meterId: "EM-D-1",
+		protocol: "Modbus + statuscontacten",
+		location: "Expeditie · Dock 03–07",
+	},
+	{
+		zone: "Z-DOCK",
+		name: "Deurluchtgordijn Dock 05",
+		ratedKw: 9,
+		code: "DH-D05",
+		category: "door_heater",
+		meterId: "EM-D05-H",
+		protocol: "Modbus + statuscontacten",
+		location: "Expeditie · Dock 05",
+		control: "switch",
+	},
+	{
+		zone: "Z-IT",
+		name: "Serverrack A/B",
+		ratedKw: 38.5,
+		code: "IT-01",
+		category: "it",
+		meterId: "EM-IT-1",
+		protocol: "Modbus TCP",
+		location: "Serverruimte",
+	},
 ];
 
 /** A door with its sensor's simulation; `unit` names one of Riedel's units, if it's one. */

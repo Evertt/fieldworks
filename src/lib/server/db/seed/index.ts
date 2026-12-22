@@ -30,14 +30,16 @@ import { moduleSeeds } from "../module-seeds.gen.ts";
 import * as moduleSchema from "../modules.gen.ts";
 import { insertRows } from "../parameters.ts";
 import * as schema from "../schema.ts";
-import { seedCategories, shltrCategories } from "./categories.ts";
+import { generateAmexTenant } from "./amex/index.ts";
+import { salvoCategories, seedCategories, shltrCategories } from "./categories.ts";
 import { addDays, now } from "./clock.ts";
-import { generateDemoDocuments, storeDemoFiles } from "./documents.ts";
+import { generateDemoDocuments, generateSalvoDocuments, storeDemoFiles } from "./documents.ts";
 import { seedHeadOffice } from "./head-office.ts";
 import { IdSpace } from "./ids.ts";
 import { generateLocations, seedQrToken } from "./locations.ts";
 import { runOrder, type SeedLogEntry, type SeedTenant, seedCollectors } from "./module-seed.ts";
 import { departToday } from "./orders.ts";
+import { generateSalvoTenant, HERO_CUSTOMER, salvoNotes, salvoSignoffs } from "./salvo/index.ts";
 import { generateShltrTenant, shltrSignoffs } from "./shltr/index.ts";
 import { generateSites } from "./sites.ts";
 import { toDay, toMoment, toMomentOrNull } from "./temporal.ts";
@@ -77,7 +79,7 @@ const fieldworksTenant =
  * (Salvo's dock time management, the energy module's meters and doors, the parts shop for its
  * partners), so North and South are the tenants without them.
  */
-const shltrOnly: readonly string[] = ["docks", "energy", "parts-shop"];
+const shltrOnly: readonly string[] = ["docks", "energy", "parts-shop", "transport"];
 
 /**
  * The modules SHLTR's demo simulates (`#lib/server/simulation.ts`): its Salvo docks and its P1
@@ -86,14 +88,29 @@ const shltrOnly: readonly string[] = ["docks", "energy", "parts-shop"];
 const shltrSimulations: readonly string[] = ["docks", "energy"];
 
 /**
+ * Salvo Connect's modules: what its asset story needs (its docks live, their maintenance plans,
+ * the checklists of their keuring, the service contracts, the planning). Not the modules whose
+ * demo data is SHLTR's doors' and partners' (materials, the parts shop, the partner programme,
+ * condition) or a Fieldworks installer's (invoices), nor energy.
+ */
+const salvoModules: readonly string[] = [
+	"checklists",
+	"contracts",
+	"docks",
+	"maintenance",
+	"schedule",
+];
+
+/**
  * The demo organizations. North has all the modules (also the ones added later in
  * `src/modules`) but SHLTR's own (`shltrOnly`); South only invoicing and materials, so the other
  * modules' tests (contracts, the schedule) have a tenant without them. Materials were core until
  * they became a module, and both kept them; their tests switch them off for South to see a tenant
  * without them. SHLTR, the client's business (`shltr/`), has them all, and equipment categories of
- * its own; it comes last, so the Fieldworks tenants' ids (and the tests that know them) stay as
- * they were. SHLTR's done work is signed off (`signoffs`), so its work orders show signed in the
- * demo.
+ * its own; it comes after them, so the Fieldworks tenants' ids (and the tests that know them) stay
+ * as they were. SHLTR's done work is signed off (`signoffs`), so its work orders show signed in the
+ * demo. Salvo Connect (`salvo/`), SHLTR's service of Castell's Salvo dock safety, comes last for
+ * the same reason, with `salvoModules` and its docks simulated.
  */
 const tenants = [
 	{
@@ -127,6 +144,28 @@ const tenants = [
 			{ type: "survey", names: { nl: "Offerte-opname" }, hidden: false },
 			{ type: "damage", names: {}, hidden: true },
 		] as const,
+	},
+	{
+		...demoOrganizations.salvo,
+		slug: "salvo",
+		modules: salvoModules as string[],
+		seed: 20261210,
+		categories: salvoCategories,
+		generate: generateSalvoTenant,
+		signoffs: salvoSignoffs,
+		notes: salvoNotes,
+		simulations: ["docks"] as readonly string[],
+		ownFaker: true,
+	},
+	{
+		// AMEX Logistics (`amex/`), SOLOFY Connect's TMS/WMS demo: the transport module only.
+		...demoOrganizations.amex,
+		slug: "amex",
+		modules: ["transport"] as string[],
+		seed: 20261211,
+		categories: salvoCategories.slice(0, 0),
+		generate: generateAmexTenant,
+		ownFaker: true,
 	},
 ];
 
@@ -191,12 +230,15 @@ await db.transaction(async (tx) => {
 			count("orderTypeSettings", settings);
 		}
 
-		faker.seed(tenant.seed);
+		// Salvo Connect has a faker of its own (`ownFaker`), so the modules' `run()` after the tenants
+		// goes on from where SHLTR's left the shared one, as before it came.
+		const random = "ownFaker" in tenant ? new Faker({ locale: [nl, en] }) : faker;
+		random.seed(tenant.seed);
 		// The steps of the tenant's modules in the core's generation (see `ModuleSeed.during`).
 		const steps = moduleSeeds.flatMap(({ id, seed }) =>
 			tenant.modules.includes(id) && seed.during ? [seed.during] : [],
 		);
-		const { data, placed } = tenant.generate(faker, steps);
+		const { data, placed } = tenant.generate(random, steps);
 		// Two engineers on their way to today's next jobs; the demo engineer (the first active one,
 		// `createDemoUsers()`) keeps the work of their specialty.
 		const departures = departToday(
@@ -209,7 +251,7 @@ await db.transaction(async (tx) => {
 		for (const { id, seed } of moduleSeeds) {
 			if (!tenant.modules.includes(id) || !seed.generate) continue;
 			const before = (generatedBefore[id] ??= []);
-			generated[id] = seed.generate({ ...data, faker, ids }, before);
+			generated[id] = seed.generate({ ...data, faker: random, ids }, before);
 			before.push(generated[id]);
 		}
 		const organizationId = tenant.id;
@@ -301,6 +343,13 @@ await db.transaction(async (tx) => {
 				orderId: rowId.order(s.orderId),
 				signedAt: toMoment(s.signedAt),
 			})),
+			// The notes engineers wrote on their orders (Salvo Connect's demo of the work order check).
+			orderNotes: ("notes" in tenant ? tenant.notes(data) : []).map((n) => ({
+				...n,
+				organizationId,
+				orderId: rowId.order(n.orderId),
+				createdAt: toMoment(n.createdAt),
+			})),
 		};
 
 		await insertRows(tx, schema.equipmentCategory, rows.categories);
@@ -312,12 +361,26 @@ await db.transaction(async (tx) => {
 		await insertRows(tx, order, rows.orders);
 		await insertRows(tx, schema.orderUnit, rows.orderUnits);
 		await insertRows(tx, schema.orderSignoff, rows.signoffs);
+		await insertRows(tx, schema.orderNote, rows.orderNotes);
 		// SHLTR's units' manuals and declarations; their files once the transaction has committed.
 		if (data.profile === "shltr") {
 			const unitIds = new Map(
 				data.equipments.flatMap((e) => (e.name ? [[e.name, rowId.equipment(e.id)] as const] : [])),
 			);
 			const documents = generateDemoDocuments(organizationId, unitIds);
+			await insertRows(tx, schema.equipmentDocument, documents.rows);
+			demoFiles.push(...documents.files);
+			count("equipmentDocuments", documents.rows);
+		}
+		// Salvo Connect's assets' manuals, and the pitch's distribution centre's keuring reports.
+		if (data.profile === "salvo") {
+			const hero = data.customers.find((c) => c.name === HERO_CUSTOMER)!;
+			const documents = generateSalvoDocuments(
+				organizationId,
+				data.equipments,
+				hero.id,
+				rowId.equipment,
+			);
 			await insertRows(tx, schema.equipmentDocument, documents.rows);
 			demoFiles.push(...documents.files);
 			count("equipmentDocuments", documents.rows);

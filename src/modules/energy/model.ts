@@ -422,3 +422,37 @@ export const peakShiftKw = (peakKw: number) => Math.max(4, peakKw * 0.08);
 
 /** §2.5: a night mode for climate and lighting saves about `kWh × 0.045`. */
 export const nightModeKwh = (kwh: number) => kwh * 0.045;
+
+// --- Assets -------------------------------------------------------------------------------------
+
+/**
+ * What an asset of the register is (a consumer with its meter): heating, airco, ventilation,
+ * lighting, a compressor, a door's air curtain, a process machine, IT.
+ * @labels assetCategory
+ */
+export const assetCategories = [
+	"heating",
+	"cooling",
+	"ventilation",
+	"lighting",
+	"compressor",
+	"door_heater",
+	"process",
+	"it",
+] as const;
+export type AssetCategory = (typeof assetCategories)[number];
+
+/**
+ * What an asset's meter measures: electricity (kW, kWh) or heat (kWh thermal, a heat meter).
+ * @labels assetMedium
+ */
+export const assetMedia = ["electricity", "heat"] as const;
+export type AssetMedium = (typeof assetMedia)[number];
+
+/**
+ * How an asset may be controlled from the app: its setpoint within a range, on and off, or not at
+ * all (monitor only: critical cooling, docks, the safety of the site stay local).
+ * @labels assetControl
+ */
+export const assetControls = ["setpoint", "switch", "none"] as const;
+export type AssetControl = (typeof assetControls)[number];

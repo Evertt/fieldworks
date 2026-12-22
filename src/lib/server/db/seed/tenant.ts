@@ -13,11 +13,12 @@ export interface TenantSize {
 }
 
 /**
- * Which demo company a tenant is: a Fieldworks installer (North and South) or SHLTR, which
- * installs and services doors, docks, stairs and airco (`docs/plans/shltr-domain.md`). A module's
- * seed with demo data of its own for SHLTR picks it by this, e.g. materials' parts.
+ * Which demo company a tenant is: a Fieldworks installer (North and South), SHLTR, which
+ * installs and services doors, docks, stairs and airco (`docs/plans/shltr-domain.md`), or Salvo
+ * Connect, SHLTR's service of Castell's Salvo dock safety systems (`salvo/`). A module's seed with
+ * demo data of its own for one picks it by this, e.g. materials' parts.
  */
-export type DemoProfile = "fieldworks" | "shltr";
+export type DemoProfile = "fieldworks" | "shltr" | "salvo";
 
 /** A generated unit, in one of its tenant's categories (by key), with a name if it has one. */
 export type SeedEquipment = Omit<ReturnType<typeof generateEquipment>[number], "category"> & {

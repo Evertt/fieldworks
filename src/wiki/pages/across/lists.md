@@ -60,7 +60,7 @@ The parts, in the order a list is built:
 
 1. **`defineList()`** in `list/<section>-list.ts` names every column and what it sorts, groups and
    filters by, and makes the URL grammar from it.
-   See <SourceLink path="src/lib/components/data-table/list-definition.ts" line={350}>defineList</SourceLink>.
+   See <SourceLink path="src/lib/components/data-table/list-definition.ts" line={359}>defineList</SourceLink>.
 2. **`withListColumns()`** builds the table's columns from that definition, so a column never
    restates whether it sorts or filters.
 3. **`createServerTable()`** or **`createClientTable()`** makes the table. See <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={336}>createClientTable</SourceLink>.

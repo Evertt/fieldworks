@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 
 import { formatCode, sequenceStart } from "#lib/numbering.ts";
@@ -5,16 +6,18 @@ import {
 	canCredit,
 	type CreditableLine,
 	creditLines,
+	creditNoteStates,
 	creditTotals,
 	holdsCredit,
 	isIssued,
 	isMadeElsewhere,
 	leftOf,
 	remainingOf,
+	settlementOf,
 	typedCreditLine,
 } from "#modules/invoices/credit-note.ts";
 import { invoiceTotals } from "#modules/invoices/invoice.ts";
-import { creditNoteNumberFormat } from "#modules/invoices/model.ts";
+import { creditNoteNumberFormat, invoiceStatuses } from "#modules/invoices/model.ts";
 
 const line = (
 	id: number,
@@ -99,6 +102,13 @@ describe("crediting an invoice", () => {
 		});
 	});
 
+	test("the rest of a line credited in part is an amount, not its quantity", () => {
+		const credited = [line(1, 12_000, { quantity: 2, unitPrice: 6000, credited: -10_000 })];
+		expect(creditLines(credited, [{ lineId: 1, amount: 2000 }], 2000)).toMatchObject({
+			lines: [{ quantity: 1, unitPrice: -2000, amount: -2000 }],
+		});
+	});
+
 	test("leaves out lines it credits nothing of", () => {
 		const made = creditLines(
 			lines,
@@ -111,18 +121,35 @@ describe("crediting an invoice", () => {
 		expect("lines" in made && made.lines.map((each) => each.invoiceLineId)).toEqual([3]);
 	});
 
-	test("never more than is left of a line after earlier credits", () => {
-		const credited = [line(1, 12_000, { credited: -10_000 }), ...lines.slice(1)];
-		expect(creditLines(credited, [{ lineId: 1, amount: 2001 }], leftOfInvoice(credited))).toEqual({
-			problems: [{ kind: "more_than_left", lineId: 1, description: "Line 1", left: 2000 }],
-		});
-		// What's left of it, it may.
-		expect(
-			"lines" in creditLines(credited, [{ lineId: 1, amount: 2000 }], leftOfInvoice(credited)),
-		).toBe(true);
-		// Once a line is credited in part, the rest of it is an amount, not its quantity.
-		const rest = creditLines(credited, [{ lineId: 1, amount: 2000 }], leftOfInvoice(credited));
-		expect("lines" in rest && rest.lines[0]).toMatchObject({ quantity: 1, unitPrice: -2000 });
+	const cents = fc.integer({ min: 1, max: 1_000_000 });
+
+	test("a partially credited line allows its balance and rejects one cent more", () => {
+		fc.assert(
+			fc.property(cents, cents, (prior, left) => {
+				// A second line leaves room on the invoice for the extra cent.
+				const items = [line(1, prior + left, { credited: -prior }), ...lines.slice(1)];
+				const request = (amount: number) =>
+					creditLines(items, [{ lineId: 1, amount }], leftOfInvoice(items));
+				expect(request(left + 1)).toEqual({
+					problems: [{ kind: "more_than_left", lineId: 1, description: "Line 1", left }],
+				});
+				expect(request(left)).toMatchObject({
+					lines: [{ quantity: 1, unitPrice: -left, amount: -left }],
+				});
+			}),
+			{ examples: [[10_000, 2000]] },
+		);
+	});
+
+	test("a discount caps the credit even when the line itself has room", () => {
+		fc.assert(
+			fc.property(cents, cents, cents, (prior, left, discount) => {
+				const items = [line(1, prior + left + discount, { credited: -prior }), line(2, -discount)];
+				const request = (amount: number) => creditLines(items, [{ lineId: 1, amount }], left);
+				expect(request(left)).toMatchObject({ lines: [{ amount: -left }] });
+				expect(request(left + 1)).toEqual({ problems: [{ kind: "more_than_invoice", left }] });
+			}),
+		);
 	});
 
 	test("never more than is left of the invoice, discounts taken into account", () => {
@@ -150,6 +177,12 @@ describe("crediting an invoice", () => {
 			problems: [{ kind: "more_than_left" }],
 		});
 		expect(creditLines(lines, [], subtotal)).toEqual({ problems: [{ kind: "nothing" }] });
+		// Credit and discount taken back in equal parts leave nothing to credit.
+		const even = [
+			{ lineId: 1, amount: 3000 },
+			{ lineId: 2, amount: 3000 },
+		];
+		expect(creditLines(lines, even, subtotal)).toEqual({ problems: [{ kind: "nothing" }] });
 		// Taking the discount back alone would charge the customer more.
 		expect(creditLines(lines, [{ lineId: 2, amount: 3000 }], subtotal)).toEqual({
 			problems: [{ kind: "nothing" }],
@@ -198,10 +231,24 @@ describe("what's left to pay", () => {
 	});
 
 	test("is nothing once its subtotal is credited in full, whatever the rounding", () => {
-		// Two credits of a third each and the rest: the VAT of each is rounded on its own.
-		const thirds = [creditTotals(-4667, 21), creditTotals(-4667, 21), creditTotals(-4666, 21)];
-		expect(thirds.reduce((sum, each) => sum + each.subtotal, 0)).toBe(-subtotal);
-		expect(remainingOf(invoice, thirds, "sent")).toBe(0);
+		const parts = fc.array(fc.integer({ min: 1, max: 1_000_000 }), { minLength: 2, maxLength: 20 });
+		fc.assert(
+			fc.property(parts, fc.constantFrom(0, 9, 21), (amounts, rate) => {
+				const original = invoiceTotals(
+					amounts.map((amount) => ({ amount })),
+					rate,
+				);
+				const credits = amounts.map((amount) => creditTotals(-amount, rate));
+				expect(credits.reduce((sum, credit) => sum + credit.subtotal, 0)).toBe(-original.subtotal);
+				expect(remainingOf(original, credits, "sent")).toBe(0);
+			}),
+			{
+				examples: [
+					[[4667, 4667, 4666], 21],
+					[[2, 2], 21],
+				],
+			},
+		);
 	});
 
 	test("is nothing of a paid or void invoice, whatever its credit notes", () => {
@@ -214,6 +261,20 @@ describe("what's left to pay", () => {
 });
 
 describe("statuses", () => {
+	test("a credit note shows its status, an invoice's, without overdue", () => {
+		expect([...creditNoteStates]).toEqual([...invoiceStatuses]);
+	});
+
+	test("a sent one is offset against a sent invoice, else refunded; any other is settled", () => {
+		expect(settlementOf("sent", "sent")).toBe("offset");
+		expect(settlementOf("sent", "paid")).toBe("refund");
+		expect(settlementOf("sent", null)).toBe("refund");
+		for (const status of ["draft", "paid", "void"] as const) {
+			expect(settlementOf(status, "sent")).toBeNull();
+			expect(settlementOf(status, null)).toBeNull();
+		}
+	});
+
 	test("only sent or paid invoices can be credited", () => {
 		expect(
 			["draft", "sent", "paid", "void"].filter((status) => canCredit(status as never)),

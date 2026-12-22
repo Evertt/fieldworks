@@ -40,6 +40,20 @@ with the engineer's first name, or **rejected, with the reason the planner wrote
 Any office member can decide, as planning is. Orders made in the office never wait: they start as
 quotes.
 
+## The dispatch assistant's proposal
+
+While a report waits, its card also shows the **dispatch assistant's proposal**: how urgent it is
+and by when someone must respond (urgent within 4 hours, high within 24, normal within 5 days, low
+within 14), why, a **call the customer now** warning when it sounds unsafe, reports on the same unit
+from the last 72 hours, and an engineer with a day and a time. With a Claude API key it also writes
+a briefing for the engineer, an estimate and the parts to bring; without one, keyword rules judge
+the urgency alone. **Take over proposal** fills in the accept dialog with that engineer and slot.
+The planner still decides: nothing changes until they accept.
+
+The customer sees part of it too: on their report's page in the portal, while it waits, a card says
+it was received, how urgent the assistant rates it and by when someone will respond, and, when the
+assistant would call them, that they'll be called. Not the reason, the engineer or the briefing.
+
 ## Until it's decided, it isn't work
 
 An order awaiting acceptance is deliberately kept out of everything that counts or plans work:
@@ -81,13 +95,22 @@ response-time rules above.
 They are `acceptReportedOrder` and `rejectReportedOrder`, gated for any office member
 (`forMembers`). An order that already was decided is refused.
 
+**The proposal.** `triageReport(number)` gathers the report, its units and their latest orders.
+Fixed code finds the repeats (72 hours), the deadline and the slot: the active engineers, the
+unit's specialty first, on the quietest day before the deadline (today for an urgent one). Only
+then, when `ANTHROPIC_API_KEY` is set, Claude reads the report as data, with structured output, and
+gives the priority, the reason, the briefing, the hours and the parts; if it fails or there's no
+key, the keyword rules (`urgencyOf()`) answer. A proposal is made once per report and kept in
+memory.
+
 **The count.** `awaitingAcceptance(organizationId)` counts the orders for the menu's badge.
 
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={27}><code>requestOrder()</code></SourceLink>
-- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={229}><code>reportBreakdown</code></SourceLink>
+- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={238}><code>reportBreakdown</code></SourceLink>
 - <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={35}><code>acceptReportedOrder</code></SourceLink>
   and <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={175} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={62}><code>reportOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/triage.ts" line={489}><code>triageReport()</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Orders awaiting acceptance" />

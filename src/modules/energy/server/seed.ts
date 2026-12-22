@@ -1,6 +1,6 @@
 /**
  * The energy module's demo data: SHLTR's "Riedel Ede — Productielocatie" (§2.5, `riedel.ts`) with
- * its eight zones, eleven consumers and five doors (D-07 linked to the unit of the demo's timeline, the freezer's door and the dock lift linked to
+ * its eight zones, sixteen consumers (the asset register) and five doors (D-07 linked to the unit of the demo's timeline, the freezer's door and the dock lift linked to
  * Riedel's units), each zone's default thresholds, 30 days of history and today's readings so far
  * (15-minute aggregates per zone, from the simulation the simulator posts too, so a day posted
  * again changes nothing), the doors' events, a few open alerts from the last day and the token the
@@ -106,14 +106,17 @@ export default defineSeed({
 			const zoneId = new Map(zones.map((zone) => [zone.code, zone.id]));
 			count("energyZones", zones);
 
-			const consumers = riedelConsumers.map((consumer, position) => ({
-				organizationId,
-				zoneId: zoneId.get(consumer.zone)!,
-				name: consumer.name,
-				ratedKw: consumer.ratedKw,
-				position,
-				...link(consumer.unit),
-			}));
+			const consumers = riedelConsumers.map(
+				({ zone, unit: unitName, setpoint, ...asset }, position) => ({
+					organizationId,
+					zoneId: zoneId.get(zone)!,
+					...asset,
+					setpoint: setpoint ?? null,
+					setpointUnit: setpoint === undefined ? null : "°C",
+					position,
+					...link(unitName),
+				}),
+			);
 			await tx.insert(energyConsumer).values(consumers);
 			count("energyConsumers", consumers);
 

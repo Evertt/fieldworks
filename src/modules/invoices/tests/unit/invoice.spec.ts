@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 
 import {
@@ -52,6 +53,41 @@ describe("amounts", () => {
 			total: 75_135,
 		});
 		expect(invoiceTotals([], 21)).toEqual({ subtotal: 0, vat: 0, total: 0 });
+	});
+
+	test("reordering lines or combining them before VAT preserves all totals", () => {
+		const lines = fc.array(fc.record({ amount: fc.integer({ min: -1_000_000, max: 1_000_000 }) }));
+		fc.assert(
+			fc.property(lines, fc.constantFrom(0, 9, 21), (items, rate) => {
+				const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
+				const totals = invoiceTotals(items, rate);
+				expect(totals).toEqual(invoiceTotals(items.toReversed(), rate));
+				expect(totals).toEqual(invoiceTotals([{ amount: subtotal }], rate));
+			}),
+		);
+	});
+
+	test("a credit reverses every cent of the line and its VAT, including half cents", () => {
+		const quantity = fc.integer({ min: 1, max: 200 }).map((halves) => halves / 2);
+		fc.assert(
+			fc.property(
+				quantity,
+				fc.integer({ min: 1, max: 1_000_000 }),
+				fc.constantFrom(9, 21),
+				(count, price, rate) => {
+					const charge = lineAmount(count, price);
+					const credit = lineAmount(count, -price);
+					expect(charge + credit).toBe(0);
+					expect(vatOf(charge, rate) + vatOf(credit, rate)).toBe(0);
+				},
+			),
+			{
+				examples: [
+					[1.5, 333, 21],
+					[1, 1050, 21],
+				],
+			},
+		);
 	});
 });
 

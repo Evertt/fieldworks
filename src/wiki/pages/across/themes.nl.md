@@ -32,6 +32,10 @@ veranderen hem ook.
 - **Sorbet** is licht en luchtig: hemelsblauw getinte lucht, koraal- en zonnegele accenten, het
   ronde lettertype Nunito, pilvormen en bedieningselementen die terugveren als je ze aanraakt. De
   donkere modus is een zomernacht.
+- **Connect** is de uitstraling van een verbonden platform, voor white-label-demo's: middernachtblauw,
+  een mintgroen accent, blauw, magenta en turquoise in de grafieken, strak en vet gezet Inter en
+  panelen met haarlijnen. De donkere modus is zijn eigen register; licht houdt het navy voor tekst
+  en zijbalk.
 
 Elke kaart hieronder is de echte componentenset (knoppen, badges, een invoerveld, een schakelaar) in
 dat thema, licht en donker naast elkaar:
@@ -45,7 +49,7 @@ of een sorbet.
 
 <HowItWorks />
 
-Een thema is één bestand in `src/lib/themes/`, geregistreerd in <SourceLink path="src/lib/themes/index.ts" line={13} symbol="themes">index.ts</SourceLink>. De galerij hierboven en
+Een thema is één bestand in `src/lib/themes/`, geregistreerd in <SourceLink path="src/lib/themes/index.ts" line={14} symbol="themes">index.ts</SourceLink>. De galerij hierboven en
 de kiezers worden gebouwd uit die lijst (`themeNames`), dus een geregistreerd thema verschijnt in
 allebei. Een guard spec van de wiki (een test die de broncode leest) mislukt ook tot de `covers` van
 een pagina het nieuwe thema noemt.

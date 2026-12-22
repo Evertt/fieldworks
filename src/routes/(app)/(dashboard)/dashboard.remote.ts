@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, lt, min, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, lt, min, ne, sql } from "drizzle-orm";
 
 import { currentDay, dayOf, mondayOf, startOfDay } from "#lib/dates.ts";
 import { doneOrderStatuses, openOrderStatuses, type OrderStatus } from "#lib/models.ts";
@@ -192,4 +192,19 @@ export const getCharts = forMembers.query(async () => {
 		revenuePerMonth: revenuePerMonth(completed, months),
 		equipmentByStatus: equipmentByStatus(fleet),
 	};
+});
+
+/**
+ * What a white-label tenant's licences are reckoned by (`licences-card.svelte`): its connected
+ * assets (the units not decommissioned) and its customers' locations (the sites with one at least).
+ */
+export const getConnectedAssets = forMembers.query(async () => {
+	const [row] = await db
+		.select({
+			assets: count(),
+			locations: sql<number>`count(distinct ${equipment.siteId})`,
+		})
+		.from(equipment)
+		.where(and(inTenant(equipment), ne(equipment.status, "decommissioned")));
+	return { assets: row?.assets ?? 0, locations: row?.locations ?? 0 };
 });

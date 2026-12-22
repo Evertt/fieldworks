@@ -83,6 +83,20 @@ Zutphen, dat drie vestigingen heeft.
 2. Open een vestiging: de apparaten en het openstaande werk, en het onderhoudsrapport.
 3. Wissel naar de planner en accepteer de storing: de kaart van Zutphen verandert zonder herladen.
 
+## Salvo Connect
+
+Een tweede demo-organisatie, Salvo Connect, laat zien hoe SHLTR de Salvo-docksystemen van Castell
+onderhoudt: elke schakelkast, Wheel-Lok, sleutelinterlock en elk dockverkeerslicht bij de docks
+van een klant heeft een QR-code. Er zijn geen knoppen: log in met het wachtwoord
+`fieldworks-demo`, als planner (`planner@salvo.example`) of als contactpersoon van
+Distributiecentrum Lelystad (`facilitair@dclelystad.example`), dat 20 Salvo-apparaten heeft.
+
+1. Open als contactpersoon **Apparaat** en een van de apparaten: de handleidingen, het
+   keuringsrapport, de geschiedenis en het volgende onderhoud, zoals een scan van de QR-code ze
+   laat zien.
+2. Meld er een storing op. De nieuwste melding, een noodstop op dock 4, wacht al.
+3. Accepteer hem als planner, en open **Docks** voor de docks van het distributiecentrum, live.
+
 ## Wisselen zonder uit te loggen
 
 Ben je eenmaal binnen, dan heeft het gebruikersmenu **Bekijk als**, met dezelfde vier rollen en de

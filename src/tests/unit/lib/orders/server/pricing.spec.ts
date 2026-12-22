@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, test, vi } from "vite-plus/test";
 
 import type { ModuleId } from "#lib/modules/ids.ts";
@@ -70,8 +71,27 @@ describe("orderTotal", () => {
 		).toBe(12_500);
 	});
 
-	test("never goes below zero", () => {
-		expect(orderTotal(1_000, 0, [{ label: "Goodwill", amount: -5_000 }])).toBe(0);
+	test("discounts stop at zero after all fees have been applied", () => {
+		const cents = fc.integer({ min: 0, max: 1_000_000 });
+		fc.assert(
+			fc.property(cents, cents, cents, cents, (cost, labor, fee, discount) => {
+				const adjustments = [
+					{ label: "Goodwill", amount: -discount },
+					{ label: "Fee", amount: fee },
+				];
+				const gross = cost + labor + fee;
+				const expected = gross - Math.min(discount, gross);
+				expect(orderTotal(cost, labor, adjustments)).toBe(expected);
+				expect(orderTotal(cost, labor, adjustments.toReversed())).toBe(expected);
+			}),
+			{
+				examples: [
+					[1000, 0, 0, 5000],
+					[1000, 0, 500, 1500],
+					[1000, 0, 500, 1499],
+				],
+			},
+		);
 	});
 });
 

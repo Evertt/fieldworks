@@ -4,6 +4,7 @@ import { insertRows } from "#lib/server/db/parameters.ts";
 import { equipmentCategory } from "#lib/server/db/schema.ts";
 import {
 	type FieldworksCategory,
+	salvoCategories,
 	seedCategories,
 	shltrCategories,
 } from "#lib/server/db/seed/categories.ts";
@@ -13,6 +14,7 @@ import { checklistTemplate, checklistTemplateCategory, checklistTemplateItem } f
 import { seedChecklists } from "./seed-checklists.ts";
 
 type ShltrCategory = (typeof shltrCategories)[number]["key"];
+type SalvoCategory = (typeof salvoCategories)[number]["key"];
 
 /** A demo template: its points as `[group, text]`, and the demo categories (by key) it's for. */
 interface SeedTemplate<Category> {
@@ -104,6 +106,64 @@ const shltrTemplates: SeedTemplate<ShltrCategory>[] = [
 ];
 
 /**
+ * Salvo Connect's templates, for its Salvo dock safety assets: the control cabinet's and the key
+ * interlock's by the interlocking norm (NEN-EN-ISO 14119), the Wheel-Lok's, and the dock light's
+ * lighter one, valid for six months. Their groups are the ones the seed's rejections know.
+ */
+const salvoTemplates: SeedTemplate<SalvoCategory>[] = [
+	{
+		name: "Salvo schakelkast (SCP)",
+		norm: "NEN-EN-ISO 14119",
+		points: [
+			["Elektrisch", "Voeding, aarding en bekabeling gecontroleerd"],
+			["Elektrisch", "Noodstop getest: dock geblokkeerd en weer vrijgegeven"],
+			["Salvo", "Paneel en statusverlichting (groen, oranje, rood) werkend"],
+			["Salvo", "Sleutel vastgehouden zolang de dockdeur open is"],
+			["Salvo", "Verbinding met Salvo Connect online"],
+			["Veiligheid", "Dockdeur alleen vrijgegeven met vergrendelde Wheel-Lok"],
+			["Afronding", "Keuringssticker geplaatst en logboek bijgewerkt"],
+		],
+		categories: ["salvo_cabinet"],
+	},
+	{
+		name: "Wheel-Lok",
+		norm: null,
+		points: [
+			["Mechanisch", "Wielkeg, arm en scharnier zonder schade of vervorming"],
+			["Mechanisch", "Veer en scharnierpunten gesmeerd"],
+			["Constructie", "Rail en verankering vast in de vloer"],
+			["Salvo", "Wielsensor detecteert het wiel"],
+			["Veiligheid", "Wielkeg blokkeert bij trekproef"],
+			["Afronding", "Keuringssticker geplaatst"],
+		],
+		categories: ["wheel_lok"],
+	},
+	{
+		name: "Sleutelinterlock",
+		norm: "NEN-EN-ISO 14119",
+		points: [
+			["Salvo", "Sleuteloverdracht in de juiste volgorde"],
+			["Mechanisch", "Sleutelcilinders soepel, sleutels onbeschadigd"],
+			["Veiligheid", "Geen vrijgave zonder sleutel"],
+			["Afronding", "Sleutelregister bijgewerkt"],
+		],
+		categories: ["key_interlock"],
+	},
+	{
+		name: "Dockverkeerslicht",
+		norm: null,
+		validityMonths: 6,
+		points: [
+			["Elektrisch", "Rood en groen branden, LED's compleet"],
+			["Salvo", "Licht wisselt mee met de schakelkast"],
+			["Constructie", "Lichtkap en beugel onbeschadigd"],
+			["Afronding", "Rapportage vastgelegd"],
+		],
+		categories: ["dock_light"],
+	},
+];
+
+/**
  * The Fieldworks demo tenants' templates, in Dutch like the rest of their data: for boilers,
  * chillers, air handlers, generators and lifts. Compressors and pumps have none, so the list shows
  * gaps.
@@ -176,7 +236,16 @@ const fieldworksTemplates: SeedTemplate<FieldworksCategory>[] = [
 
 /** The name of a demo category by its key, as the core seeded it. */
 const categoryName = (key: string) =>
-	[...seedCategories, ...shltrCategories].find((category) => category.key === key)!.name;
+	[...seedCategories, ...shltrCategories, ...salvoCategories].find(
+		(category) => category.key === key,
+	)!.name;
+
+/** Each demo company's templates. */
+const templatesOf: Record<TenantDraft["profile"], SeedTemplate<string>[]> = {
+	fieldworks: fieldworksTemplates,
+	shltr: shltrTemplates,
+	salvo: salvoTemplates,
+};
 
 export default defineSeed<TenantDraft["profile"]>({
 	// Whose business the tenant is, which says which templates it gets.
@@ -185,8 +254,7 @@ export default defineSeed<TenantDraft["profile"]>({
 	async run({ tx, tenants, count, log }) {
 		for (const tenant of tenants) {
 			const organizationId = tenant.id;
-			const templates: SeedTemplate<string>[] =
-				tenant.data === "shltr" ? shltrTemplates : fieldworksTemplates;
+			const templates = templatesOf[tenant.data];
 			const categories = await tx
 				.select({ id: equipmentCategory.id, name: equipmentCategory.name })
 				.from(equipmentCategory)
@@ -226,7 +294,7 @@ export default defineSeed<TenantDraft["profile"]>({
 			await insertRows(tx, checklistTemplateCategory, links);
 			count("checklistTemplates", rows);
 			count("checklistTemplateItems", items);
-			await seedChecklists(tx, tenant, tenant.data === "shltr", { count, log });
+			await seedChecklists(tx, tenant, tenant.data !== "fieldworks", { count, log });
 		}
 	},
 });

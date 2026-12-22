@@ -28,6 +28,17 @@ be made into an order with one click, which is how monitoring turns into work fo
   hour or per day, a comparison per zone, each zone's tone (Nominal, Elevated, Peak load or
   Offline), the door watch with the energy lost per door, and savings advice. A zone's page shows
   its consumers and their estimated share of today's consumption.
+- **Per asset.** Each consumer is also an asset of the site's register, with its meter: its id,
+  protocol (Modbus, M-Bus, P1, BACnet), what it measures (electricity or heat), where it is, whether
+  its gateway is online, and how it may be controlled: a setpoint within an allowed range, on and
+  off, or monitoring only. The **Per asset** view lists them with a search and a filter per
+  category; an asset's panel shows its live power (a demo reading every 2 seconds), its
+  consumption over 24 hours or 7 days against the period before, its meter and its control. An
+  owner or admin changes a setpoint or switches an asset on or off: the page checks the value
+  against the range, asks "Are you sure? … will be changed from X to Y", then shows the command
+  pending until it is confirmed (a demo: no installation is controlled). An asset that is offline
+  or monitoring only refuses, and says why. Every command is in the activity log, with who sent it
+  and the value from and to.
 - **Thresholds.** Per zone, a maximum power and a maximum consumption per day. Going over raises an
   alert; reaching 85% raises a "near" alert. A new zone gets default thresholds after its first day
   of readings.
@@ -89,6 +100,12 @@ slot that docks fills.
   else of the module.
 - <SourceLink path="src/modules/energy/server/evaluate.ts">evaluate.ts</SourceLink>: readings
   against thresholds.
+- <SourceLink path="src/modules/energy/server/assets.ts">server/assets.ts</SourceLink>: the asset
+  register and its demo commands, checked by `commandRefusal()` in
+  <SourceLink path="src/modules/energy/assets.ts">assets.ts</SourceLink> as the page checks them,
+  and logged as `asset_commanded` with the asset's setpoint or state before and after. An asset's
+  power is `assetPowerKw()` in <SourceLink path="src/modules/energy/simulation.ts">simulation.ts</SourceLink>:
+  deterministic, after its category's working day and its confirmed state.
 - <SourceLink path="src/modules/energy/server/alerts.ts" line={92}>orderAlert()</SourceLink>: an alert
   becomes an order.
 

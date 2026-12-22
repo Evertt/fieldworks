@@ -13,6 +13,7 @@
 	"common_nav_equipment": "Equipment",
 	"common_nav_engineers": "Engineers",
 	"common_organization_tagline": "Service operations",
+	"common_brand_solofy_tagline": "powered by SOLOFY Connect",
 	"common_organizations": "Organizations",
 	"common_organization_settings": "Organization settings",
 	"common_sign_out": "Sign out",
@@ -354,5 +355,6 @@
 	"common_scan_type": "Type the code",
 	"common_scan_code_label": "Serial number or code",
 	"common_scan_code_placeholder": "Under the QR code",
-	"common_scan_open": "Open"
+	"common_scan_open": "Open",
+	"common_nav_assistant": "Planning assistant"
 }

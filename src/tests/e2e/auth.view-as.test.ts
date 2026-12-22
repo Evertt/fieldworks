@@ -199,6 +199,21 @@ const signsIn = (response: Response) =>
 		.getSetCookie()
 		.some((cookie) => /session_token=[^;]/.test(cookie) && !/max-age=0/i.test(cookie));
 
+// Read before any test, so a failure in one never leaves the others posting nothing.
+beforeAll(async () => {
+	const { page } = app;
+	const menu = await openMenu("office");
+	// (`has` takes a locator relative to the form, so not one from the menu.)
+	const engineer = page.getByRole("menuitemradio", { name: "Engineer", exact: true });
+	action = (await page.locator("form").filter({ has: engineer }).getAttribute("action"))!;
+	roleField = (await engineer.getAttribute("name"))!;
+	expect(action).toMatch(/^\?\/remote=/);
+	expect(roleField).toMatch(/^role\//);
+	expect(await engineer.getAttribute("value")).toBe("engineer");
+	await page.keyboard.press("Escape");
+	await menu.waitFor({ state: "detached" });
+});
+
 describe("with DEMO_SIGN_IN, in SHLTR", () => {
 	test("the office's user menu has View as above Sign out, Planner checked", async () => {
 		const { page } = app;
@@ -210,13 +225,6 @@ describe("with DEMO_SIGN_IN, in SHLTR", () => {
 		const texts = await menu.innerText();
 		expect(texts.indexOf("View as")).toBeGreaterThan(-1);
 		expect(texts.indexOf("View as")).toBeLessThan(texts.indexOf("Sign out"));
-		// (`has` takes a locator relative to the form, so not one from the menu.)
-		const engineer = page.getByRole("menuitemradio", { name: "Engineer" });
-		action = (await page.locator("form").filter({ has: engineer }).getAttribute("action"))!;
-		roleField = (await engineer.getAttribute("name"))!;
-		expect(action).toMatch(/^\?\/remote=/);
-		expect(roleField).toMatch(/^role\//);
-		expect(await engineer.getAttribute("value")).toBe("engineer");
 		await page.keyboard.press("Escape");
 		await menu.waitFor({ state: "detached" });
 	});
@@ -349,7 +357,7 @@ describe("with DEMO_SIGN_IN, in SHLTR", () => {
 
 	test("signed out, the switch is a 404", async () => {
 		const before = await rows("select id from session order by id");
-		for (const role of ["planner", "engineer", "customer"]) {
+		for (const role of ["planner", "engineer", "customer", "headOffice"]) {
 			const response = await post(baseURL, null, role);
 			expect(response.status, role).toBe(404);
 			expect(signsIn(response), role).toBe(false);
@@ -371,7 +379,7 @@ describe("other tenants' users", () => {
 
 		const own = await session();
 		const before = await rows("select id from session order by id");
-		for (const role of ["planner", "engineer", "customer"]) {
+		for (const role of ["planner", "engineer", "customer", "headOffice"]) {
 			const response = await post(baseURL, await cookieHeader(), role);
 			expect(response.status, role).toBe(404);
 			expect(signsIn(response), role).toBe(false);
@@ -482,7 +490,16 @@ describe("without DEMO_SIGN_IN", () => {
 		const own = await session(context);
 		expect(own.row).toEqual({ email: users.shltrOwner, organization: shltr.id });
 		const before = await rows("select id from session order by id");
-		for (const role of ["planner", "engineer", "customer", "admin", "owner", "", undefined]) {
+		for (const role of [
+			"planner",
+			"engineer",
+			"customer",
+			"headOffice",
+			"admin",
+			"owner",
+			"",
+			undefined,
+		]) {
 			const response = await post(server.baseURL, await cookieHeader(context), role);
 			expect(response.status, String(role)).toBe(404);
 			expect(signsIn(response), String(role)).toBe(false);

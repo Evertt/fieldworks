@@ -96,6 +96,37 @@ core and for each module.
   from other checkouts) slow each other into timeouts. Wrap them in
   the shared lock (see "Before committing" in `AGENTS.md`).
 
+## Property-based tests
+
+A rule that holds for any valid input (_always_, _never_, _whatever the order_, a round trip) is
+tested with fast-check, inside an ordinary `test()`: `fc.assert(fc.property(…))`. The examples are
+`url-state.spec.ts`, `invoice.spec.ts` and `credit-note.spec.ts`.
+
+- Generate realistic values (cents, days, known column ids), and give known tricky cases as
+  `examples`, which always run. A property may replace examples that only repeat its rule.
+- Keep the tests that pin an exact outcome (`vatOf(10_000, 21)` is `2100`): a property such as "a
+  credit cancels its charge" also holds for wrong VAT.
+- Test both sides of a limit, or code that refuses everything passes.
+- A failure prints its seed, path and smallest failing input. Fix the cause, and add that input to
+  `examples`.
+
+## Mutation testing
+
+`pnpm test:mutation` (`@mizchi/mutator`) changes the files listed in `mutator.config.ts` in small
+ways, one at a time, and lists each change that no spec notices. Run it by hand, after changing one
+of those files or its specs; it is not part of `pnpm test` or CI.
+
+- `pnpm test:mutation --since origin/main` checks only what a branch changed, and
+  `--include <file>` one of the listed files. Verdicts are cached in `.mutator/`, with the report
+  (`.mutator/report/`), so a second run only repeats what changed.
+- Each file runs against its own spec only (`src/lib/dates.ts` against
+  `src/tests/unit/lib/dates.spec.ts`), with a fixed fast-check seed: see `src/tests/mutation/`. So
+  add a file to the list once it has a Node spec at that path that doesn't need the server harness.
+- A `Timeout` counts as noticed: check that it is an endless loop, not a slow run.
+- Read each survivor. Behaviour that matters gets a test. A change that can't alter any outcome is
+  accepted, with the reason: `pnpm exec mutator accept <key> --reason "…"`, kept in
+  `mutator.accepted.json`. The score is no target: don't write tests that repeat the code.
+
 ## Server specs
 
 The harness (`#unit/lib/server/harness/index.ts`) runs the app's server code as a request runs it,

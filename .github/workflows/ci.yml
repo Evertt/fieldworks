@@ -18,7 +18,7 @@ permissions:
 # own groups only keep two runs' deploys apart; they don't stop this cancel.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/salvo-connect-demo' && !startsWith(github.ref, 'refs/heads/demo/') }}
 
 jobs:
   check:
@@ -145,6 +145,61 @@ jobs:
           for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
             status=$(curl -s -o response.json -w '%{http_code}' -X POST \
               https://fieldworks-staging.devign.workers.dev/_ops/import \
+              -H "Authorization: Bearer $OPS_TOKEN" -H "Content-Type: application/json" \
+              --data-binary @export.json)
+            if [ "$status" = "200" ]; then cat response.json; exit 0; fi
+            echo "Import answered $status ($(head -c 300 response.json)), trying again"; sleep 10
+          done
+          cat response.json; exit 1
+
+  # The `solofy` env (`wrangler.jsonc`, the Worker `solofy-connect`): a branch shown to prospects
+  # before it's merged, on a Worker, database and buckets of its own, with the demo data, as
+  # staging. Which branch: `salvo-connect-demo` or any `demo/*` one; the last push of either wins.
+  # Like main and develop, their runs wait rather than cancel (`concurrency` above).
+  solofy:
+    name: Deploy the demo branch to solofy-connect
+    needs: [check, e2e]
+    if: github.ref == 'refs/heads/salvo-connect-demo' || startsWith(github.ref, 'refs/heads/demo/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: solofy
+      url: https://solofy-connect.devign.workers.dev
+    concurrency:
+      group: deploy-cloudflare-solofy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: "24"
+          cache: true
+      - run: vp run build:cloudflare
+        env:
+          BETTER_AUTH_SECRET: set-on-cloudflare
+          ORIGIN: https://solofy-connect.devign.workers.dev
+      - run: vp exec wrangler deploy --env solofy
+      - name: Set the demo's secrets
+        run: |
+          if ! vp exec wrangler secret list --env solofy --format json | grep -q '"BETTER_AUTH_SECRET"'; then
+            openssl rand -base64 32 | vp exec wrangler secret put BETTER_AUTH_SECRET --env solofy
+          fi
+          OPS_TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$OPS_TOKEN"
+          echo "OPS_TOKEN=$OPS_TOKEN" >> "$GITHUB_ENV"
+          printf '%s' "$OPS_TOKEN" | vp exec wrangler secret put OPS_TOKEN --env solofy
+      - name: Load the demo data
+        run: |
+          cp .env.example .env
+          sed -i -e "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=\"$(openssl rand -base64 32)\"|" .env
+          vp run db:reset
+          node cloudflare/export-database.ts file:local.db .photos > export.json
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            status=$(curl -s -o response.json -w '%{http_code}' -X POST \
+              https://solofy-connect.devign.workers.dev/_ops/import \
               -H "Authorization: Bearer $OPS_TOKEN" -H "Content-Type: application/json" \
               --data-binary @export.json)
             if [ "$status" = "200" ]; then cat response.json; exit 0; fi

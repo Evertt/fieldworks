@@ -18,6 +18,7 @@
 	import Callout from "#lib/components/callout.svelte";
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
 	import { SignOff, WorkUnits } from "#lib/orders/components.ts";
@@ -28,6 +29,7 @@
 	import type { PageProps } from "./$types";
 	import OrderTimeline from "./order-timeline.svelte";
 	import ReportCard from "./report-card.svelte";
+	import TriageNotice from "./triage-notice.svelte";
 
 	let { params }: PageProps = $props();
 
@@ -64,6 +66,19 @@
 	>
 		<p class="text-muted-foreground">{m.client_reported_description()}</p>
 	</Callout>
+{/if}
+
+{#if status === "awaiting"}
+	<!-- The assistant's word on the report loads on its own: the model may take a few seconds. -->
+	<ErrorBoundary name="portal-triage">
+		<TriageNotice number={order.number} />
+		{#snippet pending()}
+			<div class="flex flex-col gap-2 rounded-xl border bg-card p-4" role="status">
+				<p class="text-sm text-muted-foreground">{m.client_triage_loading()}</p>
+				<Skeleton class="h-4 w-3/4" />
+			</div>
+		{/snippet}
+	</ErrorBoundary>
 {/if}
 
 <header class="flex flex-col items-start gap-2 rounded-xl border bg-card p-4">

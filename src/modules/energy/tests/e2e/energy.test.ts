@@ -183,7 +183,7 @@ describe("the site's page", () => {
 			await page
 				.locator("[data-installation]")
 				.evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.installation)),
-		).toEqual(["Dock-lift & deuren"]);
+		).toEqual(["Dock-lift & deuren", "Deurluchtgordijn Dock 05"]);
 		await expect
 			.poll(() =>
 				page

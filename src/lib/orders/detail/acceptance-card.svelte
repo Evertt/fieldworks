@@ -22,6 +22,7 @@
 		getAcceptanceOptions,
 		rejectReportedOrder,
 	} from "./acceptance.remote.ts";
+	import TriageCard from "./triage-card.svelte";
 
 	let {
 		order,
@@ -46,6 +47,14 @@
 
 	const accept = $derived(acceptReportedOrder.for(String(order.id)));
 	const reject = $derived(rejectReportedOrder.for(String(order.id)));
+
+	/** Fills in the acceptance dialog with the assistant's proposal, and opens it. */
+	function takeOver(slot: { engineerId: number; day: string; time: string }) {
+		accept.fields.engineerId.set(String(slot.engineerId));
+		accept.fields.day.set(slot.day);
+		accept.fields.time.set(slot.time);
+		accepting = true;
+	}
 </script>
 
 <Card.Root data-acceptance class={awaiting ? "border-warning/50" : undefined}>
@@ -69,6 +78,7 @@
 			</p>
 		{/if}
 		{#if awaiting}
+			<TriageCard number={order.number} onapply={takeOver} />
 			<div class="flex flex-wrap gap-2">
 				<Button onclick={() => (accepting = true)}>
 					<CheckIcon data-icon="inline-start" />

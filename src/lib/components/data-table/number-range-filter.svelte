@@ -16,7 +16,7 @@
 	import RangeFilter from "./range-filter.svelte";
 	import {
 		euroCents,
-		isRangeNumber,
+		isRangeInput,
 		moneyRangeToken,
 		type NumberRange,
 		numberRangeToken,
@@ -91,16 +91,22 @@
 
 	/** An input's value as it's held: cents for money, from the digits it shows. */
 	function valueOf(value: number | null | undefined) {
-		if (!isRangeNumber(value)) return null;
-		return money ? (euroCents(value.toFixed(2)) ?? null) : value;
+		if (value == null) return null;
+		if (!isRangeInput(value)) return undefined;
+		return money ? euroCents(value.toFixed(2)) : value;
 	}
 
 	/** The range being made, as the URL's token, if it is one; ends the wrong way round swapped. */
 	const custom = $derived.by(() => {
-		const ends = [valueOf(from), valueOf(to)];
-		if (ends[0] === null && ends[1] === null) return undefined;
-		if (ends[0] !== null && ends[1] !== null && ends[0] > ends[1]) ends.reverse();
-		const range = { from: ends[0], to: ends[1] };
+		const low = valueOf(from);
+		const high = valueOf(to);
+		// Only an empty input opens an end. An invalid one cancels the whole range.
+		if (low === undefined || high === undefined || (low === null && high === null))
+			return undefined;
+		const range =
+			low !== null && high !== null && low > high
+				? { from: high, to: low }
+				: { from: low, to: high };
 		const token = money ? moneyRangeToken(range) : numberRangeToken(range);
 		return parse(token) ? token : undefined;
 	});

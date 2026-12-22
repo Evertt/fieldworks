@@ -65,5 +65,20 @@
 	"dashboard_greeting_evening": "Goedenavond, {name}",
 	"dashboard_greeting_line": "Hier is wat er vandaag speelt.",
 	"dashboard_trend_made": "{count} nieuw in de laatste 7 dagen ({change})",
-	"dashboard_trend_revenue": "{change} t.o.v. de 30 dagen ervoor"
+	"dashboard_trend_revenue": "{change} t.o.v. de 30 dagen ervoor",
+	"dashboard_licences_title": "{name} licenties",
+	"dashboard_licences_description": "Terugkerende omzet naar {platform} Connect, per gekoppeld asset en klantlocatie",
+	"dashboard_licences_assets": "Gekoppelde assets",
+	"dashboard_licences_assets_detail": "Units niet buiten gebruik",
+	"dashboard_licences_locations": "Klantlocaties",
+	"dashboard_licences_locations_detail": "Locaties met een gekoppeld asset",
+	"dashboard_licences_mrr": "MRR naar {platform}",
+	"dashboard_licences_per_month": "Per maand, partnerlicentie inbegrepen",
+	"dashboard_licences_arr": "ARR",
+	"dashboard_licences_arr_detail": "12 × MRR",
+	"dashboard_licences_customers": "Eindklanten betalen",
+	"dashboard_licences_customers_detail": "Per maand, tegen de adviesprijzen",
+	"dashboard_licences_margin": "Brutomarge",
+	"dashboard_licences_margin_detail": "Per maand, {share} van wat klanten betalen, vóór de partnerlicentie",
+	"dashboard_licences_terms": "Partnerlicentie {partner} + {location} per locatie + {asset} per asset per maand. Advies: {advisedLocation} per locatie, {advisedAsset} per asset."
 }

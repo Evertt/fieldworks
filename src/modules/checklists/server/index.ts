@@ -10,13 +10,14 @@
  * completed with rejected points rings the office's bell (`notifications.rules`). Its units'
  * inspections are figures of customers' sites (`customers.siteSummary`). Its records' access
  * rules are `access.ts`'s (`access.rules`). A unit's timeline shows its checklists completed, with
- * their outcome (`equipment.timeline`, `timeline.ts`).
+ * their outcome (`equipment.timeline`, `timeline.ts`). A done order's rejected points are findings of
+ * the work order check (`orders.findings`, `findings.ts`).
  */
 import { accessRules } from "#lib/access/extensions.ts";
 import { siteSummary } from "#lib/customers/extensions.ts";
 import { timeline } from "#lib/equipment/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
-import { saving, units } from "#lib/orders/extensions.ts";
+import { findings, saving, units } from "#lib/orders/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import {
 	checkpoints as componentCheckpoints,
@@ -28,6 +29,7 @@ import { checkpoints } from "#modules/parts-shop/api/extensions.ts";
 import { checklistAccess } from "./access.ts";
 import { saveOrderChecklists, saveUnitChecklists } from "./checklists.ts";
 import { rejectedFieldPoint } from "./field-points.ts";
+import { checklistFindings } from "./findings.ts";
 import { inspectionSignal } from "./inspection-sql.ts";
 import { checklistNotificationRules } from "./notifications.ts";
 import { shopCheckpoints, unitCheckpoints } from "./shop.ts";
@@ -45,4 +47,5 @@ export default defineServerModule("checklists", [
 	contribute(fieldPoints, rejectedFieldPoint),
 	contribute(notificationRules, checklistNotificationRules),
 	contribute(timeline, checklistTimeline),
+	contribute(findings, checklistFindings),
 ]);

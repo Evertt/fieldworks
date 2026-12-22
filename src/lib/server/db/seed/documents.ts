@@ -14,14 +14,16 @@ import { dirname, join, resolve } from "node:path";
 import type { EquipmentDocumentKind } from "#lib/models.ts";
 import { documentKey } from "#lib/server/files/keys.ts";
 
-/** A demo document: on the unit named `unit`, its title, kind and file name, and its PDF's lines. */
-interface DemoDocument {
-	unit: string;
+/** A demo document's title, kind and file name, and its PDF's lines. */
+interface DocumentContent {
 	title: string;
 	kind: EquipmentDocumentKind;
 	filename: string;
 	lines: string[];
 }
+
+/** A demo document on the unit named `unit`. */
+type DemoDocument = DocumentContent & { unit: string };
 
 const demoDocuments: DemoDocument[] = [
 	{
@@ -130,10 +132,114 @@ export function generateDemoDocuments(
 	organizationId: string,
 	unitIds: ReadonlyMap<string, number>,
 ) {
+	return documentRows(
+		organizationId,
+		demoDocuments.map((document) => ({ ...document, equipmentId: unitIds.get(document.unit) })),
+	);
+}
+
+/** A Salvo Connect asset, as its documents need it (by the draft's id). */
+interface SalvoAsset {
+	id: number;
+	category: string;
+	model: string;
+	customerId: number;
+}
+
+/** What each kind of Salvo asset's manual says. */
+const salvoManuals: Record<string, string[]> = {
+	salvo_cabinet: [
+		"1. De dockdeur gaat pas open als de Wheel-Lok het wiel vergrendelt en de sleutel in de kast zit.",
+		"2. Noodstop: druk de rode knop in; de dock blijft geblokkeerd tot de knop is ontgrendeld.",
+		"3. Het paneel toont de status: groen vrij, oranje bezet, rood storing.",
+		"4. Onderhoud elk half jaar, keuring jaarlijks (NEN-EN-ISO 14119).",
+	],
+	wheel_lok: [
+		"1. Zet de Wheel-Lok voor het achterwiel van de oplegger; de sensor meldt het wiel aan de kast.",
+		"2. Pas als de wielkeg vergrendelt geeft de schakelkast de dockdeur vrij.",
+		"3. Na het laden: deur dicht, sleutel terug, Wheel-Lok terug in de parkeerstand.",
+		"4. Houd de rail vrij van vuil en ijs; controleer de arm na elke aanrijding.",
+	],
+	key_interlock: [
+		"1. De sleutel van de chauffeur wordt gewisseld tegen de sleutel van de dock.",
+		"2. Zolang de sleutel in de interlock zit, kan de vrachtwagen niet wegrijden.",
+		"3. Een verloren sleutel nooit vervangen door een kopie: meld het via de QR-code.",
+	],
+	dock_light: [
+		"1. Rood: niet wegrijden, er wordt geladen of gelost.",
+		"2. Groen: dock vrijgegeven, de chauffeur mag wegrijden.",
+		"3. Het licht volgt de schakelkast; een licht dat niet wisselt is een storing.",
+	],
+};
+
+/**
+ * Salvo Connect's assets' documents: every asset its model's manual, and the pitch's distribution
+ * centre's (`heroCustomerId`, a draft id) also their keuring report and, on the control cabinets,
+ * the EC declaration, so its QR pages show what a customer gets. `equipmentId` gives an asset's
+ * row id by its draft id.
+ */
+export function generateSalvoDocuments(
+	organizationId: string,
+	assets: readonly SalvoAsset[],
+	heroCustomerId: number,
+	equipmentId: (draftId: number) => number,
+) {
+	const year = new Date().getFullYear();
+	const documents = assets.flatMap((asset) => {
+		const slug = asset.model.replace(/[^\w]+/g, "-");
+		const id = equipmentId(asset.id);
+		const own: (DocumentContent & { equipmentId: number })[] = [
+			{
+				equipmentId: id,
+				title: `Gebruikershandleiding ${asset.model}`,
+				kind: "manual",
+				filename: `Castell-${slug}-gebruikershandleiding.pdf`,
+				lines: [
+					`Castell ${asset.model}`,
+					"Gebruikershandleiding",
+					...(salvoManuals[asset.category] ?? []),
+				],
+			},
+		];
+		if (asset.customerId !== heroCustomerId) return own;
+		own.push({
+			equipmentId: id,
+			title: `Keuringsrapport ${year}`,
+			kind: "certificate",
+			filename: `Keuringsrapport-${slug}-${year}.pdf`,
+			lines: [
+				"Keuringsrapport Salvo dock safety",
+				`Castell ${asset.model}`,
+				"Gekeurd en goedgekeurd volgens NEN-EN-ISO 14119 en de instructies van de fabrikant.",
+				"Uitgevoerd door SHLTR, Salvo Connect servicepartner Benelux.",
+			],
+		});
+		if (asset.category === "salvo_cabinet") {
+			own.push({
+				equipmentId: id,
+				title: `EG-verklaring van overeenstemming ${asset.model}`,
+				kind: "declaration",
+				filename: `${slug}-EG-verklaring.pdf`,
+				lines: [
+					"EG-verklaring van overeenstemming",
+					`Product: Castell ${asset.model} dock safety schakelkast`,
+					"Voldoet aan de Machinerichtlijn 2006/42/EG en de EMC-richtlijn 2014/30/EU.",
+				],
+			});
+		}
+		return own;
+	});
+	return documentRows(organizationId, documents);
+}
+
+/** The rows and files of `documents` on their units, keyed by their place in the list. */
+function documentRows(
+	organizationId: string,
+	documents: readonly (DocumentContent & { equipmentId: number | undefined })[],
+) {
 	const rows = [];
 	const files: DemoFile[] = [];
-	for (const [i, document] of demoDocuments.entries()) {
-		const equipmentId = unitIds.get(document.unit);
+	for (const [i, { equipmentId, ...document }] of documents.entries()) {
 		if (equipmentId === undefined) continue;
 		const bytes = demoPdf(document.lines);
 		const objectKey = documentKey(organizationId, "pdf", `seed-${i + 1}`);

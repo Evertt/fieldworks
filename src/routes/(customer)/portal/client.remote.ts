@@ -28,6 +28,7 @@ import {
 	reportUrgencies,
 } from "#lib/models.ts";
 import {
+	customerTriage,
 	customerWork,
 	listedUnitsOf,
 	photosOf,
@@ -144,6 +145,14 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 	const progress = { organization: currentTenant().name, departedAt: await departedAt(found.id) };
 	return { order: { ...found, engineer, units, photos, ...progress }, signoff };
 });
+
+/**
+ * What the dispatch assistant made of the contact's report awaiting acceptance (its urgency, by
+ * when someone responds, whether they'll be phoned), for its page; none for any other order.
+ */
+export const getPortalTriage = forCustomers.query(v.string(), async (number) =>
+	customerTriage(await currentCustomer(), number),
+);
 
 /**
  * When the engineer last set out for one of the tenant's orders (`departed` in the log), which the

@@ -41,7 +41,18 @@ named in full.
 The units are shown the same way in every shell: a row per unit with its category and location,
 linked to its page in that shell, naming its site when the order's units are at more than one.
 
-<TryIt as="engineer" /> <TryIt as="customer" />
+## The work order check
+
+Once an order is done, its page in the office shows the **AI work order check** before it's
+invoiced: a verdict (_Approved_, _Attention_ or _Deviation_), the points worth a second look with a
+reason each, the booked hours against the usual hours for such a job (the median of the company's
+own done orders of the same type on the same kind of unit), and what the order costs. When the
+notes or a checklist's rejected points say work is left, it proposes a follow-up with the parts to
+bring; **Create follow-up order** makes it a repair quote for the same customer and units. Nothing
+happens without that click. The planning assistant's page lists the latest work orders with their
+verdicts.
+
+<TryIt as="planner" /> <TryIt as="engineer" /> <TryIt as="customer" />
 
 <HowItWorks />
 
@@ -76,6 +87,13 @@ it has just one, else none. The units are read as their audience sees them, by `
 
 **Showing it** has components for every shell: `<WorkUnits>`, `<SignOff>` and `<NotesList>`
 (`#lib/orders/components.ts`).
+
+**The check** is `checkWorkOrder()` in `src/lib/orders/server/work-check.ts`, split like the
+dispatch assistant's: fixed code reckons the facts (the median hours per unit, the price through
+`priceOrders()`, a missing sign-off), modules add what they found through `orders.findings` (the
+checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude reads the notes and
+findings as data and writes the verdict, the reasons and the follow-up. Without a key the rules
+answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={62}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={211}><code>readWorkRecord()</code></SourceLink>

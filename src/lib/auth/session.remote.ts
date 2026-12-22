@@ -57,6 +57,7 @@ export const getCurrentTenant = forAnyRole.query(async () => {
 		userId: tenant.user.id,
 		organizationId: tenant.organizationId,
 		name: tenant.name,
+		slug: tenant.slug,
 		roles: tenant.roles,
 		modules: tenant.modules,
 		organizations,

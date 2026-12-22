@@ -25,6 +25,18 @@ alert maak je met één klik een opdracht, en zo wordt monitoring werk voor een 
   uur of per dag, een vergelijking per zone, de stand van elke zone (Nominaal, Verhoogd,
   Piekbelasting of Offline), de deurbewaking met het energieverlies per deur, en besparingsadvies.
   De pagina van een zone toont de installaties en hun geschatte deel van het verbruik van vandaag.
+- **Per asset.** Elke installatie is ook een asset in het register van de locatie, met zijn
+  meter: het meetpunt, het protocol (Modbus, M-Bus, P1, BACnet), wat hij meet (elektriciteit of
+  warmte), waar hij staat, of zijn gateway online is, en hoe hij bediend mag worden: een instelpunt
+  binnen een toegestaan bereik, aan en uit, of alleen monitoring. De weergave **Per asset** toont
+  ze met een zoekveld en een filter per categorie; het paneel van een asset toont zijn actuele
+  vermogen (een demo-meting elke 2 seconden), zijn verbruik over 24 uur of 7 dagen tegenover de
+  periode ervoor, zijn meter en zijn bediening. Een eigenaar of beheerder wijzigt een instelpunt of
+  zet een asset aan of uit: de pagina toetst de waarde aan het bereik, vraagt "Weet je het zeker?
+  … wordt aangepast van X naar Y", en toont de opdracht in afwachting tot hij bevestigd is (een
+  demo: er wordt geen installatie bediend). Een asset dat offline is of alleen gemonitord wordt,
+  weigert, en zegt waarom. Elke opdracht staat in het activiteitenlog, met wie hem stuurde en de
+  waarde van en naar.
 - **Grenswaarden.** Per zone een maximaal vermogen en een maximaal verbruik per dag. Gaat een zone
   eroverheen, dan komt er een alert; bij 85% een alert "bijna". Een nieuwe zone krijgt
   standaardgrenswaarden na de eerste dag met metingen.
@@ -91,6 +103,12 @@ demo), `customers.removingSite`, `notifications.rules` en `access.rules`, en dec
   verder niets van de module.
 - <SourceLink path="src/modules/energy/server/evaluate.ts">evaluate.ts</SourceLink>: metingen
   tegenover grenswaarden.
+- <SourceLink path="src/modules/energy/server/assets.ts">server/assets.ts</SourceLink>: het
+  assetregister en zijn demo-opdrachten, getoetst door `commandRefusal()` in
+  <SourceLink path="src/modules/energy/assets.ts">assets.ts</SourceLink> zoals de pagina ze toetst,
+  en gelogd als `asset_commanded` met het instelpunt of de stand van het asset ervoor en erna. Het
+  vermogen van een asset is `assetPowerKw()` in <SourceLink path="src/modules/energy/simulation.ts">simulation.ts</SourceLink>:
+  deterministisch, volgens de werkdag van zijn categorie en zijn bevestigde stand.
 - <SourceLink path="src/modules/energy/server/alerts.ts" line={92}>orderAlert()</SourceLink>: een alert
   wordt een opdracht.
 

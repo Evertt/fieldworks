@@ -24,6 +24,9 @@ import {
 	alertMetrics,
 	alertSeverities,
 	alertStatuses,
+	assetCategories,
+	assetControls,
+	assetMedia,
 	DEFAULT_CO2_FACTOR,
 	DEFAULT_TARIFF,
 	doorKinds,
@@ -88,7 +91,12 @@ export const energyZone = tenantTable(
 	{ referenced: true },
 );
 
-/** What uses the power in a zone, e.g. "CO₂-compressor 1" (24.6 kW), maybe one of the units. */
+/**
+ * What uses the power in a zone, e.g. "CO₂-compressor 1" (24.6 kW), maybe one of the units: an asset
+ * of the site's register ("Per asset"), with its meter (its id, protocol and medium), whether its
+ * gateway is online, and how it may be controlled (`../assets.ts`): a setpoint within a range, on
+ * and off, or monitored only. Its state is what the last (demo) command confirmed.
+ */
 export const energyConsumer = tenantTable(
 	"energy_consumer",
 	{
@@ -97,6 +105,25 @@ export const energyConsumer = tenantTable(
 		ratedKw: real("rated_kw").notNull(),
 		...optionalTenantColumns("equipment"),
 		position: integer("position").notNull().default(0),
+		/** The asset's tag, e.g. `HT-101`; none for a consumer that's no asset yet. */
+		code: text("code"),
+		category: text("category", { enum: assetCategories }).notNull().default("process"),
+		/** The meter's id, e.g. `EM-101`; none without a meter of its own. */
+		meterId: text("meter_id"),
+		/** How the meter is read, e.g. "Modbus RTU via gateway", "M-Bus", "P1". */
+		protocol: text("protocol"),
+		medium: text("medium", { enum: assetMedia }).notNull().default("electricity"),
+		/** Where it is in the zone, e.g. "Kantine 1.02". */
+		location: text("location"),
+		control: text("control", { enum: assetControls }).notNull().default("none"),
+		setpoint: real("setpoint"),
+		setpointMin: real("setpoint_min"),
+		setpointMax: real("setpoint_max"),
+		/** The setpoint's unit, e.g. `°C`. */
+		setpointUnit: text("setpoint_unit"),
+		on: integer("on", { mode: "boolean" }).notNull().default(true),
+		/** Whether its meter's gateway answers: an offline asset can't be controlled. */
+		online: integer("online", { mode: "boolean" }).notNull().default(true),
 	},
 	(table) => [
 		index("energy_consumer_zone").on(table.organizationId, table.zoneId),

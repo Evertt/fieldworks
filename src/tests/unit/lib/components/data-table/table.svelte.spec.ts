@@ -297,6 +297,26 @@ describe("filtering", () => {
 		await expect.poll(textOf(page.getByRole("option", { name: /^Status/ }))).toBe("Status Draft");
 	});
 
+	test.each([
+		["Quantity", "0.0000001", "quantity"],
+		["Quantity", "1000000000001", "quantity"],
+		["Amount", "10000000000", "amount"],
+	])("%s rejects %s without opening the range", async (label, invalid, param) => {
+		render(Harness, { items });
+		await filterButton().click();
+		await page.getByRole("option", { name: label }).click();
+		const minimum = page.getByRole("spinbutton", { name: "Minimum" });
+		const maximum = page.getByRole("spinbutton", { name: "Maximum" });
+		const add = page.getByRole("button", { name: "Add", exact: true });
+		await maximum.fill("100");
+		await expect.element(add).toBeEnabled();
+		await minimum.fill(invalid);
+		await expect.element(add).toBeDisabled();
+		await minimum.fill("");
+		await add.click();
+		await expect.poll(lastSearch).toBe(`?${param}=..100`);
+	});
+
 	test("the faceted filter keeps rows with any of the selected values", async () => {
 		render(Harness, { items });
 

@@ -28,6 +28,8 @@ interface DemoReport {
 	description: string;
 	priority: "normal" | "high" | "urgent";
 	hoursAgo: number;
+	/** The unit it's about, by name; else the customer's units in turn. */
+	unit?: string;
 	decision?: { accepted: true } | { rejectionReason: string };
 }
 
@@ -77,7 +79,7 @@ export async function linkDemoCustomer(
 	if (!link.reports?.length) return;
 
 	const units = await tx
-		.select({ id: equipment.id })
+		.select({ id: equipment.id, name: equipment.name })
 		.from(equipment)
 		.where(and(eq(equipment.organizationId, organizationId), eq(equipment.customerId, owner.id)))
 		.orderBy(asc(equipment.id));
@@ -115,7 +117,8 @@ export async function linkDemoCustomer(
 				createdAt,
 			})
 			.returning({ id: order.id });
-		const unit = units[i % units.length];
+		const unit =
+			(report.unit && units.find((each) => each.name === report.unit)) || units[i % units.length];
 		if (unit) {
 			await tx.insert(orderUnit).values({
 				organizationId,

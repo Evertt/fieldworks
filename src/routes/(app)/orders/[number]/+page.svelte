@@ -4,6 +4,7 @@
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { CustomerCard, SiteCard } from "#lib/customers/components.ts";
+	import { isDoneOrder } from "#lib/models.ts";
 	import {
 		AcceptanceCard,
 		EngineerCard,
@@ -14,6 +15,7 @@
 		ScheduleCard,
 		TypeLabel,
 		UnitsCard,
+		WorkCheckCard,
 		WorkReport,
 	} from "#lib/orders/components.ts";
 	import { points } from "#lib/orders/extensions.ts";
@@ -64,6 +66,9 @@
 	{#snippet main()}
 		{#if data.request}
 			<AcceptanceCard {order} request={data.request} />
+		{/if}
+		{#if isDoneOrder(order.status)}
+			<WorkCheckCard number={order.number} />
 		{/if}
 		<OrderLinesCard {order} totals={data.totals} />
 		<UnitsCard {order} />

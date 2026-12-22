@@ -1,0 +1,10 @@
+<script lang="ts">
+	import type { RouteParams } from "$app/types";
+
+	import IntakePage from "#modules/transport/intake/intake-page.svelte";
+
+	// The props the route passes; this page needs none of them.
+	const _props: { params: RouteParams<"/(app)/(modules)/transport/intake"> } = $props();
+</script>
+
+<IntakePage />

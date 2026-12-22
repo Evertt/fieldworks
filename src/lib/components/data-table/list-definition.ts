@@ -169,12 +169,21 @@ export const dateRange: FilterKind<DateRange> = {
 	range: "dateRange",
 };
 
+/** Both URL writers spell negative zero as 0. Keep the query in that same form. */
+const numericRange = (accepts: (value: unknown) => value is number) =>
+	rangeOf(
+		v.pipe(
+			v.custom<number>(accepts),
+			v.transform((value) => value || 0),
+		),
+	);
+
 /**
  * A filter on a number, by ranges: `?quantity=..10` (at most 10), `5..` (at least 5), `5..10`,
  * `2,5..8,12` (any of them). The SQL keeps the rows in them with `between()`.
  */
 export const numberRange: FilterKind<NumberRange> = {
-	value: rangeOf(v.custom<number>(isRangeNumber)),
+	value: numericRange(isRangeNumber),
 	fromUrl: (token) => parseNumberRange(token),
 	toUrl: numberRangeToken,
 	range: "numberRange",
@@ -187,7 +196,7 @@ export const numberRange: FilterKind<NumberRange> = {
  * `between()` on the cents.
  */
 export const moneyRange: FilterKind<NumberRange> = {
-	value: rangeOf(v.custom<number>(isRangeCents)),
+	value: numericRange(isRangeCents),
 	fromUrl: (token) => parseMoneyRange(token),
 	toUrl: moneyRangeToken,
 	range: "moneyRange",

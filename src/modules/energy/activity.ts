@@ -7,10 +7,14 @@ import { formatNumber, formatOnOff } from "#lib/i18n/index.ts";
 
 import { energyLabels } from "./labels.ts";
 
-/** What's done with an alert besides its creation (by the ingest, as the system), as sentences. */
+/**
+ * What's done with an alert besides its creation (by the ingest, as the system), and a demo command
+ * to an asset (its setpoint, or on and off), as sentences.
+ */
 export const energyActions = {
 	alert_ordered: m.energy_activity_action_ordered,
 	alert_resolved: m.energy_activity_action_resolved,
+	asset_commanded: m.energy_activity_action_commanded,
 } satisfies Record<string, Sentence>;
 
 /** A number: kW, kWh, €/kWh, minutes. */
@@ -55,6 +59,8 @@ export const energySubjects = {
 			zone: { label: m.energy_setup_zone },
 			ratedKw: { label: m.energy_setup_rated, format: amount },
 			equipmentId: { label: m.energy_setup_unit, ref: "unit" },
+			setpoint: { label: m.energy_asset_setpoint, format: amount },
+			on: { label: m.energy_asset_state, format: formatOnOff },
 		},
 	},
 	/** A monitored door, by its code; its parent is its site. */

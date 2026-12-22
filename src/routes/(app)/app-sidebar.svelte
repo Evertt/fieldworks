@@ -12,6 +12,7 @@
 	import HardHatIcon from "@lucide/svelte/icons/hard-hat";
 	import HistoryIcon from "@lucide/svelte/icons/history";
 	import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
+	import SparklesIcon from "@lucide/svelte/icons/sparkles";
 
 	import { getCurrentTenant } from "#lib/auth/session.remote.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
@@ -46,6 +47,12 @@
 					title: m.common_nav_orders(),
 					href: resolve("/(app)/orders"),
 					icon: ClipboardListIcon,
+				},
+				{
+					id: "assistant",
+					title: m.common_nav_assistant(),
+					href: resolve("/(app)/assistant"),
+					icon: SparklesIcon,
 				},
 				{
 					id: "activity",
