@@ -277,20 +277,36 @@ async function insert(tx: Transaction, shape: Shape, values: Values, part: boole
 
 /**
  * Links a row that stayed to what's back, unless it has another link by now. If it was deleted
- * itself meanwhile, its kept copy gets the link.
+ * itself meanwhile, its kept copy gets the link. It stays without if what it linked to is one of the
+ * parts left `out`.
  */
-async function reconnect(tx: Transaction, shape: Shape, values: Values) {
+async function reconnect(
+	tx: Transaction,
+	shape: Shape,
+	values: Values,
+	out: readonly CapturedRow[],
+) {
 	const { identity, columns, links, name, table } = shape;
 	const fields = columns.filter((c) => !identity.includes(c) && Object.hasOwn(values, c.name));
-	const known = links.some(({ action, columns: link }) => {
+	const link = links.find(({ action, columns: link }) => {
 		return (
 			action === "set null" &&
 			fields.length === link.length &&
 			link.every((c) => fields.includes(c))
 		);
 	});
-	if (!known || identity.some((c) => values[c.name] == null))
+	if (!link || identity.some((c) => values[c.name] == null))
 		throw new RestoreConflict("changed", name);
+	const { foreignTable, foreignColumns } = link;
+	if (!(await exists(tx, foreignTable, match(foreignColumns, values, link.columns)))) {
+		const leftOut = out.some(
+			(row) =>
+				row.table === getTableName(foreignTable) &&
+				link.columns.every((c, i) => values[c.name] === row.values[foreignColumns[i].name]),
+		);
+		if (leftOut) return;
+		throw new RestoreConflict("changed", name);
+	}
 	const set = sql.join(
 		fields.map((c) => sql`${sql.identifier(c.name)} = ${values[c.name]}`),
 		sql`, `,
@@ -330,8 +346,10 @@ export async function restoreRows(
 	tx: Transaction,
 	rows: readonly CapturedRow[],
 ): Promise<Restored> {
-	const restored: Restored = { leftOut: false, emptied: [] };
-	for (const [i, { table: name, values, cleared }] of rows.entries()) {
+	const out: CapturedRow[] = [];
+	let emptiedFields: string[] = [];
+	for (const [i, row] of rows.entries()) {
+		const { table: name, values, cleared } = row;
 		const shape = tables.get(name);
 		if (!shape || Object.keys(values).some((key) => !shape.columns.some((c) => c.name === key)))
 			throw new RestoreConflict("changed", name);
@@ -347,25 +365,23 @@ export async function restoreRows(
 			throw new RestoreConflict("changed", name);
 		try {
 			if (cleared) {
-				await reconnect(tx, shape, values);
+				await reconnect(tx, shape, values, out);
 				continue;
 			}
 			const emptied = await insert(tx, shape, values, i > 0);
-			if (!emptied) restored.leftOut = true;
+			if (!emptied) out.push(row);
 			else if (i === 0)
-				restored.emptied = Object.entries(getTableColumns(shape.table))
+				emptiedFields = Object.entries(getTableColumns(shape.table))
 					.filter(([, column]) => emptied.includes(column))
 					.map(([field]) => field);
 		} catch (error) {
-			// What it linked to was left out: it stays without.
-			if (cleared && isForeignKeyViolation(error)) continue;
 			if (isForeignKeyViolation(error)) throw new RestoreConflict("gone", name);
 			if (isUniqueViolation(error)) throw new RestoreConflict("in_use", name);
 			if (isCheckViolation(error)) throw new RestoreConflict("changed", name);
 			throw error;
 		}
 	}
-	return restored;
+	return { leftOut: out.length > 0, emptied: emptiedFields };
 }
 
 export async function heldKeys(tx: Transaction, keys: readonly string[]) {
