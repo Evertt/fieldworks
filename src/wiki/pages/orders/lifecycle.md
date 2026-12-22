@@ -104,8 +104,8 @@ of its own. Creating an order (`createOrders()`), deleting it and assigning it k
 checks; they aren't transitions.
 
 - <SourceLink path="src/lib/orders/lifecycle.ts" line={69}><code>orderTransitions</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={69}><code>transitionOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={191}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={133}><code>transitionOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={254}><code>beginOrderChange()</code></SourceLink>
 - <SourceLink path="src/lib/models.ts">the status sets</SourceLink> (<code>openOrderStatuses</code>,
   <code>doneOrderStatuses</code>, …)
 

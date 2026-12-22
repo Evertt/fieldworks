@@ -197,7 +197,7 @@ describe("the engineer's rules", () => {
 	});
 
 	test("an order assigned to them, linked to its page in the portal", async () => {
-		await as(north.owner, () => assignOrder(order.id, erikId));
+		await as(north.owner, () => db.transaction((tx) => assignOrder(tx, order.id, erikId)));
 		expect(await engineerTray(erik, order.number)).toEqual([
 			{ category: "assigned", link: order.number },
 		]);
@@ -217,7 +217,7 @@ describe("the engineer's rules", () => {
 	});
 
 	test("taken off them: they still hear of it, without a link; the new engineer's don't reach them", async () => {
-		await as(north.owner, () => assignOrder(order.id, otherId));
+		await as(north.owner, () => db.transaction((tx) => assignOrder(tx, order.id, otherId)));
 		const after = await engineerTray(erik, order.number);
 		expect(after[0]).toEqual({ category: "unassigned", link: null });
 		// While it's someone else's, its moves aren't theirs.

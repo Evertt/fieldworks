@@ -46,6 +46,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	const schema = await import("#lib/server/db/schema.ts");
 	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
 	await client.executeMultiple(`
+		create table deletion_row (organization_id text, table_name text, "values" text);
 		create table customer (id integer primary key, organization_id text not null);
 		create table engineer (
 			id integer primary key, organization_id text not null, name text not null,
@@ -162,7 +163,7 @@ describe("a customer's report", () => {
 
 	test("can't be given an engineer before it's accepted", async () => {
 		const { id, number } = await reported();
-		expect(await refusal(() => assignOrder(id, 1))).toEqual([
+		expect(await refusal(() => db.transaction((tx) => assignOrder(tx, id, 1)))).toEqual([
 			`Accept or reject order ${number} first.`,
 		]);
 		expect((await stored(id)).status).toBe("awaiting_acceptance");
