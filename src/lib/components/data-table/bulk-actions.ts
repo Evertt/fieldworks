@@ -16,6 +16,7 @@
  */
 import type { Component } from "svelte";
 
+import type { Final, UndoOffer } from "#lib/activity/undo.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 
 import type { ListColumns, ListWhere } from "./list-definition.ts";
@@ -45,6 +46,8 @@ interface BulkSkip {
 
 /** What a bulk command did. */
 export interface BulkResult {
+	undo?: UndoOffer;
+	final?: { label: string; reason: Final }[];
 	/** How many records it changed (or that were already as asked). */
 	done: number;
 	/** The records it refused to change, with the reason. */

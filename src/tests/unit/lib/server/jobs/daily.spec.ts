@@ -50,6 +50,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	const schema = await import("#lib/server/db/schema.ts");
 	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
 	await client.executeMultiple(`
+		create table undo_step (organization_id text, expires_at integer, created_at integer);
 		create table organization (
 			id text primary key, name text not null, slug text not null, logo text,
 			created_at integer not null, metadata text
@@ -79,6 +80,15 @@ beforeEach(() => {
 });
 
 describe("runDaily", () => {
+	test("sweeps expired and abandoned steps in each tenant, leaving a running batch", async () => {
+		await db.$client.execute(
+			"insert into undo_step values ('north',1,0), ('south',null,0), ('north',null,9999999999)",
+		);
+		await runDaily();
+		const result = await db.$client.execute("select created_at from undo_step");
+		expect(result.rows.map((row) => row.created_at)).toEqual([9999999999]);
+	});
+
 	test("each organization's modules that are on do their job in it, as the system", async () => {
 		const seen: unknown[] = [];
 		registry.modules = [

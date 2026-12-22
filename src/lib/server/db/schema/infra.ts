@@ -197,6 +197,7 @@ export const activity = tenantTable(
 		/** Cleared when the user is deleted; `userName` keeps who it was. */
 		userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
 		userName: text("user_name").notNull(),
+		undoneAt: moment("undone_at"),
 		action: text("action").$type<ActivityAction>().notNull(),
 		/** E.g. `order`, see `subjectTypes` in `#lib/activity/subjects.ts`. */
 		subjectType: text("subject_type").notNull(),

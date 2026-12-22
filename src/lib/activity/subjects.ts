@@ -49,6 +49,7 @@ export type Sentence = (inputs: { user: string; subject: string }) => string;
 export const actionVerbs: Record<CoreActivityAction, Sentence> = {
 	created: m.activity_action_created,
 	updated: m.activity_action_updated,
+	undone: m.activity_action_undone,
 	deleted: m.activity_action_deleted,
 	scheduled: m.activity_action_scheduled,
 	module_enabled: m.activity_action_module_enabled,

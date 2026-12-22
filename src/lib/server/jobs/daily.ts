@@ -28,6 +28,7 @@ import { asSystem, tenantOf } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { organization } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
+import { deleteOldSteps } from "#lib/server/undo/run.ts";
 
 /** What the run did in an organization: its modules' reports, merged. */
 export interface DailyResult {
@@ -64,8 +65,9 @@ export async function runDaily(today = currentDay()): Promise<DailyResult[]> {
 	return results;
 }
 
-/** The core's sweeps of stored files, by the key their count is reported under. */
+/** The core's daily sweeps. File sweeps report a count. */
 const sweeps = {
+	"undo.steps": () => deleteOldSteps(),
 	"orders.photos_swept": () => sweepOrderPhotos(),
 	"equipment.documents_swept": () => sweepUnitDocuments(),
 };

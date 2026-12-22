@@ -4,7 +4,7 @@
  * the query (`./notifications.ts`) has already kept to the tenant's, the window's and other
  * people's. Constants are written in (`literal()`), so a statement with every rule binds little.
  */
-import { and, eq, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import type { LoggedType } from "#lib/activity/index.ts";
@@ -38,6 +38,8 @@ export const subjectNumber: SQL = sql`cast(${activity.subjectId} as integer)`;
 const sameSubject = alias(activity, "same_subject");
 const aboutSameSubject = and(
 	sameTenant(sameSubject, activity),
+	isNull(sameSubject.undoneAt),
+	ne(sameSubject.action, literal("undone")),
 	eq(sameSubject.subjectType, activity.subjectType),
 	eq(sameSubject.subjectId, activity.subjectId),
 );
