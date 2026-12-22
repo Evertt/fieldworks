@@ -4,9 +4,10 @@ import { alias } from "drizzle-orm/sqlite-core";
 import * as v from "valibot";
 
 import { getTimeZone } from "#lib/dates.ts";
-import { id } from "#lib/schema.ts";
+import { hiddenInt, id } from "#lib/schema.ts";
+import { versionsOf } from "#lib/server/activity/version.ts";
 import { idInTenant, idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
 	customer,
@@ -19,7 +20,7 @@ import {
 	orderRequest,
 	user,
 } from "#lib/server/db/schema.ts";
-import { refuseOffParts } from "#lib/server/forms.ts";
+import { refuseOffParts, refuseOtherParts } from "#lib/server/forms.ts";
 import { byKey, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
@@ -43,12 +44,19 @@ import { offeredOrderTypes } from "./types.ts";
  * tags, whether a customer reported it, and its photos. What its page shows, and its hover card (`OrderLink`): a
  * batch query, so the cards of a page's links come in one request (priced and tagged together), and
  * a hover card and the page share their answer. An unknown number (or another tenant's) is a 404 for
- * that number. Other orders for the same units are `getOrderHistory`.
+ * that number. Other orders for the same units are `getOrderHistory`. Each has the `version` its
+ * edit form saves against, read before the rest (`versionsOf()`).
  */
 export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
+	const named = await db
+		.select({ id: order.id })
+		.from(order)
+		.where(and(inList(order.number, numbers), inTenant(order)));
+	const ids = named.map((one) => one.id);
+	const versions = await versionsOf(db, "order", ids);
 	const [found, records] = await Promise.all([
 		db.query.order.findMany({
-			where: and(inList(order.number, numbers), inTenant(order)),
+			where: idsInTenant(order, ids),
 			with: { customer: true, engineer: true },
 		}),
 		officeOrders(numbers).then(readWorkRecords),
@@ -97,7 +105,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 		const record = orNotFound(records.get(number), notFound(number));
 		const { units, sites, notes, signoff } = record;
 		return {
-			order: { ...one, units },
+			order: { ...one, units, version: versions.get(one.id) ?? 0 },
 			sites,
 			/** What was recorded on it in the field. */
 			notes,
@@ -194,19 +202,32 @@ const orderSchema = v.object(orderFields);
 
 type OrderInput = v.InferOutput<typeof orderSchema>;
 
+/** The order an edit form saves, as the form had it: see `RecordForm` and `ExtensionSlot`. */
+interface EditedOrder {
+	id: number;
+	/** The version it was filled from. */
+	version: number;
+	/** The keys of the modules' parts it showed. */
+	parts: string[];
+}
+
 /**
  * Creates or updates an order in the current tenant, with the parts the tenant's modules add to the
  * form (`modules`, saved through `orders.saving`, see `beginOrderChange()`); returns its number.
- * Throws a `Refused` when a module can't save its part or let go of a unit, on the form's fields.
+ * Throws a `Refused` when the `edited` order changed since its form was filled, its input is wrong,
+ * or a module can't save its part or let go of a unit, on the form's fields.
  */
-async function saveOrder(id: number | null, input: OrderInput) {
+async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 	const { modules, scheduledTime, equipmentIds: units, ...fields } = input;
 	const equipmentIds = [...new Set(units)];
 
 	return db.transaction(async (tx) => {
-		// Refused for an order that can't be changed (invoiced, awaiting acceptance), or a 404.
-		const change = await beginOrderChange(tx, id, fields.status);
+		// Refused for an order that changed since, or can't be changed (invoiced, awaiting
+		// acceptance), or a 404.
+		const change = await beginOrderChange(tx, edited?.id ?? null, fields.status, edited?.version);
 		const existing = change.before;
+		if (edited) refuseOtherParts("orders.form", edited.parts);
+		await refuseProblems(tx, input);
 		// A type the tenant hid is no choice, unless the order has it already.
 		if (!offeredOrderTypes(tenantOrderTypes(), existing?.type).includes(fields.type)) {
 			throw new Refused({ path: ["type"], message: m.orders_type_hidden_refused() });
@@ -256,21 +277,21 @@ async function saveOrder(id: number | null, input: OrderInput) {
 }
 
 /** Checks that the order's references exist in the current tenant and belong together. */
-async function checkReferences(input: OrderInput): Promise<Problem[]> {
+async function checkReferences(tx: Transaction, input: OrderInput): Promise<Problem[]> {
 	const problems: Problem[] = [];
 	const [found, units, assignee] = await Promise.all([
-		db.query.customer.findFirst({
+		tx.query.customer.findFirst({
 			columns: { id: true },
 			where: idInTenant(customer, input.customerId),
 		}),
 		input.equipmentIds.length
-			? db
+			? tx
 					.select({ id: equipment.id, customerId: equipment.customerId })
 					.from(equipment)
 					.where(idsInTenant(equipment, input.equipmentIds))
 			: [],
 		input.engineerId
-			? db.query.engineer.findFirst({
+			? tx.query.engineer.findFirst({
 					columns: { id: true },
 					where: idInTenant(engineer, input.engineerId),
 				})
@@ -292,27 +313,33 @@ async function checkReferences(input: OrderInput): Promise<Problem[]> {
  * Refuses the form if it has a part of a module the tenant doesn't have, or the order's references
  * are wrong, each problem on its field.
  */
-async function refuseProblems(input: OrderInput) {
+async function refuseProblems(tx: Transaction, input: OrderInput) {
 	refuseOffParts(input.modules ?? {});
-	Refused.check(await checkReferences(input));
+	Refused.check(await checkReferences(tx, input));
 }
 
 export const createOrder = forMembers.form(orderSchema, async (input) => {
-	await refuseProblems(input);
 	const number = await saveOrder(null, input);
 	redirect(303, `/orders/${number}`);
 });
 
-export const updateOrder = forMembers.form(v.object({ id: id(), ...orderFields }), async (data) => {
-	const { id, ...input } = data;
-	await refuseProblems(input);
-	const number = await saveOrder(id, input);
-	void getOrder(number).refresh();
-	// Its units may have changed.
-	void getOrderHistory(number).refresh();
-	orderCommitted({ number });
-	redirect(303, `/orders/${number}`);
-});
+export const updateOrder = forMembers.form(
+	v.object({
+		id: id(),
+		version: hiddenInt(),
+		parts: v.optional(v.array(v.string()), []),
+		...orderFields,
+	}),
+	async (data) => {
+		const { id, version, parts, ...input } = data;
+		const number = await saveOrder({ id, version, parts }, input);
+		void getOrder(number).refresh();
+		// Its units may have changed.
+		void getOrderHistory(number).refresh();
+		orderCommitted({ number });
+		redirect(303, `/orders/${number}`);
+	},
+);
 
 export const deleteOrder = forMembers.form(v.object({ id: id() }), async ({ id }) => {
 	await removeOrder(id);

@@ -91,7 +91,7 @@ today once 14:30 is past, else yesterday.
 
 - <SourceLink path="src/lib/equipment/extensions.ts" line={51}><code>timeline</code></SourceLink> and <SourceLink path="src/lib/equipment/extensions.ts" line={67}><code>figures</code></SourceLink>
 - <SourceLink path="src/lib/equipment/timeline/timeline.ts" line={121}><code>pageOf()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/timeline.ts" line={80}><code>coreEntries()</code></SourceLink> and <SourceLink path="src/lib/equipment/server/timeline.ts" line={441}><code>unitTimeline()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/timeline.ts" line={80}><code>coreEntries()</code></SourceLink> and <SourceLink path="src/lib/equipment/server/timeline.ts" line={443}><code>unitTimeline()</code></SourceLink>
 - <SourceLink path="src/modules/energy/server/timeline.ts" line={67}><code>openingEntries()</code></SourceLink>
 - <SourceLink path="src/modules/condition/server/timeline.ts" line={47}><code>conditionTimeline()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/seed/unit-story.ts" line={89}><code>seedUnitStory()</code></SourceLink>

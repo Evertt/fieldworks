@@ -10,6 +10,7 @@ import { orderSubject } from "#lib/activity/index.ts";
 import { getTimeZone } from "#lib/dates.ts";
 import { isDoneOrder, type ManualOrderStatus, type OrderStatus } from "#lib/models.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import {
 	currentEngineer,
 	currentTenant,
@@ -184,16 +185,21 @@ export interface OrderChange {
 
 /**
  * Starts the order form's change of one of the tenant's orders (`id`, or `null` for a new one) to
- * the status `to`, in `tx`: refuses one it can't change (a 404, invoiced, awaiting acceptance).
+ * the status `to`, in `tx`: refuses one it can't change (a 404, invoiced, awaiting acceptance), and
+ * one that changed since the form was filled from its `version`.
  */
 export async function beginOrderChange(
 	tx: Transaction,
 	id: number | null,
 	to: ManualOrderStatus,
+	version?: number,
 ): Promise<OrderChange> {
 	const before =
 		id === null ? undefined : await tx.query.order.findFirst({ where: idInTenant(order, id) });
 	if (id !== null && !before) error(404, m.orders_not_found_plain());
+	if (before && version !== undefined) {
+		await refuseIfChanged(tx, { type: "order", id: before.id }, version);
+	}
 	if (before && !can("set", before.status)) throw new Refused(orderTransitions.set.refusal(before));
 	const columns = {
 		status: to,

@@ -40,6 +40,14 @@ export const materialSubjects = {
 				label: m.materials_activity_field_quantity,
 				format: (value) => formatNumber(Number(value)),
 			},
+			// Lines split, joined or put in another order: `recordOrderLines()`.
+			lines: {
+				label: m.materials_activity_field_lines,
+				format: (value) => {
+					const { material, quantity } = value as { material: string; quantity: number };
+					return `${material} × ${formatNumber(quantity)}`;
+				},
+			},
 		},
 	},
 } satisfies Record<string, SubjectType>;

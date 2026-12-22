@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 
-	import ChangedElsewhere from "#lib/components/activity/changed-elsewhere.svelte";
+	import EditedRecord from "#lib/components/form/edited-record.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { EquipmentForm } from "#lib/equipment/components.ts";
 	import {
@@ -16,8 +16,6 @@
 
 	const { unit, orderCount } = $derived(await getEquipment(params.serial));
 	const unitHref = $derived(resolve("/(app)/equipment/[serial]", { serial: unit.serialNumber }));
-	// Counts the reloads of the latest version, which start the form afresh.
-	let loaded = $state(0);
 </script>
 
 <PageHeader
@@ -30,14 +28,14 @@
 	]}
 />
 
-<ChangedElsewhere type="equipment" id={unit.id} onreload={() => loaded++} />
-
-{#key loaded}
-	<EquipmentForm
-		form={updateEquipment}
-		{unit}
-		{orderCount}
-		options={await getEquipmentFormOptions()}
-		cancelHref={unitHref}
-	/>
+{#key unit.serialNumber}
+	<EditedRecord type="equipment" record={unit}>
+		<EquipmentForm
+			form={updateEquipment}
+			{unit}
+			{orderCount}
+			options={await getEquipmentFormOptions()}
+			cancelHref={unitHref}
+		/>
+	</EditedRecord>
 {/key}

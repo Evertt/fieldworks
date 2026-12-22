@@ -20,7 +20,7 @@ import { formParts } from "./form-parts.gen.ts";
 type FormParts = typeof formParts;
 
 /** A form slot's id, e.g. `orders.form`. */
-type FormSlotId = keyof FormParts;
+export type FormSlotId = keyof FormParts;
 
 /**
  * The schema of a form's `modules` field: each module's part, optional, by module id. Absent when
@@ -81,6 +81,14 @@ export function preflightParts<Schema extends v.GenericSchema>(
 			},
 		},
 	};
+}
+
+/**
+ * The parts the form whose form slot is `id` shows with these modules `enabled`, by their keys
+ * (`formPartKey()`).
+ */
+export function formPartsShown(id: FormSlotId, enabled: readonly string[]): string[] {
+	return enabled.map(formPartKey).filter((key) => Object.hasOwn(formParts[id], key));
 }
 
 /**

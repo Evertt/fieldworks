@@ -1,7 +1,8 @@
 import { formPartKey } from "#lib/extensions/form-part-key.ts";
-import { partsOfModulesOff } from "#lib/extensions/form-parts.ts";
+import { type FormSlotId, formPartsShown, partsOfModulesOff } from "#lib/extensions/form-parts.ts";
 import { modules } from "#lib/modules/manifests.ts";
 
+import { outdated } from "./activity/version.ts";
 import { currentTenant } from "./auth/session.ts";
 import { Refused } from "./refused.ts";
 
@@ -16,4 +17,16 @@ export function refuseOffParts(parts: Readonly<Record<string, unknown>>) {
 	const label = (key: string) =>
 		modules.find((module) => formPartKey(module.id) === key)?.label ?? key;
 	throw new Refused(...off.map((id) => m.common_error_module_off({ module: label(id) })));
+}
+
+/**
+ * Refuses an edit form that showed other modules' parts (`shown`, their keys) than the tenant has
+ * now, as the record's version does (`refuseIfChanged()`): a module was switched on or off while it
+ * was open. A form without a part reads as a part left empty, so saving it would empty an order's
+ * lines when materials was switched on since.
+ */
+export function refuseOtherParts(id: FormSlotId, shown: readonly string[]) {
+	const now = formPartsShown(id, currentTenant().modules);
+	if (now.length === shown.length && now.every((key) => shown.includes(key))) return;
+	throw outdated(m.common_save_modules_changed());
 }

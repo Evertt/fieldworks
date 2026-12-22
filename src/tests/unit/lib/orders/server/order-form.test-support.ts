@@ -3,7 +3,9 @@
  * nothing), its id by number, and its edit form as the browser submits it.
  */
 import { getTimeZone } from "#lib/dates.ts";
+import { formPartsShown } from "#lib/extensions/form-parts.ts";
 import { getOrder } from "#lib/orders/order.remote.ts";
+import { currentTenant } from "#lib/server/auth/index.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import { as, data, rows, value } from "#unit/lib/server/harness/index.ts";
 
@@ -26,7 +28,8 @@ export const orderId = (number: string, organizationId: string) =>
 
 /**
  * The edit form of `actor`'s order `number` as the browser submits it: its fields as the page
- * fills them (from `getOrder()`), with its material lines, and `changes` over them.
+ * fills them (from `getOrder()`), with its version, the modules' parts it shows and its material
+ * lines, and `changes` over them.
  */
 export async function editForm(
 	actor: Actor,
@@ -41,6 +44,8 @@ export async function editForm(
 	);
 	return {
 		id: String(order.id),
+		version: String(order.version),
+		parts: await as(actor, () => formPartsShown("orders.form", currentTenant().modules)),
 		customerId: String(order.customerId),
 		equipmentIds: order.units.map((unit) => String(unit.id)),
 		engineerId: order.engineerId ? String(order.engineerId) : "",

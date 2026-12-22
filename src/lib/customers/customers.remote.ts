@@ -5,9 +5,16 @@ import * as v from "valibot";
 import { customerSubject } from "#lib/activity/index.ts";
 import { doneOrderStatuses, openOrderStatuses } from "#lib/models.ts";
 import { priceOrders, withUnitIds } from "#lib/orders/server/index.ts";
-import { id } from "#lib/schema.ts";
+import { hiddenInt, id } from "#lib/schema.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
+import {
+	currentTenant,
+	idInTenant,
+	idsInTenant,
+	inTenant,
+	tenantJoin,
+} from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
@@ -57,10 +64,17 @@ export const getCustomers = forMembers.query(async () => {
  * batch query, so the cards of a page's links come in one request, and a hover card and the page
  * share their answer. An unknown code (or another tenant's) is a 404 for that code. Their revenue
  * is `getCustomerRevenue`, their latest orders `getCustomerActivity` (`detail/activity.remote.ts`).
+ * Each has the `version` their edit form saves against, read before the rest (`versionsOf()`).
  */
 export const getCustomer = forMembers.query.batch(v.string(), async (codes) => {
+	const named = await db
+		.select({ id: customer.id })
+		.from(customer)
+		.where(and(inList(customer.code, codes), inTenant(customer)));
+	const ids = named.map((one) => one.id);
+	const versions = await versionsOf(db, "customer", ids);
 	const found = await db.query.customer.findMany({
-		where: and(inList(customer.code, codes), inTenant(customer)),
+		where: idsInTenant(customer, ids),
 		with: {
 			sites: { orderBy: (site, { asc }) => [asc(site.name), asc(site.id)] },
 			equipment: {
@@ -108,7 +122,7 @@ export const getCustomer = forMembers.query.batch(v.string(), async (codes) => {
 		}));
 		const counted = countsOf.get(one.id);
 		return {
-			customer: { ...one, sites },
+			customer: { ...one, sites, version: versions.get(one.id) ?? 0 },
 			stats: {
 				orders: counted?.orders ?? 0,
 				openOrders: Number(counted?.openOrders ?? 0),
@@ -195,22 +209,23 @@ export const createCustomer = forMembers.form(
 );
 
 export const updateCustomer = forMembers.form(
-	v.object({ id: id(), ...customerFields }),
-	async ({ id, ...input }) => {
-		const existing = orNotFound(
-			await db.query.customer.findFirst({ where: idInTenant(customer, id) }),
-			m.customers_not_found(),
-		);
-		await refuseUnknownCountry(input.country);
-
-		await db.transaction(async (tx) => {
+	v.object({ id: id(), version: hiddenInt(), ...customerFields }),
+	async ({ id, version, ...input }) => {
+		const code = await db.transaction(async (tx) => {
+			const existing = orNotFound(
+				await tx.query.customer.findFirst({ where: idInTenant(customer, id) }),
+				m.customers_not_found(),
+			);
+			await refuseIfChanged(tx, { type: "customer", id }, version);
+			await refuseUnknownCountry(input.country, tx);
 			await tx.update(customer).set(input).where(idInTenant(customer, id));
 			const subject = customerSubject({ id, code: existing.code });
 			await recordActivity(tx, { action: "updated", subject, before: existing, after: input });
+			return existing.code;
 		});
 		void getCustomers().refresh();
-		void getCustomer(existing.code).refresh();
-		redirect(303, `/customers/${existing.code}`);
+		void getCustomer(code).refresh();
+		redirect(303, `/customers/${code}`);
 	},
 );
 

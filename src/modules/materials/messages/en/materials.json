@@ -207,6 +207,7 @@
 	"materials_activity_field_unit_price": "unit price",
 	"materials_activity_field_stock": "stock",
 	"materials_activity_field_quantity": "quantity",
+	"materials_activity_field_lines": "lines",
 	"materials_order_line_amount": "Amount",
 	"materials_order_line_quantity": "Quantity",
 	"materials_parts_title": "Parts used",

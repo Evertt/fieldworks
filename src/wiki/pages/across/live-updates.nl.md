@@ -17,8 +17,8 @@ vandaag van de monteur zich een moment later bij, in elke browser waarin ze open
 
 - **De pagina van een record** wordt bijgewerkt als het record verandert. Ben je het aan het
   bewerken en slaat iemand anders eerst op, dan meldt een bericht "Gewijzigd door Anouk de Vries,
-  1 minuut geleden", met een knop die de nieuwste versie laadt, zodat jouw opslaan die van hen niet
-  stilletjes ongedaan maakt.
+  1 minuut geleden", met een knop die de nieuwste versie laadt. Tot je dat doet, wordt
+  [jouw opslaan geweigerd](/wiki/across/activity-log), zodat het die van hen niet ongedaan maakt.
 - **Lijsten, het dashboard en de bellen** laden opnieuw zodra er iets verandert aan wat ze tonen.
   Een golf aan wijzigingen (een bulkactie op vijftig opdrachten) geeft één keer bijwerken, niet
   vijftig.

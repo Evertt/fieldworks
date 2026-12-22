@@ -52,7 +52,7 @@ beforeAll(async () => {
 		id integer primary key autoincrement, organization_id text not null, user_id text,
 		user_name text not null, action text not null, subject_type text not null,
 		subject_id text not null, subject_label text not null, parent_type text, parent_id text,
-		parent_label text, changes text, note text,
+		parent_label text, changes text, note text, undone_at integer,
 		created_at integer not null default (unixepoch())
 	)`);
 });

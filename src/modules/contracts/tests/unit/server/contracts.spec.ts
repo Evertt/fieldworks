@@ -399,6 +399,7 @@ describe("a covered unit", () => {
 			const { unit: found } = await data(getEquipment, unit.serial_number);
 			return submit(updateEquipment, {
 				id: String(found.id),
+				version: String(found.version),
 				serialNumber: found.serialNumber,
 				manufacturer: found.manufacturer,
 				model: found.model,

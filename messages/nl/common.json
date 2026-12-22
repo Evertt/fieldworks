@@ -361,5 +361,10 @@
 	"common_scan_code_label": "Serienummer of code",
 	"common_scan_code_placeholder": "Onder de QR-code",
 	"common_scan_open": "Openen",
+	"common_save_changed_by": "Gewijzigd door {name} sinds je dit opende: {fields}. Laad eerst de nieuwste versie.",
+	"common_save_changed_by_you": "Je hebt dit in een ander tabblad gewijzigd sinds je het hier opende: {fields}. Laad eerst de nieuwste versie.",
+	"common_save_changed": "Dit is gewijzigd sinds je het opende. Laad eerst de nieuwste versie.",
+	"common_save_changed_more": "{fields} en nog {count}",
+	"common_save_modules_changed": "Er is een module aan- of uitgezet sinds je dit opende. Laad eerst de nieuwste versie.",
 	"common_nav_assistant": "Planningsassistent"
 }

@@ -4,11 +4,18 @@ import * as v from "valibot";
 
 import { equipmentSubject } from "#lib/activity/index.ts";
 import { doneOrderStatuses } from "#lib/models.ts";
-import { id } from "#lib/schema.ts";
+import { hiddenInt, id } from "#lib/schema.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
+import {
+	currentTenant,
+	idInTenant,
+	idsInTenant,
+	inTenant,
+	tenantJoin,
+} from "#lib/server/auth/index.ts";
 import { refuseIfReferenced } from "#lib/server/db/errors.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
 	customer,
@@ -34,11 +41,18 @@ import { newQrToken } from "./server/qr.ts";
  * hover card (`EquipmentLink`). A batch query, so the cards of a page's links come in one request,
  * and a hover card and the page share their answer. An unknown serial number (or another tenant's)
  * is a 404 for that one. Its service history is `getServiceHistory`
- * (`detail/service-history.remote.ts`).
+ * (`detail/service-history.remote.ts`). Each has the `version` its edit form saves against, read
+ * before the rest (`versionsOf()`).
  */
 export const getEquipment = forMembers.query.batch(v.string(), async (serialNumbers) => {
+	const named = await db
+		.select({ id: equipment.id })
+		.from(equipment)
+		.where(and(inList(equipment.serialNumber, serialNumbers), inTenant(equipment)));
+	const ids = named.map((one) => one.id);
+	const versions = await versionsOf(db, "equipment", ids);
 	const units = await db.query.equipment.findMany({
-		where: and(inList(equipment.serialNumber, serialNumbers), inTenant(equipment)),
+		where: idsInTenant(equipment, ids),
 		with: {
 			customer: true,
 			site: true,
@@ -81,7 +95,7 @@ export const getEquipment = forMembers.query.batch(v.string(), async (serialNumb
 		const unit = find(serialNumber);
 		const counted = countsOf.get(unit.id);
 		return {
-			unit,
+			unit: { ...unit, version: versions.get(unit.id) ?? 0 },
 			orderCount: counted?.orderCount ?? 0,
 			lastService: counted?.lastService ?? null,
 		};
@@ -136,11 +150,12 @@ type EquipmentInput = v.InferOutput<v.ObjectSchema<typeof equipmentFields, undef
  * in the tenant.
  */
 async function checkUnit(
+	runner: Runner,
 	existing: typeof equipment.$inferSelect | undefined,
 	input: EquipmentInput,
 ): Promise<Problem[]> {
 	const problems: Problem[] = [];
-	const sameSerial = await db.query.equipment.findFirst({
+	const sameSerial = await runner.query.equipment.findFirst({
 		columns: { id: true },
 		where: and(
 			inTenant(equipment),
@@ -151,20 +166,20 @@ async function checkUnit(
 	if (sameSerial) {
 		problems.push({ path: ["serialNumber"], message: m.equipment_serial_taken() });
 	}
-	const category = await db.query.equipmentCategory.findFirst({
+	const category = await runner.query.equipmentCategory.findFirst({
 		columns: { id: true },
 		where: idInTenant(equipmentCategory, input.categoryId),
 	});
 	if (!category) {
 		problems.push({ path: ["categoryId"], message: m.equipment_category_unknown() });
 	}
-	const owner = await db.query.customer.findFirst({
+	const owner = await runner.query.customer.findFirst({
 		columns: { id: true },
 		where: idInTenant(customer, input.customerId),
 	});
 	// One of the customer's sites (which makes it the tenant's too).
 	const site = owner
-		? await db.query.customerSite.findFirst({
+		? await runner.query.customerSite.findFirst({
 				columns: { id: true },
 				where: and(
 					idInTenant(customerSite, input.siteId),
@@ -181,7 +196,7 @@ async function checkUnit(
 		}
 	} else if (site && input.locationId !== null) {
 		// One of the site's (which makes it the tenant's too).
-		const location = await db.query.equipmentLocation.findFirst({
+		const location = await runner.query.equipmentLocation.findFirst({
 			columns: { id: true },
 			where: and(
 				idInTenant(equipmentLocation, input.locationId),
@@ -195,7 +210,7 @@ async function checkUnit(
 	if (!owner) {
 		problems.push({ path: ["customerId"], message: m.equipment_customer_unknown() });
 	} else if (existing && existing.customerId !== input.customerId) {
-		const [{ total }] = await db
+		const [{ total }] = await runner
 			.select({ total: count() })
 			.from(orderUnit)
 			.where(and(eq(orderUnit.equipmentId, existing.id), inTenant(orderUnit)));
@@ -226,7 +241,7 @@ async function storedFields(tx: Transaction, input: EquipmentInput) {
 
 export const createEquipment = forMembers.form(v.object(equipmentFields), async (input) => {
 	const { organizationId } = currentTenant();
-	Refused.check(await checkUnit(undefined, input));
+	Refused.check(await checkUnit(db, undefined, input));
 	await db.transaction(async (tx) => {
 		const fields = await storedFields(tx, input);
 		const [created] = await tx
@@ -241,19 +256,20 @@ export const createEquipment = forMembers.form(v.object(equipmentFields), async 
 });
 
 export const updateEquipment = forMembers.form(
-	v.object({ id: id(), ...equipmentFields }),
+	v.object({ id: id(), version: hiddenInt(), ...equipmentFields }),
 	async (data) => {
-		const { id, ...input } = data;
-		const existing = orNotFound(
-			await db.query.equipment.findFirst({ where: idInTenant(equipment, id) }),
-			m.equipment_not_found(),
-		);
-		Refused.check(await checkUnit(existing, input));
+		const { id, version, ...input } = data;
 		// Records of optional modules (e.g. a service contract covering it) belong to the unit's
 		// current customer too; the database refuses the move while they exist.
 		await refuseIfReferenced(
 			() =>
 				db.transaction(async (tx) => {
+					const existing = orNotFound(
+						await tx.query.equipment.findFirst({ where: idInTenant(equipment, id) }),
+						m.equipment_not_found(),
+					);
+					await refuseIfChanged(tx, { type: "equipment", id }, version);
+					Refused.check(await checkUnit(tx, existing, input));
 					const fields = await storedFields(tx, input);
 					await tx.update(equipment).set(fields).where(idInTenant(equipment, id));
 					const subject = equipmentSubject({ id, serialNumber: input.serialNumber });
