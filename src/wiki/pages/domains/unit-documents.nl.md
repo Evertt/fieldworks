@@ -62,9 +62,9 @@ voordat er iets wordt opgeslagen.
 
 **Bestanden en transacties.** Dezelfde hulpfuncties als bij de foto's
 (`#lib/server/files/stored.ts`): de upload zet het bestand eerst weg, buiten de transactie, en
-verwijdert het weer als de transactie mislukt (`withStoredFiles()`); een document
-verwijderen haalt zijn bestand weg zodra de transactie is vastgelegd (`discardFiles()`); een
-verwijderd apparaat kan terugkomen, dus de bestanden van zijn documenten blijven staan;
+verwijdert het weer als de transactie mislukt (`withStoredFiles()`); een document verwijderen haalt
+zijn bestand weg zodra de transactie is vastgelegd (`discardFiles()`); een verwijderd apparaat
+[kan terugkomen](/wiki/across/undo), dus de bestanden van zijn documenten blijven staan;
 `sweepUnitDocuments()` van de dagelijkse run ruimt bestanden van een dag oud onder het voorvoegsel
 van de documenten op waar geen rij naar wijst, ook geen bewaarde rij van een verwijderd apparaat
 (`sweepFiles()`), die de opruimronde van de foto's nooit opsomt.

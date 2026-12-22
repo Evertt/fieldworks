@@ -68,12 +68,12 @@ then the transaction records and logs them. Should it fail, the stored files are
 The picker (`photo-picker.svelte`) shrinks each photo to 1600 pixels as a JPEG; the server checks
 every file again by its bytes (JPEG, PNG or WebP) and its size.
 
-**Clean-up.** Deleting a photo deletes its row in a transaction, then the file once it has committed.
-A deleted order can come back, so its photos' files stay. Those, and whatever is missed (a server
-that stopped in between, a delete that failed), the daily run's `sweepOrderPhotos()` deletes: files
-of the tenant that no row points to, a deleted order's kept rows included, once they're a day old, so
-a form still being sent keeps its files. Both the folder
-and the bucket list their files by a prefix for it.
+**Clean-up.** Deleting a photo deletes its row in a transaction, then the file once it has
+committed. A deleted order [can come back](/wiki/across/undo), so its photos' files stay. Those, and
+whatever is missed (a server that stopped in between, a delete that failed), the daily run's
+`sweepOrderPhotos()` deletes: files of the tenant that no row points to, a deleted order's kept rows
+included, once they're a day old, so a form still being sent keeps its files. Both the folder and
+the bucket list their files by a prefix for it.
 
 **Shared with the units' documents.** Storing before the transaction, deleting after it, the sweep
 and serving a file are one set of helpers, `#lib/server/files/stored.ts`, which the units'

@@ -70,11 +70,12 @@ verwijderd. De fotokiezer (`photo-picker.svelte`) verkleint elke foto tot 1600 p
 server controleert elk bestand opnieuw op zijn bytes (JPEG, PNG of WebP) en zijn grootte.
 
 **Opruimen.** Een foto verwijderen haalt zijn rij weg in een transactie, en daarna het bestand,
-zodra die is vastgelegd. Een verwijderde opdracht kan terugkomen, dus de bestanden van zijn foto's
-blijven staan. Die, en wat er gemist wordt (een server die ertussenin stopte, een verwijdering die
-mislukte), ruimt `sweepOrderPhotos()` van de dagelijkse run op: bestanden van de tenant waar geen
-rij naar wijst, ook geen bewaarde rij van een verwijderde opdracht, zodra ze een dag oud zijn, zodat een formulier dat nog verstuurd wordt zijn bestanden houdt. Zowel de map als de bucket kunnen
-daarvoor hun bestanden op een voorvoegsel opsommen.
+zodra die is vastgelegd. Een verwijderde opdracht [kan terugkomen](/wiki/across/undo), dus de
+bestanden van zijn foto's blijven staan. Die, en wat er gemist wordt (een server die ertussenin
+stopte, een verwijdering die mislukte), ruimt `sweepOrderPhotos()` van de dagelijkse run op:
+bestanden van de tenant waar geen rij naar wijst, ook geen bewaarde rij van een verwijderde
+opdracht, zodra ze een dag oud zijn, zodat een formulier dat nog verstuurd wordt zijn bestanden
+houdt. Zowel de map als de bucket kunnen daarvoor hun bestanden op een voorvoegsel opsommen.
 
 **Gedeeld met de documenten van apparaten.** Wegzetten voor de transactie, verwijderen erna, het
 opruimen en een bestand geven zijn één set hulpfuncties, `#lib/server/files/stored.ts`, die de

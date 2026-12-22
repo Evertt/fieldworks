@@ -62,11 +62,12 @@ first bytes (`%PDF-`, JPEG, PNG and WebP's signatures, an Office file's ZIP with
 entries) and refuses anything else, or a file over 25 MB, before anything is stored.
 
 **Files and transactions.** The same helpers as the photos' (`#lib/server/files/stored.ts`): the
-upload stores the file first, outside the transaction, and deletes it again if the transaction
-fails (`withStoredFiles()`); deleting a document deletes its file once the transaction has
-committed (`discardFiles()`); a deleted unit can come back, so its documents' files stay; the daily
-run's `sweepUnitDocuments()` deletes day-old files under the documents' prefix that no row points
-to, a deleted unit's kept rows included (`sweepFiles()`), which the photos' sweep never lists.
+upload stores the file first, outside the transaction, and deletes it again if the transaction fails
+(`withStoredFiles()`); deleting a document deletes its file once the transaction has committed
+(`discardFiles()`); a deleted unit [can come back](/wiki/across/undo), so its documents' files stay;
+the daily run's `sweepUnitDocuments()` deletes day-old files under the documents' prefix that no row
+points to, a deleted unit's kept rows included (`sweepFiles()`), which the photos' sweep never
+lists.
 
 **The demo.** The seed gives SHLTR's units a few small PDFs: a manual and a CE declaration on the
 Sectionaaldeur D-07 at Riedel, a manual, a certificate and a drawing on others. Their files go to

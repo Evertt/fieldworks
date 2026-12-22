@@ -26,6 +26,10 @@ Een **locatie** is een plek met een naam op een vestiging: "Expeditie noord", "D
 1e", met een aanwijzing hoe je hem vindt. Met locaties vind je de apparaten van een vestiging terug op de
 plek waar ze staan.
 
+Een apparaat zonder opdrachten kun je verwijderen. Dat kun je 30 seconden lang
+[ongedaan maken](/wiki/across/undo), en dan komt het apparaat terug met zijn documenten en dezelfde
+QR-code. Ook een nieuwe status die je apparaten vanuit de lijst geeft, kun je ongedaan maken.
+
 ## Servicegeschiedenis
 
 De pagina van een apparaat vat zijn service samen in cijfers: hoeveel opdrachten, hoeveel daarvan
@@ -77,7 +81,8 @@ serienummer en waar het staat. Eén apparaat of één locatie kun je ook los afd
 van een apparaat moet er een van zijn eigen klant zijn, en de locatie een van zijn eigen vestiging:
 beide zijn samengestelde foreign keys, dus de database weigert een mengsel. Een apparaat met
 opdrachten kun je niet verwijderen, een locatie met apparaten ook niet, en een categorie die in
-gebruik is evenmin. Serienummers zijn uniek binnen een tenant (een organisatie).
+gebruik is evenmin. `removeEquipment()` bewaart een kopie van wat er met een apparaat meegaat, om
+terug te zetten. Serienummers zijn uniek binnen een tenant (een organisatie).
 
 **De codes.** De URL is `/q/<token>`. Het token is niet het id van het record: `newQrToken()` maakt
 24 hexadecimale cijfers (96 willekeurige bits) uit de cryptografisch veilige toevalsgetallen van
@@ -114,5 +119,7 @@ alleen het adres van de vestiging. De scopes (`officeUnits()`, `engineerUnits()`
 - <SourceLink path="src/routes/q/[token]/+server.ts" line={17} symbol="GET">de route <code>/q/[token]</code></SourceLink>
 - <SourceLink path="src/lib/equipment/labels/labels.remote.ts" line={18}><code>getLabelSheet</code></SourceLink>
 - <SourceLink path="src/lib/equipment/detail/service-history.remote.ts" line={18}><code>getServiceHistory</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/equipment.ts" line={14}><code>removeEquipment()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/operations.ts" line={9}><code>unitStatus</code></SourceLink>, een nieuwe status en hoe die teruggaat
 
 <DocsPointer doc="docs/agents/orders.md" section="Units and locations" />

@@ -28,6 +28,10 @@ Orders.
 - **Planning with a dialog.** Every card also has **Schedule...**, a dialog with an engineer, a date
   and a time, which shows the problems of the order at its fields. On a narrow screen, where cards
   cannot be dragged, it is the way to plan.
+- **Undo.** After a drag or the dialog, the toast offers [Undo](/wiki/across/undo) for 30 seconds.
+  It puts back the engineer, the date, the time and the status, so an order that came from the
+  backlog returns to it. If a customer reported the order, a new date or status is final, because
+  they get a mail about it; giving it only another engineer can be undone.
 - **Month and day views.** Switch the view between Week, Month and Day. The month is a calendar
   with each day's orders, colour-coded by order type with a legend, and a "+n more" link for a full
   day. The day view lists who does what, and when.
@@ -59,17 +63,20 @@ customer and its first unit (with how many units it has), and the specialties th
 units, so the dialog can list the matching engineers first. Both are scoped to the tenant like any
 other query.
 
-Planning goes through `transitionOrder()` with the verb `plan`, in a transaction: that is the one
-place that changes an order's status, so it refuses an order that is not open, a problem with the engineer, or
-a stock shortage, the same as the order form does. The dialog (`scheduleOrder`) is a form; the drag
-and drop (`moveOrder`) is a command. After either, the board's query is refreshed. `watchSchedule`
-is a live query over the record types the board shows (`order`, `engineer`, `customer`), which sends a
-timestamp on each change so an open page re-reads. Drag and drop is the client's own: it applies the
-move optimistically and undoes it on an error (`board-drag.svelte.ts`).
+Planning runs core's operation `orderPlan`, which moves the order with `transitionOrder()` and the
+verb `plan`, in a transaction, and keeps what it was for the undo. It refuses an order that is not
+open, a problem with the engineer, or a stock shortage, the same as the order form does. The dialog
+(`scheduleOrder`) is a form; the drag and drop (`moveOrder`) is a command. After either, the board's
+query is refreshed. `watchSchedule` is a live query over the record types the board shows (`order`,
+`engineer`, `customer`), which sends a timestamp on each change so an open page re-reads. An undo
+reaches the board that way too: the toast asks for no refresh of the board. Drag and drop is the
+client's own: it applies the move optimistically and takes it back on an error
+(`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/schedule">the module's folder</SourceLink>.
 - <SourceLink path="src/modules/schedule/schedule.remote.ts" line={104}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={165}>moveOrder()</SourceLink>: the
   data and the change.
+- <SourceLink path="src/lib/orders/server/operations.ts" line={94}>orderPlan</SourceLink>: the operation, with its undo.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:
   drag and drop.
 
