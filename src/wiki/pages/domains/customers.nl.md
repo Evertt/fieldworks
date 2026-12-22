@@ -65,8 +65,8 @@ ziet wie toegang heeft; alleen eigenaren en beheerders kunnen dat wijzigen.
 Een klant kun je alleen verwijderen zolang hij geen apparaten en geen opdrachten heeft; anders zegt
 de pagina hoeveel hij er heeft. Je kunt het binnen 30 seconden [ongedaan maken](/wiki/across/undo):
 de klant komt dan terug met zijn vestigingen en de portaaltoegang van zijn contactpersonen.
-Een beheerder of eigenaar kan de klant nog 30 dagen terugzetten. Is het account van een contactpersoon
-weg, dan kan de klant zonder die contactpersoon terugkomen.
+Een eigenaar of beheerder kan de klant tot 30 dagen na het verwijderen terugzetten.
+Is het account van een contactpersoon weg, dan kan de klant zonder die contactpersoon terugkomen.
 
 Een vestiging kun je alleen verwijderen zolang die geen apparaten heeft, en de laatste van een klant
 nooit. Een module die gegevens bij een vestiging bewaart (de dockposities van Docks, een

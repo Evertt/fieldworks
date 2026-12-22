@@ -92,48 +92,43 @@ geweigerd, met het nummer van de opdracht erbij.
 
 ## Onlangs verwijderd
 
-Ga naar **Organisatie-instellingen → Onlangs verwijderd**. Als eigenaar of beheerder kun je hier
-30 dagen lang opdrachten, apparaten, klanten, monteurs, contracten, materialen en categorieën van
-apparaten of de shop terugzetten. Dat kan ook als een collega ze heeft verwijderd.
-Een foto die je los hebt verwijderd, staat er niet bij.
-Staat een module uit, dan zie je de records van die module pas weer als je hem aanzet.
+Ga naar **Organisatie-instellingen → Onlangs verwijderd**. Als eigenaar of beheerder kun je tot
+30 dagen na het verwijderen opdrachten, apparaten, klanten, monteurs, contracten, materialen en
+categorieën van apparaten of de shop terugzetten. Dat kan ook als een collega ze heeft verwijderd.
+Los verwijderde vestigingen, documenten en foto's staan er niet bij. Staat een module uit, dan
+zie je de records ervan pas weer als je hem aanzet. Een planner heeft deze pagina niet.
 
-Zoek op naam of filter op soort. Je ziet wanneer het record is verwijderd, door wie (als dat nog
-bekend is) en tot wanneer je het kunt terugzetten. Kies **Terugzetten** bij een record of vink er
-meerdere aan. Je hoeft niets te bevestigen. Komt er één record terug, dan staat er een link in de
-melding.
+Zoek op naam of filter op soort. Je ziet wanneer een record is verwijderd, door wie (als dat nog
+bekend is) en tot wanneer je het kunt terugzetten. Kies **Terugzetten** bij één record of vink er
+meer aan. Je hoeft niets te bevestigen. Komt er één record terug, dan staat er een link in de melding.
 
-In de eerste 30 seconden kun je kiezen. Zet je het record hier terug, dan vervalt **Ongedaan
-maken**. Gebruik je die knop eerst, dan verdwijnt het record uit de lijst.
+In de eerste 30 seconden kun je het record hier terugzetten of **Ongedaan maken** kiezen.
+Zodra je de ene mogelijkheid gebruikt, vervalt de andere.
 
-Een opdracht houdt zijn nummer, regels, notities, foto's en ondertekening. Bij een apparaat werken
-de QR-code en de links naar de documenten weer. Bij een klant komen de vestigingen terug. Contactpersonen
-met een bestaand account krijgen weer toegang tot het portaal. Zijn de opdracht en de monteur allebei
-verwijderd? Zodra je beide hebt teruggezet, is de opdracht weer aan die monteur toegewezen.
-De volgorde maakt daarbij niet uit. Heeft een dock intussen een andere deur gekregen, dan houdt het die.
+Een opdracht houdt zijn nummer, regels, notities, foto's en aftekening. Een apparaat houdt zijn
+documenten en de QR-code op het label. Een klant komt terug met zijn vestigingen. Contactpersonen
+die nog een account hebben, kunnen het portaal weer in.
 
 **Als terugzetten niet lukt**, zie je waarom. De andere aangevinkte records kunnen wel terugkomen.
 
-- Is de klant van een apparaat ook verwijderd? Zet eerst de klant terug of vink beide aan. De app
-  begint met wat het laatst is verwijderd. Is de klant definitief weg, dan kan het apparaat niet terug.
-- Een serienummer kan alweer in gebruik zijn. Staat Materialen aan, dan moet er nu genoeg
-  voorraad zijn voor de opdracht. Staat Contracten aan, dan mogen twee contracten niet op dezelfde
-  dag hetzelfde apparaat dekken. **Ongedaan maken** controleert dit ook.
-- Soms past een oud record na een wijziging in de app niet meer in de database.
+- Is ook de klant van het apparaat of de monteur van de opdracht verwijderd? Zet eerst de klant
+  of de monteur terug, of vink beide records aan. Is de klant definitief weg, dan kan het apparaat
+  niet terug.
+- Een ander apparaat heeft al hetzelfde serienummer, er is te weinig voorraad voor de opdracht of
+  een ander contract dekt het apparaat in dezelfde periode. **Ongedaan maken** controleert dit ook.
+- Heel soms kan een oud record na een update van de app niet meer terug.
 
-**Als er iets ontbreekt**, noemt de melding het record dat onvolledig terugkwam. Zo komt een
-contract terug zonder een apparaat dat definitief weg is of nu van een andere klant is.
-**Ongedaan maken** weigert dan het hele contract. Een eigenaar of beheerder kan hier de rest
-nog terugzetten. Is de monteur definitief weg, dan kun je de opdracht op beide manieren
-terughalen. De opdracht heeft dan geen monteur meer.
+**Als er iets ontbreekt**, noemt de waarschuwing het record dat niet compleet terugkwam.
+Een contract komt bijvoorbeeld terug zonder een apparaat dat definitief weg is of nu bij een
+andere klant hoort. **Ongedaan maken** weigert dan het hele contract. Is de monteur definitief
+weg, dan komt de opdracht op beide manieren terug zonder monteur.
 
-**Definitief verwijderen** vraagt om bevestiging. Controleer de naam of het aantal aangevinkte
-records. Daarna kan niemand ze meer terugzetten. Na 30 dagen vervalt die mogelijkheid vanzelf.
-In beide gevallen verdwijnen de bijbehorende foto's en documenten binnen twee dagen, tenzij ze
-nog ergens anders in gebruik zijn.
+**Definitief verwijderen** vraagt om bevestiging. Daarna kan niemand het record nog terugzetten.
+Na 30 dagen verwijdert de app het record vanzelf definitief. In beide gevallen verdwijnen de
+foto's en documenten binnen twee dagen.
 
-Ook de klantenservice kan records terugzetten of definitief verwijderen. De medewerker moet een
-reden opgeven. In het log van je organisatie zie je wie het deed en waarom.
+Ook de klantenservice kan records terugzetten of definitief verwijderen. Daarvoor is een reden
+verplicht. In het log van je organisatie zie je wie het deed en waarom.
 
 ## Wat anderen zien
 
@@ -156,8 +151,8 @@ moet, of de reden waarom de wijziging definitief is. De lijst staat in <SourceLi
 
 **Uitvoeren.** `runOperation()` voert `apply` uit in een transactie. Kan de gebruiker de wijziging
 ongedaan maken, dan bewaart `undo_step` de naam van de operation, de vorige toestand en de
-logregel. De stappen van een bulkactie delen één willekeurig token. Komen er bij een wijziging
-extra logregels, dan vervalt het aanbod. Een verwijderd record blijft wel 30 dagen bewaard.
+logregel. De stappen van een bulkactie delen één willekeurig token. Staat er meer in het log
+dan de wijziging zelf, dan komt er geen aanbod. Een verwijderd record blijft wel 30 dagen bewaard.
 Zie <SourceLink path="src/lib/server/undo/run.ts" line={95}>runOperation</SourceLink>.
 
 **De melding.** Het aanbod van de server eindigt 30 seconden nadat de wijziging is gemaakt, of nadat
@@ -190,17 +185,20 @@ en <SourceLink path="src/lib/server/records.ts" line={202}>defineRemoval</Source
 **Terugzetten.** Bij de verwijdering legt `deletion` de operation en de eindtijd `keptUntil` vast.
 De pagina gebruikt `forManagers`. Zowel <SourceLink path="src/lib/server/undo/restore.ts" line={138}>restoreDeletion</SourceLink>
 als <SourceLink path="src/lib/server/undo/restore.ts" line={168}>eraseDeletion</SourceLink>
-verbruikt de bewaarde kopie en daarmee ook de kans om de verwijdering ongedaan te maken.
+gebruikt de bewaarde kopie op. De verwijdering ongedaan maken kan daarna niet meer.
 Elk record heeft een eigen transactie. Lukt het niet, dan blijft de kopie staan.
 De klantenservice voert dezelfde acties uit in de gekozen organisatie met de verplichte reden als `note`.
 
-**Twee verwijderingen.** Wijst een optionele verwijzing naar een record dat ook is verwijderd?
-Dan bewaart <SourceLink path="src/lib/server/undo/rows.ts" line={345}>restoreRows</SourceLink>
-de verwijzing bij die andere verwijdering. Zodra ook dat record terugkomt, wordt de koppeling
-hersteld. Staat de eerste rij intussen zelf weer bij de verwijderde records, dan wordt de
-bewaarde rij bijgewerkt. Een nieuwere koppeling blijft staan.
+**Twee verwijderingen.** De database maakt sommige verwijzingen zelf leeg (`set null`).
+Zo verliest een onderhoudsplan de verwijzing naar de laatste opdracht als je die verwijdert.
+Zijn beide records verwijderd, dan kan <SourceLink path="src/lib/server/undo/rows.ts" line={345}>restoreRows</SourceLink>
+ze in beide volgordes terugzetten. De verwijzing blijft bij de verwijderde opdracht bewaard.
+Komt de opdracht terug, dan krijgt het plan de verwijzing terug. Is het plan intussen weer
+verwijderd, dan komt de verwijzing in de bewaarde kopie van het plan. Een nieuwere verwijzing
+blijft staan. Bij andere verwijzingen moet het record waarnaar ze wijzen eerst terug.
+Zo moet de monteur terug vóór de opdracht.
 
-**Controle voor het vastleggen.** Ook Ongedaan maken gebruikt
+**Controle vóór de commit.** Ook Ongedaan maken gebruikt
 <SourceLink path="src/lib/server/undo/restore.ts" line={53}>putBack</SourceLink>.
 Na het terugzetten mogen actieve modules via
 <SourceLink path="src/lib/undo/extensions.ts" line={24}>restoring</SourceLink>

@@ -53,8 +53,9 @@ From then on the engineer lands in the engineer portal and sees only the orders 
 An engineer who has orders assigned can't be deleted; the page says how many. Make them inactive
 instead, and they keep their history but stop being offered for new work.
 
-Deleting an engineer can be [undone](/wiki/across/undo) within 30 seconds. Managers have 30 days to
-restore the engineer. If the account is gone, the engineer returns without a login.
+Deleting an engineer can be [undone](/wiki/across/undo) within 30 seconds. An owner or admin can
+restore the engineer for 30 days, including the link to their account. If the account is gone,
+the engineer returns without a login.
 
 <HowItWorks />
 

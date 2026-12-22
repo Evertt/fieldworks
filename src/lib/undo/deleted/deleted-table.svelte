@@ -8,7 +8,6 @@
 	import type { BulkAction } from "#lib/components/data-table/bulk-actions.ts";
 	import ListLayout from "#lib/components/data-table/list-layout.svelte";
 	import { createServerTable } from "#lib/components/data-table/server-table.svelte.ts";
-	import { formatNumber } from "#lib/i18n/index.ts";
 
 	import { columns, type DeletedRow } from "./columns.ts";
 	import { deletedList, kinds } from "./deleted-list.ts";
@@ -70,7 +69,7 @@
 								action: m.settings_deleted_erase(),
 								label: one.original.name,
 							})
-						: m.settings_deleted_confirm({ count: formatNumber(count) });
+						: m.settings_deleted_confirm({ count });
 				},
 				description: m.settings_deleted_final,
 			},

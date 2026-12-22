@@ -55,8 +55,8 @@ Maak hem in plaats daarvan inactief: dan houdt hij zijn geschiedenis, maar wordt
 aangeboden voor nieuw werk.
 
 Een monteur verwijderen kun je binnen 30 seconden [ongedaan maken](/wiki/across/undo). Een eigenaar of
-beheerder kan de monteur nog 30 dagen terugzetten. Is het account weg, dan komt de monteur terug
-zonder te kunnen inloggen.
+beheerder kan de monteur tot 30 dagen na het verwijderen terugzetten. De koppeling met het account
+komt mee terug. Is het account weg, dan komt de monteur terug zonder te kunnen inloggen.
 
 <HowItWorks />
 

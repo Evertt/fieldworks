@@ -30,7 +30,7 @@ Een apparaat zonder opdrachten kun je verwijderen. Dat kun je binnen 30 seconden
 [ongedaan maken](/wiki/across/undo), en dan komt het apparaat terug met zijn documenten en dezelfde
 QR-code. Ook een nieuwe status die je apparaten vanuit de lijst geeft, kun je ongedaan maken, en het
 verwijderen van een categorie. Dat laatste kan alleen als geen apparaat die categorie heeft.
-Een eigenaar of beheerder kan een verwijderd apparaat of een verwijderde categorie nog 30 dagen
+Een eigenaar of beheerder kan een apparaat of categorie tot 30 dagen na het verwijderen
 terugzetten.
 
 ## Servicegeschiedenis

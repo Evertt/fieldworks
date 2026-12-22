@@ -63,8 +63,8 @@ who has access; only owners and admins can change it.
 
 A customer can be deleted only while it has no units and no orders; the page says how many it has
 instead. You can [undo](/wiki/across/undo) it within 30 seconds: the customer returns with its sites
-and its contacts' portal access. Managers have 30 days to restore the customer. If a contact's
-account is gone, they can restore the customer without that contact.
+and its contacts' portal access. An owner or admin can restore the customer for 30 days.
+If a contact's account is gone, the customer can come back without that contact.
 
 A site can be deleted only while it has no units, and never the
 customer's last one. A module that keeps records at a site (the docks' dock positions, an energy

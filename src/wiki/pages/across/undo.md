@@ -88,41 +88,38 @@ still undo "completed". Sending that invoice is then refused, naming the order.
 
 ## Recently deleted
 
-Open **Organization settings → Recently deleted**. Owners and admins have 30 days to restore
-orders, units, customers, engineers, contracts, materials, unit categories and shop categories.
-You can restore a colleague's deletions too. A photo deleted on its own won't appear here.
-If a module is off, its records are hidden until you turn it back on.
+Open **Organization settings → Recently deleted**. Owners and admins have 30 days from deletion
+to restore orders, units, customers, engineers, contracts, materials, unit categories and shop
+categories, including those a colleague deleted. Sites, documents and photos deleted on their own
+aren't listed. If a module is off, its records are hidden until you turn it back on. A planner
+doesn't have this page.
 
-Search by name or filter by kind. Check the deletion date, the name of the person who deleted
-the record (if available) and the last day to restore it. Choose **Restore** on one record or tick several and restore them together.
-There's no confirmation. If one record comes back, the toast links to it.
+Search by name or filter by kind. You see when each record was deleted, who deleted it (if known)
+and how long you have to restore it. Choose **Restore** on one record or tick several and restore
+them together. There's no confirmation. If one record comes back, the toast links to it.
 
-Even in the first 30 seconds you can use either method. Restoring here uses up Undo. Using Undo
-removes the record from this list.
+In the first 30 seconds you can use this page or **Undo**. Once you use one, the other expires.
 
-An order keeps its number, lines, notes, photos and sign-off. A unit's QR code and links to its
-documents work again. A customer comes back with its sites and portal access for contacts whose
-accounts still exist. If the engineer and the order were both deleted, restoring both reconnects
-them in either order. A dock given another door in the meantime keeps that door.
+An order keeps its number, lines, notes, photos and sign-off. A unit keeps its documents and the
+QR code on its label. A customer comes back with its sites. Contacts who still have an account
+can use the portal again.
 
 **If a record can't come back**, you see why. The others you ticked can still come back.
 
-- Was the unit's customer deleted too? Restore the customer first or tick both. The app starts
-  with the most recent deletion. If the customer is gone for good, the unit can't come back.
-- Another unit may have taken the serial number. With Materials on, an order needs enough stock
-  today. With Contracts on, two contracts can't cover the same unit on the same day. **Undo**
-  checks these too.
-- After a change to the app, an old record may no longer fit the database.
+- Was the unit's customer or the order's engineer deleted too? Restore the customer or engineer
+  first, or tick both records. If the customer is gone for good, the unit can't come back.
+- Another unit may have taken the serial number, there may be too little stock for the order,
+  or another contract may cover the unit for overlapping dates. **Undo** checks these too.
+- Occasionally an app update makes an old record impossible to restore.
 
-**If something is missing**, the warning names the record that came back incomplete. For example,
-a contract comes back without a unit that's gone for good or now belongs to another customer.
-**Undo** refuses the whole contract in that case. An owner or admin can still restore the rest
-here. If the engineer is gone for good, either method can still bring the order back
-unassigned.
+**If something is missing**, a warning names the record that came back incomplete. A contract,
+for example, comes back without a unit that's gone for good or now belongs to another customer.
+**Undo** refuses the whole contract in that case. If the engineer is gone for good, either
+method brings the order back unassigned.
 
-**Delete for good** asks you to confirm. Check the name or the number of records you ticked.
-After that nobody can restore them. The same happens automatically after 30 days. In either case
-the photos and documents are deleted within two days unless they're still in use elsewhere.
+**Delete for good** asks you to confirm. After that nobody can restore the record. After 30 days
+the app deletes it for good automatically. In either case the photos and documents are deleted
+within two days.
 
 Customer service can also restore records or delete them for good. They must give a reason.
 Your organization's log shows who did it and why.
@@ -182,11 +179,13 @@ consume the kept copy and its Undo step. Each record gets its own transaction. A
 it back, leaving the copy in place.
 Customer service runs the same actions in the chosen tenant with the required reason as `note`.
 
-**Two deletions.** If an optional link points to another deleted record,
+**Two deletions.** The database clears some links when their target is deleted (`set null`).
+One example is a maintenance plan's link to its last order. If both records are deleted,
 <SourceLink path="src/lib/server/undo/rows.ts" line={345}>restoreRows</SourceLink>
-keeps the link with that other deletion. When the target returns, the link is reattached.
-If the first row has since been deleted again, its kept copy is updated instead. An existing link
-stays in place.
+can restore them in either order. It keeps the link with the deleted order. When the order returns,
+the plan gets its link back. If the plan has since been deleted again, the link goes into its
+kept copy. A newer link stays in place. For other links, restore the target first. For example,
+the engineer must come back before the order.
 
 **Checking before commit.** Undo also calls
 <SourceLink path="src/lib/server/undo/restore.ts" line={53}>putBack</SourceLink>.

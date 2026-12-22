@@ -145,7 +145,7 @@ test("the shared action defaults to no office link", async () => {
 });
 
 test("restores the newest deletion first even when the dependent order was picked first", async () => {
-	const customer = await addCustomer("FIRST");
+	const customer = await addCustomer("ZLAST");
 	const order = await value<number>(
 		`insert into "order"(organization_id,number,customer_id,type,status,priority,description) values(?,?,?,'repair','quote','normal','Test') returning id`,
 		[org, "ORD-2026-79002", customer],
