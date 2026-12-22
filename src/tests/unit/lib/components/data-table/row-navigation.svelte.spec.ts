@@ -190,6 +190,19 @@ describe("when the rows change", () => {
 		expect(document.activeElement).toBe(bodyRows()[1]!.querySelector("a"));
 	});
 
+	test("a window losing focus keeps its active control for a later move", async () => {
+		const { rerender } = render(Harness, { items, links: true });
+		await expect.element(page.getByRole("table")).toBeVisible();
+		const link = bodyRows()[6]!.querySelector("a")!;
+		link.focus();
+		// Window blur sends focusout without changing the document's active element.
+		link.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+		await Promise.resolve();
+		expect(document.activeElement).toBe(link);
+		await rerender({ items: moved });
+		expect(document.activeElement).toBe(bodyRows()[1]!.querySelector("a"));
+	});
+
 	test("a focused row moves with its record and remains navigable", async () => {
 		const { rerender } = render(Harness, { items });
 		await expect.element(page.getByRole("table")).toBeVisible();

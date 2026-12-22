@@ -110,18 +110,22 @@ A full reload during creation doesn't restore a draft already being sent (see `f
 - Define a change once with `defineOperation()` in the domain. Give it a stable name and add it
   to `operations()` in `src/lib/server/undo/operations.ts`. Use JSON for the input (including
   `id`) and saved state. Run it with `runOperation()` or, inside a transaction, `runIn()`.
-- Every caller uses the same write path as `apply`, including bulk actions. Log one change.
+- Every caller uses the same write path as `apply`. Return nothing from `apply` if nothing changed.
+- In `bulkChange()`, pass the batch from `change(record, batch)` to `runOperation(op, input, { batch })`.
+- Log one change for the subject. A second entry makes the change final (`more_changed`).
   Send nothing outside the app, or return a `Final` reason in `undoable` and send after commit.
   Implement `undo` and compare `tenantDump()` before the change and after Undo
   (`src/tests/unit/lib/server/undo/round-trip.test-support.ts`).
 - `defineRemoval()` already supplies Undo through `record.delete`. For a delete form pass
   `{ required: true }`, return `deletedTo(location, result)` and refresh the destination list.
   For a server list use `refreshRequested()` with the form's `updates` (see materials).
+  Refresh every requested search. SvelteKit keeps stale rows for entries you `ignore()`.
 - Capture `const sentAt = Date.now()` just before sending the command. Call
   `toastChange(message, answer.undo, { sentAt })`. The offer ends at `sentAt + offer.runsFor` (ms).
   The toast's `updates` callback may return only queries the core `undo` command answers
   (`getOrders`, `getOrderFacets`, `getEquipmentList`, `getEquipmentFacets`). SvelteKit fails
   unanswered queries. Module lists follow `refreshOnActivity` (see "Staying live").
+- Add new core detail and list refreshes to `src/routes/(app)/undo.remote.ts` when adding a type or list.
 - Another tab can still offer an undone change until expiry. The server refuses a second Undo.
 - A bulk command delayed over 30 seconds before its first write can return without a button.
 

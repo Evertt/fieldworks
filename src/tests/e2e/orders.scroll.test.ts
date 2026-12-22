@@ -93,6 +93,22 @@ describe("in North", () => {
 		expect((await shownNumbers(app)).slice(0, 51)).toEqual(numbers.slice(0, 51));
 	});
 
+	test("clicking a filter far down the list starts the new rows at the top", async () => {
+		// The 81st completed order won't be on the first page after filtering.
+		const number = (await completed())[80];
+		const at = await value<number>(
+			`select count(*) from "order" where organization_id = ? and number collate nocase <= ?`,
+			[north.id, number],
+		);
+		await app.go(`/orders?sort=number&row=${at}`);
+		const row = bodyRows().filter({ hasText: number });
+		await row.getByRole("button", { name: "Filter by Completed" }).click();
+		await app.page.waitForURL((url) => url.searchParams.get("status") === "completed");
+		await app.tableSettled();
+		expect(await area().evaluate((element) => element.scrollTop)).toBe(0);
+		expect(position()).toBeNull();
+	});
+
 	test("another sorting starts at the top, with the first rows", async () => {
 		await app.go(list);
 		await loadMore();
