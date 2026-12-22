@@ -136,7 +136,9 @@ export async function notificationsFor(audience: NotificationAudience): Promise<
 			.where(
 				and(
 					ofTenant,
-					// Never the user's own; the system's (no user) are someone else's.
+					isNull(activity.undoneAt),
+					ne(activity.action, "undone"),
+					// Never the user's own. System entries have no user.
 					or(isNull(activity.userId), ne(activity.userId, user.id)),
 					gte(activity.createdAt, since),
 					after ? gt(activity.id, after) : undefined,

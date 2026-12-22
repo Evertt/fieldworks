@@ -188,8 +188,7 @@ export type ActivityChanges = Record<string, [unknown, unknown]>;
  * `#lib/server/activity/log.ts` in the same transaction as the change. The subject (and the optional
  * parent, e.g. the order of an order line) is a type and id without a foreign key, so it can be
  * any table's, a module's included, and outlives the record: its label and the user's name are
- * kept as they were. Rows are never changed afterwards. Unique on `(organization_id, id)`, for
- * `notification_seen`'s composite key.
+ * kept as they were. Unique on `(organization_id, id)` for `notification_seen`'s composite key.
  */
 export const activity = tenantTable(
 	"activity",
@@ -197,6 +196,8 @@ export const activity = tenantTable(
 		/** Cleared when the user is deleted; `userName` keeps who it was. */
 		userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
 		userName: text("user_name").notNull(),
+		/** When this change was reversed. The reversal has its own entry. */
+		undoneAt: moment("undone_at"),
 		action: text("action").$type<ActivityAction>().notNull(),
 		/** E.g. `order`, see `subjectTypes` in `#lib/activity/subjects.ts`. */
 		subjectType: text("subject_type").notNull(),

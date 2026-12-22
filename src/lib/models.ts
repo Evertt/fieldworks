@@ -195,6 +195,7 @@ export type OrderPriority = (typeof orderPriorities)[number];
 export const activityActions = [
 	"created",
 	"updated",
+	"undone",
 	"deleted",
 	"scheduled",
 	"module_enabled",

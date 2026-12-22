@@ -8,7 +8,7 @@
  * photos added, documents added. A customer's contact reads no one's name but the engineer's first
  * name, nor anything the office keeps to itself; an engineer reads first names only.
  */
-import { and, desc, eq, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, ne, isNull, lte, or, sql } from "drizzle-orm";
 
 import { currentDay, dayOf, startOfDay } from "#lib/dates.ts";
 import { firstName } from "#lib/engineers/index.ts";
@@ -129,6 +129,8 @@ async function coreEntries(
 		.where(
 			and(
 				inTenant(activity),
+				isNull(activity.undoneAt),
+				ne(activity.action, "undone"),
 				before ? lte(activity.createdAt, before.at) : undefined,
 				or(
 					and(

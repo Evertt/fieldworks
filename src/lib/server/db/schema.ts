@@ -11,3 +11,4 @@ export * from "./schema/infra.ts";
 export * from "./schema/orders.ts";
 export * from "./schema/portal.ts";
 export * from "./schema/relations.ts";
+export * from "./schema/undo.ts";

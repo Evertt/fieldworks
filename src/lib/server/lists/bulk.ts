@@ -34,6 +34,7 @@ import { recordId } from "#lib/schema.ts";
 import { idsInTenant, type TenantTable } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { type Batch, newBatch, offerOf, type Ran } from "#lib/server/undo/run.ts";
 
 import { type ListSql, planList } from "./plan.ts";
 
@@ -82,12 +83,19 @@ async function forEachRecord<T>(
 	records: T[],
 	requested: number,
 	label: (record: T) => string,
-	change: (record: T) => Promise<unknown>,
+	change: (record: T, batch: Batch) => Promise<unknown>,
 ): Promise<BulkResult> {
 	const result: BulkResult = { done: 0, skipped: [], missing: requested - records.length };
+	const batch = newBatch();
+	let hasSteps = false;
 	for (const record of records) {
 		try {
-			await change(record);
+			const ran = await change(record, batch);
+			if (isRan(ran)) {
+				if (!ran.changed) continue;
+				if (ran.final) (result.final ??= []).push({ label: label(record), reason: ran.final });
+				else hasSteps = true;
+			}
 			result.done++;
 		} catch (thrown) {
 			if (thrown instanceof Refused) {
@@ -100,7 +108,25 @@ async function forEachRecord<T>(
 			}
 		}
 	}
+	if (hasSteps) {
+		try {
+			const offer = await offerOf(batch);
+			if (offer) result.undo = offer;
+		} catch (error) {
+			// The changes have already committed. The sweep will remove unfinished steps.
+			console.error(error);
+		}
+	}
 	return result;
+}
+
+function isRan(value: unknown): value is Ran {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"changed" in value &&
+		typeof value.changed === "boolean"
+	);
 }
 
 /** The fields of `columns` as loaded: a record's `status` column is its status. */
@@ -126,7 +152,7 @@ export async function bulkChange<
 		label: SQLiteColumn;
 		columns?: C;
 		list?: () => ListSql<L>;
-		change: (record: { id: number; label: string } & Loaded<C>) => Promise<unknown>;
+		change: (record: { id: number; label: string } & Loaded<C>, batch: Batch) => Promise<unknown>;
 	},
 ): Promise<BulkResult> {
 	const { table, label, columns, list, change } = options;

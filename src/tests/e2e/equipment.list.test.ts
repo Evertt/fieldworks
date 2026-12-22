@@ -390,7 +390,10 @@ describe("in North", () => {
 		const dialog = page.getByRole("alertdialog");
 		await dialog.getByLabel("Status").selectOption({ label: "Out of service" });
 		await dialog.getByRole("button", { name: "Apply" }).click();
-		await app.toast(`${total} updated`);
+		const changed = before.filter(
+			(unit) => matching.has(unit.id) && unit.status !== "out_of_service",
+		);
+		await app.toast(`${formatNumber(changed.length)} updated`);
 
 		// The generators of North, all of them, and nothing else (not even South's).
 		expect(await statuses()).toEqual(

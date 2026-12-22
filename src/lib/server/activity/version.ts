@@ -10,8 +10,11 @@
  * What counts is what the record's form saves. An order's form saves its modules' parts too, so the
  * entries of its parts (a line, a checklist) count, but its notes and photos, which no form shows,
  * don't. A customer, an engineer or a unit counts only the entries about itself.
+ *
+ * An undo asks the same (`newestEntry()`), but leaves out what was undone: once B's change on top of
+ * A's is undone, A may undo theirs. For a form both count, since it may have been filled in between.
  */
-import { and, desc, eq, gt, max, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, max, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { fieldLabel, subjectNoun, subjectTypes } from "#lib/activity/index.ts";
 import { modules } from "#lib/modules/manifests.ts";
@@ -27,6 +30,19 @@ export type Versioned = "order" | "customer" | "engineer" | "equipment";
 /** The records' tables, whose ids the log has as text. */
 const tables = { order, customer, engineer, equipment };
 
+/** The entries about a record of `type` itself that count, whichever record it is. */
+const countsItself = (type: string) =>
+	and(
+		eq(activity.subjectType, type),
+		type === "order" ? ne(activity.action, "note_added") : undefined,
+	);
+
+/** The entries about a part of a record of `type` that count: none unless its parts do. */
+const countsAsPart = (type: string) =>
+	type === "order"
+		? and(eq(activity.parentType, type), ne(activity.subjectType, "order_photo"))
+		: undefined;
+
 /**
  * The entries that count for these records, of those the viewer may read (the access registry's
  * answer): the ones about themselves, and those about their parts, for a type whose parts count.
@@ -37,22 +53,10 @@ async function counting(type: Versioned, ids: readonly number[]) {
 		idsInTenant(table, [...ids]),
 		await visibleOrNone(type),
 	)})`;
+	const parts = countsAsPart(type);
 	return {
-		own: and(
-			inTenant(activity),
-			eq(activity.subjectType, type),
-			sql`${activity.subjectId} in ${theirs}`,
-			type === "order" ? ne(activity.action, "note_added") : undefined,
-		)!,
-		ofParts:
-			type === "order"
-				? and(
-						inTenant(activity),
-						eq(activity.parentType, type),
-						sql`${activity.parentId} in ${theirs}`,
-						ne(activity.subjectType, "order_photo"),
-					)!
-				: undefined,
+		own: and(inTenant(activity), countsItself(type), sql`${activity.subjectId} in ${theirs}`)!,
+		ofParts: parts && and(inTenant(activity), parts, sql`${activity.parentId} in ${theirs}`)!,
 	};
 }
 
@@ -140,3 +144,38 @@ export async function refuseIfChanged(
 			: m.common_save_changed_by({ name: userName || m.activity_system_user(), fields }),
 	);
 }
+
+/**
+ * The newest entry that counts for an undo of a change to this record, also when it was deleted:
+ * leaves out what was undone, and the undos.
+ */
+export async function newestEntry(
+	tx: Transaction,
+	{ type, id }: { type: string; id: number },
+): Promise<{ id: number; userName: string; userId: string | null } | undefined> {
+	const parts = countsAsPart(type);
+	const [entry] = await tx
+		.select({ id: activity.id, userName: activity.userName, userId: activity.userId })
+		.from(activity)
+		.where(
+			and(
+				inTenant(activity),
+				or(
+					and(countsItself(type), eq(activity.subjectId, String(id))),
+					parts && and(parts, eq(activity.parentId, String(id))),
+				),
+				isNull(activity.undoneAt),
+				ne(activity.action, "undone"),
+			),
+		)
+		.orderBy(desc(activity.id))
+		.limit(1);
+	return entry;
+}
+
+/** Whether `entryId` is the record's newest entry for an undo (`newestEntry()`). */
+export const isNewest = async (
+	tx: Transaction,
+	record: { type: string; id: number },
+	entryId: number,
+): Promise<boolean> => (await newestEntry(tx, record))?.id === entryId;
