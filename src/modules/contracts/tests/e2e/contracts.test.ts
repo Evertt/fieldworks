@@ -65,6 +65,9 @@ describe("in North", () => {
 		await expect.poll(() => app.rowCount()).toBe(premium);
 		const badges = await tableRows().locator('[data-slot="badge"]').allInnerTexts();
 		expect(badges).not.toContainEqual(expect.stringMatching(/Basic|Standard/));
+		// The list remembers its filter, for the tests that come back to it.
+		await page.getByRole("button", { name: "Reset" }).click();
+		await expect.poll(() => app.rowCount()).toBe(await countIn("contract", north.id));
 	});
 
 	test("a contract shows its customer and covered equipment; an unknown one is a 404", async () => {

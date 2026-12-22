@@ -152,7 +152,8 @@ describe("the customer portal on a phone", () => {
 			await tabBar(page).getByRole("link", { name: "More" }).click();
 			await page.waitForURL((url) => url.pathname === "/portal/more");
 			const services = page.getByRole("navigation", { name: "Services" });
-			// SHLTR's modules with a page in the portal.
+			// SHLTR's modules with a page in the portal, which come in after the page.
+			await services.getByRole("link", { name: "Energy" }).waitFor();
 			const entries = await services.getByRole("link").allInnerTexts();
 			for (const entry of ["Energy", "Partner bonus", "Parts shop"]) {
 				expect(entries).toContain(entry);
