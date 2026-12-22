@@ -28,7 +28,8 @@ plek waar ze staan.
 
 Een apparaat zonder opdrachten kun je verwijderen. Dat kun je 30 seconden lang
 [ongedaan maken](/wiki/across/undo), en dan komt het apparaat terug met zijn documenten en dezelfde
-QR-code. Ook een nieuwe status die je apparaten vanuit de lijst geeft, kun je ongedaan maken.
+QR-code. Ook een nieuwe status die je apparaten vanuit de lijst geeft, kun je ongedaan maken, en het
+verwijderen van een categorie. Dat laatste kan alleen als geen apparaat die categorie heeft.
 
 ## Servicegeschiedenis
 

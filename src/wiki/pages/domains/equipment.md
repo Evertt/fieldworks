@@ -30,7 +30,7 @@ how to find it. Locations let the site's units be found by where they are.
 
 A unit without orders can be deleted. You can [undo](/wiki/across/undo) that for 30 seconds, and the
 unit returns with its documents and the same QR code. A new status given to units from the list can
-be undone too.
+be undone too, and so can deleting a category, which is possible only while no unit has it.
 
 ## Service history
 

@@ -79,7 +79,7 @@ record as it is. In a bulk undo that record is skipped, and the others are put b
 - **Something it needs is gone**: the engineer is no longer active, or the stock the order held was
   used elsewhere.
 - **A deleted record has no place to return to**: the customer it belonged to was deleted as well,
-  or its serial number was given to another unit.
+  or another unit got its serial number, or another category its name.
 - **A module was switched on or off meanwhile.**
 - **The time is up**, or it isn't your change. You can only undo your own.
 
@@ -89,9 +89,13 @@ still undo "completed". Sending that invoice is then refused, naming the order.
 ## When a deleted record comes back
 
 It's the same record, not a copy of it: an order keeps its number, its lines, notes, photos and
-sign-off, and a unit keeps its documents and the QR code on its label. What the modules kept about
-it returns too. An order takes its materials from stock again; if there's too little left, the undo
-is refused.
+sign-off, a unit keeps its documents and the QR code on its label, and a customer its sites and its
+contacts' portal access. What the modules kept about it returns too. An order takes its materials
+from stock again; if there's too little left, the undo is refused.
+
+What only a form checks isn't checked again. Say you delete a service contract, make a new one for
+the same unit, and then undo: both contracts cover that unit, which the form would have refused.
+Correct one of them by hand.
 
 You stay on the page you're on. If one record came back, the toast has a link to open it.
 
@@ -152,7 +156,9 @@ daily run. That run also sweeps the files: it deletes those older than a day tha
 a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={224}>deleteOldDeletions</SourceLink>
 and <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
 
-**Live pages.** An undo is logged like any change, so open pages follow it through their
-[feed](/wiki/across/live-updates). The bell leaves out entries that were undone.
+**Live pages.** An undo is logged like any change, so the lists, the schedule and the dashboard's
+figures follow it through their [feed](/wiki/across/live-updates). A page that reads its records
+once, such as a form with a list of customers to choose from, has them again when you reopen it. The
+bell leaves out entries that were undone.
 
 <DocsPointer doc="docs/agents/kit.md" section="Server code" />

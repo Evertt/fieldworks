@@ -22,7 +22,8 @@ link between them and the orders that use them. Its sidebar entry sits after Eng
 - **A catalogue.** Each material has an article number (SKU), a name, a unit (pieces, metres,
   kilograms or litres), a list price per unit and its stock. Changing a price does not touch
   existing orders, which keep the price they were quoted. A material used on an order cannot be
-  deleted.
+  deleted. Deleting another one can be [undone](/wiki/across/undo) for 30 seconds: it returns with
+  its stock history, and with its place in the parts shop if it had one.
 - **A stock ledger.** Stock is never edited, it moves. Every change is an entry: the opening
   balance, **Received**, a **count adjustment** (you enter what you counted and the difference is
   recorded), **Used on order**, **Returned from order**, and with the parts shop **Reserved for a

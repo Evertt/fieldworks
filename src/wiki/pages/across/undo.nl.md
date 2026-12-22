@@ -82,7 +82,7 @@ terug.
 - **Er ontbreekt iets wat nodig is**: de monteur is niet meer actief, of de voorraad die de opdracht
   had, is ergens anders gebruikt.
 - **Een verwijderd record kan nergens meer naartoe**: de klant waar het bij hoorde is ook
-  verwijderd, of een ander apparaat heeft het serienummer gekregen.
+  verwijderd, of een ander apparaat heeft het serienummer gekregen, of een andere categorie de naam.
 - **Er is intussen een module aan- of uitgezet.**
 - **De tijd is om**, of het is niet jouw wijziging. Je kunt alleen die van jezelf terugdraaien.
 
@@ -93,9 +93,15 @@ geweigerd, met het nummer van de opdracht erbij.
 ## Als een verwijderd record terugkomt
 
 Je krijgt het record zelf terug, geen nieuw exemplaar: een opdracht houdt zijn nummer, regels,
-notities, foto's en aftekening, en een apparaat zijn documenten en de QR-code op het label. Ook wat
-de modules erover bijhielden, is er weer. Een opdracht neemt zijn materialen opnieuw uit de
-voorraad; is er te weinig over, dan wordt het geweigerd.
+notities, foto's en aftekening, een apparaat zijn documenten en de QR-code op het label, en een
+klant zijn vestigingen en de portaaltoegang van zijn contactpersonen. Ook wat de modules erover
+bijhielden, is er weer. Een opdracht neemt zijn materialen opnieuw uit de voorraad; is er te weinig
+over, dan wordt het geweigerd.
+
+Wat alleen een formulier controleert, wordt niet opnieuw gecontroleerd. Stel, je verwijdert een
+servicecontract, maakt een nieuw contract voor hetzelfde apparaat, en maakt het verwijderen dan
+ongedaan: beide contracten dekken dat apparaat, en dat had het formulier geweigerd. Pas er dan zelf
+een aan.
 
 Je blijft op de pagina waar je bent. Is er één record teruggekomen, dan staat er in de melding een
 link om het te openen.
@@ -160,7 +166,9 @@ de dagelijkse run. Die ruimt ook de bestanden op: alles ouder dan een dag waar g
 bewaarde kopie nog naar verwijst. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={224}>deleteOldDeletions</SourceLink>
 en <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
 
-**Live pagina's.** Het terugdraaien komt in het log zoals elke wijziging, dus open pagina's volgen
-het via hun [feed](/wiki/across/live-updates). De bel laat regels weg die ongedaan zijn gemaakt.
+**Live pagina's.** Het terugdraaien komt in het log zoals elke wijziging, dus de lijsten, de
+planning en de cijfers op het dashboard volgen het via hun [feed](/wiki/across/live-updates). Een
+pagina die haar records één keer leest, zoals een formulier waarin je een klant kiest, toont ze weer
+als je haar opnieuw opent. De bel laat regels weg die ongedaan zijn gemaakt.
 
 <DocsPointer doc="docs/agents/kit.md" section="Server code" />
