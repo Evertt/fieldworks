@@ -68,6 +68,8 @@ export interface OrderPlan {
 }
 
 type Order = typeof order.$inferSelect;
+
+/** The status, engineer and appointment stored together for Undo, with ISO timestamps. */
 export type OrderDecision = {
 	status: ManualOrderStatus;
 	completedAt: string | null;
@@ -75,6 +77,7 @@ export type OrderDecision = {
 	scheduledFor: string | null;
 };
 
+/** Captures the decision or refuses a status the office cannot put back by hand. */
 export function decisionOf(found: Order): OrderDecision {
 	const { status, completedAt, engineerId, scheduledFor } = found;
 	if (!isOneOf(orderTransitions.set.to, status))
@@ -92,10 +95,10 @@ async function writeDecision(
 	found: Order,
 	values: Pick<Order, "status"> &
 		Partial<Pick<Order, "completedAt" | "engineerId" | "scheduledFor">>,
-	saveParts = true,
+	mode: "transition" | "restore",
 ) {
 	await tx.update(order).set(values).where(idInTenant(order, found.id));
-	if (saveParts)
+	if (mode === "transition" || found.status !== values.status)
 		await saveOrderParts({ tx, order: found, from: found.status, status: values.status }).catch(
 			refusedWhole,
 		);
@@ -125,7 +128,7 @@ export async function restoreDecision(
 			completedAt: to.completedAt === null ? null : Temporal.Instant.from(to.completedAt),
 			scheduledFor: to.scheduledFor === null ? null : Temporal.Instant.from(to.scheduledFor),
 		},
-		found.status !== to.status,
+		"restore",
 	);
 }
 
@@ -162,7 +165,7 @@ export async function transitionOrder(
 	const at = Temporal.Now.instant();
 	const completedAt = completion(rule.completedAt ?? "follows", status, found.completedAt, at);
 	const values = { ...columns, status, ...(completedAt !== undefined && { completedAt }) };
-	await writeDecision(tx, found, values);
+	await writeDecision(tx, found, values, "transition");
 	if (transition.verb === "accept") await decide(tx, found.id, null);
 	if (transition.verb === "reject") await decide(tx, found.id, transition.reason);
 	if (transition.verb === "complete") await signOff(tx, found.id, transition.signoff, at);

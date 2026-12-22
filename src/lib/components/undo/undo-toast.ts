@@ -78,7 +78,7 @@ interface Running {
 /** The changes that can still be undone, the newest last. */
 const running: Running[] = [];
 /** Every token this document has offered, so none comes back after it was used. */
-const offered = new Set<string>();
+const offered = new Map<string, "offered" | "undone">();
 
 /**
  * Keeps `offer` until it ends, once per token: the change's own answer and the shell's question for
@@ -102,7 +102,7 @@ function start(
 	if (!undo || until <= Date.now() || offered.has(offer.token)) return;
 	const { token, records } = offer;
 	const change: Running = { token, records, until, updates, busy: false, show: () => {} };
-	offered.add(token);
+	offered.set(token, "offered");
 	running.push(change);
 	running.sort((a, b) => a.until - b.until);
 	watch(change);
@@ -152,6 +152,7 @@ async function undoChange(change: Running) {
 	}
 	end(change);
 	if (!result) return;
+	if (result.done) offered.set(change.token, "undone");
 	if (result.done && !result.skipped.length && !result.missing) {
 		toast.success(m.common_undone());
 		return;
@@ -213,9 +214,22 @@ function show(
 	if (!change?.busy) draw(false);
 }
 
+/** Once Undo has superseded the change, only skips and final reasons still matter. */
+function showExceptions({ skipped = [], missing = 0, final }: Partial<BulkResult>) {
+	if (!skipped.length && !missing && !final?.length) return;
+	const summary =
+		skipped.length || missing
+			? summarizeBulkResult({ done: 0, skipped, missing })
+			: { title: m.common_undo_unavailable(), details: [] };
+	show({ ...summary, tone: "info" }, undefined, { final });
+}
+
 /** Toasts that a change went through (`message`), with Undo if it offers that (`offer`). */
 export function toastChange(message: string, offer: UndoOffer | undefined, options: ChangeOptions) {
-	show({ tone: "success", title: message, details: [] }, start(offer, options), options);
+	const change = start(offer, options);
+	if (offer && (change?.busy || offered.get(offer.token) === "undone"))
+		return showExceptions(options);
+	show({ tone: "success", title: message, details: [] }, change, options);
 }
 
 /**
@@ -233,7 +247,10 @@ export function toastBulkResult(
 		label?: string;
 	} & Pick<ChangeOptions, "sentAt" | "updates">,
 ) {
-	show(summarizeBulkResult(result, done, label), start(result.undo, options), {
+	const change = start(result.undo, options);
+	if (result.undo && (change?.busy || offered.get(result.undo.token) === "undone"))
+		return showExceptions(result);
+	show(summarizeBulkResult(result, done, label), change, {
 		final: result.final,
 		done: result.done,
 	});

@@ -286,6 +286,26 @@ describe("what can't be undone", () => {
 		expect(undoButton().elements()).toHaveLength(0);
 	});
 
+	test("a late bulk answer keeps the skipped and final reasons after Undo", async () => {
+		const change = offer();
+		showOpenOffers([change], Date.now());
+		await pressUndo();
+		await expect.element(page.getByText("Undone")).toBeVisible();
+		toastBulkResult(
+			undone({
+				done: 2,
+				undo: change,
+				skipped: [{ label: "ORD-11", reason: "ORD-11 is invoiced" }],
+				final: [told("ORD-12")],
+			}),
+			{ sentAt: Date.now() },
+		);
+		await expect.element(page.getByText("ORD-11 is invoiced")).toBeVisible();
+		await expect.element(page.getByText(/ORD-12 can't be undone/)).toBeVisible();
+		await expect.element(undoButton()).not.toBeInTheDocument();
+		expect(page.getByText(/2 updated/).elements()).toHaveLength(0);
+	});
+
 	test("stands beside what was skipped", async () => {
 		toastBulkResult(
 			undone({
@@ -357,6 +377,17 @@ describe("after a reload", () => {
 		expect(updated.mock.calls).toEqual([["the list"]]);
 	});
 
+	test("expiry alone leaves a late confirmation visible without Undo", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+		const change = offer({ seconds: 1 });
+		const sentAt = Date.now();
+		showOpenOffers([change], sentAt);
+		await vi.advanceTimersByTimeAsync(2000);
+		toastChange("SN-1 updated", change, { sentAt });
+		await expect.element(page.getByText("SN-1 updated")).toBeVisible();
+		await expect.element(undoButton()).not.toBeInTheDocument();
+	});
+
 	test("an offer undone before its change's own answer came isn't offered again", async () => {
 		const running = Promise.withResolvers<BulkResult>();
 		answer = () => running.promise;
@@ -371,7 +402,8 @@ describe("after a reload", () => {
 		running.resolve(undone());
 		await expect.element(page.getByText("Undone")).toBeVisible();
 		changed("SN-1 updated", change);
-		await expect.element(page.getByText("SN-1 updated")).toBeVisible();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(page.getByText("SN-1 updated").elements()).toHaveLength(0);
 		expect(undoButton().elements()).toHaveLength(0);
 		await pressUndo();
 		expect(sent).toHaveBeenCalledOnce();

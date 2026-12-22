@@ -44,7 +44,15 @@ export const bulkAssignOrders = forMembers.command(
 			table: order,
 			label: order.number,
 			list: ordersSql,
-			change: ({ id }, batch) => runOperation(orderAssign, { id, engineerId }, { batch }),
+			change: async ({ id, label: number }, batch) => {
+				const ran = await runOperation(orderAssign, { id, engineerId }, { batch });
+				if (!ran.changed) {
+					const reason =
+						engineerId === null ? m.orders_bulk_already_unassigned : m.orders_bulk_already_assigned;
+					throw new Refused(reason({ number }));
+				}
+				return ran;
+			},
 		});
 		await refreshRequested(getOrders, getOrderFacets);
 		return result;

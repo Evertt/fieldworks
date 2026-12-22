@@ -13,6 +13,7 @@ import { assignOrder } from "./order-changes.ts";
 const undo: Operation<{ id: number }, OrderDecision>["undo"] = (tx, { subject, state }) =>
 	restoreDecision(tx, Number(subject.id), state);
 
+/** A manual status change is final when the customer reported the order. */
 export const orderStatus = defineOperation<{ id: number; to: ManualOrderStatus }, OrderDecision>({
 	name: "orders.status",
 	type: "order",
@@ -36,6 +37,7 @@ export const orderStatus = defineOperation<{ id: number; to: ManualOrderStatus }
 	undo,
 });
 
+/** Assigning or clearing the engineer can be undone even on a reported order. */
 export const orderAssign = defineOperation<
 	{ id: number; engineerId: number | null },
 	OrderDecision

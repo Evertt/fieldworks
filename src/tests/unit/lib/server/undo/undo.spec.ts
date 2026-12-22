@@ -36,15 +36,18 @@ const ids: number[] = [];
 const status = (id: number) =>
 	value<EquipmentStatus>("select status from equipment where id = ?", [id]);
 const steps = (token: string) =>
-	value<number>("select count(*) from undo_step where token = ?", [token]);
+	value<number>("select count(*) from undo_step where organization_id = ? and token = ?", [
+		org,
+		token,
+	]);
 const change = (selected = ids, to: EquipmentStatus = "decommissioned", actor = north.owner) =>
 	as(actor, () => data(bulkSetEquipmentStatus, { target: { ids: selected }, status: to }));
 const back = (token: string, actor = north.owner) => as(actor, () => call(undo, { token }));
 const offers = (actor = north.owner) => as(actor, () => data(getOpenOffers));
 const age = (token: string, seconds: number) =>
 	rows(
-		"update undo_step set expires_at = expires_at - ?, created_at = created_at - ? where token = ?",
-		[seconds * 1000, seconds, token],
+		"update undo_step set expires_at = expires_at - ?, created_at = created_at - ? where organization_id = ? and token = ?",
+		[seconds * 1000, seconds, org, token],
 	);
 
 beforeAll(async () => {
@@ -119,7 +122,10 @@ test("an intervening change that was undone no longer blocks", async () => {
 
 test("an offer runs until the server's end of it, counted from the start of its own request", async () => {
 	const ends = (token: string) =>
-		value<number>("select max(expires_at) from undo_step where token = ?", [token]);
+		value<number>("select max(expires_at) from undo_step where organization_id = ? and token = ?", [
+			org,
+			token,
+		]);
 	/** Asks, and checks that `runsFor` after its start isn't later than the end, nor much earlier. */
 	async function asked<T>(ask: () => Promise<T>, offerIn: (answer: T) => UndoOffer | undefined) {
 		const sentAt = Date.now();
@@ -329,8 +335,8 @@ test("undo reads kept rows before consuming them, and a refusal rolls the whole 
 		const { token } = (await runOperation(op, { id, to: "out_of_service" })).undo!;
 		const kept = () =>
 			rows(
-				"select * from deletion_row join deletion on deletion.id=deletion_row.deletion_id join undo_step on undo_step.deletion_id=deletion.id where token=?",
-				[token],
+				"select * from deletion_row join deletion on deletion.id=deletion_row.deletion_id join undo_step on undo_step.deletion_id=deletion.id where undo_step.organization_id=? and token=?",
+				[org, token],
 			);
 		const before = await kept();
 		expect(before).toHaveLength(1);
@@ -433,8 +439,8 @@ test("an unexpected error in the middle skips only that step and still refreshes
 	const selected = ids.slice(0, 3);
 	const { token } = (await change(selected)).undo!;
 	const [first, middle, last] = await rows<{ id: number; label: string }>(
-		"select subject_id as id,subject_label as label from undo_step where token=? order by undo_step.id desc",
-		[token],
+		"select subject_id as id,subject_label as label from undo_step where undo_step.organization_id=? and token=? order by undo_step.id desc",
+		[org, token],
 	);
 	const failure = new Error("Unexpected inverse failure");
 	const restore = unitStatus.undo.bind(unitStatus);
