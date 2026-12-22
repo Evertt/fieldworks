@@ -107,6 +107,8 @@
 		/** How many rows have each value, by column id: a server-side list's facets. */
 		facets?: Readonly<Record<string, Readonly<Record<string, number>> | undefined>>;
 		searchLabel?: string;
+		/** Whether it offers the member's saved views (default `true`): not outside the office. */
+		views?: boolean;
 		/** With the toolbar's own actions, e.g. a select of the page's. */
 		actions?: Snippet;
 		/** After the filters. */
@@ -129,7 +131,8 @@
 	import { listWhere, recordOptions } from "./server-table.svelte.ts";
 	import { useTableContext } from "./table.svelte.ts";
 
-	let { list, facets, filters, searchLabel, actions, children }: ListToolbarProps<C> = $props();
+	let { list, facets, filters, searchLabel, views, actions, children }: ListToolbarProps<C> =
+		$props();
 
 	const table = useTableContext();
 
@@ -158,7 +161,7 @@
 	);
 </script>
 
-<table.Toolbar {searchLabel} {actions}>
+<table.Toolbar {searchLabel} {views} {actions}>
 	{#each shown as { id, range } (id)}
 		{@const settings = settingsOf(id)}
 		{#if range === "dateRange"}

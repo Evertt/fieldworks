@@ -17,6 +17,9 @@ export const kinds = Object.keys(subjects).filter((kind) => subjects[kind].resto
 	...Kind[],
 ];
 
+/** The longest reason customer service may give, in characters. */
+export const REASON_MAX = 500;
+
 export const deletedList = defineList({
 	columns: {
 		kind: { filter: oneOf(kinds) },

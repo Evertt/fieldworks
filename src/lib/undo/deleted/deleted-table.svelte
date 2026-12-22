@@ -11,7 +11,7 @@
 	import { formatNumber } from "#lib/i18n/index.ts";
 
 	import { columns, type DeletedRow } from "./columns.ts";
-	import { deletedList, kinds } from "./deleted-list.ts";
+	import { deletedList, kinds, REASON_MAX } from "./deleted-list.ts";
 	import type { deletedRows, deletedFacets } from "./server/deleted.ts";
 
 	type Rows = Awaited<ReturnType<typeof deletedRows>>;
@@ -25,6 +25,7 @@
 		counts,
 		restore,
 		erase,
+		support = false,
 	}: {
 		first: Rows;
 		facets: Facets;
@@ -33,6 +34,11 @@
 		counts?: (where: Where) => RemoteQuery<Facets>;
 		restore: Action["run"];
 		erase: Action["run"];
+		/**
+		 * On customer service's page: both actions ask for a reason (the `value` they run with), and
+		 * there are no saved views, which are the members'.
+		 */
+		support?: boolean;
 	} = $props();
 
 	const table = createServerTable({
@@ -48,11 +54,28 @@
 			{ types: kinds },
 		);
 
+	const reason: Action["parameter"] = $derived(
+		support ? { label: m.settings_deleted_reason, maxLength: REASON_MAX } : undefined,
+	);
+
+	/** "Restore: ORD-…" for one selected record, `many` for more. */
+	const titled =
+		(action: () => string, many: (inputs: { count: string }) => string) => (count: number) => {
+			const one = count === 1 && table.table.getFilteredSelectedRowModel().rows[0];
+			return one
+				? m.common_row_action_title({ action: action(), label: one.original.name })
+				: many({ count: formatNumber(count) });
+		};
+
 	const actions: Action[] = $derived([
 		{
 			id: "restore",
 			label: m.settings_deleted_restore,
 			icon: ArchiveRestoreIcon,
+			parameter: reason && {
+				...reason,
+				title: titled(m.settings_deleted_restore, m.settings_deleted_restore_confirm),
+			},
 			run: restore,
 			done: m.settings_deleted_restored,
 		},
@@ -62,16 +85,9 @@
 			icon: Trash2Icon,
 			matching: false,
 			destructive: true,
+			parameter: reason,
 			confirm: {
-				title: (count) => {
-					const one = count === 1 && table.table.getFilteredSelectedRowModel().rows[0];
-					return one
-						? m.common_row_action_title({
-								action: m.settings_deleted_erase(),
-								label: one.original.name,
-							})
-						: m.settings_deleted_confirm({ count: formatNumber(count) });
-				},
+				title: titled(m.settings_deleted_erase, m.settings_deleted_confirm),
 				description: m.settings_deleted_final,
 			},
 			run: erase,
@@ -84,6 +100,7 @@
 	{table}
 	facets={facets.counts}
 	{actions}
+	views={!support}
 	searchLabel={m.settings_deleted_search()}
 	emptyTitle={m.settings_deleted_empty()}
 />

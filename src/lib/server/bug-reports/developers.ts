@@ -31,7 +31,7 @@ export function requireDeveloper() {
  * the log names the developer. Checks the developer itself, so no work runs without the gate; an
  * unknown organization is a 404 too.
  */
-export async function asDeveloperIn<T>(organizationId: string, work: () => T) {
+export async function asDeveloperIn<T>(organizationId: string, work: () => T | Promise<T>) {
 	const user = requireDeveloper();
 	const tenant = orNotFound(
 		await tenantOf(organizationId, { roles: ["admin"] }),

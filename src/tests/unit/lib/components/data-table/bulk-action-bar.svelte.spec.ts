@@ -162,6 +162,28 @@ describe("the action bar", () => {
 		await expect.element(dialog).not.toBeInTheDocument();
 	});
 
+	test("asks for a parameter that is a text, which can't be blank", async () => {
+		const run = vi.fn(async () => done());
+		const restore: BulkAction<Job, any> = {
+			id: "restore",
+			label: () => "Restore",
+			parameter: { label: () => "Reason", title: (count) => `Restore ${count}?`, maxLength: 20 },
+			run,
+		};
+		render(Harness, { jobs, actions: [restore] });
+		await select("Boiler service");
+
+		await bar().getByRole("button", { name: "Restore" }).click();
+		const dialog = page.getByRole("alertdialog");
+		const confirm = dialog.getByRole("button", { name: "Restore" });
+		await dialog.getByLabelText("Reason").fill("  ");
+		await expect.element(confirm).toBeDisabled();
+		await dialog.getByLabelText("Reason").fill("By phone");
+		await confirm.click();
+
+		expect(run).toHaveBeenCalledWith({ ids: [1] }, "By phone");
+	});
+
 	test("asks for an action's parameter, from options it loads", async () => {
 		const run = vi.fn(async () => done());
 		const assign: BulkAction<Job, any> = {
