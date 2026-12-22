@@ -25,6 +25,7 @@
 		id: String(engineer.id),
 		title: m.engineers_delete_title({ name: engineer.name }),
 		description: m.engineers_delete_description(),
+		undoable: { done: m.common_bulk_deleted({ count: engineer.name }) },
 	}}
 	subject={{ type: "engineer", id: engineer.id }}
 	slots={points.detail}

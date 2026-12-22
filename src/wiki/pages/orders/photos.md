@@ -68,11 +68,12 @@ then the transaction records and logs them. Should it fail, the stored files are
 The picker (`photo-picker.svelte`) shrinks each photo to 1600 pixels as a JPEG; the server checks
 every file again by its bytes (JPEG, PNG or WebP) and its size.
 
-**Clean-up.** Deleting a photo or an order deletes the rows in a transaction, then the files once it
-has committed. Whatever is missed (a server that stopped in between, a delete that failed, an order
-deleted with its customer) the daily run's `sweepOrderPhotos()` deletes: files of the tenant that no
-row points to, once they're a day old, so a form still being sent keeps its files. Both the folder
-and the bucket list their files by a prefix for it.
+**Clean-up.** Deleting a photo deletes its row in a transaction, then the file once it has
+committed. A deleted order [can come back](/wiki/across/undo), so its photos' files stay. Those, and
+whatever is missed (a server that stopped in between, a delete that failed), the daily run's
+`sweepOrderPhotos()` deletes: files of the tenant that no row points to, a deleted order's kept rows
+included, once they're a day old, so a form still being sent keeps its files. Both the folder and
+the bucket list their files by a prefix for it.
 
 **Shared with the units' documents.** Storing before the transaction, deleting after it, the sweep
 and serving a file are one set of helpers, `#lib/server/files/stored.ts`, which the units'
@@ -84,12 +85,12 @@ never sees the other's files.
 **Request sizes.** Workers take 100 MB a request. A Node server of your own (`adapter-node`) takes
 `BODY_SIZE_LIMIT`, 512 KB unless set: set it to `26M` (README.md).
 
-- <SourceLink path="src/lib/orders/server/photos.ts" line={190}><code>addPhotosLater()</code></SourceLink>
-  and <SourceLink path="src/lib/orders/server/photos.ts" line={208}><code>removeOrderPhoto()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={106}><code>withStoredPhotos()</code></SourceLink>
-- <SourceLink path="src/lib/server/files/stored.ts" line={87}><code>withStoredFiles()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={290}><code>sweepOrderPhotos()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={311}><code>servePhoto()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={191}><code>addPhotosLater()</code></SourceLink>
+  and <SourceLink path="src/lib/orders/server/photos.ts" line={209}><code>removeOrderPhoto()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={107}><code>withStoredPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/server/files/stored.ts" line={89}><code>withStoredFiles()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={277}><code>sweepOrderPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={298}><code>servePhoto()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={123}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   and <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>

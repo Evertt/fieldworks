@@ -54,6 +54,11 @@ The moves have a name, a **verb**, and a person who makes them:
   bulk action. By hand it can give an order any of quote, scheduled, on the way, in progress,
   completed or cancelled, but never invoiced, and never to an order that is invoiced or awaiting acceptance.
 
+A status set in the list or by a bulk action can be [undone](/wiki/across/undo) within 30 seconds,
+and so can planning on the [schedule](/wiki/modules/schedule), assigning an engineer from the list,
+and deleting the order. If a customer reported the order, a new status, date or time is final, since
+the customer can be mailed about it.
+
 Once an order is invoiced it can't be edited or deleted: it's on an invoice with its amounts. Void
 the invoice and it's completed again.
 
@@ -83,7 +88,7 @@ This wiki's graph above is drawn from that table: it can't drift from the app.
 `statusChoices`, `fieldActions`, `plannedStatus` and `can(verb, status)` instead of testing
 statuses themselves.
 
-**One way to move.** Every status change goes through `transitionOrder(tx, { verb, … })` in
+**One way to move.** Every move goes through `transitionOrder(tx, { verb, … })` in
 `src/lib/orders/server/lifecycle.ts`, in the caller's transaction. It:
 
 1. finds the order in the verb's scope (the tenant's; for the engineer's verbs, their own);
@@ -96,16 +101,20 @@ statuses themselves.
    cancelled), mails the contact who reported the order once the transaction has committed
    (`tellReporter()`); the customer portal's bell tells the same moves from the log.
 
-The order form is the one other writer. It saves its fields and units itself, so it takes a handle,
-`beginOrderChange()`, which guards the order and gives the status columns to write with the form's.
+Two others write the status too. The order form saves its fields and units itself, so it takes a
+handle, `beginOrderChange()`, which guards the order and gives the status columns to write with the
+form's. And an undo puts the status, completion date, engineer and appointment back as they were,
+with `restoreDecision()`. That isn't a move and mails nobody, but it refuses an order whose status
+can't be set by hand, and asks the modules when the status changes.
 
 A new way to change an order's status is a row and a verb here, never an update of `order.status`
 of its own. Creating an order (`createOrders()`), deleting it and assigning it keep their own
 checks; they aren't transitions.
 
 - <SourceLink path="src/lib/orders/lifecycle.ts" line={69}><code>orderTransitions</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={68}><code>transitionOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={189}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={136}><code>transitionOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={257}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={108}><code>restoreDecision()</code></SourceLink>
 - <SourceLink path="src/lib/models.ts">the status sets</SourceLink> (<code>openOrderStatuses</code>,
   <code>doneOrderStatuses</code>, …)
 

@@ -42,6 +42,7 @@
 		id: String(contract.id),
 		title: m.contracts_delete_title({ number: contract.number }),
 		description: m.contracts_delete_description(),
+		undoable: { done: m.common_bulk_deleted({ count: contract.number }) },
 	}}
 	subject={{ type: "contract", id: contract.id }}
 	slots={points.detail}

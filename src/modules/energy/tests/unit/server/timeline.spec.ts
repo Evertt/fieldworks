@@ -71,6 +71,23 @@ describe("openingEntries", () => {
 	});
 });
 
+/** Every entry of the unit's timeline as `actor` reads it, page after page. */
+async function wholeTimeline(
+	actor: Parameters<typeof as>[0],
+	timeline: typeof getUnitTimeline,
+	serial: string,
+) {
+	const seen = [];
+	let before: { at: string; id: string } | undefined;
+	for (let pages = 0; pages < 400; pages++) {
+		const page = await as(actor, () => data(timeline, { serial, before }));
+		seen.push(...page.entries);
+		if (!page.next) break;
+		before = { at: page.next.at.toString(), id: page.next.id };
+	}
+	return seen;
+}
+
 describe("D-07 on the demo", () => {
 	test("tells each of its openings once, as its events have them", async () => {
 		const shltrId = organizationId("shltr");
@@ -83,14 +100,7 @@ describe("D-07 on the demo", () => {
 			 join equipment e on e.id = d.equipment_id where e.serial_number = ? and d.organization_id = ?`,
 			[serial, shltrId],
 		);
-		const seen = [];
-		let before: { at: string; id: string } | undefined;
-		for (let pages = 0; pages < 400; pages++) {
-			const page = await as(shltr.member, () => data(getUnitTimeline, { serial, before }));
-			seen.push(...page.entries);
-			if (!page.next) break;
-			before = { at: page.next.at.toString(), id: page.next.id };
-		}
+		const seen = await wholeTimeline(shltr.member, getUnitTimeline, serial);
 		// Every opening, by its events: the long ones each, the others in their hour's count.
 		const opened = await value<number>(
 			`select count(*) from energy_door_event where door_id = ? and open = 1`,
@@ -110,9 +120,12 @@ describe("D-07 on the demo", () => {
 			`select serial_number from equipment where organization_id = ? and name = ?`,
 			[organizationId("shltr"), STORY_UNIT],
 		);
-		const page = await as(shltr.customer, () => data(getPortalUnitTimeline, { serial }));
-		const kinds = page.entries.map((entry) => entry.kind);
-		expect(kinds).toContain("energy.opening");
-		expect(kinds).not.toContain("energy.alert");
+		// Every page: later in the day, the long openings and the alert are no longer on the first.
+		const kinds = (entries: { kind: string }[]) => entries.map((entry) => entry.kind);
+		const office = await wholeTimeline(shltr.member, getUnitTimeline, serial);
+		expect(kinds(office)).toContain("energy.alert");
+		const portal = await wholeTimeline(shltr.customer, getPortalUnitTimeline, serial);
+		expect(kinds(portal)).toContain("energy.opening");
+		expect(kinds(portal)).not.toContain("energy.alert");
 	});
 });

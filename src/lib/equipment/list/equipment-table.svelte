@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { type Snippet, untrack } from "svelte";
 
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import type { List } from "#lib/components/data-table/list-definition.ts";
 	import ListLayout from "#lib/components/data-table/list-layout.svelte";
 	import { withModuleTableColumns } from "#lib/components/data-table/module-table-columns.ts";
@@ -13,7 +14,7 @@
 	import { columns, type EquipmentRow } from "./columns.ts";
 	import {
 		getEquipmentCustomerOptions,
-		type getEquipmentFacets,
+		getEquipmentFacets,
 		getEquipmentList,
 		getEquipmentLocationOptions,
 	} from "./equipment-list.remote.ts";
@@ -66,6 +67,12 @@
 		// column shows them.
 		initialState: { columnVisibility: { serialNumber: false, manufacturer: false } },
 	});
+
+	// Someone else's change (or an undo in another tab) shows without a reload.
+	refreshOnActivity(
+		() => Promise.all([table.pages.refresh(), getEquipmentFacets(table.where()).refresh()]),
+		{ types: ["equipment"] },
+	);
 
 	const tickedManufacturers = $derived(
 		(table.table.getColumn("manufacturer")?.getFilterValue() as string[] | undefined) ?? [],

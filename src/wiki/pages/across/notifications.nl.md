@@ -55,7 +55,7 @@ waarden, `{ id, audience, category, where }`, waarin `where` een voorwaarde is o
 `activity`, voor elk request opnieuw gebouwd. Een regel die later bijkomt, geldt ook voor oude
 logregels, omdat er niets werd opgeslagen toen die gebeurden.
 
-1. **De regels van de kern** staan in <SourceLink path="src/lib/server/notifications/rules.ts" line={99}>coreNotificationRules</SourceLink>,
+1. **De regels van de kern** staan in <SourceLink path="src/lib/server/notifications/rules.ts" line={101}>coreNotificationRules</SourceLink>,
    in de volgorde die de categorie bepaalt: de eerste regel die past, geeft een logregel zijn
    categorie.
 2. **Een module voegt zijn eigen toe** met `contribute(notificationRules, () => [...])` in zijn

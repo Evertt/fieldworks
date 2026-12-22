@@ -10,6 +10,9 @@
  * - `RecordForm` (`#lib/components/form/record-form.svelte`) frames a record's form: its snapshot,
  *   its hidden id, the toast and the buttons. So a form casts to neither of its two remote forms
  *   (`form as typeof updateX`) to reach the other's fields: its props are a union of the two.
+ * - A form's draft is one thing (`formSnapshot()`): what's typed, its parts' rows and the version it
+ *   was typed on. So nothing else keeps something with SvelteKit's `snapshot()`, which would come
+ *   back without the rest: a part of a form uses `partSnapshot()`.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -63,6 +66,21 @@ test("record forms take their remote forms as a union, without casts", () => {
 		formCasts(read(file)).map((line) => `${file}:${line}`),
 	);
 	expect(found).toEqual([]);
+});
+
+/** Whether `source` takes SvelteKit's `snapshot()`. */
+const takesSnapshot = (source: string) =>
+	/import\s*\{[^}]*\bsnapshot\b[^}]*\}\s*from\s*"\$app\/navigation"/.test(source);
+
+test("only a form's draft is kept with SvelteKit's snapshots", () => {
+	const found = readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })
+		.map((file) => `src/${file}`)
+		.filter((file) => /\.(svelte|ts)$/.test(file) && !/\/tests\//.test(file))
+		.filter((file) => takesSnapshot(read(file)));
+	// Use partSnapshot() from #lib/components/form/form-snapshot.ts.
+	expect(found).toEqual(["src/lib/components/form/form-snapshot.ts"]);
+	expect(takesSnapshot(`import { goto, snapshot as keep } from "$app/navigation";`)).toBe(true);
+	expect(takesSnapshot(`import { goto } from "$app/navigation";`)).toBe(false);
 });
 
 test("tells a hand-laid record page, a title beside a header and a form cast", () => {

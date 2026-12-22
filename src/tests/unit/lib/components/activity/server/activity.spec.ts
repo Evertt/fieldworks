@@ -24,6 +24,7 @@ import { announceChange, type Change, watchSubject } from "#lib/server/changes.t
 import { demoUsers } from "#lib/server/db/demo.ts";
 import { feedFor } from "#lib/server/live.ts";
 import { idsOf } from "#unit/lib/server/access/support.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -77,6 +78,7 @@ async function customerForm(code: string, changes: Record<string, unknown> = {})
 	);
 	return {
 		id: String(found.id),
+		version: await versionOf(north.owner, "customer", Number(found.id)),
 		name: found.name,
 		segment: found.segment,
 		contactName: found.contact_name,

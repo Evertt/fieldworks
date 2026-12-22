@@ -99,8 +99,6 @@
 		}
 	],
 	"equipment_delete_referenced": "Er verwijzen nog andere gegevens naar dit apparaat. Verwijder die eerst.",
-	"equipment_delete_title": "{serial} verwijderen?",
-	"equipment_delete_description": "Het apparaat wordt definitief verwijderd. Apparaten met opdrachten kun je niet verwijderen; voer ze in plaats daarvan af.",
 	"equipment_specifications": "Specificaties",
 	"equipment_detail_model": "Model",
 	"equipment_owner": "Eigenaar",
@@ -149,7 +147,7 @@
 	"equipment_bulk_status": "Status wijzigen",
 	"equipment_bulk_status_title": "Status van de geselecteerde apparaten wijzigen",
 	"equipment_bulk_delete_title": "Geselecteerde apparaten verwijderen?",
-	"equipment_bulk_delete_description": "De apparaten worden definitief verwijderd. Apparaten met opdrachten kun je niet verwijderen; voer ze in plaats daarvan af.",
+	"equipment_bulk_delete_description": "De apparaten worden verwijderd. Apparaten met opdrachten kun je niet verwijderen; voer ze in plaats daarvan af.",
 	"equipment_site_required": "Kies een vestiging",
 	"equipment_site_unknown": "Kies een vestiging van deze klant",
 	"equipment_site_placeholder": "Kies een vestiging",

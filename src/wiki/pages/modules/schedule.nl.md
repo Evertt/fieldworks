@@ -25,6 +25,11 @@ direct na Opdrachten.
 - **Plannen met een dialoog.** Elke kaart heeft ook **Inplannen…**, een dialoog met een monteur,
   een datum en een tijd, die de problemen van de opdracht bij de velden toont. Op een smal scherm,
   waar je kaarten niet kunt slepen, plan je zo.
+- **Ongedaan maken.** Na het slepen of de dialoog kun je de wijziging binnen 30 seconden
+  [ongedaan maken](/wiki/across/undo) met de knop in de melding. De monteur, de datum, de tijd en de
+  status gaan dan terug, dus een opdracht uit Nog in te plannen komt daar weer te staan. Heeft een
+  klant de opdracht gemeld, dan is een nieuwe status, datum of tijd definitief, want de klant kan er
+  een mail over krijgen; alleen een andere monteur kiezen kun je wel terugdraaien.
 - **Maand- en dagweergave.** Wissel de weergave tussen Week, Maand en Dag. De maand is een kalender
   met de opdrachten van elke dag, in kleur per soort opdracht met een legenda, en een link "+n meer"
   voor een volle dag. De dagweergave toont wie wat doet, en wanneer.
@@ -57,19 +62,22 @@ hoeveel apparaten hij heeft), en de specialismen die bij zijn apparaten horen, z
 monteurs die erbij passen als eerste kan tonen. Beide zijn beperkt tot de tenant, zoals elke andere
 query.
 
-Inplannen loopt via `transitionOrder()` met het werkwoord `plan`, in een transactie: dat is de enige
-plek die de status van een opdracht wijzigt, dus die weigert een opdracht die niet open is, en
-weigert bij een probleem met de monteur of een voorraadtekort, net als het opdrachtformulier. De
-dialoog (`scheduleOrder`) is een form; slepen (`moveOrder`) is een command (twee soorten remote
-functions, functies op de server die een pagina direct aanroept). Na beide wordt de query van het
-bord ververst. `watchSchedule` is een live query over de soorten gegevens die het bord toont
-(`order`, `engineer`, `customer`), die bij elke wijziging een tijdstempel stuurt zodat een open
-pagina opnieuw leest. Het slepen is van de client zelf: die voert de verplaatsing optimistisch uit
-en draait hem terug bij een fout (`board-drag.svelte.ts`).
+Inplannen draait de operation `orderPlan` van de kern. Die wijzigt de opdracht met
+`transitionOrder()` en het werkwoord `plan`, in een transactie, en bewaart hoe hij was om hem terug
+te kunnen zetten. De operation weigert een opdracht die niet open is, en weigert bij een probleem
+met de monteur of een voorraadtekort, net als het opdrachtformulier. De dialoog (`scheduleOrder`) is
+een form; slepen (`moveOrder`) is een command (twee soorten remote functions, functies op de server
+die een pagina direct aanroept). Na beide wordt de query van het bord ververst. `watchSchedule` is
+een live query over de soorten gegevens die het bord toont (`order`, `engineer`, `customer`), die
+bij elke wijziging een tijdstempel stuurt zodat een open pagina opnieuw leest. Zo volgt het bord ook
+een wijziging die ongedaan is gemaakt: de melding vraagt zelf geen verversing van het bord. Het
+slepen is van de client zelf: die voert de verplaatsing optimistisch uit en draait hem terug bij een
+fout (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/schedule">de map van de module</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={103}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={162}>moveOrder()</SourceLink>: de
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={104}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={165}>moveOrder()</SourceLink>: de
   gegevens en de wijziging.
+- <SourceLink path="src/lib/orders/server/operations.ts" line={94}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:
   slepen.
 

@@ -20,8 +20,9 @@ vi.mock("$app/server", async (importOriginal) => ({
 }));
 // The work record's scopes ask the registry, which this service doesn't.
 vi.mock("#lib/server/access/index.ts", () => ({}));
-vi.mock("#lib/server/activity/index.ts", () => ({
+vi.mock("#lib/server/activity/index.ts", async () => ({
 	recordActivity: (_tx: unknown, record: unknown) => logged(record),
+	...(await import("#lib/server/activity/standing.ts")),
 }));
 const unitParts = vi.fn(async (_change: unknown) => {});
 vi.mock("#lib/orders/server/hooks.ts", () => ({
@@ -46,6 +47,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	const schema = await import("#lib/server/db/schema.ts");
 	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
 	await client.executeMultiple(`
+		create table deletion_row (organization_id text, table_name text, "values" text);
 		create table customer (id integer primary key, organization_id text not null);
 		create table engineer (id integer primary key, organization_id text not null);
 		create table equipment (

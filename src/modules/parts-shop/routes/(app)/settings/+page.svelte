@@ -8,6 +8,8 @@
 	import { toast } from "svelte-sonner";
 
 	import { canManage } from "#lib/auth/can-manage.ts";
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
+	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
@@ -23,6 +25,8 @@
 	const _props: { params: RouteParams<"/(app)/(modules)/parts-shop/settings"> } = $props();
 
 	const [data, manager] = $derived(await Promise.all([getShopCategories(), canManage()]));
+
+	refreshOnActivity(() => getShopCategories().refresh(), { types: ["shop_category"] });
 </script>
 
 <PageHeader
@@ -60,22 +64,23 @@
 										{m.common_save()}
 									</SubmitButton>
 								</form>
-								<form {...remove.enhance(async ({ submit }) => void (await submitted(submit)))}>
-									<input {...remove.fields.id.as("hidden", String(category.id))} />
-									<SubmitButton size="sm" variant="ghost" pending={remove.pending}>
-										{m.common_delete()}
-									</SubmitButton>
-								</form>
+								<ConfirmDialog
+									form={remove}
+									hidden={{ id: String(category.id) }}
+									title={m.shop_category_delete_title({ name: category.name })}
+									confirmLabel={m.common_delete()}
+									destructive
+									undoable={(result) => ({ done: m.shop_category_deleted(), undo: result?.undo })}
+								>
+									{#snippet trigger(props)}
+										<Button {...props} size="sm" variant="ghost">{m.common_delete()}</Button>
+									{/snippet}
+								</ConfirmDialog>
 								<span class="text-xs text-muted-foreground tabular-nums">
 									{m.shop_category_products({ count: category.products })}
 								</span>
 							</div>
-							<Field.FieldError
-								errors={[
-									...(rename.fields.allIssues() ?? []),
-									...(remove.fields.allIssues() ?? []),
-								]}
-							/>
+							<Field.FieldError errors={rename.fields.allIssues()} />
 						{:else}
 							<div class="flex items-center justify-between gap-2">
 								<span class="font-medium">{category.name}</span>

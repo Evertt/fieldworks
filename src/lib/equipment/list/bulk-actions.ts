@@ -28,6 +28,7 @@ export const changeStatus: BulkAction<EquipmentRow, AnyListWhere> = {
 			getEquipmentList,
 			getEquipmentFacets,
 		),
+	undoUpdates: () => [getEquipmentList, getEquipmentFacets],
 };
 
 // Whether a unit has orders (closed ones too), only the server knows.
@@ -41,5 +42,6 @@ export const deleteEquipment: BulkAction<EquipmentRow, AnyListWhere> = {
 		description: m.equipment_bulk_delete_description,
 	},
 	run: (target) => bulkDeleteEquipment(target).updates(getEquipmentList, getEquipmentFacets),
+	undoUpdates: () => [getEquipmentList, getEquipmentFacets],
 	done: m.common_bulk_deleted,
 };

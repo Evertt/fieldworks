@@ -1,8 +1,8 @@
-import { toast } from "svelte-sonner";
 import { SvelteSet } from "svelte/reactivity";
 
 import { ran } from "#lib/components/form/submitted.ts";
-import { getTimeZone } from "#lib/dates.ts";
+import { toastChange } from "#lib/components/undo/undo-toast.ts";
+import { dayOf, getTimeZone } from "#lib/dates.ts";
 
 import { getSchedule, moveOrder } from "../schedule.remote.ts";
 import { applyMove, DEFAULT_TIME, formatDay, type RowId, type ScheduleOrder } from "./board.ts";
@@ -11,6 +11,9 @@ import { applyMove, DEFAULT_TIME, formatDay, type RowId, type ScheduleOrder } fr
  * Drag and drop on the board: the order being dragged and the cell it's over, and the move when it
  * drops. `week` (`yyyy-mm-dd`) and `names` (the engineers' names by id) are read when needed, so
  * they can follow the board's props; `settled` is called when the last move on its way is done.
+ *
+ * The toast's Undo names no query to refresh: core's `undo` command can't answer for the board's,
+ * and SvelteKit fails a query that was asked for and not answered. `watchSchedule` brings it back.
  */
 export function createBoardDrag(options: {
 	week: () => string;
@@ -24,6 +27,13 @@ export function createBoardDrag(options: {
 	let started = 0;
 
 	async function move(order: ScheduleOrder, engineerId: number | null, day: Temporal.PlainDate) {
+		// Its own cell. Not by the time below: that has lost the order's seconds, if it had any.
+		if (
+			order.engineerId === engineerId &&
+			order.scheduledFor &&
+			dayOf(order.scheduledFor).equals(day)
+		)
+			return;
 		// Moves keep the time of day; orders from the backlog start at the default time.
 		const timeZone = getTimeZone();
 		const time =
@@ -32,21 +42,31 @@ export function createBoardDrag(options: {
 				.toPlainTime()
 				.toString({ smallestUnit: "minute" }) ?? DEFAULT_TIME;
 		const scheduledFor = day.toZonedDateTime({ timeZone, plainTime: time }).toInstant();
-		if (order.engineerId === engineerId && order.scheduledFor?.equals(scheduledFor)) return;
 
 		moving.add(order.id);
 		started++;
-		const moved = await ran(
-			moveOrder({ id: order.id, engineerId, day: day.toString(), time }).updates(
-				getSchedule(options.week()).withOverride((current) =>
-					applyMove(current, { id: order.id, engineerId, scheduledFor }),
-				),
-			),
+		const sentAt = Date.now();
+		let answer: Awaited<ReturnType<typeof moveOrder>> | undefined;
+		await ran(
+			async () => {
+				answer = await moveOrder({ id: order.id, engineerId, day: day.toString(), time }).updates(
+					getSchedule(options.week()).withOverride((current) =>
+						applyMove(current, { id: order.id, engineerId, scheduledFor }),
+					),
+				);
+			},
 			m.schedule_move_failed({ number: order.number }),
 		);
-		if (moved) {
+		if (answer?.changed) {
 			const who = (engineerId && options.names().get(engineerId)) || m.schedule_nobody();
-			toast.success(m.schedule_moved({ number: order.number, who, day: formatDay(day), time }));
+			toastChange(
+				m.schedule_moved({ number: order.number, who, day: formatDay(day), time }),
+				answer.undo,
+				{
+					sentAt,
+					final: answer.final && [{ label: order.number, reason: answer.final }],
+				},
+			);
 		}
 		moving.delete(order.id);
 		if (!moving.size) options.settled?.();

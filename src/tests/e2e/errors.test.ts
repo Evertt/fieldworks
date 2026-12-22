@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from "vite-plus/test";
 
-import { useApp } from "./app.ts";
+import { organizations, useApp, value } from "./app.ts";
 
 const app = useApp();
 
@@ -93,4 +93,27 @@ test("a module's part that crashes shows its card, while the page around it work
 	await card.getByRole("button", { name: "Try again" }).click();
 	await card.waitFor({ state: "detached" });
 	expect(await app.page.locator("[data-extension-failed]").count()).toBe(0);
+});
+
+test("a failed order form part refuses the save and says what failed", async () => {
+	const number = await value<string>(
+		`select number from "order" where organization_id = ? and status = 'quote' limit 1`,
+		[organizations.north.id],
+	);
+	const id = "materials/orders.form/lines";
+	await app.go("/orders");
+	await crash(`part:${id}`, 99);
+	try {
+		await app.expectingErrors(async () => {
+			await app.go(`/orders/${number}/edit`);
+			await app.page.locator(`[data-extension-failed="${id}"]`).waitFor({ timeout: 10000 });
+			await app.page.getByRole("button", { name: "Save order" }).click();
+			await expect
+				.poll(() => app.page.locator("main").innerText())
+				.toContain("Part of the form couldn't load");
+			expect(app.path()).toBe(`/orders/${number}/edit`);
+		});
+	} finally {
+		await stopCrashing();
+	}
 });

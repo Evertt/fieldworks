@@ -18,6 +18,9 @@
 	import type { Component, Snippet } from "svelte";
 	import type { HTMLInputAttributes } from "svelte/elements";
 
+	import type { UndoOffer } from "#lib/activity/undo.ts";
+	import { toastChange } from "#lib/components/undo/undo-toast.ts";
+
 	import {
 		type DialogDone,
 		type DialogForm,
@@ -41,6 +44,7 @@
 		form,
 		hidden = {},
 		updates,
+		undoable,
 		onconfirm,
 		children,
 		...finished
@@ -67,12 +71,17 @@
 					hidden?: HiddenInputs<Form>;
 					/** The queries the submission refreshes, instead of all of the page's. */
 					updates?: () => RemoteQueryUpdate[];
+					/** A success toast with the form's Undo offer, in place of `done`. */
+					undoable?: (
+						result: FormResult<Form>,
+					) => { done: string; undo: UndoOffer | undefined } | undefined;
 					onconfirm?: never;
 			  }
 			| {
 					form?: never;
 					hidden?: never;
 					updates?: never;
+					undoable?: never;
 					/** What confirming does; its answer is the result, and `false` keeps the dialog open. */
 					onconfirm: () => Promise<Confirmed | false>;
 			  }
@@ -95,9 +104,11 @@
 	let running = $state(false);
 	async function confirm() {
 		running = true;
+		const sentAt = Date.now();
 		await ran(async () => {
 			const result = await onconfirm!();
-			if (result !== false) await finish<FormResult<Form> | Confirmed>(dialog(), result, finished);
+			if (result !== false)
+				await finish<FormResult<Form> | Confirmed>(dialog(), result, finished, sentAt);
 		});
 		running = false;
 	}
@@ -123,8 +134,12 @@
 				? form.enhance(async (instance) => {
 						const { submit } = instance;
 						const send = updates ? () => submit().updates(...updates()) : submit;
+						const sentAt = Date.now();
 						if (!(await submitted(send))) return;
-						await finish(dialog(), instance.result as FormResult<Form>, finished);
+						const result = instance.result as FormResult<Form>;
+						const change = undoable?.(result);
+						if (change) toastChange(change.done, change.undo, { sentAt });
+						await finish(dialog(), result, finished, sentAt);
 					})
 				: {
 						onsubmit: (event: SubmitEvent) => {

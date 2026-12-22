@@ -28,6 +28,10 @@ A **unit** is one machine installed at a customer's site: a door, a dock levelle
 A **location** is a named place at a site: "Expeditie noord", "Dock 03", "Kantoor 1e", with a hint
 how to find it. Locations let the site's units be found by where they are.
 
+A unit without orders can be deleted. You can [undo](/wiki/across/undo) that within 30 seconds, and
+the unit returns with its documents and the same QR code. A new status given to units from the list
+can be undone too, and so can deleting a category, which is possible only while no unit has it.
+
 ## Service history
 
 A unit's page sums its service up in figures: how many orders, how many open, what the work cost,
@@ -73,10 +77,11 @@ number and where it is. One unit or one location can be printed alone.
 
 <HowItWorks />
 
-**Tables.** `equipment` (the unit), `equipment_location` and `equipment_category`. A unit's site must
-be one of its own customer's, and its location one of its own site: both are composite foreign
+**Tables.** `equipment` (the unit), `equipment_location` and `equipment_category`. A unit's site
+must be one of its own customer's, and its location one of its own site: both are composite foreign
 keys, so the database refuses a mix. A unit with orders can't be deleted, a location with units
-can't, and neither can a category in use. Serial numbers are unique within a tenant.
+can't, and neither can a category in use. `removeEquipment()` keeps a copy of what goes with a unit,
+to put back. Serial numbers are unique within a tenant.
 
 **The codes.** The URL is `/q/<token>`. The token is not the record's id: `newQrToken()` makes 24
 hex digits (96 random bits) from the platform's cryptographic random numbers, once, when the record is
@@ -109,5 +114,7 @@ access registry. See [The work record](/wiki/orders/work-record).
 - <SourceLink path="src/routes/q/[token]/+server.ts" line={17} symbol="GET">the <code>/q/[token]</code> route</SourceLink>
 - <SourceLink path="src/lib/equipment/labels/labels.remote.ts" line={18}><code>getLabelSheet</code></SourceLink>
 - <SourceLink path="src/lib/equipment/detail/service-history.remote.ts" line={18}><code>getServiceHistory</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/equipment.ts" line={14}><code>removeEquipment()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/operations.ts" line={9}><code>unitStatus</code></SourceLink>, a new status and its undo
 
 <DocsPointer doc="docs/agents/orders.md" section="Units and locations" />

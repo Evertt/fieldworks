@@ -45,6 +45,8 @@
 	"activity_recent_label": "Recent changes",
 	"activity_action_created": "{user} created {subject}",
 	"activity_action_updated": "{user} updated {subject}",
+	"activity_action_undone": "{user} undid a change to {subject}",
+	"activity_entry_undone": "Undone",
 	"activity_action_deleted": "{user} deleted {subject}",
 	"activity_action_scheduled": "{user} scheduled {subject}",
 	"activity_action_module_enabled": "{user} enabled {subject}",

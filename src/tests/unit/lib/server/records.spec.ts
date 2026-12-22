@@ -22,8 +22,8 @@ const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
 
 vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
 
-// A temporary database with just the tables deleting touches, instead of the app's. Not an
-// in-memory one: libsql gives a transaction a connection of its own, which wouldn't see it.
+// A temporary database made by the app's migrations, with a table that refers to customers besides.
+// Not an in-memory one: libsql gives a transaction a connection of its own, which wouldn't see it.
 const folder = await vi.hoisted(async () => {
 	const [fs, os, path] = await Promise.all([
 		import("node:fs"),
@@ -36,22 +36,16 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	const path = await import("node:path");
 	const { createClient } = await import("@libsql/client");
 	const { drizzle } = await import("drizzle-orm/libsql");
+	const { migrate } = await import("drizzle-orm/libsql/migrator");
 	const schema = await import("#lib/server/db/schema.ts");
 	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
+	await migrate(drizzle(client), { migrationsFolder: path.resolve("drizzle") });
 	await client.executeMultiple(`
-		create table customer (id integer primary key, organization_id text not null, code text not null);
 		create table used (id integer primary key, customer_id integer references customer(id));
-		create table equipment_category (
-			id integer primary key, organization_id text not null, name text not null,
-			specialty text, position integer not null, created_at integer not null default (unixepoch())
-		);
-		create table activity (
-			id integer primary key, organization_id text not null, user_id text,
-			user_name text not null, action text not null, subject_type text not null,
-			subject_id text not null, subject_label text not null, parent_type text, parent_id text,
-			parent_label text, changes text, note text,
-			created_at integer not null default (unixepoch())
-		);
+		insert into organization (id, name, slug, created_at) values
+			('north', 'North', 'north', 0), ('south', 'South', 'south', 0);
+		insert into user (id, name, email, email_verified, created_at, updated_at) values
+			('u1', 'Jo', 'jo@north.test', 1, 0, 0);
 	`);
 	return { db: drizzle(client, { schema }) };
 });
@@ -78,13 +72,21 @@ beforeEach(async () => {
 	await db.run(sql`delete from used`);
 	await db.run(sql`delete from customer`);
 	await db.run(sql`delete from activity`);
+	await db.run(sql`delete from deletion`);
 	await db.run(sql`delete from equipment_category`);
 	// North's with a gap and a tie in their places, and South's.
-	await db.run(sql`insert into equipment_category (id, organization_id, name, position) values
-		(10, 'north', 'Pomp', 1), (11, 'north', 'Lift', 4), (12, 'north', 'Deur', 4),
-		(20, 'south', 'Ketel', 7)`);
-	await db.run(sql`insert into customer (id, organization_id, code) values
-		(1, 'north', 'CUST-0001'), (2, 'north', 'CUST-0002'), (3, 'south', 'CUST-0003')`);
+	await db.run(sql`insert into equipment_category (id, organization_id, name, specialty, position)
+		values (10, 'north', 'Pomp', 'plumbing', 1), (11, 'north', 'Lift', 'controls', 4),
+		(12, 'north', 'Deur', 'mechanical', 4), (20, 'south', 'Ketel', 'plumbing', 7)`);
+	for (const [id, organizationId, code] of [
+		[1, "north", "CUST-0001"],
+		[2, "north", "CUST-0002"],
+		[3, "south", "CUST-0003"],
+	]) {
+		await db.run(sql`insert into customer
+			(id, organization_id, code, name, contact_name, email, phone, city, country, segment) values
+			(${id}, ${organizationId}, ${code}, 'Acme', 'Ann', 'ann@acme.test', '1', 'Utrecht', 'NL', 'enterprise')`);
+	}
 });
 
 describe("deleteAndLog", () => {
@@ -157,9 +159,14 @@ describe("defineRemoval", () => {
 		referenced: () => "Still referred to",
 	});
 
-	test("deletes the record and logs it", async () => {
-		await removeCustomer(1);
+	const kept = () =>
+		db.all(sql`select subject_label as label, table_name as "table" from deletion_row r
+			join deletion d on d.id = r.deletion_id`);
+
+	test("deletes the record and logs it, and keeps its row for the undo it offers", async () => {
+		expect(await removeCustomer(1)).toMatchObject({ changed: true, undo: { records: 1 } });
 		expect(await customerIds()).toEqual([2, 3]);
+		expect(await kept()).toEqual([{ label: "CUST-0001", table: "customer" }]);
 		expect(await db.all(sql`select action, subject_id from activity`)).toEqual([
 			{ action: "deleted", subject_id: "1" },
 		]);
@@ -171,6 +178,7 @@ describe("defineRemoval", () => {
 		expect(await refusal(removeCustomer(1))).toEqual(["Still referred to"]);
 		expect(await customerIds()).toEqual([1, 2, 3]);
 		expect(await db.all(sql`select id from activity`)).toEqual([]);
+		expect(await kept()).toEqual([]);
 	});
 
 	test("is a 404 for a record it doesn't find", async () => {

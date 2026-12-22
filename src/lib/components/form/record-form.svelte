@@ -5,7 +5,14 @@
 	`FormSection`s; the form's own problems (none at a field) show below them, then Cancel
 	(`cancelHref`) and the submit button (`submitLabel`).
 
-	What's typed and not saved yet comes back with the page (`formSnapshot`, as `snapshot`). Once
+	A form whose save checks the record's version (a `version` field) takes the record's id and
+	version once, when it's filled, and keeps them whatever the page reads later: the fields someone
+	typed in don't follow the record either, so a newer version would say they saw what they didn't.
+	A refusal because of it shows with a button that loads the latest version (see `EditedRecord`,
+	which the page puts around the form).
+
+	What's typed and not saved yet comes back with the page (`formSnapshot`, as `snapshot`), with the
+	version it was typed on; a part that keeps rows of its own adds them with `partSnapshot()`. Once
 	the server accepted it (and redirected to the record), it toasts `done`; if submitting failed,
 	`submitted()` toasts why. `preflight` checks the input in the browser before submitting.
 -->
@@ -13,6 +20,7 @@
 	import { type Snippet, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
+	import { isFirstPage, useReload } from "./edited-record.svelte.ts";
 	import FormActions from "./form-actions.svelte";
 	import { formSnapshot } from "./form-snapshot.ts";
 	import type { EditedRecord, RecordFormLike } from "./record-form.ts";
@@ -43,11 +51,35 @@
 		children: Snippet;
 	} = $props();
 
+	/** What the form was filled from, for a form that checks it. */
+	let filled = $state.raw(
+		untrack(() =>
+			record && "version" in record && form.fields.version
+				? { id: record.id, version: record.version as number }
+				: undefined,
+		),
+	);
+	const edited = $derived(filled ?? record);
+
 	// Registered once, with the page's history entry: the name doesn't change.
-	formSnapshot(
+	const draftSent = formSnapshot(
 		untrack(() => snapshot),
 		() => form,
+		{
+			get current() {
+				return filled;
+			},
+			set current(from) {
+				filled = from;
+			},
+		},
 	);
+
+	const reload = useReload();
+	// A remote form keeps its issues once the page is left or its form started afresh, so only
+	// those of a submission from this one count (or from the page the server answered with).
+	let answered = $state(isFirstPage());
+	const outdated = $derived(answered ? form.fields.version?.issues() : undefined);
 
 	const checked = $derived(preflight ? form.preflight(preflight) : form);
 </script>
@@ -55,18 +87,46 @@
 <form
 	{...checked.enhance(async ({ submit }) => {
 		// On success the server redirects to the record; otherwise the fields show what's wrong.
-		if (await submitted(submit)) toast.success(done);
+		answered = false;
+		if (reload) reload.saving = true;
+		const answeredDraft = draftSent();
+		const accepted = await submitted(submit);
+		answeredDraft(accepted);
+		if (reload) reload.saving = false;
+		answered = true;
+		if (!accepted) return;
+		toast.success(done);
 	})}
+	inert={reload?.loading}
 	class="flex flex-col gap-6"
 >
 	<!-- A form that edits a record has its `id` field (`EditedRecord`). -->
-	{#if record && form.fields.id}
-		<input {...form.fields.id.as("hidden", String(record.id))} />
+	{#if edited && form.fields.id}
+		<input {...form.fields.id.as("hidden", String(edited.id))} />
+	{/if}
+	{#if filled && form.fields.version}
+		<input {...form.fields.version.as("hidden", String(filled.version))} />
 	{/if}
 
 	{@render children()}
 
 	<!-- E.g. when the record changed meanwhile so that it can't be saved any more. -->
 	<Field.FieldError errors={form.fields.issues()} />
+	{#if outdated?.length}
+		<div class="flex flex-wrap items-center gap-3">
+			<Field.FieldError errors={outdated} />
+			{#if reload}
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={reload.loading || reload.saving}
+					onclick={() => reload.run()}
+				>
+					{m.activity_changed_elsewhere_reload()}
+				</Button>
+			{/if}
+		</div>
+	{/if}
 	<FormActions pending={form.pending} {submitLabel} {cancelHref} />
 </form>

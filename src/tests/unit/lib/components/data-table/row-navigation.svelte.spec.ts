@@ -176,3 +176,105 @@ describe("keyboard navigation", () => {
 		expect(row.top).toBeGreaterThanOrEqual(header.getBoundingClientRect().bottom - 1);
 	});
 });
+
+describe("when the rows change", () => {
+	const moved = items.map((item) => (item.id === 7 ? { ...item, name: "AA item" } : item));
+
+	test("the same control stays focused when its record moves", async () => {
+		const { rerender } = render(Harness, { items, links: true });
+		await expect.element(page.getByRole("table")).toBeVisible();
+		const link = bodyRows()[6]!.querySelector("a")!;
+		link.focus();
+		await rerender({ items: moved });
+		expect(bodyRows()[1]!.dataset.rowId).toBe("7");
+		expect(document.activeElement).toBe(bodyRows()[1]!.querySelector("a"));
+	});
+
+	test("a window losing focus keeps its active control for a later move", async () => {
+		const { rerender } = render(Harness, { items, links: true });
+		await expect.element(page.getByRole("table")).toBeVisible();
+		const link = bodyRows()[6]!.querySelector("a")!;
+		link.focus();
+		// Window blur sends focusout without changing the document's active element.
+		link.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+		await Promise.resolve();
+		expect(document.activeElement).toBe(link);
+		await rerender({ items: moved });
+		expect(document.activeElement).toBe(bodyRows()[1]!.querySelector("a"));
+	});
+
+	test("a focused row moves with its record and remains navigable", async () => {
+		const { rerender } = render(Harness, { items });
+		await expect.element(page.getByRole("table")).toBeVisible();
+		bodyRows()[6]!.focus();
+		await rerender({ items: moved });
+		expect(focusedRow()).toBe("AA item");
+		await userEvent.keyboard("{ArrowDown}");
+		expect(focusedRow()).toBe("B item");
+	});
+
+	test("a control follows its record to another group", async () => {
+		visit("/items?group=status");
+		const { rerender } = render(Harness, { items, links: true });
+		await expect.element(page.getByRole("table")).toBeVisible();
+		const link = () => document.querySelector<HTMLAnchorElement>('tbody a[href="/items/3"]')!;
+		link().focus();
+		await rerender({
+			items: items.map((item) => (item.id === 3 ? { ...item, status: "closed" as const } : item)),
+		});
+		expect(document.activeElement).toBe(link());
+	});
+
+	test("a focus change during removal wins", async () => {
+		const { rerender } = render(Harness, { items });
+		await expect.element(page.getByRole("table")).toBeVisible();
+		const row = bodyRows()[2]!;
+		const search = document.querySelector("input")!;
+		row.focus();
+		row.addEventListener("blur", () => search.focus(), { once: true });
+		await rerender({ items: items.slice(3) });
+		expect(document.activeElement).toBe(search);
+	});
+
+	test("when a record leaves, focus goes to the row at its index and arrows keep working", async () => {
+		const { rerender } = render(Harness, { items });
+		await expect.element(page.getByRole("table")).toBeVisible();
+		bodyRows()[2]!.focus();
+		await rerender({ items: items.filter((i) => i.id !== 3) });
+		expect(focusedRow()).toBe("D item");
+		await userEvent.keyboard("{ArrowDown}");
+		expect(focusedRow()).toBe("E item");
+	});
+
+	test("a change leaves focus outside the table alone, even after blur", async () => {
+		const { rerender } = render(Harness, { items });
+		await expect.element(page.getByRole("table")).toBeVisible();
+		bodyRows()[6]!.focus();
+		const search = document.querySelector("input")!;
+		search.focus();
+		await rerender({ items: moved });
+		expect(document.activeElement).toBe(search);
+		search.blur();
+		await rerender({ items });
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	test.each(["menu", "dialog", "listbox"])(
+		"does not restore focus behind an open %s",
+		async (role) => {
+			const { rerender } = render(Harness, { items });
+			await expect.element(page.getByRole("table")).toBeVisible();
+			const overlay = document.createElement("div");
+			overlay.setAttribute("role", role);
+			overlay.dataset.state = "open";
+			document.body.append(overlay);
+			try {
+				bodyRows()[6]!.focus();
+				await rerender({ items: items.slice(0, -1) });
+				expect(document.activeElement).toBe(document.body);
+			} finally {
+				overlay.remove();
+			}
+		},
+	);
+});

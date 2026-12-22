@@ -29,6 +29,8 @@ import {
 	equipmentLocation,
 } from "#lib/server/db/schema.ts";
 
+import { stillStands } from "./standing.ts";
+
 export interface SubjectLink {
 	/** E.g. `order`. */
 	type: string;
@@ -55,6 +57,8 @@ export interface ActivityEntry {
 	parent: SubjectLink | null;
 	changes: Change[];
 	note: string | null;
+	/** Whether it was undone since. */
+	undone: boolean;
 }
 
 type Row = typeof activity.$inferSelect;
@@ -136,6 +140,7 @@ export async function subjectStates(keys: Map<string, Set<string>>) {
 		.where(
 			and(
 				inTenant(activity),
+				stillStands(activity),
 				or(
 					...[...keys].map(([type, ids]) =>
 						and(eq(activity.subjectType, type), inList(activity.subjectId, [...ids])),
@@ -153,6 +158,34 @@ export async function subjectStates(keys: Map<string, Set<string>>) {
 	return states;
 }
 
+type States = Awaited<ReturnType<typeof subjectStates>>;
+
+/** The subject `type`/`id` as the feed links it, by its latest label, unless it's gone. */
+function linkOf(
+	types: Record<string, SubjectType>,
+	states: States,
+	{ type, id, label }: { type: string; id: string; label: string },
+): SubjectLink {
+	const known: SubjectType | undefined = types[type];
+	const state = states.get(`${type}:${id}`);
+	return {
+		type,
+		noun: subjectNoun(type, known),
+		label: known?.label?.({ id, label }) ?? label,
+		target: known?.href && !state?.deleted ? { id, label: state?.label ?? label } : null,
+	};
+}
+
+/** The link to one record outside the log: what an undo brought back. */
+export async function linkTo(subject: {
+	type: string;
+	id: string;
+	label: string;
+}): Promise<SubjectLink> {
+	const states = await subjectStates(new Map([[subject.type, new Set([subject.id])]]));
+	return linkOf(subjectTypes(currentTenant().modules), states, subject);
+}
+
 /** Log rows as entries to show, with the names and links they need. */
 export async function present(rows: Row[]): Promise<ActivityEntry[]> {
 	if (!rows.length) return [];
@@ -168,16 +201,8 @@ export async function present(rows: Row[]): Promise<ActivityEntry[]> {
 	}
 	const [states, names] = await Promise.all([subjectStates(keys), lookUpNames(refs)]);
 
-	const link = (type: string, id: string, label: string): SubjectLink => {
-		const known: SubjectType | undefined = types[type];
-		const state = states.get(`${type}:${id}`);
-		return {
-			type,
-			noun: subjectNoun(type, known),
-			label: known?.label?.({ id, label }) ?? label,
-			target: known?.href && !state?.deleted ? { id, label: state?.label ?? label } : null,
-		};
-	};
+	const link = (type: string, id: string, label: string) =>
+		linkOf(types, states, { type, id, label });
 	return rows.map((row) => {
 		const parent =
 			row.parentType && row.parentId
@@ -198,6 +223,7 @@ export async function present(rows: Row[]): Promise<ActivityEntry[]> {
 			parent,
 			changes: describeChanges(row.changes, types[row.subjectType], names),
 			note: row.note,
+			undone: row.undoneAt !== null,
 		};
 	});
 }

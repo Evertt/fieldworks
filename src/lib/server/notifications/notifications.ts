@@ -20,7 +20,7 @@ import {
 } from "#lib/notifications/extensions.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { viewerAs } from "#lib/server/access/viewer.ts";
-import { type ActivityEntry, present } from "#lib/server/activity/index.ts";
+import { type ActivityEntry, present, stillStands } from "#lib/server/activity/index.ts";
 import { currentTenant, engineerActivity, idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList, literal } from "#lib/server/db/parameters.ts";
@@ -136,7 +136,8 @@ export async function notificationsFor(audience: NotificationAudience): Promise<
 			.where(
 				and(
 					ofTenant,
-					// Never the user's own; the system's (no user) are someone else's.
+					stillStands(activity),
+					// Never the user's own. System entries have no user.
 					or(isNull(activity.userId), ne(activity.userId, user.id)),
 					gte(activity.createdAt, since),
 					after ? gt(activity.id, after) : undefined,

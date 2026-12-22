@@ -54,7 +54,7 @@
 	"contracts_created_toast": "Contract aangemaakt",
 	"contracts_detail_description": "Servicecontract {level} voor {customer}",
 	"contracts_delete_title": "{number} verwijderen?",
-	"contracts_delete_description": "Het contract wordt definitief verwijderd. De apparatuur en de opdrachten blijven.",
+	"contracts_delete_description": "Het contract wordt verwijderd. De apparatuur en de opdrachten blijven.",
 	"contracts_covered_units": [
 		{
 			"declarations": [
@@ -167,7 +167,7 @@
 	"contracts_units_of_customer": "Een contract kan alleen apparatuur van de eigen klant dekken",
 	"contracts_unit_already_covered": "{serial} wordt al gedekt door {number} tot {date}",
 	"contracts_bulk_delete_title": "Geselecteerde contracten verwijderen?",
-	"contracts_bulk_delete_description": "De contracten worden definitief verwijderd. De apparatuur en de opdrachten blijven.",
+	"contracts_bulk_delete_description": "De contracten worden verwijderd. De apparatuur en de opdrachten blijven.",
 	"contracts_module_name": "Servicecontracten",
 	"contracts_module_description": "Onderhoudscontracten: een vast bedrag per maand voor de apparatuur van een klant, met een gegarandeerde reactietijd.",
 	"contracts_enum_contract_level_basic": "Basis",

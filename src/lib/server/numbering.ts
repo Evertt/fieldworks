@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { and, eq, getTableName, sql } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import {
@@ -11,7 +11,7 @@ import {
 
 import { inTenant, type TenantTable } from "./auth/session.ts";
 import type { Transaction } from "./db/index.ts";
-import { customer, order } from "./db/schema.ts";
+import { customer, deletionRow, order } from "./db/schema.ts";
 
 /** What numbers a kind of record: its format, and the tenant table and column that hold them. */
 export interface NumberTarget {
@@ -31,9 +31,8 @@ const coreTargets: Record<NumberKind, NumberTarget> = {
 
 /**
  * The current tenant's next code or number of `kind` (see `numberFormats`, or a module's own
- * `NumberTarget`): one more than the highest sequence it has, so a deleted record's number isn't
- * reused unless it was the last. Call it in the transaction that inserts the record, which is what
- * stops two requests from picking the same one (transactions take turns, see `serialize.ts`).
+ * `NumberTarget`): one more than the highest live or kept sequence. Call it in the transaction that
+ * inserts the record, so two requests cannot pick the same one (see `serialize.ts`).
  */
 export async function nextNumber(tx: Transaction, kind: NumberKind | NumberTarget) {
 	const { format, table, column } = typeof kind === "string" ? coreTargets[kind] : kind;
@@ -43,5 +42,12 @@ export async function nextNumber(tx: Transaction, kind: NumberKind | NumberTarge
 		})
 		.from(table)
 		.where(inTenant(table));
-	return formatCode(format, (row?.last ?? 0) + 1);
+	const number = sql`json_extract(${deletionRow.values}, ${"$." + column.name})`;
+	const [kept] = await tx
+		.select({
+			last: sql<number | null>`max(cast(substr(${number}, ${sequenceStart(format)}) as integer))`,
+		})
+		.from(deletionRow)
+		.where(and(inTenant(deletionRow), eq(deletionRow.tableName, getTableName(table))));
+	return formatCode(format, Math.max(row?.last ?? 0, kept?.last ?? 0) + 1);
 }

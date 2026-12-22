@@ -15,6 +15,7 @@
 	import StockHistory from "#modules/materials/detail/stock-history.svelte";
 	import { formatQuantity, stockLevel, stockLevelDisplay } from "#modules/materials/display.ts";
 	import { materialLabels } from "#modules/materials/labels.ts";
+	import { getMaterials, getMaterialFacets } from "#modules/materials/list/material-list.remote.ts";
 	import { deleteMaterial, getMaterial } from "#modules/materials/material.remote.ts";
 
 	let { params }: { params: RouteParams<"/(app)/(modules)/materials/[sku]"> } = $props();
@@ -37,6 +38,8 @@
 		id: String(material.id),
 		title: m.materials_delete_title({ name: material.name }),
 		description: m.materials_delete_description(),
+		updates: () => [getMaterials, getMaterialFacets],
+		undoable: { done: m.common_bulk_deleted({ count: material.name }) },
 	}}
 	subject={{ type: "material", id: material.id }}
 >

@@ -52,7 +52,7 @@ beforeAll(async () => {
 		id integer primary key autoincrement, organization_id text not null, user_id text,
 		user_name text not null, action text not null, subject_type text not null,
 		subject_id text not null, subject_label text not null, parent_type text, parent_id text,
-		parent_label text, changes text, note text,
+		parent_label text, changes text, note text, undone_at integer,
 		created_at integer not null default (unixepoch())
 	)`);
 });
@@ -211,7 +211,17 @@ describe("present", () => {
 			parent: null,
 			changes: [],
 			note: "Called ahead",
+			undone: false,
 		});
+	});
+
+	test("says which entries were undone since", async () => {
+		const subject = { subjectType: "order", subjectId: "10", subjectLabel: "ORD-1" };
+		const rows = [
+			await log({ ...subject, action: "undone" }),
+			await log({ ...subject, undoneAt: Temporal.Now.instant() }),
+		];
+		expect((await present(rows)).map((entry) => entry.undone)).toEqual([false, true]);
 	});
 
 	test("has no page for a subject that was deleted, or a type without pages", async () => {

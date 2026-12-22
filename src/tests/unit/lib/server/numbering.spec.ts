@@ -30,6 +30,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	const schema = await import("#lib/server/db/schema.ts");
 	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
 	await client.executeMultiple(`
+		create table deletion_row (organization_id text, table_name text, "values" text);
 		create table customer (id integer primary key, organization_id text, code text);
 		create table "order" (id integer primary key, organization_id text, number text);
 		create table widget (id integer primary key, organization_id text, number text);

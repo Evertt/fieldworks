@@ -75,6 +75,10 @@ const linesOf = (tx: Transaction, orderId: number) =>
  * Logs the changes to an order's lines, against the order: a material added (`created`), removed
  * (`deleted`) or its quantity changed (`updated`). Lines are replaced on every save, so they're
  * told apart by material (the subject's id), with their quantities added up, like their stock.
+ *
+ * Lines that were split, joined or put in another order, so that no quantity changed, are logged as
+ * one entry with those lines before and after (each line is rounded, so a split can change the
+ * amount), about the material of the first line that differs.
  */
 export async function recordOrderLines(
 	tx: Transaction,
@@ -96,24 +100,50 @@ export async function recordOrderLines(
 	const changed = [...new Set([...was.keys(), ...is.keys()])].filter(
 		(id) => was.get(id) !== is.get(id),
 	);
-	if (!changed.length) return;
+	const rest = (lines: readonly LineInput[]) =>
+		lines.filter((line) => was.get(line.materialId) === is.get(line.materialId));
+	const [had, has] = [rest(before), rest(after)];
+	const moved = Array.from({ length: Math.max(had.length, has.length) }, (_, i) => i).find(
+		(i) => had[i]?.materialId !== has[i]?.materialId || had[i]?.quantity !== has[i]?.quantity,
+	);
+	const arranged = moved === undefined ? [] : [...had, ...has].map((line) => line.materialId);
+	const named = [...new Set([...changed, ...arranged])];
+	if (!named.length) return;
 
 	const names = new Map(
 		(
 			await tx
 				.select({ id: material.id, name: material.name })
 				.from(material)
-				.where(idsInTenant(material, changed))
+				.where(idsInTenant(material, named))
 		).map((row) => [row.id, row.name]),
 	);
+	const nameOf = (id: number) => names.get(id) ?? `#${id}`;
 	for (const id of changed) {
 		const [quantity, now] = [was.get(id), is.get(id)];
 		await recordActivity(tx, {
 			action: quantity === undefined ? "created" : now === undefined ? "deleted" : "updated",
-			subject: { type: "order_line", id, label: names.get(id) ?? `#${id}` },
+			subject: { type: "order_line", id, label: nameOf(id) },
 			parent: order,
 			before: { quantity: quantity ?? null },
 			after: { quantity: now ?? null },
+		});
+	}
+	if (moved !== undefined) {
+		const { materialId: id } = has[moved] ?? had[moved];
+		const listed = (lines: readonly LineInput[]) =>
+			lines.map(({ materialId, quantity }) => ({
+				// Two materials may have the same name.
+				id: materialId,
+				material: nameOf(materialId),
+				quantity,
+			}));
+		await recordActivity(tx, {
+			action: "updated",
+			subject: { type: "order_line", id, label: nameOf(id) },
+			parent: order,
+			before: { lines: listed(had) },
+			after: { lines: listed(has) },
 		});
 	}
 }

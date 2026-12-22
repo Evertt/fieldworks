@@ -11,6 +11,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { getOrders } from "#lib/orders/list/order-list.remote.ts";
 import { ordersList } from "#lib/orders/list/orders-list.ts";
 import { createOrder, deleteOrder, getOrder, updateOrder } from "#lib/orders/order.remote.ts";
+import { getOrderLines } from "#modules/materials/orders/order-lines.remote.ts";
 import {
 	getFieldMaterials,
 	saveFieldMaterials,
@@ -232,11 +233,57 @@ describe("South, with materials switched off", () => {
 				status: 303,
 			});
 			expect(await as(south.owner, () => submit(deleteOrder, { id: String(id) }))).toMatchObject({
-				status: 303,
+				status: 200,
+				data: { location: "/orders" },
 			});
 			expect(await orderId(number, southId)).toBeUndefined();
 		});
 		expect(await movementCount(southId)).toBe(movements);
 		expect(await unbalancedStock(southId)).toEqual([]);
 	});
+});
+
+describe("saving an order's form, whose lines are read apart from its version", () => {
+	test.each(["before", "after"])(
+		"doesn't overwrite lines someone changed just %s they were read",
+		async (moment) => {
+			const [mine, theirs] = [north.member, north.admin];
+			const [order] = await rows<{ id: number; number: string }>(
+				`select id, number from "order" o where organization_id = ? and status = 'scheduled'
+				 and not exists (select 1 from order_request r where r.order_id = o.id)
+				 order by id desc limit 1`,
+				[northId],
+			);
+			const material = await value<number>(
+				`select id from material where organization_id = ? and unit = 'm' and stock > 5 limit 1`,
+				[northId],
+			);
+			const withMetres = (quantity: number) => ({
+				modules: { materials: { lines: [{ materialId: String(material), quantity }] } },
+			});
+			const change = async (quantity: number) => {
+				const changed = await editForm(theirs, order.number, withMetres(quantity));
+				expect(await as(theirs, () => submit(updateOrder, changed))).toMatchObject({ status: 303 });
+			};
+			await change(1);
+
+			const { order: read } = await as(mine, () => data(getOrder, order.number));
+			if (moment === "before") await change(2);
+			const lines = await as(mine, () => data(getOrderLines, order.id));
+			if (moment === "after") await change(2);
+			expect(lines.map((line) => line.quantity)).toEqual([moment === "before" ? 2 : 1]);
+
+			const form = await editForm(mine, order.number, {
+				version: String(read.version),
+				...withMetres(lines[0].quantity),
+			});
+			expect(await as(mine, () => submit(updateOrder, form))).toMatchObject({
+				status: 400,
+				issues: [{ name: "version", message: expect.stringMatching(/Changed by.*order line/) }],
+			});
+			expect(
+				await rows(`select material_id, quantity from order_line where order_id = ?`, [order.id]),
+			).toEqual([{ material_id: material, quantity: 2 }]);
+		},
+	);
 });

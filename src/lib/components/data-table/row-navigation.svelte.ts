@@ -37,6 +37,12 @@ interface NavigableTable {
 	getVisibleLeafColumns(): { id: string }[];
 }
 
+function overlayOpen() {
+	return document.querySelector(
+		'dialog[open], :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])[data-state="open"]',
+	);
+}
+
 /** The column with the selection checkboxes (see `default-pinning.ts`). */
 const SELECT_COLUMN = "select";
 
@@ -54,13 +60,10 @@ export function createRowNavigation(
 	/** The id of the last row that had focus (or focus inside it). */
 	let active = $state<string>();
 
-	const ids = () => rowIds?.() ?? table.getRowModel().rows.map((row) => row.id);
+	const shown = $derived(rowIds?.() ?? table.getRowModel().rows.map((row) => row.id));
 
 	/** The row in the tab order: the active one if it's still shown, else the first. */
-	const tabbable = $derived.by(() => {
-		const shown = ids();
-		return active !== undefined && shown.includes(active) ? active : shown[0];
-	});
+	const tabbable = $derived(active !== undefined && shown.includes(active) ? active : shown[0]);
 
 	const rowElements = () =>
 		body ? [...body.querySelectorAll<HTMLTableRowElement>(":scope > tr[data-row-id]")] : [];
@@ -76,6 +79,47 @@ export function createRowNavigation(
 		row.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}
 
+	// A keyed move can blur the row before even a pre-effect sees the new rows.
+	let focus: { target: HTMLElement; row: HTMLTableRowElement; index: number } | undefined;
+	function onfocusout(event: FocusEvent) {
+		const previous = focus;
+		if (event.relatedTarget || overlayOpen()) {
+			focus = undefined;
+			return;
+		}
+		queueMicrotask(() => {
+			// Give the current render a chance to put back focus lost to a DOM move.
+			// A window losing focus leaves its active element in place.
+			if (focus === previous && document.activeElement !== previous?.target) focus = undefined;
+		});
+	}
+
+	function restoreFocus() {
+		const rows = shown;
+		if (!focus || !body?.isConnected) return;
+		const { target, row, index } = focus;
+		const next = rows.indexOf(row.dataset.rowId!);
+		if (document.activeElement === target) {
+			focus.index = next;
+			return;
+		}
+		focus = undefined;
+		if (document.activeElement !== document.body || overlayOpen()) return;
+		if (next < 0) return focusRow(index);
+		const current = rowElements()[next];
+		if (!current) return;
+		if (current.contains(target)) return target.focus({ preventScroll: true });
+		// Moving between groups recreates the cell and its controls.
+		const cell = target.closest<HTMLElement>("[data-column-id]");
+		const controls = "a[href],button,input,select,textarea,[tabindex]";
+		const position = cell ? [...cell.querySelectorAll(controls)].indexOf(target) : -1;
+		const replacement = [...current.cells]
+			.find((c) => c.dataset.columnId === cell?.dataset.columnId)
+			?.querySelectorAll<HTMLElement>(controls)[position];
+		(replacement ?? current).focus({ preventScroll: true });
+	}
+	$effect(restoreFocus);
+
 	/** How many rows fit in the table's scroll area (or the screen), less one: a "page" of them. */
 	function screenful(row: HTMLElement) {
 		const container = body?.closest<HTMLElement>("[data-slot=table-container]");
@@ -85,8 +129,13 @@ export function createRowNavigation(
 	}
 
 	function onfocusin(event: FocusEvent) {
-		const row = (event.target as Element).closest<HTMLElement>("tr[data-row-id]");
-		if (row && row.parentElement === body) active = row.dataset.rowId;
+		const target = event.target;
+		if (!(target instanceof HTMLElement)) return;
+		const row = target.closest<HTMLTableRowElement>("tr[data-row-id]");
+		if (row && row.parentElement === body) {
+			active = row.dataset.rowId;
+			focus = { target, row, index: row.sectionRowIndex };
+		}
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -140,6 +189,7 @@ export function createRowNavigation(
 		/** Attributes (handlers and an attachment) for the table body. */
 		body: {
 			onfocusin,
+			onfocusout,
 			onkeydown,
 			[createAttachmentKey()]: ((element) => {
 				body = element;

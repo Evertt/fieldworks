@@ -237,7 +237,14 @@ describe("a command", () => {
 			`select id from "order" where organization_id = 'org-north' and status = 'quote' order by id limit 1`,
 		);
 		const answer = await as(north.member, () => call(setOrderStatus, { id, status: "scheduled" }));
-		expect(answer).toEqual({ status: 200, data: undefined, refreshed: [] });
+		expect(answer).toEqual({
+			status: 200,
+			data: {
+				changed: true,
+				undo: { token: expect.any(String), records: 1, runsFor: expect.any(Number) },
+			},
+			refreshed: [],
+		});
 		expect(await value(`select status from "order" where id = ?`, [id])).toBe("scheduled");
 		// Another tenant's order, as an id the client sent.
 		expect(

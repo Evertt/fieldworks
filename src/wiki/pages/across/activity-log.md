@@ -31,10 +31,25 @@ You meet the log in three places:
 
 Two things follow from how it is kept. A form saved without changing anything logs nothing, so the
 log isn't padded with empty "updated" lines. And an entry is never written for a change that was
-refused or rolled back, so what the log says happened did.
+refused or failed halfway, so what the log says happened did.
+
+A change that was [undone](/wiki/across/undo) stays in the log, marked **Undone**, and the undo gets
+an entry of its own.
 
 The log is also the source of the [notifications](/wiki/across/notifications) in the bell, and
 what tells open pages to [stay live](/wiki/across/live-updates).
+
+## Saving over someone else's change
+
+The log also guards the edit forms of orders, customers, units and engineers. If someone else saved
+the record while you had its form open, your save is refused: "Changed by Anouk de Vries since you
+opened this: status. Load the latest version first." What you typed stays in the form, and **Reload**
+starts it afresh from the latest version. The same goes for a change you made yourself in another
+tab, and for a form you left and came back to.
+
+On an order, a change to its lines or another part of it counts too, but a note or a photo doesn't:
+the form doesn't show those, so saving can't overwrite them. An order's form is also refused when a
+module was switched on or off meanwhile, because it shows that module's fields or lacks them.
 
 <TryIt as="planner" />
 
@@ -61,6 +76,11 @@ rollback takes the entry with it. See <SourceLink path="src/lib/server/activity/
 The entry goes in the `activity` table, which is a tenant table like any other: it has the
 organization, and an index per subject and per parent. Once the transaction commits, the same call
 announces the change to the live queries (`announceChange()`), which is the next page's story.
+
+**The check on save.** A record's version is the id of its newest entry that counts. The query that
+fills a form reads the version before the record (`versionsOf()`), the form keeps it with the
+record's id and posts both, and the save compares it in its own transaction. A change and its undo
+both count, since the form may have been opened in between. See <SourceLink path="src/lib/server/activity/version.ts">refuseIfChanged</SourceLink>.
 
 The log is read through the [access registry](/wiki/internals/permissions): the Activity page and the
 feeds only show entries about records the viewer may read, and drop the types of a module the

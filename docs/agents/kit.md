@@ -10,7 +10,12 @@ before writing the code.
   header, trail, Edit/Delete, `<ChangedElsewhere>`, the two columns (`main`, `side`), the modules'
   slots and the activity card. Its cards live in the domain's `detail/`. Its form is a
   `<RecordForm>` with `<FormSection>`s (`#lib/components/form/`), and its props are a union of the
-  create and update forms, never a cast. A key figure is a `<StatTile>` (`layout="card"` on a page,
+  create and update forms, never a cast. Its edit page puts it in an `<EditedRecord>`, and the save
+  refuses a record that changed since the form was filled: the query reads `versionsOf()` before the
+  record, the form posts it as `version`, and the save calls `refuseIfChanged()` in its transaction
+  (`#lib/server/activity/version.ts`). What a part of a form holds outside its fields (rows) comes
+  back with the form's draft through `partSnapshot()` (`form-snapshot.ts`), never through
+  SvelteKit's `snapshot()`. A key figure is a `<StatTile>` (`layout="card"` on a page,
   `"figure"` in a card). `PageHeader` titles the tab, so no `<title>` beside it
   (`src/tests/unit/record-pages.spec.ts`).
 - **A record's extension points** are one `defineRecordPoints("<domain>", { detail, listColumns,
@@ -23,9 +28,10 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`, `.list.columns`
   `CustomerLink`, `EquipmentLink`, `EngineerLink`; in a table cell with `secondary`), never a
   `resolve()`d anchor: it gives the office the record's hover card (`RecordLink`). Breadcrumbs,
   page headers and buttons stay plain.
-- **A dialog** is `FormDialog` (a form with fields) or `ConfirmDialog` (a question; `DeleteDialog`
-  is its delete button), from `#lib/components/form/`. They submit, toast, close, show the server's
-  refusal, and give the dialog a history entry so back closes it. `Dialog.Root` and
+- **A dialog** is `FormDialog` (a form with fields) or `ConfirmDialog` (a question), from
+  `#lib/components/form/`. A `DeleteDialog` with a `title` always asks, even with `undoable`.
+  Omit the title only with `undoable` to delete immediately (orders and units).
+  Dialogs handle submission, toasts and refusals. Each has a history entry so back closes it. `Dialog.Root` and
   `AlertDialog.Root` live only in `src/lib/components/` (`src/tests/unit/dialogs.spec.ts`).
 - **A single choice among a few options** is `FilterChips` (chips, each with an `href` when the
   choice is kept in the URL) or `SegmentedNav` (a page's views), from `#lib/components/`. A
@@ -97,6 +103,34 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
   Fields hand-built from `v.minValue()`, `v.integer()` and the like are refused
   (`schema-helpers.spec.ts`).
 
+A full reload during creation doesn't restore a draft already being sent (see `form-snapshot.ts`).
+
+## Undo
+
+- Only core can register operations today. A module can still use `defineRemoval()`.
+- Define a change once with `defineOperation()` in the domain. Give it a stable name and add it
+  to `operations()` in `src/lib/server/undo/operations.ts`. Use JSON for the input (including
+  `id`) and saved state. Run it with `runOperation()` or, inside a transaction, `runIn()`.
+- Every caller uses the same write path as `apply`. Return nothing from `apply` if nothing changed.
+- In `bulkChange()`, pass the batch from `change(record, batch)` to `runOperation(op, input, { batch })`.
+- Log one change for the subject. A second entry makes the change final (`more_changed`).
+  Send nothing outside the app, or return a `Final` reason in `undoable` and send after commit.
+  Implement `undo` and compare `tenantDump()` before the change and after Undo
+  (`src/tests/unit/lib/server/undo/round-trip.test-support.ts`).
+- `defineRemoval()` already supplies Undo through `record.delete`. Only orders and units skip
+  confirmation and pass `{ required: true }`. A confirmed delete can succeed without an offer.
+  Return `deletedTo(location, result)` when leaving the page and refresh the destination list.
+  For a server list use `refreshRequested()` with the form's `updates` (see materials).
+  It refreshes the four newest entries per query and ignores older ones, which can stay stale.
+- Capture `const sentAt = Date.now()` just before sending the command. Call
+  `toastChange(message, answer.undo, { sentAt })`. The offer ends at `sentAt + offer.runsFor` (ms).
+  The toast's `updates` callback may return only queries the core `undo` command answers
+  (`getOrders`, `getOrderFacets`, `getEquipmentList`, `getEquipmentFacets`). SvelteKit fails
+  unanswered queries. Module lists follow `refreshOnActivity` (see "Staying live").
+- Add new core detail and list refreshes to `src/routes/(app)/undo.remote.ts` when adding a type or list.
+- Another tab can still offer an undone change until expiry. The server refuses a second Undo.
+- A bulk command delayed over 30 seconds before its first write can return without a button.
+
 ## Permissions
 
 An office page hides manager-only controls with `await canManage()` (`#lib/auth/can-manage.ts`,
@@ -164,7 +198,7 @@ Read `docs/agents/tenancy.md`, "One way"; `hand-written.spec.ts` refuses the res
 - **Refusing:** services in `server/` throw a `Refused`, which `gated()` turns into the form's
   issues or a 400. Remote files hold no transactions.
 - **Looking up a record:** `unitBySerial()`, `customerByCode()` or `orderByNumber()`.
-- **Deleting a record:** `deleteAndLog()` or `defineRemoval()`.
+- **Deleting a record:** `defineRemoval()` includes Undo. `deleteAndLog()` alone doesn't.
 - **Ordering:** `nextPosition()`/`reorder()`.
 - **Checking a name:** `nameTaken()`.
 
@@ -173,8 +207,8 @@ These live in `src/lib/server/records.ts`. A lookup done once per request is `pe
 
 **A record's stored files** (an order's photos, a unit's documents) go through
 `#lib/server/files/stored.ts`: `withStoredFiles()` stores before the transaction that records them,
-`discardFiles()` deletes after the one that lets go of them (a removal's `afterwards`),
-`sweepFiles()` is the daily sweep of a kind's prefix, and `serveStoredFile()` serves one to whoever
+`discardFiles()` deletes after the one that lets go of them for good, `sweepFiles()` is the daily
+sweep of a kind's prefix (also what a deleted record's files wait for, since it can come back), and `serveStoredFile()` serves one to whoever
 may read its record. A file's type is what its bytes say (`sniffType()`, `files/types.ts`). See
 `docs/agents/orders.md`, "Photos".
 

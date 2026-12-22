@@ -20,7 +20,8 @@ heet **Servicecontracten** (in de code contracts), met een eigen lijst op `/cont
   Premium), een begin- en einddatum, een maandbedrag, een reactietijd in uren en de apparaten van de
   klant die het dekt. Een contract is Toekomstig, Actief of Verlopen, afhankelijk van zijn begin- en
   einddatum. De pagina van het contract toont de gedekte apparaten en het gedekte werk dat er in de
-  looptijd van het contract aan is gedaan.
+  looptijd van het contract aan is gedaan. Een contract verwijderen kun je binnen 30 seconden
+  [ongedaan maken](/wiki/across/undo); het komt terug met de apparaten die het dekte.
 - **Gratis werk.** Een opdracht is gedekt als de apparaten ervan gedekt waren door een contract dat
   actief was op de dag dat de opdracht werd gemaakt. Wat erbij inbegrepen is, hangt af van het
   niveau:

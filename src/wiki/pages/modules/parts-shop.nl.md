@@ -21,7 +21,9 @@ Materialen.
   categorie en een omschrijving, en zegt of het **te betalen is met Parts Credit**, of **op
   aanvraag** is (te zien, maar met de prijs op aanvraag en niet te bestellen in de shop), en welke
   checklistpunten het oplost. De prijs en de voorraad zijn die van het materiaal. Alleen eigenaren
-  en beheerders wijzigen de categorieën van de shop.
+  en beheerders wijzigen de categorieën van de shop. Een categorie met artikelen kun je niet
+  verwijderen. Bij een lege vraagt de app eerst of je het zeker weet, en je kunt het binnen 30
+  seconden [ongedaan maken](/wiki/across/undo).
 - **De shop in het portaal.** Een partner zoekt in de catalogus op naam of artikelnummer, filtert op
   categorie, en vult een winkelwagen. De voorraad staat als Op voorraad, Lage voorraad of Op
   aanvraag.

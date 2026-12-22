@@ -5,8 +5,8 @@ import { mondayOf } from "#lib/dates.ts";
 import { openOrderStatuses } from "#lib/models.ts";
 import {
 	listedUnitsOf,
+	orderPlan,
 	type OrderPlan,
-	transitionOrder,
 	withFirstUnit,
 } from "#lib/orders/server/index.ts";
 import { date, id } from "#lib/schema.ts";
@@ -16,6 +16,7 @@ import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, equipmentCategory, order } from "#lib/server/db/schema.ts";
 import { inDays, refreshRequested } from "#lib/server/lists/index.ts";
 import { live, readAt } from "#lib/server/live.ts";
+import { runOperation } from "#lib/server/undo/run.ts";
 
 import { byPriorityThenAge } from "./board/board.ts";
 import { monthRange } from "./calendar/calendar.ts";
@@ -147,19 +148,22 @@ export const watchSchedule = query.live(() => live(boardTypes));
 
 /**
  * Plans an order of the current tenant (see `transitionOrder()`'s `plan`): refused with what's
- * wrong (it isn't open, the engineer, a shortage of stock); a 404 if there's no such order.
+ * wrong (it isn't open, the engineer, a shortage of stock); a 404 if there's no such order. Answers
+ * whether that changed it, with its Undo or why there's none.
  */
-const plan = (input: OrderPlan) =>
-	db.transaction((tx) => transitionOrder(tx, { verb: "plan", ...input }));
+const plan = ({ day, ...input }: OrderPlan) =>
+	runOperation(orderPlan, { ...input, day: day.toString() });
 
 /** The schedule dialog: plans an order, with the problems shown at its fields. */
 export const scheduleOrder = form(v.object({ id: id(), ...scheduleFields }), async (input) => {
-	await plan(input);
+	const result = await plan(input);
 	await refreshRequested(getSchedule);
+	return result;
 });
 
 /** A drag and drop move; the client shows it right away and undoes it on an error. */
 export const moveOrder = command(v.object(moveFields), async (input) => {
-	await plan(input);
+	const result = await plan(input);
 	await refreshRequested(getSchedule);
+	return result;
 });

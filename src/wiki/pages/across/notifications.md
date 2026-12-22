@@ -52,7 +52,7 @@ entry their tray showed). The rules are values, `{ id, audience, category, where
 is a condition on the `activity` table, built for each request. A rule added later covers past
 entries too, because nothing was stored when they happened.
 
-1. **The core's rules** are in <SourceLink path="src/lib/server/notifications/rules.ts" line={99}>coreNotificationRules</SourceLink>,
+1. **The core's rules** are in <SourceLink path="src/lib/server/notifications/rules.ts" line={101}>coreNotificationRules</SourceLink>,
    in the order that decides a category: the first rule that matches gives an entry its category.
 2. **A module adds its own** with `contribute(notificationRules, () => [...])` in its
    `server/index.ts`. Docks adds `docks.doorAlerts`, checklists `checklists.rejected`. The kernel

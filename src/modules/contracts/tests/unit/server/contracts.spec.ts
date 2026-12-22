@@ -372,8 +372,8 @@ describe("a contract's form, in North", () => {
 	test("deleting it removes it and its coverage, logged; then it's a 404", async () => {
 		const { id } = await contractOf(number, northId);
 		expect(await as(north.member, () => submit(deleteContract, { id: String(id) }))).toMatchObject({
-			status: 303,
-			location: "/contracts",
+			status: 200,
+			data: { location: "/contracts", undo: { records: 1 } },
 		});
 		expect(await contractOf(number, northId)).toBeUndefined();
 		expect(await coverageOf(id)).toEqual([]);
@@ -399,6 +399,7 @@ describe("a covered unit", () => {
 			const { unit: found } = await data(getEquipment, unit.serial_number);
 			return submit(updateEquipment, {
 				id: String(found.id),
+				version: String(found.version),
 				serialNumber: found.serialNumber,
 				manufacturer: found.manufacturer,
 				model: found.model,

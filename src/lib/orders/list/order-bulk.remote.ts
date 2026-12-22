@@ -12,10 +12,11 @@ import { engineer, order } from "#lib/server/db/schema.ts";
 import { bulkChange, listTarget, refreshRequested } from "#lib/server/lists/index.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
+import { runOperation } from "#lib/server/undo/run.ts";
 
-import { transitionOrder } from "../server/lifecycle.ts";
 import { ordersSql } from "../server/list-sql.ts";
-import { assignOrder, assigneeProblem, removeOrder } from "../server/order-changes.ts";
+import { orderAssign, orderStatus, removeOrder } from "../server/operations.ts";
+import { assigneeProblem } from "../server/order-changes.ts";
 import { getOrderFacets, getOrders } from "./order-list.remote.ts";
 import { ordersList } from "./orders-list.ts";
 
@@ -43,7 +44,15 @@ export const bulkAssignOrders = forMembers.command(
 			table: order,
 			label: order.number,
 			list: ordersSql,
-			change: (o) => assignOrder(o.id, engineerId),
+			change: async ({ id, label: number }, batch) => {
+				const ran = await runOperation(orderAssign, { id, engineerId }, { batch });
+				if (!ran.changed) {
+					const reason =
+						engineerId === null ? m.orders_bulk_already_unassigned : m.orders_bulk_already_assigned;
+					throw new Refused(reason({ number }));
+				}
+				return ran;
+			},
 		});
 		await refreshRequested(getOrders, getOrderFacets);
 		return result;
@@ -60,15 +69,14 @@ export const bulkSetOrderStatus = forMembers.command(
 		const result = await bulkChange(target, {
 			table: order,
 			label: order.number,
-			columns: { status: order.status },
 			list: ordersSql,
-			change: async (o) => {
-				// `transitionOrder()` would leave it as it is, but say nothing of it.
-				if (o.status === status) {
+			change: async (o, batch) => {
+				const ran = await runOperation(orderStatus, { id: o.id, to: status }, { batch });
+				if (!ran.changed) {
 					const named = label("orderStatus", status).toLowerCase();
 					throw new Refused(m.orders_bulk_status_unchanged({ number: o.label, status: named }));
 				}
-				await db.transaction((tx) => transitionOrder(tx, { verb: "set", id: o.id, to: status }));
+				return ran;
 			},
 		});
 		await refreshRequested(getOrders, getOrderFacets);
@@ -82,7 +90,7 @@ export const bulkDeleteOrders = forMembers.command(ordersTarget, async (target) 
 		table: order,
 		label: order.number,
 		list: ordersSql,
-		change: (o) => removeOrder(o.id),
+		change: ({ id }, batch) => removeOrder(id, { batch }),
 	});
 	await refreshRequested(getOrders, getOrderFacets);
 	return result;

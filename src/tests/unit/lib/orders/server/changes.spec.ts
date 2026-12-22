@@ -15,6 +15,7 @@ import {
 	saveOrderType,
 } from "#lib/orders/type-settings/type-settings.remote.ts";
 import { demoUsers } from "#lib/server/db/demo.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -60,6 +61,7 @@ describe("an invoiced order", () => {
 		const before = [await snapshot(invoiced.id), await snapshot(completed.id)];
 		const form = await editForm(north.member, completed.number, {
 			id: String(invoiced.id),
+			version: await versionOf(north.member, "order", invoiced.id),
 			laborHours: 99,
 		});
 		const answer = await as(north.member, () => submit(updateOrder, form));

@@ -10,6 +10,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 import type { LoggedType } from "#lib/activity/index.ts";
 import { type ActivityAction, doneOrderStatuses } from "#lib/models.ts";
 import type { NotificationRule } from "#lib/notifications/extensions.ts";
+import { stillStands } from "#lib/server/activity/index.ts";
 import { sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inLiterals, literal } from "#lib/server/db/parameters.ts";
@@ -38,6 +39,7 @@ export const subjectNumber: SQL = sql`cast(${activity.subjectId} as integer)`;
 const sameSubject = alias(activity, "same_subject");
 const aboutSameSubject = and(
 	sameTenant(sameSubject, activity),
+	stillStands(sameSubject),
 	eq(sameSubject.subjectType, activity.subjectType),
 	eq(sameSubject.subjectId, activity.subjectId),
 );

@@ -20,6 +20,7 @@ import {
 } from "#lib/engineers/engineers.remote.ts";
 import { getEngineerAccount, linkEngineerAccount } from "#lib/engineers/form/account.remote.ts";
 import { demoUsers } from "#lib/server/db/demo.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import { batchQueryTests } from "#unit/lib/server/batch-query.test-support.ts";
 import {
 	as,
@@ -64,6 +65,7 @@ async function engineerForm(id: number, changes: Record<string, unknown> = {}) {
 	);
 	return {
 		id: String(id),
+		version: await versionOf(north.member, "engineer", id),
 		name: found.name,
 		email: found.email,
 		phone: found.phone,

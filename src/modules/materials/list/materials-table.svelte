@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import ListLayout from "#lib/components/data-table/list-layout.svelte";
 	import { createServerTable } from "#lib/components/data-table/server-table.svelte.ts";
 
 	import { deleteMaterials } from "./bulk-actions.ts";
 	import { columns } from "./columns.ts";
-	import { type getMaterialFacets, getMaterials } from "./material-list.remote.ts";
+	import { getMaterialFacets, getMaterials } from "./material-list.remote.ts";
 	import { materialsList } from "./materials-list.ts";
 
 	// The table is created here rather than in the page because making the table sets context,
@@ -30,6 +31,11 @@
 		columns,
 		initialState: { columnVisibility: { sku: false, stockLevel: false } },
 	});
+
+	refreshOnActivity(
+		() => Promise.all([table.pages.refresh(), getMaterialFacets(table.where()).refresh()]),
+		{ types: ["material"] },
+	);
 </script>
 
 <ListLayout

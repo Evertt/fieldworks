@@ -22,8 +22,10 @@ Its sidebar entry sits after Materials.
 
 - **Shop products.** A product is a material, offered in the shop: you give it a category and a
   description, say whether it is **payable with parts credit**, or **on request** (shown, but with
-  the price on request and not to order in the shop), and which checklist points it fixes. Its
-  price and stock are the material's. Only owners and admins change the shop's categories.
+  the price on request and not to order in the shop), and which checklist points it fixes. Its price
+  and stock are the material's. Only owners and admins change the shop's categories. A category with
+  products can't be deleted; deleting an empty one asks first, and can be
+  [undone](/wiki/across/undo) within 30 seconds.
 - **The shop in the portal.** A partner searches the catalogue by name or article number, filters by
   category, and builds a cart. The stock level shows as In stock, Low stock or On request.
 - **Checkout with parts credit.** Only parts credit is accepted: no mixed payment, no invoice. The

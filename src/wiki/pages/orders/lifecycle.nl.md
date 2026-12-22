@@ -53,6 +53,12 @@ Elke stap heeft een naam, een **werkwoord** (in de code een _verb_), en iemand d
   Ingepland, Onderweg, In behandeling, Afgerond of Geannuleerd, maar nooit Gefactureerd, en nooit bij een
   opdracht met de status Gefactureerd of Nieuw (te accepteren).
 
+Een status die je in de lijst of met een bulkactie zet, kun je binnen 30 seconden
+[ongedaan maken](/wiki/across/undo). Dat geldt ook voor inplannen op de
+[planning](/wiki/modules/schedule), vanuit de lijst een monteur toewijzen, en de opdracht
+verwijderen. Heeft een klant de opdracht gemeld, dan is een nieuwe status, datum of tijd definitief,
+want de klant kan er een mail over krijgen.
+
 Is een opdracht eenmaal gefactureerd, dan kun je hem niet meer bewerken of verwijderen: hij staat
 met zijn bedragen op een factuur. Annuleer de factuur en hij is weer Afgerond.
 
@@ -82,9 +88,8 @@ Het diagram hierboven is uit die tabel getekend: het kan niet uit de pas lopen m
 `statusChoices`, `fieldActions`, `plannedStatus` en `can(verb, status)`, in plaats van zelf
 statussen te testen.
 
-**Eén manier om een status te wijzigen.** Elke statuswijziging gaat via
-`transitionOrder(tx, { verb, … })` in `src/lib/orders/server/lifecycle.ts`, in de transactie van
-wie hem aanroept. Die:
+**Eén manier om een stap te zetten.** Elke stap gaat via `transitionOrder(tx, { verb, … })` in
+`src/lib/orders/server/lifecycle.ts`, in de transactie van wie hem aanroept. Die:
 
 1. zoekt de opdracht binnen het bereik van het werkwoord (dat van de tenant, de organisatie; bij de
    werkwoorden van de monteur zijn eigen opdrachten);
@@ -98,17 +103,21 @@ wie hem aanroept. Die:
    onderweg, opgelost, geannuleerd) het klantcontact dat de opdracht meldde, zodra de transactie is
    vastgelegd (`tellReporter()`); de bel van het klantportaal vertelt dezelfde stappen uit het log.
 
-Het opdrachtformulier is de enige andere die schrijft. Het slaat zijn velden en apparaten zelf op,
-dus het krijgt een handle, `beginOrderChange()`, die de opdracht bewaakt en de statuskolommen geeft
-om samen met die van het formulier te schrijven.
+Er zijn nog twee plekken die de status schrijven. Het opdrachtformulier slaat zijn velden en
+apparaten zelf op, dus het krijgt een handle, `beginOrderChange()`, die de opdracht bewaakt en de
+statuskolommen geeft om samen met die van het formulier te schrijven. En ongedaan maken zet de
+status, afrondingsdatum, monteur en afspraak terug zoals ze waren, met `restoreDecision()`. Dat is
+geen stap, en er gaat geen mail uit, maar een opdracht waarvan je de status niet met de hand kunt
+zetten, wordt geweigerd, en de modules worden gevraagd als de status verandert.
 
 Een nieuwe manier om de status van een opdracht te wijzigen, is een rij en een werkwoord hier, nooit
 een eigen update van `order.status`. Een opdracht aanmaken (`createOrders()`), verwijderen en
 toewijzen houden hun eigen controles; dat zijn geen statusovergangen.
 
 - <SourceLink path="src/lib/orders/lifecycle.ts" line={69}><code>orderTransitions</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={68}><code>transitionOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={189}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={136}><code>transitionOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={257}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={108}><code>restoreDecision()</code></SourceLink>
 - <SourceLink path="src/lib/models.ts">de statussets</SourceLink> (<code>openOrderStatuses</code>,
   <code>doneOrderStatuses</code>, …)
 

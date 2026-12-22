@@ -3,16 +3,12 @@ import { and, count, eq } from "drizzle-orm";
 import { equipmentSubject } from "#lib/activity/index.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { equipment, orderUnit } from "#lib/server/db/schema.ts";
-import { collect } from "#lib/server/extensions.ts";
 import { defineRemoval } from "#lib/server/records.ts";
-
-import { removingUnit } from "../extensions.ts";
-import { documentFilesOf } from "./documents.ts";
 
 /**
  * Deletes one of the tenant's units; refuses one that orders (or an optional module's records)
  * refer to. A 404 if there's no such unit. Its documents' rows go with it, and the modules' rows
- * about it (`removingUnit`); their files are deleted once it has committed. The unit's page and the
+ * about it, kept aside for an undo; their files are the daily sweeps'. The unit's page and the
  * list's bulk delete share it.
  */
 export const removeEquipment = defineRemoval({
@@ -30,13 +26,6 @@ export const removeEquipment = defineRemoval({
 			.from(orderUnit)
 			.where(and(eq(orderUnit.equipmentId, id), inTenant(orderUnit)));
 		if (total) return m.equipment_delete_refused({ count: total });
-	},
-	afterwards: async ({ id }, tx) => {
-		const releases = [
-			await documentFilesOf(tx, id),
-			...(await collect(removingUnit, { tx, unitId: id })),
-		];
-		return async () => void (await Promise.all(releases.map((release) => release())));
 	},
 	referenced: m.equipment_delete_referenced,
 });

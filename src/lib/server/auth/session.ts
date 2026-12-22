@@ -7,7 +7,7 @@ import { isCustomerContact, isFieldEngineer, managerRoles, parseRoles } from "#l
 import { effectiveModules } from "#lib/modules/graph.ts";
 import type { ModuleId } from "#lib/modules/ids.ts";
 import type { OrderTypeSettings } from "#lib/orders/index.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
 	engineer,
@@ -58,6 +58,19 @@ export async function loadTenant(
 }
 
 /**
+ * The modules an organization has on. A row for a module that's no longer there (removed from the
+ * app) does nothing, and neither does one whose requirements are off; the always-on modules need no
+ * row.
+ */
+export async function enabledModules(runner: Runner, organizationId: string) {
+	const rows = await runner
+		.select({ id: organizationModule.moduleId })
+		.from(organizationModule)
+		.where(eq(organizationModule.organizationId, organizationId));
+	return effectiveModules(rows.map((row) => row.id));
+}
+
+/**
  * The organization as a tenant, with `roles`: a member's (`loadTenant()`), or none for the system
  * (`asSystem()`: the daily jobs, the simulations, an integration's request). Its modules that are
  * on, and its order types' settings, so the system's work names them as its members see them.
@@ -72,10 +85,7 @@ export async function tenantOf(
 			.select({ name: organization.name, slug: organization.slug })
 			.from(organization)
 			.where(eq(organization.id, organizationId)),
-		db
-			.select({ id: organizationModule.moduleId })
-			.from(organizationModule)
-			.where(eq(organizationModule.organizationId, organizationId)),
+		enabledModules(db, organizationId),
 		db
 			.select({
 				type: orderTypeSetting.type,
@@ -90,9 +100,7 @@ export async function tenantOf(
 		organizationId,
 		...found,
 		roles,
-		// A row for a module that's no longer there (removed from the app) does nothing, and neither
-		// does one whose requirements are off; the always-on modules need no row.
-		modules: effectiveModules(modules.map((row) => row.id)),
+		modules,
 		orderTypes: Object.fromEntries(
 			typeSettings.map(({ type, names, hidden }) => [type, { names, hidden }]),
 		),

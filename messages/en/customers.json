@@ -57,7 +57,7 @@
 	"customers_delete_refused": "This customer still has {references}. Delete or reassign them before deleting the customer.",
 	"customers_delete_referenced": "Other records still refer to this customer, such as service contracts. Remove those first.",
 	"customers_delete_title": "Delete {name}?",
-	"customers_delete_description": "The customer is removed permanently. Customers with equipment or orders can't be deleted.",
+	"customers_delete_description": "The customer, their sites and their contacts’ portal access are removed. Customers with equipment or orders can't be deleted.",
 	"customers_stats_orders_total": [
 		{
 			"declarations": [
@@ -134,7 +134,7 @@
 	"customers_recent_empty_title": "No orders",
 	"customers_recent_empty_description": "Nothing has been quoted or done for this customer yet.",
 	"customers_bulk_delete_title": "Delete the selected customers?",
-	"customers_bulk_delete_description": "The customers are removed permanently. Customers with equipment or orders can't be deleted.",
+	"customers_bulk_delete_description": "The customers, their sites and their contacts’ portal access are removed. Customers with equipment or orders can't be deleted.",
 	"customers_card_company": "Company",
 	"customers_card_contact": "Contact",
 	"customers_card_email": "Email",

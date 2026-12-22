@@ -97,6 +97,14 @@ describe("how a result reads", () => {
 		});
 	});
 
+	test("nothing to do: all were as asked", () => {
+		expect(summarizeBulkResult({ done: 0, skipped: [], missing: 0 })).toEqual({
+			tone: "info",
+			title: "Nothing changed",
+			details: [],
+		});
+	});
+
 	test("nothing done", () => {
 		const summary = summarizeBulkResult({
 			done: 0,
@@ -173,6 +181,14 @@ describe("how a result reads for a single row", () => {
 		expect(summarizeBulkResult({ done: 1, skipped: [], missing: 0 }, deleted, "ORD-1").title).toBe(
 			"ORD-1 deleted",
 		);
+	});
+
+	test("as asked already: doesn't say it was updated", () => {
+		expect(summarizeBulkResult({ done: 0, skipped: [], missing: 0 }, deleted, "ORD-1")).toEqual({
+			tone: "info",
+			title: "ORD-1 was like this already",
+			details: [],
+		});
 	});
 
 	test("skipped: says why", () => {

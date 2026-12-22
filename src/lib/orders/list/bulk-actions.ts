@@ -34,6 +34,7 @@ export const assignEngineer: BulkAction<OrderBulkRow, AnyListWhere> = {
 	label: m.orders_bulk_assign,
 	icon: UserRoundCheckIcon,
 	skip: invoiced,
+	undoUpdates: () => [getOrders, getOrderFacets],
 	parameter: {
 		label: m.orders_field_engineer,
 		title: (count) => m.orders_bulk_assign_title({ orders: orders(count) }),
@@ -57,6 +58,7 @@ export const changeStatus: BulkAction<OrderBulkRow, AnyListWhere> = {
 	skip: invoiced,
 	// A row's status is changed right in its cell (`status-cell.svelte`).
 	row: false,
+	undoUpdates: () => [getOrders, getOrderFacets],
 	parameter: {
 		label: m.orders_field_status,
 		title: (count) => m.orders_bulk_status_title({ orders: orders(count) }),
@@ -82,5 +84,6 @@ export const deleteOrders: BulkAction<OrderBulkRow, AnyListWhere> = {
 		description: m.orders_bulk_delete_description,
 	},
 	run: (target) => bulkDeleteOrders(target).updates(getOrders, getOrderFacets),
+	undoUpdates: () => [getOrders, getOrderFacets],
 	done: m.common_bulk_deleted,
 };

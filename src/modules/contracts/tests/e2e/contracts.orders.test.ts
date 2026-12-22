@@ -201,7 +201,6 @@ describe("in North, contracts count on orders", () => {
 
 		// As it was, for the files after this one on its database.
 		await page.getByRole("button", { name: "Delete" }).click();
-		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/orders");
 	});
 });

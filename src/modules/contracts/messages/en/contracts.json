@@ -54,7 +54,7 @@
 	"contracts_created_toast": "Contract created",
 	"contracts_detail_description": "{level} service contract for {customer}",
 	"contracts_delete_title": "Delete {number}?",
-	"contracts_delete_description": "The contract is removed permanently. The equipment and its orders stay.",
+	"contracts_delete_description": "The contract is removed. The equipment and its orders stay.",
 	"contracts_covered_units": [
 		{
 			"declarations": [
@@ -167,7 +167,7 @@
 	"contracts_units_of_customer": "A contract can only cover equipment of its own customer",
 	"contracts_unit_already_covered": "{serial} is already covered by {number} until {date}",
 	"contracts_bulk_delete_title": "Delete the selected contracts?",
-	"contracts_bulk_delete_description": "The contracts are removed permanently. The equipment and its orders stay.",
+	"contracts_bulk_delete_description": "The contracts are removed. The equipment and its orders stay.",
 	"contracts_module_name": "Service contracts",
 	"contracts_module_description": "Maintenance agreements: a monthly fee for covering a customer's equipment with a guaranteed response time.",
 	"contracts_enum_contract_level_basic": "Basic",

@@ -1,10 +1,8 @@
 import { and, count } from "drizzle-orm";
 import * as v from "valibot";
 
-import { equipmentSubject } from "#lib/activity/index.ts";
 import { equipmentStatuses, openOrderStatuses } from "#lib/models.ts";
-import { recordActivity } from "#lib/server/activity/index.ts";
-import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
@@ -28,6 +26,7 @@ import {
 	planList,
 } from "#lib/server/lists/index.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
+import { runOperation } from "#lib/server/undo/run.ts";
 
 import { removeEquipment } from "../server/equipment.ts";
 import {
@@ -36,6 +35,7 @@ import {
 	manufacturerOrNone,
 	withEquipmentJoins,
 } from "../server/list-sql.ts";
+import { unitStatus } from "../server/operations.ts";
 import { equipmentList } from "./equipment-list.ts";
 
 /**
@@ -147,15 +147,8 @@ export const bulkSetEquipmentStatus = forMembers.command(
 		const result = await bulkChange(target, {
 			table: equipment,
 			label: equipment.serialNumber,
-			columns: { status: equipment.status, serialNumber: equipment.serialNumber },
 			list: equipmentSql,
-			change: (unit) =>
-				db.transaction(async (tx) => {
-					if (unit.status === status) return;
-					await tx.update(equipment).set({ status }).where(idInTenant(equipment, unit.id));
-					const subject = equipmentSubject(unit);
-					await recordActivity(tx, { action: "updated", subject, before: unit, after: { status } });
-				}),
+			change: ({ id }, batch) => runOperation(unitStatus, { id, to: status }, { batch }),
 		});
 		await refreshRequested(getEquipmentList, getEquipmentFacets);
 		return result;
@@ -168,7 +161,7 @@ export const bulkDeleteEquipment = forMembers.command(equipmentTarget, async (ta
 		table: equipment,
 		label: equipment.serialNumber,
 		list: equipmentSql,
-		change: (unit) => removeEquipment(unit.id),
+		change: ({ id }, batch) => removeEquipment(id, { batch }),
 	});
 	await refreshRequested(getEquipmentList, getEquipmentFacets);
 	return result;

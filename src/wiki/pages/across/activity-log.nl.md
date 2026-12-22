@@ -28,11 +28,28 @@ Je komt het log op drie plekken tegen:
 
 Twee dingen volgen uit hoe het log wordt bijgehouden. Een formulier dat je opslaat zonder iets te
 veranderen, logt niets, dus het log raakt niet vol met lege "bijgewerkt"-regels. En er komt nooit
-een logregel voor een wijziging die geweigerd of teruggedraaid is: wat het log zegt dat er gebeurde,
-is ook echt gebeurd.
+een logregel voor een wijziging die geweigerd is of halverwege mislukte: wat het log zegt dat er
+gebeurde, is ook echt gebeurd.
+
+Een wijziging die [ongedaan is gemaakt](/wiki/across/undo), blijft in het log staan met **Ongedaan
+gemaakt** erbij, en het terugdraaien krijgt een eigen logregel.
 
 Het log is ook de bron van de [meldingen](/wiki/across/notifications) in de bel, en wat open
 pagina's vertelt dat ze [moeten bijwerken](/wiki/across/live-updates).
+
+## Opslaan over de wijziging van een ander
+
+Het log bewaakt ook de bewerkformulieren van opdrachten, klanten, apparaten en monteurs. Heeft iemand
+anders het record opgeslagen terwijl jij het formulier open had, dan wordt jouw opslaan geweigerd:
+"Gewijzigd door Anouk de Vries sinds je dit opende: status. Laad eerst de nieuwste versie." Wat je
+typte blijft in het formulier staan, en **Opnieuw laden** begint opnieuw vanaf de nieuwste versie.
+Hetzelfde geldt voor een wijziging die je zelf in een ander tabblad maakte, en voor een formulier dat
+je verliet en waar je naar terugkeert.
+
+Bij een opdracht telt ook een wijziging van de posten of een ander onderdeel mee, maar een notitie of
+een foto niet: die toont het formulier niet, dus opslaan kan ze niet overschrijven. Het formulier van
+een opdracht wordt ook geweigerd als er intussen een module is aan- of uitgezet, want dan toont het de
+velden van die module, of mist het ze.
 
 <TryIt as="planner" />
 
@@ -61,6 +78,12 @@ een rollback (het terugdraaien van de transactie) de logregel mee. Zie <SourceLi
 De logregel komt in de tabel `activity`, een tenant-tabel als alle andere: hij heeft de organisatie,
 en een index per subject en per parent. Zodra de transactie is gecommit, meldt dezelfde aanroep de
 wijziging aan de live queries (`announceChange()`), en dat is het verhaal van de volgende pagina.
+
+**De controle bij het opslaan.** De versie van een record is het id van zijn nieuwste logregel die
+meetelt. De query die een formulier vult, leest de versie vóór het record (`versionsOf()`), het
+formulier bewaart die samen met het id van het record en verstuurt beide, en het opslaan vergelijkt
+hem in zijn eigen transactie. Een wijziging en het terugdraaien ervan tellen allebei mee, want het
+formulier kan ertussenin zijn geopend. Zie <SourceLink path="src/lib/server/activity/version.ts">refuseIfChanged</SourceLink>.
 
 Het log wordt gelezen via de [access registry](/wiki/internals/permissions): de pagina Activiteit
 en de feeds tonen alleen logregels over records die de gebruiker mag lezen, en laten de types weg van een

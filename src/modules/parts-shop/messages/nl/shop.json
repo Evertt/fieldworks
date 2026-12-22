@@ -55,6 +55,8 @@
 	"shop_category_choose": "Kies een categorie",
 	"shop_category_new": "Nieuwe categorie",
 	"shop_category_add": "Toevoegen",
+	"shop_category_delete_title": "{name} verwijderen?",
+	"shop_category_deleted": "Categorie verwijderd",
 	"shop_category_added": "Categorie toegevoegd",
 	"shop_category_saved": "Categorie opgeslagen",
 	"shop_categories_title": "Shopcategorieën",

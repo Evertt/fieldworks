@@ -5,10 +5,10 @@
 	form's `modules.materials`) make the lines part of the order's submission.
 -->
 <script lang="ts">
-	import { snapshot } from "$app/navigation";
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
+	import { partSnapshot } from "#lib/components/form/form-snapshot.ts";
 	import { lineItems, withoutValue } from "#lib/components/form/line-items.svelte.ts";
 	import type { FormPartFields } from "#lib/extensions/define.ts";
 	import { formatCents, label } from "#lib/i18n/index.ts";
@@ -39,11 +39,11 @@
 	const valuesOf = (rows: typeof lines.rows) =>
 		JSON.stringify(rows.map(({ materialId, quantity }) => [materialId, quantity]));
 	const unchanged = valuesOf(lines.rows);
-	snapshot<typeof lines.rows | null>({
+	partSnapshot<typeof lines.rows>({
 		id: "materials:order-lines",
 		capture: () => (valuesOf(lines.rows) === unchanged ? null : $state.snapshot(lines.rows)),
 		restore: (restored) => {
-			if (restored) lines.rows = restored;
+			lines.rows = restored;
 		},
 	});
 	const materialsById = $derived(

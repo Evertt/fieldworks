@@ -158,10 +158,7 @@ describe("refusals", () => {
 			"src/lib/engineers/engineers.remote.ts",
 			"src/lib/engineers/form/account.remote.ts",
 			"src/lib/equipment/equipment.remote.ts",
-			"src/lib/equipment/list/equipment-list.remote.ts",
 			"src/lib/orders/detail/acceptance.remote.ts",
-			"src/lib/orders/list/order-bulk.remote.ts",
-			"src/lib/orders/list/order-status.remote.ts",
 			"src/lib/orders/order.remote.ts",
 			"src/modules/materials/detail/stock.remote.ts",
 			"src/modules/materials/material.remote.ts",
@@ -169,7 +166,6 @@ describe("refusals", () => {
 			"src/modules/partner-programme/partners.remote.ts",
 			"src/modules/partner-programme/years.remote.ts",
 			"src/modules/parts-shop/suggestions/suggested-parts.remote.ts",
-			"src/modules/schedule/schedule.remote.ts",
 			"src/routes/(app)/settings/settings.remote.ts",
 			"src/routes/(field)/my/portal.remote.ts",
 		];

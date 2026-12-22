@@ -3,8 +3,8 @@
 	The one way to lay out a record's page (an order, a customer, a contract): its header, with the
 	trail to it (`list`, then the record), `badges`, `actions` and the Edit and Delete buttons
 	(`edit`, `remove`); the notice that someone else changed it (`<ChangedElsewhere>`, for the
-	types in `watchedTypes`); `summary` (key figures) above the two columns, `main` (two thirds) and
-	`side`; the modules' cards in each column after the page's own (`slots`, the record's
+	types in `watchedTypes`), and the page read again after the user's own undo or a change the feed
+	missed; `summary` (key figures) above the two columns, `main` (two thirds) and `side`; the modules' cards in each column after the page's own (`slots`, the record's
 	`points.detail` from `defineRecordPoints()`, given `slotProps`); and its "Activity" card last.
 
 	`layout="masonry"` packs `main` (two columns wide) and `side`'s cards together instead
@@ -12,6 +12,7 @@
 	page's document (an invoice).
 -->
 <script lang="ts" generics="Props extends Record<string, unknown>">
+	import { refreshAll } from "$app/navigation";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import type { ComponentProps, Snippet } from "svelte";
 
@@ -21,6 +22,7 @@
 	import { isOneOf } from "#lib/one-of.ts";
 
 	import ActivityCard from "./activity/activity-card.svelte";
+	import { onRecordChange } from "./activity/change-feed.svelte.ts";
 	import ChangedElsewhere from "./activity/changed-elsewhere.svelte";
 	import { watchedTypes } from "./activity/watched.ts";
 	import DeleteDialog from "./form/delete-dialog.svelte";
@@ -79,6 +81,18 @@
 		  }
 		| { slots?: undefined; slotProps?: undefined }
 	) = $props();
+
+	// The user's own undo, from a toast of a list or in another tab: the notice below doesn't speak of
+	// their own changes, and the undo doesn't know which pages show the record. So everything on the
+	// page is asked for again, the modules' cards too. Also after a change the feed can't tell (made
+	// while it reconnected), which may have been one; but only a real one, as `refreshAll()` reconnects
+	// the feed too.
+	onRecordChange(
+		() => subject,
+		(change, at) => {
+			if (change ? change.mine && change.action === "undone" : at > 0) void refreshAll();
+		},
+	);
 
 	const trail = $derived([...[list].flat(), { label: crumb }]);
 </script>

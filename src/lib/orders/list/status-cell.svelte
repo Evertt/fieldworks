@@ -29,6 +29,7 @@
 	import BadgeSelect, { type BadgeOption } from "#lib/components/badge-select.svelte";
 	import { cellFilter } from "#lib/components/data-table/cell-filter.svelte.ts";
 	import { ran } from "#lib/components/form/submitted.ts";
+	import { toastChange } from "#lib/components/undo/undo-toast.ts";
 	import type { OrderStatus } from "#lib/models.ts";
 
 	import { orderStatusDisplay } from "../display.ts";
@@ -67,15 +68,29 @@
 	async function change(to: OrderStatus) {
 		// `statusChoices()` offers only these; the server checks again.
 		if (to === "invoiced" || to === "awaiting_acceptance") return;
-		await ran(
-			setOrderStatus({ id, status: to }).updates(
+		const sentAt = Date.now();
+		let answer: Awaited<ReturnType<typeof setOrderStatus>> | undefined;
+		await ran(async () => {
+			answer = await setOrderStatus({ id, status: to }).updates(
 				getOrders(query(id)).withOverride((current) => ({
 					...current,
 					rows: current.rows.map((row) => (row.id === id ? { ...row, status: to } : row)),
 				})),
 				getOrderFacets,
-			),
-			m.orders_status_change_failed({ number }),
+			);
+		}, m.orders_status_change_failed({ number }));
+		if (!answer?.changed) return;
+		toastChange(
+			m.orders_status_changed({
+				number,
+				status: orderStatusDisplay[to].label.toLowerCase(),
+			}),
+			answer.undo,
+			{
+				sentAt,
+				final: answer.final ? [{ label: number, reason: answer.final }] : undefined,
+				updates: () => [getOrders, getOrderFacets],
+			},
 		);
 	}
 </script>

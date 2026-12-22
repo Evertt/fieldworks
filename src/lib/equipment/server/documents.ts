@@ -6,9 +6,9 @@
  * (`serveUnitDocument()`), never at a public URL. Each change is logged on the unit.
  *
  * The files follow the records' files' one way (`#lib/server/files/stored.ts`): stored before the
- * transaction that records them (`addUnitDocument()`), deleted after the one that deletes them
- * (`removeUnitDocument()`, and a unit's with it: `documentFilesOf()`), swept daily
- * (`sweepUnitDocuments()`), under the documents' own prefix in the store (`documentPrefix()`), which
+ * transaction that records them (`addUnitDocument()`), deleted after the one that deletes one
+ * (`removeUnitDocument()`), and swept daily (`sweepUnitDocuments()`), which is what deletes a deleted
+ * unit's, once it can't come back; under the documents' own prefix in the store (`documentPrefix()`), which
  * the photos' sweep never lists.
  */
 import { and, asc, eq } from "drizzle-orm";
@@ -183,20 +183,6 @@ export async function removeUnitDocument(id: number) {
 	await discardFiles(documentStore(), [objectKey]);
 }
 
-/**
- * What lets go of the files of the unit `unitId`'s documents, in `tx`: the transaction that deletes
- * the unit (their rows go with it) asks for it, and runs it once it has committed
- * (`defineRemoval()`'s `afterwards`).
- */
-export async function documentFilesOf(tx: Transaction, unitId: number) {
-	const found = await tx
-		.select({ objectKey: equipmentDocument.objectKey })
-		.from(equipmentDocument)
-		.where(and(eq(equipmentDocument.equipmentId, unitId), inTenant(equipmentDocument)));
-	const keys = found.map((row) => row.objectKey);
-	return () => discardFiles(documentStore(), keys);
-}
-
 /** The documents of the unit `unitId` that the viewer may read, by title (the pages group them by kind). */
 export async function unitDocuments(unitId: number): Promise<UnitDocument[]> {
 	return db
@@ -226,9 +212,9 @@ export const sweepUnitDocuments = (now = Temporal.Now.instant(), store = documen
 		{
 			store,
 			prefix: documentPrefix,
-			referenced: async (keys) =>
+			referenced: async (tx, keys) =>
 				(
-					await db
+					await tx
 						.select({ objectKey: equipmentDocument.objectKey })
 						.from(equipmentDocument)
 						.where(and(inList(equipmentDocument.objectKey, keys), inTenant(equipmentDocument)))

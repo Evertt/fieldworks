@@ -92,6 +92,8 @@ core and for each module.
   order. A file may change data (through the UI), but must not rely on another file's changes, nor
   break when another file ran before it on the same worker (so a test that needs the seeded state
   stays in a file before the tests that change it, or reads what it needs from the database).
+  "Lane 2 is in use by …" means Vitest gave two files that run at once the same worker id, which
+  `patches/vitest@5.0.1.patch` prevents (`docs/upstream-bugs/README.md`, 17): check that patch.
 - Only run one e2e run at a time: each run builds into `.svelte-kit/output`, and parallel runs (also
   from other checkouts) slow each other into timeouts. Wrap them in
   the shared lock (see "Before committing" in `AGENTS.md`).

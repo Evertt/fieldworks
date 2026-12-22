@@ -274,6 +274,23 @@ describe("in North", () => {
 			expect.stringMatching(/Opening balance \+4 m 4 m/),
 		]);
 	});
+
+	test("Undo brings the deleted material back into the list", async () => {
+		const { page } = app;
+		const before = await countIn("material", north.id);
+		await app.go("/materials");
+		await page.getByRole("link", { name: testName }).click();
+		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+		await page.waitForURL((url) => url.pathname === "/materials");
+		await expect.poll(() => app.rowCount()).toBe(before - 1);
+		await page
+			.locator("[data-sonner-toast]")
+			.filter({ hasText: testName })
+			.getByRole("button", { name: "Undo" })
+			.click();
+		await expect.poll(() => app.rowCount()).toBe(before);
+	});
 });
 
 describe("in South", () => {
