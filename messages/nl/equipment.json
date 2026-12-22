@@ -99,8 +99,6 @@
 		}
 	],
 	"equipment_delete_referenced": "Er verwijzen nog andere gegevens naar dit apparaat. Verwijder die eerst.",
-	"equipment_delete_title": "{serial} verwijderen?",
-	"equipment_delete_description": "Het apparaat wordt definitief verwijderd. Apparaten met opdrachten kun je niet verwijderen; voer ze in plaats daarvan af.",
 	"equipment_specifications": "Specificaties",
 	"equipment_detail_model": "Model",
 	"equipment_owner": "Eigenaar",

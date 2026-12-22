@@ -1,4 +1,6 @@
+import { goto } from "$app/navigation";
 import type { RemoteForm } from "$app/server";
+import { toast } from "svelte-sonner";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-svelte";
@@ -6,7 +8,7 @@ import { render } from "vitest-browser-svelte";
 import type { UndoableDeletion } from "#lib/activity/undo.ts";
 import DeleteDialog from "#lib/components/form/delete-dialog.svelte";
 import { toastChange } from "#lib/components/undo/undo-toast.ts";
-import { leaves, resetHistoryDialogs } from "#unit/lib/components/fake-history-dialog.svelte.ts";
+import { resetHistoryDialogs } from "#unit/lib/components/fake-history-dialog.svelte.ts";
 
 import { fakeIdForm } from "./fake-form.ts";
 
@@ -18,10 +20,12 @@ vi.mock(
 );
 
 vi.mock("#lib/components/undo/undo-toast.ts", () => ({ toastChange: vi.fn() }));
+vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
+vi.mock("svelte-sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 beforeEach(() => {
 	resetHistoryDialogs();
-	vi.mocked(toastChange).mockReset();
+	for (const mock of [toastChange, goto, toast.error]) vi.mocked(mock).mockReset();
 });
 
 const props = {
@@ -107,16 +111,46 @@ describe("a deletion that can be undone", () => {
 			{ id: string },
 			UndoableDeletion
 		>;
+	const button = () => page.getByRole("button", { name: "Delete" });
 
-	test("goes where the form says, with a toast that offers Undo", async () => {
-		render(DeleteDialog, { form: undoableForm(), ...props, undoable });
+	test("asks nothing, and goes where the form says with a toast that offers Undo", async () => {
+		const onsubmit = vi.fn();
+		const onupdates = vi.fn();
+		const going = Promise.withResolvers<void>();
+		vi.mocked(goto).mockReturnValue(going.promise);
+		render(DeleteDialog, { form: undoableForm({ onsubmit, onupdates }), id: "42", undoable });
 
-		await page.getByRole("button", { name: "Delete" }).click();
-		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+		await button().click();
 
-		await expect.poll(() => leaves).toEqual(["/orders"]);
+		expect(page.getByRole("alertdialog").elements()).toHaveLength(0);
+		await expect.poll(() => vi.mocked(goto).mock.calls).toEqual([["/orders"]]);
+		expect(Object.fromEntries(onsubmit.mock.calls[0][0])).toEqual({ id: "42" });
+		expect(onupdates.mock.calls).toEqual([[]]);
 		expect(vi.mocked(toastChange).mock.calls).toEqual([
 			["ORD-1 deleted", undo, { updates: undoable.updates }],
 		]);
+		// Gone, so it can't be pressed again on the way to the list.
+		await expect.element(page.getByRole("button", { name: "Loading Delete" })).toBeDisabled();
+		going.resolve();
+	});
+
+	test("says why the server refused, and stays", async () => {
+		render(DeleteDialog, {
+			form: undoableForm({ issues: ["ORD-1 is invoiced."] }),
+			id: "42",
+			undoable,
+		});
+
+		await button().click();
+
+		await expect.poll(() => vi.mocked(toast.error).mock.calls).toEqual([["ORD-1 is invoiced."]]);
+		expect(goto).not.toHaveBeenCalled();
+		expect(toastChange).not.toHaveBeenCalled();
+		await expect.element(button()).toBeEnabled();
+	});
+
+	test("without a script its button does nothing, as nothing would offer Undo", async () => {
+		render(DeleteDialog, { form: undoableForm(), id: "42", undoable });
+		await expect.element(button()).toHaveAttribute("type", "button");
 	});
 });

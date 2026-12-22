@@ -41,8 +41,6 @@
 	remove={{
 		form: deleteEquipment,
 		id: String(unit.id),
-		title: m.equipment_delete_title({ serial: unit.serialNumber }),
-		description: m.equipment_delete_description(),
 		undoable: {
 			done: m.common_bulk_deleted({ count: unit.serialNumber }),
 			updates: () => [getEquipmentList, getEquipmentFacets],

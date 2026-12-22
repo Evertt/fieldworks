@@ -54,8 +54,6 @@
 		? {
 				form: deleteOrder,
 				id: String(order.id),
-				title: m.orders_delete_title({ number: order.number }),
-				description: m.orders_delete_description(),
 				undoable: {
 					done: m.common_bulk_deleted({ count: order.number }),
 					updates: () => [getOrders, getOrderFacets],

@@ -29,7 +29,8 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`, `.list.columns`
   `resolve()`d anchor: it gives the office the record's hover card (`RecordLink`). Breadcrumbs,
   page headers and buttons stay plain.
 - **A dialog** is `FormDialog` (a form with fields) or `ConfirmDialog` (a question; `DeleteDialog`
-  is its delete button), from `#lib/components/form/`. They submit, toast, close, show the server's
+  is its delete button, which asks nothing with `undoable`: an order's and a unit's), from
+  `#lib/components/form/`. They submit, toast, close, show the server's
   refusal, and give the dialog a history entry so back closes it. `Dialog.Root` and
   `AlertDialog.Root` live only in `src/lib/components/` (`src/tests/unit/dialogs.spec.ts`).
 - **A single choice among a few options** is `FilterChips` (chips, each with an `href` when the

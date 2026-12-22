@@ -50,8 +50,6 @@
 	"orders_invoiced_title": "{number} is gefactureerd",
 	"orders_invoiced_description": "De opdracht staat met zijn bedragen op een verstuurde factuur, dus je kunt hem niet meer wijzigen. Wordt die factuur ongeldig gemaakt, dan is de opdracht weer afgerond en kun je hem wijzigen.",
 	"orders_back_to_order": "Terug naar de opdracht",
-	"orders_delete_title": "{number} verwijderen?",
-	"orders_delete_description": "De opdracht en zijn materiaalregels worden definitief verwijderd; de materialen gaan terug naar de voorraad.",
 	"orders_costs_labour": "{costs} en arbeid",
 	"orders_materials_labour_description": "Prijzen zoals geoffreerd toen de opdracht werd aangemaakt.",
 	"orders_labour": "Arbeid",
