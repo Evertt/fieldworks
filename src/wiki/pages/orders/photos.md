@@ -87,7 +87,7 @@ never sees the other's files.
 - <SourceLink path="src/lib/orders/server/photos.ts" line={190}><code>addPhotosLater()</code></SourceLink>
   and <SourceLink path="src/lib/orders/server/photos.ts" line={208}><code>removeOrderPhoto()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={106}><code>withStoredPhotos()</code></SourceLink>
-- <SourceLink path="src/lib/server/files/stored.ts" line={87}><code>withStoredFiles()</code></SourceLink>
+- <SourceLink path="src/lib/server/files/stored.ts" line={89}><code>withStoredFiles()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={290}><code>sweepOrderPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={311}><code>servePhoto()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={123}><code>order_photo</code></SourceLink>

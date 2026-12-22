@@ -31,3 +31,17 @@ export async function refuseIfReferenced<T>(
 		throw error;
 	}
 }
+
+/** SQLite reports an occupied primary key separately from another unique index on libsql. */
+export function isUniqueViolation(error: unknown): boolean {
+	for (let cause = error; cause instanceof Error; cause = cause.cause) {
+		const code = (cause as { code?: unknown }).code;
+		if (
+			code === "SQLITE_CONSTRAINT_UNIQUE" ||
+			code === "SQLITE_CONSTRAINT_PRIMARYKEY" ||
+			/UNIQUE constraint failed/.test(cause.message)
+		)
+			return true;
+	}
+	return false;
+}

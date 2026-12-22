@@ -66,6 +66,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 			equipment_id integer not null, position integer not null,
 			primary key (order_id, equipment_id)
 		);
+		create table deletion_row (organization_id text, table_name text, "values" text);
 		create table order_request (
 			order_id integer primary key, organization_id text not null, user_id text,
 			reporter_name text not null, reporter_locale text, decided_at integer, decided_by text,

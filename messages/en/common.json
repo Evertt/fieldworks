@@ -35,6 +35,7 @@
 	"common_error_not_found": "Not found",
 	"common_preview_failed": "Couldn't load this preview",
 	"common_error_generic": "Something went wrong",
+	"common_undo_no_room": "{label} can't be put back: something it belongs to is gone, or its number is taken",
 	"common_undo_unavailable": "This change can't be undone",
 	"common_undo_changed_by": "Changed by {name} since",
 	"common_undo_changed_by_you": "You changed it since",

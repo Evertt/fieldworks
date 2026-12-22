@@ -20,7 +20,9 @@ import { error } from "@sveltejs/kit";
 
 import { type RecordRef, readOrNotFound } from "#lib/server/access/index.ts";
 import { currentTenant, requireTenant } from "#lib/server/auth/index.ts";
+import { db, type Transaction } from "#lib/server/db/index.ts";
 import { orNotFound } from "#lib/server/records.ts";
+import { heldKeys } from "#lib/server/undo/rows.ts";
 
 import type { FileStore } from "./store.ts";
 
@@ -110,7 +112,16 @@ interface Sweep {
 	/** The kind's prefix in the tenant (`photoPrefix()`, `documentPrefix()`). */
 	prefix: (organizationId: string) => string;
 	/** Of `keys`, those a row of the tenant points to (one statement: `inList()`). */
-	referenced: (keys: readonly string[]) => Promise<readonly string[]>;
+	referenced: (tx: Transaction, keys: readonly string[]) => Promise<readonly string[]>;
+}
+
+/** Undo can move a reference between kept and live rows. Read both in one snapshot. */
+export async function unreferencedFiles(keys: readonly string[], referenced: Sweep["referenced"]) {
+	if (!keys.length) return [];
+	return db.transaction(async (tx) => {
+		const used = new Set([...(await referenced(tx, keys)), ...(await heldKeys(tx, keys))]);
+		return keys.filter((key) => !used.has(key));
+	});
 }
 
 /**
@@ -128,9 +139,7 @@ export async function sweepFiles(
 	const old = (await store.list(prefix(organizationId)))
 		.filter((file) => Temporal.Instant.compare(file.storedAt, before) < 0)
 		.map((file) => file.key);
-	if (!old.length) return 0;
-	const pointedTo = new Set(await referenced(old));
-	const orphans = old.filter((key) => !pointedTo.has(key));
+	const orphans = await unreferencedFiles(old, referenced);
 	await discardFiles(store, orphans);
 	return orphans.length;
 }

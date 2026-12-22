@@ -77,8 +77,8 @@ bucket niet, dus daar staan ze in de lijst maar openen ze pas als ze opnieuw zij
   en <SourceLink path="src/lib/equipment/server/documents.ts" line={173}><code>removeUnitDocument()</code></SourceLink>
 - <SourceLink path="src/lib/equipment/server/documents.ts" line={246}><code>serveUnitDocument()</code></SourceLink>
 - <SourceLink path="src/lib/equipment/server/documents.ts" line={224}><code>sweepUnitDocuments()</code></SourceLink>
-- <SourceLink path="src/lib/server/files/stored.ts" line={122}><code>sweepFiles()</code></SourceLink>
-  en <SourceLink path="src/lib/server/files/stored.ts" line={163}><code>serveStoredFile()</code></SourceLink>
+- <SourceLink path="src/lib/server/files/stored.ts" line={133}><code>sweepFiles()</code></SourceLink>
+  en <SourceLink path="src/lib/server/files/stored.ts" line={172}><code>serveStoredFile()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={132}><code>equipment_document</code></SourceLink>
 - <SourceLink path="src/lib/equipment/documents/documents.remote.ts" line={33}><code>getUnitDocuments</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/equipment.ts" line={144} symbol="equipmentDocument"><code>equipment_document</code></SourceLink>

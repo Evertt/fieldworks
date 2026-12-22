@@ -12,6 +12,7 @@ import { activity, deletion, deletionRow, undoStep } from "#lib/server/db/schema
 import { Refused } from "#lib/server/refused.ts";
 
 import type { Operation } from "./operation.ts";
+import { RestoreConflict } from "./rows.ts";
 import { ownSteps } from "./run.ts";
 
 type Ways = readonly Pick<Operation, "name" | "undo">[];
@@ -107,7 +108,9 @@ export async function undoToken(token: string, operations: Ways): Promise<UndoRe
 			result.undone.push(restored);
 			result.done++;
 		} catch (error) {
-			if (error instanceof Refused) result.skipped.push({ label, reason: error.message });
+			if (error instanceof RestoreConflict)
+				result.skipped.push({ label, reason: m.common_undo_no_room({ label }) });
+			else if (error instanceof Refused) result.skipped.push({ label, reason: error.message });
 			else if (isHttpError(error, 404)) result.missing++;
 			else {
 				console.error(error);
