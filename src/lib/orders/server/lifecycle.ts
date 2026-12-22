@@ -9,6 +9,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { orderSubject } from "#lib/activity/index.ts";
 import { getTimeZone } from "#lib/dates.ts";
 import { isDoneOrder, type ManualOrderStatus, type OrderStatus } from "#lib/models.ts";
+import { isOneOf } from "#lib/one-of.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import {
@@ -22,6 +23,7 @@ import {
 } from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
 import { order, orderRequest, orderSignoff } from "#lib/server/db/schema.ts";
+import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import type { OrderFormParts } from "../extensions.ts";
@@ -65,6 +67,68 @@ export interface OrderPlan {
 	time: string;
 }
 
+type Order = typeof order.$inferSelect;
+export type OrderDecision = {
+	status: ManualOrderStatus;
+	completedAt: string | null;
+	engineerId: number | null;
+	scheduledFor: string | null;
+};
+
+export function decisionOf(found: Order): OrderDecision {
+	const { status, completedAt, engineerId, scheduledFor } = found;
+	if (!isOneOf(orderTransitions.set.to, status))
+		throw new Refused(orderTransitions.set.refusal(found));
+	return {
+		status,
+		completedAt: completedAt?.toString() ?? null,
+		engineerId,
+		scheduledFor: scheduledFor?.toString() ?? null,
+	};
+}
+
+async function writeDecision(
+	tx: Transaction,
+	found: Order,
+	values: Pick<Order, "status"> &
+		Partial<Pick<Order, "completedAt" | "engineerId" | "scheduledFor">>,
+	saveParts = true,
+) {
+	await tx.update(order).set(values).where(idInTenant(order, found.id));
+	if (saveParts)
+		await saveOrderParts({ tx, order: found, from: found.status, status: values.status }).catch(
+			refusedWhole,
+		);
+}
+
+/** Puts an order's status, completion date, engineer and appointment back. Logs and mails nothing. */
+export async function restoreDecision(
+	tx: Transaction,
+	id: number,
+	to: OrderDecision,
+): Promise<void> {
+	const found = orNotFound(
+		await tx.query.order.findFirst({ where: idInTenant(order, id) }),
+		m.orders_not_found_plain(),
+	);
+	if (!can("set", found.status)) throw new Refused(orderTransitions.set.refusal(found));
+	if (to.engineerId !== null && to.engineerId !== found.engineerId) {
+		const problem = await assigneeProblem(to.engineerId, tx);
+		if (problem) throw new Refused(problem);
+	}
+	await writeDecision(
+		tx,
+		found,
+		{
+			status: to.status,
+			engineerId: to.engineerId,
+			completedAt: to.completedAt === null ? null : Temporal.Instant.from(to.completedAt),
+			scheduledFor: to.scheduledFor === null ? null : Temporal.Instant.from(to.scheduledFor),
+		},
+		found.status !== to.status,
+	);
+}
+
 /** Moves one of the current tenant's orders, in `tx`. Resolves to the order it moved. */
 export async function transitionOrder(
 	tx: Transaction,
@@ -98,8 +162,7 @@ export async function transitionOrder(
 	const at = Temporal.Now.instant();
 	const completedAt = completion(rule.completedAt ?? "follows", status, found.completedAt, at);
 	const values = { ...columns, status, ...(completedAt !== undefined && { completedAt }) };
-	await tx.update(order).set(values).where(idInTenant(order, found.id));
-	await saveOrderParts({ tx, order: found, from: found.status, status }).catch(refusedWhole);
+	await writeDecision(tx, found, values);
 	if (transition.verb === "accept") await decide(tx, found.id, null);
 	if (transition.verb === "reject") await decide(tx, found.id, transition.reason);
 	if (transition.verb === "complete") await signOff(tx, found.id, transition.signoff, at);

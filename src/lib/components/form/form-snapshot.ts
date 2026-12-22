@@ -8,6 +8,9 @@
  * record as it is now. Call it while the form's component initializes, with an `id` unique on the
  * page.
  *
+ * A draft is kept until the server accepted it, also while it's being saved: the page is left
+ * before the answer is known, by the redirect after saving as much as by the user.
+ *
  * It's one draft because its pieces are only safe together: old lines under a newer version would
  * overwrite what changed in between. So a part never calls SvelteKit's `snapshot()` itself
  * (`src/tests/unit/record-pages.spec.ts`).
@@ -17,26 +20,26 @@
 import { browser } from "$app/env";
 import { snapshot } from "$app/navigation";
 import { createContext, onMount } from "svelte";
+import * as v from "valibot";
 
 /** What the snapshot needs of a remote form (SvelteKit's `RemoteForm`). */
 interface SnapshotForm {
-	readonly pending: number;
 	readonly fields: { value(): unknown; set(value: never): unknown };
 }
 
+const filledSchema = v.object({ id: v.number(), version: v.number() });
 /** The record a form was filled from, and its version then. */
-export interface Filled {
-	id: number;
-	version: number;
-}
+export type Filled = v.InferOutput<typeof filledSchema>;
 
-interface Draft {
-	/** The form it was typed in, to tell once that was saved. */
-	visit: string;
-	filled: Filled | null;
-	input: Record<string, unknown> | null;
-	parts: Record<string, unknown>;
-}
+/** A draft as it's stored; an earlier version of the app may have stored something else. */
+const draftSchema = v.object({
+	/** Its name, to tell once it was saved. */
+	name: v.string(),
+	filled: v.nullable(filledSchema),
+	input: v.nullable(v.record(v.string(), v.unknown())),
+	parts: v.record(v.string(), v.unknown()),
+});
+type Draft = v.InferOutput<typeof draftSchema>;
 
 interface Part {
 	id: string;
@@ -47,17 +50,35 @@ interface Part {
 
 const [getAddPart, setAddPart] = createContext<(part: Part) => () => void>();
 
-/** The forms whose draft was saved after it was kept: the page is left before that is known. */
-const saved = new Set<string>();
+/** The drafts the server accepted, by name: stored where the drafts are, as they outlive a reload. */
+const savedKey = "saved-drafts";
+const saved = new Set<string>(browser ? readSaved() : []);
+
+function readSaved(): string[] {
+	try {
+		return JSON.parse(sessionStorage.getItem(savedKey) ?? "[]") as string[];
+	} catch {
+		return [];
+	}
+}
+
+function markSaved(name: string) {
+	saved.add(name);
+	try {
+		sessionStorage.setItem(savedKey, JSON.stringify([...saved]));
+	} catch {
+		// No storage: then the drafts don't outlive a reload either.
+	}
+}
 
 /** Keeps the form's draft (see above). Answers what to call once the server saved it. */
 export function formSnapshot(
 	id: string,
 	form: () => SnapshotForm,
 	/** What a form that checks its record's version was filled from, which comes back with a draft. */
-	filled?: { current: Filled | undefined },
+	filled: { current: Filled | undefined },
 ): () => void {
-	const visit = crypto.randomUUID();
+	let name: string = crypto.randomUUID();
 	const parts = new Map<string, Part>();
 	/** What came back for a part that isn't there (yet): one that has to load, or failed to. */
 	const waiting = new Map<string, unknown>();
@@ -76,11 +97,7 @@ export function formSnapshot(
 	snapshot<Draft | null>({
 		id: `form:${id}`,
 		capture: () => {
-			const { pending, fields } = form();
-			// Leaving while it's being submitted is mostly the redirect after saving. A form that checks
-			// the version keeps its draft all the same, as it may be refused, and its version keeps a draft that was saved from being saved again.
-			if (pending && !filled?.current) return null;
-			const typed = fields.value() as Record<string, unknown> | undefined;
+			const typed = form().fields.value() as Record<string, unknown> | undefined;
 			const input = typed && Object.keys(typed).length ? typed : null;
 			const changed = new Map(waiting);
 			for (const part of parts.values()) {
@@ -89,15 +106,19 @@ export function formSnapshot(
 			}
 			if (!input && !changed.size) return null;
 			return {
-				visit,
-				filled: filled?.current ?? null,
+				name,
+				filled: filled.current ?? null,
 				input,
 				parts: Object.fromEntries(changed),
 			};
 		},
 		restore: (draft) => {
-			if (!draft || saved.has(draft.visit)) return;
-			if (filled?.current && draft.filled) filled.current = draft.filled;
+			// What was typed without its version could overwrite what changed since.
+			if (!v.is(draftSchema, draft) || !draft.filled !== !filled.current) return;
+			if (saved.has(draft.name)) return;
+			// The same draft still: it may be accepted yet, if the page was left while it was being saved.
+			name = draft.name;
+			filled.current = draft.filled ?? undefined;
 			if (draft.input) form().fields.set(draft.input as never);
 			for (const [part, value] of Object.entries(draft.parts)) {
 				if (parts.has(part)) parts.get(part)!.restore(value as never);
@@ -105,7 +126,7 @@ export function formSnapshot(
 			}
 		},
 	});
-	return () => void saved.add(visit);
+	return () => markSaved(name);
 }
 
 /**

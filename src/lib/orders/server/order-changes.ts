@@ -73,21 +73,23 @@ export async function assigneeProblem(
 	return undefined;
 }
 
-/** Assigns one of the tenant's orders to an engineer (checked already), or to nobody. */
-export async function assignOrder(id: number, engineerId: number | null) {
-	await db.transaction(async (tx) => {
-		const found = orNotFound(
-			await tx.query.order.findFirst({
-				columns: { id: true, number: true, status: true, engineerId: true },
-				where: idInTenant(order, id),
-			}),
-			m.orders_not_found_plain(),
-		);
-		if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
-		if (found.engineerId === engineerId) return;
-		if (isAwaitingAcceptance(found.status)) throw new Refused(acceptFirst(found.number));
-		await tx.update(order).set({ engineerId }).where(idInTenant(order, id));
-		const subject = orderSubject({ id, number: found.number });
-		await recordActivity(tx, { action: "updated", subject, before: found, after: { engineerId } });
-	});
+/** Assigns one of the tenant's orders to an active engineer or nobody. Returns the order as it was. */
+export async function assignOrder(tx: Transaction, id: number, engineerId: number | null) {
+	const found = orNotFound(
+		await tx.query.order.findFirst({
+			where: idInTenant(order, id),
+		}),
+		m.orders_not_found_plain(),
+	);
+	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
+	if (found.engineerId === engineerId) return;
+	if (isAwaitingAcceptance(found.status)) throw new Refused(acceptFirst(found.number));
+	if (engineerId !== null) {
+		const problem = await assigneeProblem(engineerId, tx);
+		if (problem) throw new Refused(problem);
+	}
+	await tx.update(order).set({ engineerId }).where(idInTenant(order, id));
+	const subject = orderSubject({ id, number: found.number });
+	await recordActivity(tx, { action: "updated", subject, before: found, after: { engineerId } });
+	return found;
 }

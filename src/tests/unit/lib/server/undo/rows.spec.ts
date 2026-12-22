@@ -7,7 +7,7 @@ import {
 	getTableConfig,
 	SQLiteTable,
 } from "drizzle-orm/sqlite-core";
-import { expect, test, beforeAll, vi } from "vite-plus/test";
+import { expect, test, beforeAll } from "vite-plus/test";
 
 import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
 import { createOrder } from "#lib/orders/order.remote.ts";
@@ -18,14 +18,12 @@ import { day, moment } from "#lib/server/db/columns.ts";
 import { db } from "#lib/server/db/index.ts";
 import * as modules from "#lib/server/db/modules.gen.ts";
 import * as core from "#lib/server/db/schema.ts";
-import * as photos from "#lib/server/files/photos.ts";
 import { bucketStore } from "#lib/server/files/store.ts";
 import { defineOperation, type CapturedRow } from "#lib/server/undo/operation.ts";
 import { captureRows, restoreRows, deleteOldDeletions, heldKeys } from "#lib/server/undo/rows.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 import { undoToken } from "#lib/server/undo/undo.ts";
 import { readRows, insertRow } from "#lib/server/undo/values.ts";
-import { componentPhotoFiles, sweepConditionPhotos } from "#modules/condition/server/photos.ts";
 import { memoryBucket } from "#unit/lib/server/files/memory-bucket.ts";
 import {
 	as,
@@ -207,7 +205,6 @@ async function addComponent(id: number) {
 		"insert into condition_defect_photo(organization_id,equipment_id,defect_id,object_key,content_type,size,position) values(?,?,?,?,'image/png',1,0)",
 		[org, id, defect, key],
 	);
-	return component;
 }
 
 function checkClosure(root: SQLiteTable, captured: CapturedRow[]) {
@@ -437,39 +434,26 @@ test("a step protects a deletion, an account does not own it", async () => {
 	});
 });
 
-test("sweeps and component cleanup keep files until the last kept reference goes", () =>
+// A component's photo, which another may share, is condition's `photo-cleanup.spec.ts`'s.
+test("the sweeps keep files until the last kept reference goes", () =>
 	as(north.owner, async () => {
-		const component = await addComponent(other);
 		const { bucket, objects } = memoryBucket();
 		const store = bucketStore(bucket);
-		for (const file of [key, doc, photo])
+		for (const file of [doc, photo])
 			objects.set(file, { value: new Uint8Array(1), uploaded: new Date(0) });
-		const spy = vi.spyOn(photos, "photoStore").mockReturnValue(store);
-		try {
-			const tokens = [await keep(order, work), await keep(equipment, unit)];
-			const discard = await db.transaction(async (tx) => {
-				const cleanup = await componentPhotoFiles(tx, component);
-				await tx.delete(modules.component).where(idInTenant(modules.component, component));
-				return cleanup;
-			});
-			await discard();
-			expect(objects.has(key)).toBe(true);
-			const now = Temporal.Now.instant();
-			const sweep = async () => {
-				await sweepConditionPhotos({ now }, store);
-				await sweepOrderPhotos(now, store);
-				await sweepUnitDocuments(now, store);
-			};
-			await sweep();
-			expect(objects.size).toBe(3);
-			expect(
-				await db.transaction((tx) => heldKeys(tx, [key, ...Array<string>(101).fill("unknown")])),
-			).toEqual([key]);
-			for (const token of tokens) await rows("delete from undo_step where token=?", [token]);
-			expect(await clean(11)).toBe(2);
-			await sweep();
-			expect(objects.size).toBe(0);
-		} finally {
-			spy.mockRestore();
-		}
+		const tokens = [await keep(order, work), await keep(equipment, unit)];
+		const now = Temporal.Now.instant();
+		const sweep = async () => {
+			await sweepOrderPhotos(now, store);
+			await sweepUnitDocuments(now, store);
+		};
+		await sweep();
+		expect(objects.size).toBe(2);
+		expect(
+			await db.transaction((tx) => heldKeys(tx, [key, ...Array<string>(101).fill("unknown")])),
+		).toEqual([key]);
+		for (const token of tokens) await rows("delete from undo_step where token=?", [token]);
+		expect(await clean(11)).toBe(2);
+		await sweep();
+		expect(objects.size).toBe(0);
 	}));

@@ -1,7 +1,7 @@
 <!--
 	@component
-	An edit page's form that checks its record's version, with a part that keeps its own rows, for
-	`record-form.svelte.spec.ts`.
+	An edit page's form that checks its record's version (or, without a `record`, the form of a new
+	one), with a part that keeps its own rows, for `record-form.svelte.spec.ts`.
 -->
 <script lang="ts">
 	import EditedRecord from "#lib/components/form/edited-record.svelte";
@@ -17,15 +17,21 @@
 		part = true,
 	}: {
 		form: ReturnType<typeof fakeForm<{ id: string; version: string }>>;
-		record: { id: number; version: number };
+		record?: { id: number; version: number };
 		latest?: () => Promise<number>;
 		part?: boolean;
 	} = $props();
 </script>
 
-<EditedRecord type="order" {record} {latest}>
+{#snippet recordForm()}
 	<RecordForm {form} {record} snapshot="order" submitLabel="Save" done="Saved" cancelHref="/orders">
 		<input aria-label="Description" />
 		{#if part}<Part />{/if}
 	</RecordForm>
-</EditedRecord>
+{/snippet}
+
+{#if record}
+	<EditedRecord type="order" {record} {latest}>{@render recordForm()}</EditedRecord>
+{:else}
+	{@render recordForm()}
+{/if}
