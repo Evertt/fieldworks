@@ -252,7 +252,7 @@ describe("saving an order that changed since its form was opened", () => {
 	async function holdSaves(page: Page) {
 		const arrived = Promise.withResolvers<void>();
 		const held = Promise.withResolvers<void>();
-		await page.route(/updateOrder/, async (route) => {
+		await page.route(/(create|update)Order/, async (route) => {
 			arrived.resolve();
 			const answer = await route.fetch();
 			await held.promise;
@@ -314,6 +314,62 @@ describe("saving an order that changed since its form was opened", () => {
 		expect(await quantity(page).inputValue()).toBe(next);
 		await saveDescription(page, number, "Saved twice");
 		expect(await stored(number)).toBe("Saved twice");
+
+		// Also once the order's page was loaded afresh in between.
+		await page.reload();
+		await quiet(page);
+		await page.goBack();
+		await page.waitForURL((url) => url.pathname === `/orders/${number}/edit`);
+		await expect.poll(() => description(page).inputValue()).toBe("Saved twice");
+		await saveDescription(page, number, "Saved three times");
+		expect(await stored(number)).toBe("Saved three times");
+	});
+
+	/** Opens the form of a new order and types a line in it (and `text`, without which it's refused). */
+	async function newOrder(page: Page, text: string) {
+		await anouk.go("/orders");
+		await follow(page, "/orders/new");
+		await page.getByLabel("Customer").selectOption({ index: 1 });
+		await description(page).fill(text);
+		await page.getByRole("button", { name: "Add material" }).click();
+		await page.getByLabel("Material").selectOption({ index: 1 });
+		await quantity(page).fill("7");
+	}
+	const create = (page: Page) => page.getByRole("button", { name: "Create order" });
+	const back = async (page: Page) => {
+		await page.goBack();
+		await page.waitForURL((url) => url.pathname === "/orders/new");
+		await quiet(page);
+	};
+
+	test("a new order that's refused after leaving its form comes back, lines and all", async () => {
+		const { page } = anouk;
+		await newOrder(page, "");
+		const saves = await holdSaves(page);
+		await create(page).click();
+		await saves.arrived;
+		await page.getByRole("link", { name: "Cancel" }).click();
+		await page.waitForURL((url) => url.pathname === "/orders");
+		await saves.release();
+
+		await back(page);
+		await expect.poll(() => quantity(page).inputValue()).toBe("7");
+		await description(page).fill("Created after all");
+		await create(page).click();
+		await page.waitForURL(/\/orders\/ORD-/);
+	});
+
+	test("going back after creating an order doesn't offer it again, also after a reload", async () => {
+		const { page } = anouk;
+		await newOrder(page, "Created once");
+		await create(page).click();
+		await page.waitForURL(/\/orders\/ORD-/);
+		await quiet(page);
+		await page.reload();
+		await quiet(page);
+		await back(page);
+		expect(await description(page).inputValue()).toBe("");
+		expect(await quantity(page).count()).toBe(0);
 	});
 
 	test("a form opened again shows the lines as they are now, not as an earlier visit read them", async () => {

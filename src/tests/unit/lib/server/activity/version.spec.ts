@@ -3,7 +3,8 @@
  * newest log entry), and its save is refused once someone changed the record since, or you did in
  * another tab. On an order also a change to a part of it (a line) counts, but not a note or a
  * photo; on a customer, an engineer and a unit only their own fields do. The forms themselves are
- * `src/tests/e2e/orders.live.test.ts`'s.
+ * `src/tests/e2e/orders.live.test.ts`'s; that an order's lines are read apart from it, materials'
+ * `orders.spec.ts`'s.
  */
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
@@ -23,7 +24,6 @@ import { refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { organizationModule } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
-import { getOrderLines } from "#modules/materials/orders/order-lines.remote.ts";
 import { undo } from "#routes/(app)/undo.remote.ts";
 import { addNote, logHours } from "#routes/(field)/my/portal.remote.ts";
 import { editForm, snapshot } from "#unit/lib/orders/server/order-form.test-support.ts";
@@ -352,34 +352,6 @@ describe("an order's form", () => {
 			}
 			expect(await value(`select description from "order" where id = ?`, [order.id])).toBe(
 				"Theirs",
-			);
-			expect(await linesOf(order.id)).toEqual([{ material: Number(material), quantity: 2 }]);
-		}
-	});
-
-	test("doesn't overwrite lines changed just before or after its part reads them", async () => {
-		for (const moment of ["before", "after"] as const) {
-			const order = await freshOrder();
-			const material = await withMetres(order, 1, 101);
-			const change = async () => {
-				const changed = await editForm(
-					theirs,
-					order.number,
-					withLines([{ materialId: material, quantity: 2 }]),
-				);
-				expect(await as(theirs, () => submit(updateOrder, changed))).toMatchObject({ status: 303 });
-			};
-			const { order: read } = await as(mine, () => data(getOrder, order.number));
-			if (moment === "before") await change();
-			const lines = await as(mine, () => data(getOrderLines, order.id));
-			if (moment === "after") await change();
-			expect(lines.map((line) => line.quantity)).toEqual([moment === "before" ? 2 : 1]);
-			const form = await editForm(mine, order.number, {
-				version: String(read.version),
-				...withLines(lines.map((line) => ({ materialId: material, quantity: line.quantity }))),
-			});
-			expect(await as(mine, () => submit(updateOrder, form))).toMatchObject(
-				refusedWith("Changed by", "order line"),
 			);
 			expect(await linesOf(order.id)).toEqual([{ material: Number(material), quantity: 2 }]);
 		}
