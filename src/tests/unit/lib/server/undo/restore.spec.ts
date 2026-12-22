@@ -297,7 +297,7 @@ test("a link to an account that's gone comes back empty", () =>
 		]);
 	}));
 
-test("a customer comes back without the contact whose account is gone, whose address is in use", () =>
+test("a customer comes back without the contact whose account is gone, but Undo refuses that", () =>
 	owner(async () => {
 		const addCustomer = (code: string) =>
 			value<number>(
@@ -325,12 +325,17 @@ test("a customer comes back without the contact whose account is gone, whose add
 			);
 			contacts.push(contact);
 		}
-		await removeCustomer(owned);
+		const { undo } = await removeCustomer(owned);
 		await rows("delete from user where id='left'");
 		await rows(
 			"insert into portal_contact(organization_id,customer_id,email) values(?,?,'left@example.com')",
 			[org, elsewhere],
 		);
+		const before = await tenantDump(org);
+		await expect(undoToken(undo!.token, operations())).rejects.toThrow(
+			m.common_undo_no_room({ label: "PORTAL" }),
+		);
+		expect(await tenantDump(org)).toEqual(before);
 		expect(await restore("customer", owned)).toMatchObject({
 			subject: { id: owned },
 			leftOut: true,
@@ -430,6 +435,22 @@ test.each(kinds.flatMap((gone) => kinds.map((back) => ({ gone, back }))))(
 			if (back === "unit") expect(await each.link()).toEqual(each.empty);
 			await restores[other[back]](each);
 			expect(await each.link()).toEqual(each.whole);
+		}),
+);
+
+test.each(["live", "kept"])(
+	"a %s plan's link to an order that isn't the restored one refuses",
+	(plan) =>
+		owner(async () => {
+			const each = await linked();
+			const label = await labelOf("order", "number", each.order);
+			await deletes.order(each);
+			if (plan === "kept") await deletes.unit(each);
+			await rows(
+				`update deletion_row set "values"=json_set("values",'$.last_order_id',999999) where deletion_id=? and cleared=1`,
+				[await keptOf("order", each.order)],
+			);
+			await refused("order", each.order, m.common_restore_changed({ label }));
 		}),
 );
 

@@ -54,6 +54,8 @@ async function undoOne(tx: Transaction, token: string, id: number, operations: W
 	const restored = await (deletionId === null
 		? operation.undo(tx, back)
 		: putBack(tx, operation, back));
+	// Undo promises it whole. A restore may leave a part out, and says so: the deletion stays for that.
+	if (restored?.leftOut) throw new RestoreConflict("gone", type);
 	await logReversal(tx, entryId, { action: "undone", subject, emptied: restored?.emptied });
 	return { ...subject, restored: deletionId !== null };
 }

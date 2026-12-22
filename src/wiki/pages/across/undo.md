@@ -137,7 +137,7 @@ and <SourceLink path="src/routes/(app)/undo.remote.ts" line={53}>getOpenOffers</
 first, each in a transaction of its own. A step is only for the user who made it, in their tenant,
 with the same modules on, and while they may still change that kind of record. The change's entry
 must still be the record's newest, leaving out what was undone. Then the operation's `undo` runs,
-the entry is marked with `undoneAt`, and an `undone` entry is logged. See <SourceLink path="src/lib/server/undo/undo.ts" line={61}>undoToken</SourceLink>
+the entry is marked with `undoneAt`, and an `undone` entry is logged. See <SourceLink path="src/lib/server/undo/undo.ts" line={63}>undoToken</SourceLink>
 and <SourceLink path="src/lib/server/activity/version.ts" line={152}>newestEntry</SourceLink>.
 
 **Orders.** Status, engineer and appointment go back together, through `restoreDecision()`. It mails
@@ -159,7 +159,7 @@ with it.
 
 **Cleaning up.** Old steps and copies are deleted by the next change that can be undone, or by the
 daily run. That run also sweeps the files: it deletes those older than a day that neither a row nor
-a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={382}>deleteOldDeletions</SourceLink>
+a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={398}>deleteOldDeletions</SourceLink>
 and <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
 
 **Live pages.** An undo is logged like any change, so it goes out on the

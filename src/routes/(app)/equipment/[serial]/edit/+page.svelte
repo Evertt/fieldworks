@@ -15,8 +15,11 @@
 	let { params }: PageProps = $props();
 
 	const { unit, orderCount } = $derived(await getEquipment(params.serial));
-	const refresh = () =>
-		Promise.all([getEquipment(params.serial).refresh(), getEquipmentFormOptions().refresh()]);
+	/** The unit first: its options may be newer, but older ones could miss its location. */
+	async function refresh() {
+		await getEquipment(params.serial).refresh();
+		await getEquipmentFormOptions().refresh();
+	}
 	const unitHref = $derived(resolve("/(app)/equipment/[serial]", { serial: unit.serialNumber }));
 </script>
 
