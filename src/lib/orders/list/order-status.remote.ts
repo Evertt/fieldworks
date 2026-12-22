@@ -3,11 +3,11 @@ import * as v from "valibot";
 
 import { manualOrderStatuses } from "#lib/models.ts";
 import { recordId } from "#lib/schema.ts";
-import { db } from "#lib/server/db/index.ts";
 import { refreshRequested } from "#lib/server/lists/index.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
+import { runOperation } from "#lib/server/undo/run.ts";
 
-import { transitionOrder } from "../server/lifecycle.ts";
+import { orderStatus } from "../server/operations.ts";
 import { getOrderFacets, getOrders } from "./order-list.remote.ts";
 
 /**
@@ -23,7 +23,8 @@ export const setOrderStatus = forMembers.command(
 		status: v.picklist(manualOrderStatuses),
 	}),
 	async ({ id, status }) => {
-		await db.transaction((tx) => transitionOrder(tx, { verb: "set", id, to: status }));
+		const result = await runOperation(orderStatus, { id, to: status });
 		await refreshRequested(getOrders, getOrderFacets);
+		return result;
 	},
 );

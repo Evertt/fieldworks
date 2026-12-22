@@ -4,6 +4,7 @@ export * from "./field.ts";
 export * from "./lifecycle.ts";
 export * from "./lookup.ts";
 export { orderCommitted } from "./hooks.ts";
+export * from "./operations.ts";
 export * from "./order-changes.ts";
 export * from "./photos.ts";
 export * from "./pricing.ts";
