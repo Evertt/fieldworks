@@ -1,6 +1,6 @@
 <!--
 	@component
-	The SHLTR demo's four roles side by side: for each, the shell it lands in (`roles.ts`, whose
+	The demo's planner, engineer and customer side by side: for each, the shell it lands in (`roles.ts`, whose
 	`home` is read from `shells`), where that starts and what the role can and can't do there, and a
 	button to try it as that role (`TryIt`, only where the demo's sign-in is on). Needs no props.
 -->

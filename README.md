@@ -129,22 +129,22 @@ reageert niet"). Martijn is linked to its first engineer. The data is in
 These are local demo accounts; don't seed them into a real deployment.
 
 **One-click demo sign-in.** With `DEMO_SIGN_IN=true`, the login page shows "Log in as:" under its
-form, with four buttons that sign in to the SHLTR demo at once, without typing: **Planner** as
-Jan (SHLTR's planner, a member who manages nothing, to the office dashboard), **Engineer** as Lev
-(to the engineer portal), **Customer** as Marieke (Riedel's contact, a partner with a wallet, to
-the customer portal) and **Head office** as Ilse (Distributiecentrum Zutphen's, with its three
-sites, to the customer portal). None is an owner or admin: anyone who opens staging can use them, and
-shouldn't be able to change SHLTR's members, invitations or settings (Marloes, its owner, signs in
-with her password). They sign in through better-auth with the demo password, like the form, so the
-session and its organization (SHLTR) are the same as after typing it. The browser sends only the
+form, with five buttons that sign in to a demo organization at once, without typing: **Planner** as Lotte
+(Salvo Connect's planner, a member who manages nothing, to the office dashboard), **Engineer** as
+Martijn (Salvo's, to the engineer portal), **Customer** as Esther (Distributiecentrum Lelystad's
+contact, to the customer portal), **Energy (SHLTR)** as Marloes and **Transport (AMEX)** as AMEX
+Logistics' planner (both to the office dashboard). Marloes is SHLTR's owner, because controlling an
+installation takes a manager: whoever opens the demo can change SHLTR's settings and members, until
+the next deploy loads the demo data anew. They sign in through better-auth with the demo password, like the form, so the
+session and its organization are the same as after typing it. The browser sends only the
 role's name; the server maps it to its fixed account and refuses one that isn't there, isn't in
-SHLTR or hasn't the role (`src/routes/demo.remote.ts`, `demo-accounts.server.ts`). Once in, the
+its organization or hasn't the role (`src/routes/demo.remote.ts`, `demo-accounts.server.ts`). Once in, the
 user menus (the office's, the engineer portal's header menu, and a button in the customer portal's
 header) have **View as** with the same
-four roles, the current one checked, to switch without signing out: it signs in as the role
+five roles, the current one checked, to switch without signing out: it signs in as the role
 chosen and then ends the old session (its row deleted), in one request, to that role's home; if the
 sign-in fails (a demo password was changed), it answers 404 and the old session stays. It's there
-only for sessions in SHLTR, so other tenants' users never see it, and the server refuses it (404) to
+only for sessions in the demo's organizations, so other tenants' users never see it, and the server refuses it (404) to
 anyone else. Without the flag the buttons and the switch aren't there and the server answers 404 to
 whatever is posted. The flag is set for staging (`wrangler.jsonc`'s `env.staging.vars`) and by the
 end-to-end tests' servers; for local development, set `DEMO_SIGN_IN=true` in your `.env` before

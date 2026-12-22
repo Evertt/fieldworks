@@ -1,6 +1,6 @@
 ---
 title: De demo proberen
-summary: Log met één klik in als planner, monteur of klant van de SHLTR-demo, en wat je in elke rol kunt proberen.
+summary: Log met één klik in als planner, monteur of klant van de demo van Salvo Connect, en wat je in elke rol kunt proberen.
 ---
 
 <script>
@@ -11,16 +11,17 @@ summary: Log met één klik in als planner, monteur of klant van de SHLTR-demo, 
 	import DemoSwitchedOff from "#wiki/parts/demo-switched-off.svelte";
 </script>
 
-De demo is een verzonnen bedrijf, SHLTR: het installeert, onderhoudt en keurt deuren, docks,
-trappen en airco. Het heeft klanten met vestigingen en apparaten, een jaar aan opdrachten en de
-komende weken ingepland, en alle optionele modules staan aan. De namen en notities zijn in het
-Nederlands, zoals bij een Nederlands bedrijf, in welke taal je de app ook gebruikt.
+De demo is een verzonnen servicebedrijf, Salvo Connect: het onderhoudt de Salvo-docksystemen van
+Castell, waarbij elke schakelkast, Wheel-Lok, sleutelinterlock en elk dockverkeerslicht bij de
+docks van een klant een QR-code heeft. Twee andere verzonnen bedrijven laten andere kanten van de
+app zien: SHLTR, dat deuren, docks, trappen en airco installeert en keurt, en AMEX Logistics, een
+vervoerder met een depot. De namen en notities zijn in het Nederlands, zoals bij een Nederlands
+bedrijf, in welke taal je de app ook gebruikt.
 
 Waar de demo aan staat (op staging, en op de eigen computer van een ontwikkelaar), heeft de
-inlogpagina onder het formulier vier knoppen, **Inloggen als**: Planner, Monteur, Klant en
-Hoofdkantoor. Eén klik
-en je bent ingelogd; je typt niets. De knoppen **Probeer het als …** op deze pagina doen hetzelfde: elke
-knop logt je in met zijn rol en opent de startpagina van die rol. Ze verschijnen alleen waar de
+inlogpagina onder het formulier vijf knoppen, **Inloggen als**: Planner, Monteur, Klant, Energie
+(SHLTR) en Transport (AMEX). Eén klik en je bent ingelogd; je typt niets. De knoppen **Probeer het
+als …** op deze pagina doen hetzelfde voor de eerste drie: elke knop logt je in met zijn rol en opent de startpagina van die rol. Ze verschijnen alleen waar de
 demo aan staat en je nog niet in de demo bent ingelogd. Ben je dat wel, dan wissel je met
 **Bekijk als** (zie hieronder).
 
@@ -28,7 +29,7 @@ demo aan staat en je nog niet in de demo bent ingelogd. Ben je dat wel, dan wiss
 
 ## Als planner
 
-Je komt binnen op het dashboard van kantoor, als Jan Weggemans, planner.
+Je komt binnen op het dashboard van kantoor, als Lotte Janssen, planner.
 
 <TryIt as="planner" />
 
@@ -45,7 +46,7 @@ Probeer eens:
 
 ## Als monteur
 
-Je komt binnen in het monteursportaal, als Lev Hoekstra, op een pagina in telefoonformaat.
+Je komt binnen in het monteursportaal, als Martijn Vos, op een pagina in telefoonformaat.
 
 <TryIt as="engineer" />
 
@@ -58,54 +59,42 @@ staan erop.
 
 ## Als klant
 
-Je komt binnen in het klantportaal, als Marieke Verhoeven, die bij Riedel B.V. werkt.
+Je komt binnen in het klantportaal, als Esther Kramer, die bij
+Distributiecentrum Lelystad werkt, dat 20 Salvo-apparaten heeft.
 
 <TryIt as="customer" />
 
-1. Kies **Storing melden** bij een van de apparaten. De melding verschijnt bij je opdrachten, als
-   **Opdracht nog niet geaccepteerd**.
-2. Open een opdracht die klaar is: de aftekening, en de werkbon, als de module aan staat.
-3. Open een apparaat: de keuringsstatus en de geschiedenis.
+1. Open **Apparatuur** en een van de apparaten: de handleidingen, het keuringsrapport, de
+   geschiedenis en het volgende onderhoud, zoals een scan van de QR-code ze laat zien.
+2. Kies **Storing melden**. De melding verschijnt bij je opdrachten, als **Opdracht nog niet
+   geaccepteerd**. De nieuwste melding, een noodstop op dock 4, wacht al.
+3. Wissel naar de planner (zie hieronder), accepteer hem, en open **Docks** voor je docks, live.
 
-Je ziet alleen de gegevens van Riedel. De opdrachten en apparaten van de andere klanten staan er
+Je ziet alleen de gegevens van je eigen bedrijf. De opdrachten en apparaten van de andere klanten staan er
 niet bij, en je komt er ook niet bij door het adres te veranderen.
 
-## Als hoofdkantoor
+## Energie, bij SHLTR
 
-Je komt binnen in het klantportaal, als Ilse Brouwer, het hoofdkantoor van Distributiecentrum
-Zutphen, dat drie vestigingen heeft.
+**Energie (SHLTR)** op de inlogpagina logt je in als Marloes Hendriks, de eigenaar van SHLTR, op het
+dashboard van kantoor. Open **Energie** en een locatie: het live vermogen, de zones en deuren, en
+onder **Per asset** de installaties die je kunt bedienen. Zie [Energie](/wiki/modules/energy).
 
-<TryIt as="headOffice" />
+## Transport, bij AMEX Logistics
 
-1. Open **Alle vestigingen**: Zutphen staat bovenaan en heeft aandacht nodig, met een storing die
-   je meldde en die wacht op acceptatie; naar Deventer is een monteur onderweg; in Culemborg is
-   alles in orde.
-2. Open een vestiging: de apparaten en het openstaande werk, en het onderhoudsrapport.
-3. Wissel naar de planner en accepteer de storing: de kaart van Zutphen verandert zonder herladen.
-
-## Salvo Connect
-
-Een tweede demo-organisatie, Salvo Connect, laat zien hoe SHLTR de Salvo-docksystemen van Castell
-onderhoudt: elke schakelkast, Wheel-Lok, sleutelinterlock en elk dockverkeerslicht bij de docks
-van een klant heeft een QR-code. Er zijn geen knoppen: log in met het wachtwoord
-`fieldworks-demo`, als planner (`planner@salvo.example`) of als contactpersoon van
-Distributiecentrum Lelystad (`facilitair@dclelystad.example`), dat 20 Salvo-apparaten heeft.
-
-1. Open als contactpersoon **Apparaat** en een van de apparaten: de handleidingen, het
-   keuringsrapport, de geschiedenis en het volgende onderhoud, zoals een scan van de QR-code ze
-   laat zien.
-2. Meld er een storing op. De nieuwste melding, een noodstop op dock 4, wacht al.
-3. Accepteer hem als planner, en open **Docks** voor de docks van het distributiecentrum, live.
+**Transport (AMEX)** logt je in als de planner van een vervoerder. Plak een ordermail in de
+orderinvoer, maak laadvoorstellen voor de ritten van de dag, en volg de scans in het magazijn. Zie
+[Transport](/wiki/modules/transport).
 
 ## Wisselen zonder uit te loggen
 
-Ben je eenmaal binnen, dan heeft het gebruikersmenu **Bekijk als**, met dezelfde vier rollen en de
+Ben je eenmaal binnen, dan heeft het gebruikersmenu **Bekijk als**, met dezelfde vijf rollen en de
 huidige aangevinkt. Kies een andere en je wordt ingelogd als die rol en naar de startpagina ervan
 gestuurd. Zo zie je het snelst één wijziging van twee kanten: meld een storing als klant, accepteer
 hem als planner, en zie de opdracht van de klant veranderen.
 
-Geen van de vier is eigenaar of beheerder. Iedereen kan de demo openen, dus geen van hen kan de
-leden, uitnodigingen of instellingen van SHLTR wijzigen.
+De energierol is de eigenaar van SHLTR, want een installatie bedienen mag alleen een beheerder of
+eigenaar; de andere vier beheren niets. De demogegevens worden bij elke deploy opnieuw gemaakt, dus
+wat iemand wijzigt, blijft niet staan.
 
 <HowItWorks />
 
@@ -115,8 +104,8 @@ ontwikkelaar). Productie zet die niet. Waar het uit staat, wordt er niets van ge
 aanroep ervan antwoordt met 404 voordat er gelezen wordt wat er is gepost.
 
 **De browser stuurt alleen de naam van de rol.** De server koppelt die aan een vast account
-(`demoAccounts` in `src/routes/demo-accounts.server.ts`: Jan, Lev, Marieke) en controleert dat het
-account bestaat, bij SHLTR hoort en nog de shell (de omgeving) van de rol heeft
+(`demoAccounts` in `src/routes/demo-accounts.server.ts`) en controleert dat het
+account bestaat, bij de organisatie van dat account hoort en nog de shell (de omgeving) van de rol heeft
 (`shellOf(roles).name`). Daarna logt hij in via better-auth met het demowachtwoord uit de seed (de
 demogegevens), zoals het inlogformulier zou doen, zodat de sessie en de organisatie ervan dezelfde
 zijn als na het intypen. Niets uit het verzoek kiest het account.
@@ -131,7 +120,7 @@ als hij het niet kan vragen.
 
 - <SourceLink path="src/routes/demo.remote.ts" line={23}><code>demoSignInEnabled</code>, inloggen en Bekijk als</SourceLink>
 - <SourceLink path="src/routes/demo-accounts.server.ts">welk account elke rol is</SourceLink>
-- <SourceLink path="src/routes/demo-roles.ts">de vier rollen</SourceLink>
+- <SourceLink path="src/routes/demo-roles.ts">de vijf rollen</SourceLink>
 - <SourceLink path="src/wiki/parts/try-it.svelte">de knop</SourceLink>
 
 <DocsPointer doc="README.md" section="Demo login" />

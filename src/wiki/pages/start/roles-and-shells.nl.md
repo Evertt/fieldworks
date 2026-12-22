@@ -152,8 +152,8 @@ layout voegt de tabbalk toe. De scanner leest codes met de `BarcodeDetector` van
 het pakket `barcode-detector` waar die er niet is, en opent alleen de eigen `/q/<token>`-links van
 de app.
 
-De demoaccounts volgen dezelfde verdeling: Jan is medewerker (op kantoor), Lev monteur, Marieke
-klantcontact.
+De demoaccounts volgen dezelfde verdeling: Lotte is medewerker (op kantoor), Martijn monteur,
+Esther klantcontact.
 
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> en <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">de rollen</SourceLink>, met <code>isFieldEngineer()</code> en

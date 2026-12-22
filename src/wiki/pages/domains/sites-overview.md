@@ -11,7 +11,6 @@ covers: []
 	import HowItWorks from "#wiki/parts/how-it-works.svelte";
 	import SourceLink from "#wiki/parts/source-link.svelte";
 	import DocsPointer from "#wiki/parts/docs-pointer.svelte";
-	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
 A customer with many sites wants to follow all of them from its head office: where is a fault open,
@@ -52,7 +51,8 @@ In the demo, Ilse Brouwer is the head office of Distributiecentrum Zutphen, whic
 at Zutphen a fault she reported waits to be accepted, an engineer is on the way to Deventer, and
 Culemborg is all fine.
 
-<TryIt as="headOffice" /> <TryIt as="planner" />
+Sign in as her with `hoofdkantoor@distributiecentrumzutphen.example` and the password
+`fieldworks-demo`, or see it from SHLTR's office with **Energy (SHLTR)** on the login page.
 
 <HowItWorks />
 

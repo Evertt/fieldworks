@@ -1,6 +1,6 @@
 ---
 title: Try the demo
-summary: Sign in as a planner, an engineer or a customer of the SHLTR demo with one click, and what to try in each.
+summary: Sign in as a planner, an engineer or a customer of the Salvo Connect demo with one click, and what to try in each.
 section: start
 order: 3
 status: built
@@ -15,22 +15,23 @@ covers: []
 	import DemoSwitchedOff from "#wiki/parts/demo-switched-off.svelte";
 </script>
 
-The demo is a made-up company called SHLTR: it installs, services and inspects doors, docks,
-stairs and air conditioning. It has customers with sites and units, a year of orders and the coming
-weeks planned, and every optional module switched on. Its names and notes are in Dutch, as a Dutch
-company's would be, whichever language you use the app in.
+The demo is a made-up service company, Salvo Connect: it services Castell's Salvo dock safety
+systems, where every control cabinet, Wheel-Lok, key interlock and dock light at a customer's docks
+has a QR code. Two more made-up companies show other sides of the app: SHLTR, which installs and
+inspects doors, docks, stairs and air conditioning, and AMEX Logistics, a haulier with a depot. Their
+names and notes are in Dutch, as a Dutch company's would be, whichever language you use the app in.
 
-Where the demo is switched on (staging, and a developer's own machine), the login page has four
-buttons under its form, **Log in as**: Planner, Engineer, Customer and Head office. One click signs you in; you
-don't type anything. The **Try it** buttons on this page do the same: each signs you in as its
-role and opens that role's home. They appear only where the demo is on and you aren't signed in
+Where the demo is switched on (staging, and a developer's own machine), the login page has five
+buttons under its form, **Log in as**: Planner, Engineer, Customer, Energy (SHLTR) and Transport
+(AMEX). One click signs you in; you don't type anything. The **Try it** buttons on this page do the
+same for the first three: each signs you in as its role and opens that role's home. They appear only where the demo is on and you aren't signed in
 to it yet. Once you are, switch with **View as** (below).
 
 <DemoSwitchedOff />
 
 ## As a planner
 
-You land on the office dashboard as Jan Weggemans, a planner.
+You land on the office dashboard as Lotte Janssen, a planner.
 
 <TryIt as="planner" />
 
@@ -45,7 +46,7 @@ Things to try:
 
 ## As an engineer
 
-You land in the engineer portal as Lev Hoekstra, on a phone-shaped page.
+You land in the engineer portal as Martijn Vos, on a phone-shaped page.
 
 <TryIt as="engineer" />
 
@@ -57,51 +58,41 @@ Then switch to the planner (below) and open that order: the sign-off and the not
 
 ## As a customer
 
-You land in the customer portal as Marieke Verhoeven, who works for Riedel B.V.
+You land in the customer portal as Esther Kramer, who works for
+Distributiecentrum Lelystad, which has 20 Salvo assets.
 
 <TryIt as="customer" />
 
-1. **Report a breakdown** on one of the units. It appears in your orders as waiting to be accepted.
-2. Open an order that is done: the sign-off, and the work order where the module is on.
-3. Open a unit: its inspection status and its history.
+1. Open **Equipment** and one of the assets: its manuals, inspection report, history and next
+   service, as a scan of its QR code shows them.
+2. **Report a breakdown** on it. It appears in your orders as waiting to be accepted. The newest
+   report, an emergency stop on dock 4, is waiting already.
+3. Switch to the planner (below), accept it, and open **Docks** for your docks, live.
 
-You see only Riedel's records. The other customers' orders and units aren't there, and can't be
+You see only your own company's records. The other customers' orders and units aren't there, and can't be
 reached by changing the address.
 
-## As a head office
+## Energy, at SHLTR
 
-You land in the customer portal as Ilse Brouwer, the head office of Distributiecentrum Zutphen,
-which has three sites.
+**Energy (SHLTR)** on the login page signs you in as Marloes Hendriks, SHLTR's owner, on the office
+dashboard. Open **Energy** and a site: its live power, its zones and doors, and under **Per asset**
+the installations you can control. See [Energy](/wiki/modules/energy).
 
-<TryIt as="headOffice" />
+## Transport, at AMEX Logistics
 
-1. Open **All sites**: Zutphen comes first, needing attention, with a fault you reported waiting to
-   be accepted; an engineer is on the way to Deventer; Culemborg is all fine.
-2. Open a site: its units and open work, and its maintenance report.
-3. Switch to the planner and accept the fault: the Zutphen card changes without a reload.
-
-## Salvo Connect
-
-A second demo organization, Salvo Connect, shows SHLTR servicing Castell's Salvo dock safety
-systems: every control cabinet, Wheel-Lok, key interlock and dock light at a customer's docks has a
-QR code. It has no buttons: sign in with the password `fieldworks-demo`, as the planner
-(`planner@salvo.example`) or as the contact of Distributiecentrum Lelystad
-(`facilitair@dclelystad.example`), which has 20 Salvo assets.
-
-1. As the contact, open **Equipment** and one of the assets: its manuals, keuring report, history
-   and next service, as a scan of its QR code shows them.
-2. Report a fault on it. The newest report, an emergency stop on dock 4, is waiting already.
-3. As the planner, accept it, and open **Docks** for the distribution centre's docks, live.
+**Transport (AMEX)** signs you in as the planner of a haulier. Paste an order email in the order
+intake, make load proposals for the day's trips, and follow the warehouse's scans. See
+[Transport](/wiki/modules/transport).
 
 ## Switching without signing out
 
-Once you're in, the user menu has **View as** with the same four roles, the current one checked.
+Once you're in, the user menu has **View as** with the same five roles, the current one checked.
 Pick another and you are signed in as that role and sent to its home. It's the quickest way to
 watch one change from both sides: report a breakdown as the customer, accept it as the planner,
 and see the customer's order change.
 
-None of the four is an owner or admin. Anyone can open the demo, so none of them can change SHLTR's
-members, invitations or settings.
+The energy role is SHLTR's owner, because controlling an installation takes a manager; the other four
+manage nothing. The demo's data is made anew on every deploy, so what anyone changes doesn't last.
 
 <HowItWorks />
 
@@ -110,8 +101,8 @@ The sign-in is passwordless, so it exists only where the environment says so: `D
 it is off, nothing of it renders, and every call to it answers 404 before reading what was posted.
 
 **The browser sends only the role's name.** The server maps it to a fixed account
-(`demoAccounts` in `src/routes/demo-accounts.server.ts`: Jan, Lev, Marieke) and checks that the
-account exists, is in SHLTR and still has the role's shell (`shellOf(roles).name`). Then it signs in
+(`demoAccounts` in `src/routes/demo-accounts.server.ts`) and checks that the
+account exists, is in that account's organization and still has the role's shell (`shellOf(roles).name`). Then it signs in
 through better-auth with the seed's demo password, like the login form would, so the session and
 its organization are the same as after typing it. Nothing from the request picks the account.
 
@@ -125,7 +116,7 @@ when it can't ask.
 
 - <SourceLink path="src/routes/demo.remote.ts" line={23}><code>demoSignInEnabled</code>, sign-in and View as</SourceLink>
 - <SourceLink path="src/routes/demo-accounts.server.ts">which account each role is</SourceLink>
-- <SourceLink path="src/routes/demo-roles.ts">the four roles</SourceLink>
+- <SourceLink path="src/routes/demo-roles.ts">the five roles</SourceLink>
 - <SourceLink path="src/wiki/parts/try-it.svelte">the button</SourceLink>
 
 <DocsPointer doc="README.md" section="Demo login" />

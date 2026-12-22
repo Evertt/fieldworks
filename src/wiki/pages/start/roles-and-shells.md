@@ -141,8 +141,8 @@ denser sizes. Each customer portal page starts with its `<AppBar>`, and the layo
 bar. The scanner reads codes with the browser's `BarcodeDetector`, or the `barcode-detector`
 package where there's none, and opens only the app's own `/q/<token>` links.
 
-The demo accounts are the same split: Jan is a member (office), Lev is an engineer, Marieke a
-customer's contact.
+The demo accounts are the same split: Lotte is a member (office), Martijn is an engineer,
+Esther a customer's contact.
 
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and

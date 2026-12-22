@@ -16,6 +16,8 @@
  *   to a file moves its lines, and the page is written against the current file; a label that
  *   names no identifier needs a `symbol`.
  *
+ * In a page, a `<TryIt as="…">` for a role the demo doesn't have is refused too: rendering one answers 500.
+ *
  * Tags may span lines; attributes may be quoted either way or a literal in braces (`{'…'}`).
  * Failures list `file:line → target`. The checks also run on made-up text, to show they find what
  * they should.
@@ -25,6 +27,8 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "vite-plus/test";
 
+import { isOneOf } from "#lib/one-of.ts";
+import { demoRoles } from "#routes/demo-roles.ts";
 import { pageBySlug, wikiPages } from "#wiki/pages.ts";
 
 import {
@@ -149,6 +153,7 @@ function driftedLines(
 	);
 }
 const docsPointers = tagReferences("DocsPointer", "doc");
+const tryIts = tagReferences("TryIt", "as");
 
 describe("the wiki's links", () => {
 	test("reads the wiki's files: at least every page, and the parts", () => {
@@ -165,6 +170,17 @@ describe("the wiki's links", () => {
 
 	test("every DocsPointer names a file that exists", () => {
 		expect(brokenReferences(wikiFiles(), docsPointers, missingDoc)).toEqual([]);
+	});
+
+	test("every TryIt signs in as a role the demo has", () => {
+		const unknownRole = (role: string) => !isOneOf(demoRoles, role);
+		// The pages only: svelte-check reads the components, not the Markdown.
+		const pages = wikiFiles().filter(({ path }) => path.endsWith(".md"));
+		expect(brokenReferences(pages, tryIts, unknownRole)).toEqual([]);
+		const removed = [
+			{ path: "page.md", source: '\n<TryIt as="headOffice" /> <TryIt as="planner" />' },
+		];
+		expect(brokenReferences(removed, tryIts, unknownRole)).toEqual(["page.md:2 → headOffice"]);
 	});
 
 	test("every link between wiki pages has a page", () => {

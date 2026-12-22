@@ -7,7 +7,6 @@ summary: Alle vestigingen van een klant in één beeld, live, de slechtste boven
 	import HowItWorks from "#wiki/parts/how-it-works.svelte";
 	import SourceLink from "#wiki/parts/source-link.svelte";
 	import DocsPointer from "#wiki/parts/docs-pointer.svelte";
-	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
 Een klant met veel vestigingen wil ze allemaal vanaf het hoofdkantoor volgen: waar staat een
@@ -51,7 +50,8 @@ In de demo is Ilse Brouwer het hoofdkantoor van Distributiecentrum Zutphen, dat 
 heeft: in Zutphen wacht een storing die zij meldde op acceptatie, naar Deventer is een monteur
 onderweg, en in Culemborg is alles in orde.
 
-<TryIt as="headOffice" /> <TryIt as="planner" />
+Log in als Ilse met `hoofdkantoor@distributiecentrumzutphen.example` en het wachtwoord
+`fieldworks-demo`, of bekijk het vanuit het kantoor van SHLTR met **Energie (SHLTR)** op de inlogpagina.
 
 <HowItWorks />
 

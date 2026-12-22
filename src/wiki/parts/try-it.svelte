@@ -1,6 +1,6 @@
 <!--
 	@component
-	A button to try what the page shows as one of the SHLTR demo's roles (`as`, named by the demo
+	A button to try what the page shows as one of the demo's roles (`as`, named by the demo
 	roles' labels, `demoRoleLabels`): one click signs in as that role's demo user and opens its home,
 	through the login page's demo form (`demoSignIn`, which posts only the role's name). Shown only to
 	a visitor who isn't signed in to the demo, where its sign-in is switched on
