@@ -26,7 +26,7 @@
 			}
 		}
 	],
-	"settings_deleted_final": "Je kunt dit niet ongedaan maken. Foto’s en documenten worden binnen twee dagen verwijderd.",
+	"settings_deleted_final": "Je kunt dit niet ongedaan maken. Foto’s en documenten worden binnen twee dagen verwijderd. Andere verwijderde records blijven staan tot hun eigen 30 dagen om zijn. Ook het activiteitenlog blijft bewaard, en daar kunnen contactgegevens in staan.",
 	"settings_deleted_erased": "{count} definitief verwijderd",
 	"settings_deleted_choose": "Organisaties zoeken",
 	"settings_deleted_choose_description": "Kies een organisatie om haar verwijderde gegevens terug te zetten of definitief te verwijderen.",

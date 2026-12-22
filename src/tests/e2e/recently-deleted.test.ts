@@ -1,6 +1,6 @@
-import { expect, test } from "vite-plus/test";
+import { afterAll, expect, test } from "vite-plus/test";
 
-import { hydrated, userNames, organizations, useApp, users, value } from "./app.ts";
+import { fixture, hydrated, userNames, organizations, useApp, users, value } from "./app.ts";
 import { tamperWithCommand } from "./remote-functions.ts";
 
 const app = useApp();
@@ -12,6 +12,15 @@ const row = (name: string) =>
 	app.page.locator('[data-slot="data-table"] tbody tr', { hasText: name });
 const actions = (name: string) => app.page.getByRole("button", { name: `Actions for ${name}` });
 const dialog = () => app.page.getByRole("alertdialog");
+
+// A category without a checklist template would show as a gap in the checklists' own tests.
+afterAll(() =>
+	fixture("delete from equipment_category where organization_id=? and name in (?, ?)", [
+		north.id,
+		taken,
+		other,
+	]),
+);
 
 async function addCategory(name: string) {
 	const { page } = app;
@@ -35,7 +44,7 @@ async function erase(name: string) {
 	await app.page.getByRole("menuitem", { name: "Delete for good" }).click();
 	expect(await dialog().innerText()).toContain(`Delete for good: ${name}`);
 	expect(await dialog().innerText()).toContain(
-		"This is final. Photos and documents will be deleted within two days.",
+		"This is final. Photos and documents will be deleted within two days. Other deleted records stay until their own 30 days are over.",
 	);
 	await app.submit(dialog().getByRole("button", { name: "Delete for good" }));
 }

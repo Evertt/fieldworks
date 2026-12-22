@@ -26,7 +26,7 @@
 			}
 		}
 	],
-	"settings_deleted_final": "This is final. Photos and documents will be deleted within two days.",
+	"settings_deleted_final": "This is final. Photos and documents will be deleted within two days. Other deleted records stay until their own 30 days are over. The activity log stays too, and it can hold contact details.",
 	"settings_deleted_erased": "{count} deleted for good",
 	"settings_deleted_choose": "Search organizations",
 	"settings_deleted_choose_description": "Choose an organization to restore its deleted records or delete them for good.",

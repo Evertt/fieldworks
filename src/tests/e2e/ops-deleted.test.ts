@@ -3,14 +3,22 @@
  * no member of and restores its record with a reason, which its manager reads in the log. Who may
  * and what's refused is `src/tests/unit/routes/(ops)/ops/deleted/deleted.spec.ts`'s.
  */
-import { expect, test } from "vite-plus/test";
+import { afterAll, expect, test } from "vite-plus/test";
 
-import { organizations, useApp, users } from "./app.ts";
+import { fixture, organizations, useApp, users } from "./app.ts";
 import { developerEmail } from "./global-setup.ts";
 
 const app = useApp();
 const category = "Ops freezers";
 const actions = () => app.page.getByRole("button", { name: `Actions for ${category}` });
+
+// A category without a checklist template would show as a gap in the checklists' own tests.
+afterAll(() =>
+	fixture("delete from equipment_category where organization_id=? and name=?", [
+		organizations.north.id,
+		category,
+	]),
+);
 
 test("a manager deletes a category", async () => {
 	const { page } = app;
