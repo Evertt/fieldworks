@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 
+import type { UndoOffer } from "#lib/activity/undo.ts";
 import { bulkSetEquipmentStatus } from "#lib/equipment/list/equipment-list.remote.ts";
 import { unitStatus } from "#lib/equipment/server/operations.ts";
 import type { EquipmentStatus } from "#lib/models.ts";
@@ -12,7 +13,7 @@ import * as lists from "#lib/server/lists/index.ts";
 import { notificationsFor } from "#lib/server/notifications/notifications.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { defineOperation, type Applied, type CapturedRow } from "#lib/server/undo/operation.ts";
-import { newBatch, runIn, runOperation } from "#lib/server/undo/run.ts";
+import { newBatch, offerOf, runIn, runOperation } from "#lib/server/undo/run.ts";
 import { undoToken } from "#lib/server/undo/undo.ts";
 import { getOpenOffers, undo } from "#routes/(app)/undo.remote.ts";
 import {
@@ -35,15 +36,18 @@ const ids: number[] = [];
 const status = (id: number) =>
 	value<EquipmentStatus>("select status from equipment where id = ?", [id]);
 const steps = (token: string) =>
-	value<number>("select count(*) from undo_step where token = ?", [token]);
+	value<number>("select count(*) from undo_step where organization_id = ? and token = ?", [
+		org,
+		token,
+	]);
 const change = (selected = ids, to: EquipmentStatus = "decommissioned", actor = north.owner) =>
 	as(actor, () => data(bulkSetEquipmentStatus, { target: { ids: selected }, status: to }));
 const back = (token: string, actor = north.owner) => as(actor, () => call(undo, { token }));
 const offers = (actor = north.owner) => as(actor, () => data(getOpenOffers));
 const age = (token: string, seconds: number) =>
 	rows(
-		"update undo_step set expires_at = expires_at - ?, created_at = created_at - ? where token = ?",
-		[seconds * 1000, seconds, token],
+		"update undo_step set expires_at = expires_at - ?, created_at = created_at - ? where organization_id = ? and token = ?",
+		[seconds * 1000, seconds, org, token],
 	);
 
 beforeAll(async () => {
@@ -116,9 +120,55 @@ test("an intervening change that was undone no longer blocks", async () => {
 	expect(await status(ids[2])).toBe("operational");
 });
 
+test("an offer runs until the server's end of it, counted from the start of its own request", async () => {
+	const ends = (token: string) =>
+		value<number>("select max(expires_at) from undo_step where organization_id = ? and token = ?", [
+			org,
+			token,
+		]);
+	/** Asks, and checks that `runsFor` after its start isn't later than the end, nor much earlier. */
+	async function asked<T>(ask: () => Promise<T>, offerIn: (answer: T) => UndoOffer | undefined) {
+		const sentAt = Date.now();
+		const answer = await ask();
+		const took = Date.now() - sentAt;
+		const { token, runsFor } = offerIn(answer)!;
+		const end = await ends(token);
+		expect(sentAt + runsFor).toBeLessThanOrEqual(end);
+		expect(sentAt + runsFor).toBeGreaterThanOrEqual(end - took);
+		return token;
+	}
+	const token = await asked(
+		() => change(ids.slice(0, 3)),
+		({ undo }) => undo,
+	);
+	await age(token, 20);
+	await asked(offers, (open) => open.find((each) => each.token === token));
+	expect((await offers()).find((each) => each.token === token)!.runsFor).toBeLessThanOrEqual(
+		10_000,
+	);
+});
+
+test("a slow bulk change keeps its whole window", async ({ onTestFinished }) => {
+	onTestFinished(() => {
+		vi.restoreAllMocks();
+	});
+	const offer = await as(north.owner, async () => {
+		const batch = newBatch();
+		await runOperation(unitStatus, { id: ids[5], to: "decommissioned" }, { batch });
+		freezeNow(Temporal.Now.instant().add({ seconds: 40 }));
+		return offerOf(batch);
+	});
+	expect(offer!.runsFor).toBeGreaterThanOrEqual(70_000);
+});
+
 test("open offers and undo belong to this user in this tenant, once", async () => {
 	const offer = (await change([ids[3]])).undo!;
-	expect(await offers()).toContainEqual({ ...offer, label: expect.any(String) });
+	expect(await offers()).toContainEqual({
+		token: offer.token,
+		records: 1,
+		runsFor: expect.any(Number),
+		label: expect.any(String),
+	});
 	for (const actor of [north.member, south.owner]) {
 		expect(await offers(actor)).not.toContainEqual(expect.objectContaining({ token: offer.token }));
 		expect(await back(offer.token, actor)).toMatchObject({ status: 400 });
@@ -285,8 +335,8 @@ test("undo reads kept rows before consuming them, and a refusal rolls the whole 
 		const { token } = (await runOperation(op, { id, to: "out_of_service" })).undo!;
 		const kept = () =>
 			rows(
-				"select * from deletion_row join deletion on deletion.id=deletion_row.deletion_id join undo_step on undo_step.deletion_id=deletion.id where token=?",
-				[token],
+				"select * from deletion_row join deletion on deletion.id=deletion_row.deletion_id join undo_step on undo_step.deletion_id=deletion.id where undo_step.organization_id=? and token=?",
+				[org, token],
 			);
 		const before = await kept();
 		expect(before).toHaveLength(1);
@@ -389,8 +439,8 @@ test("an unexpected error in the middle skips only that step and still refreshes
 	const selected = ids.slice(0, 3);
 	const { token } = (await change(selected)).undo!;
 	const [first, middle, last] = await rows<{ id: number; label: string }>(
-		"select subject_id as id,subject_label as label from undo_step where token=? order by undo_step.id desc",
-		[token],
+		"select subject_id as id,subject_label as label from undo_step where undo_step.organization_id=? and token=? order by undo_step.id desc",
+		[org, token],
 	);
 	const failure = new Error("Unexpected inverse failure");
 	const restore = unitStatus.undo.bind(unitStatus);

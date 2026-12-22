@@ -233,6 +233,36 @@ test("reopening and undoing restores the exact completion time", async () => {
 	expect(await value('select completed_at from "order" where id=?', [id])).toBe(1700010000);
 });
 
+test("assigning the same engineer skips the order and says why", async () => {
+	const { id, number } = await fixture();
+	const result = await assign(id, erik);
+	expect(result).toMatchObject({
+		done: 0,
+		skipped: [{ label: number, reason: `${number} is already assigned to this engineer` }],
+	});
+	expect(result.undo).toBeUndefined();
+});
+
+test("assigning a reported order and undoing it never mails the reporter", async () => {
+	const { id } = await fixture("scheduled", null);
+	await rows(
+		"insert into order_request(organization_id,order_id,reporter_name) values(?,?,'Reporter')",
+		[org, id],
+	);
+	const tell = vi.spyOn(mail, "tellReporter");
+	try {
+		const result = await assign(id, erik);
+		expect(result.undo).toMatchObject({ records: 1 });
+		expect(await back(result.undo!.token)).toMatchObject({ status: 200, data: { done: 1 } });
+		expect(
+			await value('select engineer_id from "order" where organization_id=? and id=?', [org, id]),
+		).toBeNull();
+		expect(tell).not.toHaveBeenCalled();
+	} finally {
+		tell.mockRestore();
+	}
+});
+
 test("undoing assignment restores the previous engineer", async () => {
 	const { id } = await fixture();
 	const result = await assign(id, null);

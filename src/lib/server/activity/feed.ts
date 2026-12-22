@@ -55,6 +55,8 @@ export interface ActivityEntry {
 	parent: SubjectLink | null;
 	changes: Change[];
 	note: string | null;
+	/** Whether it was undone since. */
+	undone: boolean;
 }
 
 type Row = typeof activity.$inferSelect;
@@ -200,6 +202,7 @@ export async function present(rows: Row[]): Promise<ActivityEntry[]> {
 			parent,
 			changes: describeChanges(row.changes, types[row.subjectType], names),
 			note: row.note,
+			undone: row.undoneAt !== null,
 		};
 	});
 }

@@ -33,4 +33,6 @@ export const undo = forMembers.command(
 		return result;
 	},
 );
+
+/** The user's changes that can still be undone, newest first, for the shell to offer after a reload. */
 export const getOpenOffers = forMembers.query(openOffers);

@@ -56,7 +56,7 @@ export function onRecordChange(
 		const watched = subject();
 		if (!watched) return;
 		return untrack(() =>
-			feed.subscribe(watched, (change) => untrack(() => listener(change)), readTime?.()),
+			feed.subscribe(watched, (change, at) => untrack(() => listener(change, at)), readTime?.()),
 		);
 	});
 }

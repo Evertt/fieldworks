@@ -161,14 +161,11 @@ describe("bulk actions on North's orders", () => {
 	});
 
 	test("assigning all that match the filters acts on exactly those, none of another tenant's", async () => {
-		const cancelled = new Set(
-			(
-				await rows<{ id: number }>(
-					`select id from "order" where organization_id = ? and status = 'cancelled'`,
-					[northId],
-				)
-			).map((row) => row.id),
+		const matching = await rows<{ id: number; number: string; engineer_id: number | null }>(
+			`select id, number, engineer_id from "order" where organization_id = ? and status = 'cancelled' order by number`,
+			[northId],
 		);
+		const cancelled = new Set(matching.map((row) => row.id));
 		expect(cancelled.size).toBeGreaterThan(0);
 		const id = await engineer();
 		const before = await engineers();
@@ -178,7 +175,17 @@ describe("bulk actions on North's orders", () => {
 				engineerId: id,
 			}),
 		);
-		expect(answer).toMatchObject({ status: 200, data: { skipped: [], missing: 0 } });
+		const skipped = matching
+			.filter((row) => row.engineer_id === id)
+			.map(({ number }) => ({
+				label: number,
+				reason: `${number} is already assigned to this engineer`,
+			}));
+		const done = matching.length - skipped.length;
+		expect(answer).toMatchObject({
+			status: 200,
+			data: { done, undo: { records: done }, skipped, missing: 0 },
+		});
 		expect(await engineers()).toEqual(
 			before.map((o) => (cancelled.has(o.id) ? { ...o, engineer_id: id } : o)),
 		);

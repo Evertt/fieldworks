@@ -19,9 +19,10 @@ export interface Subject {
 
 /**
  * Called with each change to the record, or with `null` for one the feed can't tell, made before
- * it was watching (after the component read the record, or while the feed reconnected).
+ * it was watching (after the component read the record, or while the feed reconnected). `at` is
+ * when it was made, or 0 when there may be none: the record never changed, or can't be read any more.
  */
-export type ChangeListener = (change: TenantChange | null) => void;
+export type ChangeListener = (change: TenantChange | null, at: number) => void;
 
 interface Subscriber {
 	subject: Subject;
@@ -130,7 +131,7 @@ export class ChangeFeed {
 		const key = keyOf(subscriber.subject);
 		const last = this.#lastChanges.get(key);
 		if (last && last.at > from) {
-			subscriber.listener(last);
+			subscriber.listener(last, last.at);
 		} else if (from < answer.since) {
 			// Read before the stream started (the page's first load, or while it reconnected).
 			let asked = this.#changedBefore.get(key);
@@ -144,7 +145,7 @@ export class ChangeFeed {
 			// engineer who was offline: a 404). A first load read fresh data, so 0 needs no look.
 			void asked.then((at) => {
 				if ((at > from || (at === 0 && following)) && this.#subscribers.get(key)?.has(subscriber)) {
-					subscriber.listener(null);
+					subscriber.listener(null, at);
 				}
 			});
 		}

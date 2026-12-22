@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getTenantModules } from "#lib/auth/session.remote.ts";
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import ListLayout from "#lib/components/data-table/list-layout.svelte";
 	import { createServerTable } from "#lib/components/data-table/server-table.svelte.ts";
 	import { bulkContributions } from "#lib/extensions/contributions.gen.ts";
@@ -12,7 +13,7 @@
 		getOrderCustomerOptions,
 		getOrderEngineerOptions,
 		getOrderEquipmentOptions,
-		type getOrderFacets,
+		getOrderFacets,
 		getOrders,
 	} from "./order-list.remote.ts";
 	import { ordersList } from "./orders-list.ts";
@@ -41,6 +42,11 @@
 		// Newest first: the default the server has too.
 		initialState: { columnVisibility: { createdAt: false } },
 	});
+
+	refreshOnActivity(
+		() => Promise.all([table.pages.refresh(), getOrderFacets(table.where()).refresh()]),
+		{ types: ["order"] },
+	);
 
 	// The status cells change an order's status, showing it at once in the page of rows it's on.
 	setStatusCellQuery((id) => table.pages.queryOf(id));

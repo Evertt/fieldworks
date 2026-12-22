@@ -214,6 +214,8 @@ export interface ScrollPages<Row, Query> extends ScrollWindow {
 	readonly groups: PageGroups<Row> | undefined;
 	/** The query of the page a row was loaded with (e.g. to update it optimistically). */
 	queryOf(id: unknown): Query;
+	/** Asks for the loaded pages again, in place, e.g. when someone else changed a row. */
+	refresh(): Promise<unknown>;
 }
 
 /**
@@ -360,6 +362,7 @@ export function scrollPages<Page extends ListPage<{ id: unknown }, ListQuery<any
 			const found = loaded.find(({ page }) => page.rows.some((row) => row.id === id));
 			return found ? found.page.query : first().query;
 		},
+		refresh: () => Promise.all(loaded.map(({ index }) => pageQuery(index).refresh())),
 	};
 
 	// Opened beyond the last row (a link from when there were more): show the rows before it.
