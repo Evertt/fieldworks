@@ -5,10 +5,14 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 import {
 	currentDay,
 	dayOf,
+	earlier,
+	fromMomentSeconds,
 	getTimeZone,
 	isDay,
 	isTimeZone,
+	later,
 	mondayOf,
+	momentSeconds,
 	overwriteGetTimeZone,
 	runtimeTimeZone,
 	startOfDay,
@@ -32,12 +36,18 @@ test("a day as a date input is real or refused", () => {
 	expect(isDay("2026-10-12T00:00")).toBe(false);
 });
 
-test.each(["2026-02-30", "2027-02-29", "2026-13-01", "2026-1-14", "14-10-2026", "", 20261014])(
-	"%j isn't a day",
-	(text) => {
-		expect(isDay(text)).toBe(false);
-	},
-);
+test.each([
+	"+002026-10-12",
+	"2026-02-30",
+	"2027-02-29",
+	"2026-13-01",
+	"2026-1-14",
+	"14-10-2026",
+	"",
+	20261014,
+])("%j isn't a day", (text) => {
+	expect(isDay(text)).toBe(false);
+});
 
 test("only time zones Intl knows are time zones", () => {
 	expect(isTimeZone("Europe/Amsterdam")).toBe(true);
@@ -57,6 +67,30 @@ test("days and moments go through devalue as themselves", () => {
 	expect(back.day.equals(value.day)).toBe(true);
 	expect(back.moment.equals(value.moment)).toBe(true);
 	expect(back.nothing).toBeNull();
+});
+
+test("days and moments are kept as ISO text, and anything else is left to devalue", () => {
+	const day = Temporal.PlainDate.from("2026-10-12");
+	const moment = Temporal.Instant.from("2026-10-12T07:30:00Z");
+	expect(temporalReducers.PlainDate(day)).toBe("2026-10-12");
+	expect(temporalReducers.Instant(moment)).toBe("2026-10-12T07:30:00Z");
+	expect(temporalReducers.PlainDate(moment)).toBe(false);
+	expect(temporalReducers.Instant(day)).toBe(false);
+});
+
+test("the earlier and the later of two moments, whichever comes first", () => {
+	const first = Temporal.Instant.from("2026-10-12T07:30:00Z");
+	const second = first.add({ milliseconds: 1 });
+	expect(earlier(first, second)).toBe(first);
+	expect(earlier(second, first)).toBe(first);
+	expect(later(first, second)).toBe(second);
+	expect(later(second, first)).toBe(second);
+});
+
+test("a moment is kept in whole seconds, rounded down, also before 1970", () => {
+	expect(momentSeconds(Temporal.Instant.from("1970-01-01T00:01:00.999Z"))).toBe(60);
+	expect(momentSeconds(Temporal.Instant.from("1969-12-31T23:59:59.500Z"))).toBe(-1);
+	expect(fromMomentSeconds(60).toString()).toBe("1970-01-01T00:01:00Z");
 });
 
 /** Runs `check` with `getTimeZone()` answering `zone`. */

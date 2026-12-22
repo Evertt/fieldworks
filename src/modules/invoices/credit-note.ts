@@ -142,10 +142,8 @@ export function creditLines(
 			continue;
 		}
 		const amount = -Math.sign(line.amount) * choice.amount;
-		const mirrored =
-			!line.credited &&
-			choice.amount === Math.abs(line.amount) &&
-			lineAmount(line.quantity, -line.unitPrice) === amount;
+		// All of it: never so once part of the line is credited, as less than its amount is left.
+		const mirrored = lineAmount(line.quantity, -line.unitPrice) === amount;
 		drafts.push({
 			description: line.description,
 			detail: line.detail,

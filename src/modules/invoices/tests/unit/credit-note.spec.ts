@@ -6,16 +6,18 @@ import {
 	canCredit,
 	type CreditableLine,
 	creditLines,
+	creditNoteStates,
 	creditTotals,
 	holdsCredit,
 	isIssued,
 	isMadeElsewhere,
 	leftOf,
 	remainingOf,
+	settlementOf,
 	typedCreditLine,
 } from "#modules/invoices/credit-note.ts";
 import { invoiceTotals } from "#modules/invoices/invoice.ts";
-import { creditNoteNumberFormat } from "#modules/invoices/model.ts";
+import { creditNoteNumberFormat, invoiceStatuses } from "#modules/invoices/model.ts";
 
 const line = (
 	id: number,
@@ -100,6 +102,13 @@ describe("crediting an invoice", () => {
 		});
 	});
 
+	test("the rest of a line credited in part is an amount, not its quantity", () => {
+		const credited = [line(1, 12_000, { quantity: 2, unitPrice: 6000, credited: -10_000 })];
+		expect(creditLines(credited, [{ lineId: 1, amount: 2000 }], 2000)).toMatchObject({
+			lines: [{ quantity: 1, unitPrice: -2000, amount: -2000 }],
+		});
+	});
+
 	test("leaves out lines it credits nothing of", () => {
 		const made = creditLines(
 			lines,
@@ -168,6 +177,12 @@ describe("crediting an invoice", () => {
 			problems: [{ kind: "more_than_left" }],
 		});
 		expect(creditLines(lines, [], subtotal)).toEqual({ problems: [{ kind: "nothing" }] });
+		// Credit and discount taken back in equal parts leave nothing to credit.
+		const even = [
+			{ lineId: 1, amount: 3000 },
+			{ lineId: 2, amount: 3000 },
+		];
+		expect(creditLines(lines, even, subtotal)).toEqual({ problems: [{ kind: "nothing" }] });
 		// Taking the discount back alone would charge the customer more.
 		expect(creditLines(lines, [{ lineId: 2, amount: 3000 }], subtotal)).toEqual({
 			problems: [{ kind: "nothing" }],
@@ -246,6 +261,20 @@ describe("what's left to pay", () => {
 });
 
 describe("statuses", () => {
+	test("a credit note shows its status, an invoice's, without overdue", () => {
+		expect([...creditNoteStates]).toEqual([...invoiceStatuses]);
+	});
+
+	test("a sent one is offset against a sent invoice, else refunded; any other is settled", () => {
+		expect(settlementOf("sent", "sent")).toBe("offset");
+		expect(settlementOf("sent", "paid")).toBe("refund");
+		expect(settlementOf("sent", null)).toBe("refund");
+		for (const status of ["draft", "paid", "void"] as const) {
+			expect(settlementOf(status, "sent")).toBeNull();
+			expect(settlementOf(status, null)).toBeNull();
+		}
+	});
+
 	test("only sent or paid invoices can be credited", () => {
 		expect(
 			["draft", "sent", "paid", "void"].filter((status) => canCredit(status as never)),

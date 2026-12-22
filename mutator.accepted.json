@@ -1,0 +1,46 @@
+{
+	"19at9wyfilf": {
+		"reason": "When the lines already add up to the total, the correction adds zero.",
+		"where": "src/modules/invoices/invoice.ts:144:6 sum !== price.total -> true"
+	},
+	"19p34og51ti": {
+		"reason": "Intl knows no time zone near 64 characters: the length only spares it an absurd text.",
+		"where": "src/lib/dates.ts:60:45 value.length > 64 -> value.length >= 64"
+	},
+	"1lz1cc5jaz": {
+		"reason": "When the lines already add up to the total, the correction adds zero.",
+		"where": "src/modules/invoices/invoice.ts:144:6 sum !== price.total && lines.length > 1 -> true"
+	},
+	"1udqh2a4n85": {
+		"reason": "Zero is skipped at the top of the loop, so it never gets here.",
+		"where": "src/modules/invoices/credit-note.ts:135:7 choice.amount < 0 -> choice.amount <= 0"
+	},
+	"1vuqr4hk3aj": {
+		"reason": "Two equal moments: either one is the answer.",
+		"where": "src/lib/dates.ts:44:2 Temporal.Instant.compare(a, b) <= 0 -> Temporal.Instant.compare(a, b) < 0"
+	},
+	"1yed9qcpktx": {
+		"reason": "Without adjustments the one line is the gross price, which is the total: there is nothing to correct.",
+		"where": "src/modules/invoices/invoice.ts:144:29 lines.length > 1 -> true"
+	},
+	"22sqt3mw4sr": {
+		"reason": "Without adjustments the one line is the gross price, which is the total: there is nothing to correct.",
+		"where": "src/modules/invoices/invoice.ts:144:29 lines.length > 1 -> lines.length >= 1"
+	},
+	"25ubszjwcfs": {
+		"reason": "The sum only differs from the total when adjustments took it below zero, and then the total is zero.",
+		"where": "src/modules/invoices/invoice.ts:146:34 last.amount + price.total -> last.amount - price.total"
+	},
+	"6hvy3wo1j7": {
+		"reason": "When the lines already add up to the total, the correction adds zero.",
+		"where": "src/modules/invoices/invoice.ts:144:6 sum !== price.total && lines.length > 1 -> (sum !== price.total || lines.length > 1)"
+	},
+	"mgoz49zych": {
+		"reason": "Intl knows no time zone near 64 characters: the length only spares it an absurd text.",
+		"where": "src/lib/dates.ts:60:45 value.length > 64 -> false"
+	},
+	"o9d304lmar": {
+		"reason": "Two equal moments: either one is the answer.",
+		"where": "src/lib/dates.ts:48:2 Temporal.Instant.compare(a, b) >= 0 -> Temporal.Instant.compare(a, b) > 0"
+	}
+}
