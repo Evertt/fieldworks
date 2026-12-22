@@ -20,7 +20,7 @@ import {
 } from "#lib/server/db/schema.ts";
 import { perRequest } from "#lib/server/per-request.ts";
 
-import { systemTenant, systemUser } from "./system.ts";
+import { currentRun } from "./runs.ts";
 
 /** The organization a request works in, with the signed-in user's role there. */
 export interface Tenant {
@@ -112,12 +112,16 @@ export async function tenantOf(
  * /login in `hooks.server.ts` only guards page requests, not remote function calls.
  */
 export function requireUser() {
-	// The daily jobs, as the system (see `asSystem()`).
-	if (systemTenant()) return systemUser;
+	// Work in another tenant, as the system or a developer (`./runs.ts`).
+	const run = currentRun();
+	if (run) return run.user;
 	const { user } = getRequestEvent().locals;
 	if (!user) error(401, m.common_error_not_signed_in());
 	return user;
 }
+
+/** The tenant the code works in, as loaded: the run's (`./runs.ts`), else the request's, if any. */
+export const loadedTenant = () => currentRun()?.tenant ?? getRequestEvent().locals.tenant;
 
 /**
  * The signed-in user and their current tenant, whatever their role there, or a 401/403. For code
@@ -125,10 +129,8 @@ export function requireUser() {
  * are gated by `forMembers` or `forEngineers` (`#lib/server/remote-functions.ts`) instead.
  */
 export function requireTenant() {
-	const system = systemTenant();
-	if (system) return { user: systemUser, ...system };
 	const user = requireUser();
-	const { tenant } = getRequestEvent().locals;
+	const tenant = loadedTenant();
 	if (!tenant) error(403, m.common_error_no_organization());
 	return { user, ...tenant };
 }

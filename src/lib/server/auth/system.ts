@@ -4,16 +4,14 @@
  * the code it calls works as it does in a member's request: `requireTenant()` and the helpers
  * built on it (`inTenant()`, `currentTenant()`, `collect()`, `nextNumber()`, `createOrders()`)
  * answer with that tenant, and `recordActivity()` logs the change as the system's (no user, read
- * as "Fieldworks (automatic)" in the log). In an AsyncLocalStorage, like the request's time zone,
- * so organizations can be worked through one after another (or side by side) in one request.
+ * as "Fieldworks (automatic)" in the log). In an AsyncLocalStorage (`./runs.ts`), like the
+ * request's time zone, so organizations can be worked through one after another (or side by side) in
+ * one request.
  */
-import { AsyncLocalStorage } from "node:async_hooks";
-
 import type { User } from "better-auth";
 
+import { currentRun, startRun } from "./runs.ts";
 import type { Tenant } from "./session.ts";
-
-const systemRuns = new AsyncLocalStorage<Tenant>();
 
 /**
  * The system as a user: not a row of the `user` table, so it's never stored as one (the log keeps
@@ -33,7 +31,11 @@ export const systemUser: User = {
 export const isSystemUser = (user: { id: string }) => user.id === systemUser.id;
 
 /** Runs `work` as the system in `tenant` (see above). */
-export const asSystem = <T>(tenant: Tenant, work: () => T): T => systemRuns.run(tenant, work);
+export const asSystem = <T>(tenant: Tenant, work: () => T): T =>
+	startRun({ user: systemUser, tenant }, work);
 
 /** The tenant the system works in right now (`asSystem()`), if it does. */
-export const systemTenant = () => systemRuns.getStore();
+export const systemTenant = () => {
+	const run = currentRun();
+	return run && isSystemUser(run.user) ? run.tenant : undefined;
+};

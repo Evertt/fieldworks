@@ -57,6 +57,11 @@ helpers are in `src/lib/server/auth/session.ts`:
   not on the members page. A QR code (`/q/<token>`) leads them to "report a breakdown" when it's on
   their customer's unit or location at a site they see, and is a 404 otherwise
   (`resolveQrCode()`).
+- **A developer in a customer's organization** (`forDevelopers`, `/ops`): the organization's id comes
+  from the client, so everything runs in `asDeveloperIn(organizationId, work)`
+  (`#lib/server/bug-reports/developers.ts`). It checks the developer itself, and in it
+  `currentTenant()` is that organization with the developer as user, `viewer()` a manager of its
+  office, and the log names the developer. Refresh the page's queries after it, not in it.
 - Every select, update and delete on a tenant table (one with `organizationId`) includes
   `inTenant(table)` in its `where`, including lookups by id or code: ids are global and come from
   the client. Check that submitted references (e.g. a `customerId`) belong to the tenant, for a

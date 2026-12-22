@@ -4,7 +4,10 @@
  */
 import { error } from "@sveltejs/kit";
 
-import { requireUser } from "#lib/server/auth/index.ts";
+import { asAdmitted } from "#lib/server/access/viewer.ts";
+import { requireUser, tenantOf } from "#lib/server/auth/index.ts";
+import { startRun } from "#lib/server/auth/runs.ts";
+import { orNotFound } from "#lib/server/records.ts";
 
 import { bugReportSettings } from "./settings.ts";
 
@@ -20,4 +23,19 @@ export function requireDeveloper() {
 	const user = requireUser();
 	if (!isDeveloper(user.email)) error(404, m.common_error_not_found());
 	return user;
+}
+
+/**
+ * Runs `work` in organization `organizationId` as the signed-in developer, with a manager's rights:
+ * `currentTenant()` is that organization with the developer as its user, `viewer()` its office, and
+ * the log names the developer. Checks the developer itself, so no work runs without the gate; an
+ * unknown organization is a 404 too.
+ */
+export async function asDeveloperIn<T>(organizationId: string, work: () => T) {
+	const user = requireDeveloper();
+	const tenant = orNotFound(
+		await tenantOf(organizationId, { roles: ["admin"] }),
+		m.common_error_not_found(),
+	);
+	return await startRun({ user, tenant }, () => asAdmitted("office", async () => await work()));
 }
