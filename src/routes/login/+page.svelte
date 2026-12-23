@@ -10,6 +10,9 @@
 	import PublicShell from "../public-shell.svelte";
 	import { login } from "./login.remote.ts";
 
+	/** The mobile app has the engineer portal only (docs/agents/mobile.md). */
+	const roles = __MOBILE_BACKEND__ ? (["engineer"] as const) : demoRoles;
+
 	const { email, _password, redirectTo } = login.fields;
 	const emailId = $props.id();
 	const passwordId = `${emailId}-password`;
@@ -66,7 +69,7 @@
 		<form {...demoSignIn} class="flex flex-col items-center gap-2 text-center">
 			<div class="flex flex-wrap items-center justify-center gap-2">
 				<span class="text-sm text-muted-foreground">{m.auth_demo_sign_in_as()}</span>
-				{#each demoRoles as role (role)}
+				{#each roles as role (role)}
 					<Button
 						variant="outline"
 						size="sm"
@@ -81,13 +84,16 @@
 		</form>
 	{/if}
 
-	<!-- The public wiki (`/wiki`) shows what the app does before anyone signs in. -->
-	<p class="text-center text-sm">
-		<a
-			href="/wiki"
-			class="text-muted-foreground underline underline-offset-4 hover:text-foreground"
-		>
-			{m.auth_wiki_link()}
-		</a>
-	</p>
+	<!-- The public wiki (`/wiki`) shows what the app does before anyone signs in; the mobile app
+		doesn't bundle it. -->
+	{#if !__MOBILE_BACKEND__}
+		<p class="text-center text-sm">
+			<a
+				href="/wiki"
+				class="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+			>
+				{m.auth_wiki_link()}
+			</a>
+		</p>
+	{/if}
 </PublicShell>

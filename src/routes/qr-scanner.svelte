@@ -45,6 +45,9 @@
 	let typedWrong = $state(false);
 	let video = $state<HTMLVideoElement>();
 
+	/** The origin of our codes' URLs: the page's, or in the mobile app its server's. */
+	const origin = __MOBILE_BACKEND__ ?? page.url.origin;
+
 	let stream: MediaStream | null = null;
 	let detector: Detector | null = null;
 	let reading = false;
@@ -120,7 +123,7 @@
 			try {
 				const [code] = await detector.detect(video);
 				if (code && !leaving) {
-					const path = scannedPath(code.rawValue, page.url.origin);
+					const path = scannedPath(code.rawValue, origin);
 					if (path) open(path);
 					else foreign = true;
 				}
@@ -135,7 +138,7 @@
 
 	function submitTyped(event: SubmitEvent) {
 		event.preventDefault();
-		const path = typedPath(typed, page.url.origin, unitPath);
+		const path = typedPath(typed, origin, unitPath);
 		typedWrong = !path;
 		if (path) open(path);
 	}

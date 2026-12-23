@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import autoAdapter from "@sveltejs/adapter-auto";
 import cloudflareAdapter from "@sveltejs/adapter-cloudflare";
+import staticAdapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { mdsvex } from "mdsvex";
@@ -13,6 +14,7 @@ import AutoImport from "unplugin-auto-import/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
+import { linkMobileRoutes, mobileBackend, mobileBackendPlugin } from "./scripts/mobile-routes.ts";
 import { generateModules, modulesPlugin } from "./scripts/modules.ts";
 import {
 	paraglideOptions,
@@ -133,8 +135,31 @@ const isolatedServerSpecs = nodeSpecs
 	)
 	.map(({ file }) => file);
 
+/**
+ * The mobile app's bundle (`ADAPTER=mobile`, `pnpm build:mobile`): one empty page and the engineer
+ * portal's scripts, which run in the app's webview and call the server at `MOBILE_BACKEND`. See
+ * docs/agents/mobile.md.
+ */
+const mobile =
+	process.env.ADAPTER === "mobile" ? mobileBackend(process.env.MOBILE_BACKEND) : undefined;
+
+/** SvelteKit's options for that bundle: its routes and hooks, and no service worker. */
+const mobileOptions = () => ({
+	files: {
+		routes: linkMobileRoutes(import.meta.dirname),
+		hooks: { client: "src/mobile/hooks.client.ts", server: "src/mobile/hooks.server.ts" },
+	},
+	outDir: ".svelte-kit/mobile",
+	serviceWorker: { register: false },
+	// The bundle is as new as the installed app: there's no newer one to load.
+	version: { pollInterval: 0 },
+});
+
 export default defineConfig({
-	define: { __WIKI_COMMIT__: JSON.stringify(wikiCommit) },
+	define: {
+		__WIKI_COMMIT__: JSON.stringify(wikiCommit),
+		__MOBILE_BACKEND__: JSON.stringify(mobile ?? null),
+	},
 	run: {
 		cache: {
 			scripts: true,
@@ -212,6 +237,7 @@ export default defineConfig({
 	},
 	plugins: lazyPlugins(() => [
 		modulesPlugin(import.meta.dirname),
+		mobile ? mobileBackendPlugin(mobile) : undefined,
 		// The wiki's pages' front-matter, for its registry, sidebar and search (scripts/wiki-pages.ts).
 		wikiPagesPlugin(import.meta.dirname),
 		AutoImport({
@@ -247,7 +273,10 @@ export default defineConfig({
 			adapter:
 				process.env.ADAPTER === "cloudflare"
 					? cloudflareAdapter({ config: "cloudflare/adapter.wrangler.jsonc" })
-					: autoAdapter(),
+					: mobile
+						? staticAdapter({ pages: "build-mobile", fallback: "index.html" })
+						: autoAdapter(),
+			...(mobile ? mobileOptions() : {}),
 			experimental: { remoteFunctions: true, forkPreloads: true },
 		}),
 

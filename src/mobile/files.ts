@@ -1,0 +1,63 @@
+/**
+ * The server's files (`/photos/<id>`, `/documents/<id>`), which need the session and so can't load
+ * from the bundle's origin: the `backend:` scheme fetches them natively, with the session
+ * (`src-tauri/src/backend.rs`). An image that fails to load is loaded again through it, and a link
+ * to a file opens over the page, as the app has no other tab to open it in.
+ */
+import { convertFileSrc } from "@tauri-apps/api/core";
+
+import { m } from "#lib/paraglide/messages.js";
+
+const filePath = /^\/(photos|documents|condition\/photos)\/\d+$/;
+
+/** The path of a file of the server's that `href` names, or null. */
+function fileOf(href: string) {
+	const url = new URL(href, location.href);
+	return url.origin === location.origin && filePath.test(url.pathname) ? url.pathname : null;
+}
+
+/** `convertFileSrc()` encodes the whole path; the native side reads it as one. */
+const nativeUrl = (path: string) => convertFileSrc(path, "backend");
+
+function openFile(path: string) {
+	const dialog = document.createElement("dialog");
+	dialog.className =
+		"fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none flex-col bg-black pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]";
+	const close = document.createElement("button");
+	close.type = "button";
+	close.className = "min-h-11 self-end px-4 font-medium text-white outline-none";
+	close.textContent = m.common_close();
+	close.addEventListener("click", () => dialog.close());
+	const file = document.createElement(path.startsWith("/documents/") ? "iframe" : "img");
+	file.src = nativeUrl(path);
+	file.className = "min-h-0 w-full flex-1 object-contain";
+	dialog.append(close, file);
+	dialog.addEventListener("close", () => dialog.remove());
+	document.body.append(dialog);
+	dialog.showModal();
+}
+
+export function showFiles() {
+	// An error on an image doesn't bubble, but is captured.
+	addEventListener(
+		"error",
+		(event) => {
+			const image = event.target;
+			if (!(image instanceof HTMLImageElement)) return;
+			const path = fileOf(image.src);
+			if (path) image.src = nativeUrl(path);
+		},
+		true,
+	);
+	addEventListener(
+		"click",
+		(event) => {
+			const link = event.target instanceof Element ? event.target.closest("a") : null;
+			const path = link && fileOf(link.href);
+			if (!path) return;
+			event.preventDefault();
+			openFile(path);
+		},
+		true,
+	);
+}

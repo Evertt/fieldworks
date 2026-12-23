@@ -1,0 +1,26 @@
+[package]
+name = "fieldworks-mobile"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "fieldworks_mobile"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+base64 = "0.22"
+cookie = "0.18"
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = [
+	"rustls-tls",
+	"http2",
+	"stream",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tokio = { version = "1", features = ["macros", "sync"] }
