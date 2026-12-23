@@ -2,6 +2,7 @@
  * The forms sent without SvelteKit's enhancement (signing out), which the
  * browser would post to the bundle: sent to the server, and the page it redirects to loaded afresh.
  */
+import { forgetAnswers } from "./offline.ts";
 import { fetchBackend } from "./transport.ts";
 
 export function sendPlainForms() {
@@ -22,6 +23,7 @@ export function sendPlainForms() {
 				headers: { "content-type": "application/x-www-form-urlencoded", accept: "text/html" },
 				body: new URLSearchParams(fields).toString(),
 			});
+			await forgetAnswers().catch(() => {});
 			// Not `assign()`: "back" would show the pages of who signed out.
 			location.replace(response.headers.get("location") ?? "/");
 		})();

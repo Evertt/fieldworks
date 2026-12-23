@@ -4,8 +4,7 @@
 
 use std::{
     collections::HashMap,
-    fs, io,
-    path::PathBuf,
+    io,
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -14,7 +13,10 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use cookie::{time::OffsetDateTime, Cookie};
 use futures_util::StreamExt;
 use reqwest::{
-    header::{HeaderMap, HeaderName, HeaderValue, CONTENT_TYPE, COOKIE, ORIGIN, SET_COOKIE},
+    header::{
+        HeaderMap, HeaderName, HeaderValue, CONTENT_DISPOSITION, CONTENT_TYPE, COOKIE, ORIGIN,
+        SET_COOKIE,
+    },
     redirect::Policy,
     Client, Method, Response, Url,
 };
@@ -26,8 +28,13 @@ use tauri::{
 };
 use tokio::sync::oneshot;
 
+use crate::vault::Vault;
+
 /// The server's origin, without a slash at the end (`build.rs`).
 const BACKEND: &str = env!("BACKEND");
+
+/// The app's number, which the server may refuse as too old (`src/lib/mobile-app.ts`).
+const APP_API: &str = env!("APP_API");
 
 /// The request headers the page may set; the rest are made here.
 const REQUEST_HEADERS: [&str; 5] = [
@@ -40,7 +47,7 @@ const REQUEST_HEADERS: [&str; 5] = [
 
 /// The response headers the page gets. Not `set-cookie`, which is kept here, nor
 /// `x-sveltekit-version`: a newer server would have SvelteKit reload the bundle again and again.
-const RESPONSE_HEADERS: [&str; 3] = ["content-type", "location", "cache-control"];
+const RESPONSE_HEADERS: [&str; 4] = ["content-type", "location", "cache-control", "x-app-scope"];
 
 /// The cookies the page's scripts may send along (`src/mobile/cookies.ts`).
 const SCRIPT_COOKIES: [&str; 2] = ["PARAGLIDE_LOCALE", "TIME_ZONE"];
@@ -50,12 +57,12 @@ const FORM_PAGES: [&str; 3] = ["/login", "/my", "/transport/driver"];
 
 /// A cookie of the server's, with when it ends (seconds since 1970), if it said so.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
-struct Kept {
+pub struct Kept {
     value: String,
     ends: Option<i64>,
 }
 
-type Cookies = HashMap<String, Kept>;
+pub type Cookies = HashMap<String, Kept>;
 
 /// The cookies as they're written, with the server they're of: an app built for another starts signed
 /// out, rather than sending it this one's session.
@@ -67,8 +74,9 @@ struct JarFile {
 
 pub struct Backend {
     client: Client,
-    jar: Mutex<Cookies>,
-    jar_file: PathBuf,
+    /// None until it could be read from the vault, which a locked phone may refuse.
+    jar: Mutex<Option<Cookies>>,
+    vault: Vault,
     /// The requests under way, by the page's id: dropping one's sender stops it.
     running: Mutex<HashMap<u64, oneshot::Sender<()>>>,
 }
@@ -115,7 +123,8 @@ fn target(method: &Method, path: &str) -> Option<Url> {
     }
     let remote = pathname.starts_with("/_app/remote/");
     let form = || {
-        url.query().is_some_and(|query| query.starts_with("/remote="))
+        url.query()
+            .is_some_and(|query| query.starts_with("/remote="))
             && (FORM_PAGES.contains(&pathname) || pathname.starts_with("/my/"))
     };
     let allowed = match *method {
@@ -128,7 +137,9 @@ fn target(method: &Method, path: &str) -> Option<Url> {
 
 /// Whether a script's cookie is one value: a `;` in it would add others, the session's too.
 fn is_cookie_value(value: &str) -> bool {
-    value.bytes().all(|byte| byte.is_ascii_graphic() && !b"\";,\\".contains(&byte))
+    value
+        .bytes()
+        .all(|byte| byte.is_ascii_graphic() && !b"\";,\\".contains(&byte))
 }
 
 fn now() -> i64 {
@@ -136,74 +147,107 @@ fn now() -> i64 {
 }
 
 impl Backend {
-    pub fn new(jar_file: PathBuf) -> io::Result<Self> {
-        if let Some(folder) = jar_file.parent() {
-            fs::create_dir_all(folder)?;
-        }
-        let jar = fs::read(&jar_file)
-            .ok()
-            .and_then(|json| serde_json::from_slice::<JarFile>(&json).ok())
-            .filter(|kept| kept.backend == BACKEND)
-            .map(|kept| kept.cookies)
-            .unwrap_or_default();
+    pub fn new(vault: Vault) -> io::Result<Self> {
         let client = Client::builder()
             .redirect(Policy::none())
-            .connect_timeout(Duration::from_secs(15))
+            .connect_timeout(Duration::from_secs(8))
+            // Notices a connection that went away, which a live query would wait on for ever.
+            .http2_keep_alive_interval(Duration::from_secs(10))
+            .http2_keep_alive_timeout(Duration::from_secs(8))
+            .http2_keep_alive_while_idle(true)
             .build()
             .map_err(io::Error::other)?;
         Ok(Self {
             client,
-            jar: Mutex::new(jar),
-            jar_file,
+            jar: Mutex::default(),
+            vault,
             running: Mutex::default(),
         })
     }
 
+    /// Runs `change` on the cookies kept, and saves them if it changed any. While the vault can't be
+    /// read it works on none, and saves nothing: that would overwrite the session in there.
+    fn with_jar<T>(&self, change: impl FnOnce(&mut Cookies) -> T) -> T {
+        let mut slot = self.jar.lock().unwrap();
+        if slot.is_none() {
+            match self.vault.load() {
+                Ok(content) => {
+                    *slot = Some(
+                        content
+                            .and_then(|json| serde_json::from_slice::<JarFile>(&json).ok())
+                            .filter(|kept| kept.backend == BACKEND)
+                            .map(|kept| kept.cookies)
+                            .unwrap_or_default(),
+                    );
+                }
+                Err(error) => {
+                    eprintln!("The session couldn't be read: {error}");
+                    return change(&mut Cookies::new());
+                }
+            }
+        }
+        let jar = slot.get_or_insert_default();
+        let before = jar.clone();
+        let result = change(jar);
+        if *jar != before {
+            if let Err(error) = self.save(jar) {
+                eprintln!("The session couldn't be kept: {error}");
+            }
+        }
+        result
+    }
+
     /// The server's cookies that haven't ended.
-    fn cookies(&self) -> Cookies {
-        let mut jar = self.jar.lock().unwrap();
-        jar.retain(|_, cookie| cookie.ends.is_none_or(|ends| ends > now()));
-        jar.clone()
+    pub fn cookies(&self) -> Cookies {
+        self.with_jar(|jar| {
+            jar.retain(|_, cookie| cookie.ends.is_none_or(|ends| ends > now()));
+            jar.clone()
+        })
     }
 
     /// Keeps the cookies a response sets, and forgets those it ends. `sent` is what its request
     /// went with: when another request has signed in or out since, an answer that refreshes or ends
     /// that older session says nothing of the present one.
     fn keep_cookies(&self, headers: &HeaderMap, sent: &Cookies) {
-        let mut jar = self.jar.lock().unwrap();
-        let before = jar.clone();
-        for raw in headers.get_all(SET_COOKIE).iter().filter_map(|value| value.to_str().ok()) {
-            let Ok(cookie) = Cookie::parse(raw) else { continue };
-            let ends = match cookie.max_age() {
-                Some(age) => Some(now().saturating_add(age.whole_seconds())),
-                None => cookie.expires_datetime().map(OffsetDateTime::unix_timestamp),
-            };
-            let ended = ends.is_some_and(|ends| ends <= now());
-            let value_in = |cookies: &Cookies| cookies.get(cookie.name()).map(|kept| kept.value.clone());
-            let sent = value_in(sent);
-            if sent != value_in(&before) && (ended || sent.as_deref() == Some(cookie.value())) {
-                continue;
+        self.with_jar(|jar| {
+            let before = jar.clone();
+            for raw in headers
+                .get_all(SET_COOKIE)
+                .iter()
+                .filter_map(|value| value.to_str().ok())
+            {
+                let Ok(cookie) = Cookie::parse(raw) else {
+                    continue;
+                };
+                let ends = match cookie.max_age() {
+                    Some(age) => Some(now().saturating_add(age.whole_seconds())),
+                    None => cookie
+                        .expires_datetime()
+                        .map(OffsetDateTime::unix_timestamp),
+                };
+                let ended = ends.is_some_and(|ends| ends <= now());
+                let value_in =
+                    |cookies: &Cookies| cookies.get(cookie.name()).map(|kept| kept.value.clone());
+                let sent = value_in(sent);
+                if sent != value_in(&before) && (ended || sent.as_deref() == Some(cookie.value())) {
+                    continue;
+                }
+                if ended {
+                    jar.remove(cookie.name());
+                } else {
+                    let value = cookie.value().to_owned();
+                    jar.insert(cookie.name().to_owned(), Kept { value, ends });
+                }
             }
-            if ended {
-                jar.remove(cookie.name());
-            } else {
-                let value = cookie.value().to_owned();
-                jar.insert(cookie.name().to_owned(), Kept { value, ends });
-            }
-        }
-        if *jar != before {
-            if let Err(error) = self.save(&jar) {
-                eprintln!("The session couldn't be kept: {error}");
-            }
-        }
+        });
     }
 
-    /// Written beside the file, then put in its place, so a crash never leaves half a jar.
     fn save(&self, jar: &Cookies) -> io::Result<()> {
-        let file = JarFile { backend: BACKEND.to_owned(), cookies: jar.clone() };
-        let draft = self.jar_file.with_extension("tmp");
-        fs::write(&draft, serde_json::to_vec(&file)?)?;
-        fs::rename(draft, &self.jar_file)
+        let file = JarFile {
+            backend: BACKEND.to_owned(),
+            cookies: jar.clone(),
+        };
+        self.vault.save(&serde_json::to_vec(&file)?)
     }
 
     async fn send(
@@ -220,21 +264,75 @@ impl Backend {
             .headers(headers)
             // The pages are the server's own, bundled: SvelteKit takes remote calls from no other origin.
             .header(ORIGIN, BACKEND)
+            .header("x-app-api", APP_API)
             .body(body);
         let own = self.cookies();
         let cookies = cookie_header(&own, scripts);
         if !cookies.is_empty() {
             request = request.header(COOKIE, cookies);
         }
-        let response = request.send().await.map_err(|error| error.to_string())?;
+        let response = request.send().await.map_err(|error| {
+            // `src/mobile/transport.ts` knows this word: the server was never reached.
+            let unreached = error.is_connect() || error.is_timeout() || error.is_request();
+            format!("{}{error}", if unreached { "unreached: " } else { "" })
+        })?;
         self.keep_cookies(response.headers(), &own);
         Ok(response)
     }
+
+    /// Fetches the file at `path`, which must be one (`is_file()`).
+    pub async fn download(&self, path: &str) -> Result<Download, String> {
+        if !is_file(path) {
+            return Err(format!("Not a file of the server's: {path}"));
+        }
+        let url = Url::parse(&format!("{BACKEND}{path}")).map_err(|error| error.to_string())?;
+        let response = self
+            .send(Method::GET, url, HeaderMap::new(), &[], Vec::new())
+            .await?;
+        let header = |name| {
+            response
+                .headers()
+                .get(name)
+                .and_then(|value| value.to_str().ok())
+        };
+        Ok(Download {
+            status: response.status().as_u16(),
+            kind: header(CONTENT_TYPE)
+                .unwrap_or("application/octet-stream")
+                .to_owned(),
+            name: header(CONTENT_DISPOSITION).and_then(name_in),
+            bytes: response
+                .bytes()
+                .await
+                .map_err(|error| error.to_string())?
+                .to_vec(),
+        })
+    }
+}
+
+/// A file of the server's.
+pub struct Download {
+    pub status: u16,
+    pub kind: String,
+    /// Its name, if the server gave one.
+    pub name: Option<String>,
+    pub bytes: Vec<u8>,
+}
+
+/// The name in a `content-disposition`: the server writes it in UTF-8 as `filename*`.
+fn name_in(disposition: &str) -> Option<String> {
+    let (_, encoded) = disposition.split_once("filename*=UTF-8''")?;
+    let encoded = encoded.split(';').next()?.replace('+', "%2B");
+    let url = Url::parse(&format!("name:?name={encoded}")).ok()?;
+    let name = url.query_pairs().next()?.1.into_owned();
+    Some(name)
 }
 
 /// The `cookie` header: the server's own, then the page's.
 fn cookie_header(own: &Cookies, scripts: &[(String, String)]) -> String {
-    let own = own.iter().map(|(name, cookie)| format!("{name}={}", cookie.value));
+    let own = own
+        .iter()
+        .map(|(name, cookie)| format!("{name}={}", cookie.value));
     let page = scripts
         .iter()
         .filter(|(name, value)| SCRIPT_COOKIES.contains(&name.as_str()) && is_cookie_value(value))
@@ -250,9 +348,13 @@ pub async fn backend_fetch(
     request: Request,
     on_part: Channel<InvokeResponseBody>,
 ) -> Result<Head, String> {
-    let method = Method::from_bytes(request.method.as_bytes()).map_err(|error| error.to_string())?;
+    let method =
+        Method::from_bytes(request.method.as_bytes()).map_err(|error| error.to_string())?;
     let Some(url) = target(&method, &request.path) else {
-        return Err(format!("Not a request the app makes: {method} {}", request.path));
+        return Err(format!(
+            "Not a request the app makes: {method} {}",
+            request.path
+        ));
     };
     let mut headers = HeaderMap::new();
     for (name, value) in &request.headers {
@@ -341,7 +443,11 @@ pub fn serve_file(
     let backend = Arc::clone(&context.app_handle().state::<Arc<Backend>>());
     let path = request.uri().path().replacen("%2F", "/", 8);
     // `convertFileSrc()` puts a slash before the encoded path, which has its own.
-    let path = path.strip_prefix('/').filter(|rest| rest.starts_with('/')).unwrap_or(&path).to_owned();
+    let path = path
+        .strip_prefix('/')
+        .filter(|rest| rest.starts_with('/'))
+        .unwrap_or(&path)
+        .to_owned();
     tauri::async_runtime::spawn(async move {
         let answer = |status: u16, kind: &str, body: Vec<u8>| {
             http::Response::builder()
@@ -353,23 +459,11 @@ pub fn serve_file(
                 .body(body)
                 .expect("a valid response")
         };
-        if request.method() != http::Method::GET || !is_file(&path) {
+        if request.method() != http::Method::GET {
             return responder.respond(answer(404, "text/plain", Vec::new()));
         }
-        let url = Url::parse(&format!("{BACKEND}{path}")).expect("a path of digits");
-        let response = match backend.send(Method::GET, url, HeaderMap::new(), &[], Vec::new()).await {
-            Ok(response) => response,
-            Err(_) => return responder.respond(answer(502, "text/plain", Vec::new())),
-        };
-        let status = response.status().as_u16();
-        let kind = response
-            .headers()
-            .get(CONTENT_TYPE)
-            .and_then(|value| value.to_str().ok())
-            .unwrap_or("application/octet-stream")
-            .to_owned();
-        match response.bytes().await {
-            Ok(bytes) => responder.respond(answer(status, &kind, bytes.to_vec())),
+        match backend.download(&path).await {
+            Ok(file) => responder.respond(answer(file.status, &file.kind, file.bytes)),
             Err(_) => responder.respond(answer(502, "text/plain", Vec::new())),
         }
     });
@@ -377,6 +471,11 @@ pub fn serve_file(
 
 #[cfg(test)]
 mod tests {
+    use std::{
+        fs,
+        path::{Path, PathBuf},
+    };
+
     use super::*;
 
     #[test]
@@ -384,7 +483,11 @@ mod tests {
         for path in ["/_app/remote/abc/getMyOrder?payload=x", "/q/token"] {
             assert!(target(&Method::GET, path).is_some(), "{path}");
         }
-        for path in ["/_app/remote/abc/login", "/my?/remote=abc%2FsignOut", "/my/ORD-1?/remote=a"] {
+        for path in [
+            "/_app/remote/abc/login",
+            "/my?/remote=abc%2FsignOut",
+            "/my/ORD-1?/remote=a",
+        ] {
             assert!(target(&Method::POST, path).is_some(), "{path}");
         }
         for path in [
@@ -408,15 +511,26 @@ mod tests {
     }
 
     #[test]
+    fn reads_a_files_name() {
+        let header = "inline; filename=\"Kop_.pdf\"; filename*=UTF-8''Kopie%20caf%C3%A9+1.pdf";
+        assert_eq!(name_in(header).as_deref(), Some("Kopie café+1.pdf"));
+        assert_eq!(name_in("inline"), None);
+    }
+
+    #[test]
     fn serves_only_files() {
         assert!(is_file("/photos/12") && is_file("/documents/3") && is_file("/condition/photos/4"));
         assert!(!is_file("/photos/") && !is_file("/photos/12/../..") && !is_file("/my"));
     }
 
+    fn open(folder: &Path) -> Backend {
+        Backend::new(Vault::new(folder.to_owned()).unwrap()).unwrap()
+    }
+
     fn jar(name: &str) -> (PathBuf, Backend) {
-        let file = std::env::temp_dir().join(format!("fieldworks-{name}-{}.json", std::process::id()));
-        let backend = Backend::new(file.clone()).unwrap();
-        (file, backend)
+        let folder = std::env::temp_dir().join(format!("fieldworks-{name}-{}", std::process::id()));
+        let backend = open(&folder);
+        (folder, backend)
     }
 
     fn setting(cookie: &'static str) -> HeaderMap {
@@ -425,10 +539,13 @@ mod tests {
 
     #[test]
     fn keeps_and_ends_the_session() {
-        let (file, backend) = jar("keeps");
-        backend.keep_cookies(&setting("session=a%3Db; Max-Age=60; HttpOnly"), &Cookies::new());
+        let (folder, backend) = jar("keeps");
+        backend.keep_cookies(
+            &setting("session=a%3Db; Max-Age=60; HttpOnly"),
+            &Cookies::new(),
+        );
 
-        let restarted = Backend::new(file.clone()).unwrap();
+        let restarted = open(&folder);
         let page = [
             ("TIME_ZONE", "Europe%2FAmsterdam"),
             ("PARAGLIDE_LOCALE", "nl; session=forged"),
@@ -436,29 +553,51 @@ mod tests {
         ]
         .map(|(name, value)| (name.to_owned(), value.to_owned()));
         let own = restarted.cookies();
-        assert_eq!(cookie_header(&own, &page), "session=a%3Db; TIME_ZONE=Europe%2FAmsterdam");
+        assert_eq!(
+            cookie_header(&own, &page),
+            "session=a%3Db; TIME_ZONE=Europe%2FAmsterdam"
+        );
 
         restarted.keep_cookies(&setting("session=; Max-Age=0"), &own);
         assert!(restarted.cookies().is_empty());
-        fs::remove_file(file).unwrap();
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]
     fn keeps_no_session_of_another_server_nor_one_that_ended() {
-        let (file, backend) = jar("scoped");
+        let (folder, backend) = jar("scoped");
         backend.keep_cookies(&setting("session=a; Max-Age=60"), &Cookies::new());
-        backend.jar.lock().unwrap().get_mut("session").unwrap().ends = Some(now() - 1);
+        backend.with_jar(|jar| jar.get_mut("session").unwrap().ends = Some(now() - 1));
         assert!(backend.cookies().is_empty());
 
+        let file = folder.join("cookies.json");
         let written = fs::read_to_string(&file).unwrap();
         fs::write(&file, written.replace(BACKEND, "https://other.example")).unwrap();
-        assert!(Backend::new(file.clone()).unwrap().cookies().is_empty());
-        fs::remove_file(file).unwrap();
+        assert!(open(&folder).cookies().is_empty());
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn leaves_a_session_it_cannot_read_alone() {
+        let (folder, backend) = jar("unread");
+        backend.keep_cookies(&setting("session=a; Max-Age=60"), &Cookies::new());
+        let (file, aside) = (folder.join("cookies.json"), folder.join("aside"));
+        fs::rename(&file, &aside).unwrap();
+        // A folder in its place: there, but not to be read.
+        fs::create_dir(&file).unwrap();
+        let locked = open(&folder);
+        locked.keep_cookies(&setting("other=b; Max-Age=60"), &Cookies::new());
+        assert!(locked.cookies().is_empty());
+
+        fs::remove_dir(&file).unwrap();
+        fs::rename(&aside, &file).unwrap();
+        assert_eq!(cookie_header(&locked.cookies(), &[]), "session=a");
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]
     fn a_late_answer_leaves_the_new_session() {
-        let (file, backend) = jar("late");
+        let (folder, backend) = jar("late");
         backend.keep_cookies(&setting("session=old; Max-Age=60"), &Cookies::new());
         let sent = backend.cookies();
         backend.keep_cookies(&setting("session=new; Max-Age=60"), &sent);
@@ -466,6 +605,6 @@ mod tests {
         backend.keep_cookies(&setting("session=old; Max-Age=60"), &sent);
         backend.keep_cookies(&setting("session=; Max-Age=0"), &sent);
         assert_eq!(cookie_header(&backend.cookies(), &[]), "session=new");
-        fs::remove_file(file).unwrap();
+        fs::remove_dir_all(folder).unwrap();
     }
 }

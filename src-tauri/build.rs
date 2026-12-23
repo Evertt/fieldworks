@@ -1,12 +1,18 @@
-use std::{fs, path::Path};
+use std::fs;
 
-/// The server the bundled pages were built for, compiled in as `BACKEND` (src/backend.rs).
-const BACKEND_FILE: &str = "../build-mobile/backend.txt";
+/// What the bundled pages were built with, compiled in under these names (src/backend.rs): the
+/// server they're for, and the app's number (`APP_API` in src/lib/mobile-app.ts).
+const FILES: [(&str, &str); 2] = [
+    ("BACKEND", "../build-mobile/backend.txt"),
+    ("APP_API", "../build-mobile/app-api.txt"),
+];
 
 fn main() {
-    println!("cargo:rerun-if-changed={BACKEND_FILE}");
-    let backend = fs::read_to_string(Path::new(BACKEND_FILE))
-        .expect("no bundle yet: run `pnpm build:mobile` first (docs/agents/mobile.md)");
-    println!("cargo:rustc-env=BACKEND={}", backend.trim());
+    for (name, file) in FILES {
+        println!("cargo:rerun-if-changed={file}");
+        let value = fs::read_to_string(file)
+            .expect("no bundle yet: run `pnpm build:mobile` first (docs/agents/mobile.md)");
+        println!("cargo:rustc-env={name}={}", value.trim());
+    }
     tauri_build::build();
 }

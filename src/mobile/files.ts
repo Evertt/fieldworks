@@ -4,7 +4,7 @@
  * (`src-tauri/src/backend.rs`). An image that fails to load is loaded again through it, and a link
  * to a file opens over the page, as the app has no other tab to open it in.
  */
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 
 import { m } from "#lib/paraglide/messages.js";
 
@@ -19,7 +19,18 @@ function fileOf(href: string) {
 /** `convertFileSrc()` encodes the whole path; the native side reads it as one. */
 const nativeUrl = (path: string) => convertFileSrc(path, "backend");
 
-function openFile(path: string) {
+/** Opens the file at `path`: a document in the phone's own viewer, if it has one for it. */
+async function openFile(path: string) {
+	const shown =
+		path.startsWith("/documents/") &&
+		(await invoke<boolean>("preview_file", { path }).catch((error: unknown) => {
+			console.error(error);
+			return false;
+		}));
+	if (!shown) showInPage(path);
+}
+
+function showInPage(path: string) {
 	const dialog = document.createElement("dialog");
 	dialog.className =
 		"fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none flex-col bg-black pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]";
@@ -56,7 +67,7 @@ export function showFiles() {
 			const path = link && fileOf(link.href);
 			if (!path) return;
 			event.preventDefault();
-			openFile(path);
+			void openFile(path);
 		},
 		true,
 	);
