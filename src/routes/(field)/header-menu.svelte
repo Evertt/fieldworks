@@ -54,9 +54,8 @@
 			<!-- Their choices open under them, over this menu: there's no room beside it on a phone. -->
 			<AppearanceSwitchers submenu="below" />
 		</DropdownMenu.Group>
-		{#if viewAs && !__MOBILE_BACKEND__}
-			<!-- The SHLTR demo's switch between its roles (with `DEMO_SIGN_IN` only), whose pages the
-				mobile app doesn't have. -->
+		{#if viewAs}
+			<!-- The SHLTR demo's switch between its roles (with `DEMO_SIGN_IN` only). -->
 			<DropdownMenu.Separator />
 			<ViewAs current={viewAs.current} inMenu />
 		{/if}

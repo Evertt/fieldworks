@@ -155,12 +155,19 @@ export function requireMember() {
  */
 export const requireEngineer = perRequest(async () => {
 	const tenant = requireTenant();
-	const linked = await db.query.engineer.findFirst({
-		where: and(eq(engineer.userId, tenant.user.id), inTenant(engineer)),
-	});
+	const linked = await linkedEngineer();
 	if (!linked) error(403, m.common_error_not_linked());
 	return { ...tenant, engineer: linked };
 });
+
+/** The current tenant's engineer record linked to the signed-in user, if there is one. */
+const linkedEngineer = () =>
+	db.query.engineer.findFirst({
+		where: and(eq(engineer.userId, requireTenant().user.id), inTenant(engineer)),
+	});
+
+/** Whether `requireEngineer()` would let the signed-in user in, an office member too. */
+export const isLinkedEngineer = async () => !!(await linkedEngineer());
 
 /** What a customer contact may see: their customer, and its sites they're limited to, if any. */
 export interface CustomerAccess {

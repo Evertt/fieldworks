@@ -10,7 +10,7 @@ import { dirname, join, relative } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 
 import { memberRoles } from "#lib/auth/roles.ts";
-import { loginUrl, type ShellName, shellOf, shells } from "#lib/auth/shells.ts";
+import { isOtherPortal, loginUrl, type ShellName, shellOf, shells } from "#lib/auth/shells.ts";
 
 const root = join(import.meta.dirname, "../../../../..");
 
@@ -51,6 +51,18 @@ describe("shellOf", () => {
 			["customer", "/portal"],
 		]);
 	});
+});
+
+test("signing in leads nobody into the other portal, by its home or a page under it", () => {
+	const { office, engineer, customer } = shells;
+	expect(isOtherPortal("/my/ORD-1", customer)).toBe(true);
+	expect(isOtherPortal("/portal?via=qr", engineer)).toBe(true);
+	expect(isOtherPortal("/portal/orders", office)).toBe(true);
+	// An office member may be an engineer too.
+	expect(isOtherPortal("/my", office)).toBe(false);
+	expect(isOtherPortal("/portal/orders", customer)).toBe(false);
+	expect(isOtherPortal("/myself", customer)).toBe(false);
+	expect(isOtherPortal("/q/token", customer)).toBe(false);
 });
 
 /** The route id of every page and endpoint in `src/routes` (a `+page.svelte` or `+server.ts`). */

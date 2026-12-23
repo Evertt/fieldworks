@@ -3,13 +3,14 @@ import { error, redirect } from "@sveltejs/kit";
 import { and, asc, eq } from "drizzle-orm";
 import * as v from "valibot";
 
-import { shellOf } from "#lib/auth/index.ts";
+import { shellOf, shells } from "#lib/auth/index.ts";
 import {
 	auth,
 	currentCustomer,
 	currentEngineer,
 	currentTenant,
 	currentUser,
+	isLinkedEngineer,
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { member, organization } from "#lib/server/db/schema.ts";
@@ -62,6 +63,19 @@ export const getCurrentTenant = forAnyRole.query(async () => {
 		modules: tenant.modules,
 		organizations,
 	};
+});
+
+/**
+ * Where the mobile app starts for who is signed in: their portal's home. An office member who is
+ * also an engineer starts in the engineer portal; `null` for the others, whose pages the app doesn't
+ * have (docs/agents/mobile.md).
+ */
+export const getAppHome = forUsers.query(async () => {
+	const { tenant } = getRequestEvent().locals;
+	if (!tenant) return null;
+	const shell = shellOf(tenant.roles);
+	if (shell.name !== "office") return shell.home;
+	return (await isLinkedEngineer()) ? shells.engineer.home : null;
 });
 
 /**

@@ -3,7 +3,7 @@ import { redirect } from "@sveltejs/kit";
 import { isAPIError } from "better-auth/api";
 import * as v from "valibot";
 
-import { shellOf } from "#lib/auth/index.ts";
+import { isOtherPortal, shellOf } from "#lib/auth/index.ts";
 import { email } from "#lib/schema.ts";
 import { auth, loadTenant } from "#lib/server/auth/index.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -36,10 +36,11 @@ export const login = forAnyone.form(
 		// Back to the page they came for. Where it's another shell's than theirs, that sends them
 		// home: the office shell an engineer or contact (`getCurrentTenant`), as the page loads
 		// client-side; a page loaded in full the guard (`handleGuard` in `hooks.server.ts`).
+		// A portal's page asked for by who works in the other (the mobile app, where one phone may be
+		// used by both, has no guard) leads to their own.
 		const target = safeRedirect(redirectTo);
-		if (target !== "/") redirect(303, target);
-		// No page asked for: straight to their shell's home (`shellOf()`), not through the office's.
-		const tenant = await loadTenant(userId, null);
-		redirect(303, shellOf(tenant?.roles ?? []).home);
+		const shell = shellOf((await loadTenant(userId, null))?.roles ?? []);
+		// No page asked for: straight to their shell's home, not through the office's.
+		redirect(303, target === "/" || isOtherPortal(target, shell) ? shell.home : target);
 	},
 );

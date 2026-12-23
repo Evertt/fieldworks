@@ -52,6 +52,18 @@ export function shellOf(roles: readonly string[]): Shell {
 	return shells.office;
 }
 
+/**
+ * Whether `path` is under the home of the portal that someone who works in `shell` isn't let into:
+ * the engineer's for a customer's contact, and the customer's for anyone else.
+ */
+export const isOtherPortal = (path: string, shell: Shell) =>
+	[shells.engineer, shells.customer].some(
+		({ name, home }) =>
+			name !== shell.name &&
+			!(shell.name === "office" && name === "engineer") &&
+			new RegExp(`^${home}(?![^/?#])`).test(path),
+	);
+
 /** The login page, which leads back to `target` (a path, with its search) after signing in. */
 export const loginUrl = (target?: string) =>
 	!target || target === "/" ? "/login" : `/login?redirectTo=${encodeURIComponent(target)}`;
