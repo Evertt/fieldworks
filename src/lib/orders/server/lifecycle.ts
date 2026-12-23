@@ -283,7 +283,14 @@ export async function beginOrderChange(
 		columns,
 		async finish(saved, { form, before: beforeExtra, after }) {
 			const from = before?.status ?? null;
-			await saveOrderParts({ tx, order: saved, from, status: to, form });
+			await saveOrderParts({
+				tx,
+				order: saved,
+				from,
+				status: to,
+				form,
+				previousCustomerId: before?.customerId,
+			});
 			if (!before) return;
 			await recordActivity(tx, {
 				action: "updated",

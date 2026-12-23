@@ -1,6 +1,6 @@
 ---
 title: Modules overview
-summary: The eleven optional modules, how a tenant switches them on and off, and what depends on what.
+summary: The optional modules, how a tenant switches them on and off, and what depends on what.
 section: modules
 order: 1
 status: built
@@ -18,7 +18,7 @@ covers: []
 Fieldworks has a core: orders, customers, equipment and engineers, with the office, the engineer
 portal and the customer portal around them. Everything else is a **module**, a feature a tenant can
 switch on or off. A tenant that never plans maintenance has no maintenance pages, no maintenance
-columns and no maintenance jobs. SHLTR, the demo tenant, has all eleven on.
+columns and no maintenance jobs. SHLTR, the demo tenant, has all the modules below on.
 
 ## The map
 
@@ -27,7 +27,7 @@ Switch a module off below and see what goes with it. Modules drawn with a line t
 
 <ModuleMap />
 
-## The eleven
+## Field service modules
 
 | Module                                               | Called in the app | What it is for                                                   |
 | ---------------------------------------------------- | ----------------- | ---------------------------------------------------------------- |
@@ -39,6 +39,7 @@ Switch a module off below and see what goes with it. Modules drawn with a line t
 | [Invoices](/wiki/modules/invoices)                   | Invoicing         | Invoices and credit notes for completed orders and fees.         |
 | [Maintenance](/wiki/modules/maintenance)             | Maintenance plans | Visits on a fixed interval, turned into orders.                  |
 | [Materials](/wiki/modules/materials)                 | Materials         | Parts and consumables, their prices and stock.                   |
+| [Partner companies](/wiki/modules/partners)          | Partner companies | Share orders with another company and follow the work.           |
 | [Partner programme](/wiki/modules/partner-programme) | Partner programme | A yearly bonus for partners, as cash or parts credit.            |
 | [Parts shop](/wiki/modules/parts-shop)               | Parts shop        | Partners order parts in the portal and pay with parts credit.    |
 | [Schedule](/wiki/modules/schedule)                   | Schedule          | Who does which order, and when: week, month and day.             |
@@ -99,7 +100,7 @@ for a tenant without it.
 - <SourceLink path="src/lib/modules/graph.ts" line={28}>effectiveModules()</SourceLink> and <SourceLink path="src/lib/modules/graph.ts" line={99}>changeModules()</SourceLink>: what is on,
   and what a change may do.
 - <SourceLink path="src/lib/modules/define.ts" line={16}>defineModule()</SourceLink>: the manifest.
-- <SourceLink path="src/lib/server/auth/session.ts" line={269}>requireModule()</SourceLink>: the
+- <SourceLink path="src/lib/server/auth/session.ts" line={277}>requireModule()</SourceLink>: the
   gate behind a module's pages and data.
 - <SourceLink path="scripts/modules.ts">scripts/modules.ts</SourceLink>: the generator.
 

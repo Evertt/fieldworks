@@ -148,3 +148,19 @@ in `hand-written.spec.ts`; move it out when you change one, and take it off the 
   `reorder(tx, table, id, direction, scope?)` for a move (the form is `moveSchema` in
   `#lib/schema.ts`; `moved()` in `#lib/ordering.ts` is the pure swap), and
   `nameTaken(tx, table, name, { scope, except })` for a name unique in any case.
+
+## Partner companies
+
+Only `src/modules/partners/server/bridge.ts` crosses organizations for shared work. A manager can
+invite an exact organization slug. For an existing link, load the local row by tenant and id,
+get the peer from that row, check its enabled modules and enter `asSystem()` with no roles.
+Verify the reciprocal partner, key and state, and for an order the share key and opposite
+direction. Keep both writes and activity entries in the caller's transaction. Never accept peer
+ids, path or keys from the browser. The path prevents sending back to an ancestor.
+
+Each office reads its own snapshot. Send only the work brief, customer contact, job addresses
+and unit identifiers and specifications. Return progress and, at completion, hours, the explicit
+sender note, public signatures and photo positions. Never return the peer's internal notes,
+prices, user ids or storage keys. Check both share rows and the exact photo on its order before
+reading the store outside the transaction. Ending the link withdraws pending requests. Accepted
+jobs keep their existing share until the work is finished.
