@@ -1,0 +1,7 @@
+{
+	"$schema": "../gen/schemas/mobile-schema.json",
+	"identifier": "default",
+	"description": "The bundled pages: the app's own commands only (src/backend.rs), no plugin's.",
+	"windows": ["main"],
+	"permissions": ["core:event:default"]
+}

@@ -52,3 +52,4 @@ project.inlang/cache/
 
 # Photos of orders, off Cloudflare (`PHOTOS_DIR`)
 /.photos/
+/build-mobile

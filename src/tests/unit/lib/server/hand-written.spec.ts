@@ -93,11 +93,13 @@ describe("records", () => {
 	});
 
 	it("answers a row or a 404 with orNotFound() (a batch query's with byKey())", () => {
-		// The demo's sign-in, behind a flag rather than a row.
+		// The demo's sign-in, behind a flag rather than a row; and the mobile app's QR codes, which
+		// run in the browser, on the server's answer.
 		expect(
 			offenders(/if \(!\w+\) error\(404,/, [
 				"src/routes/demo.remote.ts",
 				"src/lib/server/records.ts",
+				"src/mobile/routes/q/[token]/+page.ts",
 			]),
 		).toEqual([]);
 	});

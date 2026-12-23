@@ -1,0 +1,30 @@
+{
+	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+	"productName": "Fieldworks",
+	"version": "0.1.0",
+	"identifier": "nl.devign.fieldworks",
+	"build": {
+		"beforeBuildCommand": "pnpm run build:mobile",
+		"frontendDist": "../build-mobile"
+	},
+	"app": {
+		"windows": [{ "title": "Fieldworks", "width": 402, "height": 874 }],
+		"security": {
+			"csp": {
+				"default-src": "'self'",
+				"script-src": "'self' 'wasm-unsafe-eval'",
+				"style-src": "'self' 'unsafe-inline'",
+				"font-src": "'self' data:",
+				"img-src": "'self' data: blob: backend: http://backend.localhost",
+				"frame-src": "backend: http://backend.localhost",
+				"connect-src": "'self' ipc: http://ipc.localhost"
+			},
+			"dangerousDisableAssetCspModification": ["style-src"]
+		}
+	},
+	"bundle": {
+		"active": true,
+		"targets": "all",
+		"icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"]
+	}
+}

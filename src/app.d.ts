@@ -9,6 +9,8 @@ import type { Tenant } from "#lib/server/auth/index.ts";
 declare global {
 	/** The commit the build was made from, for the wiki's links to the source (`vite.config.ts`). */
 	const __WIKI_COMMIT__: string;
+	/** The origin of the server a mobile build's pages call (`MOBILE_BACKEND`), else null. */
+	const __MOBILE_BACKEND__: string | null;
 
 	namespace App {
 		interface Locals {
