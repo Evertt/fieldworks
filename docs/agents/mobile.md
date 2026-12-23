@@ -1,10 +1,11 @@
 # The mobile app
 
-Read before you change `src-tauri/`, `src/mobile/`, or what the engineer portal asks of the server
-outside its remote functions.
+Read before you change `src-tauri/`, `src/mobile/`, or what the engineer and customer portals ask of the server
+outside their remote functions.
 
-A test app (Tauri 2) of the engineer portal. Its pages are in the app itself: a static build of
-`src/routes/(field)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
+A test app (Tauri 2) of the engineer portal and the customer portal: who signs in decides which one
+opens (`getAppHome`), and an office member without a portal is told to use the browser. Its pages are
+in the app itself: a static build of `src/routes/(field)`, `src/routes/(customer)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
 hosted site in a webview. The data is the server's, through the same remote functions.
 
 ## How it works
@@ -53,6 +54,6 @@ build (`pnpm build`, then `ORIGIN=$MOBILE_BACKEND pnpm preview --port 4310`).
 
 ## Not there yet
 
-The customer portal, reporting a problem, the wiki, changes made without a connection, push (it needs
+The wiki, changes made without a connection, push (it needs
 a paid Apple team), Android, and signing for a store. Elsewhere than on iOS the session is a plain
 file, and a PDF shows in the page.

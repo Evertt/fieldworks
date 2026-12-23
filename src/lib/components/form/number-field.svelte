@@ -16,6 +16,8 @@
 		min?: number;
 		max?: number;
 		step?: number | "any";
+		/** Shown and sent, but not to change. */
+		readonly?: boolean;
 		description?: string;
 		class?: string;
 	} = $props();
@@ -28,6 +30,7 @@
 			min={rest.min}
 			max={rest.max}
 			step={rest.step}
+			readonly={rest.readonly}
 			class="tabular-nums"
 			{...field.as("number", value ?? undefined)}
 		/>

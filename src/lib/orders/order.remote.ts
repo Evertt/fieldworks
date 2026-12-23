@@ -35,6 +35,7 @@ import { orderByNumber } from "./server/lookup.ts";
 import { removeOrder } from "./server/operations.ts";
 import { photosOf } from "./server/photos.ts";
 import { STANDARD_HOURLY_RATE, priceOrders } from "./server/pricing.ts";
+import { hasTime } from "./server/time.ts";
 import { tenantOrderTypes } from "./server/types.ts";
 import { onAnyUnit, setOrderUnits, unitIdsOf } from "./server/units.ts";
 import { officeOrders, readWorkRecords } from "./server/work-record.ts";
@@ -105,12 +106,14 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 		const one = find(number);
 		const i = found.indexOf(one);
 		const record = orNotFound(records.get(number), notFound(number));
-		const { units, sites, notes, signoff } = record;
+		const { units, sites, notes, time, signoff } = record;
 		return {
 			order: { ...one, units, version: versions.get(one.id) ?? 0 },
 			sites,
 			/** What was recorded on it in the field. */
 			notes,
+			/** The time registered on it. */
+			time,
 			signoff,
 			totals: { ...prices[i], laborRate: one.engineer?.hourlyRate ?? STANDARD_HOURLY_RATE },
 			/** From the tenant's modules, e.g. a response time about to be missed. */
@@ -245,6 +248,8 @@ async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 						.toZonedDateTime({ timeZone: getTimeZone(), plainTime: scheduledTime ?? "00:00" })
 						.toInstant()
 				: null,
+			// Registered time decides the hours.
+			...(existing && (await hasTime(tx, existing.id)) && { laborHours: existing.laborHours }),
 			// The status, with the completion date that follows from it.
 			...change.columns,
 		};

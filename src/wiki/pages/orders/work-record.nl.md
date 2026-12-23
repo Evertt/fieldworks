@@ -16,19 +16,20 @@ Als het werk klaar is, houdt de opdracht er een **werkverslag** van bij:
   en waar het staat (de vestiging en de locatie);
 - de **notities** die de monteur onderweg schreef ("poortcode gewijzigd", "volgende keer een nieuwe
   motor nodig");
+- de gewerkte **tijd**: per bezoek wanneer de monteur begon en klaar was, de reistijd en het meerwerk;
 - de **aftekening**: wie voor de klant tekende, de handtekening van de monteur zelf, en wanneer.
 
 Vier schermen tonen het, en geen twee precies hetzelfde:
 
-- **De opdrachtpagina van kantoor** toont de notities, en wie op kantoor de aftekening vastlegde.
+- **De opdrachtpagina van kantoor** toont de notities, de tijd, en wie op kantoor de aftekening vastlegde.
   De monteur staat er met zijn volledige naam. De apparaten komen met de contact- en
   toegangsgegevens van de vestigingen, en de garantiedatum.
-- **De opdracht van de monteur** toont de notities, maar niet wie de aftekening vastlegde. De
+- **De opdracht van de monteur** toont de notities en de tijd, maar niet wie de aftekening vastlegde. De
   monteur staat er niet bij: dat is hij zelf. De apparaten komen met de contact- en
   toegangsgegevens van de vestigingen, bij zijn eigen opdracht.
-- **De opdracht van de klant** toont geen notities en niet wie de aftekening vastlegde. De monteur
-  staat er met zijn voornaam. Bij de apparaten staat alleen het adres van de vestigingen.
-- **De afgedrukte werkbon** toont geen notities en niet wie de aftekening vastlegde, en noemt de
+- **De opdracht van de klant** toont geen notities, geen tijd en niet wie de aftekening vastlegde. De
+  monteur staat er met zijn voornaam. Bij de apparaten staat alleen het adres van de vestigingen.
+- **De afgedrukte werkbon** toont de tijd, geen notities en niet wie de aftekening vastlegde, en noemt de
   monteur met zijn volledige naam. De apparaten staan erop zoals de klant ze ziet.
 
 Zo leest een klant nooit de notities van een monteur, ziet een monteur niet wie op kantoor de
@@ -65,7 +66,7 @@ van de checklistsmodule (`loadWorkOrder`). Elk leest zijn eigen kopgegevens erna
 van de scope.
 
 **Wie wat ziet, is één tabel.** `audiences` in hetzelfde bestand is de enige plek die het zegt:
-`office`, `engineer`, `customer` en `workOrder`, elk met `notes`, `collectedBy`, `engineer` en
+`office`, `engineer`, `customer` en `workOrder`, elk met `notes`, `time`, `collectedBy`, `engineer` en
 `units`. Een sleutel waar de tabel nee tegen zegt, zit niet in het _type_ van `WorkRecord<A>`. Het
 verslag van een klant heeft helemaal geen eigenschap `notes`, dus een pagina kan die niet per
 ongeluk tonen. Een nieuwe kolom die een portaal niet mag zien, wordt een sleutel in de tabel, geen
@@ -91,8 +92,13 @@ apparaten de vestiging van de klant als die er maar één heeft, anders geen. De
 gelezen zoals hun doelgroep ze ziet, door `readUnits()` (`src/lib/equipment/server/units.ts`); zie
 [Apparatuur](/wiki/domains/equipment).
 
-**Tonen** gaat met componenten voor elke shell: `<WorkUnits>`, `<SignOff>` en `<NotesList>`
+**Tonen** gaat met componenten voor elke shell: `<WorkUnits>`, `<TimeCard>`, `<SignOff>` en `<NotesList>`
 (`#lib/orders/components.ts`).
+
+**De tijd** is `order_time` (`src/lib/orders/server/time.ts`): de monteur registreert hem bij zijn
+opdracht en het kantoor op de opdrachtpagina, met dezelfde kaart. Een nieuwe registratie begint met de
+momenten van "Ik ben onderweg" en "Klus starten". De `laborHours` van de opdracht, waar de prijs uit volgt, is de
+som van de registraties.
 
 **De controle** is `checkWorkOrder()` in `src/lib/orders/server/work-check.ts`, verdeeld zoals bij
 de planningsassistent: vaste code rekent de feiten uit (de mediaan van de uren per apparaat, de prijs
@@ -102,8 +108,8 @@ Claude de notities en bevindingen als gegevens en schrijft het oordeel, de reden
 vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={62}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={211}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={124} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={145} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={65}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={224}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={124} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={189} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

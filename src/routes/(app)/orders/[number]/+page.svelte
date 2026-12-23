@@ -13,6 +13,7 @@
 		OrderPhotosCard,
 		OrderTags,
 		ScheduleCard,
+		TimeCard,
 		TypeLabel,
 		UnitsCard,
 		WorkCheckCard,
@@ -28,6 +29,7 @@
 	} from "#lib/orders/index.ts";
 	import {
 		deleteOrder,
+		getAssignableEngineers,
 		getOrder,
 		getOrderFacets,
 		getOrderHistory,
@@ -93,6 +95,12 @@
 
 	{#snippet side()}
 		<ScheduleCard {order} />
+		<TimeCard
+			{order}
+			entries={data.time}
+			canAdd={mayEditOrder(order.status)}
+			engineers={await getAssignableEngineers()}
+		/>
 		<WorkReport notes={data.notes} signoff={data.signoff} />
 		<CustomerCard customer={order.customer} title={m.orders_customer()} />
 		{#each data.sites as site (site.id)}

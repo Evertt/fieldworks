@@ -50,7 +50,7 @@ You land in the engineer portal as Lev Hoekstra, on a phone-shaped page.
 <TryIt as="engineer" />
 
 1. Open an order planned for today and **Start job**.
-2. Log some hours and add a note.
+2. Register your time and add a note.
 3. **Complete the job**: sign with your finger or mouse, and sign again as the engineer.
 
 Then switch to the planner (below) and open that order: the sign-off and the note are on it.

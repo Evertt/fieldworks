@@ -21,11 +21,6 @@
 	"portal_city": "Plaats",
 	"portal_call": "Bellen",
 	"portal_email": "Mailen",
-	"portal_labour": "Arbeid",
-	"portal_labour_description": "De uren die je tot nu toe aan deze klus hebt gewerkt.",
-	"portal_hours": "Uren",
-	"portal_save_hours": "Uren opslaan",
-	"portal_hours_saved": "Uren opgeslagen",
 	"portal_notes": "Notities",
 	"portal_no_notes": "Nog geen notities.",
 	"portal_note_label": "Nieuwe notitie",
@@ -70,5 +65,8 @@
 	"portal_frame_caption": "Monteursportaal · zo ziet de monteur het op zijn telefoon",
 	"portal_header_menu": "Menu",
 	"portal_unit_documents": "Documenten",
-	"portal_unit_documents_none": "Nog geen handleidingen of documenten voor dit apparaat."
+	"portal_unit_documents_none": "Nog geen handleidingen of documenten voor dit apparaat.",
+	"portal_hours_from_time": "De uren volgen uit de tijd die op deze klus is geregistreerd. Werk de app bij om ze te wijzigen.",
+	"portal_time_first_title": "Nog geen tijd geregistreerd",
+	"portal_time_first": "Registreer je tijd voordat de klant tekent, dan staat die op de werkbon."
 }

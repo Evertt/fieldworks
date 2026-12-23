@@ -2,6 +2,7 @@
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
+	import ClockIcon from "@lucide/svelte/icons/clock";
 	import MailIcon from "@lucide/svelte/icons/mail";
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 	import PlayIcon from "@lucide/svelte/icons/play";
@@ -15,6 +16,7 @@
 		onRecordChange,
 		refreshOnRecordChange,
 	} from "#lib/components/activity/change-feed.svelte.ts";
+	import Callout from "#lib/components/callout.svelte";
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
@@ -23,7 +25,13 @@
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatTime } from "#lib/i18n/index.ts";
-	import { OrderPhotosCard, SignOff, TypeLabel, WorkUnits } from "#lib/orders/components.ts";
+	import {
+		OrderPhotosCard,
+		SignOff,
+		TimeCard,
+		TypeLabel,
+		WorkUnits,
+	} from "#lib/orders/components.ts";
 	import { fieldActions, orderPriorityDisplay, orderStatusDisplay } from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
 
@@ -31,7 +39,6 @@
 	import { dayLabel } from "../work.ts";
 	import type { PageProps } from "./$types";
 	import CompleteForm from "./complete-form.svelte";
-	import HoursForm from "./hours-form.svelte";
 	import NotesCard from "./notes-card.svelte";
 
 	let { params }: PageProps = $props();
@@ -200,19 +207,18 @@
 	</Card.Content>
 </Card.Root>
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title>{m.portal_labour()}</Card.Title>
-		<Card.Description>{m.portal_labour_description()}</Card.Description>
-	</Card.Header>
-	<Card.Content>
-		{#if actions.work}
-			<HoursForm orderId={order.id} hours={order.laborHours} />
-		{:else}
-			<p class="text-lg tabular-nums">{m.common_count_hours_short({ count: order.laborHours })}</p>
-		{/if}
-	</Card.Content>
-</Card.Root>
+<!-- Hours logged as one number, before time was registered per visit, stay readable. -->
+<TimeCard
+	{order}
+	entries={data.time}
+	visit={data.visit}
+	canAdd={actions.time}
+	size="lg"
+	empty={order.laborHours ? loggedHours : undefined}
+/>
+{#snippet loggedHours()}
+	<p class="text-lg tabular-nums">{m.common_count_hours_short({ count: order.laborHours })}</p>
+{/snippet}
 
 <ExtensionSlot
 	point={orderParts}
@@ -229,7 +235,12 @@
 			<Card.Title>{m.portal_complete_title()}</Card.Title>
 			<Card.Description>{m.portal_complete_description()}</Card.Description>
 		</Card.Header>
-		<Card.Content>
+		<Card.Content class="flex flex-col gap-6">
+			{#if !data.time.length && !order.laborHours}
+				<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
+					<p>{m.portal_time_first()}</p>
+				</Callout>
+			{/if}
 			<CompleteForm
 				orderId={order.id}
 				contactName={customer.contactName}

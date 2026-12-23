@@ -188,6 +188,8 @@ export function fieldActions(status: OrderStatus) {
 		start: can("start", status),
 		/** Log hours and materials, and complete it with the customer's sign-off. */
 		work: can("complete", status),
+		/** Register time, also once the job is done (the way back), until it's invoiced. */
+		time: can("complete", status) || status === "completed",
 		/** Write a note, e.g. about access or what they found. */
 		note: can("start", status) || can("complete", status),
 		/** Add photos, e.g. of the type plate or what they found. */

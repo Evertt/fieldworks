@@ -45,7 +45,7 @@ const config: KnipConfig = {
 		"cloudflare/{entry,drizzle.config,export-database}.ts",
 		// The mobile app's hooks and routes, SvelteKit's only in a mobile build (`vite.config.ts`).
 		"src/mobile/hooks.{client,server}.ts",
-		"src/mobile/routes/**/+*.ts",
+		"src/mobile/routes/**/+*.{ts,svelte}",
 		// The energy module's simulator, run by hand (`node src/modules/energy/server/simulator.ts`).
 		"src/modules/energy/server/simulator.ts",
 	],

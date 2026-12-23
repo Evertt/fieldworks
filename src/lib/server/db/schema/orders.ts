@@ -17,7 +17,7 @@ import {
 } from "#lib/models.ts";
 
 import { user } from "../auth.schema.ts";
-import { createdAt, moment, tenantRef, tenantTable } from "../columns.ts";
+import { createdAt, day, moment, tenantRef, tenantTable } from "../columns.ts";
 import { customer } from "./customers.ts";
 import { engineer } from "./engineers.ts";
 import { equipment } from "./equipment.ts";
@@ -134,6 +134,50 @@ export const orderNote = tenantTable(
 		index("order_note_order").on(table.organizationId, table.orderId, table.createdAt),
 		index("order_note_user").on(table.userId),
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+	],
+);
+
+/**
+ * Time worked on an order: one visit or day of one engineer, with their travel and any extra work.
+ * What they add up to is the order's `laborHours` (`#lib/orders/time/time.ts`), which the price
+ * follows. Clock times are the engineer's own, `HH:MM`; durations are whole minutes, distances
+ * kilometres.
+ */
+export const orderTime = tenantTable(
+	"order_time",
+	{
+		orderId: integer("order_id").notNull(),
+		/** Who worked; empty for time taken over from elsewhere of someone who's no engineer here. */
+		engineerId: integer("engineer_id"),
+		/** Their name when it was registered. */
+		workerName: text("worker_name").notNull(),
+		day: day("day").notNull(),
+		workStart: text("work_start"),
+		workEnd: text("work_end"),
+		breakMinutes: integer("break_minutes").notNull().default(0),
+		/** The time on site, without the break. */
+		workMinutes: integer("work_minutes").notNull().default(0),
+		travelToMinutes: integer("travel_to_minutes").notNull().default(0),
+		travelBackMinutes: integer("travel_back_minutes").notNull().default(0),
+		distanceTo: integer("distance_to").notNull().default(0),
+		distanceBack: integer("distance_back").notNull().default(0),
+		/** Work besides what was ordered, on top of the time on site. */
+		extraMinutes: integer("extra_minutes").notNull().default(0),
+		extraDescription: text("extra_description"),
+		/** Whether the extra work was unforeseen, rather than agreed on. */
+		extraUnforeseen: integer("extra_unforeseen", { mode: "boolean" }).notNull().default(false),
+		/** What the office adds to the time, or takes off it. */
+		correctionMinutes: integer("correction_minutes").notNull().default(0),
+		/** Who corrected it; empty once their account is deleted. */
+		correctedBy: text("corrected_by").references(() => user.id, { onDelete: "set null" }),
+		createdAt: createdAt(),
+	},
+	(table) => [
+		index("order_time_order").on(table.organizationId, table.orderId, table.day),
+		index("order_time_engineer").on(table.organizationId, table.engineerId, table.day),
+		index("order_time_corrected_by").on(table.correctedBy),
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+		tenantRef(table, table.engineerId, engineer),
 	],
 );
 

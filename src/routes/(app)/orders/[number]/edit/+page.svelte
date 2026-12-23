@@ -15,7 +15,7 @@
 
 	let { params }: PageProps = $props();
 
-	const { order } = $derived(await getOrder(params.number));
+	const { order, time } = $derived(await getOrder(params.number));
 	const editable = $derived(isEditableOrder(order.status));
 	const orderHref = $derived(resolve("/(app)/orders/[number]", { number: order.number }));
 
@@ -45,6 +45,7 @@
 				<OrderForm
 					form={updateOrder}
 					order={{ ...order, version }}
+					hoursFromTime={time.length > 0}
 					options={await getOrderFormOptions()}
 					cancelHref={orderHref}
 				>

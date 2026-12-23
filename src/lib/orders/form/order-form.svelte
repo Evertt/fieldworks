@@ -32,12 +32,15 @@
 		form,
 		options,
 		order,
+		hoursFromTime = false,
 		cancelHref,
 		parts,
 	}: {
 		form: typeof createOrder | typeof updateOrder;
 		options: Options;
 		order?: Order;
+		/** Whether time is registered on it, which its hours then follow. */
+		hoursFromTime?: boolean;
 		cancelHref: string;
 		/** The modules' parts of the form, given the fields to name their inputs under. */
 		parts?: Snippet<[FormPartsFields<"orders.form">]>;
@@ -162,6 +165,8 @@
 			field={fields.laborHours}
 			label={m.orders_field_labor()}
 			value={order?.laborHours ?? 0}
+			readonly={hoursFromTime}
+			description={hoursFromTime ? m.orders_time_hours_follow() : undefined}
 			min={0}
 			step={0.25}
 		/>

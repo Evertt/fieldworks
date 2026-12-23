@@ -21,11 +21,6 @@
 	"portal_city": "City",
 	"portal_call": "Call",
 	"portal_email": "Email",
-	"portal_labour": "Labour",
-	"portal_labour_description": "Hours worked on this job so far.",
-	"portal_hours": "Hours",
-	"portal_save_hours": "Save hours",
-	"portal_hours_saved": "Hours saved",
 	"portal_notes": "Notes",
 	"portal_no_notes": "No notes yet.",
 	"portal_note_label": "Add a note",
@@ -70,5 +65,8 @@
 	"portal_frame_caption": "Engineer portal · how engineers see it on their phone",
 	"portal_header_menu": "Menu",
 	"portal_unit_documents": "Documents",
-	"portal_unit_documents_none": "No manuals or documents for this unit yet."
+	"portal_unit_documents_none": "No manuals or documents for this unit yet.",
+	"portal_hours_from_time": "The hours follow from the time registered on this job. Update the app to change them.",
+	"portal_time_first_title": "No time registered yet",
+	"portal_time_first": "Register your time before the customer signs, so it's on the work order."
 }

@@ -13,10 +13,12 @@ import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
 	engineerWork,
 	findEngineerOrder,
+	hasTime,
 	orderCommitted,
 	photosOf,
 	readWorkRecord,
 	transitionOrder,
+	visitOf,
 } from "#lib/orders/server/index.ts";
 import { id, laborHours, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
@@ -88,9 +90,18 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		readWorkRecord(scope),
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
-	const { units, sites, notes, signoff } = record;
-	const photos = (await photosOf([found.id])).get(found.id) ?? [];
-	return { order: { ...found, units }, sites, notes, signoff, photos };
+	const { units, sites, notes, time, signoff } = record;
+	const [photos, visit] = await Promise.all([photosOf([found.id]), visitOf(found)]);
+	return {
+		order: { ...found, units },
+		sites,
+		notes,
+		time,
+		/** When they set out and started, to suggest the time of a new entry. */
+		visit,
+		signoff,
+		photos: photos.get(found.id) ?? [],
+	};
 });
 
 /**
@@ -134,13 +145,17 @@ export const startWork = forEngineers.form(v.object({ id: id() }), async (input)
 	refreshMyOrder(number);
 });
 
-/** Sets the hours of labour on a job under way. */
+/**
+ * Sets the hours of labour on a job under way, for installed apps from before time was registered
+ * per visit; refused once there is such time, which the hours then follow.
+ */
 export const logHours = forEngineers.form(
 	v.object({ id: id(), laborHours: laborHours() }),
 	async (input, issue) => {
 		if (input.laborHours > 24 * 14) invalid(issue.laborHours(m.portal_hours_too_many()));
 		const number = await db.transaction(async (tx) => {
 			const found = await findEngineerOrder(tx, { id: input.id }, "work");
+			if (await hasTime(tx, found.id)) invalid(issue.laborHours(m.portal_hours_from_time()));
 			const after = { laborHours: input.laborHours };
 			await tx.update(order).set(after).where(idInTenant(order, found.id));
 			await recordActivity(tx, {

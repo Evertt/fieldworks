@@ -19,6 +19,7 @@ import { modules } from "#lib/modules/manifests.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { currentUser, idsInTenant, inTenant } from "#lib/server/auth/index.ts";
 import type { Runner, Transaction } from "#lib/server/db/index.ts";
+import { notInList } from "#lib/server/db/parameters.ts";
 import { activity, customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -40,7 +41,10 @@ const countsItself = (type: string) =>
 /** The entries about a part of a record of `type` that count: none unless its parts do. */
 const countsAsPart = (type: string) =>
 	type === "order"
-		? and(eq(activity.parentType, type), ne(activity.subjectType, "order_photo"))
+		? and(
+				eq(activity.parentType, type),
+				notInList(activity.subjectType, ["order_photo", "order_time"]),
+			)
 		: undefined;
 
 /**

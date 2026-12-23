@@ -23,6 +23,7 @@ import type { Component } from "svelte";
 import { parseRoles } from "#lib/auth/index.ts";
 import {
 	formatCents,
+	formatMinutes,
 	formatNumber,
 	formatStoredDay,
 	formatStoredMoment,
@@ -164,6 +165,8 @@ const hiddenColumns = (value: unknown) =>
 		.join(", ") || "—";
 /** A number of hours, e.g. "2.5 h". */
 const hours = (value: unknown) => m.common_count_hours_short({ count: Number(value) });
+/** A number of minutes, e.g. "1 hr, 30 min". */
+const duration = (value: unknown) => formatMinutes(Number(value));
 /** A member's roles as stored (`owner,engineer`), e.g. "Owner, Field engineer". */
 const roles = (value: unknown) =>
 	parseRoles(String(value))
@@ -299,6 +302,30 @@ export const coreSubjectTypes = {
 	 * place among the order's photos (`#1`); logged with its order as its parent, on whose page it is.
 	 */
 	order_photo: { noun: m.activity_subject_order_photo, onParentPage: true },
+	/**
+	 * Time registered on an order (`order_time`), by who worked and the day; logged with its order as
+	 * its parent, on whose page it is.
+	 */
+	order_time: {
+		noun: m.activity_subject_order_time,
+		onParentPage: true,
+		fields: {
+			engineerId: { ref: "engineer" },
+			day: { label: m.orders_time_day, format: day },
+			workStart: { label: m.orders_time_start },
+			workEnd: { label: m.orders_time_end },
+			breakMinutes: { label: m.orders_time_break, format: duration },
+			workMinutes: { label: m.orders_time_work, format: duration },
+			travelToMinutes: { label: m.orders_time_travel_to, format: duration },
+			travelBackMinutes: { label: m.orders_time_travel_back, format: duration },
+			distanceTo: { label: m.orders_time_distance_to },
+			distanceBack: { label: m.orders_time_distance_back },
+			extraMinutes: { label: m.orders_time_extra, format: duration },
+			extraDescription: { label: m.orders_time_extra_description },
+			extraUnforeseen: { label: m.orders_time_extra_unforeseen },
+			correctionMinutes: { label: m.orders_time_correction, format: duration },
+		},
+	},
 	/**
 	 * A unit's document (`equipment_document`), by its title; logged with its unit as its parent, on
 	 * whose page it is.

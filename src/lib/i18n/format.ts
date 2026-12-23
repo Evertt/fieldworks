@@ -184,6 +184,26 @@ export function formatStopwatch(milliseconds: number, { hours = false } = {}) {
  */
 export const formatNumber = numberFormatter({ maximumFractionDigits: 2 });
 
+const hourUnit = numberFormatter({ style: "unit", unit: "hour", maximumFractionDigits: 0 });
+const minuteUnit = numberFormatter({ style: "unit", unit: "minute", maximumFractionDigits: 0 });
+
+/** Formats a duration in minutes, e.g. `95` → `1 hr 35 min`; in Dutch `1 u 35 min`. */
+export function formatMinutes(minutes: number, locale?: Locale) {
+	const size = Math.abs(minutes);
+	const [hours, rest] = [Math.floor(size / 60), size % 60];
+	const text = [
+		...(hours ? [hourUnit(hours, locale)] : []),
+		...(rest || !hours ? [minuteUnit(rest, locale)] : []),
+	].join(" ");
+	return minutes < 0 ? `−${text}` : text;
+}
+
+const kilometreUnit = numberFormatter({ style: "unit", unit: "kilometer" });
+
+/** A distance in kilometres, e.g. `24 km`. */
+export const formatKilometres = (kilometres: number, locale?: Locale) =>
+	kilometreUnit(kilometres, locale);
+
 const kilobytes = numberFormatter({ style: "unit", unit: "kilobyte", maximumFractionDigits: 0 });
 const megabytes = numberFormatter({ style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
 

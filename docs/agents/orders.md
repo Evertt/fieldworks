@@ -86,6 +86,23 @@ from its acceptance: the contracts module counts an order awaiting acceptance as
 yet, like a quote (`waitingStatuses` in `src/modules/contracts/coverage.ts`). Orders made in the
 office start as quotes, past acceptance.
 
+## Time
+
+Time worked on an order is `order_time` (`src/lib/orders/time/`, `src/lib/orders/server/time.ts`): a
+row per engineer's visit or day, with their times, break, travel, distances and extra work.
+`saveOrderTime` and `deleteOrderTime` (`forAnyRole`) serve both the engineer portal and the office's
+order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed work order.
+
+- `order.laborHours`, which prices, invoices and the work check read, is the entries' payable time
+  (work, extra work and correction), added up again on each change. An order without entries keeps
+  the number typed in its form; with entries, the form shows it and the server keeps it.
+- The access registry's `order_time` is a part of `order`: the office changes any entry until the
+  order is invoiced, the engineer those of the order's engineer (`fieldActions()`'s `time`, also
+  once it's completed, for the way back). The customer portal reads none.
+- A new entry starts with `suggestEntry()`: from "Start job" until now or the completion, and the
+  travel from "On my way".
+- `logHours` stays for installed apps from before this, and refuses once an order has entries.
+
 ## Photos
 
 An order's photos are `order_photo` rows (`src/lib/orders/server/photos.ts`), their files in the
@@ -134,10 +151,10 @@ portal's (`getMyOrder`), the customer portal's (`getPortalOrder`) and the checkl
 printed work order (`loadWorkOrder`); each reads its own header beside it (the order's columns, the
 customer, the request, prices, tags, history, checklists), on the scope's `where`.
 
-- **Who sees what** is the `audiences` table, the only place it's declared: `office` (the notes,
-  who in the office collected the sign-off, the engineer in full), `engineer` (the notes, not who
-  collected it, no engineer: it's them), `customer` (no notes, the engineer by first name) and
-  `workOrder` (no notes, the engineer in full). Its units and their sites are as the units'
+- **Who sees what** is the `audiences` table, the only place it's declared: `office` (the notes, the time,
+  who in the office collected the sign-off, the engineer in full), `engineer` (the notes, the time, not who
+  collected it, no engineer: it's them), `customer` (no notes or time, the engineer by first name) and
+  `workOrder` (no notes, the time, the engineer in full). Its units and their sites are as the units'
   audience it names sees them (`units`, see "Units and locations" below): the office's and the
   engineer's (at their own order, so at its sites) with the sites' `onSite` columns, the customer's
   and the printed work order's with the address; only the office sees a unit's warranty date. A key

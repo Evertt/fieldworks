@@ -44,7 +44,7 @@ heeft: de klus, de apparaten, de vestiging met de toegangsinstructies, en de con
 klant, met knoppen om te bellen en te mailen.
 
 Bij een ingeplande opdracht tikt de monteur op **Ik ben onderweg** als hij vertrekt; de klant leest
-dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), schrijft hij de uren, voegt hij notities en foto's toe en rondt hij de klus
+dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), registreert hij zijn tijd, voegt hij notities en foto's toe en rondt hij de klus
 af: de klant tekent op het scherm, en de monteur ook. Wie de QR-code van een apparaat of een plek
 scant, opent die in dit portaal, met de open opdrachten van de monteur ervoor, een apparaat ook
 met zijn handleidingen en documenten om ter plekke te openen en zijn tijdlijn (zie

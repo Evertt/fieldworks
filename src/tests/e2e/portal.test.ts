@@ -213,11 +213,18 @@ describe("the engineer portal", () => {
 		expect(await fitsWidth(page)).toBe(true);
 	});
 
-	test("logging hours saves them", async () => {
+	test("registering time adds it to the order's hours", async () => {
 		const { page } = app;
-		await page.getByLabel("Hours").fill("2.75");
-		await page.getByRole("button", { name: "Save hours" }).click();
-		await app.toast("Hours saved");
+		await page.getByRole("button", { name: "Register time" }).click();
+		const dialog = page.getByRole("dialog");
+		// It starts with when the job was started, just now.
+		expect(await dialog.getByLabel("Start").inputValue()).toMatch(/^\d\d:\d\d$/);
+		await dialog.getByLabel("Start").fill("08:00");
+		await dialog.getByLabel("End").fill("10:45");
+		await dialog.getByLabel("Travel there (minutes)").fill("20");
+		await dialog.getByRole("button", { name: "Save" }).click();
+		await app.toast("Time saved");
+		await page.locator("[data-time-total]").getByText("2 hr 45 min").waitFor();
 		expect((await orderByNumber(job.number)).labor_hours).toBe(2.75);
 	});
 
@@ -343,12 +350,7 @@ describe("the engineer portal", () => {
 				changes: { status: ["on_the_way", "in_progress"] },
 				note: null,
 			},
-			{
-				action: "updated",
-				subject_type: "order",
-				changes: { laborHours: [job.labor_hours, 2.75] },
-				note: null,
-			},
+			{ action: "created", subject_type: "order_time", changes: null, note: null },
 			{
 				action: "note_added",
 				subject_type: "order",

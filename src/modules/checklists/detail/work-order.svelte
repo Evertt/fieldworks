@@ -9,6 +9,7 @@
 	import { siteAddressLine } from "#lib/customers/index.ts";
 	import { unitLine, unitTitle } from "#lib/equipment/index.ts";
 	import { formatDate, formatDateTime, formatNumber, label } from "#lib/i18n/index.ts";
+	import { TimeTable } from "#lib/orders/components.ts";
 
 	import { completerName } from "../display.ts";
 	import { checklistLabels } from "../labels.ts";
@@ -161,6 +162,13 @@
 			<ChecklistPoints results={checklist.results} remarks={checklist.remarks} grouped />
 		</section>
 	{/each}
+
+	{#if data.time.length}
+		<section class="flex flex-col gap-2">
+			<h2 class="text-base font-semibold">{m.orders_time_title()}</h2>
+			<TimeTable entries={data.time} />
+		</section>
+	{/if}
 
 	<section class="signatures grid gap-4 sm:grid-cols-2 print:grid-cols-2" data-signatures>
 		{#each signatures as signature (signature.key)}
