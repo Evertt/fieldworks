@@ -1,0 +1,123 @@
+/**
+ * Builds the mobile app for iOS (docs/agents/mobile.md): `pnpm mobile:ios` for the simulator,
+ * `pnpm mobile:ios --device` signed for the iPhone connected to this Mac, and installed on it.
+ *
+ * Tauri's own `ios build` can't do the second for a free team: Apple gives that a profile only for
+ * a phone it knows, and Xcode registers one only when it builds for that very phone.
+ */
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+
+import { mobileBackend } from "./mobile-routes.ts";
+
+const root = join(import.meta.dirname, "..");
+const tauri = join(root, "src-tauri");
+const project = join(tauri, "gen/apple");
+const name = "fieldworks-mobile";
+
+const run = (command: string, args: string[], cwd = root, env: NodeJS.ProcessEnv = {}) =>
+	execFileSync(command, args, { cwd, stdio: "inherit", env: { ...process.env, ...env } });
+
+const { values } = parseArgs({ options: { device: { type: "boolean", default: false } } });
+mobileBackend(process.env.MOBILE_BACKEND);
+const team = process.env.APPLE_DEVELOPMENT_TEAM;
+if (values.device && !team) {
+	throw new Error("Set APPLE_DEVELOPMENT_TEAM to your team's id (Xcode, Settings, Accounts).");
+}
+
+if (!existsSync(project)) run("pnpm", ["tauri", "ios", "init"], root, { CI: undefined });
+// The project starts with Tauri's icon.
+cpSync(join(tauri, "icons/ios"), join(project, "Assets.xcassets/AppIcon.appiconset"), {
+	recursive: true,
+});
+
+if (values.device) installOnPhone(connectedPhone());
+else run("pnpm", ["tauri", "ios", "build", "--debug", "--target", "aarch64-sim"]);
+
+/** The id of the one iPhone or iPad connected to this Mac. */
+function connectedPhone() {
+	const report = join(tauri, "target/devices.json");
+	mkdirSync(join(tauri, "target"), { recursive: true });
+	execFileSync("xcrun", ["devicectl", "list", "devices", "--json-output", report]);
+	const { result } = JSON.parse(readFileSync(report, "utf8")) as {
+		result: {
+			devices: {
+				hardwareProperties: { udid: string; platform: string; reality: string };
+				connectionProperties: { pairingState: string; transportType?: string };
+			}[];
+		};
+	};
+	const phones = result.devices.filter(
+		({ hardwareProperties: { platform, reality }, connectionProperties }) =>
+			platform === "iOS" &&
+			reality === "physical" &&
+			connectionProperties.pairingState === "paired" &&
+			connectionProperties.transportType,
+	);
+	if (phones.length !== 1) {
+		throw new Error(`Connect one unlocked iPhone to this Mac; it sees ${phones.length}.`);
+	}
+	return phones[0].hardwareProperties.udid;
+}
+
+/** Builds as Tauri does, but with Xcode aimed at `phone`, from a copy of the project. */
+function installOnPhone(phone: string) {
+	run("pnpm", ["run", "build:mobile"]);
+	run(
+		"cargo",
+		["build", "--lib", "--target", "aarch64-apple-ios", "--features", "tauri/custom-protocol"],
+		tauri,
+		{ IPHONEOS_DEPLOYMENT_TARGET: "15.0" },
+	);
+
+	const copy = join(tauri, "target/iphone");
+	rmSync(copy, { recursive: true, force: true });
+	cpSync(project, copy, {
+		recursive: true,
+		filter: (path) => path !== join(project, "build"),
+	});
+	mkdirSync(join(copy, "Externals/arm64/debug"), { recursive: true });
+	cpSync(
+		join(tauri, "target/aarch64-apple-ios/debug/libfieldworks_mobile.a"),
+		join(copy, "Externals/arm64/debug/libapp.a"),
+	);
+	// Without the step that has Tauri run cargo, and the Rust sources' folder, which isn't here.
+	const spec = join(copy, "project.yml");
+	const [kept] = readFileSync(spec, "utf8").split("    preBuildScripts:");
+	writeFileSync(spec, kept.replace("fileGroups: [../../src]\n", ""));
+	run("xcodegen", ["generate", "--quiet"], copy);
+	run(
+		"/usr/libexec/PlistBuddy",
+		["-c", `Merge ${join(tauri, "Info.ios.plist")}`, `${name}_iOS/Info.plist`],
+		copy,
+	);
+
+	const products = join(tauri, "target/iphone-build");
+	run(
+		"xcodebuild",
+		[
+			"-quiet",
+			"-project",
+			`${name}.xcodeproj`,
+			"-scheme",
+			`${name}_iOS`,
+			"-configuration",
+			"debug",
+			"-destination",
+			`id=${phone}`,
+			"-derivedDataPath",
+			products,
+			"-allowProvisioningUpdates",
+			"-allowProvisioningDeviceRegistration",
+			`DEVELOPMENT_TEAM=${team}`,
+			"CODE_SIGN_STYLE=Automatic",
+			"CODE_SIGN_IDENTITY=Apple Development",
+			"build",
+		],
+		copy,
+	);
+	const app = join(products, "Build/Products/debug-iphoneos/Fieldworks.app");
+	run("xcrun", ["devicectl", "device", "install", "app", "--device", phone, app]);
+}

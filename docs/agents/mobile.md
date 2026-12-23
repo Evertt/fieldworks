@@ -32,12 +32,14 @@ Before the app has users, it needs a check of the oldest version the server stil
 
 ```sh
 export MOBILE_BACKEND=http://localhost:4310    # the server's origin; https unless it's this machine
-pnpm tauri ios init                            # once: writes src-tauri/gen/apple (not in git)
-pnpm tauri ios build --debug --target aarch64-sim
+pnpm mobile:ios                                # for the simulator
+APPLE_DEVELOPMENT_TEAM=<id> pnpm mobile:ios --device    # signed, onto the connected iPhone
 cargo test --manifest-path src-tauri/Cargo.toml --lib    # after a pnpm build:mobile
 ```
 
-`tauri ios build` wants the simulator runtime of Xcode's own iOS version. The server is a production
+The script makes the Xcode project (`src-tauri/gen/apple`, not in git) the first time, and puts our icon
+in it: after changing `icon.svg`, run `pnpm tauri icon src-tauri/icon.svg`. A free team's signature
+lasts seven days. The simulator build wants the runtime of Xcode's own iOS version. The server is a production
 build (`pnpm build`, then `ORIGIN=$MOBILE_BACKEND pnpm preview --port 4310`).
 
 ## Not there yet

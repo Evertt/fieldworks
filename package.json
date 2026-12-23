@@ -29,6 +29,7 @@
 		"dev:cloudflare": "ADAPTER=cloudflare vp build && wrangler dev",
 		"deploy:cloudflare": "ADAPTER=cloudflare vp build && wrangler deploy",
 		"build:mobile": "NODE_ENV=production ADAPTER=mobile vp build",
+		"mobile:ios": "node scripts/mobile-ios.ts",
 		"tauri": "tauri",
 		"types:cloudflare": "wrangler types cloudflare/worker-configuration.d.ts --env-file=.dev.vars.example",
 		"prepare": "vp config && vpr generate; playwright install chromium || true",
