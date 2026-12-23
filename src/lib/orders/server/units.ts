@@ -64,6 +64,7 @@ interface UnitsOptions<C extends SelectedFields> {
 	columns?: C;
 	/** Of the units, only those this holds for (on `equipment`), e.g. a contact's sites. */
 	where?: SQL;
+	tx?: Transaction;
 }
 
 /**
@@ -72,13 +73,13 @@ interface UnitsOptions<C extends SelectedFields> {
  */
 export async function listedUnitsOf<C extends SelectedFields = {}>(
 	orderIds: readonly number[],
-	{ columns, where }: UnitsOptions<C> = {},
+	{ columns, where, tx }: UnitsOptions<C> = {},
 ): Promise<Map<number, (ListedUnit & SelectResultFields<C>)[]>> {
 	type Unit = ListedUnit & SelectResultFields<C>;
 	const ids = [...new Set(orderIds)];
 	const units = new Map(ids.map((id) => [id, [] as Unit[]]));
 	if (!ids.length) return units;
-	const query = db
+	const query = (tx ?? db)
 		.select({
 			orderId: orderUnit.orderId,
 			id: equipment.id,

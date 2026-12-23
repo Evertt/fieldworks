@@ -35,15 +35,30 @@ export async function requestOrder(
 		via?: ReportChannel;
 	},
 ) {
-	const { organizationId, user } = currentTenant();
+	const { user } = currentTenant();
+	return createRequest(tx, draft, { userId: user.id, reporterName: user.name, fault, via });
+}
+
+/** An external requester has no local account or portal mail subscription. */
+export function requestExternalOrder(
+	tx: Transaction,
+	draft: Omit<OrderDraft, "status" | "engineerId" | "completedAt" | "laborHours">,
+	reporterName: string,
+) {
+	return createRequest(tx, draft, { reporterName, userId: null, via: null, fault: null });
+}
+
+async function createRequest(
+	tx: Transaction,
+	draft: Omit<OrderDraft, "status">,
+	reporter: Pick<typeof orderRequest.$inferInsert, "userId" | "reporterName" | "via" | "fault">,
+) {
+	const { organizationId } = currentTenant();
 	const [created] = await createOrders(tx, [{ ...draft, status: "awaiting_acceptance" }]);
 	await tx.insert(orderRequest).values({
 		orderId: created.id,
 		organizationId,
-		userId: user.id,
-		reporterName: user.name,
-		fault,
-		via,
+		...reporter,
 		// The mails about its progress are in this language (`./reporter-mail.ts`).
 		reporterLocale: getLocale(),
 	});

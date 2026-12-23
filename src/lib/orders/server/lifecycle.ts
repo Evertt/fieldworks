@@ -19,6 +19,7 @@ import {
 	engineerOrderNotFound,
 	idInTenant,
 	idsInTenant,
+	isSystemUser,
 	inTenant,
 } from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
@@ -98,7 +99,12 @@ async function writeDecision(
 	mode: "transition" | "restore",
 ) {
 	await tx.update(order).set(values).where(idInTenant(order, found.id));
-	if (mode === "transition" || found.status !== values.status)
+	if (
+		mode === "transition" ||
+		found.status !== values.status ||
+		replanned(found.scheduledFor, values.scheduledFor ?? null) ||
+		(found.scheduledFor && values.scheduledFor === null)
+	)
 		await saveOrderParts({ tx, order: found, from: found.status, status: values.status }).catch(
 			refusedWhole,
 		);
@@ -165,10 +171,11 @@ export async function transitionOrder(
 	const at = Temporal.Now.instant();
 	const completedAt = completion(rule.completedAt ?? "follows", status, found.completedAt, at);
 	const values = { ...columns, status, ...(completedAt !== undefined && { completedAt }) };
-	await writeDecision(tx, found, values, "transition");
+	// Save hooks can read the decision and signed work in the same transaction.
 	if (transition.verb === "accept") await decide(tx, found.id, null);
 	if (transition.verb === "reject") await decide(tx, found.id, transition.reason);
 	if (transition.verb === "complete") await signOff(tx, found.id, transition.signoff, at);
+	await writeDecision(tx, found, values, "transition");
 	await recordActivity(tx, {
 		action: rule.action,
 		subject: orderSubject(found),
@@ -397,6 +404,10 @@ async function decide(tx: Transaction, orderId: number, rejectionReason: string 
 	const { user } = currentTenant();
 	await tx
 		.update(orderRequest)
-		.set({ decidedAt: Temporal.Now.instant(), decidedBy: user.id, rejectionReason })
+		.set({
+			decidedAt: Temporal.Now.instant(),
+			decidedBy: isSystemUser(user) ? null : user.id,
+			rejectionReason,
+		})
 		.where(and(eq(orderRequest.orderId, orderId), inTenant(orderRequest)));
 }
