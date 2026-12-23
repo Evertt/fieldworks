@@ -219,7 +219,7 @@ pathname.startsWith("/wiki/")`)
   - `"lists every section with pages in the sidebar"`: the nav's group labels equal those of
     `wikiNav()`.
 - [ ] **Step 3: Run** the load spec, and the e2e file through the lock:
-      `lockf -k /tmp/mysk-service-tests.lock pnpm exec vp test run --project e2e src/tests/e2e/wiki.test.ts`.
+      `lockf -k /tmp/fieldworks-tests.lock pnpm exec vp test run --project e2e src/tests/e2e/wiki.test.ts`.
       Expected: both FAIL.
 - [ ] **Step 4: Implement** the routes, the shell and the links. If `shellOf()`'s redirect in
       `hooks.server.ts` catches `/wiki` for a signed-in user, skip it for public paths as it does

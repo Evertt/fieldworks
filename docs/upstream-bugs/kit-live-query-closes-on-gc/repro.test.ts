@@ -3,7 +3,7 @@
  * `../README.md`). Runs as an e2e test from `src/tests/e2e/` (copy it there):
  *
  *     PROBE_OUT=order-unit-back.json PROBE_OUT2=distinct-orders.json \
- *       lockf -k /tmp/mysk-service-tests.lock pnpm exec vp test run --project e2e <this file>
+ *       lockf -k /tmp/fieldworks-tests.lock pnpm exec vp test run --project e2e <this file>
  *
  * It tracks each `text/event-stream` fetch without touching its body's data (no `clone()`, whose
  * tee would keep the source alive): open once its headers came, closed on its signal's abort or its

@@ -19,7 +19,7 @@ removal on the server, a format, a colour or a reactive utility, find its one wa
    brought in.
 
 Every e2e run (and `pnpm test`, the whole suite) goes through the shared lock, so runs from other
-checkouts wait their turn: `flock /tmp/mysk-service-tests.lock …` (macOS: `lockf -k`). CI
+checkouts wait their turn: `flock /tmp/fieldworks-tests.lock …` (macOS: `lockf -k`). CI
 (`.github/workflows/ci.yml`) runs everything on each push and deploys `main` to Cloudflare; check
 its result after pushing. Parallel agents that edit code each work in their own worktree: rename
 its branch after the task, then `git worktreeinclude apply` (`.env`) and `pnpm install`.
