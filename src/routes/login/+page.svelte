@@ -10,8 +10,8 @@
 	import PublicShell from "../public-shell.svelte";
 	import { login } from "./login.remote.ts";
 
-	/** The mobile app has the engineer portal only (docs/agents/mobile.md). */
-	const roles = __MOBILE_BACKEND__ ? (["engineer"] as const) : demoRoles;
+	/** The mobile app has the portals, not the office (docs/agents/mobile.md). */
+	const roles = __MOBILE_BACKEND__ ? demoRoles.filter((role) => role !== "planner") : demoRoles;
 
 	const { email, _password, redirectTo } = login.fields;
 	const emailId = $props.id();
