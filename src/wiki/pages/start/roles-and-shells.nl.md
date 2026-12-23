@@ -159,7 +159,7 @@ klantcontact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> en <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">de rollen</SourceLink>, met <code>isFieldEngineer()</code> en
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={150}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={151}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">de kaarten hierboven</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">het telefoonkader</SourceLink> en
   <SourceLink path="src/lib/themes/touch.css">de tikmaten</SourceLink>

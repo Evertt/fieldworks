@@ -17,16 +17,25 @@ hosted site in a webview. The data is the server's, through the same remote func
 - **Requests**: SvelteKit calls `/_app/remote/…` on the page's origin, and its server refuses a call
   from another. `src/mobile/transport.ts` hands those calls to `src-tauri/src/backend.rs`, which sends
   them to the one server the app was built for (`MOBILE_BACKEND`), with that server's origin.
-- **The session** cookie is kept by the native side, in the app's data folder; the page can't read
-  it. A new path or cookie the pages need has to be let through in `backend.rs`.
-- **Files** (`/photos/<id>`, `/documents/<id>`) load through the `backend:` scheme
-  (`src/mobile/files.ts`).
+- **The session** cookie is kept by the native side (`src-tauri/src/vault.rs`: the Keychain on iOS);
+  the page can't read it. A new path or cookie the pages need has to be let through in `backend.rs`.
+- **Files**: photos (`/photos/<id>`) load through the `backend:` scheme (`src/mobile/files.ts`); a
+  document (`/documents/<id>`) opens in the system's own viewer (`src-tauri/src/preview.rs`).
+- **Without a connection** (`src/mobile/offline.ts`) the app shows the server's last answer to each
+  query, at most a week old, with a bar that says since when. Only what was opened before is there,
+  photos and documents aren't, and changes fail. The server says whose an answer is
+  (`x-app-scope`, `#lib/server/mobile-app.ts`), so another user's or organization's never shows.
 
 ## Installed apps lag behind the server
 
-An installed app calls the server with the ids and arguments of the day it was built. Moving or
-renaming a `*.remote.ts` file or function the portal uses, or making an argument required, breaks it.
-Before the app has users, it needs a check of the oldest version the server still answers.
+An installed app calls the server with the ids, arguments and answers of the day it was built.
+
+- `src/mobile/remotes.json` lists the remote functions installed apps call; a build adds to it, and
+  `scripts/mobile-remotes.spec.ts` fails when one is gone. Keep it where it is, under its name.
+- That spec doesn't see other arguments or another shape of answer. Add optional arguments and new
+  fields only; for anything else, make a new function and keep the old one.
+- When that can't be: raise `APP_API` (`src/lib/mobile-app.ts`), release the app, and once everyone can
+  have it raise `OLDEST_APP_API`. The server then refuses older apps, which ask for the update.
 
 ## Building
 
@@ -44,6 +53,6 @@ build (`pnpm build`, then `ORIGIN=$MOBILE_BACKEND pnpm preview --port 4310`).
 
 ## Not there yet
 
-The customer portal, reporting a problem, the wiki, work without a connection, push, the native QR
-scanner, the session in the Keychain, Android, and signing for a device or a store. A PDF shows only
-as iOS draws one inside a page (its first page, unscaled): it needs the system's own viewer.
+The customer portal, reporting a problem, the wiki, changes made without a connection, push (it needs
+a paid Apple team), Android, and signing for a store. Elsewhere than on iOS the session is a plain
+file, and a PDF shows in the page.

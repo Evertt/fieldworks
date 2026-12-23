@@ -4,10 +4,12 @@
  * SvelteKit as `files.routes` in a mobile build. Vite follows a link to the file itself, so relative
  * imports work and the remote functions keep the ids the server knows them by (a hash of the path).
  */
-import { mkdirSync, readdirSync, rmSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 
 import type { Plugin } from "vite-plus";
+
+import { APP_API } from "../src/lib/mobile-app.ts";
 
 /** What the app bundles of `src/routes`: the root layout, signing in and the engineer portal. */
 const bundled = ["+layout.svelte", "+error.svelte", "login", "(field)"];
@@ -42,14 +44,41 @@ export function mobileBackend(value: string | undefined) {
 }
 
 /**
- * Writes that origin into the bundle (`backend.txt`), which `src-tauri/build.rs` compiles into the
- * native side: so the two can't be of different servers.
+ * The remote functions installed apps call (`<file>#<name>`). A build adds those it uses and takes
+ * none away: older apps still call them, until the server refuses those (`OLDEST_APP_API`).
+ * `mobile-remotes.spec.ts` fails when one is gone from its file.
+ */
+export const mobileRemotes = "src/mobile/remotes.json";
+
+function addRemotes(root: string, used: string[]) {
+	const file = join(root, mobileRemotes);
+	const known = JSON.parse(readFileSync(file, "utf8")) as string[];
+	const all = [...new Set([...known, ...used])].toSorted();
+	if (all.length > known.length) writeFileSync(file, `${JSON.stringify(all, null, "\t")}\n`);
+}
+
+/**
+ * Writes that origin (`backend.txt`) and the app's number (`app-api.txt`, `APP_API`) into the bundle,
+ * which `src-tauri/build.rs` compiles into the native side: so the two can't differ.
  */
 export const mobileBackendPlugin = (backend: string): Plugin => ({
 	name: "fieldworks:mobile-backend",
-	generateBundle() {
+	generateBundle(_options, bundle) {
 		if (this.environment.name === "client") {
 			this.emitFile({ type: "asset", fileName: "backend.txt", source: backend });
+			this.emitFile({ type: "asset", fileName: "app-api.txt", source: String(APP_API) });
+			const { root } = this.environment.config;
+			const modules = Object.values(bundle).flatMap((chunk) =>
+				chunk.type === "chunk" ? Object.entries(chunk.modules) : [],
+			);
+			addRemotes(
+				root,
+				modules
+					.filter(([id]) => id.endsWith(".remote.ts"))
+					.flatMap(([id, { renderedExports }]) =>
+						renderedExports.map((name) => `${relative(root, id)}#${name}`),
+					),
+			);
 		}
 	},
 });

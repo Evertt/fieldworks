@@ -8,8 +8,22 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 import { loginUrl } from "#lib/auth/index.ts";
+import { APP_OUTDATED_CODE, APP_OUTDATED_STATUS } from "#lib/mobile-app.ts";
 
 import { scriptCookies } from "./cookies.ts";
+import {
+	askedAt,
+	backOnline,
+	forgetAnswer,
+	forgetAnswers,
+	isUnreached,
+	keepAnswer,
+	outdatedBy,
+	recallAnswer,
+	serverUnreached,
+	showMissing,
+} from "./offline.ts";
+import { askForUpdate } from "./update.ts";
 
 /** What the native side answers before the body, whose parts follow over the channel. */
 interface Head {
@@ -22,6 +36,12 @@ type Part = ArrayBuffer | null | { error: string };
 
 /** The answers that have no body, which `Response` refuses one for. */
 const bodiless = new Set([204, 205, 304]);
+
+/** The server couldn't be reached: a `TypeError`, as `fetch` throws. */
+class Unreached extends TypeError {}
+
+/** A promise for a page that's leaving: nothing should show an error meanwhile. */
+const never = () => new Promise<never>(() => {});
 
 /** Counted on from anywhere, so a page's ids aren't those of the page before it. */
 let [lastRequest] = crypto.getRandomValues(new Uint32Array(1));
@@ -90,20 +110,103 @@ export async function fetchBackend(path: string, init: RequestInit = {}): Promis
 		});
 		// The native side knows the request only now: a cancellation before this found nothing to stop.
 		if (!open && signal?.aborted) cancel();
-		return new Response(bodiless.has(head.status) ? null : body, head);
+		const response = new Response(bodiless.has(head.status) ? null : body, head);
+		if (head.status === APP_OUTDATED_STATUS) {
+			const answer = (await response
+				.clone()
+				.json()
+				.catch(() => null)) as { code?: string } | null;
+			if (answer?.code === APP_OUTDATED_CODE) {
+				askForUpdate();
+				return await never();
+			}
+		}
+		return response;
 	} catch (error) {
 		signal?.removeEventListener("abort", onabort);
 		// As `fetch` fails: `classify()` tells an offline error by its type.
-		throw signal?.aborted ? aborted() : new TypeError(String(error));
+		if (signal?.aborted) throw aborted();
+		const message = String(error);
+		throw message.startsWith("unreached: ") ? new Unreached(message) : new TypeError(message);
 	}
 }
 
-/** Whether the server refused a remote call for want of a session. */
-async function isSignedOut(response: Response) {
-	if (response.status === 401) return true;
-	if (!response.headers.get("content-type")?.includes("application/json")) return false;
-	const answer = (await response.clone().json()) as { type?: string; error?: { status?: number } };
-	return answer.type === "error" && answer.error?.status === 401;
+/** The status a remote call was refused with, if it was: SvelteKit sends it in a 200's body. */
+function refusalOf(status: number, text: string) {
+	if (status >= 400) return status;
+	try {
+		const answer = JSON.parse(text) as { type?: string; error?: { status?: number } };
+		return answer.type === "error" ? answer.error?.status : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+let leaving = false;
+
+/**
+ * A remote function's answer: the server's, or without a connection the one kept from before
+ * (`offline.ts`). A live query's stream passes as it is.
+ */
+async function callRemote(path: string, init: RequestInit = {}): Promise<Response> {
+	const isQuery =
+		(init.method ?? "GET") === "GET" &&
+		new Headers(init.headers).get("accept") !== "text/event-stream";
+	const recall = async () => {
+		const kept = await recallAnswer(path).catch(() => null);
+		return kept === null
+			? null
+			: new Response(kept, { headers: { "content-type": "application/json" } });
+	};
+	// Not another wait for each part of a page: the server is being tried already.
+	const known = isQuery && isUnreached() && (await recall());
+	if (known) return known;
+
+	const asked = askedAt();
+	let response: Response;
+	try {
+		response = await fetchBackend(path, init);
+	} catch (error) {
+		if (!(error instanceof Unreached) || !isQuery) throw error;
+		serverUnreached(() => fetchBackend(path, init));
+		const kept = await recall();
+		if (kept) return kept;
+		showMissing();
+		throw error;
+	}
+	backOnline();
+	if (response.headers.get("content-type")?.startsWith("text/event-stream")) return response;
+
+	const text = await response.text();
+	// On the web the server sends a signed-out visitor to the login page; here nothing else does.
+	const refusal = refusalOf(response.status, text);
+	if (refusal === 401 && location.pathname !== "/login") {
+		if (!leaving) {
+			leaving = true;
+			await forgetAnswers().catch(() => {});
+			location.replace(loginUrl(location.pathname + location.search));
+		}
+		return never();
+	}
+	if (refusal === undefined) void keep(path, text, response.headers, { isQuery, asked });
+	else if (isQuery && (refusal === 403 || refusal === 404)) void forgetAnswer(path).catch(() => {});
+	return new Response(bodiless.has(response.status) ? null : text, response);
+}
+
+/** Keeps a query's answer, or asks again for the kept ones a change has outdated. */
+async function keep(
+	path: string,
+	text: string,
+	headers: Headers,
+	{ isQuery, asked }: { isQuery: boolean; asked: number },
+) {
+	try {
+		if (isQuery) await keepAnswer(path, text, headers, asked);
+		else await Promise.all((await outdatedBy(text)).map((outdated) => callRemote(outdated)));
+	} catch (error) {
+		// Without it the app works as before, but for what it shows offline.
+		console.warn("An answer couldn't be kept", error);
+	}
 }
 
 /** Gives the page's `fetch` the server's remote functions, and leaves the rest to it. */
@@ -112,20 +215,10 @@ export async function connectBackend() {
 	// Back to a page the webview kept as it was: it may be of who was signed in before.
 	addEventListener("pageshow", (event) => event.persisted && location.reload());
 	const own = window.fetch;
-	let leaving = false;
 	window.fetch = async (input, init) => {
 		const url = new URL(input instanceof Request ? input.url : input, location.href);
-		if (url.origin !== location.origin || !url.pathname.startsWith("/_app/remote/")) {
-			return own(input, init);
-		}
-		const response = await fetchBackend(url.pathname + url.search, init);
-		// On the web the server sends a signed-out visitor to the login page; here nothing else does.
-		if ((await isSignedOut(response)) && location.pathname !== "/login") {
-			if (!leaving) location.replace(loginUrl(location.pathname + location.search));
-			leaving = true;
-			// The page is leaving: nothing should show an error meanwhile.
-			return new Promise(() => {});
-		}
-		return response;
+		return url.origin === location.origin && url.pathname.startsWith("/_app/remote/")
+			? callRemote(url.pathname + url.search, init)
+			: own(input, init);
 	};
 }
