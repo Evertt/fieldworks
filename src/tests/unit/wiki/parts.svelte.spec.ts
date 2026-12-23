@@ -47,7 +47,7 @@ vi.mock("#routes/demo.remote.ts", () => {
 
 const englishByDefault = getLocale;
 const text = (html: string) => createRawSnippet(() => ({ render: () => `<span>${html}</span>` }));
-const github = "https://github.com/Evertt/mysk-service/blob";
+const github = "https://github.com/Evertt/fieldworks/blob";
 
 beforeEach(() => {
 	demo.enabled = false;

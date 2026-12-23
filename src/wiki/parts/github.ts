@@ -1,5 +1,5 @@
 /** Where the wiki's links to the source point: the repository, at the commit the wiki was built from. */
-const repository = "https://github.com/Evertt/mysk-service/blob";
+const repository = "https://github.com/Evertt/fieldworks/blob";
 
 /** The URL of `path` (from the project root) on GitHub at this build's commit, to an `anchor`. */
 export function githubUrl(path: string, anchor?: string) {

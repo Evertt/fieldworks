@@ -87,7 +87,7 @@ Markdown is turned into Svelte by **mdsvex**, if it works with Svelte 5's `exper
 SvelteKit 3 and Vite+ (step 1 finds out). If it doesn't, pages are `.svelte` files wrapped in a
 `<Prose>` component: clumsier to write, with no dependency to keep working.
 
-`SourceLink` points at `https://github.com/Evertt/mysk-service/blob/<commit>/<path>`, the commit
+`SourceLink` points at `https://github.com/Evertt/fieldworks/blob/<commit>/<path>`, the commit
 fixed at build time, so a page's links match the code it was built from.
 
 ### Widgets

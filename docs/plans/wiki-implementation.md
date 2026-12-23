@@ -38,7 +38,7 @@ components, Vitest 5 through `vp test`.
 - Before each commit: `pnpm run check`, `pnpm knip`, and the specs the task names. No full suite
   from a subagent (see the global briefing rules); the coordinator runs `pnpm test:unit` after
   merging.
-- Source links: `https://github.com/Evertt/mysk-service/blob/<commit>/<path>`.
+- Source links: `https://github.com/Evertt/fieldworks/blob/<commit>/<path>`.
 
 ## Review Focus
 
@@ -280,7 +280,7 @@ or "develop" when git fails>) }`), `src/app.d.ts` (`declare const __WIKI_COMMIT_
   `role="img"`, `aria-label`, colours only through the theme's CSS variables
   (`var(--primary)`, `var(--muted-foreground)`, …) so light, dark and every theme work.
 - `<SourceLink path="src/lib/orders/lifecycle.ts" line={69}>label</SourceLink>`: an `<a>` to
-  `https://github.com/Evertt/mysk-service/blob/${__WIKI_COMMIT__}/${path}#L${line}`, opens in a
+  `https://github.com/Evertt/fieldworks/blob/${__WIKI_COMMIT__}/${path}#L${line}`, opens in a
   new tab; the label defaults to the path's file name.
 - `<DocsPointer doc="docs/agents/tenancy.md" section="Tenancy">`: a callout
   (`#lib/components/callout.svelte`) linking to the doc on GitHub: "The rules: …".
