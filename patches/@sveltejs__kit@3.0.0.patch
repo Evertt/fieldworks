@@ -1,8 +1,16 @@
 diff --git a/src/runtime/client/client.js b/src/runtime/client/client.js
-index 344b1021f3189fac14ea51918a8d179ab41a7857..9cee8a5dac051a261d5dfa027aa9561be842b4e1 100644
+index 344b1021f3189fac14ea51918a8d179ab41a7857..c934e7ff0d9b5eb0e1a538bb83006905ac6e987c 100644
 --- a/src/runtime/client/client.js
 +++ b/src/runtime/client/client.js
-@@ -761,7 +761,8 @@ export async function _goto(url, options = {}, redirect_count = 0, nav_token = {
+@@ -37,6 +37,7 @@ import {
+ 	capture_navigation_snapshot,
+ 	current_registrations,
+ 	delete_navigation_snapshot,
++	expect_navigation_snapshot,
+ 	init_snapshots,
+ 	persist_navigation_snapshots,
+ 	restore_navigation_snapshot
+@@ -761,7 +762,8 @@ export async function _goto(url, options = {}, redirect_count = 0, nav_token = {
  				}
  				for (const [key, { resource }] of cache_entries(live_query_map)) {
  					if (live_query_keys?.has(key)) {
@@ -12,6 +20,14 @@ index 344b1021f3189fac14ea51918a8d179ab41a7857..9cee8a5dac051a261d5dfa027aa9561b
  					}
  				}
  			});
+@@ -3338,6 +3340,7 @@ function _start_router() {
+ 			capture_scroll(previous_history_index);
+ 			if (!shallow) capture_snapshot(previous_navigation_index);
+ 			capture_navigation_snapshot(previous_history_index);
++			expect_navigation_snapshot(history_index);
+ 			current_history_index = history_index;
+ 			current_navigation_index = navigation_index;
+ 			current_reset_index = reset_index;
 diff --git a/src/runtime/client/remote-functions/shared.svelte.js b/src/runtime/client/remote-functions/shared.svelte.js
 index 354da4230d10cd430079f38fb226b2432edbac08..ac935dd2baf0a252e2fd5389a454563ccaf60040 100644
 --- a/src/runtime/client/remote-functions/shared.svelte.js
@@ -26,3 +42,39 @@ index 354da4230d10cd430079f38fb226b2432edbac08..ac935dd2baf0a252e2fd5389a454563c
  			}
  		}
  	}
+diff --git a/src/runtime/client/snapshots.js b/src/runtime/client/snapshots.js
+index 1bc060ce860f5f6ceb18c5667a78732464b425ec..4942a6c252ae49a7eafabfb945d38cbb53a060d0 100644
+--- a/src/runtime/client/snapshots.js
++++ b/src/runtime/client/snapshots.js
+@@ -35,8 +35,23 @@ export function init_snapshots(fn) {
+ 	get_idle_history_index = fn;
+ }
+ 
++/**
++ * The history entry a traversal went to, until its values are restored. Its page may already be
++ * mounted then, still empty.
++ * @type {number | null}
++ */
++let unrestored_index = null;
++
++/** @param {number} index */
++export function expect_navigation_snapshot(index) {
++	unrestored_index = index;
++}
++
+ /** @param {number} index */
+ export function capture_navigation_snapshot(index) {
++	// left before it was restored: what's stored is still what the user left there
++	if (index === unrestored_index) return;
++
+ 	if (snapshot_registrations.size === 0) {
+ 		delete navigation_snapshots[index];
+ 		return;
+@@ -52,6 +67,7 @@ export function capture_navigation_snapshot(index) {
+  * @param {Set<SnapshotRegistration>} [reset_registrations]
+  */
+ export function restore_navigation_snapshot(index, reset_registrations) {
++	unrestored_index = null;
+ 	const values = navigation_snapshots[index];
+ 
+ 	for (const registration of snapshot_registrations) {

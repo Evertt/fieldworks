@@ -68,6 +68,8 @@ describe.each([
 		await app.go(`${record}/edit`);
 		await input.fill("Typed 123");
 		await follow(page, record);
+		// On a slow machine the form is still there once the address has changed.
+		await input.waitFor({ state: "detached" });
 
 		const release = Promise.withResolvers<void>();
 		await page.route(
