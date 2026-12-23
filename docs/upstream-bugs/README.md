@@ -423,3 +423,18 @@ Already reported: the `$effect.pending()` leak, https://github.com/sveltejs/svel
   each claim a folder named after their id: 3 to 5 of its 9 files find it taken. They all pass with
   `--project second`, and with the patch.
 - **In the app:** `src/tests/e2e/lane.ts` fails a file whose lane another file is using.
+
+## 18. SvelteKit: a snapshot is lost when its page is left again before it's restored
+
+- **Versions:** @sveltejs/kit 3.0.0 (`snapshot()` of `$app/navigation`).
+- **What happens:** go back to a page with a snapshot, and forward again while that navigation is still
+  finishing (the page is mounted, its values aren't restored yet). `popstate` captures the page as it
+  is then, empty, over the values stored for its history entry. Back once more, and what was typed is
+  gone. Easy to hit on a slow machine; our CI did each time.
+- **Cause:** `capture_navigation_snapshot(previous_history_index)` in the `popstate` listener
+  (`src/runtime/client/client.js`) doesn't know whether that entry was restored.
+- **Fix (our patch):** `patches/@sveltejs__kit@3.0.0.patch` remembers the entry a traversal goes to
+  until `restore_navigation_snapshot()`, and captures nothing for it before then.
+- **Reproduction:** `src/tests/e2e/edit-forms.test.ts` ("keeps what was typed when it's left again
+  before the form is back") without the patch, with the browser's CPU slowed 8 times
+  (`Emulation.setCPUThrottlingRate`): it fails about once in twelve runs. Not minimized yet.
