@@ -1,12 +1,14 @@
 import { redirect } from "@sveltejs/kit";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql, getTableColumns } from "drizzle-orm";
 import * as v from "valibot";
 
 import { getTimeZone } from "#lib/dates.ts";
 import { isOpenOrder } from "#lib/models.ts";
-import { id } from "#lib/schema.ts";
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { id, hiddenInt } from "#lib/schema.ts";
+import { recordActivity } from "#lib/server/activity/index.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
+import { lineAmountSql } from "#lib/server/amounts.ts";
+import { currentTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { customer, order, user } from "#lib/server/db/schema.ts";
 import { deletedTo } from "#lib/server/forms.ts";
@@ -14,15 +16,22 @@ import { refreshRequested } from "#lib/server/lists/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import { materialFields, newMaterialFields } from "./form/material-schema.ts";
 import { materialLabels } from "./labels.ts";
 import { getMaterials, getMaterialFacets } from "./list/material-list.remote.ts";
-import { fitsUnit, type MaterialUnit, materialNumberFormat } from "./model.ts";
+import { fitsUnit, type MaterialUnit, materialNumberFormat, roundQuantity } from "./model.ts";
 import { form, query } from "./remote-functions.ts";
-import { lineTotalSql } from "./server/costs.ts";
 import { findMaterial, nameRefusal, ordersUsing, removeMaterial } from "./server/materials.ts";
-import { material, orderLine, stockMovement } from "./server/schema.ts";
+import { atLocation, places, stockByPlace } from "./server/places.ts";
+import {
+	material,
+	movementLocation,
+	orderLine,
+	stockLocation,
+	stockMovement,
+} from "./server/schema.ts";
 import { moveStock, withBalances } from "./server/stock.ts";
 
 /** Whether every stock movement of a material can be counted in `unit` (e.g. whole pieces). */
@@ -40,9 +49,10 @@ const historyFits = async (materialId: number, unit: MaterialUnit) => {
  */
 export const getMaterial = query(v.string(), async (sku) => {
 	const found = orNotFound(
-		await db.query.material.findFirst({
-			where: and(eq(material.sku, sku), inTenant(material)),
-		}),
+		await db
+			.select({ ...getTableColumns(material), version: editVersion("material", material.id) })
+			.from(material)
+			.where(and(eq(material.sku, sku), inTenant(material))),
 		m.materials_not_found_sku({ sku }),
 	);
 
@@ -57,7 +67,9 @@ export const getMaterial = query(v.string(), async (sku) => {
 			quantity: sql<number>`sum(${orderLine.quantity})`.mapWith(Number),
 			// Every line of a material on one order is quoted at the same price.
 			unitPrice: sql<number>`max(${orderLine.unitPrice})`.mapWith(Number),
-			amount: sql<number>`sum(${lineTotalSql()})`.mapWith(Number),
+			amount: sql<number>`sum(${lineAmountSql(orderLine.quantity, orderLine.unitPrice)})`.mapWith(
+				Number,
+			),
 		})
 		.from(orderLine)
 		.innerJoin(...tenantJoin(order, orderLine.orderId))
@@ -77,8 +89,11 @@ export const getMaterial = query(v.string(), async (sku) => {
 			orderNumber: stockMovement.orderNumber,
 			order: { number: order.number },
 			user: { name: user.name },
+			place: stockLocation.name,
 		})
 		.from(stockMovement)
+		.leftJoin(movementLocation, atLocation())
+		.leftJoin(...tenantJoin(stockLocation, movementLocation.locationId))
 		.leftJoin(...tenantJoin(order, stockMovement.orderId))
 		.leftJoin(user, eq(stockMovement.userId, user.id))
 		.where(and(eq(stockMovement.materialId, found.id), inTenant(stockMovement)))
@@ -91,8 +106,19 @@ export const getMaterial = query(v.string(), async (sku) => {
 	const open = usage.filter((row) => isOpenOrder(row.status));
 	const total = (rows: typeof usage) => rows.reduce((sum, row) => sum + row.quantity, 0);
 
+	// What's where: the warehouse has what the places don't.
+	const [everywhere, placed] = await Promise.all([
+		places(),
+		stockByPlace(db, eq(stockMovement.materialId, found.id)),
+	]);
+	const stockIn = new Map(placed.map((row) => [row.locationId, row.quantity]));
+	const elsewhere = placed.reduce((sum, row) => sum + row.quantity, 0);
+
 	return {
-		material: found,
+		material: { ...found, warehouse: roundQuantity(found.stock - elsewhere) },
+		places: everywhere
+			.map((place) => ({ ...place, stock: stockIn.get(place.id) ?? 0 }))
+			.filter((place) => place.active || place.stock),
 		usage,
 		movements: withBalances(movements, found.stock),
 		stats: {
@@ -139,38 +165,45 @@ export const createMaterial = form(v.object(newMaterialFields), async (input) =>
 	redirect(303, `/materials/${sku}`);
 });
 
-export const updateMaterial = form(v.object({ id: id(), ...materialFields }), async (data) => {
-	const { id, ...input } = data;
-	const existing = orNotFound(await findMaterial(id), m.materials_not_found());
+export const updateMaterial = form(
+	v.object({ id: id(), version: v.optional(hiddenInt()), ...materialFields }),
+	async (data) => {
+		const { id, version, ...input } = data;
+		const existing = orNotFound(await findMaterial(id), m.materials_not_found());
 
-	const problems = await nameProblems(input.name, id);
-	// Order lines are counted in the material's unit, so changing it would change them too.
-	if (input.unit !== existing.unit) {
-		const orders = await ordersUsing(id);
-		if (orders) {
-			problems.push({
-				path: ["unit"],
-				message: m.materials_unit_in_use({
-					count: orders,
-					unit: materialLabels.label("materialUnitSymbol", existing.unit),
-				}),
-			});
-		} else if (!(await historyFits(id, input.unit))) {
-			// Its stock movements are counted in the new unit from now on.
-			problems.push({ path: ["unit"], message: m.materials_unit_history_parts() });
+		const problems = await nameProblems(input.name, id);
+		// Order lines are counted in the material's unit, so changing it would change them too.
+		if (input.unit !== existing.unit) {
+			const orders = await ordersUsing(id);
+			if (orders) {
+				problems.push({
+					path: ["unit"],
+					message: m.materials_unit_in_use({
+						count: orders,
+						unit: materialLabels.label("materialUnitSymbol", existing.unit),
+					}),
+				});
+			} else if (!(await historyFits(id, input.unit))) {
+				// Its stock movements are counted in the new unit from now on.
+				problems.push({ path: ["unit"], message: m.materials_unit_history_parts() });
+			}
 		}
-	}
-	Refused.check(problems);
+		Refused.check(problems);
 
-	await db.transaction(async (tx) => {
-		await tx.update(material).set(input).where(idInTenant(material, id));
-		const subject: Subject = { type: "material", id, label: existing.sku };
-		await recordActivity(tx, { action: "updated", subject, before: existing, after: input });
-	});
-	// Send the updated material along, so the page we redirect to doesn't show the old one first.
-	void getMaterial(existing.sku).refresh();
-	redirect(303, `/materials/${existing.sku}`);
-});
+		await db.transaction(async (tx) => {
+			await saveAndLog(tx, material, {
+				before: existing,
+				version,
+				type: "material",
+				label: existing.sku,
+				values: input,
+			});
+		});
+		// Send the updated material along, so the page we redirect to doesn't show the old one first.
+		void getMaterial(existing.sku).refresh();
+		redirect(303, `/materials/${existing.sku}`);
+	},
+);
 
 export const deleteMaterial = form(v.object({ id: id() }), async ({ id }) => {
 	const result = await removeMaterial(id);

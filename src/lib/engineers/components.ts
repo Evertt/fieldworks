@@ -5,3 +5,4 @@ export { default as EngineerForm } from "./form/engineer-form.svelte";
 export { default as EngineersTable } from "./list/engineers-table.svelte";
 export { default as ActiveBadge } from "./ui/active-badge.svelte";
 export { default as EngineerLink } from "./ui/engineer-link.svelte";
+export { default as AvailabilityWarning } from "./ui/availability-warning.svelte";

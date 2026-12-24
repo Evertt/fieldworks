@@ -70,6 +70,10 @@ They can't disagree with the server, because they ask the same table.
 
 <TryIt as="planner" />
 
+## Statistics
+
+Choose a year and optionally an order type. The creation date in your time zone determines the year and month. Counts reflect the current status. The median uses calendar days for completed work with valid dates. The engineer table credits the lead engineer.
+
 <HowItWorks />
 
 **One table.** The rules are `orderTransitions` in `src/lib/orders/lifecycle.ts`: a row per verb
@@ -94,9 +98,9 @@ statuses themselves.
 
 1. finds the order in the verb's scope (the tenant's; for the engineer's verbs, their own);
 2. checks the row with `can()`, and refuses with the row's message otherwise;
-3. makes one update, with the completion date as the row says;
-4. asks the modules (`saveOrderParts()`), which may refuse, such as materials with too little stock;
-5. makes the verb's own writes: the request's decision, the sign-off;
+3. makes the verb's own writes: the request's decision, the sign-off;
+4. makes one update, with the completion date as the row says;
+5. asks the modules (`saveOrderParts()`), which may refuse, such as materials with too little stock;
 6. logs one entry with `recordActivity()`;
 7. for a move the customer follows (accepted, rejected, planned or moved, on the way, resolved,
    cancelled), mails the contact who reported the order once the transaction has committed
@@ -106,16 +110,16 @@ Two others write the status too. The order form saves its fields and units itsel
 handle, `beginOrderChange()`, which guards the order and gives the status columns to write with the
 form's. And an undo puts the status, completion date, engineer and appointment back as they were,
 with `restoreDecision()`. That isn't a move and mails nobody, but it refuses an order whose status
-can't be set by hand, and asks the modules when the status changes.
+can't be set by hand, and asks the modules when the status or appointment changes.
 
 A new way to change an order's status is a row and a verb here, never an update of `order.status`
 of its own. Creating an order (`createOrders()`), deleting it and assigning it keep their own
 checks; they aren't transitions.
 
 - <SourceLink path="src/lib/orders/lifecycle.ts" line={69}><code>orderTransitions</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={136}><code>transitionOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={257}><code>beginOrderChange()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={108}><code>restoreDecision()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={150}><code>transitionOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={273}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={121}><code>restoreDecision()</code></SourceLink>
 - <SourceLink path="src/lib/models.ts">the status sets</SourceLink> (<code>openOrderStatuses</code>,
   <code>doneOrderStatuses</code>, …)
 

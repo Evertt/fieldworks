@@ -29,12 +29,12 @@ export function moduleEdges(): { from: ModuleId; to: ModuleId; kind: "requires" 
 }
 
 /** The drawing of what requires what, in its own units. */
-export const requiresDrawing = { width: 340, nodeWidth: 152, nodeHeight: 36, rowGap: 78 } as const;
+export const requiresDrawing = { width: 540, nodeWidth: 128, nodeHeight: 36, rowGap: 78 } as const;
 
 /**
  * Where each module that requires another, or is required, is drawn (its centre): in rows by how
- * deep its requirements go, the ones that need nothing at the top, spread across; each other one
- * under the middle of what it requires, so no line crosses a box.
+ * deep its requirements go, the ones that need nothing at the top, each row spread across in the order
+ * of what its modules require, so no line crosses a box.
  */
 export function requiresLayout(): {
 	positions: Map<ModuleId, { x: number; y: number }>;
@@ -51,21 +51,30 @@ export function requiresLayout(): {
 		depth.set(id, below.length ? Math.max(...below) + 1 : 0);
 	}
 	const { width, nodeWidth, nodeHeight, rowGap } = requiresDrawing;
-	const top = involved.filter((id) => depth.get(id) === 0);
 	const positions = new Map<ModuleId, { x: number; y: number }>();
 	const y = (level: number) => nodeHeight / 2 + 8 + level * rowGap;
 	const span = width - nodeWidth;
-	top.forEach((id, index) =>
-		positions.set(id, {
-			x: nodeWidth / 2 + (top.length === 1 ? span / 2 : (span * index) / (top.length - 1)),
-			y: y(0),
-		}),
-	);
-	for (const id of involved.filter((other) => depth.get(other)! > 0)) {
-		const xs = moduleGraph[id].requires.map((required) => positions.get(required)!.x);
-		positions.set(id, { x: xs.reduce((sum, x) => sum + x, 0) / xs.length, y: y(depth.get(id)!) });
-	}
 	const levels = Math.max(0, ...depth.values());
+	/** Where a module would be best: right below what it requires. */
+	const wished = (id: ModuleId) => {
+		const xs = moduleGraph[id].requires.map((required) => positions.get(required)!.x);
+		return xs.reduce((sum, x) => sum + x, 0) / xs.length;
+	};
+	for (let level = 0; level <= levels; level++) {
+		const row = involved.filter((id) => depth.get(id) === level);
+		if (level) row.sort((a, b) => wished(a) - wished(b));
+		row.forEach((id, index) =>
+			positions.set(id, {
+				x:
+					row.length > 1
+						? nodeWidth / 2 + (span * index) / (row.length - 1)
+						: level
+							? wished(id)
+							: width / 2,
+				y: y(level),
+			}),
+		);
+	}
 	return { positions, height: y(levels) + nodeHeight / 2 + 8 };
 }
 

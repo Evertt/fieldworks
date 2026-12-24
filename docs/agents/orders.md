@@ -28,11 +28,12 @@ the server agree. Core's status sets stay in `src/lib/models.ts` (`openOrderStat
 
 A status command goes through `transitionOrder(tx, { verb, … })`
 (`src/lib/orders/server/lifecycle.ts`), in the caller's transaction. It finds the order in the
-verb's scope (the tenant's; for the engineer's verbs, their own), checks the row, makes one update,
-asks the modules (`saveOrderParts()`, every move: invoicing's too, for each order; they get the
-status it moves `from` and the one it moves to, so a rule about becoming done, like checklists',
-leaves an invoice's issuing and voiding alone), makes the verb's
-own writes (the order request's decision, the sign-off), and logs one entry. Refusals are thrown: a
+verb's scope (the tenant's; for the engineer's verbs, their own), checks the row, writes the decision or sign-off, makes one update,
+asks the modules through `saveOrderParts()` for each order and logs one entry.
+The modules get an `OrderMutation` with a `kind` of `create`, `edit`, `decision`, `undo`, `delete`
+or `restore`. Only form saves carry `form`. Only edits include the previous customer.
+`statusChange()` gives the move only when the status changes. Checklists check completion once,
+so issuing or voiding an invoice leaves them alone. Refusals are thrown: a
 404, or `invalid()` with the row's message, a module's (an `OrderRefused`'s message, after the
 order's number for invoicing's, which moves several), or, for the planner, the engineer's problem
 at the field `engineerId`. A command turns them into a 400 itself, as the
@@ -54,7 +55,7 @@ creation is logged by `createOrders()`).
 
 Undo uses `restoreDecision()` in the same file to put back the status, completion time, engineer
 and appointment. It checks that the status can still be set and the returning engineer can be
-assigned. A status change runs `saveOrderParts()` again. The engine logs the undo.
+assigned. A status or appointment change runs `saveOrderParts()` again. The engine logs the undo.
 For a deleted order, Undo and Recently deleted both use `orderDelete` in `server/operations.ts`.
 With Materials on, deletion releases stock before the rows are copied. After `restoreRows()`,
 `saveOrderParts()` takes stock at today's level. A shortage rolls back the restore.
@@ -86,6 +87,34 @@ from its acceptance: the contracts module counts an order awaiting acceptance as
 yet, like a quote (`waitingStatuses` in `src/modules/contracts/coverage.ts`). Orders made in the
 office start as quotes, past acceptance.
 
+## Time
+
+Time worked on an order is `order_time` (`src/lib/orders/time/`, `src/lib/orders/server/time.ts`): a
+row per engineer's visit or day, with their times, break, travel, distances and extra work.
+`saveOrderTime` and `deleteOrderTime` (`forAnyRole`) serve both the engineer portal and the office's
+order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed work order.
+
+- `order.laborHours`, which prices, invoices and the work check read, is the entries' payable time
+  (work, extra work and correction), added up again on each change. After completion `orders.hoursChanged` reports
+  the new total in the same transaction, without running stock or status rules. An order without entries keeps
+  the number typed in its form; with entries, the form shows it and the server keeps it.
+- The access registry's `order_time` is a part of `order`: the office changes any entry until the
+  order is invoiced, the engineer those of the order's engineer (`fieldActions()`'s `time`, also
+  once it's completed, for the way back). The customer portal reads none.
+- A new entry starts with `suggestEntry()`: from "Start job" until now or the completion, and the
+  travel from "On my way".
+- `logHours` stays for installed apps from before this, and refuses once an order has entries.
+
+## Colleagues
+
+`order.engineerId` leads an order; `order_colleague` holds who works on it with them
+(`src/lib/orders/server/colleagues.ts`), set by the office on the order's page
+(`setOrderColleagues`). An engineer's orders (`engineerOrders()`, so the access registry, the portal
+and every scope built on it) are both, and a colleague does all the lead does: starts, registers
+their own time, completes. A query about the engineers of an order asks `worksOn(id)`, not
+`order.engineerId`. The board and phone day show a visit for every colleague. Pricing and assigning go by the lead. The log's `colleagueIds` tells
+those added and removed, in the bell and on their open page.
+
 ## Photos
 
 An order's photos are `order_photo` rows (`src/lib/orders/server/photos.ts`), their files in the
@@ -110,8 +139,7 @@ from `#lib/orders/components.ts`; a unit's timeline shows an order's as thumbnai
 - **Sweep:** `runDaily()` calls `sweepOrderPhotos()` per tenant: files under the tenant's prefix
   (`FileStore.list()`) that no row points to and that are over a day old.
 - **Shared helpers:** these are the photos' uses of the records' files' one way,
-  `#lib/server/files/stored.ts`, which a unit's documents (`equipment_document`,
-  `src/lib/equipment/server/documents.ts`) use too: `withStoredFiles(store, files, record)` (store,
+  `#lib/server/files/stored.ts`, which the records' documents (`defineDocuments()`, the kit) use too: `withStoredFiles(store, files, record)` (store,
   then record; discard on failure), `storeFiles()`, `discardFiles(store, keys)` (after the commit),
   `sweepFiles({ store, prefix, referenced })` (the day-old files under a kind's prefix that the
   `referenced(keys)` query doesn't answer) and `serveStoredFile(subject, find, store)` (the access
@@ -134,10 +162,10 @@ portal's (`getMyOrder`), the customer portal's (`getPortalOrder`) and the checkl
 printed work order (`loadWorkOrder`); each reads its own header beside it (the order's columns, the
 customer, the request, prices, tags, history, checklists), on the scope's `where`.
 
-- **Who sees what** is the `audiences` table, the only place it's declared: `office` (the notes,
-  who in the office collected the sign-off, the engineer in full), `engineer` (the notes, not who
-  collected it, no engineer: it's them), `customer` (no notes, the engineer by first name) and
-  `workOrder` (no notes, the engineer in full). Its units and their sites are as the units'
+- **Who sees what** is the `audiences` table, the only place it's declared: `office` (the notes, the time,
+  who in the office collected the sign-off, the engineer in full), `engineer` (the notes, the time, not who
+  collected it, no engineer: it's them), `customer` (no notes or time, the engineer by first name) and
+  `workOrder` (no notes, the time, the engineer in full). Its units and their sites are as the units'
   audience it names sees them (`units`, see "Units and locations" below): the office's and the
   engineer's (at their own order, so at its sites) with the sites' `onSite` columns, the customer's
   and the printed work order's with the address; only the office sees a unit's warranty date. A key
@@ -154,8 +182,14 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   the portal). A batch query reads several in as many statements as one:
   `readWorkRecords(await officeOrders(numbers))` answers them by number (`getOrder`, which the
   order's page and its hover card share).
-- **Sites**: the units' distinct sites, or for an order without units the customer's site when it
-  has just one, else none, for every audience.
+- **Sites**: the units' distinct sites. With no units, use `order_site`, falling back to a
+  customer's only site. Office and engineer see a chosen meeting site first. Dispatch uses `workSitesOf(ids, tx)` with already scoped order ids. It returns addresses without site notes and puts the meeting site first. Contacts only
+  fall back to the explicit site when there are no units. See `customerOrders()`.
+- **Job details** live on `order`. The form defaults the site to the first chosen unit.
+  Contact fields fall back individually to the site then customer. Keep planning remarks, PO
+  and overrides out of customer queries and print. Use `appointment(day, time)` for the start and end, and `moveWindow(previous, start)`
+  for a move. It preserves elapsed duration and clears both ends for a null start. Partners exchange
+  calendar days in Europe/Amsterdam, including when reconstructing the receiving office's start. The document access rule checks sharing on both list and file requests.
 - **Showing it**: `<WorkUnits units href? showSite? />` (`#lib/orders/components.ts`) lays the
   units out in every shell, each a `<UnitRow>` (`#lib/equipment/components.ts`) linked to its page
   in the shell (`href`), the office's titled by `EquipmentLink` with its warranty below (snippets);
@@ -171,7 +205,7 @@ A unit or location read for a page is read as its audience sees it, beside the w
 `#lib/equipment/server/index.ts`). Their `audiences` table says what each sees: the office the
 sites' `onSite` columns with their customer, the warranty and a location's QR token; the engineer
 the `onSite` columns, the customer, and the address of every other site (the `onSite` columns come
-back `null` there: a site is theirs when it has a unit on one of their orders, or is the customer's
+back `null` there: a site is theirs when it has a unit on one of their orders, is chosen on an order, or is the customer's
 only site for an order without units, the access registry's `site` rule); the customer's contact
 the sites' address. The scopes pick the rows, async, from the registry's `equipment`, `site` and
 `location` rules: `await officeUnits()` and `await engineerUnits()` (the tenant's),
@@ -183,3 +217,29 @@ the lists show, plus `columns` (from the unit, its category, site and location) 
 `equipment`); `listedUnitsOf(ids, seenBy(scope))` reads them as the scope's audience sees them, as
 the customer portal's lists and the work record do. Never a select of `orderUnit` joined to
 `equipment` of a page's own. One-line addresses are `siteAddressLine(site)` (`#lib/customers`).
+
+## Statuses of the tenant's own
+
+The automations module (`src/modules/automations/`) keeps a tenant's own statuses beside the
+lifecycle, never instead of it: `progress_status` (the tenant's list), `order_progress` (what an
+order got, the last being how it stands). People give one through `setStatus()`
+(`server/engine.ts`); an automation through `giveStatus()`, which sets off no other.
+
+An `automation` waits for a step (`orders.created`, `orders.saving`), an own status or a date (the
+daily run). Event and date triggers share `matches()`. Each nonempty type or priority list must
+contain the order's value. With `limit_customers` the order must have an `automation_customer`
+match, even if the last selected customer was deleted.
+
+Use `ruleFromForm()` on save and `ruleFromRow()` for settings and execution. Only date triggers have
+signed whole days. Draft text without recipients leaves `mail` null. Every edit advances the revision.
+Both paths use `enqueue()` to capture that revision and the matched customer. After commit the system's
+`claimRun()` checks both, the filters and any reminder date before preparing mail and applying the status
+and alert in one transaction. A missing or outdated snapshot means the run is skipped. SMTP follows
+commit, with a transport required. The module's `rules.spec.ts` guards these paths.
+
+A `restoring` change (Undo) sets off none. A new way to change an order's status needs nothing, as
+long as it goes through `saveOrderParts()`.
+
+## Office and field conversation
+
+The order's internal conversation lives in `order_message`. Both sides use `orders/messages/thread.svelte`. Separate member and engineer gates select the audience. The service checks the access registry in the same transaction as the read or append. The order's log records direction only (`field_message` or `office_message`). Both actions are in the order's `thread` stream (`actionPolicy()`; the kit, "Staying live"): its feed refreshes the thread, customers hear nothing, and neither action invalidates an open order form. The opposite audience's bell links back to the order. Keep bodies out of the log, printed work, portal projections for customers, partner copies and exports.

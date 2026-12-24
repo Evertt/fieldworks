@@ -3,8 +3,9 @@ import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import * as v from "valibot";
 
 import { listedUnitsOf, onAnyUnit } from "#lib/orders/server/index.ts";
-import { id } from "#lib/schema.ts";
-import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { hiddenInt, id } from "#lib/schema.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
+import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { customer, equipment, equipmentCategory, order } from "#lib/server/db/schema.ts";
 import { deletedTo } from "#lib/server/forms.ts";
@@ -48,9 +49,16 @@ export const getContracts = query(async () => {
 
 /** One contract with its customer and covered equipment, plus the orders it covered. */
 export const getContract = query(v.string(), async (number) => {
+	const { id, version } = orNotFound(
+		await db
+			.select({ id: contract.id, version: editVersion("contract", contract.id) })
+			.from(contract)
+			.where(and(eq(contract.number, number), inTenant(contract))),
+		m.contracts_not_found_number({ number }),
+	);
 	const found = orNotFound(
 		await db.query.contract.findFirst({
-			where: and(eq(contract.number, number), inTenant(contract)),
+			where: idInTenant(contract, id),
 			with: {
 				customer: true,
 				coverage: {
@@ -104,7 +112,7 @@ export const getContract = query(v.string(), async (number) => {
 	);
 
 	return {
-		contract: { ...rest, equipment: units },
+		contract: { ...rest, version, equipment: units },
 		// With their first unit and how many they're about, for `unitsSummary()`.
 		orders: made.flatMap((row) => {
 			if (covering.get(row.id)?.id !== found.id) return [];
@@ -148,13 +156,16 @@ export const createContract = form(v.object(contractFields), async (input) => {
 	redirect(303, `/contracts/${number}`);
 });
 
-export const updateContract = form(v.object({ id: id(), ...contractFields }), async (data) => {
-	const { id, ...input } = data;
-	const number = await saveContract(id, input);
-	void getContracts().refresh();
-	void getContract(number).refresh();
-	redirect(303, `/contracts/${number}`);
-});
+export const updateContract = form(
+	v.object({ id: id(), version: v.optional(hiddenInt()), ...contractFields }),
+	async (data) => {
+		const { id, version, ...input } = data;
+		const number = await saveContract(id, input, version);
+		void getContracts().refresh();
+		void getContract(number).refresh();
+		redirect(303, `/contracts/${number}`);
+	},
+);
 
 export const deleteContract = form(v.object({ id: id() }), async ({ id }) => {
 	const result = await removeContract(id);

@@ -42,17 +42,19 @@ levenscyclus van de opdracht: een opdracht met de status Nieuw die een monteur k
 Ingepland, en een opdracht met een andere open status houdt zijn status. Wat inplannen elders in
 gang zet, zoals voorraad van materialen die apart wordt gezet, gebeurt hier ook.
 
+Met [Uren en verlof](/wiki/modules/workforce) zie je ook wie er afwezig is. Beheerders zien daarbij of het om ziekte of verlof gaat. Sleep je een opdracht naar een afwezige monteur, dan opent eerst het venster om de planning te beoordelen.
+
 ### Werkt samen met
 
 Planning heeft niets nodig en verrijkt niets, en geen andere module hangt ervan af.
 
 <TryIt as="planner" />
 
+Kies **Volgorde** bij een monteur met minstens twee open bezoeken op één dag. Verplaats de bezoeken omhoog of omlaag en sla op. De afspraaktijden blijven gelijk. Een collega kan een andere volgorde volgen. **Mijn werk** nummert de resterende bezoeken en biedt navigatie naar de eerste stop van vandaag als er een adres is.
+
 <HowItWorks />
 
-Planning is de enige module **zonder eigen tabellen**: hij is een weergave van de opdrachten, en
-wijzigt ze alleen via een service van de kern. Hij heeft alleen zijn eigen route, componenten en
-berichten: geen map `server/`, geen hooks en geen slots.
+De tabel `schedule_stop` bewaart de volgorde per dag en monteur. De opdracht bepaalt wie toegang heeft. De app leest alleen de eigen volgorde via `portal.visitSequence`.
 
 De gegevens van het bord komen uit twee queries in `schedule.remote.ts`. `getSchedule` geeft de
 monteurs, de opdrachten die in de week van maandag tot zondag zijn ingepland en wat nog ingepland
@@ -75,9 +77,9 @@ slepen is van de client zelf: die voert de verplaatsing optimistisch uit en draa
 fout (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/schedule">de map van de module</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={104}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={165}>moveOrder()</SourceLink>: de
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={112}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={181}>moveOrder()</SourceLink>: de
   gegevens en de wijziging.
-- <SourceLink path="src/lib/orders/server/operations.ts" line={94}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
+- <SourceLink path="src/lib/orders/server/operations.ts" line={95}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:
   slepen.
 

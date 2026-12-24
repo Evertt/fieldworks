@@ -11,6 +11,7 @@ import * as mail from "#lib/orders/server/reporter-mail.ts";
 import { moveOrder, scheduleOrder } from "#modules/schedule/schedule.remote.ts";
 import { undo } from "#routes/(app)/undo.remote.ts";
 import { setOut } from "#routes/(field)/my/portal.remote.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -147,8 +148,12 @@ test("a move to another engineer and time comes back, keeping its stock", async 
 		scheduledFor: at("2026-11-02", "13:30"),
 	};
 	const { id } = await fixture(was);
+	await rows('update "order" set scheduled_until = scheduled_for + 5400 where id = ?', [id]);
 	const before = await tenantDump(org);
 	const moved = await move(id, erik, "2026-11-05", "08:15");
+	expect(await value('select scheduled_until from "order" where id=?', [id])).toBe(
+		at("2026-11-05", "09:45"),
+	);
 	expect(await stored(id)).toEqual({
 		status: "scheduled",
 		engineerId: erik,
@@ -162,8 +167,10 @@ test("a move to another engineer and time comes back, keeping its stock", async 
 
 test("the dialog offers the same Undo", async () => {
 	const { id } = await fixture();
+	const version = await versionOf(north.member, "order", id);
 	const planned = await as(north.member, () =>
 		submit(scheduleOrder, {
+			version,
 			id: String(id),
 			engineerId: String(erik),
 			day: "2026-11-03",

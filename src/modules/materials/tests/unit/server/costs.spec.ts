@@ -1,11 +1,9 @@
-import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
 import type { OrderFacts } from "#lib/orders/extensions.ts";
 import type { Tenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { lineTotal } from "#modules/materials/model.ts";
-import { lineTotalSql, materialCosts } from "#modules/materials/server/costs.ts";
+import { materialCosts } from "#modules/materials/server/costs.ts";
 import { at } from "#unit/temporal-support.ts";
 
 const tenant: Tenant = {
@@ -24,20 +22,6 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	const { drizzle } = await import("drizzle-orm/libsql");
 	const schema = await import("#lib/server/db/schema.ts");
 	return { db: drizzle(createClient({ url: ":memory:" }), { schema }) };
-});
-
-describe("lineTotalSql", () => {
-	test.each([
-		[2, 1999],
-		[1.5, 3],
-		[0.25, 4999],
-		[1 / 3, 8500],
-		[0, 100],
-	])("rounds %d × %d like lineTotal", async (quantity, unitPrice) => {
-		const line = { quantity: sql`${quantity}`, unitPrice: sql`${unitPrice}` };
-		const row = await db.get<{ total: number }>(sql`select ${lineTotalSql(line)} as total`);
-		expect(row.total).toBe(lineTotal(quantity, unitPrice));
-	});
 });
 
 describe("materialCosts", () => {

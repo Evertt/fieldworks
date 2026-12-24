@@ -247,6 +247,34 @@ describe("in South", () => {
 		expect(await unit(target.id)).toEqual(before);
 	});
 
+	test("asset details round-trip in cents and months, and can be cleared", async () => {
+		const { serial } = await busiest(southId);
+		const save = async (changes: Record<string, unknown>) => {
+			const form = await editForm(south.owner, serial, changes);
+			expect(await as(south.owner, () => submit(updateEquipment, form))).toMatchObject({
+				status: 303,
+			});
+			return (await as(south.owner, () => data(getEquipment, serial))).unit;
+		};
+		const fields = {
+			price: 19.95,
+			replacementMonths: 60,
+			assetNumber: "A-103",
+			standardHours: "2h",
+			description: "Back door",
+			kind: "technical",
+		};
+		const stored = await save({ ...fields, replaceOn: "2031-07-14", producedOn: "2019-02-13" });
+		expect(stored).toMatchObject({ ...fields, price: 1995 });
+		expect(stored.replaceOn?.toString()).toBe("2031-07-14");
+		expect(stored.producedOn?.toString()).toBe("2019-02-13");
+		expect(await save({})).toMatchObject({
+			price: null,
+			replacementMonths: null,
+			kind: null,
+			producedOn: null,
+		});
+	});
 	test("a North customer, site and category, and a serial number South has, are refused", async () => {
 		const before = await countIn(southId);
 		const own = await busiest(southId);

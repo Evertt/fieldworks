@@ -11,15 +11,17 @@
  * Every change is logged in its transaction, against the energy site (`siteSubject()`, also the
  * parent of its zones', consumers', doors', alerts' and thresholds' entries).
  */
-import { and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
+import { getTableColumns, and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
 
 import { customerByCode } from "#lib/customers/server/index.ts";
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { type Subject } from "#lib/server/activity/index.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
+import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { customer, customerSite, equipment, equipmentCategory } from "#lib/server/db/schema.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { EnergySiteInput, NewEnergySiteInput } from "../setup/setup-schema.ts";
 import { siteConsumers } from "./figures.ts";
@@ -120,30 +122,33 @@ export async function createEnergySite(input: NewEnergySiteInput): Promise<{ id:
 		name: input.name ?? `${site.customer} — ${site.name}`,
 		meterName: input.meterName ?? m.energy_setup_default_meter(),
 	});
-	const { organizationId } = currentTenant();
+
 	return db.transaction(async (tx) => {
 		const [taken] = await tx
 			.select({ id: energySite.id })
 			.from(energySite)
 			.where(and(inTenant(energySite), eq(energySite.siteId, site.id)));
 		if (taken) throw new Refused({ path: ["siteId"], message: m.energy_setup_site_taken() });
-		const [row] = await tx
-			.insert(energySite)
-			.values({ organizationId, siteId: site.id, ...values })
-			.returning({ id: energySite.id });
-		await recordActivity(tx, {
-			action: "created",
-			subject: siteSubject({ id: row.id, name: values.name }),
-			after: values,
+		const id = await saveAndLog(tx, energySite, {
+			version: undefined,
+			values: { siteId: site.id, ...values },
+			type: "energy_site",
+			label: values.name,
 		});
-		return { id: row.id };
+		return { id };
 	});
 }
 
 /** The tenant's energy site `id`, as stored, or a 404. */
 export async function siteRow(id: number, runner: Runner = db) {
 	return orNotFound(
-		await runner.select().from(energySite).where(idInTenant(energySite, id)),
+		await runner
+			.select({
+				...getTableColumns(energySite),
+				version: editVersion("energy_site", energySite.id),
+			})
+			.from(energySite)
+			.where(idInTenant(energySite, id)),
 		m.energy_site_not_found(),
 	);
 }
@@ -153,12 +158,12 @@ export async function updateEnergySite(id: number, input: EnergySiteInput) {
 	const after = siteLogged(input);
 	await db.transaction(async (tx) => {
 		const before = await siteRow(id, tx);
-		await tx.update(energySite).set(after).where(idInTenant(energySite, id));
-		await recordActivity(tx, {
-			action: "updated",
-			subject: siteSubject({ id, name: after.name }),
+		await saveAndLog(tx, energySite, {
 			before,
-			after,
+			version: input.version,
+			values: after,
+			type: "energy_site",
+			label: after.name,
 		});
 	});
 }
@@ -230,13 +235,19 @@ export async function siteSetup(id: number) {
 			.innerJoin(...tenantJoin(customer, customerSite.customerId))
 			.where(idInTenant(customerSite, site.siteId)),
 		db
-			.select()
+			.select({
+				...getTableColumns(energyZone),
+				version: editVersion("energy_zone", energyZone.id),
+			})
 			.from(energyZone)
 			.where(and(inTenant(energyZone), eq(energyZone.energySiteId, id)))
 			.orderBy(asc(energyZone.position), asc(energyZone.id)),
 		siteConsumers(id),
 		db
-			.select()
+			.select({
+				...getTableColumns(energyDoor),
+				version: editVersion("energy_door", energyDoor.id),
+			})
 			.from(energyDoor)
 			.where(and(inTenant(energyDoor), eq(energyDoor.energySiteId, id)))
 			.orderBy(asc(energyDoor.code)),

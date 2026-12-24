@@ -10,9 +10,7 @@ summary: Een service worker laat de kantoorapp direct reageren door te tonen wat
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-Dit is deels gebouwd, en de titel belooft meer dan het doet: Fieldworks is geen offline app. Een
-service worker (een script dat de browser los van de pagina draait) maakt de kantoorapp snel en komt door
-korte onderbrekingen van de verbinding heen. Zonder verbinding werken kan er niet mee.
+De service worker van de kantoorapp helpt bij korte onderbrekingen. In de geïnstalleerde monteursapp kun je ook notities op je telefoon bewaren totdat de verbinding terugkomt.
 
 **Wat je krijgt**
 
@@ -31,11 +29,13 @@ korte onderbrekingen van de verbinding heen. Zonder verbinding werken kan er nie
 - **Een nieuwe versie meldt zich.** Is er een nieuwe release, dan laadt de volgende navigatie de
   nieuwe versie, en een bericht zegt dat.
 
-**Wat je niet krijgt**
+**Op de telefoon van de monteur**
 
-- Niets wat je wijzigt, wordt zonder netwerk opgeslagen. Opslaan of een formulier versturen heeft
-  de server nodig, en niets wordt voor later in de wachtrij gezet. Werken in het veld met slecht
-  bereik is niet opgelost.
+Open in de geïnstalleerde app een eerder bekeken opdracht en kies voor een notitie **Op telefoon bewaren en online versturen**. **Nog niet verstuurd** blijft staan totdat de server het opslaan bevestigt. Open de app opnieuw met hetzelfde account om verder te gaan. Controleer bij gewijzigde toegang of een gewijzigde opdracht de tekst en probeer opnieuw of verwijder de lokale kopie. Als je de appopslag wist, gaan wachtende notities verloren.
+
+**Waarvoor je nog verbinding nodig hebt**
+
+- Andere wijzigingen, waaronder tijd en foto’s, hebben de server nodig. Een mislukte gewone opslag wordt niet in de wachtrij gezet.
 - Valt de verbinding weg, dan toont een deel van een pagina dat mislukt "Je bent offline. Zodra je
   weer online bent, probeert dit het vanzelf opnieuw", en het probeert opnieuw als de browser zegt
   dat hij terug is.
@@ -55,13 +55,13 @@ van zijn payloads, bewaard onder een eigen URL.
 - **Stale-while-revalidate** (eerst het oude antwoord, dan controleren). Een bewaard antwoord dat
   jonger is dan 15 seconden (`freshFor`), wordt gegeven zoals het is. Een ouder antwoord wordt
   meteen gegeven terwijl de worker de server opnieuw vraagt; verschilt het nieuwe antwoord, dan
-  bewaart hij het en meldt het aan het tabblad (`swr:updated`), dat alleen die query bijwerkt. Zie <SourceLink path="src/service-worker/index.ts" line={368}>answerQuery</SourceLink>.
+  bewaart hij het en meldt het aan het tabblad (`swr:updated`), dat alleen die query bijwerkt. Zie <SourceLink path="src/service-worker/index.ts" line={374}>answerQuery</SourceLink>.
 - **Na een wijziging.** Elk ander request (een command, een formulier, inloggen) markeert alles wat
   ervoor is bewaard als verouderd, zodat die queries eerst naar het netwerk gaan. Het verouderde
   bewaarde antwoord wordt alleen gebruikt als de server niet bereikbaar is.
 - **Afgebakend.** De kantoorapp vertelt de worker van wie deze gegevens zijn (`swr:scope`:
   gebruiker, organisatie, taal, tijdzone en versie van de app), en elke scope heeft een eigen
-  cache. Afmelden of van organisatie wisselen verwijdert die. Zonder scope wordt niets bewaard. Zie <SourceLink path="src/routes/(app)/swr-worker.ts" line={55}>connectSwrWorker</SourceLink>.
+  cache. Afmelden of van organisatie wisselen verwijdert die. Zonder scope wordt niets bewaard. Zie <SourceLink path="src/routes/(app)/swr-worker.ts" line={57}>connectSwrWorker</SourceLink>.
 - **Opwarmen.** De worker onthoudt welke queries elke pagina deed, en vraagt ze opnieuw op voor de
   pagina's in de zijbalk zodra de shell er is (antwoorden ouder dan een uur), en voor een link als
   je er met de muis boven hangt.

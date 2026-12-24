@@ -40,6 +40,13 @@ hebben hun eigen startpagina en zien deze nooit.
 
 <TryIt as="planner" />
 
+## Een jaar in cijfers
+
+**Statistieken**, op de pagina Opdrachten, telt de opdrachten die in een jaar zijn gemaakt: een balk per
+maand naar status, en per soort hoeveel er zijn afgerond of geannuleerd, de gewerkte uren en hoeveel
+dagen het duurde. Daaronder staan de klanten met de meeste opdrachten en wat elke monteur afrondde.
+Kies een soort om alleen die opdrachten te zien.
+
 <HowItWorks />
 
 De pagina vraagt zijn gegevens op in twee queries, `getDashboard` (de tegels en de komende

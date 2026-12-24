@@ -128,17 +128,13 @@ describe("the conditions", () => {
 			dialect.sqlToQuery(await engineerOrder({ id: 7 })),
 			dialect.sqlToQuery(await engineerOrder({ number: "ORD-1" })),
 		]);
-		expect(orders).toMatchObject({
-			sql: '("order"."organization_id" = ? and "order"."engineer_id" = ?)',
-			params: [northId, mine],
-		});
-		expect(byId).toMatchObject({
-			sql: '("order"."id" = ? and ("order"."organization_id" = ? and "order"."engineer_id" = ?))',
-			params: [7, northId, mine],
-		});
+		// Theirs as its engineer, or as a colleague on it.
+		const theirs = `("order"."organization_id" = ? and ("order"."engineer_id" = ${mine} or exists (select 1 from "order_colleague" as "on_it" where "on_it"."order_id" = "order"."id" and "on_it"."organization_id" = "order"."organization_id" and "on_it"."engineer_id" = ${mine})))`;
+		expect(orders).toMatchObject({ sql: theirs, params: [northId] });
+		expect(byId).toMatchObject({ sql: `("order"."id" = ? and ${theirs})`, params: [7, northId] });
 		expect(byNumber).toMatchObject({
-			sql: '("order"."number" = ? and ("order"."organization_id" = ? and "order"."engineer_id" = ?))',
-			params: ["ORD-1", northId, mine],
+			sql: `("order"."number" = ? and ${theirs})`,
+			params: ["ORD-1", northId],
 		});
 	});
 });

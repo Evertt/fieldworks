@@ -4,7 +4,7 @@ import PackageIcon from "@lucide/svelte/icons/package";
 
 // Only types from `#lib/activity/subjects.ts`: it imports the modules, and so this file, in turn.
 import type { Sentence, SubjectType } from "#lib/activity/index.ts";
-import { formatCents, formatNumber } from "#lib/i18n/index.ts";
+import { formatCents, formatNumber, formatOnOff } from "#lib/i18n/index.ts";
 
 import { materialLabels } from "./labels.ts";
 
@@ -14,6 +14,7 @@ const unit = (value: unknown) => materialLabels.labelOrValue("materialUnit", Str
 export const materialActions = {
 	stock_received: m.materials_activity_action_stock_received,
 	stock_adjusted: m.materials_activity_action_stock_adjusted,
+	stock_moved: m.materials_activity_action_stock_moved,
 } satisfies Record<string, Sentence>;
 
 export const materialSubjects = {
@@ -35,6 +36,16 @@ export const materialSubjects = {
 			},
 		},
 	},
+	/** A place that keeps stock besides the warehouse. */
+	stock_location: {
+		noun: m.materials_activity_subject_place,
+		href: () => resolve("/(app)/(modules)/materials/settings"),
+		managersPage: true,
+		fields: {
+			name: { label: m.materials_place_name },
+			active: { label: m.materials_place_active, format: formatOnOff },
+		},
+	},
 	/** An order's materials, told apart by material: the subject's id is the material's. */
 	order_line: {
 		noun: m.materials_activity_subject_order_line,
@@ -47,8 +58,14 @@ export const materialSubjects = {
 			lines: {
 				label: m.materials_activity_field_lines,
 				format: (value) => {
-					const { material, quantity } = value as { material: string; quantity: number };
-					return `${material} × ${formatNumber(quantity)}`;
+					const { material, quantity, unitPrice } = value as {
+						material: string;
+						quantity: number;
+						/** Only where the order has the material at different prices. */
+						unitPrice?: number;
+					};
+					const line = `${material} × ${formatNumber(quantity)}`;
+					return unitPrice === undefined ? line : `${line} · ${formatCents(unitPrice)}`;
 				},
 			},
 		},

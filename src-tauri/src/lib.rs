@@ -1,4 +1,5 @@
 mod backend;
+mod links;
 mod preview;
 mod vault;
 
@@ -6,7 +7,16 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Opens the links that leave the app (`links.rs`); the pages themselves can't call it.
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(
+        tauri_plugin_opener::Builder::new()
+            .open_js_links_on_click(false)
+            .build(),
+    );
+    builder
+        .plugin(links::init())
         .setup(|app| {
             let vault = vault::Vault::new(app.path().app_data_dir()?)?;
             app.manage(std::sync::Arc::new(backend::Backend::new(vault)?));

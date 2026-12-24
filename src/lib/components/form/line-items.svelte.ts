@@ -14,7 +14,12 @@
  * Each row has a `key` of its own, so removing one keeps the inputs of those after it. The inputs'
  * names (from the form's field at the row's index) make the rows part of the submission; their
  * values come from the row, as removing a row shifts the indexes, so `withoutValue()` takes only
- * the name and validation attributes from the field.
+ * the name and validation attributes from the field. The field components (`NumberField`,
+ * `TextField`, `SelectField`, `CheckboxField`) do that with `onvalue`:
+ *
+ * ```svelte
+ * <NumberField field={fields[index].quantity} value={line.quantity} onvalue={(value) => (line.quantity = value)} … />
+ * ```
  */
 
 type LineItem<T> = T & { key: string };
@@ -24,9 +29,17 @@ const keyed = <T extends object>(row: T): LineItem<T> => ({ ...row, key: crypto.
 class LineItems<T extends object> {
 	rows = $state<LineItem<T>[]>([]);
 
-	/** `initial` gives the rows to start with, read once. */
+	#initial: () => T[];
+
+	/** `initial` gives the rows to start with, read once, and again to `restart()`. */
 	constructor(initial: () => T[]) {
-		this.rows = initial().map(keyed);
+		this.#initial = initial;
+		this.restart();
+	}
+
+	/** Starts over with the initial rows, e.g. for the next new record. */
+	restart() {
+		this.rows = this.#initial().map(keyed);
 	}
 
 	add(row: T) {

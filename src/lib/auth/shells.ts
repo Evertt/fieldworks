@@ -41,6 +41,9 @@ export const shells = {
 	},
 } as const satisfies Record<ShellName, Shell>;
 
+/** Where the office's pages for a phone start (`(planner)`): what the mobile app opens for them. */
+export const PLANNER_HOME = "/planner";
+
 /**
  * The shell a member with these roles (in their current organization) works in: a field engineer
  * only in the engineer portal, a customer's contact only in the customer portal, anyone else (an
@@ -51,6 +54,18 @@ export function shellOf(roles: readonly string[]): Shell {
 	if (isCustomerContact(roles)) return shells.customer;
 	return shells.office;
 }
+
+/**
+ * Whether `path` is under the home of the portal that someone who works in `shell` isn't let into:
+ * the engineer's for a customer's contact, and the customer's for anyone else.
+ */
+export const isOtherPortal = (path: string, shell: Shell) =>
+	[shells.engineer, shells.customer].some(
+		({ name, home }) =>
+			name !== shell.name &&
+			!(shell.name === "office" && name === "engineer") &&
+			new RegExp(`^${home}(?![^/?#])`).test(path),
+	);
 
 /** The login page, which leads back to `target` (a path, with its search) after signing in. */
 export const loginUrl = (target?: string) =>

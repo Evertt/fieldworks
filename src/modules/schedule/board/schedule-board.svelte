@@ -14,9 +14,10 @@
 	import { MediaQuery } from "svelte/reactivity";
 
 	import { historyDialog } from "#lib/components/history-dialog.svelte.ts";
-	import { currentDay, dayOf } from "#lib/dates.ts";
+	import { getTimeZone, currentDay, dayOf } from "#lib/dates.ts";
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
+	import { appointment } from "#lib/orders/index.ts";
 
 	import { viewSearch } from "../calendar/calendar.ts";
 	import ScheduleDialog from "../form/schedule-dialog.svelte";
@@ -26,6 +27,7 @@
 	import {
 		type BoardRow,
 		boardEngineers,
+		absentOn,
 		groupByCell,
 		type RowId,
 		type Schedule,
@@ -73,6 +75,7 @@
 		groupByCell(
 			schedule.orders,
 			engineers.map((engineer) => engineer.id),
+			schedule.stops,
 		),
 	);
 	const names = $derived(new Map(schedule.engineers.map((e) => [e.id, e.name])));
@@ -109,6 +112,22 @@
 	const drag = createBoardDrag({
 		week: () => week,
 		names: () => names,
+		warn: (order, id, day) => {
+			const away = absentOn(schedule.absences, day).find((a) => a.engineerId === id);
+			if (!away) return false;
+			openDialog(
+				{
+					...order,
+					engineerId: id,
+					scheduledFor: appointment(
+						day,
+						order.scheduledFor?.toZonedDateTimeISO(getTimeZone()).toPlainTime() ?? "09:00",
+					),
+				},
+				true,
+			);
+			return true;
+		},
 		settled: () => {
 			if (outdated) void refresh();
 		},
@@ -118,14 +137,19 @@
 	// going back closes it and forward opens it again (with the order as the board has it then).
 	const dialog = historyDialog("schedule");
 	// The order last opened, kept while the dialog closes.
+	let proposal = $state.raw<ScheduleOrder>();
 	let opened = $state.raw<ScheduleOrder>();
 	const selected = $derived(
-		[...schedule.orders, ...schedule.backlog].find((order) => String(order.id) === dialog.value) ??
+		proposal ??
+			[...schedule.orders, ...schedule.backlog].find(
+				(order) => String(order.id) === dialog.value,
+			) ??
 			opened,
 	);
 	const defaultDay = $derived(days.find((each) => each.equals(today)) ?? days[0]);
 
-	function openDialog(order: ScheduleOrder) {
+	function openDialog(order: ScheduleOrder, warning = false) {
+		proposal = warning ? order : undefined;
 		opened = order;
 		dialog.show(String(order.id));
 	}
@@ -148,8 +172,25 @@
 		aria-label={day ? m.schedule_day() : m.schedule_week()}
 		class="min-w-0 lg:desktop:flex lg:desktop:max-h-full lg:desktop:flex-col"
 	>
-		<WeekGrid {days} {rows} {cells} {today} {ordersOn} {drag} onschedule={openDialog} />
-		<DayList {days} {today} {ordersOn} {names} onschedule={openDialog} />
+		<WeekGrid
+			absences={schedule.absences}
+			{days}
+			{rows}
+			{cells}
+			{today}
+			{ordersOn}
+			{drag}
+			onschedule={openDialog}
+		/>
+		<DayList
+			{cells}
+			absences={schedule.absences}
+			{days}
+			{today}
+			{ordersOn}
+			{names}
+			onschedule={openDialog}
+		/>
 	</section>
 
 	<BacklogCard backlog={schedule.backlog} {drag} onschedule={openDialog} />

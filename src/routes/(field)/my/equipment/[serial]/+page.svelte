@@ -10,6 +10,7 @@
 	import { unitLine, unitTitle, equipmentStatusDisplay } from "#lib/equipment/index.ts";
 	import { getUnitDocuments } from "#lib/equipment/remotes.ts";
 
+	import FollowUp from "../../follow-up.svelte";
 	import PlaceCard from "../../place-card.svelte";
 	import { getMyUnit } from "../../places.remote.ts";
 	import ScannedOrders from "../../scanned-orders.svelte";
@@ -68,3 +69,5 @@
 		<UnitTimeline serial={unit.serialNumber} shell="engineer" heading={false} />
 	</Card.Content>
 </Card.Root>
+
+<FollowUp kind="unit" id={unit.id} context={unitTitle(unit)} />

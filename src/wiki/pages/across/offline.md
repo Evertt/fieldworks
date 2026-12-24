@@ -14,9 +14,7 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-This is partly built, and the title promises more than it does: Fieldworks is not an offline app. A
-service worker makes the office fast and gets through short drops in the connection. It does not
-let you work without one.
+The office service worker helps with brief interruptions. In the installed engineer app, you can also save notes on your phone until the connection returns.
 
 **What you get**
 
@@ -32,10 +30,13 @@ let you work without one.
 - **A new version announces itself.** When a new release is out, the next navigation loads the new
   version, and a notice says so.
 
-**What you don't get**
+**On the engineer’s phone**
 
-- Nothing you change is saved without the network. A save or a form needs the server, and nothing is
-  queued for later. Working in the field with a bad signal is not solved.
+In the installed app, open a previously viewed order and choose **Save on phone and send when online** for a note. **Not sent yet** stays visible until the server confirms the save. Reopen the app with the same account to resume. If access or the order changed, check the text and retry or discard the local copy. Clearing app storage loses pending notes.
+
+**What still needs a connection**
+
+- Other changes, including time and photos, need the server. An ordinary failed save is never queued.
 - When the connection drops, a part of a page that fails shows "You're offline. This tries again by
   itself once you're back online", and retries when the browser says it is back.
 - Only the office keeps answers. Every page caches the app's files, but the engineer portal and the
@@ -52,13 +53,13 @@ payloads, kept under a URL of its own.
 
 - **Stale-while-revalidate.** A cached answer under 15 seconds old (`freshFor`) is served as it is.
   An older one is served at once while the worker asks the server again; if the new answer differs,
-  it stores it and tells the tab (`swr:updated`), which refreshes just that query. See <SourceLink path="src/service-worker/index.ts" line={368}>answerQuery</SourceLink>.
+  it stores it and tells the tab (`swr:updated`), which refreshes just that query. See <SourceLink path="src/service-worker/index.ts" line={374}>answerQuery</SourceLink>.
 - **After a change.** Any other request (a command, a form, a sign-in) marks everything stored
   before it as outdated, so those queries go to the network first. The outdated cached answer is
   used only when the server can't be reached.
 - **Scoped.** The office shell tells the worker whose data this is (`swr:scope`: user,
   organization, language, time zone and app version), and each scope has a cache of its own.
-  Signing out or switching organization deletes it. Without a scope, nothing is cached. See <SourceLink path="src/routes/(app)/swr-worker.ts" line={55}>connectSwrWorker</SourceLink>.
+  Signing out or switching organization deletes it. Without a scope, nothing is cached. See <SourceLink path="src/routes/(app)/swr-worker.ts" line={57}>connectSwrWorker</SourceLink>.
 - **Warming.** The worker remembers which queries each page made, and asks for them again for the
   sidebar's pages once the shell is up (answers over an hour old) and for a link on hover.
 - **Live streams** (`query.live`) pass through; each answer that arrives from the server counts as a

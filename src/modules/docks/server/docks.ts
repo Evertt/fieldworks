@@ -11,7 +11,7 @@ import { customerByCode } from "#lib/customers/server/index.ts";
 import { getTimeZone } from "#lib/dates.ts";
 import { unitBySerial } from "#lib/equipment/server/index.ts";
 import { openOrderStatuses } from "#lib/models.ts";
-import { recordActivity } from "#lib/server/activity/index.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
 	idInTenant,
@@ -32,6 +32,7 @@ import {
 } from "#lib/server/db/schema.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { DockInput } from "../form/dock-schema.ts";
 import { dockEscalation, dockPosition, dockSession, dockState } from "./schema.ts";
@@ -107,6 +108,7 @@ export async function customerDocks(code: string) {
 	const [docks, locations, units] = await Promise.all([
 		db
 			.select({
+				version: editVersion("dock", dockPosition.id),
 				id: dockPosition.id,
 				siteId: dockPosition.siteId,
 				code: dockPosition.code,
@@ -268,38 +270,28 @@ export async function saveDock(customerCode: string, input: DockInput & { id?: n
 	const owner = await namedCustomer(customerCode);
 	Refused.check(await dockProblems(input, owner.id, input.id));
 	const values = dockValues(input);
-	const { organizationId } = currentTenant();
+
 	const parent = customerSubject(owner);
 	await db.transaction(async (tx) => {
-		if (input.id) {
-			const before = orNotFound(
-				await tx
-					.select()
-					.from(dockPosition)
-					.innerJoin(...tenantJoin(customerSite, dockPosition.siteId))
-					.where(and(idInTenant(dockPosition, input.id), eq(customerSite.customerId, owner.id))),
-				m.docks_not_found(),
-			);
-			await tx.update(dockPosition).set(values).where(idInTenant(dockPosition, input.id));
-			await recordActivity(tx, {
-				action: "updated",
-				subject: { type: "dock", id: input.id, label: input.code },
-				parent,
-				before: logged(before.dock_position),
-				after: logged(values),
-			});
-		} else {
-			const [row] = await tx
-				.insert(dockPosition)
-				.values({ ...values, organizationId })
-				.returning({ id: dockPosition.id });
-			await recordActivity(tx, {
-				action: "created",
-				subject: { type: "dock", id: row.id, label: input.code },
-				parent,
-				after: logged(values),
-			});
-		}
+		const before = input.id
+			? orNotFound(
+					await tx
+						.select()
+						.from(dockPosition)
+						.innerJoin(...tenantJoin(customerSite, dockPosition.siteId))
+						.where(and(idInTenant(dockPosition, input.id), eq(customerSite.customerId, owner.id))),
+					m.docks_not_found(),
+				).dock_position
+			: undefined;
+		await saveAndLog(tx, dockPosition, {
+			before,
+			values,
+			version: input.version,
+			type: "dock",
+			label: input.code,
+			parent,
+			after: logged(values),
+		});
 	});
 }
 

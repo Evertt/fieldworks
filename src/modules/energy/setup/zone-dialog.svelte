@@ -9,27 +9,38 @@
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { saveEnergyZone } from "./setup.remote.ts";
 
 	let {
 		siteId,
-		zone,
+		zone: latest,
 	}: {
 		siteId: number;
 		/** The zone to edit; a new one without. */
-		zone?: { id: number; code: string; name: string; floor: string | null; areaM2: number };
+		zone?: {
+			version: number;
+			id: number;
+			code: string;
+			name: string;
+			floor: string | null;
+			areaM2: number;
+		};
 	} = $props();
 
-	const form = $derived(saveEnergyZone.for(zone ? String(zone.id) : "new"));
+	const shown = new ShownRecord(() => latest);
+	const zone = $derived(shown.record);
+	const form = $derived(saveEnergyZone.for(shown.key));
 </script>
 
 <FormDialog
+	bind:open={shown.open}
 	{form}
 	title={zone ? m.energy_setup_zone_edit({ code: zone.code }) : m.energy_setup_zone_add()}
 	description={m.energy_setup_zone_description()}
-	hidden={{ energySiteId: String(siteId), zoneId: zone && String(zone.id) }}
+	hidden={{ version: shown.version, energySiteId: String(siteId), zoneId: zone && String(zone.id) }}
 	done={(result) => m.energy_setup_saved({ name: result?.code ?? "" })}
 	class="sm:max-w-lg"
 >

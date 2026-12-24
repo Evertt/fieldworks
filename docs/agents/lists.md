@@ -8,15 +8,22 @@ the URL. There is one way to build one, in either of two modes:
 
 - **Server** (the default): the database searches, filters, sorts and pages, and the table loads a
   page at a time as it scrolls. For lists that grow: orders, equipment, the modules' materials,
-  maintenance's due list, condition's units, partners.
+  maintenance's due list, condition's units, partners, purchase orders, quotations.
 - **Client** (`mode: "client"`): all the rows are loaded once, and the browser searches, filters,
   sorts and groups them, instantly and at no cost to the server. For small lists: customers,
-  engineers, contracts, invoices, credit notes. That's on purpose; don't move one to the server
+  engineers, contracts, invoices, credit notes, suppliers. That's on purpose; don't move one to the server
   unless it grows too large to load whole.
 
 Both have the same columns, toolbar and URL grammar, from one definition. The orders list
 (`src/lib/orders/list/`) is the server example, the customers list (`src/lib/customers/list/`) the
-client one. `src/tests/unit/lists.spec.ts` refuses the hand-written forms of what follows.
+client one. `src/tests/unit/lists.spec.ts` refuses the hand-written forms of what follows, and a
+module's list page with a table made by hand (`handMade` there explains the exceptions: a report,
+say).
+
+A feed rather than a list (the activity, a portal's earlier quotations, the older trips) shows the
+newest first, a page at a time: its query takes `before` (an id) and answers `older`, the `before` of
+the next page or `null`. The page reads it with `beforeIn(page.url)` and shows `<OlderLinks {older} />`
+(`#lib/components/older-links.svelte`), which keeps it in the URL.
 
 Keep rows keyed by record (`row.id`) within each group. Otherwise a refresh can leave a menu
 open on a different record. `row-navigation.svelte.ts` restores lost focus to the same control

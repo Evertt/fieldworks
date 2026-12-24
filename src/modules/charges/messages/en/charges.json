@@ -1,0 +1,12 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"charges_title": "Service charges",
+	"charges_intro": "Set rates before VAT. A zero rate switches a charge off. The call-out fee applies once per order with time entries. Extra hours already count as labour, so enter only the surcharge.",
+	"charges_travel": "Travel time per hour",
+	"charges_distance": "Distance per kilometre",
+	"charges_call_out": "Call-out fee",
+	"charges_extra": "Extra work surcharge per hour",
+	"charges_km": "{distance} km",
+	"charges_once": "1 order",
+	"charges_limit": "Enter a rate of at most €10,000."
+}

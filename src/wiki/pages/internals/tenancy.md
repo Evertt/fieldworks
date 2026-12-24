@@ -44,7 +44,7 @@ tenant condition, and lookups by id too, since ids are global and come from the 
 `inTenant(table)`, `idInTenant(table, id)`, `idsInTenant(table, ids)`. A join to a tenant table
 goes through `tenantJoin()`, and a subquery whose rows share the outer row's tenant through
 `sameTenant(a, b)`. A bare `eq(table.id, id)` stands out in review, and a guard spec
-(`hand-written.spec.ts`) refuses the spelled-out forms. See <SourceLink path="src/lib/server/auth/session.ts" line={225}>inTenant</SourceLink> and <SourceLink path="src/lib/server/auth/session.ts" line={239}>idInTenant</SourceLink>.
+(`hand-written.spec.ts`) refuses the spelled-out forms. See <SourceLink path="src/lib/server/auth/session.ts" line={234}>inTenant</SourceLink> and <SourceLink path="src/lib/server/auth/session.ts" line={251}>idInTenant</SourceLink>.
 
 **2. The gate decides who may call, the handler reads what it admitted.** Every remote function is
 made with a [gated set](/wiki/internals/gates), and the handler reads the tenant with

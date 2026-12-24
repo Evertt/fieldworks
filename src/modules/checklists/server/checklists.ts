@@ -13,7 +13,7 @@ import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
 
 import { unitTitle } from "#lib/equipment/index.ts";
 import { isDoneOrder } from "#lib/models.ts";
-import type { OrderSaving, OrderUnitsSaving } from "#lib/orders/extensions.ts";
+import { type OrderMutation, type OrderUnitsSaving, statusChange } from "#lib/orders/extensions.ts";
 import { idInTenant, inTenant, tenantJoin, sameTenant } from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
 import { inList, literal } from "#lib/server/db/parameters.ts";
@@ -277,13 +277,9 @@ export const saveUnitChecklists = ({ tx, order, removed }: OrderUnitsSaving) =>
  * status alone makes no checklists: they come with the units (`orders.units`), which the order form
  * sets on every save, so its type is followed there too.
  */
-export async function saveOrderChecklists({
-	tx,
-	order: target,
-	from,
-	status,
-}: OrderSaving): Promise<Problem[] | undefined> {
-	if (status === null) {
+export async function saveOrderChecklists(change: OrderMutation): Promise<Problem[] | undefined> {
+	const { tx, order: target } = change;
+	if (change.kind === "delete") {
 		const [units, existing] = await Promise.all([
 			unitsOf(tx, target.id),
 			checklistsOf(tx, target.id),
@@ -299,7 +295,12 @@ export async function saveOrderChecklists({
 	}
 	// Only becoming done needs its checklists completed: moving between completed and invoiced (an
 	// invoice issued or voided) isn't completing it, e.g. one completed while the module was off.
-	if (!isDoneOrder(status) || (from !== null && isDoneOrder(from))) return undefined;
+	const move = statusChange(change);
+	if (
+		!isDoneOrder(change.status) ||
+		(change.kind !== "create" && (!move || isDoneOrder(move.from)))
+	)
+		return undefined;
 	const open = await tx
 		.select({
 			name: equipment.name,

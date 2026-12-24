@@ -9,12 +9,25 @@
  * it, and over HTTP/1.1 they took the connections the next page needed
  * (`docs/upstream-bugs/README.md`, 14). A listener comes and goes with its component instead.
  */
-import type { LoggedType, TenantChange, TenantChanges } from "#lib/activity/index.ts";
+import {
+	ACCESS_REVOKED,
+	type ChangeStream,
+	changeStreams,
+	isGone,
+	type LoggedType,
+	type TenantChange,
+	type TenantChanges,
+} from "#lib/activity/index.ts";
 
 /** A record of the tenant, as the activity log names it. */
 export interface Subject {
 	type: LoggedType;
 	id: string | number;
+}
+
+/** What a component follows: a record, or only one of its streams (`actionPolicy()`). */
+export interface Followed extends Subject {
+	stream?: ChangeStream;
 }
 
 /**
@@ -25,7 +38,7 @@ export interface Subject {
 export type ChangeListener = (change: TenantChange | null, at: number) => void;
 
 interface Subscriber {
-	subject: Subject;
+	subject: Followed;
 	listener: ChangeListener;
 	/** Up to when (the server's clock) its changes have been told, or not known yet. */
 	known: number | undefined;
@@ -35,6 +48,9 @@ interface Subscriber {
 
 const keyOf = (subject: { type: string; id: string | number | null }) =>
 	`${subject.type}/${subject.id}`;
+
+/** Whether the viewer can't read the record after this change: it's gone, or no longer theirs. */
+const endsReading = ({ action }: TenantChange) => isGone(action) || action === ACCESS_REVOKED;
 
 export class ChangeFeed {
 	readonly #subscribers = new Map<string, Set<Subscriber>>();
@@ -46,8 +62,8 @@ export class ChangeFeed {
 	/** The feed's latest answer. */
 	#latest: TenantChanges | undefined;
 	/**
-	 * Each record's latest change the feed told, also while no one watched it: a page that comes
-	 * back to it with what it read before (a cached query) hears of it.
+	 * The latest change the feed told of each record's streams, also while no one watched it: a page
+	 * that comes back to it with what it read before (a cached query) hears of it.
 	 */
 	readonly #lastChanges = new Map<string, TenantChange>();
 	/**
@@ -63,11 +79,11 @@ export class ChangeFeed {
 	}
 
 	/**
-	 * Calls `listener` on each change to `subject` from now on, until the returned function is
+	 * Calls `listener` on each change to `subject` (in its `stream`, if given) from now on, until the returned function is
 	 * called. With `readTime` (when the component read the record, `readAt()` on the server), also
 	 * for a change made since then.
 	 */
-	subscribe(subject: Subject, listener: ChangeListener, readTime?: number) {
+	subscribe(subject: Followed, listener: ChangeListener, readTime?: number) {
 		const latest = this.#latest;
 		const subscriber: Subscriber = { subject, listener, known: readTime ?? latest?.now };
 		const key = keyOf(subject);
@@ -104,10 +120,16 @@ export class ChangeFeed {
 		this.#latest = answer;
 		for (const change of answer.changes) {
 			if (change.id === null) continue;
-			const key = keyOf(change);
+			const key = `${keyOf(change)}/${change.stream}`;
 			if (change.at > (this.#lastChanges.get(key)?.at ?? 0)) this.#lastChanges.set(key, change);
 		}
-		for (const subscribers of this.#subscribers.values()) {
+		// The followers of a record that ended come first: a page that leaves on it can keep what else
+		// it follows (the order's customer) from refreshing it into a 404.
+		const ended = new Set(answer.changes.filter(endsReading).map(keyOf));
+		const byEnded = [...this.#subscribers].toSorted(
+			([a], [b]) => Number(ended.has(b)) - Number(ended.has(a)),
+		);
+		for (const [, subscribers] of byEnded) {
 			for (const subscriber of subscribers) {
 				// Subscribed before the feed's first answer, without a read time: from now on.
 				subscriber.known ??= answer.since;
@@ -121,6 +143,22 @@ export class ChangeFeed {
 		}
 	}
 
+	/**
+	 * The latest change in each stream that `subject` follows, of those made after `from`, oldest
+	 * first; only the one that ended the viewer's reading, if any did, whichever stream is followed
+	 * (a refresh would be a 404).
+	 */
+	#newsOf({ stream, ...record }: Followed, from: number) {
+		const news = changeStreams
+			.map((one) => this.#lastChanges.get(`${keyOf(record)}/${one}`))
+			.filter((change) => change !== undefined && change.at > from) as TenantChange[];
+		const end = news.find(endsReading);
+		if (end) return [end];
+		return news
+			.filter((change) => !stream || change.stream === stream)
+			.toSorted((a, b) => a.at - b.at);
+	}
+
 	/** Tells `subscriber` of what it hasn't heard of yet, up to `answer`. */
 	#catchUp(subscriber: Subscriber, answer: TenantChanges) {
 		const from = subscriber.known!;
@@ -129,14 +167,15 @@ export class ChangeFeed {
 		if (from >= answer.since) subscriber.following = true;
 		subscriber.known = Math.max(from, answer.now);
 		const key = keyOf(subscriber.subject);
-		const last = this.#lastChanges.get(key);
-		if (last && last.at > from) {
-			subscriber.listener(last, last.at);
+		const news = this.#newsOf(subscriber.subject, from);
+		if (news.length) {
+			for (const change of news) subscriber.listener(change, change.at);
 		} else if (from < answer.since) {
 			// Read before the stream started (the page's first load, or while it reconnected).
 			let asked = this.#changedBefore.get(key);
 			if (!asked) {
-				asked = this.#changedAt(subscriber.subject).catch(() => 0);
+				const { type, id } = subscriber.subject;
+				asked = this.#changedAt({ type, id }).catch(() => 0);
 				this.#changedBefore.set(key, asked);
 			}
 			// A record that never changed (0) is also one the viewer may no longer read (`getRecordChangedAt`

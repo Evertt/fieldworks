@@ -9,6 +9,11 @@ import { releaseStock, reserveStock, StockShortage } from "#modules/materials/ap
 const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
 
 vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
+// Edit checks read the log through the access registry, which loads every module.
+vi.mock("#lib/server/activity/version.ts", () => ({
+	editVersion: vi.fn(),
+	refuseIfChanged: vi.fn(),
+}));
 
 // A temporary database with just the tables the ledger touches (see `../server/stock.spec.ts`).
 const folder = await vi.hoisted(async () => {
@@ -37,6 +42,9 @@ vi.mock("#lib/server/db/index.ts", async () => {
 			id integer primary key, organization_id text not null, material_id integer not null,
 			quantity real not null, kind text not null, order_id integer, order_number text,
 			user_id text, note text, created_at integer not null default (unixepoch())
+		);
+		create table stock_movement_location (
+			organization_id text not null, movement_id integer not null, location_id integer not null
 		);
 	`);
 	return { db: drizzle(client, { schema }) };

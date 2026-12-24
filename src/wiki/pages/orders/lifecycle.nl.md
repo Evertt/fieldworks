@@ -69,6 +69,10 @@ ingeplande opdracht en **Klus starten** alleen bij een die ingepland of onderweg
 
 <TryIt as="planner" />
 
+## Statistieken
+
+Kies een jaar en eventueel een type. Het aanmaakmoment in je eigen tijdzone bepaalt het jaar en de maand. Je ziet de huidige status van die opdrachten. De doorlooptijd is de mediaan in kalenderdagen van afgeronde opdrachten met geldige datums. De tabel per monteur telt de eerstverantwoordelijke monteur.
+
 <HowItWorks />
 
 **Eén tabel.** De regels zijn `orderTransitions`, de statusovergangen (transitions), in
@@ -95,10 +99,10 @@ statussen te testen.
 1. zoekt de opdracht binnen het bereik van het werkwoord (dat van de tenant, de organisatie; bij de
    werkwoorden van de monteur zijn eigen opdrachten);
 2. controleert de rij met `can()`, en weigert anders met de melding van die rij;
-3. doet één update, met de afrondingsdatum zoals de rij zegt;
-4. legt de wijziging voor aan de modules (`saveOrderParts()`), die kunnen weigeren, zoals
+3. doet wat het werkwoord zelf schrijft: het besluit over de melding, de aftekening;
+4. doet één update, met de afrondingsdatum zoals de rij zegt;
+5. legt de wijziging voor aan de modules (`saveOrderParts()`), die kunnen weigeren, zoals
    materialen bij te weinig voorraad;
-5. doet wat het werkwoord zelf schrijft: het besluit over de melding, de aftekening;
 6. schrijft één logregel met `recordActivity()`;
 7. mailt bij een stap die de klant volgt (geaccepteerd, afgewezen, ingepland of verplaatst,
    onderweg, opgelost, geannuleerd) het klantcontact dat de opdracht meldde, zodra de transactie is
@@ -109,16 +113,16 @@ apparaten zelf op, dus het krijgt een handle, `beginOrderChange()`, die de opdra
 statuskolommen geeft om samen met die van het formulier te schrijven. En ongedaan maken zet de
 status, afrondingsdatum, monteur en afspraak terug zoals ze waren, met `restoreDecision()`. Dat is
 geen stap, en er gaat geen mail uit, maar een opdracht waarvan je de status niet met de hand kunt
-zetten, wordt geweigerd, en de modules worden gevraagd als de status verandert.
+zetten, wordt geweigerd, en de modules worden gevraagd als de status of afspraak verandert.
 
 Een nieuwe manier om de status van een opdracht te wijzigen, is een rij en een werkwoord hier, nooit
 een eigen update van `order.status`. Een opdracht aanmaken (`createOrders()`), verwijderen en
 toewijzen houden hun eigen controles; dat zijn geen statusovergangen.
 
 - <SourceLink path="src/lib/orders/lifecycle.ts" line={69}><code>orderTransitions</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={136}><code>transitionOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={257}><code>beginOrderChange()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={108}><code>restoreDecision()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={150}><code>transitionOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={273}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={121}><code>restoreDecision()</code></SourceLink>
 - <SourceLink path="src/lib/models.ts">de statussets</SourceLink> (<code>openOrderStatuses</code>,
   <code>doneOrderStatuses</code>, …)
 

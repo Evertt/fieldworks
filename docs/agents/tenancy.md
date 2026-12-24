@@ -46,8 +46,9 @@ helpers are in `src/lib/server/auth/session.ts`:
   theirs is scoped to the tenant and the customer, and to the sites they see, with the helpers in
   `src/lib/server/auth/customer.ts`: `ofCustomer(access, table)` (a table with `customerId`),
   `atSites(access, siteColumn)` (no condition for all sites), `seesSite()`, and
-  `customerOrders(access)` for `order` (an order is at a site through its units: a site-limited
-  contact sees those with a unit at one of their sites, and of their units only those). The site
+  `customerOrders(access)` for `order` (a site-limited contact sees orders with a unit at one of
+  their sites and only those units, or a unitless visit explicitly linked to one of their sites).
+  Order documents also require `customer_visible` for customer lists and downloads. The site
   limit covers the records of a site (units, locations, orders, checklists, energy sites); the
   customer's commercial records (shop orders, the partner account, bonus years and the parts credit's
   wallet) are the customer's, whatever sites the contact sees: they have no site, and the wallet's
@@ -116,7 +117,7 @@ bulk action skips the record with them. A refusal that carries more for a caller
 extends it (`StockShortage`, `OrderStockShortage`, an integration feed's `IngestRefused`). Services don't return
 `{ problem }`/`{ problems }` unions, take the form's `issue`, or call `invalid()`; `invalid()` is
 only for a remote form handler refusing its own field with `issue.x(...)`, which types the field.
-A check that collects data for its caller (a hook's answer, `checkLines()`) may return problems,
+A check that collects data for its caller (a hook's answer, `saveOrderMaterials()`) may return problems,
 which the caller throws.
 
 **Remote files hold no transactions.** A `*.remote.ts` file is the gate and the refreshes: it
@@ -148,3 +149,28 @@ in `hand-written.spec.ts`; move it out when you change one, and take it off the 
   `reorder(tx, table, id, direction, scope?)` for a move (the form is `moveSchema` in
   `#lib/schema.ts`; `moved()` in `#lib/ordering.ts` is the pure swap), and
   `nameTaken(tx, table, name, { scope, except })` for a name unique in any case.
+
+## Partner companies
+
+Only `src/modules/partners/server/bridge.ts` crosses organizations for shared work. A manager can
+invite an exact organization slug. For an existing link, load the local row by tenant and id,
+get the peer from that row, check its enabled modules and enter `asSystem()` with no roles.
+Verify the reciprocal partner, key and state, and for an order the share key and opposite
+direction. Keep both writes and activity entries in the caller's transaction. Never accept peer
+ids, path or keys from the browser. The path prevents sending back to an ancestor.
+
+Each office reads its own snapshot. Send only the work brief, customer contact, job addresses
+and unit identifiers and specifications. Return progress and, at completion, hours, the explicit
+sender note, public signatures, material quantities and selected photos. Never return the peer's internal notes,
+prices, user ids or storage keys. Check both share rows and the exact photo on its order before
+copying selected photos after commit to the sender’s own partner-photos prefix. A missing copy can retry on read using the paired snapshots. Existing local copies need no peer access. Ending the link withdraws pending requests. Accepted
+jobs keep their existing share until the work is finished.
+
+### Account managers
+
+A customer's account manager is an office membership in the same organization. The optional
+`customer_manager` link disappears with the membership. Read and write through
+`customers/server/managers.ts` so a current office role is checked too. The list filter follows
+the signed-in member. It changes no permissions. In My24 a non-staff sales user is restricted to
+linked customers, including for orders, quotations and calendar queries. Do not provision such a
+user as a Fieldworks office member expecting those restrictions.

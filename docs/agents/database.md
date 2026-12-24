@@ -165,11 +165,19 @@ await db.transaction(async (tx) => {
   (`src/lib/activity/subjects.ts`), or, for a module's records, in the `subjects` of its manifest
   (`src/modules/<id>/module.ts`, written `satisfies Record<string, SubjectType>` so its type names
   stay in the `LoggedType` union; its verbs are its `actions`).
+  A field that holds a record's id names its type with `ref`: a core type, or a module's own subject
+  type, whose records read by their latest label in the log.
   Its detail page shows `<ActivityCard type="…" id={…} />` (`#lib/components/activity/`).
 - Log deletions too: a subject links to its page until its deletion (or removal) is logged.
 - Changes made outside the app's transactions (better-auth's member and invitation endpoints) log
   with `recordActivityAfter()` once they succeed. Pass `by` (tenant and user) when the change
   belongs to another organization than the current one, e.g. accepting an invitation.
-- An order's material lines are logged by the materials module (`saveLines()` in
+- An order's material lines are logged by the materials module (`changeLines()` in
   `src/modules/materials/server/lines.ts`), against the order; stock that follows an order's
   status needs no entry of its own beyond the status change.
+
+## Importing identifiers
+
+Use `importCode(raw, kind)` in `scripts/my24/code.ts` for customer codes and order, invoice, quotation
+and purchase numbers. Add fixed sibling routes there when adding a page in any shell. It checks the
+sequence read by `nextNumber()` (trailing digits for orders, `sequenceStart()` otherwise).

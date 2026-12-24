@@ -12,6 +12,7 @@ import { isDay } from "#lib/dates.ts";
 import { intlLocale } from "#lib/i18n/index.ts";
 import { recordId } from "#lib/schema.ts";
 import { keyOf, readable, readableTypes } from "#lib/server/access/index.ts";
+import { viewer } from "#lib/server/access/viewer.ts";
 import { present } from "#lib/server/activity/index.ts";
 import { currentTenant, inTenant } from "#lib/server/auth/index.ts";
 import { recordChangedAt } from "#lib/server/changes.ts";
@@ -141,7 +142,8 @@ export const getSubjectActivity = forMembers.query(
 		const rows = await db
 			.select()
 			.from(activity)
-			.where(and(inTenant(activity), about(type, id)))
+			// Its parts are of other types, which the viewer may not read (a module that's off).
+			.where(and(...(await ofReadableTypes()), about(type, id)))
 			.orderBy(desc(activity.id))
 			.limit(RECENT);
 		return present(rows);
@@ -208,7 +210,10 @@ export const getRecordChangedAt = forAnyRole.query.batch(subjectSchema, async (s
 	// A record the asker may not read (or that is of a module that's off) answers 0, like one that
 	// never changed, and the batch goes on. `readable()` trusts a rule that reads the tenant whole,
 	// so the answer is the tenant's own: another tenant's id has no time here.
-	const ok = await readable(subjects);
+	const asking = await viewer();
+	const ok = await readable(subjects, asking);
 	return ({ type, id }) =>
-		ok.has(keyOf({ type, id })) ? recordChangedAt(organizationId, { type, id: String(id) }) : 0;
+		ok.has(keyOf({ type, id }))
+			? recordChangedAt(organizationId, { type, id: String(id) }, asking.audience)
+			: 0;
 });

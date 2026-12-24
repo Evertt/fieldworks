@@ -9,21 +9,28 @@
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import { toast } from "svelte-sonner";
 
+	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormField from "#lib/components/form/form-field.svelte";
+	import SignaturePad from "#lib/components/form/signature-pad.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { completeWork } from "../portal.remote.ts";
-	import SignaturePad from "./signature-pad.svelte";
 
 	let {
+		email,
 		orderId,
 		contactName,
 		engineerName,
 		partsChanged,
-	}: { orderId: number; contactName: string; engineerName: string; partsChanged: number } =
-		$props();
+	}: {
+		email: string;
+		orderId: number;
+		contactName: string;
+		engineerName: string;
+		partsChanged: number;
+	} = $props();
 
 	let signature = $state("");
 	let engineerSignature = $state("");
@@ -35,9 +42,11 @@
 </script>
 
 <form
-	{...completeWork.enhance(async ({ submit }) => {
+	{...completeWork.enhance(async (instance) => {
 		sentAt = partsChanged;
-		if (await submitted(submit)) toast.success(m.portal_job_completed());
+		if (!(await submitted(instance.submit))) return;
+		if (instance.result === false) toast.warning(m.portal_job_completed_no_mail());
+		else toast.success(m.portal_job_completed());
 	})}
 	class="flex flex-col gap-6"
 >
@@ -76,6 +85,16 @@
 		<Field.FieldError errors={fields.signature.issues()} />
 	</fieldset>
 	<Field.FieldError errors={refusal} />
+	<fieldset class="flex flex-col gap-3">
+		<legend class="mb-2 font-semibold">{m.orders_mail_copy()}</legend><Field.FieldGroup>
+			{#if email}<CheckboxField field={fields.mailCustomer} label={email} />{/if}
+			<TextField
+				field={fields.recipients}
+				label={m.orders_mail_extra()}
+				description={m.orders_mail_access()}
+			/>
+		</Field.FieldGroup>
+	</fieldset>
 	<SubmitButton
 		size="lg"
 		class="h-12 text-base"

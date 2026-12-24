@@ -21,7 +21,8 @@ import {
 	type StockLevel,
 	type StockMovementKind,
 } from "../model.ts";
-import { material, stockMovement } from "./schema.ts";
+import { atLocation, findPlace, stockAt } from "./places.ts";
+import { material, movementLocation, stockMovement } from "./schema.ts";
 
 /**
  * A material's stock level in SQL, as `stockLevel()` works it out (with the same thresholds), to
@@ -67,16 +68,18 @@ export interface Movement {
 	orderId?: number | null;
 	orderNumber?: string | null;
 	note?: string | null;
+	/** The place it's about; the warehouse if none. */
+	locationId?: number | null;
 }
 
 /**
  * Changes a material of the current tenant's stock by `movement.quantity`: records the movement
  * (by the signed-in user) and updates the cached balance. Call it inside the `db.transaction` that
  * makes the change causing it (e.g. saving an order's lines), so they're stored together or not at
- * all. Throws a `StockShortage` if the stock would go below zero, and a 404 for a material of
- * another tenant. A zero quantity changes nothing. Returns the material with its new stock.
+ * all. Throws a `StockShortage` if the stock at its place would go below zero, and a 404 for a
+ * material of another tenant. A zero quantity changes nothing. Returns the material with its new stock.
  */
-export async function moveStock(tx: Transaction, movement: Movement) {
+export async function moveStock(tx: Transaction, { locationId = null, ...movement }: Movement) {
 	const { organizationId, user } = requireTenant();
 	const found = orNotFound(
 		await tx.query.material.findFirst({
@@ -89,34 +92,67 @@ export async function moveStock(tx: Transaction, movement: Movement) {
 	const quantity = roundQuantity(movement.quantity);
 	if (quantity === 0) return found;
 	const stock = roundQuantity(found.stock + quantity);
-	if (stock < 0) throw new StockShortage(found);
+	if (quantity < 0) {
+		const there = await stockAt(tx, found, locationId);
+		if (roundQuantity(there + quantity) < 0) throw new StockShortage({ ...found, stock: there });
+	}
 
-	await tx.insert(stockMovement).values({ ...movement, quantity, organizationId, userId: user.id });
+	const [{ id }] = await tx
+		.insert(stockMovement)
+		.values({ ...movement, quantity, organizationId, userId: user.id })
+		.returning({ id: stockMovement.id });
+	if (locationId) {
+		await tx.insert(movementLocation).values({ organizationId, movementId: id, locationId });
+	}
 	await tx.update(material).set({ stock }).where(idInTenant(material, found.id));
 	return { ...found, stock };
 }
 
-/**
- * How much more of each material `after` takes than `before` (e.g. an order's lines before and
- * after an edit): positive to consume, negative to return. Materials whose total stays the same
- * are left out.
- */
-export function stockChanges(
-	before: { materialId: number; quantity: number }[],
-	after: { materialId: number; quantity: number }[],
+/** Moves `quantity` of a material from one place to another, in `tx`; the warehouse if none. */
+export async function transferStock(
+	tx: Transaction,
+	{
+		materialId,
+		from,
+		to,
+		...movement
+	}: {
+		materialId: number;
+		from: number | null;
+		to: number | null;
+		quantity: number;
+		note: string | null;
+	},
 ) {
-	const changes = new Map<number, number>();
-	for (const line of before) {
-		changes.set(line.materialId, (changes.get(line.materialId) ?? 0) - line.quantity);
-	}
-	for (const line of after) {
-		changes.set(line.materialId, (changes.get(line.materialId) ?? 0) + line.quantity);
-	}
-	return new Map(
-		[...changes]
-			.map(([materialId, change]) => [materialId, roundQuantity(change)] as const)
-			.filter(([, change]) => change !== 0),
-	);
+	const { quantity, note } = movement;
+	if (from) await findPlace(tx, from);
+	const moved = { materialId, kind: "transfer" as const, note };
+	await moveStock(tx, { ...moved, locationId: from, quantity: -quantity });
+	return moveStock(tx, { ...moved, locationId: to, quantity });
+}
+
+/**
+ * How much more of each material `after` takes than `before` from each place (e.g. an order's
+ * lines before and after an edit): positive to consume, negative to return. Those whose total
+ * stays the same are left out.
+ */
+export function stockChanges(before: readonly StockLine[], after: readonly StockLine[]) {
+	const changes = new Map<string, Required<StockLine>>();
+	const add = ({ materialId, locationId = null }: StockLine, quantity: number) => {
+		const key = `${materialId}@${locationId}`;
+		const sum = roundQuantity((changes.get(key)?.quantity ?? 0) + quantity);
+		changes.set(key, { materialId, locationId, quantity: sum });
+	};
+	for (const line of before) add(line, -line.quantity);
+	for (const line of after) add(line, line.quantity);
+	return [...changes.values()].filter(({ quantity }) => quantity !== 0);
+}
+
+/** So much of a material, from a place (the warehouse if none). */
+export interface StockLine {
+	materialId: number;
+	quantity: number;
+	locationId?: number | null;
 }
 
 /**
@@ -125,7 +161,7 @@ export function stockChanges(
  */
 export interface OrderStock {
 	status: OrderStatus | null;
-	lines: { materialId: number; quantity: number }[];
+	lines: StockLine[];
 }
 
 /**
@@ -141,6 +177,7 @@ export class OrderStockShortage extends Refused {
 		readonly materialId: number,
 		/** The stock, plus what the order already held of it. */
 		readonly available: number,
+		readonly locationId: number | null,
 		material: { name: string; unit: MaterialUnit },
 	) {
 		super(shortage(available, material));
@@ -148,21 +185,23 @@ export class OrderStockShortage extends Refused {
 }
 
 /**
- * What one of the tenant's orders holds of each material, as its stock movements say: what it took
- * less what it gave back. Materials it holds none of are left out.
+ * What one of the tenant's orders holds of each material from each place, as its stock movements
+ * say: what it took less what it gave back. Those it holds none of are left out.
  */
 async function heldByOrder(tx: Transaction, orderId: number) {
 	const rows = await tx
 		.select({
 			materialId: stockMovement.materialId,
+			locationId: movementLocation.locationId,
 			quantity: sql<number>`-sum(${stockMovement.quantity})`,
 		})
 		.from(stockMovement)
+		.leftJoin(movementLocation, atLocation())
 		.where(and(eq(stockMovement.orderId, orderId), inTenant(stockMovement)))
-		.groupBy(stockMovement.materialId)
+		.groupBy(stockMovement.materialId, movementLocation.locationId)
 		.orderBy(sql`min(${stockMovement.id})`);
 	return rows
-		.map((row) => ({ materialId: row.materialId, quantity: roundQuantity(row.quantity) }))
+		.map((row) => ({ ...row, quantity: roundQuantity(row.quantity) }))
 		.filter((row) => row.quantity !== 0);
 }
 
@@ -172,8 +211,8 @@ async function heldByOrder(tx: Transaction, orderId: number) {
  * (`heldByOrder`) and what it should hold now (see `heldLines`), recorded with the order. So
  * scheduling a quote takes its materials, cancelling an order returns them, deleting it returns
  * what it took, and an order whose status changed while the tenant had materials switched off is
- * put right. The movements go in the order of `lineOrder` (material ids, by default the lines'),
- * then the new materials'. Call it in the transaction that changes the order. Throws an
+ * put right. What it returns goes first, then what it takes, each in the order of `lineOrder`
+ * (material ids, by default the lines'), then the new materials'. Call it in the transaction that changes the order. Throws an
  * `OrderStockShortage` if there isn't enough of a material.
  */
 export async function moveOrderStock(
@@ -190,10 +229,16 @@ export async function moveOrderStock(
 	const held = (await heldByOrder(tx, order.id)).toSorted(
 		(a, b) => rank(a.materialId) - rank(b.materialId),
 	);
-	for (const [materialId, change] of stockChanges(held, heldLines(after))) {
+	const changes = stockChanges(held, heldLines(after));
+	// What comes back first, so a line that moves to another place or shrinks never lacks it.
+	for (const { materialId, locationId, quantity: change } of [
+		...changes.filter(({ quantity }) => quantity < 0),
+		...changes.filter(({ quantity }) => quantity > 0),
+	]) {
 		try {
 			await moveStock(tx, {
 				materialId,
+				locationId,
 				quantity: -change,
 				kind: change > 0 ? "consumption" : "return",
 				orderId: order.id,
@@ -202,10 +247,13 @@ export async function moveOrderStock(
 			});
 		} catch (error) {
 			if (!(error instanceof StockShortage)) throw error;
-			const taken = held.find((line) => line.materialId === materialId)?.quantity ?? 0;
+			const taken =
+				held.find((line) => line.materialId === materialId && line.locationId === locationId)
+					?.quantity ?? 0;
 			throw new OrderStockShortage(
 				materialId,
 				roundQuantity(error.material.stock + taken),
+				locationId,
 				error.material,
 			);
 		}

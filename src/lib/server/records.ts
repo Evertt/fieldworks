@@ -6,6 +6,8 @@
  *   with core's message: `unitBySerial()`
  *   (`#lib/equipment/server/index.ts`), `customerByCode()` (`#lib/customers/server/index.ts`) and
  *   `orderByNumber()` (`#lib/orders/server/index.ts`).
+ * - `saveAndLog()` (`./save.ts`) saves a tenant record and logs its changes. It has a file of its own
+ *   because its edit check asks the access registry, which loads every module.
  * - `deleteAndLog()` deletes a record and logs it; `defineRemoval()` makes a section's
  *   `removeX(id)`: find it or 404, refuse while something still needs it, delete and log, keeping
  *   its rows aside for Undo.
@@ -69,6 +71,8 @@ export function byKey<Row, Key>(
  * record's condition (`where`) and answers its rows.
  */
 interface Lookup<Default extends SelectedFields> {
+	/** For upserts where absence is expected. */
+	where: (key: string) => SQL;
 	(key: string): Promise<SelectResultFields<Default>>;
 	<F extends SelectedFields>(
 		key: string,
@@ -97,18 +101,22 @@ export function lookupBy<Default extends SelectedFields>(
 	defaults: Default,
 	notFound: (key: string) => string,
 ): Lookup<Default> {
-	return (async (
-		value: string,
-		shape: SelectedFields | ((where: SQL) => PromiseLike<unknown[]>) = defaults,
-		runner: Runner = db,
-	) => {
-		const where = and(eq(key, value), inTenant(table))!;
-		const [row] =
-			typeof shape === "function"
-				? await shape(where)
-				: await runner.select(shape).from(table).where(where);
-		return orNotFound(row, notFound(value));
-	}) as Lookup<Default>;
+	const condition = (value: string) => and(eq(key, value), inTenant(table))!;
+	return Object.assign(
+		async (
+			value: string,
+			shape: SelectedFields | ((where: SQL) => PromiseLike<unknown[]>) = defaults,
+			runner: Runner = db,
+		) => {
+			const where = condition(value);
+			const [row] =
+				typeof shape === "function"
+					? await shape(where)
+					: await runner.select(shape).from(table).where(where);
+			return orNotFound(row, notFound(value));
+		},
+		{ where: condition },
+	) as Lookup<Default>;
 }
 
 /** A deletion: the record (`subject`, by its id) and how it's logged and refused. */
@@ -129,9 +137,6 @@ interface Deleting extends LoggedSubjects {
  * `await deleteAndLog(equipmentLocation, { tx, ...subjects(location, owner) })`. The checks before
  * it differ per section (counts of orders, a material in use), so they stay with the caller, or in
  * `defineRemoval()`'s `blockers`.
- *
- * Deleting is the one change that always looks the same. An update varies (`ignore`, a `note`, a
- * check in between) and spells out which fields are compared, so it's written out where it's made.
  */
 export function deleteAndLog(
 	table: SQLiteTable & TenantTable,

@@ -20,16 +20,23 @@ import { defineCollector } from "#lib/extensions/define.ts";
 export type NotificationAudience = "office" | "engineer" | "customer";
 
 /** What an office notification is about: its icon in the tray. */
-export const officeCategories = ["reports", "alerts", "field", "mine"] as const;
+export const officeCategories = ["reports", "alerts", "field", "messages", "mine"] as const;
 
 /** What an engineer's notification is about: its icon in the tray. */
-export const engineerCategories = ["assigned", "planned", "unassigned", "cancelled"] as const;
+export const engineerCategories = [
+	"messages",
+	"assigned",
+	"planned",
+	"unassigned",
+	"cancelled",
+] as const;
 
 /**
  * What a customer's contact's notification is about: their orders accepted or rejected, planned or
  * moved, the engineer on the way, resolved, or cancelled.
  */
 export const customerCategories = [
+	"reports",
 	"accepted",
 	"rejected",
 	"planned",
@@ -48,6 +55,8 @@ export type NotificationCategory = OfficeCategory | EngineerCategory | CustomerC
  * `engineerActivity()` (`#lib/server/auth/engineer.ts`, where the engineer's id is read).
  */
 export interface EngineerActivity {
+	/** An entry on a record belonging to this engineer. */
+	ownPart: SQL;
 	/** An entry whose changes give the order to the engineer (`engineerId` becomes theirs). */
 	assigned: SQL;
 	/** An entry whose changes take the order off the engineer (`engineerId` was theirs). */
@@ -61,6 +70,8 @@ export interface EngineerActivity {
  * `notificationsFor("customer")` from the access registry's `order` rule for them.
  */
 export interface CustomerActivity {
+	/** Company-wide records such as offers. */
+	customerId: number;
 	/** An entry about an order the contact may read now (their customer's, at their sites). */
 	aboutTheirOrder: SQL;
 }

@@ -4,7 +4,9 @@
 	`customer`) a customer. The code is generated on create and can't be changed.
 -->
 <script lang="ts">
+	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormSection from "#lib/components/form/form-section.svelte";
+	import NumberField from "#lib/components/form/number-field.svelte";
 	import RecordForm from "#lib/components/form/record-form.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
@@ -56,6 +58,14 @@
 			label={m.customers_column_segment()}
 			value={customer?.segment ?? "small_business"}
 			options={segmentOptions.map(({ value, label }) => ({ value, label }))}
+		/>
+		<SelectField
+			field={fields.managerId}
+			label={m.customers_manager()}
+			placeholder={m.customers_manager_none()}
+			options={options.managers}
+			value={customer?.manager?.id}
+			class="md:col-span-2"
 		/>
 		{#if !props.customer}
 			<!-- Their first site's: a customer's sites are on their page after that. -->
@@ -111,6 +121,42 @@
 			type="tel"
 			value={customer?.phone}
 			autocomplete="tel"
+		/>
+		<TextField
+			field={fields.mobile}
+			type="tel"
+			label={m.customers_mobile()}
+			value={customer?.mobile}
+		/>
+	</FormSection>
+	<FormSection title={m.customers_service_details()} description={m.customers_information_only()}>
+		<TextField
+			field={fields.externalId}
+			label={m.customers_external_id()}
+			value={customer?.externalId}
+		/>
+		<NumberField
+			field={fields.standardMinutes}
+			label={m.customers_standard_minutes()}
+			value={customer?.standardMinutes}
+			min={0}
+		/>
+		<TextField
+			field={fields.maintenanceContract}
+			label={m.customers_maintenance_contract()}
+			value={customer?.maintenanceContract}
+			multiline
+		/>
+		<TextField
+			field={fields.remarks}
+			label={m.customers_remarks()}
+			value={customer?.remarks}
+			multiline
+		/>
+		<CheckboxField
+			field={fields.productsWithoutTax}
+			label={m.customers_products_without_tax()}
+			checked={customer?.productsWithoutTax}
 		/>
 	</FormSection>
 </RecordForm>

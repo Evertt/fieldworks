@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import ChartColumnIcon from "@lucide/svelte/icons/chart-column";
 	import PlusIcon from "@lucide/svelte/icons/plus";
 
 	import { listQueries } from "#lib/components/data-table/server-table.svelte.ts";
@@ -16,6 +17,10 @@
 
 <PageHeader title={m.orders_title()} description={m.orders_description()}>
 	{#snippet actions()}
+		<Button variant="outline" href={resolve("/(app)/orders/statistics")}>
+			<ChartColumnIcon data-icon="inline-start" />
+			{m.orders_statistics()}
+		</Button>
 		<Button href={resolve("/(app)/orders/new")}>
 			<PlusIcon data-icon="inline-start" />
 			{m.orders_new()}

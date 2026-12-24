@@ -28,7 +28,7 @@ test("an open board shows what another dispatcher plans, without reloading", asy
 			.first()
 			.click();
 		const dialog = other.getByRole("dialog");
-		await dialog.getByLabel("Engineer").selectOption(String(engineer.id));
+		await dialog.getByLabel("Engineer", { exact: true }).selectOption(String(engineer.id));
 		await dialog.getByLabel("Date").fill(dayKey(weekday(3)));
 		await dialog.getByLabel("Time").fill("10:15");
 		await dialog.getByRole("button", { name: "Schedule" }).click();

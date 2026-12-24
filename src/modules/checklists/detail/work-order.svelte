@@ -6,9 +6,12 @@
 	styles).
 -->
 <script lang="ts">
+	import { Letterhead } from "#lib/company/components.ts";
 	import { siteAddressLine } from "#lib/customers/index.ts";
 	import { unitLine, unitTitle } from "#lib/equipment/index.ts";
 	import { formatDate, formatDateTime, formatNumber, label } from "#lib/i18n/index.ts";
+	import { TimeTable } from "#lib/orders/components.ts";
+	import { plannedUntil } from "#lib/orders/index.ts";
 
 	import { completerName } from "../display.ts";
 	import { checklistLabels } from "../labels.ts";
@@ -46,6 +49,7 @@
 	<header class="flex flex-wrap items-start justify-between gap-4 border-b pb-4">
 		<div class="flex flex-col gap-1">
 			<span class="text-xs text-muted-foreground uppercase">{data.organization}</span>
+			<Letterhead />
 			<svelte:element this={heading} class="text-2xl font-semibold tracking-tight">
 				{m.checklists_work_order()}
 				{order.number}
@@ -53,6 +57,17 @@
 			<p class="text-muted-foreground">{order.description}</p>
 		</div>
 		<dl class="grid grid-cols-2 gap-x-6 gap-y-1">
+			{#if order.customerReference}<dt class="text-muted-foreground">
+					{m.orders_customer_reference()}
+				</dt>
+				<dd>{order.customerReference}</dd>{/if}
+			{#if order.scheduledFor}<dt class="text-muted-foreground">{m.orders_column_scheduled()}</dt>
+				<dd>
+					{formatDateTime(order.scheduledFor)}{plannedUntil(
+						order.scheduledFor,
+						order.scheduledUntil,
+					)}
+				</dd>{/if}
 			<dt class="text-muted-foreground">{m.checklists_print_type()}</dt>
 			<dd>{label("orderType", order.type)}</dd>
 			<dt class="text-muted-foreground">{m.checklists_print_status()}</dt>
@@ -66,7 +81,7 @@
 						: "—"}
 			</dd>
 			<dt class="text-muted-foreground">{m.checklists_print_engineer()}</dt>
-			<dd>{order.engineer ?? "—"}</dd>
+			<dd>{[order.engineer, ...order.colleagues].filter(Boolean).join(", ") || "—"}</dd>
 		</dl>
 	</header>
 
@@ -78,7 +93,7 @@
 			<p class="font-medium">{order.customer.name}</p>
 			<p>{order.customer.contactName}</p>
 		</div>
-		<!-- Without units, a site is known only when the customer has just one. -->
+
 		{#if data.sites.length}
 			<div class="flex flex-col gap-0.5">
 				<h2 class="text-xs font-medium text-muted-foreground uppercase">
@@ -93,6 +108,10 @@
 		{/if}
 	</section>
 
+	{#if order.customerRemarks}<section>
+			<h2 class="text-sm font-semibold">{m.orders_customer_remarks()}</h2>
+			<p class="whitespace-pre-line">{order.customerRemarks}</p>
+		</section>{/if}
 	{#if data.units.length}
 		<section class="flex flex-col gap-2">
 			<h2 class="text-base font-semibold">
@@ -161,6 +180,13 @@
 			<ChecklistPoints results={checklist.results} remarks={checklist.remarks} grouped />
 		</section>
 	{/each}
+
+	{#if data.time.length}
+		<section class="flex flex-col gap-2">
+			<h2 class="text-base font-semibold">{m.orders_time_title()}</h2>
+			<TimeTable entries={data.time} />
+		</section>
+	{/if}
 
 	<section class="signatures grid gap-4 sm:grid-cols-2 print:grid-cols-2" data-signatures>
 		{#each signatures as signature (signature.key)}

@@ -16,6 +16,7 @@ const change = (at: number, fields: Partial<TenantChange> = {}): TenantChange =>
 	type: "order",
 	id: "7",
 	action: "updated",
+	stream: "record",
 	name: "Pieter",
 	mine: false,
 	at,
@@ -78,6 +79,62 @@ describe("a listener", () => {
 		listen(110);
 		listen(118);
 		expect(heard).toEqual([115]);
+	});
+});
+
+describe("a record's streams", () => {
+	const message = (at: number) => change(at, { action: "office_message", stream: "thread" });
+
+	/** What a listener to each stream, and one to both, hear of `changes`, told in one answer. */
+	function heardOf(changes: TenantChange[]) {
+		const { feed } = setUp();
+		feed.receive(answer(100, 100));
+		const heard = { record: [] as string[], thread: [] as string[], both: [] as string[] };
+		for (const stream of ["record", "thread"] as const) {
+			feed.subscribe({ ...order, stream }, (told) => heard[stream].push(told!.action));
+		}
+		feed.subscribe(order, (told) => heard.both.push(told!.action));
+		feed.receive(answer(100, 120, changes));
+		return heard;
+	}
+
+	test("an update and a message told together reach those who follow either", () => {
+		expect(heardOf([change(110), message(111)])).toEqual({
+			record: ["updated"],
+			thread: ["office_message"],
+			both: ["updated", "office_message"],
+		});
+		expect(heardOf([message(110), change(111)]).both).toEqual(["office_message", "updated"]);
+	});
+
+	test("a message alone is no change of the record", () => {
+		expect(heardOf([message(110)])).toEqual({
+			record: [],
+			thread: ["office_message"],
+			both: ["office_message"],
+		});
+	});
+
+	test("the end of the record is all that's told of it, whichever stream is followed", () => {
+		for (const action of ["deleted", "access_revoked"]) {
+			const end = [action];
+			expect(heardOf([message(110), change(111, { action })])).toEqual({
+				record: end,
+				thread: end,
+				both: end,
+			});
+		}
+	});
+
+	test("the end of a record is told before the other records' changes", () => {
+		const { feed } = setUp();
+		feed.receive(answer(100, 100));
+		const heard: string[] = [];
+		feed.subscribe({ type: "customer", id: 3 }, () => heard.push("customer"));
+		feed.subscribe(order, (told) => heard.push(told!.action));
+		const customer = change(110, { type: "customer", id: "3" });
+		feed.receive(answer(100, 111, [customer, change(111, { action: "access_revoked" })]));
+		expect(heard).toEqual(["access_revoked", "customer"]);
 	});
 });
 

@@ -17,6 +17,7 @@ describe("fieldActions", () => {
 			work: false,
 			note: true,
 			photo: true,
+			time: false,
 		});
 	});
 
@@ -27,6 +28,7 @@ describe("fieldActions", () => {
 			work: false,
 			note: true,
 			photo: true,
+			time: false,
 		});
 	});
 
@@ -37,6 +39,7 @@ describe("fieldActions", () => {
 			work: true,
 			note: true,
 			photo: true,
+			time: true,
 		});
 	});
 
@@ -49,6 +52,8 @@ describe("fieldActions", () => {
 				work: false,
 				note: false,
 				photo: false,
+				// The way back, once it's done.
+				time: status === "completed",
 			});
 		}
 	});

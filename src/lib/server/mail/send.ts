@@ -18,9 +18,13 @@ let transport: Transporter | undefined;
  *   It wins over `SMTP_URL`, so tests never send real mail.
  * - `SMTP_URL` set: sends it through that SMTP server. On Cloudflare too (`nodejs_compat`'s sockets),
  *   but there only with STARTTLS (`smtp://…:587`): an `smtps://` URL (port 465) can't connect.
- * - neither: logs it to the server console, e.g. for local development.
+ * - neither: logs it to the server console, e.g. for local development, or with `requireTransport`
+ *   throws (a mail whose link gives access, which a server's log mustn't hold).
+ *
+ * Answers whether it went out: `false` if it was only logged. A mail about a change goes through
+ * `deliverMail()` or `mailAfterCommit()` (`./deliver.ts`), which log a failure instead of throwing.
  */
-export async function sendMail(mail: Mail) {
+export async function sendMail(mail: Mail, { requireTransport = false } = {}): Promise<boolean> {
 	const message = { from: MAIL_FROM, ...mail };
 	if (MAIL_OUTBOX) {
 		await appendFile(
@@ -34,9 +38,13 @@ export async function sendMail(mail: Mail) {
 			transport = createTransport(SMTP_URL);
 		}
 		await transport.sendMail(message);
+	} else if (requireTransport) {
+		throw new Error("Mail transport unavailable");
 	} else {
 		console.info(
 			`[mail] SMTP_URL isn't set, so this wasn't sent:\nFrom: ${message.from}\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n`,
 		);
+		return false;
 	}
+	return true;
 }

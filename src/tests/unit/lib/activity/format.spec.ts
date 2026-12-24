@@ -157,6 +157,10 @@ describe("describeChanges", () => {
 		).toBe("put in another order");
 		// A unit since deleted shows by its id.
 		expect(describeChanges({ equipmentIds: [[], [9]] }, order, names)[0].summary).toBe("added #9");
+		// Of two alike, one can go.
+		expect(describeChanges({ equipmentIds: [[9, 9], [9]] }, order, names)[0].summary).toBe(
+			"removed #9",
+		);
 		// The ids are looked up as units.
 		expect([...referencedIds({ equipmentIds: [[1], [1, 4]] }, order)]).toEqual([
 			["unit", new Set(["1", "4"])],

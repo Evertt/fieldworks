@@ -50,7 +50,7 @@ Je komt binnen in het monteursportaal, als Lev Hoekstra, op een pagina in telefo
 <TryIt as="engineer" />
 
 1. Open een opdracht die voor vandaag is ingepland, en kies **Klus starten**.
-2. Schrijf wat uren en voeg een notitie toe.
+2. Registreer je tijd en voeg een notitie toe.
 3. Kies **Klus afronden**: teken met je vinger of muis, en teken nog een keer als monteur.
 
 Wissel daarna naar de planner (zie hieronder) en open die opdracht: de aftekening en de notitie

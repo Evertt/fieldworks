@@ -9,6 +9,7 @@
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { type getCustomerDocks, saveCustomerDock } from "../docks.remote.ts";
@@ -17,17 +18,21 @@
 
 	let {
 		data,
-		dock,
+		dock: latest,
 	}: {
 		data: CustomerDocks;
 		/** The dock to edit; a new one without. */
 		dock?: CustomerDocks["docks"][number];
 	} = $props();
 
-	const form = $derived(saveCustomerDock.for(dock ? String(dock.id) : "new"));
+	const shown = new ShownRecord(() => latest);
+	const dock = $derived(shown.record);
+	const form = $derived(saveCustomerDock.for(shown.key));
 	// The site whose locations and units the selects offer.
-	let siteId = $state<string>();
-	const site = $derived(siteId ?? String(dock?.siteId ?? data.sites[0]?.id ?? ""));
+
+	const site = $derived(
+		form.fields.siteId.value() ?? String(dock?.siteId ?? data.sites[0]?.id ?? ""),
+	);
 
 	const siteOptions = $derived(
 		data.sites.map((each) => ({ value: String(each.id), label: `${each.name}, ${each.city}` })),
@@ -49,12 +54,13 @@
 </script>
 
 <FormDialog
+	bind:open={shown.open}
 	{form}
 	title={dock ? m.docks_edit_named({ code: dock.code }) : m.docks_add()}
 	description={data.customer.name}
-	hidden={{ customer: data.customer.code, dockId: dock && String(dock.id) }}
+	hidden={{ version: shown.version, customer: data.customer.code, dockId: dock && String(dock.id) }}
 	done={(result) => result?.code && m.docks_saved({ code: result.code })}
-	class="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+	class="sm:max-w-lg"
 >
 	{#snippet trigger(props)}
 		{#if dock}
@@ -79,7 +85,6 @@
 			label={m.docks_form_site()}
 			options={siteOptions}
 			value={site}
-			onchange={(chosen) => (siteId = chosen)}
 		/>
 		<div class="grid gap-4 sm:grid-cols-2">
 			<TextField

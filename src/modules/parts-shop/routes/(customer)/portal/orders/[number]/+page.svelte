@@ -9,13 +9,13 @@
 	import type { RouteParams } from "$app/types";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 
+	import { lineAmount } from "#lib/amounts.ts";
 	import AppBar from "#lib/client/app-bar.svelte";
 	import Callout from "#lib/components/callout.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatCents, formatDateTime, formatNumber } from "#lib/i18n/index.ts";
 	import { getClientShopOrder } from "#modules/parts-shop/client/client-shop.remote.ts";
 	import { shopOrderStatusDisplay } from "#modules/parts-shop/display.ts";
-	import { lineAmount } from "#modules/parts-shop/model.ts";
 
 	let {
 		params,

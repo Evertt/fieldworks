@@ -37,6 +37,8 @@ const config: KnipConfig = {
 		// The tests of every Vitest project: `src/tests/{unit,e2e}/` and the modules' `tests/{unit,e2e}/`.
 		"src/**/*.{test,spec}.{ts,js}",
 		"scripts/**/*.spec.ts",
+		// Started under the shared browser lock by scripts/my24/prove.ts.
+		"scripts/my24/check-pages.ts",
 		// Mutation testing (`pnpm test:mutation`): its config, and the Vitest config that names.
 		"mutator.config.ts",
 		"src/tests/mutation/{vite.config,seed}.ts",
@@ -45,7 +47,7 @@ const config: KnipConfig = {
 		"cloudflare/{entry,drizzle.config,export-database}.ts",
 		// The mobile app's hooks and routes, SvelteKit's only in a mobile build (`vite.config.ts`).
 		"src/mobile/hooks.{client,server}.ts",
-		"src/mobile/routes/**/+*.ts",
+		"src/mobile/routes/**/+*.{ts,svelte}",
 		// The energy module's simulator, run by hand (`node src/modules/energy/server/simulator.ts`).
 		"src/modules/energy/server/simulator.ts",
 	],

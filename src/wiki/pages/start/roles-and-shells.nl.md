@@ -35,6 +35,16 @@ organisatie beheren. Hij begint op `/`, het dashboard, en het hele bedrijf zit e
 De rollen op kantoor: `owner` en `admin` (eigenaar en beheerder: de managers) en `member`
 (medewerker). Een medewerker doet alles hierboven, behalve de instellingen.
 
+Op de telefoon is er voor hen een kleinere set pagina's, op `/planner`: **Te doen** (meldingen om te
+accepteren, opdrachten om te plannen, en wat er van eerdere dagen over is), **Dag** (wie doet wat),
+**Zoeken** en **Klanten**. Een opdracht opent om hem te accepteren of te plannen en om de monteur of
+de klant te bellen, en op de pagina van een klant maak je in een paar velden een nieuwe opdracht. Dag toont alle bezoeken, ook als het er meer dan 50 zijn. Een bezoek staat bij de hoofdmonteur en bij elke collega. In de maand telt het één keer mee. Open het planvenster opnieuw als iemand de opdracht intussen gewijzigd heeft.
+
+## De mobiele app
+
+Eén iPhone-app heeft de pagina's voor de telefoon: wie zich aanmeldt bepaalt of hij het
+monteursportaal, het klantportaal of de pagina's van de planner opent.
+
 ## Het monteursportaal
 
 Voor monteurs in het veld, op de telefoon: een app, met knoppen, rijen en velden zo groot als een
@@ -44,7 +54,7 @@ heeft: de klus, de apparaten, de vestiging met de toegangsinstructies, en de con
 klant, met knoppen om te bellen en te mailen.
 
 Bij een ingeplande opdracht tikt de monteur op **Ik ben onderweg** als hij vertrekt; de klant leest
-dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), schrijft hij de uren, voegt hij notities en foto's toe en rondt hij de klus
+dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), registreert hij zijn tijd, voegt hij notities en foto's toe en rondt hij de klus
 af: de klant tekent op het scherm, en de monteur ook. Wie de QR-code van een apparaat of een plek
 scant, opent die in dit portaal, met de open opdrachten van de monteur ervoor, een apparaat ook
 met zijn handleidingen en documenten om ter plekke te openen en zijn tijdlijn (zie
@@ -71,6 +81,9 @@ opdracht volgt hem op een tijdlijn: ontvangen, monteur ingepland, monteur onderw
 afgewezen, met de reden). De bel in de kop meldt elke wijziging van hun opdrachten, en het
 klantcontact dat een storing meldde, krijgt ook een e-mail per wijziging, in de taal waarin hij
 hem meldde.
+
+De agenda bovenaan Opdrachten toont een maand, met een teken op de dagen dat er iemand komt. Tik op een
+dag om de bezoeken te zien.
 
 Een rij op Start, **Alle vestigingen**, opent `/portal/sites`: alle vestigingen die het
 klantcontact volgt in één beeld, live, de slechtste bovenaan, zodat een hoofdkantoor in één
@@ -104,12 +117,21 @@ een paar vestigingen heeft uitgenodigd, alleen die van die vestigingen. De notit
 ziet hij niet; van een monteur ziet hij de voornaam. De rol is `customer`; een eigenaar of
 beheerder nodigt een klantcontact uit vanaf de pagina van de klant, onder Portaaltoegang.
 
+## Je account
+
+Iedereen heeft **Je account** in het menu, welke rol je ook hebt: je naam en je wachtwoord. Wijzig je
+dat, dan word je overal elders uitgelogd. **Wachtwoord vergeten?** op de inlogpagina mailt een link om
+een nieuw wachtwoord te kiezen. De link werkt één keer, een uur lang. Er zijn maximaal drie pogingen per account per uur. Na een geslaagde reset vervallen alle links en moet je op elk apparaat opnieuw inloggen.
+
 ## En een vierde plek: /ops
 
 Ontwikkelaars hebben een klein gedeelte op `/ops` om de meldingen te lezen die mensen via Probleem melden vastleggen,
 en om verwijderde records van elke organisatie terug te zetten of definitief te verwijderen.
-Het is geen shell van een tenant (een organisatie in de app) en staat niet in `shells.ts`; alleen
+**Organisaties** toont de bedrijven hier en hoeveel ze
+ermee werken, en voegt er een toe: de eigenaar krijgt een uitnodiging per mail. Het is geen shell van een tenant (een organisatie in de app) en staat niet in `shells.ts`; alleen
 de e-mailadressen in `DEVELOPER_EMAILS` komen erin.
+
+Zolang er nog niemand lid is, kun je de uitnodiging opnieuw versturen vanuit het overzicht. De oude link vervalt dan. Mislukt de mail, dan blijft de organisatie staan. Controleer het mailvervoer en verstuur de uitnodiging opnieuw.
 
 <HowItWorks />
 
@@ -159,7 +181,7 @@ klantcontact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> en <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">de rollen</SourceLink>, met <code>isFieldEngineer()</code> en
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={151}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={153}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">de kaarten hierboven</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">het telefoonkader</SourceLink> en
   <SourceLink path="src/lib/themes/touch.css">de tikmaten</SourceLink>

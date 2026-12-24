@@ -4,7 +4,12 @@
  */
 import { dayOf, isDay } from "#lib/dates.ts";
 import { dateFormatter, formatDate } from "#lib/i18n/index.ts";
-import { type OrderPriority, orderPriorities, type OrderStatus } from "#lib/models.ts";
+import {
+	engineerWorkStatuses,
+	type OrderPriority,
+	orderPriorities,
+	type OrderStatus,
+} from "#lib/models.ts";
 import { plannedStatus } from "#lib/orders/index.ts";
 
 import type { getSchedule } from "../schedule.remote.ts";
@@ -50,27 +55,51 @@ export interface BoardRow {
 /** Identifies a cell of the board: a row on a day. */
 export const cellKey = (row: RowId, day: Temporal.PlainDate) => `${row}/${day.toString()}`;
 
+export function visits(orders: ScheduleOrder[]) {
+	return orders.filter((job) => engineerWorkStatuses.some((status) => status === job.status));
+}
 interface Placed {
+	id?: number;
 	engineerId: number | null;
 	scheduledFor: Temporal.Instant | null;
+	/** Who works on it besides its engineer. */
+	colleagueIds?: readonly number[];
 }
 
 /**
  * Orders by the cell they're in, each cell sorted by time. Orders without a date are left out, and
- * orders of an engineer who isn't on the board (`rows`) count as unassigned.
+ * orders of an engineer who isn't on the board (`rows`) count as unassigned. An order is in its
+ * colleagues' cells as well.
  */
-export function groupByCell<T extends Placed>(orders: T[], rows: RowId[]) {
+export function groupByCell<T extends Placed>(
+	orders: T[],
+	rows: RowId[],
+	stops: Schedule["stops"] = [],
+) {
 	const known = new Set(rows);
 	const cells = new Map<string, T[]>();
 	for (const order of orders) {
 		if (!order.scheduledFor) continue;
-		const row =
+		const row: RowId =
 			order.engineerId !== null && known.has(order.engineerId) ? order.engineerId : "unassigned";
-		const key = cellKey(row, dayOf(order.scheduledFor));
-		cells.set(key, [...(cells.get(key) ?? []), order]);
+		const day = dayOf(order.scheduledFor);
+		const others = (order.colleagueIds ?? []).filter((id) => id !== row && known.has(id));
+		for (const each of [row, ...others]) {
+			const key = cellKey(each, day);
+			cells.set(key, [...(cells.get(key) ?? []), order]);
+		}
 	}
-	for (const cell of cells.values()) {
-		cell.sort((a, b) => Temporal.Instant.compare(a.scheduledFor!, b.scheduledFor!));
+	const ranks = new Map(
+		stops.map((stop) => [cellKey(stop.engineerId, stop.day) + "/" + stop.orderId, stop.position]),
+	);
+	for (const [key, cell] of cells) {
+		const rank = (job: T) => ranks.get(key + "/" + job.id) ?? Number.MAX_SAFE_INTEGER;
+		cell.sort(
+			(a, b) =>
+				rank(a) - rank(b) ||
+				Temporal.Instant.compare(a.scheduledFor!, b.scheduledFor!) ||
+				(a.id ?? 0) - (b.id ?? 0),
+		);
 	}
 	return cells;
 }
@@ -88,7 +117,7 @@ export const boardEngineers = <E extends { id: number; active: boolean }>(
 	const busy = new Set(
 		orders
 			.filter((order) => shown.has(String(order.scheduledFor && dayOf(order.scheduledFor))))
-			.map((order) => order.engineerId),
+			.flatMap((order) => [order.engineerId, ...(order.colleagueIds ?? [])]),
 	);
 	return engineers.filter((engineer) => engineer.active || busy.has(engineer.id));
 };
@@ -145,3 +174,5 @@ export function applyMove<
 		backlog: schedule.backlog.filter((o) => o.id !== move.id),
 	};
 }
+
+export { absentOn } from "#lib/engineers/index.ts";

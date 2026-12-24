@@ -1,4 +1,3 @@
-import { invalid } from "@sveltejs/kit";
 import { and, asc, eq } from "drizzle-orm";
 import * as v from "valibot";
 
@@ -11,9 +10,10 @@ import { db } from "#lib/server/db/index.ts";
 
 import { orderLines } from "../form/order-lines-schema.ts";
 import { forEngineers } from "../remote-functions.ts";
-import { checkLines, saveLines } from "../server/lines.ts";
-import { material, orderLine } from "../server/schema.ts";
-import { OrderStockShortage } from "../server/stock.ts";
+import { saveFieldLines } from "../server/field-lines.ts";
+import { ofLine } from "../server/lines.ts";
+import { stockByPlace, theirPlaces } from "../server/places.ts";
+import { lineLocation, material, orderLine, stockLocation } from "../server/schema.ts";
 
 /**
  * The materials used on one of the engineer's orders (by its number), and whether they can change
@@ -28,8 +28,12 @@ export const getFieldMaterials = forEngineers.query(v.string(), async (number) =
 			quantity: orderLine.quantity,
 			name: material.name,
 			unit: material.unit,
+			locationId: lineLocation.locationId,
+			place: stockLocation.name,
 		})
 		.from(orderLine)
+		.leftJoin(lineLocation, ofLine())
+		.leftJoin(...tenantJoin(stockLocation, lineLocation.locationId))
 		.innerJoin(...tenantJoin(material, orderLine.materialId))
 		.where(and(eq(orderLine.orderId, found.id), inTenant(orderLine)))
 		.orderBy(asc(orderLine.id));
@@ -46,25 +50,29 @@ export const getUsableMaterials = forEngineers.query(async () => {
 });
 
 /**
+ * Where the signed-in engineer takes materials from besides the warehouse (their van first), with
+ * what's there of each: `stock` by material id.
+ */
+export const getMyPlaces = forEngineers.query(async () => {
+	const own = await theirPlaces();
+	const placed = own.length ? await stockByPlace(db) : [];
+	return own
+		.map(({ id, name, engineerId }) => ({
+			id,
+			name,
+			theirs: engineerId !== null,
+			stock: placed
+				.filter((row) => row.locationId === id && row.quantity > 0)
+				.map(({ materialId, quantity }) => ({ materialId, quantity })),
+		}))
+		.toSorted((a, b) => Number(b.theirs) - Number(a.theirs));
+});
+
+/**
  * Replaces the materials used on a job under way, through the same code as the office's order
  * form: they take or return stock, and more than there is in stock is refused on the line.
  */
 export const saveFieldMaterials = forEngineers.form(
 	v.object({ id: id(), lines: orderLines() }),
-	async (input, issue) => {
-		const problems = await checkLines(input.lines);
-		if (problems.length) {
-			invalid(...problems.map((p) => issue.lines[p.line][p.field](p.message)));
-		}
-		await db
-			.transaction(async (tx) => {
-				const found = await findEngineerOrder(tx, { id: input.id }, "work");
-				await saveLines(tx, found, found.status, input.lines);
-			})
-			.catch((error) => {
-				if (!(error instanceof OrderStockShortage)) throw error;
-				const line = input.lines.findLastIndex((line) => line.materialId === error.materialId);
-				invalid(issue.lines[line].quantity(error.message));
-			});
-	},
+	async (input) => saveFieldLines(input),
 );

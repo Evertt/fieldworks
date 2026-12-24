@@ -337,9 +337,11 @@ describe("reporting a breakdown", () => {
 			[await customerId("Riedel B.V.")],
 		);
 		expect(await scan(app.page, location.qr_token)).toMatchObject({
-			path: "/portal/report",
-			search: `?location=${location.id}&via=qr`,
+			path: `/portal/locations/${location.id}`,
+			search: "?via=qr",
 		});
+		await app.page.getByRole("link", { name: "Report a breakdown here" }).click();
+		await app.page.waitForURL(`**/portal/report?location=${location.id}&via=qr`);
 		const units = await rows<{ id: number }>(`select id from equipment where location_id = ?`, [
 			location.id,
 		]);

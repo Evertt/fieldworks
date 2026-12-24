@@ -7,6 +7,7 @@
 <script lang="ts">
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { label, languageNames, standardLabel } from "#lib/i18n/index.ts";
 	import type { OrderType } from "#lib/models.ts";
@@ -15,19 +16,26 @@
 	import { saveOrderType } from "./type-settings.remote.ts";
 
 	let {
-		setting,
+		setting: latest,
 		open = $bindable(false),
 	}: {
 		setting: {
+			version: number;
 			type: OrderType;
 			names: Partial<Record<string, string>>;
+			selfPlan: boolean;
 			hidden: boolean;
 			requiredBy: string[];
 		};
 		open?: boolean;
 	} = $props();
 
-	const form = $derived(saveOrderType.for(setting.type));
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
+	);
+	const setting = $derived(shown.record);
+	const form = $derived(saveOrderType.for(shown.key));
 	const fields = $derived(form.fields);
 	const name = $derived(label("orderType", setting.type));
 </script>
@@ -36,7 +44,7 @@
 	{form}
 	title={m.orders_types_edit_title({ name })}
 	description={m.orders_types_dialog_description()}
-	hidden={{ type: setting.type }}
+	hidden={{ version: shown.version, type: setting.type }}
 	done={m.orders_types_saved()}
 	class="sm:max-w-md"
 	bind:open
@@ -60,6 +68,11 @@
 			description={setting.requiredBy.length
 				? m.orders_types_needed_by({ needs: setting.requiredBy.join(", ") })
 				: m.orders_types_field_hidden_description()}
+		/>
+		<CheckboxField
+			field={fields.selfPlan}
+			label={m.orders_self_plan()}
+			checked={setting.selfPlan}
 		/>
 	</Field.FieldGroup>
 </FormDialog>

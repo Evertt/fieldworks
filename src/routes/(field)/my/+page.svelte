@@ -1,12 +1,15 @@
 <script lang="ts">
+	import { resolve } from "$app/paths";
 	import CalendarCheckIcon from "@lucide/svelte/icons/calendar-check";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
-	import { formatNumber } from "#lib/i18n/index.ts";
+	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
+	import { formatDate, formatNumber } from "#lib/i18n/index.ts";
+	import { home } from "#lib/portal/extensions.ts";
 
+	import WorkCard from "../../work-card.svelte";
 	import { getMyWork } from "./portal.remote.ts";
-	import WorkCard from "./work-card.svelte";
-	import { groupByDay } from "./work.ts";
+	import { groupByDay, plannedTime } from "./work.ts";
 
 	const work = $derived(await getMyWork());
 	const days = $derived(groupByDay(work.open));
@@ -21,15 +24,29 @@
 </svelte:head>
 
 <h1 class="text-2xl font-semibold tracking-tight">{m.portal_title()}</h1>
+<ExtensionSlot point={home} props={{}} />
 
-{#each days as group (group.label)}
+{#each days as group (group.day?.toString() ?? group.label)}
+	{@const next = group.orders.find((order) => order.id === work.next?.id)}
 	<section class="flex flex-col gap-3" aria-label={group.label}>
 		<h2 class="text-sm font-medium text-muted-foreground">
 			{group.label}
 			<span class="tabular-nums">· {formatNumber(group.orders.length)}</span>
 		</h2>
-		{#each group.orders as order (order.id)}
-			<WorkCard {order} when={{ date: order.scheduledFor, show: "time" }} />
+		{#if work.next?.url && next}
+			<Button href={work.next.url} target="_blank" rel="noopener" variant="outline" size="lg"
+				>{m.portal_navigate_next({ name: next.customer.name })}</Button
+			>
+		{/if}
+		{#each group.orders as order, i (order.id)}
+			<WorkCard
+				{order}
+				href={resolve("/(field)/my/[number]", { number: order.number })}
+				when={order.scheduledFor &&
+					(group.day && group.orders.length > 1
+						? m.portal_stop({ position: formatNumber(i + 1) }) + " · "
+						: "") + plannedTime(order.scheduledFor)}
+			/>
 		{/each}
 	</section>
 {:else}
@@ -46,7 +63,11 @@
 	<section class="flex flex-col gap-3" aria-label={m.portal_recent()}>
 		<h2 class="text-sm font-medium text-muted-foreground">{m.portal_recent()}</h2>
 		{#each work.recent as order (order.id)}
-			<WorkCard {order} when={{ date: order.completedAt, show: "date" }} />
+			<WorkCard
+				{order}
+				href={resolve("/(field)/my/[number]", { number: order.number })}
+				when={order.completedAt && formatDate(order.completedAt)}
+			/>
 		{/each}
 	</section>
 {/if}

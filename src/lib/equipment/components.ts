@@ -7,6 +7,7 @@ export { default as EquipmentForm } from "./form/equipment-form.svelte";
 export { default as UnitTimeline } from "./timeline/unit-timeline.svelte";
 export { default as LabelSheet } from "./labels/label-sheet.svelte";
 export { default as EquipmentTable } from "./list/equipment-table.svelte";
+export { default as LocationDocuments } from "./locations/location-documents.svelte";
 export { default as LocationDialog } from "./locations/location-dialog.svelte";
 export { default as LocationHistory } from "./locations/location-history.svelte";
 export { default as SiteLocations } from "./locations/site-locations.svelte";

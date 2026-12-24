@@ -46,6 +46,7 @@ export interface Bucket {
  * bindings the app uses besides (SvelteKit's adapter doesn't pass them as `platform`).
  */
 export interface DurableRequest {
+	waitUntil?: (task: Promise<void>) => void;
 	storage: DurableStorage;
 	/** The recordings of bug reports (`BUG_REPORTS` in `wrangler.jsonc`, `bugReportStore()`). */
 	bugReports: Bucket;

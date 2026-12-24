@@ -22,6 +22,7 @@ import {
 	paraglideOutput,
 	paraglideOutputStructure,
 } from "./scripts/paraglide.ts";
+import { wikiAppPlugin } from "./scripts/wiki-app.ts";
 import { wikiMdsvex, wikiPagesPlugin } from "./scripts/wiki-pages.ts";
 
 // Links the modules in `src/modules` into the app before anything reads `src/routes` or the
@@ -240,6 +241,8 @@ export default defineConfig({
 		mobile ? mobileBackendPlugin(mobile) : undefined,
 		// The wiki's pages' front-matter, for its registry, sidebar and search (scripts/wiki-pages.ts).
 		wikiPagesPlugin(import.meta.dirname),
+		// The tables and the modules' places the wiki's diagrams draw (scripts/wiki-app.ts).
+		wikiAppPlugin(import.meta.dirname),
 		AutoImport({
 			include: [/\.svelte$/, /\.svelte\?svelte/, /\.ts$/],
 			// Paraglide's messages (`m.title()`), and the shadcn-svelte components.

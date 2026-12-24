@@ -36,6 +36,29 @@ import m0033 from './0033_energy-asset-register.sql';
 import m0034 from './0034_add-transport.sql';
 import m0035 from './0035_add-undo.sql';
 import m0036 from './0036_deletion-operation.sql';
+import m0037 from './0037_add-order-time.sql';
+import m0038 from './0038_add-order-colleagues.sql';
+import m0039 from './0039_add-partners.sql';
+import m0040 from './0040_add-automations.sql';
+import m0041 from './0041_add-workforce.sql';
+import m0042 from './0042_order-details-and-documents.sql';
+import m0043 from './0043_add-stock-locations.sql';
+import m0044 from './0044_field-orders-quotations.sql';
+import m0045 from './0045_import-records.sql';
+import m0046 from './0046_service-charges.sql';
+import m0047 from './0047_automation-filters.sql';
+import m0048 from './0048_company-details.sql';
+import m0049 from './0049_invoice-mail-and-purchases.sql';
+import m0050 from './0050_purchasing.sql';
+import m0051 from './0051_field-exchange.sql';
+import m0052 from './0052_queued-notes.sql';
+import m0053 from './0053_order-chat.sql';
+import m0054 from './0054_site-building-plans.sql';
+import m0055 from './0055_annual-spending-limits.sql';
+import m0056 from './0056_trips.sql';
+import m0057 from './0057_automation-run-snapshot.sql';
+import m0058 from './0058_workforce-time-correction.sql';
+import m0059 from './0059_activity-versions.sql';
 
   export default {
     journal,
@@ -76,7 +99,30 @@ m0032,
 m0033,
 m0034,
 m0035,
-m0036
+m0036,
+m0037,
+m0038,
+m0039,
+m0040,
+m0041,
+m0042,
+m0043,
+m0044,
+m0045,
+m0046,
+m0047,
+m0048,
+m0049,
+m0050,
+m0051,
+m0052,
+m0053,
+m0054,
+m0055,
+m0056,
+m0057,
+m0058,
+m0059
     }
   }
   

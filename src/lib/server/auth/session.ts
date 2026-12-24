@@ -79,18 +79,20 @@ export async function enabledModules(runner: Runner, organizationId: string) {
 export async function tenantOf(
 	organizationId: string,
 	{ roles }: { roles: string[] },
+	runner: Runner = db,
 ): Promise<Tenant | undefined> {
 	const [[found], modules, typeSettings] = await Promise.all([
-		db
+		runner
 			.select({ name: organization.name, slug: organization.slug })
 			.from(organization)
 			.where(eq(organization.id, organizationId)),
-		enabledModules(db, organizationId),
-		db
+		enabledModules(runner, organizationId),
+		runner
 			.select({
 				type: orderTypeSetting.type,
 				names: orderTypeSetting.names,
 				hidden: orderTypeSetting.hidden,
+				selfPlan: orderTypeSetting.selfPlan,
 			})
 			.from(orderTypeSetting)
 			.where(eq(orderTypeSetting.organizationId, organizationId)),
@@ -102,7 +104,10 @@ export async function tenantOf(
 		roles,
 		modules,
 		orderTypes: Object.fromEntries(
-			typeSettings.map(({ type, names, hidden }) => [type, { names, hidden }]),
+			typeSettings.map(({ type, names, hidden, selfPlan }) => [
+				type,
+				{ names, hidden, ...(selfPlan && { selfPlan }) },
+			]),
 		),
 	};
 }
@@ -155,12 +160,19 @@ export function requireMember() {
  */
 export const requireEngineer = perRequest(async () => {
 	const tenant = requireTenant();
-	const linked = await db.query.engineer.findFirst({
-		where: and(eq(engineer.userId, tenant.user.id), inTenant(engineer)),
-	});
+	const linked = await linkedEngineer();
 	if (!linked) error(403, m.common_error_not_linked());
 	return { ...tenant, engineer: linked };
 });
+
+/** The current tenant's engineer record linked to the signed-in user, if there is one. */
+const linkedEngineer = () =>
+	db.query.engineer.findFirst({
+		where: and(eq(engineer.userId, requireTenant().user.id), inTenant(engineer)),
+	});
+
+/** Whether `requireEngineer()` would let the signed-in user in, an office member too. */
+export const isLinkedEngineer = async () => !!(await linkedEngineer());
 
 /** What a customer contact may see: their customer, and its sites they're limited to, if any. */
 export interface CustomerAccess {
@@ -320,3 +332,9 @@ export const currentCustomer = async (): Promise<CustomerAccess> => {
 	const { contactId, customer, siteIds } = await requireCustomer();
 	return { contactId, customer, siteIds };
 };
+
+/** Queue partition only. Every write still needs a fresh authenticated engineer request. */
+export function noteOwner() {
+	const { organizationId, user } = currentTenant();
+	return JSON.stringify([organizationId, user.id]);
+}

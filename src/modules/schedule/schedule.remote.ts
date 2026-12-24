@@ -2,14 +2,17 @@ import { and, asc, isNull, ne } from "drizzle-orm";
 import * as v from "valibot";
 
 import { mondayOf } from "#lib/dates.ts";
+import { absencesBetween } from "#lib/engineers/server/index.ts";
 import { openOrderStatuses } from "#lib/models.ts";
 import {
+	colleaguesOf,
 	listedUnitsOf,
 	orderPlan,
 	type OrderPlan,
 	withFirstUnit,
 } from "#lib/orders/server/index.ts";
-import { date, id } from "#lib/schema.ts";
+import { date, hiddenInt, id } from "#lib/schema.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -22,9 +25,11 @@ import { byPriorityThenAge } from "./board/board.ts";
 import { monthRange } from "./calendar/calendar.ts";
 import { moveFields, scheduleFields } from "./form/schedule-schema.ts";
 import { command, form, query } from "./remote-functions.ts";
+import { arrange, positions } from "./server/stops.ts";
 
 /** What a card on the board shows of an order. */
-const cardColumns = {
+const cardColumns = () => ({
+	version: editVersion("order", order.id),
 	id: order.id,
 	number: order.number,
 	type: order.type,
@@ -35,7 +40,7 @@ const cardColumns = {
 	scheduledFor: order.scheduledFor,
 	createdAt: order.createdAt,
 	customer: { id: customer.id, name: customer.name },
-};
+});
 
 /** The tenant's engineers, for the rows and names on the board and the calendar. */
 const engineers = () =>
@@ -57,10 +62,11 @@ const engineers = () =>
  * schedule dialog lists first. One query for both.
  */
 async function forBoard<T extends { id: number }>(orders: T[]) {
-	const units = await listedUnitsOf(
-		orders.map((row) => row.id),
-		{ columns: { specialty: equipmentCategory.specialty } },
-	);
+	const ids = orders.map((row) => row.id);
+	const [units, colleagues] = await Promise.all([
+		listedUnitsOf(ids, { columns: { specialty: equipmentCategory.specialty } }),
+		ids.length ? colleaguesOf(ids) : [],
+	]);
 	return orders.map((row) => {
 		const own = units.get(row.id) ?? [];
 		// As `withFirstUnit()` has it, for the card.
@@ -72,6 +78,8 @@ async function forBoard<T extends { id: number }>(orders: T[]) {
 			...row,
 			unit: first ?? null,
 			unitCount: own.length,
+			/** Who works on it besides its engineer: it's in their rows too. */
+			colleagueIds: colleagues.filter((one) => one.orderId === row.id).map((one) => one.id),
 			specialties: own.map((unit) => unit.specialty),
 		};
 	});
@@ -80,7 +88,7 @@ async function forBoard<T extends { id: number }>(orders: T[]) {
 /** The tenant's orders scheduled on the days `from` to `to` (`yyyy-mm-dd`), except cancelled ones. */
 const scheduledIn = (days: { from: string; to: string }) =>
 	db
-		.select(cardColumns)
+		.select(cardColumns())
 		.from(order)
 		.innerJoin(...tenantJoin(customer, order.customerId))
 		.where(
@@ -91,7 +99,7 @@ const scheduledIn = (days: { from: string; to: string }) =>
 				ne(order.status, "cancelled"),
 			),
 		)
-		.orderBy(asc(order.scheduledFor));
+		.orderBy(asc(order.scheduledFor), asc(order.id));
 
 /** The records the board shows: a change to any of them outdates it. */
 const boardTypes = ["order", "engineer", "customer"] as const;
@@ -110,7 +118,7 @@ export const getSchedule = query(date(m.schedule_week_required), async (day) => 
 		engineers(),
 		scheduledIn(week).then(forBoard),
 		db
-			.select(cardColumns)
+			.select(cardColumns())
 			.from(order)
 			.innerJoin(...tenantJoin(customer, order.customerId))
 			.where(
@@ -119,8 +127,13 @@ export const getSchedule = query(date(m.schedule_week_required), async (day) => 
 			.then(forBoard),
 	]);
 	return {
+		stops: await positions(
+			db,
+			orders.map((job) => job.id),
+		),
 		start,
 		engineers: team,
+		absences: await absencesBetween(start, start.add({ days: 6 })),
 		orders,
 		backlog: backlog.sort(byPriorityThenAge),
 		readAt: readTime,
@@ -151,15 +164,18 @@ export const watchSchedule = query.live(() => live(boardTypes));
  * wrong (it isn't open, the engineer, a shortage of stock); a 404 if there's no such order. Answers
  * whether that changed it, with its Undo or why there's none.
  */
-const plan = ({ day, ...input }: OrderPlan) =>
+const plan = ({ day, ...input }: OrderPlan & { version?: number }) =>
 	runOperation(orderPlan, { ...input, day: day.toString() });
 
 /** The schedule dialog: plans an order, with the problems shown at its fields. */
-export const scheduleOrder = form(v.object({ id: id(), ...scheduleFields }), async (input) => {
-	const result = await plan(input);
-	await refreshRequested(getSchedule);
-	return result;
-});
+export const scheduleOrder = form(
+	v.object({ id: id(), version: v.optional(hiddenInt()), ...scheduleFields }),
+	async (input) => {
+		const result = await plan({ ...input, version: input.version ?? 0 });
+		await refreshRequested(getSchedule);
+		return result;
+	},
+);
 
 /** A drag and drop move; the client shows it right away and undoes it on an error. */
 export const moveOrder = command(v.object(moveFields), async (input) => {
@@ -167,3 +183,15 @@ export const moveOrder = command(v.object(moveFields), async (input) => {
 	await refreshRequested(getSchedule);
 	return result;
 });
+
+export const arrangeVisits = form(
+	v.object({
+		engineerId: id(),
+		day: date(),
+		stops: v.pipe(v.array(v.object({ before: id(), after: id() })), v.minLength(2)),
+	}),
+	async ({ engineerId, day, stops }) => {
+		await arrange(engineerId, day, stops);
+		await refreshRequested(getSchedule);
+	},
+);

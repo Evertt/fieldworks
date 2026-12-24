@@ -41,6 +41,7 @@ test("each activity reader has a decision about reversed changes", () => {
 		"lib/components/activity/activity.remote.ts": "audit history shows both",
 		"lib/server/activity/feed.ts": "ignore reversed deletions when finding the current link",
 		"lib/equipment/server/timeline.ts": "omit reversed service events",
+		"lib/orders/server/time.ts": "only field departures and starts, never undoable",
 		"lib/server/notifications/rules.ts": "ignore both when finding the previous author",
 		"lib/server/notifications/notifications.ts": "neither entry rings the bell",
 		"modules/condition/server/history.ts": "omit reversed completions",

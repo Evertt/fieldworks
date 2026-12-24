@@ -154,35 +154,54 @@ export const findings = defineCollector<{ orders: OrderFacts[] }, Map<number, st
  */
 export const committed = defineEvent<OrderChange>("orders.committed");
 
-/**
- * Core is changing one of the tenant's orders, in `tx`: creating or updating it from the order form
- * (with `form`), changing its status (in bulk, on the schedule, in the portal) or deleting it.
- */
-export interface OrderSaving {
-	/** The transaction core changes the order in: a module saves its part in it too. */
-	tx: Transaction;
-	order: { id: number; number: string };
-	/** Its status before the change; `null` for a new order. */
-	from: OrderStatus | null;
-	/** Its status once changed; `null` while it's being deleted (before its row goes). */
-	status: OrderStatus | null;
-	/**
-	 * When it's saved from the order form, the modules' parts of it (`form`), by module id, validated
-	 * by their schemas (`form-parts/orders.form.ts`); a module's part is absent when the form
-	 * rendered none of its inputs. Only the tenant's modules' parts. Absent for other changes.
-	 */
-	form?: OrderFormParts;
+/** The order form, a decision, its Undo, and the two sides of deleting an order. */
+export type OrderMutation = OrderInTransaction &
+	(
+		| { kind: "create"; status: OrderStatus; form: OrderFormParts }
+		| {
+				kind: "edit";
+				before: { status: OrderStatus; customerId: number };
+				status: OrderStatus;
+				form: OrderFormParts;
+		  }
+		| { kind: "decision" | "undo"; before: { status: OrderStatus }; status: OrderStatus }
+		| { kind: "delete" }
+		| { kind: "restore"; status: OrderStatus }
+	);
+
+/** A move between different statuses. Creation and row restoration are separate events. */
+export function statusChange(change: OrderMutation) {
+	if ("before" in change && change.before.status !== change.status)
+		return { from: change.before.status, to: change.status };
 }
+
+export interface OrderHours {
+	tx: Transaction;
+	orderId: number;
+	hours: number;
+}
+export const hoursChanged = defineSaveHook<OrderHours, Problem>("orders.hoursChanged");
 
 /** The modules' parts of the order form, by module id, as validated by their schemas. */
 export type OrderFormParts = FormPartsOutput<"orders.form">;
 
 /**
- * A module saves its part of an order that core is changing (`OrderSaving`), in core's transaction,
+ * A module saves its part of an order that core is changing (`OrderMutation`), in core's transaction,
  * e.g. the materials the order form submitted and the stock that follows the order's status; or
  * answers why it can't, and the change is refused (the transaction stores nothing of it).
  */
-export const saving = defineSaveHook<OrderSaving, Problem>("orders.saving");
+export const saving = defineSaveHook<OrderMutation, Problem>("orders.saving");
+
+export interface OrderInTransaction {
+	tx: Transaction;
+	order: { id: number; number: string };
+}
+
+/**
+ * Core made an order of the tenant's (`createOrders()`: the order form, a customer's report, a
+ * module), in `tx`, with its units in and logged. The form's parts of it come after (`saving`).
+ */
+export const created = defineSaveHook<OrderInTransaction, Problem>("orders.created");
 
 /**
  * Core is setting one of the tenant's orders' units (`setOrderUnits()`), in `tx`: when it's created

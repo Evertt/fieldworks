@@ -1,7 +1,7 @@
 import * as v from "valibot";
 
 import { formatNumber, formatPercent } from "#lib/i18n/index.ts";
-import { cents, date, id, numberIn, text, wholeIn } from "#lib/schema.ts";
+import { date, id, numberIn, quantity, text, unitPrice, wholeIn } from "#lib/schema.ts";
 
 /** Days to pay: whole days, up to a year. */
 const days = () =>
@@ -31,12 +31,12 @@ export const newInvoiceFields = {
 /** A line typed in on a draft, e.g. call-out costs or a goodwill credit. */
 export const lineFields = {
 	description: text(m.invoices_line_description_required),
-	quantity: numberIn({
+	quantity: quantity({
 		above: true,
 		message: m.validation_quantity_required,
 		tooLow: m.validation_more_than_zero,
 	}),
-	unitPrice: cents(m.invoices_unit_price_required),
+	unitPrice: unitPrice(m.invoices_unit_price_required),
 };
 
 /** A draft's terms. */

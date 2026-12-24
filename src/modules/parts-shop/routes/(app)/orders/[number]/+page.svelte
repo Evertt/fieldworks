@@ -6,6 +6,7 @@
 	import { resolve } from "$app/paths";
 	import type { RouteParams } from "$app/types";
 
+	import { lineAmount } from "#lib/amounts.ts";
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
@@ -13,7 +14,6 @@
 	import { formatCents, formatDateTime, formatNumber } from "#lib/i18n/index.ts";
 	import OrderSteps from "#modules/parts-shop/detail/order-steps.svelte";
 	import { shopOrderStatusDisplay } from "#modules/parts-shop/display.ts";
-	import { lineAmount } from "#modules/parts-shop/model.ts";
 	import { getShopOrder } from "#modules/parts-shop/orders.remote.ts";
 
 	let { params }: { params: RouteParams<"/(app)/(modules)/parts-shop/orders/[number]"> } = $props();

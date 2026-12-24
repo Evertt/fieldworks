@@ -181,6 +181,10 @@ describe("a unit's maintenance plans, in North", () => {
 		await as(north.member, async () => {
 			expect(
 				await submit(updatePlan, {
+					version: String(
+						(await data(getUnitPlans, unit.serial_number)).plans.find((row) => row.id === plan.id)!
+							.version,
+					),
 					id: String(plan.id),
 					...planForm({
 						description: "Quarterly filter change",
@@ -206,8 +210,12 @@ describe("a unit's maintenance plans, in North", () => {
 
 	test("a due date sets the day of the month its visits fall on", async () => {
 		const due = today.with({ day: 31 }, { overflow: "constrain" }).add({ years: 1 });
-		await as(north.member, () =>
+		await as(north.member, async () =>
 			submit(updatePlan, {
+				version: String(
+					(await data(getUnitPlans, unit.serial_number)).plans.find((row) => row.id === plan.id)!
+						.version,
+				),
 				id: String(plan.id),
 				...planForm({
 					description: plan.description,
@@ -222,8 +230,12 @@ describe("a unit's maintenance plans, in North", () => {
 		const entry = (await planActivity(plan.id)).at(-1)!;
 		expect(Object.keys(JSON.parse(entry.changes!))).toEqual(["nextDueOn"]);
 		// Back as it was, long overdue, so it heads the due list.
-		await as(north.member, () =>
+		await as(north.member, async () =>
 			submit(updatePlan, {
+				version: String(
+					(await data(getUnitPlans, unit.serial_number)).plans.find((row) => row.id === plan.id)!
+						.version,
+				),
 				id: String(plan.id),
 				...planForm({
 					description: plan.description,

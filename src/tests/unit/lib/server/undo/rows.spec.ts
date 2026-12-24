@@ -2,7 +2,7 @@ import { and, eq, sql, getTableName } from "drizzle-orm";
 import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { expect, test, beforeAll } from "vite-plus/test";
 
-import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
+import { unitDocuments } from "#lib/equipment/server/documents.ts";
 import { createOrder } from "#lib/orders/order.remote.ts";
 import { sweepOrderPhotos } from "#lib/orders/server/photos.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
@@ -105,6 +105,14 @@ beforeAll(async () => {
 		"insert into checklist_result(organization_id,checklist_id,text,position) values(?,?,'Test',0)",
 		[org, checklist],
 	);
+	await rows(
+		"insert into order_purchase(organization_id,order_id,supplier,reference,amount) values(?,?,'Parts','P-1',199)",
+		[org, work],
+	);
+	await rows(
+		"insert into order_message(organization_id,order_id,author,field,text) values(?,?,'Team',0,'Test')",
+		[org, work],
+	);
 	await rows("insert into order_note(organization_id,order_id,text) values(?,?,'Test')", [
 		org,
 		work,
@@ -113,13 +121,75 @@ beforeAll(async () => {
 		"insert into order_signoff(organization_id,order_id,signer_name,signature,signed_at) values(?,?,'A','data:image/png;base64,abc',12345)",
 		[org, work],
 	);
-	await rows(
-		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) select ?,?,id,1,100 from material where organization_id=? limit 1",
+	const line = await value<number>(
+		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) select ?,?,id,1,100 from material where organization_id=? limit 1 returning id",
 		[org, work, org],
 	);
+	const van = await value<number>(
+		"insert into stock_location(organization_id,name) values(?,'Test') returning id",
+		[org],
+	);
+	await rows("insert into order_line_location(organization_id,line_id,location_id) values(?,?,?)", [
+		org,
+		line,
+		van,
+	]);
 	await rows(
 		"insert into order_photo(organization_id,order_id,position,object_key,content_type,size) values(?,?,0,?,'image/png',1)",
 		[org, work, photo],
+	);
+	await rows(
+		"insert into order_document(organization_id,order_id,title,object_key,content_type,size,filename) values(?,?,'Test',?,'application/pdf',1,'order.pdf')",
+		[org, work, org + "/orders/order.pdf"],
+	);
+	await rows(
+		"insert into order_site(organization_id,order_id,customer_id,site_id) values(?,?,?,?)",
+		[org, work, customer, site],
+	);
+	const engineer = await value<number>("select id from engineer where organization_id=? limit 1", [
+		org,
+	]);
+	await rows("insert into order_colleague(organization_id,order_id,engineer_id) values(?,?,?)", [
+		org,
+		work,
+		engineer,
+	]);
+	await rows(
+		"insert into schedule_stop(organization_id,order_id,engineer_id,day,position) values(?,?,?,'2026-01-01',1)",
+		[org, work, engineer],
+	);
+	const tripId = await value<number>(
+		"insert into trip(organization_id,description,required,stop_count) values(?,'Undo',1,1) returning id",
+		[org],
+	);
+	await rows("insert into trip_stop(organization_id,trip_id,order_id,position) values(?,?,?,1)", [
+		org,
+		tripId,
+		work,
+	]);
+	await rows(
+		"insert into order_time(organization_id,order_id,engineer_id,worker_name,day,work_minutes) values(?,?,?,'A','2026-01-01',60)",
+		[org, work, engineer],
+	);
+	const status = await value<number>(
+		"insert into progress_status(organization_id,name,tone,position,active,engineers,customers) values(?,'Test','info',99,1,1,1) returning id",
+		[org],
+	);
+	await rows(
+		"insert into order_progress(organization_id,order_id,status_id,user_name) values(?,?,?,'A')",
+		[org, work, status],
+	);
+	const automation = await value<number>(
+		"insert into automation(organization_id,name,enabled,trigger,to_customer,to_reporter,to_engineers,alert,set_status_id) values(?,'Test',1,'order',0,0,0,0,?) returning id",
+		[org, status],
+	);
+	await rows(
+		"insert into automation_run(organization_id,automation_id,order_id,key,state) values(?,?,?,'T','done')",
+		[org, automation, work],
+	);
+	await rows(
+		"insert into quotation(organization_id,number,version,customer_id,recipient,title,expires,state,lines,discount,selected,order_id,order_organization_id) values(?,'Test',1,?,'A','Test','2027-01-01','accepted','[]',0,'[]',?,?)",
+		[org, customer, work, org],
 	);
 	await rows("insert into order_request(organization_id,order_id,reporter_name) values(?,?,'A')", [
 		org,
@@ -402,7 +472,7 @@ test("the sweeps keep files until the last kept reference goes", () =>
 		const now = Temporal.Now.instant();
 		const sweep = async () => {
 			await sweepOrderPhotos(now, store);
-			await sweepUnitDocuments(now, store);
+			await unitDocuments.sweep(now, store);
 		};
 		await sweep();
 		expect(objects.size).toBe(2);

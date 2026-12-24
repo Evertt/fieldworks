@@ -70,7 +70,7 @@ Browser Rendering van Cloudflare, na de transactie van de afronding en nooit erb
 R2, en gemaild met `sendMail()`. Tot die tijd druk je hem af vanuit de browser.
 
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={22}><code>loadWorkOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={116}><code>printedWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={157}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">de afgedrukte pagina</SourceLink>
 - <SourceLink path="docs/plans/service-report-pdf.md">het plan voor de pdf</SourceLink>
 

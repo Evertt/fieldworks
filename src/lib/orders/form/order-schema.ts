@@ -3,7 +3,16 @@ import * as v from "valibot";
 import { formPartsSchema, preflightParts } from "#lib/extensions/form-parts.ts";
 import { formatNumber } from "#lib/i18n/format.ts";
 import { manualOrderStatuses, orderPriorities, orderTypes } from "#lib/models.ts";
-import { id, laborHours, optionalDate, optionalId, optionalTime, text } from "#lib/schema.ts";
+import {
+	contactFields,
+	omittableText,
+	id,
+	laborHours,
+	optionalDate,
+	optionalId,
+	optionalTime,
+	text,
+} from "#lib/schema.ts";
 
 /**
  * The modules' parts of the order form (see `orders.form`), by module id, each validated by its
@@ -28,6 +37,17 @@ export const orderFields = {
 		),
 	),
 	engineerId: optionalId(),
+	siteId: v.optional(optionalId(), ""),
+
+	contactName: v.optional(contactFields.contactName, ""),
+	contactPhone: v.optional(contactFields.contactPhone, ""),
+	contactEmail: v.optional(contactFields.contactEmail, ""),
+	customerReference: omittableText(255),
+	purchaseNumber: omittableText(255),
+	planningRemarks: omittableText(4000),
+	customerRemarks: omittableText(4000),
+	scheduledUntil: v.optional(optionalDate(), ""),
+	untilTime: v.optional(optionalTime(), ""),
 	type: v.picklist(orderTypes),
 	// Not `invoiced`: only issuing an invoice makes an order invoiced.
 	status: v.picklist(manualOrderStatuses),

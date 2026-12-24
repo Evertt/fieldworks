@@ -3,6 +3,7 @@ import { SvelteSet } from "svelte/reactivity";
 import { ran } from "#lib/components/form/submitted.ts";
 import { toastChange } from "#lib/components/undo/undo-toast.ts";
 import { dayOf, getTimeZone } from "#lib/dates.ts";
+import { appointment } from "#lib/orders/index.ts";
 
 import { getSchedule, moveOrder } from "../schedule.remote.ts";
 import { applyMove, DEFAULT_TIME, formatDay, type RowId, type ScheduleOrder } from "./board.ts";
@@ -18,6 +19,7 @@ import { applyMove, DEFAULT_TIME, formatDay, type RowId, type ScheduleOrder } fr
 export function createBoardDrag(options: {
 	week: () => string;
 	names: () => Map<number, string>;
+	warn?: (order: ScheduleOrder, id: number, day: Temporal.PlainDate) => boolean;
 	settled?: () => void;
 }) {
 	let dragging = $state.raw<ScheduleOrder>();
@@ -34,6 +36,7 @@ export function createBoardDrag(options: {
 			dayOf(order.scheduledFor).equals(day)
 		)
 			return;
+		if (engineerId && options.warn?.(order, engineerId, day)) return;
 		// Moves keep the time of day; orders from the backlog start at the default time.
 		const timeZone = getTimeZone();
 		const time =
@@ -41,7 +44,7 @@ export function createBoardDrag(options: {
 				?.toZonedDateTimeISO(timeZone)
 				.toPlainTime()
 				.toString({ smallestUnit: "minute" }) ?? DEFAULT_TIME;
-		const scheduledFor = day.toZonedDateTime({ timeZone, plainTime: time }).toInstant();
+		const scheduledFor = appointment(day, time);
 
 		moving.add(order.id);
 		started++;

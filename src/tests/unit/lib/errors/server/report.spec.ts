@@ -126,3 +126,14 @@ test(`a session's reports past ${REPORTS_PER_MINUTE} a minute are dropped; anoth
 	await as(south.engineer, () => call(reportClientError, reportOf()));
 	expect(lines()).toHaveLength(REPORTS_PER_MINUTE + 1);
 });
+
+test("an invitation link stays out of browser error logs", async () => {
+	await signedOut(() =>
+		call(
+			reportClientError,
+			reportOf({ path: "/invite/private-link", message: "private-link", stack: "private-link" }),
+		),
+	);
+	expect(lines()).toHaveLength(1);
+	expect(JSON.stringify(lines())).not.toContain("private-link");
+});

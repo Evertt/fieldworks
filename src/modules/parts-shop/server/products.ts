@@ -7,6 +7,7 @@ import { and, asc, count, eq, sql } from "drizzle-orm";
 import type * as v from "valibot";
 
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+import { editVersion, refuseIfChanged, outdated } from "#lib/server/activity/version.ts";
 import { currentTenant, idInTenant, inTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
@@ -18,6 +19,7 @@ import {
 	orNotFound,
 } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 import { material } from "#modules/materials/api/tables.server.ts";
 
 import type { productSchema } from "../form/schemas.ts";
@@ -28,6 +30,7 @@ import { shopCategory, shopProduct, shopProductCheckpoint } from "./schema.ts";
 export async function shopCategories() {
 	return db
 		.select({
+			version: editVersion("shop_category", shopCategory.id),
 			id: shopCategory.id,
 			name: shopCategory.name,
 			position: shopCategory.position,
@@ -61,28 +64,29 @@ export async function addCategory(name: string) {
 	await db.transaction(async (tx) => {
 		await refuseTaken(tx, name);
 		const position = await nextPosition(tx, shopCategory);
-		const [added] = await tx
-			.insert(shopCategory)
-			.values({ organizationId: currentTenant().organizationId, name, position })
-			.returning({ id: shopCategory.id, name: shopCategory.name });
-		await recordActivity(tx, { action: "created", subject: categorySubject(added) });
+		await saveAndLog(tx, shopCategory, {
+			version: undefined,
+			type: "shop_category",
+			label: name,
+			values: { name, position },
+		});
 	});
 }
 
 /** Renames one of the tenant's categories, logged; a 404 for another tenant's. */
-export async function renameCategory(id: number, name: string) {
+export async function renameCategory(id: number, name: string, version?: number) {
 	await db.transaction(async (tx) => {
 		const found = orNotFound(
 			await tx.select().from(shopCategory).where(idInTenant(shopCategory, id)),
 			m.shop_category_not_found(),
 		);
 		await refuseTaken(tx, name, id);
-		await tx.update(shopCategory).set({ name }).where(idInTenant(shopCategory, id));
-		await recordActivity(tx, {
-			action: "updated",
-			subject: categorySubject({ id, name }),
+		await saveAndLog(tx, shopCategory, {
+			version,
+			type: "shop_category",
+			label: name,
 			before: found,
-			after: { name },
+			values: { name },
 		});
 	});
 }
@@ -118,6 +122,7 @@ export async function materialsWithProducts() {
 			name: material.name,
 			price: material.unitPrice,
 			stock: material.stock,
+			version: editVersion("shop_product", shopProduct.id),
 			product: {
 				id: shopProduct.id,
 				categoryId: shopProduct.categoryId,
@@ -175,8 +180,10 @@ export async function saveProduct(input: ProductInput) {
 			.where(and(inTenant(shopProduct), eq(shopProduct.materialId, found.id)));
 		const subject = (id: number): Subject => ({ type: "shop_product", id, label: found.sku });
 
+		if (!existing && input.version) throw outdated(m.common_save_changed());
 		if (!input.inShop) {
 			if (!existing) return;
+			await refuseIfChanged(tx, { type: "shop_product", id: existing.id }, input.version ?? 0);
 			await deleteAndLog(shopProduct, { tx, subject: subject(existing.id) });
 			return;
 		}
@@ -198,13 +205,20 @@ export async function saveProduct(input: ProductInput) {
 		};
 		let productId: number;
 		if (existing) {
-			productId = existing.id;
-			await tx.update(shopProduct).set(fields).where(idInTenant(shopProduct, existing.id));
-			await recordActivity(tx, {
-				action: "updated",
-				subject: subject(existing.id),
-				before: existing,
-				after: fields,
+			const links = await tx
+				.select({ point: shopProductCheckpoint.templateItemId })
+				.from(shopProductCheckpoint)
+				.where(
+					and(inTenant(shopProductCheckpoint), eq(shopProductCheckpoint.productId, existing.id)),
+				)
+				.orderBy(shopProductCheckpoint.templateItemId);
+			productId = await saveAndLog(tx, shopProduct, {
+				version: input.version,
+				type: "shop_product",
+				label: found.sku,
+				before: { ...existing, checkpointIds: links.map((link) => link.point) },
+				values: fields,
+				after: { ...fields, checkpointIds: [...known.keys()].sort((a, b) => a - b) },
 			});
 		} else {
 			const [added] = await tx

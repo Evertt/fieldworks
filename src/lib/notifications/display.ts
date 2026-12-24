@@ -8,6 +8,7 @@ import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 import CircleXIcon from "@lucide/svelte/icons/circle-x";
 import FilePenIcon from "@lucide/svelte/icons/file-pen";
 import HardHatIcon from "@lucide/svelte/icons/hard-hat";
+import MessageCircleIcon from "@lucide/svelte/icons/message-circle";
 import MessageSquareWarningIcon from "@lucide/svelte/icons/message-square-warning";
 import ThumbsUpIcon from "@lucide/svelte/icons/thumbs-up";
 import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
@@ -23,6 +24,7 @@ export const notificationCategories: Record<
 	NotificationCategory,
 	{ icon: Component; label: () => string }
 > = {
+	messages: { icon: MessageCircleIcon, label: m.orders_chat_title },
 	reports: { icon: MessageSquareWarningIcon, label: m.common_notifications_category_reports },
 	alerts: { icon: TriangleAlertIcon, label: m.common_notifications_category_alerts },
 	field: { icon: HardHatIcon, label: m.common_notifications_category_field },

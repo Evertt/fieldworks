@@ -1,6 +1,12 @@
-/** The app starts in the engineer portal; signed out, its first call leads to the login page. */
+/**
+ * The app starts in the portal of who is signed in (`getAppHome()`); signed out, that call leads to
+ * the login page. Who has neither portal stays here, on the page that says so.
+ */
 import { redirect } from "@sveltejs/kit";
 
-import { shells } from "#lib/auth/index.ts";
+import { getAppHome } from "#lib/auth/session.remote.ts";
 
-export const load = () => redirect(307, shells.engineer.home);
+export async function load() {
+	const home = await getAppHome();
+	if (home) redirect(307, home);
+}

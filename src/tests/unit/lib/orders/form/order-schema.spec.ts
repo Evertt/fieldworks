@@ -36,6 +36,16 @@ test("a filled-in form becomes an order", () => {
 	expect(parse(form)).toEqual({
 		value: {
 			...form,
+			contactName: null,
+			contactPhone: null,
+			contactEmail: null,
+			siteId: null,
+			planningRemarks: null,
+			customerRemarks: null,
+			purchaseNumber: null,
+			customerReference: null,
+			scheduledUntil: null,
+			untilTime: null,
 			customerId: 5,
 			equipmentIds: [11, 14],
 			engineerId: 2,

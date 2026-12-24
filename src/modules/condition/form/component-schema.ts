@@ -6,11 +6,12 @@
  */
 import * as v from "valibot";
 
-import { id, optionalId, text } from "#lib/schema.ts";
+import { hiddenInt, id, optionalId, text } from "#lib/schema.ts";
 
 import { COMPONENT_NAME_MAX } from "../model.ts";
 
 export const componentSchema = v.object({
+	version: v.optional(hiddenInt()),
 	serialNumber: v.pipe(v.string(), v.nonEmpty()),
 	/** Empty for a new component. */
 	id: optionalId(),

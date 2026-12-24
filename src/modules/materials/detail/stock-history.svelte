@@ -47,6 +47,11 @@
 									</span>
 								{/if}
 							</span>
+							{#if movement.place}
+								<span class="text-xs text-muted-foreground">
+									{m.materials_history_at({ place: movement.place })}
+								</span>
+							{/if}
 							{#if movement.note}
 								<span class="text-xs whitespace-normal text-muted-foreground">
 									{movement.note}

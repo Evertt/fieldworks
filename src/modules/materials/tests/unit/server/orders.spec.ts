@@ -123,6 +123,83 @@ describe("the engineer portal", () => {
 		expect(await unbalancedStock(northId)).toEqual([]);
 	});
 
+	test("saving a job unchanged keeps each line's own price, also of a material used twice", async () => {
+		const job = await value<number>(
+			`select o.id from "order" o join engineer e on e.id = o.engineer_id
+			 join user u on u.id = e.user_id where u.email = ? and o.status = 'in_progress' limit 1`,
+			[north.engineer.email],
+		);
+		const number = await value<string>(`select number from "order" where id = ?`, [job]);
+		const add = (part: number, quantity: number) => ({ materialId: String(part), quantity });
+		const save = (lines: object[]) =>
+			as(north.engineer, () => submit(saveFieldMaterials, { id: String(job), lines }));
+		const part = await value<number>(
+			`select id from material where organization_id = ? and unit = 'pcs' and stock >= 5
+			 order by stock desc limit 1`,
+			[northId],
+		);
+		expect((await save([add(part, 1), add(part, 1)])).status).toBe(200);
+		await rows(
+			`update order_line set unit_price = case id when (select min(id) from order_line
+			 where order_id = ?1) then 1000 else 2000 end where order_id = ?1`,
+			[job],
+		);
+		const stored = () =>
+			rows(`select id, quantity, unit_price from order_line where order_id = ? order by id`, [job]);
+		const before = await stored();
+		const shown = async () =>
+			(await as(north.engineer, () => data(getFieldMaterials, number))).lines;
+		const read = async () =>
+			(await shown()).map((line) => ({
+				id: String(line.id),
+				...add(line.materialId, line.quantity),
+			}));
+		const readWithoutIds = async () =>
+			(await shown()).map((line) => add(line.materialId, line.quantity));
+		// As the form sends them, and as an app that doesn't know their ids does.
+		expect((await save(await read())).status).toBe(200);
+		expect(await stored()).toEqual(before);
+		expect((await save(await readWithoutIds())).status).toBe(200);
+		expect(await stored()).toEqual(before);
+		// Without ids, which of the two is gone can't be told.
+		const [only] = await readWithoutIds();
+		expect(await save([only])).toMatchObject({
+			status: 400,
+			issues: [{ message: expect.stringMatching(/different prices/) }],
+		});
+		expect(await stored()).toEqual(before);
+		// The same quantities at each other's prices: logged, though no quantity changed.
+		const [one, two] = await read();
+		expect((await save([one, { ...two, quantity: 2 }])).status).toBe(200);
+		expect((await save([two, { ...one, quantity: 2 }])).status).toBe(200);
+		const swapped = await stored();
+		expect(swapped).toMatchObject([
+			{ quantity: 1, unit_price: 2000 },
+			{ quantity: 2, unit_price: 1000 },
+		]);
+		const changes = await value<string>(
+			`select changes from activity where organization_id = ? and subject_type = 'order_line'
+			 and parent_id = ? order by id desc limit 1`,
+			[northId, String(job)],
+		);
+		expect(JSON.parse(changes)).toMatchObject({
+			lines: [
+				[
+					{ quantity: 1, unitPrice: 1000 },
+					{ quantity: 2, unitPrice: 2000 },
+				],
+				[
+					{ quantity: 1, unitPrice: 2000 },
+					{ quantity: 2, unitPrice: 1000 },
+				],
+			],
+		});
+		// Without the first, the other keeps its price; one sent along is ignored.
+		const [, second] = await read();
+		expect((await save([{ ...second, unitPrice: 1 }])).status).toBe(200);
+		expect(await stored()).toEqual([swapped[1]]);
+	});
+
 	test("an order that isn't theirs is the portal's 404, naming the order", async () => {
 		// South's, by a number none of Erik's orders has (numbers repeat across tenants).
 		const number = await value<string>(
@@ -144,7 +221,7 @@ describe("South, with materials switched off", () => {
 		(
 			await rows<{ number: string; labor: number; materials: number }>(
 				`select o.number, round(o.labor_hours * e.hourly_rate) as labor,
-					(select sum(round(l.quantity * l.unit_price)) from order_line l where l.order_id = o.id)
+					(select sum(round(round(l.quantity * 100) * l.unit_price / 100)) from order_line l where l.order_id = o.id)
 					as materials
 				 from "order" o join engineer e on e.id = o.engineer_id
 				 where o.organization_id = ? and o.status = 'completed'

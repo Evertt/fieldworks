@@ -1,3 +1,4 @@
+import { isNull } from "drizzle-orm";
 import { index, integer, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import { contactChannels, customerSegments, sitePriorities, weekdays } from "#lib/models.ts";
@@ -15,6 +16,15 @@ export const customer = tenantTable(
 		phone: text("phone").notNull(),
 		city: text("city").notNull(),
 		country: text("country").notNull(),
+		mobile: text("mobile"),
+		remarks: text("remarks"),
+		externalId: text("external_id"),
+		// These three are for information only: no price, VAT or planning reads them.
+		maintenanceContract: text("maintenance_contract"),
+		standardMinutes: integer("standard_minutes"),
+		productsWithoutTax: integer("products_without_tax", { mode: "boolean" })
+			.notNull()
+			.default(false),
 		segment: text("segment", { enum: customerSegments }).notNull(),
 		createdAt: createdAt(),
 	},
@@ -64,4 +74,21 @@ export const customerSite = tenantTable(
 		tenantRef(table, table.customerId, customer, { onDelete: "cascade" }),
 	],
 	{ referenced: true },
+);
+
+/** A yearly spending limit. No customer means the entire tenant, including its own branches.
+ * Extra maintenance is a forecast only and never creates billable contract months. */
+export const annualBudget = tenantTable(
+	"annual_budget",
+	{
+		customerId: integer("customer_id"),
+		year: integer("year").notNull(),
+		amount: integer("amount"),
+		maintenance: integer("maintenance").notNull().default(0),
+	},
+	(t) => [
+		tenantRef(t, t.customerId, customer, { onDelete: "cascade" }),
+		uniqueIndex("annual_budget_customer_year").on(t.organizationId, t.customerId, t.year),
+		uniqueIndex("annual_budget_year").on(t.organizationId, t.year).where(isNull(t.customerId)),
+	],
 );

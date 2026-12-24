@@ -26,11 +26,13 @@ const copy = await vi.hoisted(async () => {
 	return { folder, url: `file:${file}` };
 });
 
-// The app's database is the copy: only `DATABASE_URL` differs from the other variables.
+// The app's database is the copy: `DATABASE_URL` says so. No spec asks the
+// model anything: the keyword rules answer.
 vi.mock("$app/env/private", async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	DATABASE_URL: copy.url,
 	DATABASE_AUTH_TOKEN: undefined,
+	ANTHROPIC_API_KEY: undefined,
 }));
 
 afterAll(() => {

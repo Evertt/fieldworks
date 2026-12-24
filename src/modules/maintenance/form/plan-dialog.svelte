@@ -7,6 +7,7 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { currentDay } from "#lib/dates.ts";
 	import { labelOptions } from "#lib/i18n/index.ts";
@@ -16,13 +17,14 @@
 
 	let {
 		equipmentId,
-		plan,
+		plan: latest,
 		open = $bindable(false),
 	}: {
 		/** The unit a new plan is for. */
 		equipmentId: number;
 		/** The plan to edit; a new one if not given. */
 		plan?: {
+			version?: number;
 			id: number;
 			orderType: (typeof planOrderTypes)[number];
 			description: string;
@@ -32,9 +34,12 @@
 		open?: boolean;
 	} = $props();
 
-	const form = $derived(
-		plan ? updatePlan.for(String(plan.id)) : createPlan.for(`unit-${equipmentId}`),
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
 	);
+	const plan = $derived(shown.record);
+	const form = $derived(plan ? updatePlan.for(shown.key) : createPlan.for(shown.key));
 	const typeOptions = $derived(labelOptions("orderType", planOrderTypes));
 </script>
 
@@ -43,7 +48,9 @@
 	title={plan ? m.maintenance_dialog_edit_title() : m.maintenance_dialog_new_title()}
 	description={m.maintenance_dialog_description()}
 	submitLabel={m.maintenance_save()}
-	hidden={plan ? { id: String(plan.id) } : { equipmentId: String(equipmentId) }}
+	hidden={plan
+		? { id: String(plan.id), version: shown.version }
+		: { equipmentId: String(equipmentId) }}
 	done={m.maintenance_plan_saved()}
 	class="sm:max-w-md"
 	bind:open

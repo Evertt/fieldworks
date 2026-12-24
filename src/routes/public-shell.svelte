@@ -14,7 +14,7 @@
 </script>
 
 <div
-	class="relative flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10"
+	class="relative flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 pt-[calc(4.5rem+env(safe-area-inset-top))] md:p-10 md:pt-20"
 >
 	<div class="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 flex items-center gap-1">
 		<AppearanceSwitchers />

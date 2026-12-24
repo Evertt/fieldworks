@@ -14,23 +14,31 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
+From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets a link to the signed work order. Each recipient needs access to the order in the customer portal. The office can send the link again beside the signatures. Whoever sends it is told if the email didn't go out.
+
+Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
+
+The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.
+
 When the work is done, the order keeps a **work record** of it:
 
 - the **units** the work was on, in the order they were worked, with each one's category and where
   it is (its site and location);
 - the **notes** the engineer wrote on the way ("gate code changed", "needs a new motor next time");
+- the **time** worked: per visit when the engineer started and stopped, their travel, and any extra
+  work;
 - the **sign-off**: who signed for the customer, the engineer's own signature, and when.
 
 Four screens show it, and none shows quite the same thing:
 
-- **The office's order page** shows the notes, and who in the office collected the sign-off. The
+- **The office's order page** shows the notes, the time, and who in the office collected the sign-off. The
   engineer is named in full. The units come with the sites' contact and access details, and the
   warranty date.
-- **The engineer's order** shows the notes, but not who collected the sign-off. The engineer isn't
+- **The engineer's order** shows the notes and the time, but not who collected the sign-off. The engineer isn't
   shown: it's them. The units come with the sites' contact and access details, on their own order.
-- **The customer's order** shows no notes and no collector. The engineer is named by first name.
+- **The customer's order** shows no notes, no time and no collector. The engineer is named by first name.
   The units come with the sites' address only.
-- **The printed work order** shows no notes and no collector, and names the engineer in full. Its
+- **The printed work order** shows the time, no notes and no collector, and names the engineer in full. Its
   units are as the customer sees them.
 
 So a customer never reads an engineer's notes, an engineer doesn't see who in the office collected
@@ -40,6 +48,10 @@ named in full.
 
 The units are shown the same way in every shell: a row per unit with its category and location,
 linked to its page in that shell, naming its site when the order's units are at more than one.
+
+## Supplier costs
+
+The office can add, edit and delete what a supplier charged for the job on the order page. Enter the supplier, their reference and the cost before VAT. The card totals the costs for office use only. They're separate from purchase orders for stock ([Purchasing](/wiki/modules/purchasing)) and stay off printouts, customer invoices and both portals.
 
 ## The work order check
 
@@ -64,7 +76,7 @@ portal's (`getPortalOrder`) and the checklists module's printed work order (`loa
 reads its own header beside it, on the scope's `where`.
 
 **Who sees what is one table.** `audiences` in the same file is the only place that says it:
-`office`, `engineer`, `customer` and `workOrder`, each with `notes`, `collectedBy`, `engineer` and
+`office`, `engineer`, `customer` and `workOrder`, each with `notes`, `time`, `collectedBy`, `engineer` and
 `units`. A key the table says no to isn't in `WorkRecord<A>`'s _type_. A customer's record has no
 `notes` property at all, so a page can't render it by mistake. A new column a portal mustn't see
 becomes a key in the table, not a select of a page's own.
@@ -81,12 +93,16 @@ the access registry for the order's condition (`visibleOrNone("order", …)`), s
 An order the scope doesn't reach reads as `undefined`, and the caller answers a 404 with its own
 message.
 
-**The sites** are the units' distinct sites; for an order without units, the customer's site when
-it has just one, else none. The units are read as their audience sees them, by `readUnits()`
+**The sites** are the units' distinct sites; for an order without units, the chosen site or,
+if left blank, the customer's only site. The units are read as their audience sees them, by `readUnits()`
 (`src/lib/equipment/server/units.ts`); see [Equipment](/wiki/domains/equipment).
 
-**Showing it** has components for every shell: `<WorkUnits>`, `<SignOff>` and `<NotesList>`
+**Showing it** has components for every shell: `<WorkUnits>`, `<TimeCard>`, `<SignOff>` and `<NotesList>`
 (`#lib/orders/components.ts`).
+
+**Time** is `order_time` (`src/lib/orders/server/time.ts`): the engineer registers it on their order
+and the office on its page, with the same card. A new entry starts with the moments of "On my way" and
+"Start job". The order's `laborHours`, which its price follows, is what the entries add up to.
 
 **The check** is `checkWorkOrder()` in `src/lib/orders/server/work-check.ts`, split like the
 dispatch assistant's: fixed code reckons the facts (the median hours per unit, the price through
@@ -95,8 +111,8 @@ checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude 
 findings as data and writes the verdict, the reasons and the follow-up. Without a key the rules
 answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={62}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={211}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={124} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={145} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={75}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={318}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={156} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={224} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

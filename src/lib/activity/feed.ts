@@ -4,17 +4,21 @@
  * tells the components that follow a record. The office's is `watchTenantChanges`, the engineer
  * portal's `watchFieldChanges` and the customer portal's `watchPortalChanges` (all through `feedFor()`).
  */
+import type { ChangeStream } from "./policy.ts";
 import type { ChangeType } from "./subjects.ts";
 
 /** One of `liveFeed()`'s answers. */
 export interface FeedAnswer<T> {
 	/** When this stream started watching (epoch ms, the server's clock): it has every change since. */
 	since: number;
-	/** When it answered: the changes up to then are in this answer or an earlier one. */
+	/**
+	 * The time of the last change it took in (`since` before any): the changes up to then are in this
+	 * answer or an earlier one, the later ones in the next.
+	 */
 	now: number;
 	/**
-	 * The changes of the last `FEED_WINDOW` ms (`#lib/server/live.ts`), the latest of each record,
-	 * oldest first.
+	 * The changes told in the last `FEED_WINDOW` ms (`#lib/server/live.ts`), the latest of each record's
+	 * streams, oldest first.
 	 */
 	changes: T[];
 }
@@ -27,6 +31,8 @@ export interface TenantChange {
 	id: string | null;
 	/** What was done, e.g. `updated` (an activity action). */
 	action: string;
+	/** Which of the record's streams it's in (`actionPolicy()`). */
+	stream: ChangeStream;
 	/** Who did it, `""` for the system. */
 	name: string;
 	/** Whether the signed-in user did it. */

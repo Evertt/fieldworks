@@ -189,7 +189,7 @@ describe("an order", () => {
 			labor_hours: number;
 			hourly_rate: number | null;
 		}>(
-			`select o.labor_hours, e.hourly_rate, (select sum(round(l.quantity * l.unit_price))
+			`select o.labor_hours, e.hourly_rate, (select sum(round(round(l.quantity * 100) * l.unit_price / 100))
 			 from order_line l where l.order_id = o.id) as materials
 			 from "order" o left join engineer e on e.id = o.engineer_id
 			 where o.number = ? and o.organization_id = ?`,

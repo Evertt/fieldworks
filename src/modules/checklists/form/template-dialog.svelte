@@ -7,21 +7,33 @@
 <script lang="ts">
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { defaultValidityMonths, validityLimits } from "../model.ts";
 	import { addTemplate, saveTemplate } from "../templates.remote.ts";
 
 	let {
-		template,
+		template: latest,
 		open = $bindable(false),
 	}: {
 		/** The template to edit; a new one if not given. */
-		template?: { id: number; name: string; norm: string | null; validityMonths: number };
+		template?: {
+			version?: number;
+			id: number;
+			name: string;
+			norm: string | null;
+			validityMonths: number;
+		};
 		open?: boolean;
 	} = $props();
 
-	const form = $derived(template ? saveTemplate.for(String(template.id)) : addTemplate);
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
+	);
+	const template = $derived(shown.record);
+	const form = $derived(template ? saveTemplate.for(shown.key) : addTemplate.for(shown.key));
 	const fields = $derived(form.fields);
 </script>
 
@@ -31,7 +43,7 @@
 	title={template ? m.checklists_edit_title({ name: template.name }) : m.checklists_new_title()}
 	description={m.checklists_dialog_description()}
 	submitLabel={m.checklists_save_template()}
-	hidden={template ? { id: String(template.id) } : {}}
+	hidden={template ? { id: String(template.id), version: shown.version } : {}}
 	done={m.checklists_template_saved()}
 	class="sm:max-w-md"
 	bind:open

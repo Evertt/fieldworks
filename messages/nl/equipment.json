@@ -345,5 +345,18 @@
 	],
 	"equipment_timeline_cancelled": "Opdracht geannuleerd",
 	"equipment_timeline_rejected": "Melding afgewezen",
-	"equipment_timeline_by": "{text} · door {name}"
+	"equipment_timeline_by": "{text} · door {name}",
+	"equipment_asset_number": "Inventarisnummer",
+	"equipment_kind": "Soort apparaat",
+	"equipment_asset_description": "Omschrijving",
+	"equipment_produced_on": "Productiedatum",
+	"equipment_replacement_months": "Vervangingstermijn (maanden)",
+	"equipment_standard_hours": "Standaarduren",
+	"equipment_price": "Prijs",
+	"equipment_service_details": "Servicegegevens",
+	"equipment_building": "Gebouw (optioneel)",
+	"equipment_location_document": "Locatiedocument",
+	"equipment_location_sharing": "Monteurs en contactpersonen van de klant met toegang tot deze locatie kunnen deze bestanden lezen.",
+	"equipment_replace_on": "Geplande vervangingsdatum",
+	"equipment_replace_on_hint": "Deze datum vervangt de vaste vervangingstermijn in de jaarbegroting."
 }

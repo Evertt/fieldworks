@@ -32,21 +32,29 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`, `.list.columns`
 - **A dialog** is `FormDialog` (a form with fields) or `ConfirmDialog` (a question), from
   `#lib/components/form/`. A `DeleteDialog` with a `title` always asks, even with `undoable`.
   Omit the title only with `undoable` to delete immediately (orders and units).
-  Dialogs handle submission, toasts and refusals. Each has a history entry so back closes it. `Dialog.Root` and
+  Dialogs handle submission, toasts and refusals, and one taller than the screen scrolls: give a
+  `FormDialog` a width at most. Each has a history entry so back closes it. `Dialog.Root` and
   `AlertDialog.Root` live only in `src/lib/components/` (`src/tests/unit/dialogs.spec.ts`).
 - **A single choice among a few options** is `FilterChips` (chips, each with an `href` when the
   choice is kept in the URL) or `SegmentedNav` (a page's views), from `#lib/components/`. A
   hand-made row of buttons or links is refused (`src/tests/unit/choice-controls.spec.ts` refuses
   `aria-pressed` and tabs).
+- **A page's year** is a `<YearNav>` (`#lib/components/year-nav.svelte`): with `href` for one kept in
+  the URL, read back with `askedYear()`, or with `bind:year`. A month is a `<MonthCalendar>`, whose
+  counts are the server's `plannedPerDay(day)` (`#lib/orders/server`).
 - **A shell's chrome** is shared, never copied (`src/routes/`). The parts are:
   - `<BrandMark>` for the icon tile before its name;
   - `<AppearanceSwitchers>` for the language, theme and mode;
   - `<SignOutButton>`, using the one `signOut` in `#lib/auth/session.remote.ts`;
   - `<NavSidebar>` for a sidebar's navigation;
+  - `<PhoneShell>` for the engineer's and the planner's phone pages (header, column, tab bar);
   - `getCurrentUser` (in `#lib/auth/session.remote.ts`) for who's signed in;
   - `useTenantOrderTypes()` for a layout to name the order types.
 
   `src/tests/unit/shell-chrome.spec.ts` checks these.
+
+  Their pages share `<PhoneHeading>` (the way back, number, title, an order's badges), `<JobCard>` and
+  `<ContactButtons>`, beside it in `src/routes/`; `<SiteCard directions>` offers the way to a site.
 
 - **Where a role lands**, and which pages are its shell's, is `shellOf(roles)`
   (`#lib/auth/shells.ts`: `{ name, home, owns(routeId) }`, which the guard in `hooks.server.ts`
@@ -91,18 +99,34 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
   (`errorMessage()`) or the fallback, and answer whether it went through. A try/catch toast of its
   own is refused (`src/tests/unit/command-toasts.spec.ts`).
 - **A form's rows that can be added and removed** are `lineItems(() => initial)`
-  (`#lib/components/form/line-items.svelte.ts`: keyed `rows`, `add`, `remove`). Their inputs take
-  the field's attributes with `withoutValue(field.as(…))` and the value from the row
+  (`#lib/components/form/line-items.svelte.ts`: keyed `rows`, `add`, `remove`, `restart`). Their
+  field components take the row's value and give it back with `onvalue`; a bare input takes the
+  field's attributes with `withoutValue(field.as(…))` and binds the row's value
   (`src/tests/unit/line-items.spec.ts`).
 - **A schema** takes its fields from `#lib/schema.ts`:
   - a number in bounds: `numberIn({ min, max, above, message })` or `wholeIn()`;
   - from a hidden field: `hiddenInt()`;
+  - a quantity, to two decimals: `quantity()`, with `numberIn()`'s bounds, and what one of it costs:
+    `unitPrice()`; their maxima keep every amount exact (`MAX_QUANTITY`, `MAX_UNIT_PRICE`);
   - a year: `year()`;
   - an id: `id()` (a command's: `recordId()`);
   - an email address: `email()`.
 
   Fields hand-built from `v.minValue()`, `v.integer()` and the like are refused
   (`schema-helpers.spec.ts`).
+
+- **A dialog that edits or confirms a record that stays live behind it** keeps showing the record as
+  it was when it opened: `new ShownRecord(() => record)` (`#lib/components/form/shown-record.svelte.ts`),
+  with the dialog's `open` bound to its `open` (or pass `() => open` as the second argument if a
+  parent owns it). Read the fields from `shown.record`, key the form with `.for(shown.key)` so
+  Cancel discards input, and post `version: shown.version`. The server
+  checks as for a page's form (`versionsOf()`, `refuseIfChanged()`). What else it showed and acts on
+  (the address of a mail) it posts too, and the server refuses with `outdated()` if that changed.
+  A module's table comes from its access rule. In a select already scoped to readable rows,
+  `editVersion(type, table.id)` gets the same version alongside each row in one statement. Call it inside the
+  request, since it reads the tenant. Use `saveAndLog(tx, table, { before, values, version, type, label })`
+  (`#lib/server/save.ts`) for a tenant insert or update. It checks the version on update and logs the difference.
+  Read `before` in the same transaction. Use `after` for a comparison including child rows. See `records.spec.ts` for the exceptions.
 
 A full reload during creation doesn't restore a draft already being sent (see `form-snapshot.ts`).
 
@@ -142,7 +166,8 @@ A full reload during creation doesn't restore a draft already being sent (see `f
 
 An office page hides manager-only controls with `await canManage()` (`#lib/auth/can-manage.ts`,
 from `getCurrentTenant()`'s roles); a query never sends a `canManage` flag (`can-manage.spec.ts`).
-It only hides controls: the gate (`forManagers`) still refuses everyone else. Portals don't use it,
+A page of settings only managers see is a `<ManagersOnly>` (`#lib/auth/managers-only.svelte`), or
+`managersOnly` on a `<ModuleSettingsPage>`. It only hides controls: the gate (`forManagers`) still refuses everyone else. Portals don't use it,
 because `getCurrentTenant()` sends anyone outside the office to their own home.
 
 **Who may read or change a record** is `#lib/server/access` (the barrel, for pages and core). The
@@ -213,12 +238,47 @@ Read `docs/agents/tenancy.md`, "One way"; `hand-written.spec.ts` refuses the res
 These live in `src/lib/server/records.ts`. A lookup done once per request is `perRequest(find)`
 (`#lib/server/per-request.ts`).
 
+**An order's material lines** change only through materials' `changeLines()`
+(`src/modules/materials/server/lines.ts`; for another module, `addOrderLine()` and
+`applyQuotedMaterials()` in its `api/lines.server.ts`): it reads the lines the order has, checks and
+prices the new ones, moves their stock and logs them. A line sent with its `id` keeps its own price
+(`linePrices()` in the module's `model.ts`, which the form shows too). The caller says who may (`permit`), at which
+prices, and where the lines are in its form (`at`). Another write of them is refused (the module's
+`line-writes.spec.ts`).
+
+**Mail** (`#lib/server/mail`; `hand-written.spec.ts` refuses `sendMail()` and `ORIGIN` elsewhere):
+
+- A mail about a change is `mailAfterCommit(mails)`, called in its transaction. It answers a function
+  that says, once the transaction is done, whether all of it went out. Where a person pressed Send,
+  return that from the form and tell them; a courtesy (`tellReporter()`) ignores it.
+- `deliverMail(mail)` sends now, outside a transaction, and answers the same: for a change that waits
+  for the mail (an invoice is shared once it was sent) or a job's reminders.
+- Neither throws. Without `SMTP_URL` the mail is written to the server's log and counts as not sent.
+- A link in it is `mailLink(path)`. One that gives access (an invitation, a new password) is
+  `accountLink(path)`, sent with `sendMail(mail, { requireTransport: true })` so it isn't logged.
+
 **A record's stored files** (an order's photos, a unit's documents) go through
 `#lib/server/files/stored.ts`: `withStoredFiles()` stores before the transaction that records them,
 `discardFiles()` deletes after the one that lets go of them for good, `sweepFiles()` is the daily
 sweep of a kind's prefix (also what a deleted record's files wait for, since it can come back), and `serveStoredFile()` serves one to whoever
 may read its record. A file's type is what its bytes say (`sniffType()`, `files/types.ts`). See
 `docs/agents/orders.md`, "Photos".
+
+**A record's documents** (files with a title: a unit's, a location's, an order's) are one
+`defineDocuments({ type, table, prefix, parent, fields })` (`#lib/server/files/documents.ts`), which
+gives `add`, `update`, `remove`, `list`, `serve` and `sweep`, with the access registry's rule, the
+log on the parent and the files' one way in it. `fields` are its columns besides the title (a unit's
+`kind`, an order's `customerVisible`). Around it:
+
+- its remote file keeps its own gated `addDocument`, `editDocument` and `deleteDocument`, on the
+  schemas of `documentSchemas(parent, fields)` (`#lib/document-schemas.ts`);
+- its card is a `<DocumentsCard>` (`#lib/components/documents-card.svelte`): the `fields` snippet
+  adds its inputs, `beside` says something at a document, `rows` lists them another way;
+- its route `src/routes/documents/<kind>/[id]/+server.ts` serves it, its folder in
+  `src/mobile/files.json` opens it in the mobile app, and `daily.ts` sweeps it.
+
+`src/tests/unit/documents.spec.ts` refuses a hand-written service, schema or card, and a kind that
+misses one of these.
 
 **A tenant's table** is declared with `tenantTable()`, its references with `tenantRef()` or
 `optionalTenantRef()`, and their relations with `tenantOne()` (`#lib/server/db/columns.ts`). The
@@ -256,7 +316,17 @@ feed tells, of those `types` if given, one refresh for a burst). A part of a rec
 also does skips the record's own changes (`skip`), which its `refreshOnRecordChange()` follows:
 else the record's deletion refreshes it into a 404 while the page goes (the unit timeline). A page of an order that can be
 taken off the viewer (the engineer's) leaves on `ACCESS_REVOKED` (`onRecordChange()`), which
-`refreshOnRecordChange()` skips, so nothing refreshes it into a 404 first.
+`refreshOnRecordChange()` skips, so nothing refreshes it into a 404 first. Followers of every stream
+hear a record's end, before any other record's changes; what else the page follows (the order's
+customer) checks that it hasn't left.
+
+**What an action means to followers** is declared once, in `actionPolicy()`
+(`#lib/activity/policy.ts`): which of the record's streams it's in (`record`, or `thread` for an
+order's private messages), and whether it outdates an open edit form. Who hears of a change belongs
+to its stream: a burst tells the latest change of each, so one never replaces another's. An action
+without an entry is an ordinary change. A page follows one stream with
+`refreshOnRecordChange(() => ({ type, id, stream: "thread" }), …)`, or all of them without `stream`.
+No other code names such an action to treat it differently (`src/tests/unit/lib/activity/policy.spec.ts`).
 
 The only live queries left outside a shell's feed are those of a whole type for a module's own
 page (`watchSchedule`, `watchEnergy`, `watchDocks`); a portal page never uses `live()` directly.
@@ -275,6 +345,11 @@ There is no live query per record: SvelteKit keeps its stream open until the bro
 - **Format** through `#lib/i18n/format.ts`, by its named formats where one fits: `formatShortDay`,
   `formatLongDay`, `formatMonth`, `formatWholeEuros`, `formatPercent(value, { basis })`,
   `formatStopwatch(ms, { hours })`. `named-formats.spec.ts` refuses a copy.
+- **What a line comes to** (a quantity times a price, a cost or an hourly rate) is
+  `lineAmount(quantity, unitPrice)` (`#lib/amounts.ts`), in SQL `lineAmountSql()`
+  (`#lib/server/amounts.ts`): whole hundredths of a unit, halves of a cent away from zero, so both
+  answer the same cent. A multiplication of its own is refused (`src/tests/unit/line-amounts.spec.ts`).
+  In a schema they are `quantity()` and `unitPrice()`.
 - **Show enum values** with `label(kind, value)`: as a badge with
   `<EnumBadge display={…Display} value />`, as a table column with `column.enum()`.
 - **Ask whether a value is one of a list's** with `isOneOf(values, value)` (`#lib/one-of.ts`, which
@@ -338,6 +413,15 @@ A hand-rolled `setTimeout` debounce or observer is refused (`src/tests/unit/rune
   and `<Diagram viewBox label>` with SVG coloured by the theme's variables. A line that starts
   with a component tag ends the Markdown paragraph before it: keep a tag on the line of the text
   it belongs to.
+- **An explained word** is `<Term id="gate" />`: dotted underlined, it opens a card that says what it
+  is and links to its pages, code and tables. The words are in `src/wiki/terms.ts` (every module is
+  one by its id). In a message, write `[[gate|the gate]]` and show it with `<TermText>`. A step-by-step
+  diagram is `<Sequence>` with its lanes and steps, a box in a diagram `<Box>` (`#wiki/parts/`).
+- **The data model's diagram** reads the tables from the schema's newest snapshot
+  (`virtual:wiki-app`, `scripts/wiki-app.ts`). A new table needs a part in
+  `src/wiki/widgets/data-model/data-model.ts` and a line in both languages (`wiki_table_<name>`,
+  `table-notes.ts`), and a new module a place in `widgets/module-links/module-links.ts` and a note in
+  `module-notes.ts`: `data-model.spec.ts`, `module-links.spec.ts` and the types say so.
 - **A widget** is a folder in `src/wiki/widgets/`: a `.ts` that reads what it shows from the app's
   own code (the transition table, the module graph, the themes), so it can't drift, with a spec
   in `src/tests/unit/wiki/widgets/`; and a `.svelte` that renders it with the kit's components,

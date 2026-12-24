@@ -148,6 +148,7 @@ export const equipmentSql = (): ListSql<typeof equipmentList.columns> => {
 			},
 		},
 		search: [
+			equipment.assetNumber,
 			equipment.serialNumber,
 			equipment.manufacturer,
 			equipment.model,

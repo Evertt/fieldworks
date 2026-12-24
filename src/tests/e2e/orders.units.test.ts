@@ -64,7 +64,7 @@ describe("in North, an order about several units", () => {
 		({ owner, units } = await customerWithUnits());
 		const [a, b, c] = units;
 		await app.go("/orders/new");
-		await page.getByLabel("Customer").selectOption(String(owner.id));
+		await page.getByLabel("Customer", { exact: true }).selectOption(String(owner.id));
 		await addUnits(app, { id: a.id }, { id: b.id }, { id: c.id });
 		expect(await formUnits(app)).toEqual([a.id, b.id, c.id]);
 		expect(await page.getByText("3 units", { exact: true }).count()).toBe(1);

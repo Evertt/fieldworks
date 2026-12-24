@@ -15,8 +15,9 @@
 		list: customersList,
 		data: () => customers,
 		columns,
-		initialState: { columnVisibility: { createdAt: false, search: false } },
+		initialState: { columnVisibility: { mine: false, createdAt: false, search: false } },
 	});
+	const mine = () => table.table.getColumn("mine");
 </script>
 
 <ListLayout
@@ -25,6 +26,7 @@
 	searchLabel={m.customers_search()}
 	emptyTitle={m.customers_empty()}
 	filters={{
+		mine: false,
 		country: {
 			title: m.customers_column_country(),
 			options: countryOptions(customers.map((customer) => customer.country)),
@@ -33,4 +35,12 @@
 		openOrders: { step: 1, min: 0 },
 		createdAt: { presets: ["this-week", "this-month", "last-30-days", "this-year", "last-year"] },
 	}}
-/>
+>
+	<Label class="flex w-fit items-center gap-2 text-sm font-normal">
+		<Checkbox
+			checked={mine()?.getIsFiltered() ?? false}
+			onCheckedChange={(checked) => mine()?.setFilterValue(checked ? ["yes"] : undefined)}
+		/>
+		{m.customers_mine()}
+	</Label>
+</ListLayout>

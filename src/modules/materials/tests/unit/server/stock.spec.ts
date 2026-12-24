@@ -22,6 +22,11 @@ import {
 const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
 
 vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
+// Edit checks read the log through the access registry, which loads every module.
+vi.mock("#lib/server/activity/version.ts", () => ({
+	editVersion: vi.fn(),
+	refuseIfChanged: vi.fn(),
+}));
 
 // A temporary database with just the tables the ledger touches, instead of the app's. Not an
 // in-memory one: libsql gives a transaction a connection of its own, which wouldn't see it.
@@ -51,6 +56,9 @@ vi.mock("#lib/server/db/index.ts", async () => {
 			id integer primary key, organization_id text not null, material_id integer not null,
 			quantity real not null, kind text not null, order_id integer, order_number text,
 			user_id text, note text, created_at integer not null default (unixepoch())
+		);
+		create table stock_movement_location (
+			organization_id text not null, movement_id integer not null, location_id integer not null
 		);
 	`);
 	return { db: drizzle(client, { schema }) };
@@ -280,8 +288,12 @@ test("quantities are rounded to two decimals, without noise or negative zero", (
 
 describe("stockChanges", () => {
 	test("new lines consume, removed lines return", () => {
-		expect(stockChanges([], [{ materialId: 1, quantity: 3 }])).toEqual(new Map([[1, 3]]));
-		expect(stockChanges([{ materialId: 1, quantity: 3 }], [])).toEqual(new Map([[1, -3]]));
+		expect(stockChanges([], [{ materialId: 1, quantity: 3 }])).toEqual([
+			{ materialId: 1, locationId: null, quantity: 3 },
+		]);
+		expect(stockChanges([{ materialId: 1, quantity: 3 }], [])).toEqual([
+			{ materialId: 1, locationId: null, quantity: -3 },
+		]);
 	});
 
 	test("a changed quantity consumes or returns the difference", () => {
@@ -293,12 +305,10 @@ describe("stockChanges", () => {
 			{ materialId: 1, quantity: 5 },
 			{ materialId: 2, quantity: 0.25 },
 		];
-		expect(stockChanges(before, after)).toEqual(
-			new Map([
-				[1, 2],
-				[2, -1.25],
-			]),
-		);
+		expect(stockChanges(before, after)).toEqual([
+			{ materialId: 1, locationId: null, quantity: 2 },
+			{ materialId: 2, locationId: null, quantity: -1.25 },
+		]);
 	});
 
 	test("lines of the same material count together, and unchanged totals are left out", () => {
@@ -308,7 +318,15 @@ describe("stockChanges", () => {
 			{ materialId: 1, quantity: 2.9 },
 			{ materialId: 2, quantity: 1 },
 		];
-		expect(stockChanges(before, after)).toEqual(new Map([[2, 1]]));
+		expect(stockChanges(before, after)).toEqual([{ materialId: 2, locationId: null, quantity: 1 }]);
+	});
+
+	test("a line taken from another place gives back to the one and takes from the other", () => {
+		const line = { materialId: 1, quantity: 2 };
+		expect(stockChanges([line], [{ ...line, locationId: 5 }])).toEqual([
+			{ materialId: 1, locationId: null, quantity: -2 },
+			{ materialId: 1, locationId: 5, quantity: 2 },
+		]);
 	});
 });
 

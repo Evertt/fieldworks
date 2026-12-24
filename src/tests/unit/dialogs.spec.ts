@@ -26,6 +26,12 @@ function dialogRoots(source: string) {
 		.flatMap((line, index) => (/<(?:Alert)?Dialog\.Root\b/.test(line) ? [index + 1] : []));
 }
 
+/** The `class` of each `FormDialog` in `source` that sets its height or scrolling. */
+const scrollingFormDialogs = (source: string) =>
+	[...source.matchAll(/<FormDialog\b[^<]*?\bclass="([^"]*)"/g)]
+		.map(([, classes]) => classes)
+		.filter((classes) => /\bmax-h-|\boverflow-/.test(classes));
+
 test("dialogs are built with FormDialog or ConfirmDialog", () => {
 	const found = readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })
 		.map((file) => `src/${file}`)
@@ -41,6 +47,22 @@ test("dialogs are built with FormDialog or ConfirmDialog", () => {
 			dialogRoots(readFileSync(join(root, file), "utf8")).map((line) => `${file}:${line}`),
 		);
 	expect(found).toEqual([]);
+});
+
+test("a FormDialog is given no height or scrolling: one taller than the screen scrolls by itself", () => {
+	const found = readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })
+		.map((file) => `src/${file}`)
+		.filter((file) => file.endsWith(".svelte"))
+		.flatMap((file) =>
+			scrollingFormDialogs(readFileSync(join(root, file), "utf8")).map((tag) => `${file}: ${tag}`),
+		);
+	expect(found).toEqual([]);
+	expect(scrollingFormDialogs('<FormDialog\n\tclass="max-h-[90dvh] sm:max-w-lg"\n>')).toHaveLength(
+		1,
+	);
+	expect(
+		scrollingFormDialogs('<FormDialog\n\tclass="sm:max-w-lg"\n>\n<ul class="max-h-4">'),
+	).toEqual([]);
 });
 
 test("the allowed dialogs still are dialogs", () => {

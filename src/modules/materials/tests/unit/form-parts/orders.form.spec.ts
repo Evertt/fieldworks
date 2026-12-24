@@ -13,7 +13,7 @@ const parse = (input: Record<string, unknown>) => {
 
 test("lines become numbers", () => {
 	expect(parse({ lines: [{ materialId: "9", quantity: 2 }] })).toEqual({
-		value: { lines: [{ materialId: 9, quantity: 2 }] },
+		value: { lines: [{ materialId: 9, locationId: null, quantity: 2 }] },
 	});
 });
 

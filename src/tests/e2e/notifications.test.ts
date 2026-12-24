@@ -97,7 +97,7 @@ test("an order the office assigns to the engineer puts a dot on their bell in th
 		await expect.poll(() => dot(engineer).count()).toBe(0);
 
 		await app.go(`/orders/${order.number}/edit`);
-		await app.page.getByLabel("Engineer").selectOption(String(lev.id));
+		await app.page.getByLabel("Engineer", { exact: true }).selectOption(String(lev.id));
 		await app.page.getByRole("button", { name: "Save order" }).click();
 		await app.page.waitForURL((url) => url.pathname === `/orders/${order.number}`);
 

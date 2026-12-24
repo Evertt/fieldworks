@@ -65,7 +65,7 @@ describe("in North", () => {
 		await page.getByLabel("Manufacturer").fill("Testco");
 		await page.getByLabel("Model").fill("TX-1");
 		await page.getByLabel("Category").selectOption({ label: "Koelmachine" });
-		await page.getByLabel("Customer").selectOption(String(multiSite.id));
+		await page.getByLabel("Customer", { exact: true }).selectOption(String(multiSite.id));
 		// The customer's sites to choose from, theirs only.
 		expect((await siteChoices()).slice(1)).toEqual(multiSite.sites);
 		await page.getByLabel("Site", { exact: true }).selectOption({ label: multiSite.sites[1] });
@@ -105,7 +105,7 @@ describe("in North", () => {
 		expect(
 			(
 				await timeline().evaluateAll((items) =>
-					items.map((item) => item.getAttribute("data-timeline-entry")),
+					items.map((item) => item.getAttribute("data-timeline-entry") ?? ""),
 				)
 			).toSorted(),
 		).toEqual(["unit.installed", "unit.warranty"]);
@@ -120,13 +120,13 @@ describe("in North", () => {
 		await quiet(page);
 		expect(await page.getByLabel("Model").inputValue()).toBe("TX-1");
 		expect(await page.getByLabel("Installed on").inputValue()).toBe("2026-01-10");
-		const customer = await page.getByLabel("Customer").inputValue();
+		const customer = await page.getByLabel("Customer", { exact: true }).inputValue();
 
 		await page.getByLabel("Model").fill("TX-2");
 		await page.getByLabel("Status").selectOption("needs_service");
 		// To a customer with one site: it's chosen at once.
-		await page.getByLabel("Customer").selectOption(String(oneSite.id));
-		const moved = await page.getByLabel("Customer").inputValue();
+		await page.getByLabel("Customer", { exact: true }).selectOption(String(oneSite.id));
+		const moved = await page.getByLabel("Customer", { exact: true }).inputValue();
 		expect(moved).not.toBe(customer);
 		expect(await page.getByLabel("Site", { exact: true }).inputValue()).toBe(
 			String(oneSite.siteId),

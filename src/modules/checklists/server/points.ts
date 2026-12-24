@@ -8,9 +8,10 @@ import { and, eq } from "drizzle-orm";
 
 import type { MoveDirection } from "#lib/schema.ts";
 import { recordActivity, type LoggedSubjects } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { PointInput } from "../form/template-schema.ts";
 import {
@@ -71,7 +72,6 @@ async function findPoint(tx: Transaction, id: number) {
 
 /** Adds a point to the tenant's template `templateId`, last in its group; returns the template id. */
 export function addPoint({ templateId, ...input }: PointInput) {
-	const { organizationId } = currentTenant();
 	return db.transaction(async (tx) => {
 		const template = await findActiveTemplate(tx, templateId);
 		const points = await placesOf(tx, template.id);
@@ -82,13 +82,12 @@ export function addPoint({ templateId, ...input }: PointInput) {
 			tx,
 			changedPlaces(points, order).filter((place) => place.id !== 0),
 		);
-		const [created] = await tx
-			.insert(checklistTemplateItem)
-			.values({ ...input, organizationId, templateId: template.id, position })
-			.returning({ id: checklistTemplateItem.id });
-		await recordActivity(tx, {
-			action: "created",
-			...subjects({ id: created.id, text: input.text }, template),
+		await saveAndLog(tx, checklistTemplateItem, {
+			values: { ...input, templateId: template.id, position },
+			type: "checklistTemplateItem",
+			version: undefined,
+			label: input.text,
+			parent: templateSubject(template),
 		});
 		return template.id;
 	});
@@ -98,22 +97,21 @@ export function addPoint({ templateId, ...input }: PointInput) {
  * Changes the text or group of the tenant's point `id`; one that changes group goes last in the
  * other. Returns its template's id.
  */
-export function updatePoint(id: number, input: Omit<PointInput, "templateId">) {
+export function updatePoint(id: number, input: Omit<PointInput, "templateId">, version?: number) {
 	return db.transaction(async (tx) => {
 		const { point, template } = await findPoint(tx, id);
 		const points = await placesOf(tx, template.id);
 		const places = changedPlaces(points, placePoint(points, id, input.group));
 		await applyPlaces(tx, places);
-		await tx
-			.update(checklistTemplateItem)
-			.set({ text: input.text })
-			.where(idInTenant(checklistTemplateItem, id));
 		const position = places.find((place) => place.id === id)?.position ?? point.position;
-		await recordActivity(tx, {
-			action: "updated",
-			...subjects({ id, text: input.text }, template),
+		await saveAndLog(tx, checklistTemplateItem, {
 			before: point,
+			version,
+			values: { text: input.text },
 			after: { ...input, position },
+			type: "checklistTemplateItem",
+			label: input.text,
+			parent: templateSubject(template),
 		});
 		return template.id;
 	});

@@ -2,28 +2,25 @@
  * What orders' materials cost: the materials module's answer to `orders.costs` (see
  * `#lib/orders/extensions.ts`), which `priceOrders()` adds to every order's price.
  */
-import { and, asc, sql, type SQLWrapper } from "drizzle-orm";
+import { and, asc, sql } from "drizzle-orm";
 
+import { lineAmount } from "#lib/amounts.ts";
 import type { OrderCost, OrderFacts } from "#lib/orders/extensions.ts";
+import { lineAmountSql } from "#lib/server/amounts.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 
 import { formatQuantity } from "../display.ts";
-import { lineTotal } from "../model.ts";
 import { material, orderLine } from "./schema.ts";
-
-/**
- * An order line's total in cents, in SQL: the twin of `lineTotal()` in `#lib/models.ts`, which
- * rounds the same way. To add the lines up, wrap it in `sum()` in a `sql` template.
- */
-export const lineTotalSql = (line: { quantity: SQLWrapper; unitPrice: SQLWrapper } = orderLine) =>
-	sql<number>`round(${line.quantity} * ${line.unitPrice})`;
 
 /** The current tenant's order lines added up per order, of the orders with these ids. */
 const totalsOf = (ids: number[]) =>
 	db
-		.select({ orderId: orderLine.orderId, total: sql<number>`sum(${lineTotalSql()})` })
+		.select({
+			orderId: orderLine.orderId,
+			total: sql<number>`sum(${lineAmountSql(orderLine.quantity, orderLine.unitPrice)})`,
+		})
 		.from(orderLine)
 		.where(and(inTenant(orderLine), inList(orderLine.orderId, ids)))
 		.groupBy(orderLine.orderId);
@@ -73,7 +70,7 @@ export async function materialCosts({
 					subject: { type: "material", id: String(line.materialId), label: line.sku },
 					quantity: formatQuantity(line.quantity, line.unit),
 					unitPrice: line.unitPrice,
-					amount: lineTotal(line.quantity, line.unitPrice),
+					amount: lineAmount(line.quantity, line.unitPrice),
 				}));
 			}
 			return [id, cost];

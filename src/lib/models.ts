@@ -19,6 +19,11 @@ export const engineerSpecialties = [
 ] as const;
 export type EngineerSpecialty = (typeof engineerSpecialties)[number];
 
+/** @labels equipmentKind */
+export const equipmentKinds = ["technical", "facility"] as const;
+/** @public Used by generated labels.gen.ts. */
+export type EquipmentKind = (typeof equipmentKinds)[number];
+
 /** @labels equipmentStatus */
 export const equipmentStatuses = [
 	"operational",
@@ -177,7 +182,8 @@ export type ReportFault = (typeof reportFaults)[number];
  * code on the unit or its location (`qr`, the portal's report form opened from the scan), or from
  * the portal itself (`portal`). A unit's timeline says which.
  */
-export const reportChannels = ["qr", "portal"] as const;
+export const customerChannels = ["qr", "portal"] as const;
+export const reportChannels = [...customerChannels, "field"] as const;
 export type ReportChannel = (typeof reportChannels)[number];
 
 /** @labels orderPriority */
@@ -207,6 +213,8 @@ export const activityActions = [
 	"departed",
 	"work_started",
 	"note_added",
+	"field_message",
+	"office_message",
 	"completed",
 	// Members and invitations.
 	"removed",

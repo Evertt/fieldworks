@@ -5,9 +5,7 @@
  */
 import * as v from "valibot";
 
-import { id, numberIn } from "#lib/schema.ts";
-
-import { fitsUnit } from "../model.ts";
+import { id, optionalId, quantity } from "#lib/schema.ts";
 
 /**
  * An order's material lines, for the order form and the engineer portal: a material and a
@@ -17,15 +15,16 @@ export const orderLines = () =>
 	v.optional(
 		v.array(
 			v.object({
+				/** The line of the order it was, which keeps its price; none for a new one. */
+				id: v.optional(optionalId()),
 				materialId: id(m.materials_line_material_required),
-				quantity: v.pipe(
-					numberIn({
-						above: true,
-						message: m.validation_quantity_required,
-						tooLow: m.validation_more_than_zero,
-					}),
-					v.check((quantity) => fitsUnit(quantity, "m"), m.validation_two_decimals),
-				),
+				/** The place it's taken from; the warehouse if none. */
+				locationId: v.optional(optionalId(), ""),
+				quantity: quantity({
+					above: true,
+					message: m.validation_quantity_required,
+					tooLow: m.validation_more_than_zero,
+				}),
 			}),
 		),
 		[],

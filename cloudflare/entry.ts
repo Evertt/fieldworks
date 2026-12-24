@@ -51,7 +51,12 @@ export class AppDatabase extends DurableObject<Env> {
 
 	fetch(request: Request): Promise<Response> {
 		return globalThis.durableRequests!.run(
-			{ storage: this.ctx.storage, bugReports: this.env.BUG_REPORTS, photos: this.env.PHOTOS },
+			{
+				waitUntil: (task) => this.ctx.waitUntil(task),
+				storage: this.ctx.storage,
+				bugReports: this.env.BUG_REPORTS,
+				photos: this.env.PHOTOS,
+			},
 			() => kit.fetch(request, this.env, this.ctx),
 		);
 	}

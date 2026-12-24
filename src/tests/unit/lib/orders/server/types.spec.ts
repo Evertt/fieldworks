@@ -17,6 +17,10 @@ import { Refused } from "#lib/server/refused.ts";
 const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
 const logged = vi.fn();
 
+vi.mock("#lib/server/activity/version.ts", () => ({
+	versionsOf: () => new Map(),
+	refuseIfChanged: () => {},
+}));
 vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
 vi.mock("#lib/server/activity/index.ts", () => ({
 	recordActivity: (_tx: unknown, record: unknown) => logged(record),
@@ -40,7 +44,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	await client.executeMultiple(`
 		create table order_type_setting (
 			organization_id text not null, type text not null, names text not null,
-			hidden integer not null default false, primary key (organization_id, type)
+			self_plan integer not null default false,hidden integer not null default false, primary key (organization_id, type)
 		);
 	`);
 	return { db: drizzle(client, { schema }) };
@@ -118,14 +122,15 @@ describe("saving a type's setting", () => {
 				organizationId: "north",
 				type: "survey",
 				names: { nl: "Offerte-opname" },
+				selfPlan: false,
 				hidden: false,
 			},
 		]);
 		expect(logged).toHaveBeenCalledWith({
 			action: "updated",
 			subject: { type: "order_type", id: "survey", label: "survey" },
-			before: { name_en: null, name_nl: null, hidden: false },
-			after: { name_en: null, name_nl: "Offerte-opname", hidden: false },
+			before: { selfPlan: false, name_en: null, name_nl: null, hidden: false },
+			after: { selfPlan: false, name_en: null, name_nl: "Offerte-opname", hidden: false },
 		});
 		// This request's tenant has it at once, for what it renders next.
 		expect(locals.tenant?.orderTypes).toEqual({
@@ -188,7 +193,7 @@ describe("saving a type's setting", () => {
 });
 
 describe("the settings as they work", () => {
-	test("a type a module needs shows, also when it was hidden before the module was on", () => {
+	test("a type a module needs shows, also when it was hidden before the module was on", async () => {
 		locals.tenant = {
 			...tenant("north", ["maintenance"]),
 			orderTypes: {
@@ -200,11 +205,21 @@ describe("the settings as they work", () => {
 			inspection: { names: {}, hidden: false },
 			damage: { names: {}, hidden: true },
 		});
-		const setup = orderTypeSetup();
+		await db.insert(orderTypeSetting).values(
+			["inspection", "damage"].map((type) => ({
+				organizationId: "north",
+				type: type as "inspection" | "damage",
+				names: {},
+				hidden: true,
+			})),
+		);
+		const setup = await orderTypeSetup();
 		expect(setup.find((row) => row.type === "inspection")).toEqual({
 			type: "inspection",
+			version: 0,
 			names: {},
 			hidden: false,
+			selfPlan: false,
 			requiredBy: ["Maintenance plans"],
 		});
 		expect(setup.find((row) => row.type === "damage")?.hidden).toBe(true);

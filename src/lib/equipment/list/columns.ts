@@ -45,7 +45,8 @@ export const columns = withListColumns(equipmentList, {
 			label: m.equipment_column_manufacturer,
 			// Imported units may have none.
 			none: m.equipment_manufacturer_none,
-			groupLabel: (manufacturer) => String(manufacturer ?? "") || m.equipment_manufacturer_none(),
+			groupLabel: (manufacturer) =>
+				(typeof manufacturer === "string" && manufacturer) || m.equipment_manufacturer_none(),
 		},
 	}),
 	// One of the tenant's categories, shown by name, filtered and grouped by id (`?category=3`).

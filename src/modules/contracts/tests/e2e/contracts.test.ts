@@ -103,7 +103,7 @@ describe("in North", () => {
 
 	test("choosing the customer lists their units, none checked", async () => {
 		const { page } = app;
-		await page.getByLabel("Customer").selectOption(String(free));
+		await page.getByLabel("Customer", { exact: true }).selectOption(String(free));
 		const owned = Number(
 			await value(`select count(*) from equipment where customer_id = ?`, [free]),
 		);

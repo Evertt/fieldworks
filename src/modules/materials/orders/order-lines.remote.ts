@@ -1,11 +1,16 @@
-import { and, asc, eq } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 
 import { recordId } from "#lib/schema.ts";
 import { inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 
 import { query } from "../remote-functions.ts";
-import { material, orderLine } from "../server/schema.ts";
+import { linesOf } from "../server/lines.ts";
+import { places } from "../server/places.ts";
+import { material } from "../server/schema.ts";
+
+/** The places besides the warehouse a line can take its material from (also closed ones, named). */
+export const getPlaceOptions = query(async () => places());
 
 /** The materials an order's lines can use, by name, with their list prices. */
 export const getMaterialOptions = query(async () => {
@@ -26,15 +31,4 @@ export const getMaterialOptions = query(async () => {
  * One of the tenant's orders' lines, at the prices they were quoted at, as the order form starts
  * from them. None for another tenant's order.
  */
-export const getOrderLines = query(recordId(), async (orderId) => {
-	return db
-		.select({
-			id: orderLine.id,
-			materialId: orderLine.materialId,
-			quantity: orderLine.quantity,
-			unitPrice: orderLine.unitPrice,
-		})
-		.from(orderLine)
-		.where(and(eq(orderLine.orderId, orderId), inTenant(orderLine)))
-		.orderBy(asc(orderLine.id));
-});
+export const getOrderLines = query(recordId(), async (orderId) => linesOf(db, orderId));

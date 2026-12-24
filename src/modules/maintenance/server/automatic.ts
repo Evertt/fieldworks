@@ -14,7 +14,7 @@ import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
 import { dailyOrderRun } from "#lib/server/jobs/automatic-orders.ts";
-import { sendMail } from "#lib/server/mail/index.ts";
+import { deliverMail } from "#lib/server/mail/index.ts";
 
 import { automaticHorizon, finishedStatuses } from "../model.ts";
 import { orderPlan, type PlanOrder } from "./orders.ts";
@@ -86,20 +86,16 @@ async function remindCustomers(orders: PlanOrder[]) {
 			serial: made.unit.serialNumber,
 			number: made.number,
 		};
-		try {
-			await sendMail({
-				to: to.email,
-				subject: m.maintenance_reminder_mail_subject(facts),
-				text: [
-					m.maintenance_reminder_mail_greeting(facts),
-					"",
-					m.maintenance_reminder_mail_body(facts),
-					"",
-					m.maintenance_reminder_mail_reference(facts),
-				].join("\n"),
-			});
-		} catch (error) {
-			console.error(`The maintenance reminder for order ${made.number} wasn't sent:`, error);
-		}
+		await deliverMail({
+			to: to.email,
+			subject: m.maintenance_reminder_mail_subject(facts),
+			text: [
+				m.maintenance_reminder_mail_greeting(facts),
+				"",
+				m.maintenance_reminder_mail_body(facts),
+				"",
+				m.maintenance_reminder_mail_reference(facts),
+			].join("\n"),
+		});
 	}
 }

@@ -1,17 +1,18 @@
 # The mobile app
 
-Read before you change `src-tauri/`, `src/mobile/`, or what the engineer portal asks of the server
-outside its remote functions.
+Read before you change `src-tauri/`, `src/mobile/`, or what the engineer and customer portals ask of the server
+outside their remote functions.
 
-A test app (Tauri 2) of the engineer portal. Its pages are in the app itself: a static build of
-`src/routes/(field)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
+A test app (Tauri 2) of the engineer portal, the customer portal and the planner's pages for a phone
+(`src/routes/(planner)`): who signs in decides which one opens (`getAppHome`). Its pages are
+in the app itself: a static build of `src/routes/(field)`, `src/routes/(customer)`, `src/routes/(planner)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
 hosted site in a webview. The data is the server's, through the same remote functions.
 
 ## How it works
 
 - **Routes**: `scripts/mobile-routes.ts` links the bundled ones into `.svelte-kit/mobile-routes`,
-  with the app's own from `src/mobile/routes` (`/`, `/q/[token]`). A page elsewhere is a 404 in the
-  app. Vite resolves the links, so remote functions keep their ids (a hash of the file's path).
+  with the app's own from `src/mobile/routes` (`/`, `/q/[token]`, and redirects of the office's order and customer pages, which shared cards link
+  to, to the planner's). A page elsewhere is a 404 in the app. Vite resolves the links, so remote functions keep their ids (a hash of the file's path).
 - **Hooks**: a mobile build has its own (`src/mobile/hooks.{client,server}.ts`). The server's run
   only while building, to render the one empty page.
 - **Requests**: SvelteKit calls `/_app/remote/…` on the page's origin, and its server refuses a call
@@ -20,10 +21,13 @@ hosted site in a webview. The data is the server's, through the same remote func
 - **The session** cookie is kept by the native side (`src-tauri/src/vault.rs`: the Keychain on iOS);
   the page can't read it. A new path or cookie the pages need has to be let through in `backend.rs`.
 - **Files**: photos (`/photos/<id>`) load through the `backend:` scheme (`src/mobile/files.ts`); a
-  document (`/documents/<id>`) opens in the system's own viewer (`src-tauri/src/preview.rs`).
+  document (`/documents/…/<id>`) opens in the system's own viewer (`src-tauri/src/preview.rs`). Both
+  sides fetch only from the folders in `src/mobile/files.json`: a new route that serves files goes in
+  there (`src/tests/unit/documents.spec.ts` compares them). Installed apps know the folders they
+  were built with.
 - **Without a connection** (`src/mobile/offline.ts`) the app shows the server's last answer to each
   query, at most a week old, with a bar that says since when. Only what was opened before is there,
-  photos and documents aren't, and changes fail. The server says whose an answer is
+  photos and documents aren't. Only the installed engineer app's explicit note queue stores writes. See [offline notes](../plans/my24service/offline.md). The server says whose an answer is
   (`x-app-scope`, `#lib/server/mobile-app.ts`), so another user's or organization's never shows.
 
 ## Installed apps lag behind the server
@@ -43,6 +47,7 @@ An installed app calls the server with the ids, arguments and answers of the day
 export MOBILE_BACKEND=http://localhost:4310    # the server's origin; https unless it's this machine
 pnpm mobile:ios                                # for the simulator
 APPLE_DEVELOPMENT_TEAM=<id> pnpm mobile:ios --device    # signed, onto the connected iPhone
+pnpm mobile:android                            # a debug build, onto the connected phone or emulator
 cargo test --manifest-path src-tauri/Cargo.toml --lib    # after a pnpm build:mobile
 ```
 
@@ -51,8 +56,17 @@ in it: after changing `icon.svg`, run `pnpm tauri icon src-tauri/icon.svg`. A fr
 lasts seven days. The simulator build wants the runtime of Xcode's own iOS version. The server is a production
 build (`pnpm build`, then `ORIGIN=$MOBILE_BACKEND pnpm preview --port 4310`).
 
+**Android** (`scripts/mobile-android.ts`): the same app, from a project the script makes in
+`src-tauri/gen/android` (not in git), with our icon, the camera's permission and no backup of the
+session. It wants Android Studio's SDK with an NDK, and `rustup`'s Android targets, which the first run
+adds. The phone's `localhost` is led to this Mac's (`adb reverse`). It was tried in an emulator only
+(signing in, the engineer's pages, going back, the camera, a link that leaves the app).
+
 ## Not there yet
 
-The customer portal, reporting a problem, the wiki, changes made without a connection, push (it needs
-a paid Apple team), Android, and signing for a store. Elsewhere than on iOS the session is a plain
+The wiki, changes made without a connection (but notes), push (it needs
+a paid Apple team), and signing for a store. Elsewhere than on iOS the session is a plain
 file, and a PDF shows in the page.
+
+**Links that leave the app** (`tel:`, `mailto:`, `https:`): the webview does nothing with them, so
+`src-tauri/src/links.rs` hands them to iOS, or on Android to the opener plugin. A plain link is enough in a page.

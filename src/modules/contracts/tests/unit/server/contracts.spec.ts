@@ -340,22 +340,28 @@ describe("a contract's form, in North", () => {
 
 	test("editing it saves the changes and its coverage, logged with what changed", async () => {
 		const { id } = await contractOf(number, northId);
-		const answer = await as(north.member, () =>
-			submit(updateContract, {
-				id: String(id),
-				...contractForm({
-					customerId: free.id,
-					// Its own coverage isn't an overlap.
-					equipmentIds: [free.units[1]],
-					level: "basic",
-					startsOn: `${year + 1}-01-01`,
-					endsOn: `${year + 1}-12-31`,
-					monthlyFee: 123.45,
-					responseHours: 72,
-					notes: "Test contract",
-				}),
-			}),
+		const version = String(
+			(await as(north.member, () => data(getContract, number))).contract.version,
 		);
+		const change = {
+			version,
+			id: String(id),
+			...contractForm({
+				customerId: free.id,
+				// Its own coverage isn't an overlap.
+				equipmentIds: [free.units[1]],
+				level: "basic",
+				startsOn: `${year + 1}-01-01`,
+				endsOn: `${year + 1}-12-31`,
+				monthlyFee: 123.45,
+				responseHours: 72,
+				notes: "Test contract",
+			}),
+		};
+		const answer = await as(north.member, () => submit(updateContract, change));
+		expect(
+			await as(north.member, () => submit(updateContract, { ...change, notes: "Stale" })),
+		).toMatchObject({ status: 400, issues: [{ path: ["version"] }] });
 		expect(answer).toMatchObject({ status: 303, location: `/contracts/${number}` });
 		expect(answer.refreshed).toEqual(expect.arrayContaining(["getContracts", "getContract"]));
 		expect(await contractOf(number, northId)).toMatchObject({ level: "basic", response_hours: 72 });

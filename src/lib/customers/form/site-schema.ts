@@ -1,29 +1,15 @@
 import * as v from "valibot";
 
 import { contactChannels, sitePriorities, weekdays } from "#lib/models.ts";
-import { id, optionalText, optionalTime, text } from "#lib/schema.ts";
-
-/** An optional text in a format (checked once there's a value); `null` if it's left empty. */
-const optionalFormatted = (pattern: RegExp, message: () => string) =>
-	v.pipe(
-		v.string(),
-		v.trim(),
-		v.check((value) => value === "" || pattern.test(value), message),
-		v.transform((value) => value || null),
-	);
-
-/** One of `values`, or `null` for the empty option. */
-const optionalChoice = <T extends string>(values: readonly [T, ...T[]]) =>
-	v.union(
-		[
-			v.pipe(
-				v.literal(""),
-				v.transform(() => null),
-			),
-			v.picklist(values, m.validation_choose_one),
-		],
-		m.validation_choose_one,
-	);
+import {
+	hiddenInt,
+	contactFields,
+	optionalChoice,
+	id,
+	optionalText,
+	optionalTime,
+	text,
+} from "#lib/schema.ts";
 
 /**
  * The street address of a site, which the customer form asks for too: a new customer's first site
@@ -40,12 +26,7 @@ const siteFields = {
 	...siteAddressFields,
 	city: text(m.customers_city_required),
 	country: text(m.customers_country_required),
-	contactName: optionalText(120),
-	contactPhone: optionalFormatted(/^\+?[\d\s().-]{6,20}$/, m.validation_phone_invalid),
-	contactEmail: v.pipe(
-		optionalFormatted(v.EMAIL_REGEX, m.validation_email_invalid),
-		v.transform((value) => value?.toLowerCase() ?? null),
-	),
+	...contactFields,
 	contactChannel: optionalChoice(contactChannels),
 	preferredDay: optionalChoice(weekdays),
 	slotStart: optionalTime(),
@@ -84,7 +65,7 @@ export const newSiteSchema = v.pipe(
 
 /** The site form for editing the site `id`. */
 export const siteSchema = v.pipe(
-	v.object({ id: id(), ...siteFields }),
+	v.object({ id: id(), version: v.optional(hiddenInt()), ...siteFields }),
 	v.forward(
 		v.partialCheck(
 			[["slotStart"], ["slotEnd"]],

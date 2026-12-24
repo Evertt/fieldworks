@@ -20,6 +20,7 @@
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { formatNumber } from "#lib/i18n/index.ts";
 
+	import { JOB_HOURS } from "../appointment.ts";
 	import { approveProposals, getAssistantQueue, getRecentWorkOrders } from "./assistant.remote.ts";
 	import ProposalRow from "./proposal-row.svelte";
 	import WorkOrderRow from "./work-order-row.svelte";
@@ -32,42 +33,62 @@
 	let scanning = $state(false);
 	let checking = $state(false);
 	let selected = $state<Record<string, boolean>>({});
-	let slots = $state<Record<string, { engineerId: number; day: string; time: string } | null>>({});
+	let slots = $state<Record<string, { engineerId: number; day: string; times: string[] } | null>>(
+		{},
+	);
 	let approving = $state(false);
 
 	/**
 	 * The time each proposal is planned at in this batch: proposals made one by one can give one
-	 * engineer the same slot twice, so a later one on a taken slot moves on by two hours.
+	 * engineer the same slot twice, so another can take only a free two-hour gap.
 	 */
 	const plannedTimes = $derived.by(() => {
-		const taken = new Set<string>();
+		const taken: Record<string, number[]> = {};
 		const times: Record<string, string> = {};
+		let planned = 0;
 		for (const report of queue) {
 			const slot = slots[report.number];
-			if (!slot) continue;
-			let [hour = 8, minute = 0] = slot.time.split(":").map(Number);
-			while (taken.has(`${slot.engineerId}/${slot.day}/${hour}:${minute}`) && hour < 17) hour += 2;
-			taken.add(`${slot.engineerId}/${slot.day}/${hour}:${minute}`);
-			times[report.number] = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+			if (!slot || planned >= 50) continue;
+			const key = slot.engineerId + "/" + slot.day;
+			const used = taken[key] ?? [];
+			for (const time of slot.times) {
+				const { hour, minute } = Temporal.PlainTime.from(time);
+				const start = hour * 60 + minute;
+				if (used.some((other) => Math.abs(other - start) < JOB_HOURS * 60)) continue;
+				times[report.number] = time;
+				if (selected[report.number]) {
+					used.push(start);
+					taken[key] = used;
+					planned++;
+				}
+				break;
+			}
 		}
 		return times;
 	});
 
 	const proposed = $derived(queue.filter((report) => slots[report.number] !== undefined).length);
 	const ticked = $derived(
-		queue.filter((report) => selected[report.number] && slots[report.number]),
+		queue.filter((report) => selected[report.number] && plannedTimes[report.number]),
 	);
 
 	async function approve() {
 		const batch = ticked.flatMap((report) => {
 			const slot = slots[report.number];
 			return slot
-				? [{ number: report.number, ...slot, time: plannedTimes[report.number] ?? slot.time }]
+				? [
+						{
+							number: report.number,
+							day: slot.day,
+							engineerId: slot.engineerId,
+							time: plannedTimes[report.number],
+						},
+					]
 				: [];
 		});
 		if (!batch.length) return;
 		approving = true;
-		let result: { accepted: string[]; refused: string[] } | undefined;
+		let result: Awaited<ReturnType<typeof approveProposals>> | undefined;
 		await ran(async () => {
 			result = await approveProposals(batch);
 		});
@@ -79,7 +100,12 @@
 		}
 		toast.success(m.orders_assistant_approved({ count: result.accepted.length }));
 		if (result.refused.length) {
-			toast.warning(m.orders_assistant_refused({ numbers: result.refused.join(", ") }));
+			toast.warning(
+				[
+					m.orders_assistant_refused({ numbers: result.refused.join(", ") }),
+					...result.reasons,
+				].join(" "),
+			);
 		}
 	}
 </script>
@@ -157,7 +183,7 @@
 								<ProposalRow
 									{report}
 									bind:selected={
-										() => selected[report.number] ?? false,
+										() => Boolean(selected[report.number] && plannedTimes[report.number]),
 										(value) => (selected[report.number] = value)
 									}
 									plannedTime={plannedTimes[report.number]}

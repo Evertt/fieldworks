@@ -14,6 +14,7 @@ import {
 	idsInTenant,
 	inTenant,
 	tenantJoin,
+	worksOn,
 } from "#lib/server/auth/index.ts";
 import { db, type Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -158,19 +159,13 @@ export const getEngineerWork = forMembers.query(v.string(), async (param) => {
 			.select(columns)
 			.from(order)
 			.innerJoin(...tenantJoin(customer, order.customerId))
-			.where(
-				and(
-					inTenant(order),
-					eq(order.engineerId, engineerId),
-					inList(order.status, openOrderStatuses),
-				),
-			)
+			.where(and(inTenant(order), worksOn(engineerId), inList(order.status, openOrderStatuses)))
 			.orderBy(sql`${order.scheduledFor} is null`, asc(order.scheduledFor), asc(order.id)),
 		db
 			.select(columns)
 			.from(order)
 			.innerJoin(...tenantJoin(customer, order.customerId))
-			.where(and(inTenant(order), eq(order.engineerId, engineerId), isNotNull(order.completedAt)))
+			.where(and(inTenant(order), worksOn(engineerId), isNotNull(order.completedAt)))
 			.orderBy(desc(order.completedAt))
 			.limit(10),
 		db

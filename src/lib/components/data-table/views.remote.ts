@@ -14,9 +14,10 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import * as v from "valibot";
 
 import { isManager } from "#lib/auth/roles.ts";
-import { id, recordId, text, textMax } from "#lib/schema.ts";
+import { hiddenInt, id, recordId, text, textMax } from "#lib/schema.ts";
 import { changeable, keyOf, mayChange, visible } from "#lib/server/access/index.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+import { editVersion, refuseIfChanged } from "#lib/server/activity/version.ts";
 import { currentTenant, idInTenant } from "#lib/server/auth/index.ts";
 import { user } from "#lib/server/db/auth.schema.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
@@ -38,6 +39,7 @@ const viewColumns = v.pipe(v.string(), v.parseJson(), columnVisibilitySchema);
 
 /** A view as the menu shows it. */
 export interface TableView {
+	version?: number;
 	id: number;
 	name: string;
 	query: string;
@@ -59,6 +61,7 @@ export const getTableViews = forMembers.query(tableKey, async (key) => {
 	if (!readable) return { canShare: false, views: [] };
 	const rows = await db
 		.select({
+			version: editVersion("saved_view", savedView.id),
 			id: savedView.id,
 			name: savedView.name,
 			query: savedView.query,
@@ -153,10 +156,11 @@ export const createView = forMembers.form(
 
 /** Renames a view. */
 export const renameView = forMembers.form(
-	v.object({ id: id(), name: viewName }),
+	v.object({ version: v.optional(hiddenInt()), id: id(), name: viewName }),
 	async (input, issue) => {
 		const existing = await findView(input.id, { edit: true });
 		await db.transaction(async (tx) => {
+			await refuseIfChanged(tx, { type: "saved_view", id: existing.id }, input.version ?? 0);
 			if (await viewNamed(tx, { ...existing, name: input.name }, existing.id)) {
 				invalid(issue.name(m.common_views_name_taken({ name: input.name })));
 			}

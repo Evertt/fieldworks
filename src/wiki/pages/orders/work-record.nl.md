@@ -10,25 +10,32 @@ summary: Wat er op de locatie van een opdracht is gedaan, op één plek gelezen,
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
+Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het kantoor beoordeelt de aanvraag, tenzij een beheerder bij het opdrachttype in de instellingen zelf inplannen toestaat. Kies bij afronding wie een link naar de ondertekende werkbon krijgt. Iedere ontvanger heeft toegang tot de opdracht in het klantportaal nodig. Het kantoor kan de link bij de handtekeningen opnieuw versturen. Wie hem verstuurt, krijgt een melding als de e-mail niet is verstuurd.
+
+Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebruik die van het eerste apparaat. Vul alleen de afwijkende contactgegevens voor de opdracht in. Geef zowel de einddatum als de eindtijd op om de geplande periode te tonen.
+
+Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.
+
 Als het werk klaar is, houdt de opdracht er een **werkverslag** van bij:
 
 - de **apparaten** waaraan gewerkt is, in de volgorde waarin dat gebeurde, elk met zijn categorie
   en waar het staat (de vestiging en de locatie);
 - de **notities** die de monteur onderweg schreef ("poortcode gewijzigd", "volgende keer een nieuwe
   motor nodig");
+- de gewerkte **tijd**: per bezoek wanneer de monteur begon en klaar was, de reistijd en het meerwerk;
 - de **aftekening**: wie voor de klant tekende, de handtekening van de monteur zelf, en wanneer.
 
 Vier schermen tonen het, en geen twee precies hetzelfde:
 
-- **De opdrachtpagina van kantoor** toont de notities, en wie op kantoor de aftekening vastlegde.
+- **De opdrachtpagina van kantoor** toont de notities, de tijd, en wie op kantoor de aftekening vastlegde.
   De monteur staat er met zijn volledige naam. De apparaten komen met de contact- en
   toegangsgegevens van de vestigingen, en de garantiedatum.
-- **De opdracht van de monteur** toont de notities, maar niet wie de aftekening vastlegde. De
+- **De opdracht van de monteur** toont de notities en de tijd, maar niet wie de aftekening vastlegde. De
   monteur staat er niet bij: dat is hij zelf. De apparaten komen met de contact- en
   toegangsgegevens van de vestigingen, bij zijn eigen opdracht.
-- **De opdracht van de klant** toont geen notities en niet wie de aftekening vastlegde. De monteur
-  staat er met zijn voornaam. Bij de apparaten staat alleen het adres van de vestigingen.
-- **De afgedrukte werkbon** toont geen notities en niet wie de aftekening vastlegde, en noemt de
+- **De opdracht van de klant** toont geen notities, geen tijd en niet wie de aftekening vastlegde. De
+  monteur staat er met zijn voornaam. Bij de apparaten staat alleen het adres van de vestigingen.
+- **De afgedrukte werkbon** toont de tijd, geen notities en niet wie de aftekening vastlegde, en noemt de
   monteur met zijn volledige naam. De apparaten staan erop zoals de klant ze ziet.
 
 Zo leest een klant nooit de notities van een monteur, ziet een monteur niet wie op kantoor de
@@ -39,6 +46,10 @@ zijn volledige naam.
 De apparaten staan in elke shell (elke omgeving) op dezelfde manier: een rij per apparaat met zijn
 categorie en locatie, met een link naar zijn pagina in die shell, met de naam van de vestiging erbij als
 de apparaten van de opdracht op meer dan één vestiging staan.
+
+## Leverancierskosten
+
+Kantoor kan op de opdrachtpagina toevoegen, wijzigen en verwijderen wat een leverancier voor de klus in rekening bracht. Vul de leverancier, zijn referentie en de kosten exclusief btw in. De kaart toont de totale kosten alleen aan kantoor. Ze staan los van de inkooporders voor de voorraad ([Inkoop](/wiki/modules/purchasing)) en blijven buiten afdrukken, klantfacturen en beide portalen.
 
 ## De controle van de werkbon
 
@@ -65,7 +76,7 @@ van de checklistsmodule (`loadWorkOrder`). Elk leest zijn eigen kopgegevens erna
 van de scope.
 
 **Wie wat ziet, is één tabel.** `audiences` in hetzelfde bestand is de enige plek die het zegt:
-`office`, `engineer`, `customer` en `workOrder`, elk met `notes`, `collectedBy`, `engineer` en
+`office`, `engineer`, `customer` en `workOrder`, elk met `notes`, `time`, `collectedBy`, `engineer` en
 `units`. Een sleutel waar de tabel nee tegen zegt, zit niet in het _type_ van `WorkRecord<A>`. Het
 verslag van een klant heeft helemaal geen eigenschap `notes`, dus een pagina kan die niet per
 ongeluk tonen. Een nieuwe kolom die een portaal niet mag zien, wordt een sleutel in de tabel, geen
@@ -87,12 +98,17 @@ Een opdracht die de scope niet bereikt, leest als `undefined`, en de aanroeper a
 met een eigen melding.
 
 **De vestigingen** zijn de verschillende vestigingen van de apparaten; bij een opdracht zonder
-apparaten de vestiging van de klant als die er maar één heeft, anders geen. De apparaten worden
+apparaten de gekozen vestiging of, als die ontbreekt, de enige vestiging van de klant. De apparaten worden
 gelezen zoals hun doelgroep ze ziet, door `readUnits()` (`src/lib/equipment/server/units.ts`); zie
 [Apparatuur](/wiki/domains/equipment).
 
-**Tonen** gaat met componenten voor elke shell: `<WorkUnits>`, `<SignOff>` en `<NotesList>`
+**Tonen** gaat met componenten voor elke shell: `<WorkUnits>`, `<TimeCard>`, `<SignOff>` en `<NotesList>`
 (`#lib/orders/components.ts`).
+
+**De tijd** is `order_time` (`src/lib/orders/server/time.ts`): de monteur registreert hem bij zijn
+opdracht en het kantoor op de opdrachtpagina, met dezelfde kaart. Een nieuwe registratie begint met de
+momenten van "Ik ben onderweg" en "Klus starten". De `laborHours` van de opdracht, waar de prijs uit volgt, is de
+som van de registraties.
 
 **De controle** is `checkWorkOrder()` in `src/lib/orders/server/work-check.ts`, verdeeld zoals bij
 de planningsassistent: vaste code rekent de feiten uit (de mediaan van de uren per apparaat, de prijs
@@ -102,8 +118,8 @@ Claude de notities en bevindingen als gegevens en schrijft het oordeel, de reden
 vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={62}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={211}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={124} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={145} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={75}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={318}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={156} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={224} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

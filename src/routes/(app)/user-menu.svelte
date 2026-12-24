@@ -5,8 +5,10 @@
 	JavaScript. The language is in the header, with the theme and the mode (`app-header.svelte`).
 -->
 <script lang="ts">
+	import { resolve } from "$app/paths";
 	import BookOpenIcon from "@lucide/svelte/icons/book-open";
 	import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
+	import CircleUserIcon from "@lucide/svelte/icons/circle-user";
 
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
 	import { useSidebar } from "#ui/sidebar";
@@ -71,6 +73,11 @@
 				{/if}
 				<!-- The public wiki (`/wiki`), which signed-in members may open too. -->
 				<DropdownMenu.Group>
+					<DropdownMenu.Item>
+						{#snippet child({ props })}
+							<a {...props} href={resolve("/account")}><CircleUserIcon />{m.auth_account()}</a>
+						{/snippet}
+					</DropdownMenu.Item>
 					<DropdownMenu.Item>
 						{#snippet child({ props })}
 							<a {...props} href="/wiki"><BookOpenIcon />{m.common_wiki()}</a>

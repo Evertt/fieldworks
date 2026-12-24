@@ -10,9 +10,16 @@
 import { type AccessRule, rows } from "#lib/server/access/rules.ts";
 
 import type { materialSubjects } from "../activity.ts";
-import { material, orderLine } from "./schema.ts";
+import { material, orderLine, stockLocation } from "./schema.ts";
 
 export const materialAccess = {
 	material: rows(material, material.id, { office: true, engineer: true }),
 	order_line: rows(orderLine, orderLine.materialId, { office: true }),
+	// Whose van is whose is no secret among engineers; only managers keep the list.
+	stock_location: rows(
+		stockLocation,
+		stockLocation.id,
+		{ office: true, engineer: true },
+		{ change: "manager" },
+	),
 } satisfies Record<keyof typeof materialSubjects, AccessRule>;

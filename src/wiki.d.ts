@@ -17,3 +17,22 @@ declare module "virtual:wiki-pages" {
 	const frontMatter: Record<string, unknown>;
 	export default frontMatter;
 }
+
+/**
+ * The app as the wiki's diagrams draw it, which `scripts/wiki-app.ts` reads at build time: the
+ * database's tables (without `organization_id`), and the places and hooks each module adds to.
+ */
+declare module "virtual:wiki-app" {
+	const app: {
+		tables: Record<
+			string,
+			{
+				columns: string[];
+				primaryKey: string[];
+				references: { to: string; columns: string[] }[];
+			}
+		>;
+		modules: Record<string, { places: string[]; hooks: string[] }>;
+	};
+	export default app;
+}

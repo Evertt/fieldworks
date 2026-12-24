@@ -9,8 +9,9 @@ import { type OrderType, orderTypes } from "#lib/models.ts";
 import { type AppModule, modules } from "#lib/modules/manifests.ts";
 import { locales } from "#lib/paraglide/runtime.js";
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { versionsOf, refuseIfChanged } from "#lib/server/activity/version.ts";
 import { currentTenant, inTenant, loadedTenant } from "#lib/server/auth/index.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Runner } from "#lib/server/db/index.ts";
 import { orderTypeSetting } from "#lib/server/db/schema.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 
@@ -68,14 +69,37 @@ function requestOrderTypes(): OrderTypeSettings | undefined {
  */
 export const nameOrderTypesOnServer = () => nameOrderTypes(requestOrderTypes);
 
+async function readSettings(tx: Runner) {
+	const rows = await tx
+		.select({
+			type: orderTypeSetting.type,
+			names: orderTypeSetting.names,
+			hidden: orderTypeSetting.hidden,
+			selfPlan: orderTypeSetting.selfPlan,
+		})
+		.from(orderTypeSetting)
+		.where(inTenant(orderTypeSetting));
+	const stored: OrderTypeSettings = Object.fromEntries(
+		rows.map(({ type, names, hidden, selfPlan }) => [
+			type,
+			{ names, hidden, ...(selfPlan && { selfPlan }) },
+		]),
+	);
+	return stored;
+}
+
 /** Each type with the tenant's setting as stored, and what needs it offered: the settings page's. */
-export function orderTypeSetup() {
-	const { orderTypes: stored = {}, modules } = currentTenant();
+export async function orderTypeSetup() {
+	const { modules } = currentTenant();
+	const versions = await versionsOf(db, "order_type", orderTypes);
+	const stored = await readSettings(db);
 	const required = requiredOrderTypes(modules);
 	return orderTypes.map((type) => ({
+		version: versions.get(type) ?? 0,
 		type,
 		names: stored[type]?.names ?? {},
 		hidden: (stored[type]?.hidden ?? false) && !required.has(type),
+		selfPlan: stored[type]?.selfPlan ?? false,
 		requiredBy: required.get(type) ?? [],
 	}));
 }
@@ -85,6 +109,7 @@ const logged = (setting: OrderTypeSetting | undefined) => ({
 	...Object.fromEntries(
 		locales.map((locale) => [`name_${locale}`, setting?.names[locale] || null]),
 	),
+	selfPlan: setting?.selfPlan ?? false,
 	hidden: setting?.hidden ?? false,
 });
 
@@ -107,31 +132,29 @@ function refusal(problem: OrderTypeProblem): Problem {
  * and whether it's hidden), and logs it; refuses what `orderTypeProblems()` finds wrong. A setting
  * that's back to standard leaves no row.
  */
-export async function saveOrderTypeSetting(type: OrderType, next: OrderTypeSetting) {
+export async function saveOrderTypeSetting(
+	type: OrderType,
+	next: OrderTypeSetting & { version?: number },
+) {
 	const tenant = currentTenant();
 	const names = Object.fromEntries(
 		Object.entries(next.names).flatMap(([locale, name]) =>
 			name?.trim() ? [[locale, name.trim()]] : [],
 		),
 	);
-	const setting: OrderTypeSetting = { names, hidden: next.hidden };
+	const setting: OrderTypeSetting = {
+		names,
+		selfPlan: next.selfPlan ?? false,
+		hidden: next.hidden,
+	};
 	const saved = await db.transaction(async (tx) => {
-		const rows = await tx
-			.select({
-				type: orderTypeSetting.type,
-				names: orderTypeSetting.names,
-				hidden: orderTypeSetting.hidden,
-			})
-			.from(orderTypeSetting)
-			.where(inTenant(orderTypeSetting));
-		const stored: OrderTypeSettings = Object.fromEntries(
-			rows.map(({ type, names, hidden }) => [type, { names, hidden }]),
-		);
+		const stored = await readSettings(tx);
+		await refuseIfChanged(tx, { type: "order_type", id: type }, next.version ?? 0);
 		const problems = orderTypeProblems(stored, type, setting, requiredOrderTypes(tenant.modules));
 		Refused.check(problems.map(refusal));
 
 		const where = and(inTenant(orderTypeSetting), eq(orderTypeSetting.type, type));
-		const standard = !setting.hidden && !Object.keys(names).length;
+		const standard = !setting.selfPlan && !setting.hidden && !Object.keys(names).length;
 		if (standard) await tx.delete(orderTypeSetting).where(where);
 		else {
 			await tx
@@ -148,7 +171,10 @@ export async function saveOrderTypeSetting(type: OrderType, next: OrderTypeSetti
 			before: logged(stored[type]),
 			after: logged(setting),
 		});
-		const after: OrderTypeSettings = { ...stored, [type]: setting };
+		const after: OrderTypeSettings = {
+			...stored,
+			[type]: setting.selfPlan ? setting : { names, hidden: setting.hidden },
+		};
 		if (standard) delete after[type];
 		return after;
 	});

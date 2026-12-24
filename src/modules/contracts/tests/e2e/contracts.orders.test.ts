@@ -159,7 +159,7 @@ describe("in North, contracts count on orders", () => {
 	test("a new call-out on a covered unit gets the contract's deadline, met once scheduled", async () => {
 		const { page } = app;
 		await app.go("/orders/new");
-		await page.getByLabel("Customer").selectOption(String(premium.customer_id));
+		await page.getByLabel("Customer", { exact: true }).selectOption(String(premium.customer_id));
 		await addUnits(app, { id: premium.id });
 		await page.getByLabel("Type").selectOption("repair");
 		await page.getByLabel("Description").fill("Pressure drops overnight (test call-out)");
@@ -190,7 +190,7 @@ describe("in North, contracts count on orders", () => {
 		await page.waitForURL(/\/edit$/);
 		await quiet(page);
 		await page.getByLabel("Status").selectOption("scheduled");
-		await page.getByLabel("Engineer").selectOption({ index: 1 });
+		await page.getByLabel("Engineer", { exact: true }).selectOption({ index: 1 });
 		await page.getByLabel("Scheduled for").fill(new Date().toISOString().slice(0, 10));
 		await page.getByRole("button", { name: "Save order" }).click();
 		await page.waitForURL((url) => url.pathname === `/orders/${number}`);

@@ -5,10 +5,11 @@
  * category has at most one template; a retired template has none, and isn't changed until it's
  * restored. Its points are in `points.ts`.
  */
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { getTableColumns, and, asc, count, eq, sql } from "drizzle-orm";
 
 import { unitBySerial } from "#lib/equipment/server/index.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
 	idInTenant,
@@ -21,6 +22,7 @@ import { insertRows } from "#lib/server/db/parameters.ts";
 import { equipment, equipmentCategory } from "#lib/server/db/schema.ts";
 import { nameTaken, nextPosition, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { TemplateInput } from "../form/template-schema.ts";
 import { orderPoints } from "../model.ts";
@@ -36,7 +38,13 @@ export const templateSubject = (template: { id: number; name: string }): Subject
 /** The tenant's template `id`, or a 404. */
 async function findTemplate(tx: Transaction | typeof db, id: number) {
 	return orNotFound(
-		await tx.select().from(checklistTemplate).where(idInTenant(checklistTemplate, id)),
+		await tx
+			.select({
+				...getTableColumns(checklistTemplate),
+				version: editVersion("checklistTemplate", checklistTemplate.id),
+			})
+			.from(checklistTemplate)
+			.where(idInTenant(checklistTemplate, id)),
 		m.checklists_template_not_found(),
 	);
 }
@@ -94,6 +102,7 @@ export async function templateList() {
 	const [templates, categories] = await Promise.all([
 		db
 			.select({
+				version: editVersion("checklistTemplate", checklistTemplate.id),
 				id: checklistTemplate.id,
 				name: checklistTemplate.name,
 				norm: checklistTemplate.norm,
@@ -131,6 +140,7 @@ export async function templateDetail(id: number) {
 	const [points, categories] = await Promise.all([
 		db
 			.select({
+				version: editVersion("checklistTemplateItem", checklistTemplateItem.id),
 				id: checklistTemplateItem.id,
 				group: checklistTemplateItem.group,
 				text: checklistTemplateItem.text,
@@ -192,33 +202,29 @@ async function refuseTakenName(tx: Transaction, name: string, except?: number) {
 
 /** Adds a template to the tenant's, last in their order and without points; returns its id. */
 export function createTemplate(input: TemplateInput) {
-	const { organizationId } = currentTenant();
 	return db.transaction(async (tx) => {
 		await refuseTakenName(tx, input.name);
 		const position = await nextPosition(tx, checklistTemplate);
-		const [created] = await tx
-			.insert(checklistTemplate)
-			.values({ ...input, organizationId, position })
-			.returning({ id: checklistTemplate.id });
-		await recordActivity(tx, {
-			action: "created",
-			subject: templateSubject({ id: created.id, name: input.name }),
+		return saveAndLog(tx, checklistTemplate, {
+			type: "checklistTemplate",
+			values: { ...input, position: position },
+			version: undefined,
+			label: input.name,
 		});
-		return created.id;
 	});
 }
 
 /** Changes the details of the tenant's template `id`: its name, norm and validity. */
-export function updateTemplate(id: number, input: TemplateInput) {
+export function updateTemplate(id: number, input: TemplateInput, version?: number) {
 	return db.transaction(async (tx) => {
 		const existing = await findActiveTemplate(tx, id);
 		await refuseTakenName(tx, input.name, id);
-		await tx.update(checklistTemplate).set(input).where(idInTenant(checklistTemplate, id));
-		await recordActivity(tx, {
-			action: "updated",
-			subject: templateSubject({ id, name: input.name }),
+		await saveAndLog(tx, checklistTemplate, {
+			type: "checklistTemplate",
+			values: input,
 			before: existing,
-			after: input,
+			version,
+			label: input.name,
 		});
 	});
 }

@@ -18,9 +18,9 @@ export const addCustomerSite = forMembers.form(newSiteSchema, async ({ customerI
 	void getCustomer(code).refresh();
 });
 
-export const updateCustomerSite = forMembers.form(siteSchema, async ({ id, ...input }) => {
+export const updateCustomerSite = forMembers.form(siteSchema, async ({ id, version, ...input }) => {
 	await refuseUnknownCountry(input.country);
-	const code = await updateSite(id, input);
+	const code = await updateSite(id, input, version);
 	void getCustomer(code).refresh();
 });
 

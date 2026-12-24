@@ -36,8 +36,15 @@ vi.mock("$app/server", async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	getRequestEvent: () => ({ locals }),
 }));
-// The work record's scopes ask the registry, which these templates don't.
-vi.mock("#lib/server/access/index.ts", () => ({}));
+// Only template records exist in this isolated database. Both belong to the office.
+vi.mock("#lib/server/access/index.ts", () => ({
+	rowOf: (type: string) => {
+		const table = type === "checklistTemplate" ? checklistTemplate : checklistTemplateItem;
+		return { table, idColumn: table.id };
+	},
+	visibleOrNone: () => sql`1`,
+	readableTypes: () => ["checklistTemplate", "checklistTemplateItem"],
+}));
 
 // A temporary database made by the app's migrations. Not an in-memory one: libsql gives a
 // transaction a connection of its own, which wouldn't see it.
@@ -176,15 +183,27 @@ describe("templates", () => {
 			"There's a template Sectionaaldeur already",
 		]);
 		// Its own name, in another case, is fine.
-		await updateTemplate(id, { ...sectional, name: "SectionaalDeur" });
+		const version = (await templateDetail(id)).template.version;
+		await updateTemplate(id, { ...sectional, name: "SectionaalDeur" }, version);
+		await expect(updateTemplate(id, sectional, version)).rejects.toMatchObject({
+			problems: [{ path: ["version"] }],
+		});
 		locals.tenant = tenantOf("south");
 		await createTemplate(sectional);
 	});
 
 	test("an update logs what changed, and nothing when nothing did", async () => {
 		const id = await createTemplate(sectional);
-		await updateTemplate(id, { ...sectional, validityMonths: 24 });
-		await updateTemplate(id, { ...sectional, validityMonths: 24 });
+		await updateTemplate(
+			id,
+			{ ...sectional, validityMonths: 24 },
+			(await templateDetail(id)).template.version,
+		);
+		await updateTemplate(
+			id,
+			{ ...sectional, validityMonths: 24 },
+			(await templateDetail(id)).template.version,
+		);
 		const entries = await logged();
 		expect(entries).toHaveLength(2);
 		expect(entries[1]).toMatchObject({
@@ -400,9 +419,17 @@ describe("points", () => {
 
 	test("editing a point's group puts it last in the other; its text changes in place", async () => {
 		const { id, ids } = await withPoints();
-		await updatePoint(ids.m1, { group: "V", text: "m1" });
+		await updatePoint(
+			ids.m1,
+			{ group: "V", text: "m1" },
+			(await templateDetail(id)).points.find((row) => row.id === ids.m1)!.version,
+		);
 		expect(await readPoints(id)).toEqual(["M:m2", "E:e1", "V:v1", "V:m1"]);
-		await updatePoint(ids.e1, { group: "E", text: "Aandrijving werkend" });
+		await updatePoint(
+			ids.e1,
+			{ group: "E", text: "Aandrijving werkend" },
+			(await templateDetail(id)).points.find((row) => row.id === ids.e1)!.version,
+		);
 		expect(await readPoints(id)).toEqual(["M:m2", "E:Aandrijving werkend", "V:v1", "V:m1"]);
 		expect((await logged()).at(-1)).toMatchObject({
 			action: "updated",

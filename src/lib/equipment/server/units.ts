@@ -218,6 +218,7 @@ export const readLocations = <A extends UnitAudience>(scope: UnitScope<A>, where
 
 /** A location as audience `A` sees it, with its site. */
 export type LocationOf<A extends UnitAudience> = {
+	building: string | null;
 	id: number;
 	name: string;
 	description: string | null;
@@ -238,6 +239,7 @@ export async function readLocation<A extends UnitAudience>(
 			id: equipmentLocation.id,
 			name: equipmentLocation.name,
 			description: equipmentLocation.description,
+			building: equipmentLocation.building,
 			// Typed as any audience's: the result is `LocationOf<A>`.
 			site: siteColumnsOf<UnitAudience>(scope.audience, scope.sites),
 			...(policy.qrToken && { qrToken: equipmentLocation.qrToken }),

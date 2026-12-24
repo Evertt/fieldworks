@@ -7,7 +7,7 @@
  * customer: no prices, notes or other customers, and of the engineer only their first name.
  */
 import { error, invalid, redirect } from "@sveltejs/kit";
-import { and, asc, desc, eq, gte, isNotNull, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, ne, type SQL } from "drizzle-orm";
 import * as v from "valibot";
 
 import { everyLoggedType } from "#lib/activity/index.ts";
@@ -23,7 +23,7 @@ import { formatNumber } from "#lib/i18n/index.ts";
 import {
 	doneOrderStatuses,
 	pendingOrderStatuses,
-	reportChannels,
+	customerChannels,
 	reportFaults,
 	reportUrgencies,
 } from "#lib/models.ts";
@@ -32,10 +32,11 @@ import {
 	customerWork,
 	listedUnitsOf,
 	photosOf,
+	plannedPerDay,
 	readWorkRecord,
 	reportOrder,
 } from "#lib/orders/server/index.ts";
-import { id, text } from "#lib/schema.ts";
+import { date, id, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import {
 	currentCustomer,
@@ -47,6 +48,7 @@ import {
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { activity, customerSite, equipment, order, orderRequest } from "#lib/server/db/schema.ts";
+import { inDays } from "#lib/server/lists/index.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { forCustomers } from "#lib/server/remote-functions.ts";
@@ -63,6 +65,9 @@ const orderColumns = {
 	description: order.description,
 	createdAt: order.createdAt,
 	scheduledFor: order.scheduledFor,
+	scheduledUntil: order.scheduledUntil,
+	customerReference: order.customerReference,
+	customerRemarks: order.customerRemarks,
 	completedAt: order.completedAt,
 	/** Whether the customer reported it in the portal, and what the planner decided. */
 	reportedBy: orderRequest.reporterName,
@@ -126,6 +131,24 @@ export const getPortalOrders = forCustomers.query(async () => {
 	return ordersWhere(access);
 });
 
+/** Count just the visible weeks. Fetch details only for the chosen day, without the inbox cap. */
+export const getPortalCalendar = forCustomers.query(date(), async (day) => {
+	const access = await currentCustomer();
+	const on = day.toString();
+	const [counts, visits] = await Promise.all([
+		plannedPerDay(day),
+		ordersWhere(
+			access,
+			and(ne(order.status, "cancelled"), inDays(order.scheduledFor, [{ from: on, to: on }])),
+			-1,
+		),
+	]);
+	return {
+		counts,
+		visits: visits.sort((a, b) => Temporal.Instant.compare(a.scheduledFor!, b.scheduledFor!)),
+	};
+});
+
 /**
  * One of the customer's orders the contact sees, by its number, or a 404: what it's about and
  * where it stands, who reported it and what the planner decided, and of its work record (see
@@ -143,7 +166,11 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 	const photos = (await photosOf([found.id])).get(found.id) ?? [];
 	// For its timeline: who received it, and when the engineer set out for it.
 	const progress = { organization: currentTenant().name, departedAt: await departedAt(found.id) };
-	return { order: { ...found, engineer, units, photos, ...progress }, signoff };
+	return {
+		order: { ...found, engineer, units, photos, ...progress },
+		sites: record.sites,
+		signoff,
+	};
 });
 
 /**
@@ -242,7 +269,7 @@ export const reportBreakdown = forCustomers.form(
 		urgency: v.picklist(reportUrgencies, m.client_report_urgency_required),
 		fault: v.optional(v.picklist(reportFaults)),
 		/** How they came to the form: from a scanned QR code, or in the portal. */
-		via: v.optional(v.picklist(reportChannels)),
+		via: v.optional(v.picklist(customerChannels)),
 		photos: v.optional(v.array(v.file()), []),
 	}),
 	async (input, issue) => {

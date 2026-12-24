@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import type { OrderStatus } from "#lib/models.ts";
 import {
+	absentOn,
 	applyMove,
 	boardEngineers,
 	byPriorityThenAge,
@@ -169,4 +170,13 @@ describe("planning an order", () => {
 			applyMove(schedule, { id: 99, engineerId: 7, scheduledFor: at("2026-10-05 09:00") }),
 		).toBe(schedule);
 	});
+});
+
+test("a planning warning includes the last day away and respects an open-ended absence", () => {
+	const start = day("2026-10-05");
+	const leave = { start, end: start, engineerId: 21, label: "Leave" };
+	const sick = { ...leave, end: null, engineerId: 22, label: "Sick" };
+	expect(absentOn([leave, sick], start.subtract({ days: 1 }))).toEqual([]);
+	expect(absentOn([leave, sick], start)).toEqual([leave, sick]);
+	expect(absentOn([leave, sick], start.add({ days: 1 }))).toEqual([sick]);
 });

@@ -73,6 +73,10 @@ test("a confirmed removal succeeds even if a second entry rules out Undo", async
 test("customer with access notes, portal access and the modules' site and customer records", () =>
 	as(north.owner, async () => {
 		const id = await addCustomer("UNDO");
+		await rows(
+			"insert into customer_manager(organization_id,customer_id,member_id) select organization_id,?,id from member where organization_id=? and role='owner' limit 1",
+			[id, org],
+		);
 		const site = await value<number>(
 			"insert into customer_site(organization_id,customer_id,name,city,country,access_notes) values(?,?,'Depot','Ede','NL','Ask for Jo') returning id",
 			[org, id],
@@ -109,6 +113,27 @@ test("customer with access notes, portal access and the modules' site and custom
 			"insert into shop_order_line(organization_id,order_id,material_id,sku,name,quantity,unit_price) select organization_id,?,id,sku,name,1,100 from material where organization_id=? limit 1",
 			[order, org],
 		);
+		const automation = await value<number>(
+			"insert into automation(organization_id,name,enabled,trigger,to_customer,to_reporter,to_engineers,alert) values(?,'Undo',1,'order',0,0,0,0) returning id",
+			[org],
+		);
+		await rows(
+			"insert into automation_customer(organization_id,automation_id,customer_id) values(?,?,?)",
+			[org, automation, id],
+		);
+		await rows(
+			"insert into partner_customer(organization_id,peer,source,customer_id) values(?,?,1,?)",
+			[org, organizationId("shltr"), id],
+		);
+		await rows("insert into partner_site(organization_id,peer,source,site_id) values(?,?,'1',?)", [
+			org,
+			organizationId("shltr"),
+			site,
+		]);
+		await rows(
+			"insert into annual_budget(organization_id,customer_id,year,amount) values(?,?,2026,10000)",
+			[org, id],
+		);
 		await addDock(site);
 		await addEnergy(site);
 		await checkRemoval(org, customer, id, () => submit(deleteCustomer, { id: String(id) }));
@@ -118,6 +143,10 @@ async function addDock(site: number) {
 	const location = await value<number>(
 		"insert into equipment_location(organization_id,site_id,name,position) values(?,?,'Gate',0) returning id",
 		[org, site],
+	);
+	await rows(
+		"insert into location_document(organization_id,location_id,title,object_key,content_type,size,filename) values(?,?,'Floor',?,'application/pdf',3,'plan.pdf')",
+		[org, location, org + "/location-documents/plan.pdf"],
 	);
 	const dock = await value<number>(
 		"insert into dock_position(organization_id,site_id,code,location_id,location_organization_id) values(?,?,'UNDO',?,?) returning id",
@@ -183,6 +212,23 @@ test("engineer with driver certificate", () =>
 			"insert into transport_driver(organization_id,engineer_id,certificate_until) values(?,?,'2027-01-01')",
 			[org, id],
 		);
+		await rows(
+			'insert into order_colleague(organization_id,order_id,engineer_id) select organization_id,id,? from "order" where organization_id=? limit 1',
+			[id, org],
+		);
+		await rows(
+			`insert into schedule_stop(organization_id,engineer_id,order_id,day,position) select organization_id,?,id,'2026-03-10',1 from "order" where organization_id=? limit 1`,
+			[id, org],
+		);
+		const tripId = await value<number>(
+			"insert into trip(organization_id,description,required,stop_count) values(?,'Undo',1,1) returning id",
+			[org],
+		);
+		await rows("insert into trip_offer(organization_id,trip_id,engineer_id) values(?,?,?)", [
+			org,
+			tripId,
+			id,
+		]);
 		await checkRemoval(org, engineer, id, () => submit(deleteEngineer, { id: String(id) }));
 	}));
 

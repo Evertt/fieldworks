@@ -40,12 +40,17 @@ pagina's vertelt dat ze [moeten bijwerken](/wiki/across/live-updates).
 
 ## Opslaan over de wijziging van een ander
 
-Het log bewaakt ook de bewerkformulieren van opdrachten, klanten, apparaten en monteurs. Heeft iemand
+Het log bewaakt wijzigingen aan opdrachten, klanten, apparaten en monteurs en ook aan bijvoorbeeld documenten, budgetten, inkooporders en contracten. Heeft iemand
 anders het record opgeslagen terwijl jij het formulier open had, dan wordt jouw opslaan geweigerd:
 "Gewijzigd door Anouk de Vries sinds je dit opende: status. Laad eerst de nieuwste versie." Wat je
 typte blijft in het formulier staan, en **Opnieuw laden** begint opnieuw vanaf de nieuwste versie.
 Hetzelfde geldt voor een wijziging die je zelf in een ander tabblad maakte, en voor een formulier dat
 je verliet en waar je naar terugkeert.
+
+Een bewerkvenster houdt de waarden waarmee je het opende, ook als de pagina erachter wordt bijgewerkt.
+Wijzigt iemand bijvoorbeeld de leverancier op een ander scherm, dan blijven de inkoopregels die je
+aan het invoeren bent staan. Met Annuleren gooi je je invoer weg. Open het venster opnieuw om met
+de laatst opgeslagen waarden te beginnen.
 
 Bij een opdracht telt ook een wijziging van de posten of een ander onderdeel mee, maar een notitie of
 een foto niet: die toont het formulier niet, dus opslaan kan ze niet overschrijven. Het formulier van
@@ -58,7 +63,7 @@ velden van die module, of mist het ze.
 
 `recordActivity(tx, { action, subject, before, after })` wordt aangeroepen binnen dezelfde
 `db.transaction` die de wijziging maakt, na de wijziging. Omdat het die transactie gebruikt, neemt
-een rollback (het terugdraaien van de transactie) de logregel mee. Zie <SourceLink path="src/lib/server/activity/log.ts" line={120}>recordActivity</SourceLink>.
+een rollback (het terugdraaien van de transactie) de logregel mee. Zie <SourceLink path="src/lib/server/activity/log.ts" line={127}>recordActivity</SourceLink>.
 
 - **`action`** is een van de `activityActions` (`created`, `updated`, `deleted`, of een werkwoord
   dat meer zegt: `scheduled`, `work_started`, `stock_received`). Een nieuwe krijgt ook een zin in
@@ -81,7 +86,7 @@ en een index per subject en per parent. Zodra de transactie is gecommit, meldt d
 wijziging aan de live queries (`announceChange()`), en dat is het verhaal van de volgende pagina.
 
 **De controle bij het opslaan.** De versie van een record is het id van zijn nieuwste logregel die
-meetelt. De query die een formulier vult, leest de versie vóór het record (`versionsOf()`), het
+meetelt. De query die een formulier vult, leest de versie vóór het record (`versionsOf()`) of in dezelfde query (`editVersion()`), het
 formulier bewaart die samen met het id van het record en verstuurt beide, en het opslaan vergelijkt
 hem in zijn eigen transactie. Een wijziging en het terugdraaien ervan tellen allebei mee, want het
 formulier kan ertussenin zijn geopend. Zie <SourceLink path="src/lib/server/activity/version.ts">refuseIfChanged</SourceLink>.

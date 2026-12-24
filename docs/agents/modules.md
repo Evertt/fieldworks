@@ -12,7 +12,7 @@ Read before you add or change a module (`src/modules/<id>/`), an extension point
   server logic through hooks; all only take part for tenants that have the module.
   A hook is an extension point its owner declares (`#lib/extensions/define.ts`): core's in
   `src/lib/<domain>/extensions.ts` (`orders.costs`, `orders.adjustPrices`, `orders.tag`,
-  `orders.committed`, `orders.saving`, `orders.units` in `src/lib/orders/extensions.ts`,
+  `orders.committed`, `orders.created`, `orders.hoursChanged`, `orders.saving`, `orders.units` in `src/lib/orders/extensions.ts`,
   `customers.removingSite` in `src/lib/customers/extensions.ts`), a module's in its
   `api/extensions.ts`
   (`invoices.billableItems`). A module contributes in its `server/index.ts`:
@@ -39,7 +39,9 @@ true })`, whose contributors answer at once, without awaiting: for an owner that
   Anything that shows or adds up order totals prices them with `priceOrders()`
   (`src/lib/orders/server/pricing.ts`): labour, the costs the modules add (`orders.costs`, e.g.
   materials, with what they're made of when asked for `items`) and their adjustments.
-  Status changes, form saves, deletion and restoration of an order all go through
+  A completed order's recalculated hours go only to `orders.hoursChanged` via
+  `orderHoursChanged()`. For a status transition ask `statusChange(change)`. Undo and row
+  restoration never start automations. Status changes, form saves, deletion and restoration all go through
   `saveOrderParts()` (`orders.saving`), which throws a `Refused` with the problems of a module
   that refuses (e.g. a shortage of stock; its problems are `{ message, path? }`, the path from the
   form's root, `#lib/server/refused.ts`): the form shows them on its fields, a change without the
@@ -150,7 +152,7 @@ bulk: bulkRows<OrderBulkRow>() })` declares the slots `orders.detail.main` and
   its schema (`formSlotContribution()` in `contributions.gen.ts`); `<ExtensionSlot>` takes the
   form's `modules` fields as `fields` and hands each module its part. The handler refuses a part
   of a module the tenant doesn't have (`refuseOffParts()`, `src/lib/server/forms.ts`), and the save
-  hook gets the parts parsed and typed (`OrderSaving.form`); whether a module's part is required
+  hook gets the parts parsed and typed (`OrderMutation` with `kind` of `create` or `edit`, in `form`); whether a module's part is required
   is the module's call there (materials takes an absent part as no lines). What the schema can't
   check (a material of the tenant's, stock) the save hook refuses.
 
@@ -255,10 +257,11 @@ migration committed.
   the customer portal. Every member reads a module's settings page; only managers change what's on
   it. The page is a `<ModuleSettingsPage module title description>` (`#lib/modules/settings/`):
   the form for managers (`form` with the `fields` snippet; it asks `canManage()`), the `details` (`DetailItem`s) for the
-  others, and its other cards as `children`. A tenant's settings row (a table keyed by
+  others, and its other cards as `children`, for managers alone with `managersOnly`. A tenant's settings row (a table keyed by
   `organizationId` alone) is `defineTenantSettings(id, table, { subject, defaults?, schema })` in
   the module's `server/settings.ts`, which makes `settingsOf()`, `updateSettings()` and the page's
-  `getSettings` and `saveSettings` (logged on `subject`, back to the section);
+  `getSettings` and `saveSettings` (logged on `subject`, back to the section, or without one
+  to the organization's settings: `settingsReturn()`);
   the module's `settings.remote.ts` re-exports those two. Show a switch with `formatOnOff()`. The
   generator refuses a `route:` or `settings:` in `module.ts`.
 - **The guard**: each `(modules)` group's generated `+layout.ts` 404s the tenants without the
@@ -431,8 +434,9 @@ started from there (an order through `createOrders()`, `server/start.ts`) and fi
 office for the engineer (`Filler` in `server/field.ts`, the draft's autosave shared with the portal
 in `detail/checklist-draft.svelte.ts`), with the components the condition module tells it of
 (`checklists.components`, `checklists.componentScores`, `checklists.componentSearch`).
-The schedule is the one without tables of its own: a view of the
-orders, which changes them through a core service and owns only its route, components and messages.
+Schedule changes assignments through core. Its own `schedule_stop` table orders a day's visits
+per engineer. The `portal.visitSequence` collector reads positions through engineer scope. Reordering
+rechecks the whole day in the transaction, including colleagues, and keeps appointment times intact.
 Maintenance (plans per unit, turned into orders) was the first built from scratch: look there for a
 module's own server-side list with a bulk action (`list/due-list.ts`, `server/list-sql.ts`), a column
 in a core list (`columns/`, `server/columns/`), a contribution to another module's slot
@@ -563,3 +567,73 @@ slot options (order, roles), `settings.cards`, and a save hook for other records
   orders list) is that module's e2e test, not the core's.
 - Core specs test core with made-up modules (`src/tests/unit/lib/modules/fakes.ts`, mocked in as `manifests.gen.ts`
   or passed to the function as the registry); what a module does is tested in its own folder.
+
+## Workforce
+
+The engineer home page renders the `portal.home` slot. A tool there links to its page under
+`routes/(field)/my/`, which the mobile build includes through the generated field route group.
+Use `moduleRemote(id, "engineer")` for all of its reads and writes. The engineer feed passes
+changes through the access registry. A notification rule can match `engineer.ownPart` for
+a subject logged with that engineer as parent.
+
+Use `absencesBetween()` (`#lib/engineers/server`) for the board and `absentOn()` for inclusive days.
+Only it and `engineerAvailability()` (`#lib/orders/server`) collect `engineers.absences` and
+`engineers.reservations` (guarded by `hand-written.spec.ts`). Trips contributes the entire active
+crew window including depot legs and gaps. Pass the accepting transaction for all checks.
+The absence collector takes a range or a proposed date. Give it
+inclusive dates and a short label only, `null` for a viewer who may not read the absence: managers
+and the person themselves read why, a planner only that someone is away (`planning()` answers them
+per day, and `sheet()` leaves out balances and paid absence: `details`). Logging against the engineer as parent refreshes the board.
+Workforce reads visits directly from `order_time`, filtered by worker even after reassignment.
+Only a currently readable order contributes its number to a personal sheet. The yearly contract
+stores minutes, as do the non-order entries. Managers alone decide leave and maintain other workers' entries. Their leave entries are approved on save. The monthly target sums the same weekday minutes as the weekly sheet.
+Pass the admitted `viewerAs()` and `week()` or `month()` to `sheet()`. Decode a stored period with
+`absence()` before comparing dates. Its `lastDay` is inclusive for either kind. `leaveDays()` supplies
+both daily credits and the deduction in each calendar year, including for old imports with one total.
+Illness excludes the first day back unless it is also the first day sick. Leave ends on
+the last day off. The paid flag is fixed on each request so later edits to the type cannot
+reclassify earlier requests. A contract edit recalculates that year's whole-day entitlement.
+
+## Purchasing
+
+`purchasing` requires materials. A purchase order is a `draft` until `placePurchase()`; only a
+draft's contents change. `receivePurchase()` adds what came to each line's `received` and to the stock
+through materials' `receiveDelivery()`, and the order is `received` once nothing is outstanding.
+Use `MAX_LINES` from the purchasing model for drafts and each receipt. `receiptBatches()` groups
+outstanding lines again after each receipt. Import rehearsal refuses oversized drafts.
+Cancelling an order of which something came ends it as `received`. `toReorder()` lists materials
+that are low or out and on no open purchase order, by `material_supplier`, which ordering fills. The
+mail to the supplier goes out after the commit (`mailAfterCommit()`); a failed one is said to the
+user, not retried.
+
+## Quotations
+
+`quotations` requires materials. Each version has its own id, with one number per offer.
+Saving a revision replaces the sent offer immediately. The portal reads company-wide offers
+through `ofCustomer()`, including past versions, never drafts. The link grants no access.
+Editing and sending post the offer's `logVersion` (its newest log entry, `versionsOf()`), sending
+also the address it showed; the transaction refuses if either changed since.
+Both decisions require a name and a signature. The transaction claims the sent version,
+checks expiry and the optional line indexes, and on approval calls `createOrders()` and
+`applyQuotedMaterials()`. The new repair order starts as a quote. Planning takes stock as usual.
+The order card keeps the agreed price and scope. Labour quantities are estimates, never time
+entries. The invoice still follows actual work and the tenant's billing rules. Compare it
+with the accepted quotation before issuing it. Invoice and quotation amounts use
+`#lib/amounts.ts`. Quotations round the discount and VAT per line in cents.
+
+The office's list sorts and filters by the total in SQL: `totalSql()` (`server/list-sql.ts`) adds up
+the JSON lines as `totals()` does, and a spec holds the two together, so change both. The portal
+shows the offers that await an answer whole and the others in brief, a page at a time; each has a
+page by id (`portal/[id]`), where mailed links (`/quotations/portal#offer-<id>`) go on to.
+
+### Trips
+
+Trips requires Schedule. Its ordered stops reference orders. A trip opens for volunteers while
+its stops are dated and awaiting work, with room in the crew. Never put customer information
+in the recruitment summary. The field view resolves addresses and navigation only for an accepted
+worker’s current `engineerOrders()`. The board and the engineers' page read the open and recent trips
+(`current()` in `server/read.ts`), never all of them; the office pages through the older ones. Availability is for the window the engineer saw. A later move
+requires a new offer. `accept()` checks capacity, time off and bookings inside the transaction,
+plans unassigned stops through `transitionOrder()`, adds colleagues through `setOrderColleagues()`,
+and asks Schedule to merge those stops into the engineer’s visit order. Imported acceptances
+record history. Only imported assignments confer order access.

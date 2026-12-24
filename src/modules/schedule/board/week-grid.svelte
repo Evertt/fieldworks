@@ -11,9 +11,12 @@
 
 	import type { createBoardDrag } from "./board-drag.svelte.ts";
 	import { type BoardRow, cellKey, formatDay, load, type ScheduleOrder } from "./board.ts";
+	import { absentOn, type Schedule } from "./board.ts";
+	import { visits } from "./board.ts";
 	import OrderCard from "./order-card.svelte";
-
+	import Sequence from "./sequence.svelte";
 	let {
+		absences,
 		days,
 		rows,
 		cells,
@@ -22,6 +25,7 @@
 		drag,
 		onschedule,
 	}: {
+		absences: Schedule["absences"];
 		days: Temporal.PlainDate[];
 		rows: BoardRow[];
 		/** The orders by cell (see `cellKey`). */
@@ -104,7 +108,7 @@
 			{#each days as day, i (day.toString())}
 				{@const key = cellKey(row.id, day)}
 				{@const orders = cells.get(key) ?? []}
-				{@const level = load(orders.length)}
+				{@const level = load(orders.length)}{@const stops = visits(orders)}
 				<div
 					role="group"
 					aria-label={m.schedule_cell({ name: row.name, day: formatLongDay(day) })}
@@ -125,6 +129,9 @@
 					ondragleave={(event) => drag.leave(event, key)}
 					ondrop={row.droppable ? (event) => drag.drop(event, row.id, day) : undefined}
 				>
+					{#each absentOn(absences, day).filter((a) => a.engineerId === row.id) as item}<strong
+							class="text-xs text-destructive">{item.label ?? m.engineers_away()}</strong
+						>{/each}
 					{#if orders.length && row.id !== "unassigned"}
 						<Badge
 							variant={loadVariant[level]}
@@ -137,11 +144,23 @@
 							{m.common_count_orders({ count: orders.length })}
 						</Badge>
 					{/if}
+					{#if stops.length > 1 && typeof row.id === "number"}
+						<Sequence orders={stops} engineerId={row.id} name={row.name} {day} />
+					{/if}
 					{#each orders as order (order.id)}
+						<!-- In a colleague's row it names its engineer, whose card is the one to drag. -->
+						{@const lead =
+							typeof row.id === "number" && order.colleagueIds.includes(row.id)
+								? order.engineerId
+								: null}
 						<OrderCard
+							position={stops.length > 1 && typeof row.id === "number"
+								? stops.indexOf(order) + 1
+								: 0}
 							{order}
+							engineer={lead ? rows.find((each) => each.id === lead)?.name : undefined}
 							pending={drag.isMoving(order)}
-							ondragstart={(event) => drag.start(event, order)}
+							ondragstart={lead ? undefined : (event) => drag.start(event, order)}
 							ondragend={drag.end}
 							onschedule={() => onschedule(order)}
 						/>

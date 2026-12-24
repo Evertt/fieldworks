@@ -50,10 +50,10 @@ describe("an order", () => {
 
 	test("its edit form says when someone else changed it, without reloading", async () => {
 		// A quote, which no other test needs, and not the newest order: deleting that would free its
-		// number for the next one.
+		// number for the next one. Nor one shared with a partner, which stays.
 		[{ number }] = await rows<{ number: string }>(
 			`select number from "order" where organization_id = ? and status = 'quote'
-			 order by id desc limit 1 offset 1`,
+			 and id not in (select order_id from partner_share) order by id desc limit 1 offset 1`,
 			[north.id],
 		);
 		await anouk.go(`/orders/${number}/edit`);
@@ -328,7 +328,7 @@ describe("saving an order that changed since its form was opened", () => {
 	async function newOrder(page: Page, text: string) {
 		await anouk.go("/orders");
 		await follow(page, "/orders/new");
-		await page.getByLabel("Customer").selectOption({ index: 1 });
+		await page.getByLabel("Customer", { exact: true }).selectOption({ index: 1 });
 		await description(page).fill(text);
 		await page.getByRole("button", { name: "Add material" }).click();
 		await page.getByLabel("Material").selectOption({ index: 1 });
@@ -372,7 +372,9 @@ describe("saving an order that changed since its form was opened", () => {
 			.poll(async () => {
 				if (new URL(page.url()).pathname !== path) await page.goBack();
 				await quiet(page);
-				return new URL(page.url()).pathname;
+				// On a slow machine the redirect comes after the address changed back, before the form.
+				const form = await description(page).count();
+				return form ? new URL(page.url()).pathname : undefined;
 			})
 			.toBe(path);
 	};

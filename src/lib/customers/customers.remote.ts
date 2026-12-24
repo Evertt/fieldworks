@@ -7,7 +7,7 @@ import { doneOrderStatuses, openOrderStatuses } from "#lib/models.ts";
 import { priceOrders, withUnitIds } from "#lib/orders/server/index.ts";
 import { hiddenInt, id } from "#lib/schema.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
+import { editVersion, refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
 	idInTenant,
@@ -17,7 +17,7 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
+import { customerSite, customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
 import { deletedTo } from "#lib/server/forms.ts";
 import { bulkChange, idsTarget } from "#lib/server/lists/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
@@ -29,6 +29,7 @@ import { siteAddressFields } from "./form/site-schema.ts";
 import { knownCountries, refuseUnknownCountry } from "./server/countries.ts";
 import { removeCustomer } from "./server/customers.ts";
 import { customerByCode } from "./server/lookup.ts";
+import { assignManager, managerOptions, managersOf } from "./server/managers.ts";
 import { addSite } from "./server/sites.ts";
 
 /** All customers with how many equipment units and open orders they have, by name. */
@@ -46,7 +47,8 @@ export const getCustomers = forMembers.query(async () => {
 		.groupBy(order.customerId)
 		.as("open");
 
-	return db
+	const managers = await managersOf();
+	const customers = await db
 		.select({
 			...getTableColumns(customer),
 			equipmentCount: sql<number>`coalesce(${units.count}, 0)`,
@@ -57,6 +59,7 @@ export const getCustomers = forMembers.query(async () => {
 		.leftJoin(open, eq(open.customerId, customer.id))
 		.where(inTenant(customer))
 		.orderBy(asc(customer.name));
+	return customers.map((row) => ({ ...row, mine: managers.get(row.id)?.mine ?? false }));
 });
 
 /**
@@ -74,6 +77,12 @@ export const getCustomer = forMembers.query.batch(v.string(), async (codes) => {
 		.where(and(inList(customer.code, codes), inTenant(customer)));
 	const ids = named.map((one) => one.id);
 	const versions = await versionsOf(db, "customer", ids);
+	const siteVersions = await db
+		.select({ id: customerSite.id, version: editVersion("site", customerSite.id) })
+		.from(customerSite)
+		.where(and(inTenant(customerSite), inList(customerSite.customerId, ids)));
+	const bySite = new Map(siteVersions.map((row) => [row.id, row.version]));
+	const managers = await managersOf(ids);
 	const found = await db.query.customer.findMany({
 		where: idsInTenant(customer, ids),
 		with: {
@@ -119,11 +128,17 @@ export const getCustomer = forMembers.query.batch(v.string(), async (codes) => {
 		const unitsAt = Map.groupBy(one.equipment, (unit) => unit.siteId);
 		const sites = one.sites.map((site) => ({
 			...site,
+			version: bySite.get(site.id) ?? 0,
 			equipmentCount: unitsAt.get(site.id)?.length ?? 0,
 		}));
 		const counted = countsOf.get(one.id);
 		return {
-			customer: { ...one, sites, version: versions.get(one.id) ?? 0 },
+			customer: {
+				...one,
+				sites,
+				manager: managers.get(one.id) ?? null,
+				version: versions.get(one.id) ?? 0,
+			},
 			stats: {
 				orders: counted?.orders ?? 0,
 				openOrders: Number(counted?.openOrders ?? 0),
@@ -163,7 +178,7 @@ export const getCustomerRevenue = forMembers.query(v.string(), async (code) => {
 
 /** Everything the customer form needs to choose from. */
 export const getCustomerFormOptions = forMembers.query(async () => {
-	return { countries: await knownCountries() };
+	return { countries: await knownCountries(), managers: await managerOptions() };
 });
 
 /**
@@ -172,7 +187,7 @@ export const getCustomerFormOptions = forMembers.query(async () => {
  */
 export const createCustomer = forMembers.form(
 	v.object({ ...customerFields, ...siteAddressFields }),
-	async ({ address, postalCode, ...input }) => {
+	async ({ address, postalCode, managerId, ...input }) => {
 		const { organizationId } = currentTenant();
 		await refuseUnknownCountry(input.country);
 
@@ -182,8 +197,11 @@ export const createCustomer = forMembers.form(
 				.insert(customer)
 				.values({ ...input, organizationId, code })
 				.returning({ id: customer.id });
+			const assigned = await assignManager(tx, created.id, managerId);
 			await recordActivity(tx, {
 				action: "created",
+				before: assigned ? { accountManager: null } : undefined,
+				after: assigned ? { accountManager: assigned.after } : undefined,
 				subject: customerSubject({ id: created.id, code }),
 			});
 			await addSite(tx, created.id, {
@@ -211,7 +229,7 @@ export const createCustomer = forMembers.form(
 
 export const updateCustomer = forMembers.form(
 	v.object({ id: id(), version: hiddenInt(), ...customerFields }),
-	async ({ id, version, ...input }) => {
+	async ({ id, version, managerId, ...input }) => {
 		const code = await db.transaction(async (tx) => {
 			const existing = orNotFound(
 				await tx.query.customer.findFirst({ where: idInTenant(customer, id) }),
@@ -221,7 +239,16 @@ export const updateCustomer = forMembers.form(
 			await refuseUnknownCountry(input.country, tx);
 			await tx.update(customer).set(input).where(idInTenant(customer, id));
 			const subject = customerSubject({ id, code: existing.code });
-			await recordActivity(tx, { action: "updated", subject, before: existing, after: input });
+			const assigned = await assignManager(tx, id, managerId);
+			const logged = await recordActivity(tx, {
+				action: "updated",
+				subject,
+				before: { ...existing, ...(assigned && { accountManager: assigned.before }) },
+				after: { ...input, ...(assigned && { accountManager: assigned.after }) },
+			});
+			// A reassignment to a namesake still invalidates outstanding edits.
+			if (!logged && assigned)
+				await recordActivity(tx, { action: "updated", subject, note: m.customers_manager() });
 			return existing.code;
 		});
 		void getCustomers().refresh();

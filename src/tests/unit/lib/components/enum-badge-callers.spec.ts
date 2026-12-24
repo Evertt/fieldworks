@@ -23,6 +23,8 @@ const allowed = new Set([
 	"src/lib/orders/detail/work-check-card.svelte",
 	// The modules' tags on an order: a label and detail of their own, not an enum's.
 	"src/lib/orders/ui/order-tags.svelte",
+	// One of the tenant's own statuses: its name and tone are what they chose, not an enum's.
+	"src/modules/automations/settings/status-row.svelte",
 	// A checklist's outcome: a count of rejected points, not a value.
 	"src/modules/checklists/ui/outcome-badge.svelte",
 	// The door-open bands of the legend, each with its own text.

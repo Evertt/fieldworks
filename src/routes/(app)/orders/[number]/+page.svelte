@@ -9,10 +9,15 @@
 		AcceptanceCard,
 		EngineerCard,
 		EquipmentHistoryCard,
+		OrderDocuments,
+		JobDetails,
 		OrderLinesCard,
+		SupplierCostsCard,
 		OrderPhotosCard,
+		OrderThread,
 		OrderTags,
 		ScheduleCard,
+		TimeCard,
 		TypeLabel,
 		UnitsCard,
 		WorkCheckCard,
@@ -28,6 +33,7 @@
 	} from "#lib/orders/index.ts";
 	import {
 		deleteOrder,
+		getAssignableEngineers,
 		getOrder,
 		getOrderFacets,
 		getOrderHistory,
@@ -78,8 +84,12 @@
 		{#if isDoneOrder(order.status)}
 			<WorkCheckCard number={order.number} />
 		{/if}
+		<JobDetails {order} site={data.sites[0]} contact />
 		<OrderLinesCard {order} totals={data.totals} />
 		<UnitsCard {order} />
+		<OrderThread number={order.number} />
+		<OrderDocuments number={order.number} office />
+		<SupplierCostsCard number={order.number} />
 		<OrderPhotosCard
 			orderId={order.id}
 			photos={data.photos}
@@ -93,11 +103,28 @@
 
 	{#snippet side()}
 		<ScheduleCard {order} />
-		<WorkReport notes={data.notes} signoff={data.signoff} />
+		<TimeCard
+			{order}
+			entries={data.time}
+			canAdd={mayEditOrder(order.status)}
+			engineers={await getAssignableEngineers()}
+		/>
+		<WorkReport
+			id={order.id}
+			email={order.customer.email}
+			notes={data.notes}
+			signoff={data.signoff}
+		/>
 		<CustomerCard customer={order.customer} title={m.orders_customer()} />
 		{#each data.sites as site (site.id)}
 			<SiteCard {site} title={m.orders_site()} />
 		{/each}
-		<EngineerCard engineer={order.engineer} />
+		<EngineerCard
+			version={order.version}
+			orderId={order.id}
+			engineer={order.engineer}
+			colleagues={data.colleagues}
+			choices={mayEditOrder(order.status) ? await getAssignableEngineers() : undefined}
+		/>
 	{/snippet}
 </RecordPage>

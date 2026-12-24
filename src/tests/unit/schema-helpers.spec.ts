@@ -16,6 +16,10 @@ const handBuilt =
 
 /** Files that may use them, with how often and why. */
 const allowed: Record<string, { count: number; reason: string }> = {
+	"src/lib/customers/budget.remote.ts": {
+		count: 1,
+		reason: "a sum the database can hold: a bound on `cents()`, once it's rounded",
+	},
 	"src/modules/invoices/form/credit-note-schema.ts": {
 		count: 1,
 		reason: "at least a cent: a bound on `cents()`, once it's rounded",

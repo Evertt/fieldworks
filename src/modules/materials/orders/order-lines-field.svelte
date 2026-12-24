@@ -8,6 +8,7 @@
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
+	import { lineAmount } from "#lib/amounts.ts";
 	import { partSnapshot } from "#lib/components/form/form-snapshot.ts";
 	import { lineItems, withoutValue } from "#lib/components/form/line-items.svelte.ts";
 	import type { FormPartFields } from "#lib/extensions/define.ts";
@@ -15,29 +16,38 @@
 
 	import type part from "../form-parts/orders.form.ts";
 	import { materialLabels } from "../labels.ts";
-	import { lineTotal, quantityStep } from "../model.ts";
-	import type { getMaterialOptions, getOrderLines } from "./order-lines.remote.ts";
+	import { linePrices, quantityStep } from "../model.ts";
+	import type { getMaterialOptions, getOrderLines, getPlaceOptions } from "./order-lines.remote.ts";
 
 	let {
 		field,
 		materials,
+		places,
 		quoted,
 	}: {
 		/** The lines' field of the materials' part of the order form. */
 		field: FormPartFields<typeof part>["lines"];
 		materials: Awaited<ReturnType<typeof getMaterialOptions>>;
+		/** The places besides the warehouse; without any, a line doesn't say where it comes from. */
+		places: Awaited<ReturnType<typeof getPlaceOptions>>;
 		/** The lines of the order being edited, at the prices they were quoted at; none for a new one. */
 		quoted?: Awaited<ReturnType<typeof getOrderLines>>;
 	} = $props();
 
 	const lines = lineItems(
 		() =>
-			quoted?.map((line) => ({ materialId: String(line.materialId), quantity: line.quantity })) ??
-			[],
+			quoted?.map((line) => ({
+				id: String(line.id),
+				materialId: String(line.materialId),
+				quantity: line.quantity,
+				locationId: line.locationId ? String(line.locationId) : "",
+			})) ?? [],
 	);
 	// The lines come back with the rest of the form (see `formSnapshot()`), if they were changed.
 	const valuesOf = (rows: typeof lines.rows) =>
-		JSON.stringify(rows.map(({ materialId, quantity }) => [materialId, quantity]));
+		JSON.stringify(
+			rows.map(({ materialId, quantity, locationId }) => [materialId, quantity, locationId]),
+		);
 	const unchanged = valuesOf(lines.rows);
 	partSnapshot<typeof lines.rows>({
 		id: "materials:order-lines",
@@ -49,14 +59,22 @@
 	const materialsById = $derived(
 		new Map(materials.map((material) => [String(material.id), material])),
 	);
-	const quotedPrices = $derived(
-		new Map(quoted?.map((line) => [String(line.materialId), line.unitPrice])),
-	);
-	const unitPrice = (materialId: string) =>
-		quotedPrices.get(materialId) ?? materialsById.get(materialId)?.unitPrice ?? 0;
-	const materialsTotal = $derived(
-		lines.rows.reduce((sum, line) => sum + lineTotal(line.quantity, unitPrice(line.materialId)), 0),
-	);
+	/** What each line comes to, at the price the server will save it at. */
+	const amounts = $derived.by(() => {
+		const rows = lines.rows.map((line) => ({
+			id: Number(line.id),
+			materialId: Number(line.materialId),
+			quantity: line.quantity,
+			locationId: Number(line.locationId) || null,
+		}));
+		const prices = linePrices(
+			rows,
+			quoted ?? [],
+			(id) => materialsById.get(String(id))?.unitPrice ?? 0,
+		);
+		return rows.map((line, i) => lineAmount(line.quantity, prices[i]));
+	});
+	const materialsTotal = $derived(amounts.reduce((sum, amount) => sum + amount, 0));
 </script>
 
 <Card.Root>
@@ -70,7 +88,7 @@
 				type="button"
 				variant="outline"
 				size="sm"
-				onclick={() => lines.add({ materialId: "", quantity: 1 })}
+				onclick={() => lines.add({ id: "", materialId: "", quantity: 1, locationId: "" })}
 			>
 				<PlusIcon data-icon="inline-start" />
 				{m.materials_order_add()}
@@ -83,6 +101,7 @@
 				<Table.Header>
 					<Table.Row>
 						<Table.Head>{m.materials_order_line_material()}</Table.Head>
+						{#if places.length}<Table.Head>{m.materials_place_from()}</Table.Head>{/if}
 						<Table.Head class="w-28">{m.materials_order_line_quantity()}</Table.Head>
 						<Table.Head class="text-right">{m.materials_order_line_amount()}</Table.Head>
 						<Table.Head class="w-10"
@@ -95,6 +114,7 @@
 						{@const lineFields = field[index]}
 						<Table.Row>
 							<Table.Cell>
+								<input {...lineFields.id.as("hidden", line.id)} />
 								<!-- The fields are at least this wide: in a table cell they'd otherwise shrink to
 								     nothing on a phone. -->
 								<NativeSelect.Root
@@ -112,6 +132,24 @@
 									{/each}
 								</NativeSelect.Root>
 							</Table.Cell>
+							{#if places.length}
+								<Table.Cell>
+									<NativeSelect.Root
+										class="w-full min-w-32"
+										aria-label={m.materials_place_from()}
+										{...withoutValue(lineFields.locationId.as("select"))}
+										value={line.locationId}
+										onchange={(event) => (line.locationId = event.currentTarget.value)}
+									>
+										<NativeSelect.Option value="">{m.materials_warehouse()}</NativeSelect.Option>
+										{#each places.filter((place) => place.active || String(place.id) === line.locationId) as place (place.id)}
+											<NativeSelect.Option value={String(place.id)}
+												>{place.name}</NativeSelect.Option
+											>
+										{/each}
+									</NativeSelect.Root>
+								</Table.Cell>
+							{/if}
 							<Table.Cell>
 								<InputGroup.Root class="min-w-28">
 									{@const unit = materialsById.get(line.materialId)?.unit}
@@ -135,7 +173,7 @@
 								</InputGroup.Root>
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">
-								{formatCents(lineTotal(line.quantity, unitPrice(line.materialId)))}
+								{formatCents(amounts[index])}
 							</Table.Cell>
 							<Table.Cell>
 								<Button
@@ -153,7 +191,7 @@
 				</Table.Body>
 				<Table.Footer>
 					<Table.Row>
-						<Table.Cell colspan={2}>{m.materials_order_total()}</Table.Cell>
+						<Table.Cell colspan={places.length ? 3 : 2}>{m.materials_order_total()}</Table.Cell>
 						<Table.Cell class="text-right tabular-nums">{formatCents(materialsTotal)}</Table.Cell>
 						<Table.Cell></Table.Cell>
 					</Table.Row>

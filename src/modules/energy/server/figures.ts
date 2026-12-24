@@ -10,6 +10,7 @@
 import { and, asc, eq, getTableName, type SQL, sql } from "drizzle-orm";
 
 import { earlier, fromMomentSeconds, later, momentSeconds } from "#lib/dates.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
 import { inTenant, idInTenant, tenantJoin, sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -547,6 +548,7 @@ export async function doorFigures(sites: SiteRanges[], now: Temporal.Instant, wh
 export function siteConsumers(siteId: number, zoneId?: number) {
 	return db
 		.select({
+			version: editVersion("energy_consumer", energyConsumer.id),
 			id: energyConsumer.id,
 			zoneId: energyConsumer.zoneId,
 			name: energyConsumer.name,

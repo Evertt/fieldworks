@@ -1,0 +1,21 @@
+---
+title: Ritten
+summary: Stel een team samen voor meerdere bezoeken en volg samen de route.
+---
+
+## Mensen zoeken
+
+Zet **Planning** en **Ritten** aan. Geef bij **Nieuwe rit** aan hoeveel mensen je nodig hebt en kies de afspraken in de volgorde van de bezoeken. De eerste en laatste stop bepalen de tijden en plaatsen. Spreek je af op de zaak? Vul dan een vertrekpunt en een eerdere vertrektijd in. Alle monteurs zien wat je hier invult. Zet privégegevens op de opdrachten.
+
+## Meerijden
+
+Open **Ritten** boven je werk en kies **Ik ben beschikbaar**. Je kunt je aanmelding intrekken tot kantoor je inplant. Via de bel hoor je wanneer je bent ingedeeld. Open een stop om de opdracht te bekijken of navigeer naar het volgende bezoek. Je ziet alleen de stops waar je nog aan werkt.
+
+## Mensen inplannen
+
+Kies **Inplannen** naast een naam. De hele rit moet passen tussen de andere afspraken en de vrije dagen van de monteur. Voor een opdracht zonder eindtijd telt de planning twee uur. Ook tussen stops en op weg van en naar de standplaats blijft de ploeg ingepland. De eerste monteur op een vrije opdracht wordt de hoofdmonteur. De anderen werken mee als collega. Als je de aanmeldingen sluit, blijft de indeling staan. Wijzig die op de opdrachten zelf.
+
+## Terugkijken
+
+De pagina toont de ritten die openstaan, nog komen of van de laatste 30 dagen zijn. Met **Ouder**
+blader je door de rest. Monteurs zien hun eigen open en recente ritten.

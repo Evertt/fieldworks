@@ -14,10 +14,19 @@
 	import { formatQuantity } from "../display.ts";
 	import { materialLabels } from "../labels.ts";
 	import { type MaterialUnit, quantityStep } from "../model.ts";
+	import PlaceField from "../ui/place-field.svelte";
 	import { receiveStock } from "./stock.remote.ts";
 
-	let { material }: { material: { id: number; name: string; unit: MaterialUnit; stock: number } } =
-		$props();
+	let {
+		material,
+		places,
+	}: {
+		material: { id: number; name: string; unit: MaterialUnit; stock: number; warehouse: number };
+		/** Its places besides the warehouse, with what's there. */
+		places: { id: number; name: string; active: boolean; stock: number }[];
+	} = $props();
+
+	const open = $derived(places.filter((place) => place.active));
 </script>
 
 <FormDialog
@@ -38,6 +47,7 @@
 		</Button>
 	{/snippet}
 	<Field.FieldGroup>
+		<PlaceField field={receiveStock.fields.locationId} label={m.materials_place()} places={open} />
 		<NumberField
 			field={receiveStock.fields.quantity}
 			label={m.materials_receive_quantity({

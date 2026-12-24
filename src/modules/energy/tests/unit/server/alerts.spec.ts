@@ -13,6 +13,7 @@ import {
 	resolveEnergyAlert,
 } from "#modules/energy/alerts.remote.ts";
 import { getEnergyThresholds, saveEnergyThreshold } from "#modules/energy/thresholds.remote.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import { as, call, data, rows, shltr, submit, value } from "#unit/lib/server/harness/index.ts";
 
 import { feed, lastQuarter, readingOf, riedel, shltrId } from "./energy.test-support.ts";
@@ -216,10 +217,22 @@ describe("a zone's thresholds", () => {
 	test("a manager changes them; logged", async () => {
 		const { zone } = await riedel();
 		const kv = zone("Z-KV");
+		const version = await versionOf(shltr.owner, "energy_threshold", kv.id);
 		const answer = await as(shltr.owner, () =>
-			submit(saveEnergyThreshold, { zoneId: String(kv.id), enabled: true, maxKw: 55, maxKwh: 300 }),
+			submit(saveEnergyThreshold, {
+				version,
+				zoneId: String(kv.id),
+				enabled: true,
+				maxKw: 55,
+				maxKwh: 300,
+			}),
 		);
 		expect(answer.status).toBe(200);
+		expect(
+			await as(shltr.owner, () =>
+				submit(saveEnergyThreshold, { version, zoneId: String(kv.id), maxKw: 1, maxKwh: 1 }),
+			),
+		).toMatchObject({ status: 400, issues: [{ path: ["version"] }] });
 		expect(
 			await rows(`select enabled, max_kw, max_kwh from energy_threshold where zone_id = ?`, [
 				kv.id,
@@ -237,8 +250,9 @@ describe("a zone's thresholds", () => {
 	test("switched off, raise nothing however far over", async () => {
 		const { siteId, zone } = await riedel();
 		const kv = zone("Z-KV");
+		const version = await versionOf(shltr.owner, "energy_threshold", kv.id);
 		const off = await as(shltr.owner, () =>
-			submit(saveEnergyThreshold, { zoneId: String(kv.id), maxKw: 55, maxKwh: 300 }),
+			submit(saveEnergyThreshold, { version, zoneId: String(kv.id), maxKw: 55, maxKwh: 300 }),
 		);
 		expect(off.status).toBe(200);
 		expect(await value(`select enabled from energy_threshold where zone_id = ?`, [kv.id])).toBe(0);

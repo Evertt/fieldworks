@@ -67,12 +67,18 @@ export function unbalancedStock(organizationId: string) {
 
 /** The next code in a sequence like `CUS-00061`: the highest number in use, plus one. */
 export async function nextCode(table: string, column: string, organizationId: string) {
+	// A deleted record keeps its number while it can be restored.
 	const last = String(
 		await value(
-			`select "${column}" from "${table}" where organization_id = ?
-			 order by cast(substr("${column}", length(rtrim("${column}", '0123456789')) + 1) as integer) desc
+			`select code from (
+				select "${column}" as code from "${table}" where organization_id = ?
+				union all
+				select json_extract("values", '$.${column}') from deletion_row
+				where organization_id = ? and table_name = ?
+			)
+			 order by cast(substr(code, length(rtrim(code, '0123456789')) + 1) as integer) desc
 			 limit 1`,
-			[organizationId],
+			[organizationId, organizationId, table],
 		),
 	);
 	const [, prefix, digits] = /^(.*?)(\d+)$/.exec(last)!;

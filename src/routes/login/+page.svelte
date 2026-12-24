@@ -3,15 +3,13 @@
 	The sign-in page, outside the app shell. Signed-in visitors never see it: the hook sends them on.
 -->
 <script lang="ts">
+	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 
 	import { demoRoleLabels, demoRoles } from "../demo-roles.ts";
 	import { demoSignIn, demoSignInEnabled } from "../demo.remote.ts";
 	import PublicShell from "../public-shell.svelte";
 	import { login } from "./login.remote.ts";
-
-	/** The mobile app has the engineer portal only (docs/agents/mobile.md). */
-	const roles = __MOBILE_BACKEND__ ? (["engineer"] as const) : demoRoles;
 
 	const { email, _password, redirectTo } = login.fields;
 	const emailId = $props.id();
@@ -48,6 +46,11 @@
 						<Field.FieldLabel for={passwordId}>{m.auth_password()}</Field.FieldLabel>
 						<Input id={passwordId} autocomplete="current-password" {..._password.as("password")} />
 						<Field.FieldError errors={_password.issues()} />
+						<a
+							href={resolve("/password")}
+							class="self-end text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+							>{m.auth_reset_title()}</a
+						>
 					</Field.Field>
 					<Field.Field>
 						<Button type="submit" disabled={!!login.pending}>
@@ -69,7 +72,7 @@
 		<form {...demoSignIn} class="flex flex-col items-center gap-2 text-center">
 			<div class="flex flex-wrap items-center justify-center gap-2">
 				<span class="text-sm text-muted-foreground">{m.auth_demo_sign_in_as()}</span>
-				{#each roles as role (role)}
+				{#each demoRoles as role (role)}
 					<Button
 						variant="outline"
 						size="sm"

@@ -11,6 +11,13 @@ summary: De bedrijven waarvoor het werk wordt gedaan, hun vestigingen, en hoe di
 	import RecordsDiagram from "#wiki/widgets/records/records-diagram.svelte";
 </script>
 
+Kies een **Accountmanager** bij het aanmaken of bewerken van een klant. Je kunt alleen
+kantoormedewerkers kiezen. Vink **Mijn klanten** aan op de klantenlijst of in de plannersapp
+om je eigen klanten te zien. Je collega’s op kantoor houden toegang. In de bel vallen beslissingen
+over offertes van jouw klanten onder je eigen wijzigingen. Als je het bedrijf verlaat, vervalt de koppeling.
+
+Het kantoor kan ook een mobiel nummer, extern ID, opmerkingen, onderhoudsafspraken en de standaardtijd in minuten vastleggen. De onderhoudsafspraken, de standaardtijd en de keuze voor producten zonder btw zijn alleen ter informatie, zoals het formulier en de klantpagina zeggen: ze veranderen niets aan prijzen, btw of planning.
+
 Een **klant** is een bedrijf dat apparatuur bezit en werk bestelt. Onder **Klanten** in de
 kantoorapp beheer je ze: een code (`CUST-0001`, genummerd door de app), een naam, een
 contactpersoon met e-mail en telefoon, een plaats en land, en een segment (grootzakelijk,
@@ -19,6 +26,14 @@ middenmarkt of kleinbedrijf).
 De pagina van een klant toont de kerncijfers (open opdrachten, omzet, hoeveel apparaten aandacht
 nodig hebben, het jaar waarin hij klant werd), het contact, de vestigingen, de apparaten, en wat er
 de laatste tijd is veranderd.
+
+## Jaarbegroting
+
+Kies **Jaarbegroting** bij **Klanten** voor het hele bedrijf of open de begroting van één klant op de klantpagina. Kies een jaar. Het kantoor ziet de verwachte kosten exclusief btw en hoeveel budget er over is of tekortkomt. Alleen beheerders wijzigen het budget. Een leeg bedrag laat de limiet open. Een budget van nul telt wel als limiet. Klantbudgetten staan los van de bedrijfslimiet.
+
+- Elke contractmaand telt mee in het jaar waarin die begint. Vul bij **Overig onderhoud** alleen kosten buiten de contracten in. De bedrijfsbegroting telt het overige onderhoud van alle klanten mee.
+- Afgerond werk telt mee op de einddatum en gepland of lopend werk op de geplande begindatum. De berekening gebruikt de huidige opdrachtprijs na contractdekking. Offertes en geannuleerde opdrachten tellen niet mee.
+- Vervanging volgt de installatiedatum en de termijn in maanden. Geef bij het apparaat een geplande vervangingsdatum op om de reeks te vervangen door één datum. Controleer ontbrekende prijzen en termijnen voordat je op de uitkomst vertrouwt. Afgeschreven apparaten die definitief buiten gebruik zijn tellen niet mee.
 
 ## Vestigingen
 
@@ -102,7 +117,7 @@ mag lezen of wijzigen) beslist de rest. Zie [wat elke rol in welke shell kan](/w
 van zijn opdrachten, zien de contactvoorkeuren en toegangsinstructies (de kolommen `onSite`); een
 klantcontact ziet alleen het adres.
 
-- <SourceLink path="src/lib/server/db/schema/customers.ts" line={8}><code>customer</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/customers.ts" line={35} symbol="customerSite"><code>customer_site</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/customers.ts" line={9}><code>customer</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/customers.ts" line={45} symbol="customerSite"><code>customer_site</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/portal.ts" line={16} symbol="portalContact"><code>portal_contact</code></SourceLink>
 - <SourceLink path="src/lib/customers/server/customers.ts" line={13}><code>removeCustomer</code></SourceLink>
 - <SourceLink path="src/lib/customers/detail/portal-access.remote.ts" line={119}><code>invitePortalContact</code></SourceLink>

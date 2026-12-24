@@ -6,18 +6,18 @@
 <script lang="ts">
 	import { BarChart } from "layerchart";
 
+	import ChartTable from "#lib/components/charts/chart-table.svelte";
+	import { settledWidth } from "#lib/components/charts/settled-width.ts";
 	import type { ChartConfig } from "#lib/components/ui/chart/index.ts";
 	import {
-		dateFormatter,
 		formatCents,
 		formatMonth,
+		formatShortMonth,
 		formatNumber,
 		numberFormatter,
 	} from "#lib/i18n/index.ts";
 
-	import ChartTable from "./chart-table.svelte";
 	import type { RevenueInMonth } from "./dashboard-charts.ts";
-	import { settledWidth } from "./settled-width.ts";
 
 	let { data }: { data: RevenueInMonth[] } = $props();
 
@@ -25,7 +25,6 @@
 	const bars = $derived(data.map((month) => ({ ...month, month: month.month.toString() })));
 	const first = (month: string) => Temporal.PlainDate.from(month);
 
-	const tick = dateFormatter({ month: "short" });
 	/** Short amounts for the axis, e.g. `€12K`. */
 	const compactEuros = numberFormatter({
 		style: "currency",
@@ -56,7 +55,10 @@
 				x="month"
 				series={[{ key: "total", label: config.total.label, color: config.total.color }]}
 				props={{
-					xAxis: { format: (month: string) => tick(first(month)), tickOcclusion: { padding: 8 } },
+					xAxis: {
+						format: (month: string) => formatShortMonth(first(month)),
+						tickOcclusion: { padding: 8 },
+					},
 					yAxis: { format: (cents: number) => compactEuros(cents / 100) },
 				}}
 			>

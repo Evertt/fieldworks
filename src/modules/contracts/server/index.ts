@@ -8,6 +8,7 @@
 import { and, eq, gte, lte } from "drizzle-orm";
 
 import { accessRules } from "#lib/access/extensions.ts";
+import { annualFees } from "#lib/customers/extensions.ts";
 import { formatDate, formatDateTime } from "#lib/i18n/format.ts";
 import { adjustPrices, type OrderFacts, type OrderTag, tag } from "#lib/orders/extensions.ts";
 import { inTenant } from "#lib/server/auth/session.ts";
@@ -45,6 +46,13 @@ function responseTag(
 export default defineServerModule("contracts", [
 	contribute(accessRules, () => contractAccess),
 	contribute(restoring, refuseOverlap),
+	contribute(annualFees, async ({ customerId, period: { from, to } }) => {
+		const terms = await billableTerms(customerId, from, to);
+		return terms.reduce(
+			(sum, term) => sum + contractMonths(term, from, to).length * term.monthlyFee,
+			0,
+		);
+	}),
 	contribute(adjustPrices, async (orders) => {
 		const coverage = await coverageOf(orders);
 		return new Map(
@@ -77,24 +85,7 @@ export default defineServerModule("contracts", [
 
 	// A month's fee for each month of the customer's contracts.
 	contribute(billableItems, async ({ customerId, period: { from, until } }) => {
-		const found = await db
-			.select({
-				id: contract.id,
-				number: contract.number,
-				level: contract.level,
-				startsOn: contract.startsOn,
-				endsOn: contract.endsOn,
-				monthlyFee: contract.monthlyFee,
-			})
-			.from(contract)
-			.where(
-				and(
-					eq(contract.customerId, customerId),
-					inTenant(contract),
-					lte(contract.startsOn, until),
-					gte(contract.endsOn, from),
-				),
-			);
+		const found = await billableTerms(customerId, from, until);
 		return found.flatMap((term) =>
 			contractMonths(term, from, until).map((month) =>
 				// Stored on the invoice line, in the language of whoever bills it.
@@ -112,3 +103,29 @@ export default defineServerModule("contracts", [
 		);
 	}),
 ]);
+
+/** The budget and invoice must count the same contract months. */
+function billableTerms(
+	customerId: number | null,
+	from: Temporal.PlainDate,
+	until: Temporal.PlainDate,
+) {
+	return db
+		.select({
+			id: contract.id,
+			number: contract.number,
+			level: contract.level,
+			startsOn: contract.startsOn,
+			endsOn: contract.endsOn,
+			monthlyFee: contract.monthlyFee,
+		})
+		.from(contract)
+		.where(
+			and(
+				customerId === null ? undefined : eq(contract.customerId, customerId),
+				inTenant(contract),
+				lte(contract.startsOn, until),
+				gte(contract.endsOn, from),
+			),
+		);
+}

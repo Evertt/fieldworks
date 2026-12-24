@@ -13,6 +13,7 @@ import { equipmentSubject } from "#lib/activity/index.ts";
 import { unitBySerial } from "#lib/equipment/server/index.ts";
 import { type MoveDirection } from "#lib/schema.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import { currentTenant, idInTenant, inTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction, type Runner } from "#lib/server/db/index.ts";
 import { inList, insertRows } from "#lib/server/db/parameters.ts";
@@ -142,11 +143,16 @@ async function checked(
 	return { article, checkpointIds: checkpointIds.sort((a, b) => a - b) };
 }
 
-/** What's logged of a component: its name, its article's SKU and how many points check it. */
-const logged = (name: string, article: Article | null, checkpointIds: readonly number[]) => ({
+/** What's logged of a component: its name, its article's SKU and how many points check it. For a swap the counts alone would hide the edit, so compare the point lists. */
+const logged = (
+	name: string,
+	article: Article | null,
+	checkpointIds: readonly number[],
+	compareIds = false,
+) => ({
 	name,
 	article: article?.sku ?? null,
-	checkpoints: checkpointIds.length,
+	checkpoints: compareIds ? checkpointIds : checkpointIds.length,
 });
 
 /** Sets the points that check the component `id`, in `tx`. */
@@ -206,18 +212,20 @@ export function addComponent(serialNumber: string, input: ComponentInput) {
 }
 
 /** Changes the tenant's component `id`: its name, article and points (with checklists on). */
-export function changeComponent(id: number, input: ComponentInput) {
+export function changeComponent(id: number, input: ComponentInput, version?: number) {
 	return db.transaction(async (tx) => {
 		const found = await componentOf(tx, id);
 		const { article, checkpointIds } = await checked(found.unit.id, input, {
 			fresh: false,
 			kept: found.checkpointIds,
 		});
+		await refuseIfChanged(tx, { type: "component", id }, version ?? 0);
 		await tx
 			.update(component)
 			.set({ name: input.name, materialId: article?.id ?? null })
 			.where(idInTenant(component, id));
 		await setCheckpoints(tx, id, checkpointIds);
+		const compareIds = found.checkpointIds.length === checkpointIds.length;
 		const before = (await articlesById(found.materialId === null ? [] : [found.materialId])).get(
 			found.materialId ?? 0,
 		);
@@ -233,8 +241,8 @@ export function changeComponent(id: number, input: ComponentInput) {
 				}),
 			},
 			parent: equipmentSubject(found.unit),
-			before: logged(found.name, before ?? null, found.checkpointIds),
-			after: logged(input.name, article, checkpointIds),
+			before: logged(found.name, before ?? null, found.checkpointIds, compareIds),
+			after: logged(input.name, article, checkpointIds, compareIds),
 		});
 		return { serialNumber: found.unit.serialNumber };
 	});

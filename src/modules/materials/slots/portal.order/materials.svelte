@@ -34,7 +34,12 @@
 			<ul class="flex flex-col divide-y">
 				{#each data.lines as line (line.id)}
 					<li class="flex justify-between gap-4 py-2">
-						<span>{line.name}</span>
+						<span>
+							{line.name}
+							{#if line.place}
+								<span class="block text-sm text-muted-foreground">{line.place}</span>
+							{/if}
+						</span>
 						<span class="text-muted-foreground tabular-nums">
 							{formatQuantity(line.quantity, line.unit)}
 						</span>

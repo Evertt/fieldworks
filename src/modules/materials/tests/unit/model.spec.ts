@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { orderStatuses } from "#lib/models.ts";
-import { fitsUnit, holdsStock, lineTotal, quantityStep } from "#modules/materials/model.ts";
+import { fitsUnit, holdsStock, linePrices, quantityStep } from "#modules/materials/model.ts";
 
 test("orders hold stock from scheduled on, but not before they're accepted, as a quote or once cancelled", () => {
 	expect(orderStatuses.filter((status) => !holdsStock(status))).toEqual([
@@ -28,10 +28,41 @@ describe("quantities", () => {
 		expect(fitsUnit(0.07, unit)).toBe(true);
 		expect(fitsUnit(2.125, unit)).toBe(false);
 	});
+});
 
-	test("a line's amount is rounded to the cent", () => {
-		expect(lineTotal(3, 1250)).toBe(3750);
-		expect(lineTotal(2.5, 1999)).toBe(4998);
-		expect(lineTotal(0.33, 100)).toBe(33);
+describe("linePrices", () => {
+	const stored = [
+		{ id: 1, materialId: 7, quantity: 1, locationId: null, unitPrice: 1000 },
+		{ id: 2, materialId: 7, quantity: 1, locationId: null, unitPrice: 2000 },
+		{ id: 3, materialId: 8, quantity: 4, locationId: null, unitPrice: 300 },
+	];
+	const prices = (lines: Parameters<typeof linePrices>[0]) => linePrices(lines, stored, () => 99);
+	const seven = { materialId: 7, quantity: 1 };
+
+	test("a line keeps its own price, whichever others go or change", () => {
+		expect(prices(stored)).toEqual([1000, 2000, 300]);
+		expect(prices([{ ...seven, id: 2 }])).toEqual([2000]);
+		expect(
+			prices([
+				{ ...seven, id: 2, quantity: 5 },
+				{ ...seven, id: 1 },
+			]),
+		).toEqual([2000, 1000]);
+	});
+
+	test("lines that name none are the order's in turn, the same ones first", () => {
+		expect(prices([seven, seven])).toEqual([1000, 2000]);
+		expect(prices([{ ...seven, quantity: 3 }, seven])).toEqual([2000, 1000]);
+	});
+
+	test("a line now of another material, or naming a line it isn't, gets that material's price", () => {
+		expect(prices([{ id: 1, materialId: 8, quantity: 1 }])).toEqual([300]);
+		expect(prices([{ id: 3, materialId: 9, quantity: 1 }])).toEqual([99]);
+		expect(
+			prices([
+				{ id: 1, materialId: 9, quantity: 1 },
+				{ ...seven, id: 2 },
+			]),
+		).toEqual([99, 2000]);
 	});
 });

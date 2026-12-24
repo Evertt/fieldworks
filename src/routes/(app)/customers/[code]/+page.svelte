@@ -57,6 +57,11 @@
 	{#snippet actions()}
 		<Button
 			variant="outline"
+			href={`${resolve("/(app)/budgets")}?customer=${encodeURIComponent(customer.code)}`}
+			>{m.customers_budget_title()}</Button
+		>
+		<Button
+			variant="outline"
 			size="sm"
 			href={resolve("/(app)/customers/[code]/sites", { code: customer.code })}
 			data-sites-overview-link

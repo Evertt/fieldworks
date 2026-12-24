@@ -8,6 +8,7 @@ import * as v from "valibot";
 
 import { unitBySerial } from "#lib/equipment/server/index.ts";
 import { id, recordId } from "#lib/schema.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
 import { idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { equipment, order } from "#lib/server/db/schema.ts";
@@ -24,7 +25,8 @@ import {
 import { maintenancePlan } from "./server/schema.ts";
 
 /** The fields of a plan the cards show, with its last order's number. */
-const planColumns = {
+const planColumns = () => ({
+	version: editVersion("maintenancePlan", maintenancePlan.id),
 	id: maintenancePlan.id,
 	equipmentId: maintenancePlan.equipmentId,
 	orderType: maintenancePlan.orderType,
@@ -33,12 +35,12 @@ const planColumns = {
 	nextDueOn: maintenancePlan.nextDueOn,
 	paused: maintenancePlan.paused,
 	lastOrder: order.number,
-};
+});
 
 /** The plans of the tenant's units with `ids`, the next due first. */
 const plansOf = (ids: number[]) =>
 	db
-		.select(planColumns)
+		.select(planColumns())
 		.from(maintenancePlan)
 		.innerJoin(...tenantJoin(equipment, maintenancePlan.equipmentId))
 		.leftJoin(...tenantJoin(order, maintenancePlan.lastOrderId))
@@ -83,8 +85,8 @@ export const createPlan = form(newPlanSchema, async ({ equipmentId, ...input }) 
 	void getUnitPlans(serialNumber).refresh();
 });
 
-export const updatePlan = form(planSchema, async ({ id, ...input }) => {
-	const serialNumber = await update(id, input);
+export const updatePlan = form(planSchema, async ({ id, version, ...input }) => {
+	const serialNumber = await update(id, input, version);
 	void getUnitPlans(serialNumber).refresh();
 });
 

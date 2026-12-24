@@ -5,7 +5,7 @@
 	it; for settings kept with `defineTenantSettings()` (`#lib/server/modules/settings.ts`), a
 	manager gets the form (`form`, its `fields` and an optional `footer` under them) and the others
 	what's set, as `DetailItem`s (`details`). What else the page shows (integration tokens, a list)
-	goes in `children`, below.
+	goes in `children`, below: for managers alone with `managersOnly`.
 -->
 <script lang="ts" generics="Form extends DialogForm">
 	import { resolve } from "$app/paths";
@@ -13,12 +13,13 @@
 	import { toast } from "svelte-sonner";
 
 	import { canManage } from "#lib/auth/can-manage.ts";
+	import ManagersOnly from "#lib/auth/managers-only.svelte";
 	import type { DialogForm } from "#lib/components/form/dialogs.svelte.ts";
 	import FormActions from "#lib/components/form/form-actions.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import type { ModuleId } from "#lib/modules/ids.ts";
-	import { modulePages, modules } from "#lib/modules/manifests.ts";
+	import { modulePages, modules, settingsReturn } from "#lib/modules/manifests.ts";
 
 	let {
 		module: moduleId,
@@ -28,6 +29,7 @@
 		fields,
 		footer,
 		details,
+		managersOnly = false,
 		children,
 	}: {
 		module: ModuleId;
@@ -41,6 +43,8 @@
 		footer?: Snippet;
 		/** What's set, as `DetailItem`s, for those who may not change it. */
 		details?: Snippet;
+		/** Whether only managers see `children`; the others read that they can't change them. */
+		managersOnly?: boolean;
 		/** The page's other cards, below. */
 		children?: Snippet;
 	} = $props();
@@ -74,7 +78,7 @@
 		<FormActions
 			pending={form.pending}
 			submitLabel={m.common_save_settings()}
-			cancelHref={homeHref}
+			cancelHref={resolve(settingsReturn(moduleId))}
 		/>
 	</form>
 {:else if details}
@@ -92,6 +96,10 @@
 
 {#if children}
 	<div class="flex max-w-4xl flex-col gap-6">
-		{@render children()}
+		{#if managersOnly}
+			<ManagersOnly {children} />
+		{:else}
+			{@render children()}
+		{/if}
 	</div>
 {/if}

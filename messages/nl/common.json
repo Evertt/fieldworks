@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"common_number_exhausted": "Kan geen nummer toekennen. De nummerreeks is te groot.",
 	"common_app_name": "Fieldworks",
 	"common_nav_operations": "Werk",
 	"common_nav_records": "Stamgegevens",
@@ -390,5 +391,13 @@
 	"common_save_changed_more": "{fields} en nog {count}",
 	"common_save_part_failed": "Een deel van het formulier kon niet worden geladen. Laad het formulier opnieuw voordat je opslaat.",
 	"common_save_modules_changed": "Er is een module aan- of uitgezet sinds je dit opende. Laad eerst de nieuwste versie.",
-	"common_nav_assistant": "Planningsassistent"
+	"common_nav_assistant": "Planningsassistent",
+	"common_month_before": "De maand ervoor",
+	"common_month_after": "De maand erna",
+	"common_year_before": "Het jaar ervoor",
+	"common_year_after": "Het jaar erna",
+	"common_day_count": "{day}: {count} gepland",
+	"common_newest": "Nieuwste",
+	"common_older": "Ouder",
+	"common_older_pages": "Oudere pagina's"
 }

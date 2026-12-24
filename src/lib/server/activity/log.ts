@@ -103,12 +103,19 @@ export interface Actor {
 
 /**
  * Whose access a change revoked, from the entry's before side: the engineer an order had
- * (`changes.engineerId`, before and after) and no longer has.
+ * (`changes.engineerId`, before and after) and no longer has, and the colleagues taken off it
+ * (`changes.colleagueIds`). One who still works on it in the other role is told nothing: the order
+ * is readable to them.
  */
 function revokedBy(type: string, changes: ActivityChanges | null): Revoked[] | undefined {
 	if (type !== "order") return undefined;
 	const [was, now] = (changes?.engineerId ?? []) as [unknown, unknown];
-	return typeof was === "number" && was !== now ? [{ audience: "engineer", id: was }] : undefined;
+	const [had, has] = (changes?.colleagueIds ?? []) as [number[] | null, number[] | null];
+	const gone = [
+		...(typeof was === "number" && was !== now ? [was] : []),
+		...(had ?? []).filter((id) => !has?.includes(id)),
+	];
+	return gone.length ? gone.map((id) => ({ audience: "engineer" as const, id })) : undefined;
 }
 
 /**

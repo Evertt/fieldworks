@@ -21,8 +21,8 @@ vi.mock("$app/server", async () => ({
 // No module takes part in the core's hooks (an order's parts, prices).
 vi.mock("#lib/server/modules/hooks.gen.ts", () => ({ generatedServerModules: () => [] }));
 const sent = vi.hoisted(() => [] as { to: string; subject: string; text: string }[]);
-vi.mock("#lib/server/mail/index.ts", () => ({
-	sendMail: async (mail: { to: string; subject: string; text: string }) => void sent.push(mail),
+vi.mock("#lib/server/mail/send.ts", () => ({
+	sendMail: async (mail: { to: string; subject: string; text: string }) => !!sent.push(mail),
 }));
 
 // A temporary database made by the app's migrations. Not an in-memory one: libsql gives a

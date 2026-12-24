@@ -21,6 +21,9 @@ const isOpen = (status: string) => ["quote", "scheduled", "in_progress"].include
 const dayOf = (date: Date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
 describe("SHLTR's demo data", () => {
+	test("keeps the named doors available for component inspections", () => {
+		expect(unitsOf("Riedel B.V.").some((u) => u.status === "decommissioned")).toBe(false);
+	});
 	test("is the same every time", () => {
 		const again = generate();
 		expect(again.data.orders).toEqual(orders);

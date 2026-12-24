@@ -9,6 +9,7 @@ import * as v from "valibot";
 import { unitTitle } from "#lib/equipment/index.ts";
 import { unitBySerial } from "#lib/equipment/server/index.ts";
 import { moveSchema } from "#lib/schema.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
 import { currentTenant, inTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { equipment } from "#lib/server/db/schema.ts";
@@ -46,6 +47,7 @@ export const getUnitComponents = query(v.string(), async (serialNumber) => {
 	const part = componentSql(conditionSql());
 	const rows = await db
 		.select({
+			version: editVersion("component", component.id),
 			id: component.id,
 			number: component.number,
 			name: component.name,
@@ -119,10 +121,13 @@ export const findArticles = query(v.pipe(v.string(), v.maxLength(100)), async (s
  * Adds a component to a unit, or changes one (with its id). Like the others below, logged on the
  * unit, which its cards watch (`refreshOnRecordChange()`).
  */
-export const saveComponent = form(componentSchema, async ({ serialNumber, id, ...input }) => {
-	const fields = { ...input, materialId: input.materialId ?? null };
-	await (id === null ? addComponent(serialNumber, fields) : changeComponent(id, fields));
-});
+export const saveComponent = form(
+	componentSchema,
+	async ({ serialNumber, id, version, ...input }) => {
+		const fields = { ...input, materialId: input.materialId ?? null };
+		await (id === null ? addComponent(serialNumber, fields) : changeComponent(id, fields, version));
+	},
+);
 
 /** Removes a component, with its conditions. */
 export const removeComponent = form(componentIdSchema, ({ id }) => removeOne(id));

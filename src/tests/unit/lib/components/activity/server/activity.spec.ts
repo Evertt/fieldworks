@@ -453,6 +453,42 @@ describe("a record's activity card", () => {
 	});
 });
 
+test("a record's history leaves out its parts of a module that is off, as the full log does", async () => {
+	const [engineer] = await idsOf("engineer", northId);
+	const [about, part] = [
+		{ type: "engineer" as const, id: engineer },
+		{ type: "workforce_absence" as const, id: "987654" },
+	];
+	await rows(
+		`insert into activity (organization_id, user_name, action, subject_type, subject_id,
+		 subject_label, parent_type, parent_id, parent_label, note, changes)
+		 values (?, 'Planted part', 'rejected', ?, ?, 'Planted label', ?, ?, 'Planted parent',
+		 'Planted note', '{"state":["pending","rejected"]}')`,
+		[northId, part.type, part.id, about.type, about.id],
+	);
+	/** Everything a manager is answered about it, by the engineer, by its own id and in the log. */
+	const answers = () =>
+		as(north.owner, async () =>
+			JSON.stringify([
+				await call(getSubjectActivity, about),
+				await call(getSubjectActivity, part),
+				(await data(getActivity, {})).entries,
+				(await data(getActivity, about)).entries,
+				await data(getRecentActivity),
+			]),
+		);
+	try {
+		expect((await answers()).match(/Planted note/g)).toHaveLength(5);
+		await withoutModule("north", "workforce", async () => {
+			expect(await answers()).not.toMatch(/Planted|987654/);
+			const own = await as(north.owner, () => call(getSubjectActivity, part));
+			expect(own).toMatchObject({ status: 404 });
+		});
+	} finally {
+		await rows(`delete from activity where user_name = 'Planted part'`);
+	}
+});
+
 describe("the log's readers", () => {
 	/** A user with no entry in North's log but the manager-only one planted for them. */
 	let managerOnly: string;
@@ -545,9 +581,33 @@ describe("the office's feed of changes", () => {
 		];
 		const told = await as(north.member, () => feedFor()(burst as Change[]));
 		expect(told).toEqual([
-			{ type: "order", id: "1", action: "scheduled", name: "Pieter", mine: false, at: 1 },
-			{ type: "customer", id: "2", action: "updated", name: "Pieter", mine: false, at: 1 },
-			{ type: "order", id: null, action: "updated", name: "", mine: false, at: 2 },
+			{
+				type: "order",
+				id: "1",
+				action: "scheduled",
+				name: "Pieter",
+				mine: false,
+				stream: "record",
+				at: 1,
+			},
+			{
+				type: "customer",
+				id: "2",
+				action: "updated",
+				name: "Pieter",
+				mine: false,
+				stream: "record",
+				at: 1,
+			},
+			{
+				type: "order",
+				id: null,
+				action: "updated",
+				name: "",
+				mine: false,
+				stream: "record",
+				at: 2,
+			},
 		]);
 	});
 

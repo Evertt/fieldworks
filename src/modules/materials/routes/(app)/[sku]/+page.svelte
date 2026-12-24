@@ -11,6 +11,7 @@
 	import { OrderLink } from "#lib/orders/components.ts";
 	import { orderStatusDisplay } from "#lib/orders/index.ts";
 	import CountStockDialog from "#modules/materials/detail/count-stock-dialog.svelte";
+	import MoveStockDialog from "#modules/materials/detail/move-stock-dialog.svelte";
 	import ReceiveStockDialog from "#modules/materials/detail/receive-stock-dialog.svelte";
 	import StockHistory from "#modules/materials/detail/stock-history.svelte";
 	import { formatQuantity, stockLevel, stockLevelDisplay } from "#modules/materials/display.ts";
@@ -47,8 +48,9 @@
 		<EnumBadge display={stockLevelDisplay} value={level} />
 	{/snippet}
 	{#snippet actions()}
-		<ReceiveStockDialog {material} />
-		<CountStockDialog {material} />
+		<ReceiveStockDialog {material} places={data.places} />
+		{#if data.places.length}<MoveStockDialog {material} places={data.places} />{/if}
+		<CountStockDialog {material} places={data.places} />
 	{/snippet}
 	{#snippet main()}
 		<div class="grid gap-4 sm:grid-cols-3">
@@ -174,5 +176,31 @@
 				</dl>
 			</Card.Content>
 		</Card.Root>
+		{#if data.places.length}
+			<Card.Root>
+				<Card.Header>
+					<Card.Title>{m.materials_per_place()}</Card.Title>
+				</Card.Header>
+				<Card.Content>
+					<ul class="flex flex-col divide-y text-sm" data-places>
+						<li class="flex justify-between gap-4 py-2">
+							<span>{m.materials_warehouse()}</span>
+							<span class="tabular-nums">{quantity(material.warehouse)}</span>
+						</li>
+						{#each data.places as place (place.id)}
+							<li class="flex justify-between gap-4 py-2">
+								<span>
+									{place.name}
+									{#if place.engineer}
+										<span class="block text-muted-foreground">{place.engineer}</span>
+									{/if}
+								</span>
+								<span class="tabular-nums">{quantity(place.stock)}</span>
+							</li>
+						{/each}
+					</ul>
+				</Card.Content>
+			</Card.Root>
+		{/if}
 	{/snippet}
 </RecordPage>

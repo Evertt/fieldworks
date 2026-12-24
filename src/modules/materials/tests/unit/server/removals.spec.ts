@@ -25,9 +25,25 @@ test("material with stock history, shop product and checklist points, also in bu
 			"insert into material(organization_id,sku,name,unit,unit_price,stock) values(?,'UNDO','Lamp','pcs',100,1) returning id",
 			[org],
 		);
-		await rows(
-			"insert into stock_movement(organization_id,material_id,quantity,kind) values(?,?,1,'receipt')",
+		const movement = await value<number>(
+			"insert into stock_movement(organization_id,material_id,quantity,kind) values(?,?,1,'receipt') returning id",
 			[org, id],
+		);
+		const van = await value<number>(
+			"insert into stock_location(organization_id,name) values(?,'Undo') returning id",
+			[org],
+		);
+		await rows(
+			"insert into stock_movement_location(organization_id,movement_id,location_id) values(?,?,?)",
+			[org, movement, van],
+		);
+		const supplier = await value<number>(
+			"insert into supplier(organization_id,name) values(?,'Undo') returning id",
+			[org],
+		);
+		await rows(
+			"insert into material_supplier(organization_id,material_id,supplier_id,unit_cost) values(?,?,?,50)",
+			[org, id, supplier],
 		);
 		const category = await value<number>(
 			"insert into shop_category(organization_id,name,position) values(?,'Undo',99) returning id",

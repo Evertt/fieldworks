@@ -3,13 +3,15 @@ import { error, redirect } from "@sveltejs/kit";
 import { and, asc, eq } from "drizzle-orm";
 import * as v from "valibot";
 
-import { shellOf } from "#lib/auth/index.ts";
+import { PLANNER_HOME, shellOf, shells } from "#lib/auth/index.ts";
 import {
 	auth,
 	currentCustomer,
 	currentEngineer,
 	currentTenant,
+	noteOwner,
 	currentUser,
+	isLinkedEngineer,
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { member, organization } from "#lib/server/db/schema.ts";
@@ -29,11 +31,15 @@ export const getCurrentUser = forAnyRole.query(async () => {
 		shell === "customer" ? currentCustomer() : null,
 	]);
 	return {
+		noteOwner: engineer ? noteOwner() : null,
 		name: engineer?.name ?? user.name,
 		email: user.email,
 		image: user.image ?? null,
 		organization,
 		customer: access?.customer.name ?? null,
+		/** Whether they plan the work (the office), and whether they do jobs themselves. */
+		plans: shell === "office",
+		engineer: engineer !== null || (await isLinkedEngineer()),
 	};
 });
 
@@ -62,6 +68,19 @@ export const getCurrentTenant = forAnyRole.query(async () => {
 		modules: tenant.modules,
 		organizations,
 	};
+});
+
+/**
+ * Where the mobile app starts for who is signed in: their portal's home, and for an office member
+ * the planner's pages; one who is also an engineer starts in the engineer portal, whose menu leads
+ * to the planner's. `null` for who has no organization.
+ */
+export const getAppHome = forUsers.query(async () => {
+	const { tenant } = getRequestEvent().locals;
+	if (!tenant) return null;
+	const shell = shellOf(tenant.roles);
+	if (shell.name !== "office") return shell.home;
+	return (await isLinkedEngineer()) ? shells.engineer.home : PLANNER_HOME;
 });
 
 /**

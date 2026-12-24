@@ -5,11 +5,9 @@
  * touches, with a made-up module that records what it's asked to save (and refuses when told to),
  * and the activity log recorded rather than run.
  */
-import { rmSync } from "node:fs";
-
 import { isHttpError } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import { overwriteGetTimeZone } from "#lib/dates.ts";
 import { type OrderStatus, orderStatuses } from "#lib/models.ts";
@@ -43,61 +41,18 @@ vi.mock("#lib/orders/server/reporter-mail.ts", async (importOriginal) => ({
 	tellReporter: (orderId: number, update: string) => told(orderId, update),
 }));
 
-// A temporary database with the tables the moves touch (see `acceptance.spec.ts`).
-const folder = await vi.hoisted(async () => {
-	const [fs, os, path] = await Promise.all([
-		import("node:fs"),
-		import("node:os"),
-		import("node:path"),
-	]);
-	return fs.mkdtempSync(path.join(os.tmpdir(), "lifecycle-spec-"));
-});
 vi.mock("#lib/server/db/index.ts", async () => {
-	const path = await import("node:path");
-	const { createClient } = await import("@libsql/client");
-	const { drizzle } = await import("drizzle-orm/libsql");
-	const schema = await import("#lib/server/db/schema.ts");
-	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
-	await client.executeMultiple(`
-		create table engineer (
-			id integer primary key, organization_id text not null, name text not null,
-			email text not null default '', phone text not null default '',
-			specialty text not null default 'mechanical', region text not null default '',
-			hourly_rate integer not null default 0, active integer not null default 1,
-			hired_at text not null default '2020-01-01', user_id text
-		);
-		create table "order" (
-			id integer primary key, organization_id text not null, number text not null,
-			customer_id integer not null, engineer_id integer,
-			type text not null, status text not null, priority text not null,
-			description text not null, scheduled_for integer, completed_at integer,
-			labor_hours real not null default 0, created_at integer not null default (unixepoch())
-		);
-		create table order_request (
-			order_id integer primary key, organization_id text not null, user_id text,
-			reporter_name text not null, reporter_locale text, decided_at integer, decided_by text,
-			rejection_reason text, fault text, via text
-		);
-		create table order_signoff (
-			order_id integer primary key, organization_id text not null, signer_name text not null,
-			signature text not null, engineer_name text, engineer_signature text, user_id text,
-			signed_at integer not null
-		);
+	const { openOrderFixture } = await import("./order-fixture.test-support.ts");
+	return openOrderFixture(`
 		insert into engineer (id, organization_id, name, active, user_id) values
 			(1, 'north', 'Eli', 1, 'e1'), (2, 'south', 'Sam', 1, null), (3, 'north', 'Ina', 0, null),
 			(4, 'north', 'Noa', 1, 'e4');
 	`);
-	return { db: drizzle(client, { schema }) };
 });
 
 registry.modules = [
 	defineServerModule("spy" as ModuleId, [contribute(saving, (change) => parts(change))]),
 ];
-
-afterAll(() => {
-	db.$client.close();
-	rmSync(folder, { recursive: true, force: true });
-});
 
 const tenant = (organizationId: string, roles = ["member"]): Tenant => ({
 	organizationId,
@@ -468,7 +423,11 @@ describe("depart: the engineer sets out for a scheduled job", () => {
 		});
 		expect(await stored(id)).toMatchObject({ status: "on_the_way", completedAt: null });
 		expect(parts).toHaveBeenCalledWith(
-			expect.objectContaining({ from: "scheduled", status: "on_the_way" }),
+			expect.objectContaining({
+				kind: "decision",
+				before: { status: "scheduled" },
+				status: "on_the_way",
+			}),
 		);
 		expect(logged).toHaveBeenCalledWith(
 			expect.objectContaining({ action: "departed", after: { status: "on_the_way" } }),
@@ -1023,16 +982,11 @@ describe("the modules learn the status an order moves from", () => {
 			const change = await beginOrderChange(tx, null, "quote");
 			await change.finish(created, { form: {}, after: {} });
 		});
-		expect(
-			parts.mock.calls.map(([change]) => {
-				const { from, status } = change as { from: OrderStatus | null; status: OrderStatus };
-				return { from, status };
-			}),
-		).toEqual([
-			{ from: "scheduled", status: "in_progress" },
-			{ from: "completed", status: "invoiced" },
-			{ from: "quote", status: "scheduled" },
-			{ from: null, status: "quote" },
+		expect(parts.mock.calls.map(([change]) => change)).toMatchObject([
+			{ kind: "decision", before: { status: "scheduled" }, status: "in_progress" },
+			{ kind: "decision", before: { status: "completed" }, status: "invoiced" },
+			{ kind: "edit", before: { status: "quote" }, status: "scheduled" },
+			{ kind: "create", status: "quote" },
 		]);
 	});
 });

@@ -391,7 +391,7 @@ describe("loadTenant", () => {
 		);
 		await db.run(sql`create table organization_module (organization_id text, module_id text)`);
 		await db.run(
-			sql`create table order_type_setting (organization_id text, type text, names text, hidden integer)`,
+			sql`create table order_type_setting (organization_id text, type text, names text, hidden integer,self_plan integer)`,
 		);
 		await db.run(sql`insert into organization (id, name, slug) values
 			('north', 'North Facilities', 'north'),

@@ -1,0 +1,12 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"charges_title": "Servicekosten",
+	"charges_intro": "Vul tarieven zonder btw in. Met nul zet je een tarief uit. De voorrijkosten tellen één keer per opdracht met tijdregistratie. Meerwerk telt al mee als arbeid. Vul hiervoor alleen de toeslag in.",
+	"charges_travel": "Reistijd per uur",
+	"charges_distance": "Afstand per kilometer",
+	"charges_call_out": "Voorrijkosten",
+	"charges_extra": "Toeslag voor meerwerk per uur",
+	"charges_km": "{distance} km",
+	"charges_once": "1 opdracht",
+	"charges_limit": "Vul een tarief van maximaal € 10.000 in."
+}

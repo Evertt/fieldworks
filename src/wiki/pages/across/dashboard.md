@@ -41,6 +41,12 @@ their own home pages and never see this one.
 
 <TryIt as="planner" />
 
+## A year in numbers
+
+**Statistics**, on the Orders page, counts the orders made in a year: a bar per month by status, and per
+type how many were done or cancelled, the hours worked and how many days it took. Below that are the
+busiest customers and what each engineer finished. Choose a type to see only its orders.
+
 <HowItWorks />
 
 The page asks for its data in two queries, `getDashboard` (the tiles and the upcoming orders) and

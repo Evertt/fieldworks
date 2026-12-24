@@ -17,7 +17,7 @@ import { modules } from "#lib/modules/manifests.ts";
  * `unit` is a unit of equipment by what it's called and its serial number ("Deur 07 (H1234567)"),
  * where an `equipment` reference shows its serial number alone.
  */
-const referenceTypes = [
+export const coreReferenceTypes = [
 	"customer",
 	"engineer",
 	"equipment",
@@ -26,10 +26,16 @@ const referenceTypes = [
 	"location",
 	"category",
 ] as const;
-export type ReferenceType = (typeof referenceTypes)[number];
+export type CoreReferenceType = (typeof coreReferenceTypes)[number];
+
+/**
+ * What a field can refer to: one of these, or a module's own subject type (a leave type), whose
+ * records are shown by their latest label in the log (`#3` for one the log never named).
+ */
+export type ReferenceType = CoreReferenceType | (string & {});
 
 /** The names of referenced records by type and id, e.g. `{ engineer: { "3": "Jan de Vries" } }`. */
-export type Names = Partial<Record<ReferenceType, Record<string, string>>>;
+export type Names = Partial<Record<string, Record<string, string>>>;
 
 /**
  * The labels of the core's fields, by field name, whatever the subject (an optional module's are on
@@ -69,6 +75,19 @@ const fieldLabels: Record<string, Text> = {
 	priority: m.activity_field_priority,
 	description: m.activity_field_description,
 	scheduledFor: m.activity_field_scheduled_for,
+	customerReference: m.orders_customer_reference,
+	purchaseNumber: m.orders_purchase_number,
+	planningRemarks: m.orders_planning_remarks,
+	customerRemarks: m.orders_customer_remarks,
+	assetNumber: m.equipment_asset_number,
+	replacementMonths: m.equipment_replacement_months,
+	standardHours: m.equipment_standard_hours,
+	mobile: m.customers_mobile,
+	remarks: m.customers_remarks,
+	externalId: m.customers_external_id,
+	maintenanceContract: m.customers_maintenance_contract,
+	standardMinutes: m.customers_standard_minutes,
+	productsWithoutTax: m.customers_products_without_tax,
 	completedAt: m.activity_field_completed_at,
 	signedBy: m.activity_field_signed_by,
 	laborHours: m.activity_field_labor_hours,
@@ -155,8 +174,16 @@ export interface Change {
 function setChange(before: unknown, after: unknown, format: FieldFormat, names: Names) {
 	const [was, is] = [before, after].map((value) => (Array.isArray(value) ? value : []));
 	const key = (value: unknown) => idText(value);
-	const added = is.filter((value) => !was.some((other) => key(other) === key(value)));
-	const removed = was.filter((value) => !is.some((other) => key(other) === key(value)));
+	/** Those of `values` that `others` lack, each of the others counting once: two may be alike. */
+	const missing = (values: unknown[], others: unknown[]) => {
+		const left = others.map(key);
+		return values.filter((value) => {
+			const at = left.indexOf(key(value));
+			if (at >= 0) left.splice(at, 1);
+			return at < 0;
+		});
+	};
+	const [added, removed] = [missing(is, was), missing(was, is)];
 	const named = (values: unknown[]) => values.map((value) => formatValue(value, format, names));
 	const parts = [
 		...(added.length ? [m.activity_set_added({ names: named(added).join(", ") })] : []),

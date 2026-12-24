@@ -96,6 +96,15 @@
 				<ViewAs current={viewAs.current} />
 			</li>
 		{/if}
+		<li>
+			<a
+				href={resolve("/account")}
+				class="flex min-h-14 items-center justify-between gap-3 px-4 py-1.5 hover:bg-muted/50"
+			>
+				<span class="text-[0.9375rem] font-medium">{m.auth_account()}</span>
+				<ChevronRightIcon class="size-4 text-muted-foreground" />
+			</a>
+		</li>
 		<li><SignOutButton /></li>
 	</ul>
 </section>

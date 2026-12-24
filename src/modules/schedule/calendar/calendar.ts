@@ -8,7 +8,6 @@
  * without a date, a view shows today's month or day.
  */
 import { currentDay, dayOf, mondayOf } from "#lib/dates.ts";
-import { dateFormatter } from "#lib/i18n/index.ts";
 
 import { parseDay } from "../board/board.ts";
 import type { getScheduleMonth } from "../schedule.remote.ts";
@@ -147,6 +146,3 @@ export function initials(name: string) {
 	const last = words.length > 1 ? words.at(-1)![0] : "";
 	return (first + last).toUpperCase();
 }
-
-/** A weekday's short name, e.g. `Mon` (in Dutch `ma`), for the calendar's header. */
-export const formatWeekday = dateFormatter({ weekday: "short" });

@@ -188,7 +188,7 @@ describe("in North", () => {
 
 		const dialog = await openDialog(order.number);
 		const firstGroup = await dialog
-			.getByLabel("Engineer")
+			.getByLabel("Engineer", { exact: true })
 			.locator("optgroup")
 			.first()
 			.locator("option")
@@ -206,7 +206,7 @@ describe("in North", () => {
 
 		const dialog = await openDialog(number);
 		expect(await dialog.getByLabel("Time").inputValue()).toBe("09:00");
-		await dialog.getByLabel("Engineer").selectOption(String(engineer.id));
+		await dialog.getByLabel("Engineer", { exact: true }).selectOption(String(engineer.id));
 		await dialog.getByLabel("Date").fill(dayKey(weekday(2)));
 		await dialog.getByLabel("Time").fill("13:30");
 		await app.submit(dialog.getByRole("button", { name: "Schedule" }));
@@ -258,9 +258,9 @@ describe("in North", () => {
 				[north.id, engineer.id, seconds(weekday(4)), seconds(weekday(5))],
 			),
 		);
-		expect(await target.locator('[data-slot="badge"]').innerText()).toBe(
-			`${count} ${count === 1 ? "order" : "orders"}`,
-		);
+		await target
+			.getByText(`${count} ${count === 1 ? "order" : "orders"}`, { exact: true })
+			.waitFor();
 	});
 
 	test("a backlog order dropped on Unassigned gets a date at 9:00 but no engineer", async () => {

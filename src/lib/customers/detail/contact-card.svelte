@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import DetailItem from "#lib/components/detail-item.svelte";
-	import { formatDate } from "#lib/i18n/index.ts";
+	import { formatNumber, formatDate } from "#lib/i18n/index.ts";
 
 	import { countryName } from "../countries.ts";
 	import type { getCustomer } from "../customers.remote.ts";
@@ -15,7 +15,20 @@
 	}: {
 		customer: Pick<
 			Awaited<ReturnType<typeof getCustomer>>["customer"],
-			"code" | "contactName" | "email" | "phone" | "city" | "country" | "createdAt"
+			| "code"
+			| "contactName"
+			| "manager"
+			| "email"
+			| "phone"
+			| "city"
+			| "country"
+			| "createdAt"
+			| "mobile"
+			| "standardMinutes"
+			| "productsWithoutTax"
+			| "remarks"
+			| "externalId"
+			| "maintenanceContract"
 		>;
 	} = $props();
 </script>
@@ -43,7 +56,37 @@
 				label={m.customers_column_location()}
 				value={`${customer.city}, ${countryName(customer.country)}`}
 			/>
+			<DetailItem
+				label={m.customers_manager()}
+				value={customer.manager?.name ?? m.customers_manager_none()}
+			/>
 			<DetailItem label={m.customers_column_since()} value={formatDate(customer.createdAt)} />
+			{#if customer.mobile}<DetailItem
+					label={m.customers_mobile()}
+					value={customer.mobile}
+					href={`tel:${customer.mobile}`}
+				/>{/if}
+			{#if customer.externalId}<DetailItem
+					label={m.customers_external_id()}
+					value={customer.externalId}
+				/>{/if}
+			{#if customer.standardMinutes != null}<DetailItem
+					label={m.customers_standard_minutes()}
+					value={formatNumber(customer.standardMinutes)}
+				/>{/if}
+			{#if customer.productsWithoutTax}<DetailItem
+					label={m.customers_products_without_tax()}
+					value={m.activity_value_yes()}
+				/>{/if}
+			{#if customer.maintenanceContract}<DetailItem label={m.customers_maintenance_contract()}
+					><span class="whitespace-pre-line">{customer.maintenanceContract}</span></DetailItem
+				>{/if}
+			{#if customer.remarks}<DetailItem label={m.customers_remarks()}
+					><span class="whitespace-pre-line">{customer.remarks}</span></DetailItem
+				>{/if}
 		</dl>
+		{#if customer.standardMinutes != null || customer.productsWithoutTax || customer.maintenanceContract}
+			<p class="mt-4 text-sm text-muted-foreground">{m.customers_information_only()}</p>
+		{/if}
 	</Card.Content>
 </Card.Root>

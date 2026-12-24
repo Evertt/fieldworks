@@ -9,8 +9,8 @@
  *   same request (`scheduled()` in `cloudflare/entry.ts`), with the `OPS_TOKEN`.
  *
  * Besides the modules' jobs, the sweeps: the stored files no record points to any more are
- * deleted, the orders' photos' (`sweepOrderPhotos()`) and the units' documents'
- * (`sweepUnitDocuments()`), and the modules' (`jobs.fileSweeps`, e.g. condition's defect photos,
+ * deleted, the orders' photos and documents (`sweepOrderPhotos()`, `orderDocuments.sweep()`), the units' and
+ * locations' documents, and the modules' (`jobs.fileSweeps`, e.g. condition's defect photos,
  * also of a module the organization has off), each a `sweepFiles()` of its own prefix.
  *
  * Running it more than once a day does no harm: each job does nothing twice (maintenance, for
@@ -21,9 +21,9 @@ import { timingSafeEqual } from "node:crypto";
 import { OPS_TOKEN } from "$app/env/private";
 
 import { currentDay } from "#lib/dates.ts";
-import { sweepUnitDocuments } from "#lib/equipment/server/index.ts";
+import { locationDocuments, unitDocuments } from "#lib/equipment/server/index.ts";
 import { daily, type DailyReport, fileSweeps } from "#lib/jobs/extensions.ts";
-import { sweepOrderPhotos } from "#lib/orders/server/index.ts";
+import { orderDocuments, sweepOrderPhotos } from "#lib/orders/server/index.ts";
 import { asSystem, tenantOf } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { organization } from "#lib/server/db/schema.ts";
@@ -70,8 +70,10 @@ export async function runDaily(today = currentDay()): Promise<DailyResult[]> {
 const sweeps = {
 	"undo.steps": () => deleteOldSteps(),
 	"undo.deletions": () => db.transaction((tx) => deleteOldDeletions(tx, Temporal.Now.instant())),
+	"orders.documents_swept": () => orderDocuments.sweep(),
 	"orders.photos_swept": () => sweepOrderPhotos(),
-	"equipment.documents_swept": () => sweepUnitDocuments(),
+	"locations.documents_swept": () => locationDocuments.sweep(),
+	"equipment.documents_swept": () => unitDocuments.sweep(),
 };
 
 /**

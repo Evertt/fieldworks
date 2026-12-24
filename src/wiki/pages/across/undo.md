@@ -75,7 +75,7 @@ and the others are put back.
 
 - **Someone changed the record since**, even in another field: "Changed by Anouk de Vries since".
   That can be you. Then undo your newer change first, and the older one after it. On an order, a
-  change to its lines or its checklists counts too, but a note or a photo doesn't.
+  change to its time entries, lines or checklists counts too, but a note or a photo doesn't.
 - **Something it needs is gone**: the engineer is no longer active, or the stock the order held was
   used elsewhere.
 - **A deleted record has no place to return to**: the customer it belonged to was deleted as well,
@@ -164,11 +164,11 @@ first, each in a transaction of its own. A step is only for the user who made it
 with the same modules on, and while they may still change that kind of record. The change's entry
 must still be the record's newest, leaving out what was undone. Then the operation's `undo` runs,
 the entry is marked with `undoneAt`, and an `undone` entry is logged. See <SourceLink path="src/lib/server/undo/undo.ts" line={63}>undoToken</SourceLink>
-and <SourceLink path="src/lib/server/activity/version.ts" line={152}>newestEntry</SourceLink>.
+and <SourceLink path="src/lib/server/activity/version.ts" line={196}>newestEntry</SourceLink>.
 
 **Orders.** Status, engineer and appointment go back together, through `restoreDecision()`. It mails
-nobody. See <SourceLink path="src/lib/orders/server/operations.ts" line={45}>orderStatus</SourceLink>
-and <SourceLink path="src/lib/orders/server/lifecycle.ts" line={108}>restoreDecision</SourceLink>.
+nobody. See <SourceLink path="src/lib/orders/server/operations.ts" line={46}>orderStatus</SourceLink>
+and <SourceLink path="src/lib/orders/server/lifecycle.ts" line={121}>restoreDecision</SourceLink>.
 
 **Deletes are real.** The rows go at once, so no query has to leave out hidden ones. Just before
 that, in the same transaction, `captureRows()` follows the foreign keys and copies to `deletion_row`
@@ -176,7 +176,7 @@ whatever is about to go or to lose a reference, in the modules' tables too. Undo
 again with the ids they had, and links the records that stayed to them again, unless they have
 another link by now. An order gives its stock back before the copy is made, so its earlier stock
 movements stay without it. A removal made with `defineRemoval()` gets this by itself. See <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
-and <SourceLink path="src/lib/server/records.ts" line={202}>defineRemoval</SourceLink>.
+and <SourceLink path="src/lib/server/records.ts" line={207}>defineRemoval</SourceLink>.
 
 **Restoring.** At deletion time `deletion` records the operation and its deadline `keptUntil`.
 The page uses `forManagers`. Both <SourceLink path="src/lib/server/undo/restore.ts" line={138}>restoreDeletion</SourceLink>

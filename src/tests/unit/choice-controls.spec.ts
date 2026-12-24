@@ -51,6 +51,27 @@ test("choices among a few options are FilterChips or SegmentedNav", () => {
 	expect(found).toEqual([]);
 });
 
+/** The lines of `source` that step to the year before or after by hand. */
+const yearSteps = (source: string) =>
+	source
+		.split("\n")
+		.flatMap((line, index) =>
+			/\byear\s*[-+]\s*1\b|\byear(?:--|\+\+)/.test(line) ? [index + 1] : [],
+		);
+
+test("a page's year is chosen with <YearNav>", () => {
+	const found = readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })
+		.map((file) => `src/${file}`)
+		.filter((file) => file.endsWith(".svelte") && file !== "src/lib/components/year-nav.svelte")
+		.flatMap((file) =>
+			yearSteps(readFileSync(join(root, file), "utf8")).map((line) => `${file}:${line}`),
+		);
+	expect(found).toEqual([]);
+	expect(yearSteps("<Button href={to(year - 1)}>\n<Button onclick={() => year++}>")).toEqual([
+		1, 2,
+	]);
+});
+
 test("the allowed toggle buttons still are", () => {
 	for (const file of Object.keys(allowed)) {
 		expect(choiceMarks(readFileSync(join(root, file), "utf8")), file).not.toEqual([]);

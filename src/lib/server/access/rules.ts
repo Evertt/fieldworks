@@ -32,7 +32,7 @@ export type Rules = (type: string) => AccessRule | undefined;
 
 /** The table and id column a record of a type is kept in. */
 interface RowOf {
-	table: SQLiteTable;
+	table: SQLiteTable & { organizationId: SQLiteColumn };
 	idColumn: SQLiteColumn;
 }
 

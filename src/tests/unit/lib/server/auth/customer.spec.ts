@@ -67,11 +67,21 @@ describe("customerOrders", () => {
 		});
 	});
 
-	test("need a unit at one of the contact's sites otherwise", () => {
+	test("need a unit, or without units a work site, among the contact's sites otherwise", () => {
 		const query = toQuery(customerOrders(someSites))!;
 		expect(query.sql).toContain('"order"."customer_id" = ?');
 		expect(query.sql).toContain('exists (select 1 from "order_unit" inner join "equipment"');
 		expect(query.sql).toContain('"equipment"."site_id" in (select value from json_each(?))');
-		expect(query.params).toEqual(["north", 7, "north", "north", "[21,22]"]);
+		expect(query.sql).toContain('exists (select 1 from "order_site"');
+		expect(query.params).toEqual([
+			"north",
+			7,
+			"north",
+			"north",
+			"[21,22]",
+			"north",
+			"north",
+			"[21,22]",
+		]);
 	});
 });

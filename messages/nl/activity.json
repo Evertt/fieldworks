@@ -19,8 +19,6 @@
 	"activity_show_everything": "Alles tonen",
 	"activity_nothing_older": "Er is niets ouder.",
 	"activity_nothing_matches": "Niets voldoet aan deze filters. Probeer een ruimere periode.",
-	"activity_newest": "Nieuwste",
-	"activity_older": "Ouder",
 	"activity_new_entries": [
 		{
 			"declarations": [
@@ -158,5 +156,10 @@
 	"activity_set_removed": "{names} weggehaald",
 	"activity_set_reordered": "in een andere volgorde gezet",
 	"activity_action_rejected": "{user} heeft {subject} afgewezen",
-	"activity_subject_portal_contact": "portaaltoegang"
+	"activity_subject_portal_contact": "portaaltoegang",
+	"activity_subject_order_time": "tijd",
+	"activity_field_colleagues": "werkt ook mee",
+	"activity_subject_order_document": "Opdrachtdocument",
+	"activity_action_field_message": "{user} stuurde kantoor een bericht over {subject}",
+	"activity_action_office_message": "{user} stuurde de monteurs een bericht over {subject}"
 }

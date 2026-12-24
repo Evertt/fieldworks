@@ -1,4 +1,3 @@
-import type { RemoteForm, RemoteFormInput } from "$app/server";
 /**
  * A module's settings of a tenant: one row per organization (`organizationId` its primary key),
  * made with the defaults the first time it's read. `defineTenantSettings()` is the one way to keep
@@ -18,15 +17,17 @@ import type { RemoteForm, RemoteFormInput } from "$app/server";
  *
  * Every member reads them (the settings page shows managers the form, the others what's set, with
  * `<ModuleSettingsPage>`); only managers save them, which logs `updated` on the `subject` and goes
- * back to the module's section. The daily run of automatic orders keeps its last run in them too
+ * back to the module's section (`settingsReturn()`). The daily run of automatic orders keeps its last run in them too
  * (`dailyOrderRun()`, `#lib/server/jobs/orders.ts`).
  */
+import type { RemoteForm, RemoteFormInput } from "$app/server";
 import { redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { GenericSchema, InferInput } from "valibot";
 
 import type { ModuleId } from "#lib/modules/ids.ts";
+import { settingsReturn } from "#lib/modules/manifests.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { currentTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
@@ -90,16 +91,17 @@ export function defineTenantSettings<
 		schema as GenericSchema<Record<string, string>, Record<string, unknown>>,
 		async (input) => {
 			const { organizationId } = currentTenant();
-			const before = await settingsOf();
 			await db.transaction(async (tx) => {
+				// Read here, so a save that waited for another's compares with what that one left.
+				const before = await settingsOf(tx);
 				await updateSettings(input as Partial<Table["$inferInsert"]>, tx);
 				// The settings have no name of their own: they read as "<module> settings".
 				const logged: Subject = { type: subject, id: organizationId, label: "" };
 				await recordActivity(tx, { action: "updated", subject: logged, before, after: input });
 			});
 			void getSettings().refresh();
-			// A module's section is at its id (its `routes/(app)/+page.svelte`).
-			redirect(303, `/${moduleId}`);
+			// The route's path is its id without the groups (`resolve()` is for components).
+			redirect(303, settingsReturn(moduleId).replaceAll(/\/\([^)]+\)/g, ""));
 		},
 	) as unknown as RemoteForm<InferInput<Schema>, never>;
 

@@ -7,6 +7,7 @@
 	were unread when it opened stay highlighted. Each shell gives its own remote functions.
 -->
 <script lang="ts" generics="Entry extends BellEntry">
+	import { afterNavigate } from "$app/navigation";
 	import BellIcon from "@lucide/svelte/icons/bell";
 
 	import { currentDay, getTimeZone } from "#lib/dates.ts";
@@ -74,6 +75,10 @@
 		}
 	}
 
+	let showing = $state(false);
+	// It led somewhere: out of the way of the page it led to.
+	afterNavigate(() => (showing = false));
+
 	/** "Today", "Yesterday", or the date. */
 	function dayLabel(day: Temporal.PlainDate) {
 		const today = currentDay();
@@ -84,6 +89,7 @@
 </script>
 
 <Popover.Root
+	bind:open={showing}
 	onOpenChange={(open) => {
 		if (open) void opened();
 	}}
@@ -151,7 +157,11 @@
 							{#each group.entries as entry (entry.id)}
 								{@const category = notificationCategories[entry.category]}
 								<li
-									class={cn("flex gap-3 px-4 py-2 text-sm", entry.unread && "bg-accent/60")}
+									class={cn(
+										// Its record's link covers the row, for a thumb.
+										"relative flex gap-3 px-4 py-2 text-sm [&_a]:after:absolute [&_a]:after:inset-0",
+										entry.unread && "bg-accent/60",
+									)}
 									data-notification={entry.id}
 									data-unread={entry.unread || undefined}
 								>

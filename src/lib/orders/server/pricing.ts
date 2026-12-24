@@ -1,3 +1,4 @@
+import { lineAmount } from "#lib/amounts.ts";
 import { collect } from "#lib/server/extensions.ts";
 
 import {
@@ -13,7 +14,7 @@ export const STANDARD_HOURLY_RATE = 8500;
 
 /** Labour cost in cents, at the engineer's rate or the standard rate when unassigned. */
 export const laborCost = (hours: number, hourlyRate: number | null | undefined) =>
-	Math.round(hours * (hourlyRate ?? STANDARD_HOURLY_RATE));
+	lineAmount(hours, hourlyRate ?? STANDARD_HOURLY_RATE);
 
 /** What the costs add up to, in cents. */
 export const costsTotal = (orderCosts: readonly OrderCost[]) =>

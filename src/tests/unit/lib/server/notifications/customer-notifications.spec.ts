@@ -34,9 +34,8 @@ import {
 } from "#unit/lib/server/harness/index.ts";
 
 const mailed = vi.hoisted(() => [] as Mail[]);
-vi.mock("#lib/server/mail/index.ts", async (importOriginal) => ({
-	...(await importOriginal<object>()),
-	sendMail: async (mail: Mail) => void mailed.push(mail),
+vi.mock("#lib/server/mail/send.ts", () => ({
+	sendMail: async (mail: Mail) => !!mailed.push(mail),
 }));
 
 const shltrId = organizationId("shltr");
@@ -182,7 +181,7 @@ describe("the reporter's mail", () => {
 	test("is in the language they reported in; accepted and planned at once is one mail", async () => {
 		const [other] = await rows<{ id: number }>(
 			`select o.id from "order" o join order_request r on r.order_id = o.id
-			 where o.organization_id = ? and o.status = 'awaiting_acceptance' order by o.id limit 1`,
+			 where o.organization_id = ? and o.status = 'awaiting_acceptance' and r.user_id is not null order by o.id limit 1`,
 			[shltrId],
 		);
 		await rows(`update order_request set reporter_locale = 'nl' where order_id = ?`, [other.id]);
@@ -211,7 +210,7 @@ describe("the reporter's mail", () => {
 	test("a rejection mails the reason", async () => {
 		const [other] = await rows<{ id: number }>(
 			`select o.id from "order" o join order_request r on r.order_id = o.id
-			 where o.organization_id = ? and o.status = 'awaiting_acceptance' order by o.id limit 1`,
+			 where o.organization_id = ? and o.status = 'awaiting_acceptance' and r.user_id is not null order by o.id limit 1`,
 			[shltrId],
 		);
 		const sent = mailed.length;

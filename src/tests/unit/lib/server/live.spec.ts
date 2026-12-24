@@ -7,8 +7,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
-import type { FeedAnswer } from "#lib/activity/index.ts";
-import { announceChange, type Change } from "#lib/server/changes.ts";
+import { ACCESS_REVOKED, type FeedAnswer, type TenantChange } from "#lib/activity/index.ts";
+import { ChangeFeed } from "#lib/components/activity/change-feed.ts";
+import { announceChange, type Change, streamOf } from "#lib/server/changes.ts";
 import type { DurableRequest } from "#lib/server/db/durable.ts";
 import { FEED_WINDOW, live, liveFeed, readAt } from "#lib/server/live.ts";
 
@@ -160,6 +161,7 @@ describe("liveFeed(types, present)", () => {
 		id: change.id ?? null,
 		at: change.at,
 		action: change.action,
+		stream: streamOf(change),
 	});
 	const all = (changes: Change[]) => changes.map(shown);
 	/** An answer's records, as `type/id`. */
@@ -199,6 +201,97 @@ describe("liveFeed(types, present)", () => {
 		vi.setSystemTime(4_000_000 + 2 * FEED_WINDOW);
 		announceChange("org-feed", "engineer", { id: "1", action: "updated" });
 		expect(records(await answers.next())).toEqual(["engineer/1"]);
+	});
+
+	test("a message doesn't push an update to the same record out of the window, nor the reverse", async () => {
+		const answers = liveFeed(["order"], all);
+		await answers.next();
+		for (const action of ["updated", "office_message"]) {
+			announceChange("org-feed", "order", { id: "1", action });
+			await answers.next();
+		}
+		announceChange("org-feed", "order", { id: "1", action: "scheduled" });
+		const { value } = await answers.next();
+		expect(value?.changes.map(({ action }) => action)).toEqual(["office_message", "scheduled"]);
+	});
+
+	describe("a change made while the one before is presented", () => {
+		/** What a tab hears of `first`, and of `second` made while `first` is being presented. */
+		async function heardOf(first: Partial<Change>, second: Partial<Change>) {
+			// The clock stands still: all of it happens in one millisecond.
+			vi.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
+			let release = () => {};
+			const held = new Promise<void>((resolve) => (release = resolve));
+			const answers = liveFeed(["order", "quotation"], async (changes) => {
+				await held;
+				return changes.map((change): TenantChange => ({
+					...shown(change),
+					action: change.revokedFrom ? ACCESS_REVOKED : change.action!,
+					name: "",
+					mine: false,
+				}));
+			});
+			const tab = new ChangeFeed(() => Promise.resolve(0));
+			const heard = { order: [] as string[], thread: [] as string[], all: [] as string[] };
+			const order = { type: "order", id: "1" } as const;
+			tab.subscribe(order, (change) => heard.order.push(change!.action));
+			tab.subscribe({ ...order, stream: "thread" }, (change) => heard.thread.push(change!.action));
+			tab.subscribeAll((change) => heard.all.push(`${change.type} ${change.action}`));
+			const receive = async (pending = answers.next()) => {
+				const { value } = await pending;
+				if (value) tab.receive(value);
+			};
+			const announce = ({ type = "order", ...details }: Partial<Change>) =>
+				announceChange("org-feed", type, { id: "1", ...details });
+
+			await receive();
+			const pending = answers.next();
+			announce(first);
+			await tick();
+			announce(second);
+			release();
+			await receive(pending);
+			await receive();
+			return heard;
+		}
+
+		test("reaches the tab: a message after an update, and an update after a message", async () => {
+			expect(await heardOf({ action: "updated" }, { action: "office_message" })).toEqual({
+				order: ["updated", "office_message"],
+				thread: ["office_message"],
+				all: ["order updated", "order office_message"],
+			});
+			expect((await heardOf({ action: "office_message" }, { action: "updated" })).order).toEqual([
+				"office_message",
+				"updated",
+			]);
+		});
+
+		test("reaches it after a module's record's change", async () => {
+			const heard = await heardOf({ type: "quotation", action: "sent" }, { action: "updated" });
+			expect(heard.order).toEqual(["updated"]);
+			expect(heard.all).toEqual(["quotation sent", "order updated"]);
+		});
+
+		test("reaches it when it takes the order off the engineer", async () => {
+			const heard = await heardOf(
+				{ action: "office_message" },
+				{ action: "updated", revokedFrom: [{ audience: "engineer", id: 3 }] },
+			);
+			expect(heard.order).toEqual(["office_message", ACCESS_REVOKED]);
+			expect(heard.thread).toEqual(["office_message", ACCESS_REVOKED]);
+		});
+	});
+
+	test("a change between the call and its first answer is later than that answer", async () => {
+		vi.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
+		const answers = liveFeed(["order"], all);
+		announceChange("org-feed", "order", { id: "1" });
+		const first = (await answers.next()).value!;
+		expect(first.now).toBe(first.since);
+		const { now, changes } = (await answers.next()).value!;
+		expect(changes[0].at).toBeGreaterThan(first.now);
+		expect(now).toBe(changes[0].at);
 	});
 
 	test("answers nothing for a burst `present` leaves nothing of", async () => {

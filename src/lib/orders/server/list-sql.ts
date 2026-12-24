@@ -222,7 +222,15 @@ export const ordersSql = (): ListSql<typeof ordersList.columns> => ({
 		createdAt: { sort: order.createdAt, filter: (ranges) => inDays(order.createdAt, ranges) },
 		total: { match: withTotalIn },
 	},
-	search: [order.number, customer.name, customer.code, unitsText(), engineer.name],
+	search: [
+		order.number,
+		order.customerReference,
+		order.purchaseNumber,
+		customer.name,
+		customer.code,
+		unitsText(),
+		engineer.name,
+	],
 	id: order.id,
 	scope: () => inTenant(order),
 });

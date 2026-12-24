@@ -8,8 +8,9 @@
  */
 import * as v from "valibot";
 
+import { isHundredths, MAX_QUANTITY, MAX_UNIT_PRICE } from "#lib/amounts.ts";
 import { isDay } from "#lib/dates.ts";
-import { formatNumber } from "#lib/i18n/format.ts";
+import { formatCents, formatNumber } from "#lib/i18n/format.ts";
 
 /**
  * A validation message: a message function (`m.…`) or one that builds the text, e.g.
@@ -25,6 +26,19 @@ export const id = (message: Message = m.validation_choose_one) =>
 		v.transform(Number),
 		v.integer(message),
 		v.minValue(1, message),
+	);
+
+/** One of `values`, or `null` for the empty option. */
+export const optionalChoice = <T extends string>(values: readonly [T, ...T[]]) =>
+	v.union(
+		[
+			v.pipe(
+				v.literal(""),
+				v.transform(() => null),
+			),
+			v.picklist(values, m.validation_choose_one),
+		],
+		m.validation_choose_one,
 	);
 
 /** An optional id; the empty option means "none". */
@@ -80,6 +94,24 @@ export const omittableText = (max: number) => v.optional(optionalText(max), "");
 const day = () =>
 	v.check((value: string) => value === "" || isDay(value), m.validation_date_invalid);
 
+/** An optional text in a format (checked once there's a value); `null` if it's left empty. */
+const optionalFormatted = (pattern: RegExp, message: () => string) =>
+	v.pipe(
+		v.string(),
+		v.trim(),
+		v.check((value) => value === "" || pattern.test(value), message),
+		v.transform((value) => value || null),
+	);
+
+export const contactFields = {
+	contactName: optionalText(120),
+	contactPhone: optionalFormatted(/^\+?[\d\s().-]{6,20}$/, m.validation_phone_invalid),
+	contactEmail: v.pipe(
+		optionalFormatted(v.EMAIL_REGEX, m.validation_email_invalid),
+		v.transform((value) => value?.toLowerCase() ?? null),
+	),
+};
+
 /** An optional day from `<input type="date">`. */
 export const optionalDate = () =>
 	v.pipe(
@@ -95,6 +127,21 @@ export const cents = (required: Message = m.validation_amount_required) =>
 		v.number(required),
 		v.minValue(0, m.validation_not_negative),
 		v.transform((euros) => Math.round(euros * 100)),
+	);
+
+/** What one of something costs, entered in euros, stored in cents: at most what a line can count. */
+export const unitPrice = (required?: Message) =>
+	v.pipe(
+		cents(required),
+		v.maxValue(MAX_UNIT_PRICE, () => m.validation_number_max({ max: formatCents(MAX_UNIT_PRICE) })),
+	);
+
+/** Clear an optional numeric field even when the form omits it. A default callback makes
+ * Valibot run the transform for an absent key as well as an empty number input. */
+export const optionalNumber = (schema: v.GenericSchema<number, number>) =>
+	v.pipe(
+		v.optional(schema, () => undefined),
+		v.transform((value) => value ?? null),
 	);
 
 /** A required day from `<input type="date">`. */
@@ -172,6 +219,20 @@ export const numberIn = ({
 		v.maxValue(max, tooHigh),
 	);
 
+/**
+ * Like `numberIn()`, how much of something: to two decimals, as `lineAmount()` counts it, and at most
+ * `MAX_QUANTITY`.
+ */
+export const quantity = (bounds: Bounds = {}) =>
+	v.pipe(
+		numberIn({
+			max: MAX_QUANTITY,
+			tooHigh: () => m.validation_number_max({ max: formatNumber(MAX_QUANTITY) }),
+			...bounds,
+		}),
+		v.check(isHundredths, m.validation_two_decimals),
+	);
+
 /** Like `numberIn()`, a whole number; `fraction` is said for one that isn't. */
 export const wholeIn = ({
 	fraction,
@@ -191,4 +252,4 @@ export const year = () => wholeIn(yearBounds);
 
 /** The hours of labour on an order. */
 export const laborHours = () =>
-	v.pipe(v.number(m.validation_hours_required), v.minValue(0, m.validation_not_negative));
+	quantity({ message: m.validation_hours_required, tooLow: m.validation_not_negative });

@@ -9,16 +9,24 @@
 
 	import type part from "../../form-parts/orders.form.ts";
 	import OrderLinesField from "../../orders/order-lines-field.svelte";
-	import { getMaterialOptions, getOrderLines } from "../../orders/order-lines.remote.ts";
+	import {
+		getMaterialOptions,
+		getOrderLines,
+		getPlaceOptions,
+	} from "../../orders/order-lines.remote.ts";
 
 	let {
 		fields,
 		order,
 	}: { fields: FormPartFields<typeof part>; order: { id: number } | undefined } = $props();
 
-	const [materials, quoted] = $derived(
-		await Promise.all([getMaterialOptions(), order ? getOrderLines(order.id) : undefined]),
+	const [materials, places, quoted] = $derived(
+		await Promise.all([
+			getMaterialOptions(),
+			getPlaceOptions(),
+			order ? getOrderLines(order.id) : undefined,
+		]),
 	);
 </script>
 
-<OrderLinesField field={fields.lines} {materials} {quoted} />
+<OrderLinesField field={fields.lines} {materials} {places} {quoted} />

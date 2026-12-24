@@ -19,8 +19,8 @@
 	} from "./notifications.remote.ts";
 
 	const unread = getMyUnreadNotifications();
-	// Its notifications are about orders (`engineerActivity()`).
-	refreshOnActivity(() => unread.refresh(), { types: ["order"] });
+	// Modules also notify engineers about records they may read.
+	refreshOnActivity(() => unread.refresh());
 
 	/** The tray, read afresh. */
 	async function load() {
@@ -35,7 +35,7 @@
 	{load}
 	markSeen={(upToId) => markNotificationsSeen(upToId)}
 	empty={m.common_notifications_none_engineer()}
-	boundary={() => (browser ? document.querySelector(".field-shell") : null)}
+	boundary={() => (browser ? document.querySelector(".phone-shell") : null)}
 	href={(entry, link) =>
 		link.type === "order" && entry.link
 			? resolve("/(field)/my/[number]", { number: entry.link })

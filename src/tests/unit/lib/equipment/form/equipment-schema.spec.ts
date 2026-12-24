@@ -30,6 +30,14 @@ test("a filled-in form becomes a unit", () => {
 	expect(parse(v.object(equipmentFields), form)).toEqual({
 		value: {
 			...form,
+			description: null,
+			assetNumber: null,
+			producedOn: null,
+			replaceOn: null,
+			replacementMonths: null,
+			standardHours: null,
+			kind: null,
+			price: null,
 			serialNumber: "GEN-2041-A",
 			categoryId: 3,
 			customerId: 7,
@@ -114,8 +122,8 @@ describe("site, name and location", () => {
 		expect(parse(equipmentFields.newLocationName, "A".repeat(80))).toEqual({
 			value: "A".repeat(80),
 		});
-		expect(parse(equipmentFields.newLocationName, "A".repeat(81))).toEqual({
-			issues: ["Use at most 80 characters"],
+		expect(parse(equipmentFields.newLocationName, "A".repeat(256))).toEqual({
+			issues: ["Use at most 255 characters"],
 		});
 	});
 });

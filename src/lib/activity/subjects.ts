@@ -23,6 +23,7 @@ import type { Component } from "svelte";
 import { parseRoles } from "#lib/auth/index.ts";
 import {
 	formatCents,
+	formatMinutes,
 	formatNumber,
 	formatStoredDay,
 	formatStoredMoment,
@@ -65,6 +66,8 @@ export const actionVerbs: Record<CoreActivityAction, Sentence> = {
 	departed: m.activity_action_departed,
 	work_started: m.activity_action_work_started,
 	note_added: m.activity_action_note_added,
+	field_message: m.activity_action_field_message,
+	office_message: m.activity_action_office_message,
 	completed: m.activity_action_completed,
 	removed: m.activity_action_removed,
 	sent: m.activity_action_sent,
@@ -114,8 +117,9 @@ export interface FieldFormat {
 	/** The field holds the id (or ids) of a record of this type: shows its name. */
 	ref?: ReferenceType;
 	/**
-	 * The field holds a list of ids (with `ref`): a change shows the records added and removed by
-	 * name ("added Deur 07, Deur 08; removed Deur 03"), or that they were put in another order.
+	 * The field holds a list of ids (with `ref`) or of values (with `format`): a change shows those
+	 * added and removed ("added Deur 07, Deur 08; removed Deur 03"), or that they were put in another
+	 * order.
 	 */
 	set?: boolean;
 }
@@ -132,6 +136,8 @@ export interface SubjectType {
 	label?: (subject: { id: string; label: string }) => string;
 	/** The subject's page, if it has one, from its id and latest label (see `subjectHref()`). */
 	href?: (subject: { id: string; label: string }) => string;
+	/** Its page shows its records to managers alone: the others get no link. */
+	managersPage?: true;
 	/**
 	 * It has no page of its own: it's on its parent's (a unit's component, on the unit's page), which
 	 * its link goes to, by the parent's latest label.
@@ -164,6 +170,8 @@ const hiddenColumns = (value: unknown) =>
 		.join(", ") || "—";
 /** A number of hours, e.g. "2.5 h". */
 const hours = (value: unknown) => m.common_count_hours_short({ count: Number(value) });
+/** A number of minutes, e.g. "1 hr, 30 min". */
+const duration = (value: unknown) => formatMinutes(Number(value));
 /** A member's roles as stored (`owner,engineer`), e.g. "Owner, Field engineer". */
 const roles = (value: unknown) =>
 	parseRoles(String(value))
@@ -195,7 +203,10 @@ export const coreSubjectTypes = {
 		icon: Building2Icon,
 		noun: m.activity_subject_customer,
 		href: ({ label }) => resolve("/(app)/customers/[code]", { code: label }),
-		fields: { segment: { format: labelled("customerSegment") } },
+		fields: {
+			segment: { format: labelled("customerSegment") },
+			accountManager: { label: m.customers_manager },
+		},
 	},
 	/**
 	 * One of a customer's sites, by its name, logged with its customer as its parent. It has no
@@ -233,6 +244,10 @@ export const coreSubjectTypes = {
 			siteId: { ref: "site" },
 			locationId: { ref: "location" },
 			installedAt: { format: day },
+			replaceOn: { format: day, label: m.equipment_replace_on },
+			producedOn: { format: day, label: m.equipment_produced_on },
+			kind: { format: labelled("equipmentKind"), label: m.equipment_kind },
+			price: { format: money, label: m.equipment_price },
 			warrantyUntil: { format: day },
 		},
 	},
@@ -240,6 +255,7 @@ export const coreSubjectTypes = {
 	 * A location at one of a customer's sites (`equipment_location`), by its name, logged with the
 	 * site's customer as its parent.
 	 */
+	location_document: { noun: m.equipment_location_document, onParentPage: true },
 	location: {
 		noun: m.activity_subject_location,
 		href: ({ id }) => resolve("/(app)/equipment/locations/[id]", { id }),
@@ -271,6 +287,7 @@ export const coreSubjectTypes = {
 					{ label: () => m.activity_field_type_name({ language: languageNames[locale] }) },
 				]),
 			),
+			selfPlan: { label: m.orders_self_plan },
 			hidden: { label: m.activity_field_hidden },
 		},
 	},
@@ -286,12 +303,34 @@ export const coreSubjectTypes = {
 			// Its units in their order: the log names those added and removed.
 			equipmentIds: { label: m.activity_field_units, ref: "unit", set: true },
 			engineerId: { ref: "engineer" },
+			// Who works on it besides its engineer: the log names those added and removed.
+			colleagueIds: { label: m.activity_field_colleagues, ref: "engineer", set: true },
 			type: { format: labelled("orderType") },
 			status: { format: labelled("orderStatus") },
 			priority: { format: labelled("orderPriority") },
 			scheduledFor: { format: moment },
+			scheduledUntil: { format: moment, label: m.orders_until },
+			siteId: { ref: "site" },
 			completedAt: { format: moment },
 			laborHours: { format: hours },
+		},
+	},
+	/** What the office paid a supplier for an order; the log and the table keep its first name. */
+	order_purchase: {
+		noun: m.orders_supplier_cost_title,
+		onParentPage: true,
+		fields: {
+			reference: { label: m.orders_supplier_cost_reference },
+			supplier: { label: m.orders_supplier_cost_supplier },
+			amount: { label: m.orders_supplier_cost_amount, format: money },
+		},
+	},
+	order_document: {
+		noun: m.activity_subject_order_document,
+		onParentPage: true,
+		fields: {
+			title: { label: m.activity_field_title },
+			customerVisible: { label: m.orders_share_document },
 		},
 	},
 	/**
@@ -299,6 +338,30 @@ export const coreSubjectTypes = {
 	 * place among the order's photos (`#1`); logged with its order as its parent, on whose page it is.
 	 */
 	order_photo: { noun: m.activity_subject_order_photo, onParentPage: true },
+	/**
+	 * Time registered on an order (`order_time`), by who worked and the day; logged with its order as
+	 * its parent, on whose page it is.
+	 */
+	order_time: {
+		noun: m.activity_subject_order_time,
+		onParentPage: true,
+		fields: {
+			engineerId: { ref: "engineer" },
+			day: { label: m.orders_time_day, format: day },
+			workStart: { label: m.orders_time_start },
+			workEnd: { label: m.orders_time_end },
+			breakMinutes: { label: m.orders_time_break, format: duration },
+			workMinutes: { label: m.orders_time_work, format: duration },
+			travelToMinutes: { label: m.orders_time_travel_to, format: duration },
+			travelBackMinutes: { label: m.orders_time_travel_back, format: duration },
+			distanceTo: { label: m.orders_time_distance_to },
+			distanceBack: { label: m.orders_time_distance_back },
+			extraMinutes: { label: m.orders_time_extra, format: duration },
+			extraDescription: { label: m.orders_time_extra_description },
+			extraUnforeseen: { label: m.orders_time_extra_unforeseen },
+			correctionMinutes: { label: m.orders_time_correction, format: duration },
+		},
+	},
 	/**
 	 * A unit's document (`equipment_document`), by its title; logged with its unit as its parent, on
 	 * whose page it is.
@@ -311,6 +374,14 @@ export const coreSubjectTypes = {
 			kind: { label: m.activity_field_kind, format: labelled("equipmentDocumentKind") },
 		},
 	},
+	annual_budget: {
+		noun: m.customers_budget_title,
+		fields: {
+			amount: { label: m.customers_budget_limit, format: money },
+			maintenance: { label: m.customers_budget_extra, format: money },
+		},
+	},
+	company: { noun: m.settings_company_title, href: () => resolve("/(app)/settings") },
 	/** An optional module (`#lib/modules/manifests.ts`), by its id; shown by its name. */
 	module: {
 		noun: m.activity_subject_module,

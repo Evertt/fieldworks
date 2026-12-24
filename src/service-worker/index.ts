@@ -78,13 +78,19 @@ const maxQueriesPerPage = 40;
 /** How many live queries' last answers the worker remembers (see `passLiveStream`). */
 const maxLiveQueries = 100;
 
-/** Queries the worker leaves alone: their answer says how long something runs from now. */
-const uncached = new Set(["getOpenOffers"]);
+/** Time-sensitive proposals and private account data must come straight from the server. */
+const uncached = new Set([
+	"getOpenOffers",
+	"getTriage",
+	"getAccount",
+	"getInstallation",
+	"getInvitation",
+]);
 
 /** Changes that outdate only the answers of their own remote file (by its hash). */
 const quietChanges = new Set(["rememberTable"]);
 /** Changes after which nothing cached is the user's any more. */
-const scopeChanges = new Set(["signOut", "switchOrganization"]);
+const scopeChanges = new Set(["signOut", "switchOrganization", "choosePassword"]);
 
 /** The headers the worker adds to a stored answer: when it asked for it, and when it got it. */
 const askedAtHeader = "x-swr-asked-at";

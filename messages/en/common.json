@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"common_number_exhausted": "Cannot assign a number. The sequence is too large.",
 	"common_app_name": "Fieldworks",
 	"common_nav_operations": "Operations",
 	"common_nav_records": "Records",
@@ -390,5 +391,13 @@
 	"common_save_changed_more": "{fields} and {count} more",
 	"common_save_part_failed": "Part of the form couldn't load. Reload the form before saving.",
 	"common_save_modules_changed": "A module was switched on or off since you opened this. Load the latest version first.",
-	"common_nav_assistant": "Planning assistant"
+	"common_nav_assistant": "Planning assistant",
+	"common_month_before": "The month before",
+	"common_month_after": "The month after",
+	"common_year_before": "The year before",
+	"common_year_after": "The year after",
+	"common_day_count": "{day}: {count} planned",
+	"common_newest": "Newest",
+	"common_older": "Older",
+	"common_older_pages": "Older pages"
 }

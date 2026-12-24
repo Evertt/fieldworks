@@ -13,6 +13,7 @@ import {
 	getDoorDock,
 	saveCustomerDock,
 } from "#modules/docks/docks.remote.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -151,11 +152,13 @@ describe("Weggemans' docks", () => {
 	test("a manager edits one; logged", async () => {
 		const weggemans = await customerNamed("Weggemans Logistiek");
 		const dock = await dockNamed("DOCK 09");
+		const version = await versionOf(shltr.owner, "dock", dock.id);
 		const answer = await as(shltr.owner, () =>
 			submit(
 				saveCustomerDock,
 				dockForm(weggemans.code, weggemans.site, {
 					dockId: String(dock.id),
+					version,
 					position: "P-09 · Expeditie west",
 				}),
 			),

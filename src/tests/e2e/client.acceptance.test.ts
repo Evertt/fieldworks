@@ -84,7 +84,7 @@ describe("accepting and rejecting", () => {
 		await app.go(`/orders/${report.number}`);
 		await app.page.getByRole("button", { name: "Accept" }).click();
 		const dialog = app.page.getByRole("dialog");
-		await dialog.getByLabel("Engineer").selectOption({ label: "Lev Hoekstra" });
+		await dialog.getByLabel("Engineer", { exact: true }).selectOption({ label: "Lev Hoekstra" });
 		const tomorrow = Temporal.Now.plainDateISO().add({ days: 1 }).toString();
 		await dialog.getByLabel("Day").fill(tomorrow);
 		await dialog.getByLabel("Time").fill("09:30");
@@ -117,7 +117,7 @@ describe("accepting and rejecting", () => {
 		expect(await app.page.getByRole("link", { name: "Edit" }).count()).toBe(0);
 		await app.page.getByRole("button", { name: "Accept" }).click();
 		const dialog = app.page.getByRole("dialog");
-		await dialog.getByLabel("Engineer").selectOption({ label: "Lev Hoekstra" });
+		await dialog.getByLabel("Engineer", { exact: true }).selectOption({ label: "Lev Hoekstra" });
 		await app.submit(dialog.getByRole("button", { name: "Accept" }));
 		expect(await app.issues()).toContain("Choose a day to plan it for the engineer.");
 		expect((await stored(report.id)).status).toBe("awaiting_acceptance");

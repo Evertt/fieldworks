@@ -16,6 +16,7 @@ import {
 	getMaterial,
 	updateMaterial,
 } from "#modules/materials/material.remote.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -187,12 +188,17 @@ describe("creating and editing a material", () => {
 
 	test("editing saves the name, the price and the unit while it's unused, but not the stock; logged", async () => {
 		const created = await latest();
+		const version = await versionOf(north.owner, "material", created.id);
 		const answer = await as(north.owner, () =>
-			submit(updateMaterial, editOf(created, { unit: "m", unitPrice: 3.99, stock: 99 })),
+			submit(updateMaterial, editOf(created, { version, unit: "m", unitPrice: 3.99, stock: 99 })),
 		);
 		expect(answer).toMatchObject({ status: 303, location: `/materials/${created.sku}` });
 		expect(answer.refreshed).toContain("getMaterial");
 		expect(await material(created.sku)).toMatchObject({ unit: "m", unit_price: 399, stock: 4 });
+		const stale = await as(north.owner, () =>
+			submit(updateMaterial, editOf(created, { version, unit: "m" })),
+		);
+		expect(stale.issues?.[0].path).toEqual(["version"]);
 		const [, updated] = await logOf(created.id);
 		expect(updated.action).toBe("updated");
 		expect(JSON.parse(updated.changes!)).toMatchObject({

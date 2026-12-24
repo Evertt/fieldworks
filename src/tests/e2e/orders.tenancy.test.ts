@@ -75,7 +75,7 @@ describe("in South", () => {
 	test("a new order gets South's next number and South's prices", async () => {
 		const { page } = app;
 		await app.go("/orders/new");
-		expect((await page.getByLabel("Customer").locator("option").count()) - 1).toBe(
+		expect((await page.getByLabel("Customer", { exact: true }).locator("option").count()) - 1).toBe(
 			await countIn("customer", south.id),
 		);
 		await page.getByRole("button", { name: "Add material" }).click();
@@ -84,7 +84,7 @@ describe("in South", () => {
 			await countIn("material", south.id),
 		);
 		await material.selectOption({ index: 1 });
-		await page.getByLabel("Customer").selectOption({ index: 1 });
+		await page.getByLabel("Customer", { exact: true }).selectOption({ index: 1 });
 		await page.getByLabel("Description").fill("South test order");
 		// Scheduled, so its line takes stock.
 		await page.getByLabel("Status").selectOption("scheduled");

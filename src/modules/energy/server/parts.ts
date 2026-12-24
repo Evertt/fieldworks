@@ -11,15 +11,15 @@
  * (`thresholds.ts`). Each change is logged against the site.
  */
 import { and, eq, ne, type SQL } from "drizzle-orm";
-import type { SQLiteInsertValue, SQLiteUpdateSetSource } from "drizzle-orm/sqlite-core";
 
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+import { type Subject } from "#lib/server/activity/index.ts";
 import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { withTenantRefs } from "#lib/server/db/columns.ts";
 import { db } from "#lib/server/db/index.ts";
 import { equipment } from "#lib/server/db/schema.ts";
 import { deleteAndLog, nextPosition, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { ConsumerInput, DoorInput, ZoneInput } from "../setup/setup-schema.ts";
 import { energyAlert, energyConsumer, energyDoor, energyZone } from "./schema.ts";
@@ -117,6 +117,7 @@ async function upsertPart<T extends Part>(
 	{
 		site,
 		subject,
+		version,
 		before,
 		values,
 		logged,
@@ -124,6 +125,7 @@ async function upsertPart<T extends Part>(
 	}: {
 		site: Site;
 		subject: Omit<Subject, "id">;
+		version?: number;
 		before: { id: number } | undefined;
 		values: Partial<T["$inferInsert"]>;
 		logged: Record<string, unknown>;
@@ -131,25 +133,18 @@ async function upsertPart<T extends Part>(
 	},
 ) {
 	await db.transaction(async (tx) => {
-		const logs = (id: number) => ({ subject: { ...subject, id }, parent: siteSubject(site) });
-		if (before) {
-			await tx
-				.update(table)
-				.set(values as SQLiteUpdateSetSource<T>)
-				.where(idInTenant(table, before.id));
-			await recordActivity(tx, { action: "updated", ...logs(before.id), before, after: logged });
-			return;
-		}
-		// Doors have no place of their own: they're listed by code.
-		const position = ordered && {
-			position: await nextPosition(tx, table as typeof energyZone, ordered),
-		};
-		const { organizationId } = currentTenant();
-		const [row] = await tx
-			.insert(table)
-			.values({ organizationId, ...position, ...values } as SQLiteInsertValue<T>)
-			.returning({ id: table.id });
-		await recordActivity(tx, { action: "created", ...logs(row.id), after: logged });
+		const position =
+			!before && ordered
+				? { position: await nextPosition(tx, table as typeof energyZone, ordered) }
+				: {};
+		await saveAndLog(tx, table, {
+			...subject,
+			before,
+			version,
+			values: { ...values, ...position },
+			after: logged,
+			parent: siteSubject(site),
+		});
 	});
 }
 
@@ -169,6 +164,7 @@ export async function saveZone(siteId: number, input: ZoneInput) {
 	const values = { code: input.code, name: input.name, floor: input.floor, areaM2: input.areaM2 };
 	await upsertPart(energyZone, {
 		site,
+		version: input.version,
 		subject: { type: "energy_zone", label: input.code },
 		before,
 		values: { energySiteId: site.id, ...values },
@@ -192,6 +188,7 @@ export async function saveConsumer(siteId: number, input: ConsumerInput) {
 	const fields = { name: input.name, ratedKw: input.ratedKw };
 	await upsertPart(energyConsumer, {
 		site,
+		version: input.version,
 		subject: { type: "energy_consumer", label: input.name },
 		before,
 		values: { zoneId: zone.id, ...fields, ...unit },
@@ -228,6 +225,7 @@ export async function saveDoor(siteId: number, input: DoorInput) {
 	};
 	await upsertPart(energyDoor, {
 		site,
+		version: input.version,
 		subject: { type: "energy_door", label: input.code },
 		before,
 		values: { energySiteId: site.id, zoneId: zone.id, ...fields, ...unit },

@@ -38,6 +38,16 @@ organization. It starts at `/`, the dashboard, and has the whole company in it:
 Roles in the office: `owner` and `admin` (the managers) and `member`. A member does everything
 above except the settings.
 
+On a phone there's a smaller set of pages for them, at `/planner`: **To do** (reports to accept, orders
+to plan, and what's left of earlier days), **Day** (who does what), **Search** and **Customers**. An
+order opens to accept or plan it and to call the engineer or the customer, and a customer's page makes
+a new order in a few fields. Day shows the whole day, even for a team with more than 50 visits. A visit appears under the lead and each colleague. The month counts it once. Reopen the planning dialog if someone changed the order while it was open.
+
+## The mobile app
+
+One iPhone app has the pages for a phone: who signs in decides whether it opens the engineer portal,
+the customer portal or the planner's pages.
+
 ## The engineer portal
 
 For field engineers, on a phone: a phone app, with buttons, rows and fields as large as a thumb
@@ -46,7 +56,7 @@ orders planned for the engineer, by day, and the recent ones. An order opens to 
 site and its access notes, the customer's contact with call and email buttons.
 
 On a scheduled order the engineer taps **On my way** when they set out, which the customer reads
-in their portal and is told of; then they start the job (or start it at once), log the hours, adds notes and photos, and completes it: the customer
+in their portal and is told of; then they start the job (or start it at once), register their time, adds notes and photos, and completes it: the customer
 signs on the screen, and so does the engineer. Scanning a unit's or a place's QR code opens it in
 this portal, with the engineer's open orders for it, a unit also with its manuals and documents
 to open on the spot and its timeline (see [A unit's timeline](/wiki/domains/unit-timeline)): with the phone's camera, or with the scan button in the portal's header,
@@ -69,6 +79,9 @@ locations, as lists of rows to tap. An order's page follows it on a timeline: re
 an engineer scheduled, the engineer on the way, resolved (or rejected, with the reason). The bell
 in the header tells each change of their orders, and the contact who reported a breakdown also
 gets an email per change, in the language they reported it in.
+
+The calendar at the top of Orders shows a month, with a mark on the days someone comes. Tap a day to see
+its visits.
 
 A row on Home, **All sites**, opens `/portal/sites`: every site the contact follows in one view,
 live, worst first, so a head office sees at a glance where a fault is open, an engineer is on the
@@ -100,11 +113,20 @@ only, only those sites'. They don't see the engineers' notes; of an engineer the
 name. The role is `customer`; an owner or admin invites a contact from the customer's page,
 under Portal access.
 
+## Your account
+
+Everyone has **Your account** in their menu, whatever their role: their name, and their password. Changing
+it signs you out everywhere else. **Forgot your password?** on the sign-in page mails a link to choose
+a new one. The link works once for an hour. Each account gets up to three requests per hour. A successful reset invalidates all links and signs you out on every device.
+
 ## And a fourth place: /ops
 
 Developers have a small area at `/ops` for reading the bug reports people record, and for
-restoring any organization's deleted records or deleting them for good. It isn't a tenant's shell
+restoring any organization's deleted records or deleting them for good. **Organizations** lists the companies here with how much
+they use it, and adds one: its owner gets an invitation by mail. It isn't a tenant's shell
 and isn't in `shells.ts`; only the emails listed in `DEVELOPER_EMAILS` get in.
+
+Until someone joins, you can resend the owner's invitation from the overview. This replaces the old link. If delivery fails, the organization stays in the list. Check the mail setup and resend.
 
 <HowItWorks />
 
@@ -148,7 +170,7 @@ customer's contact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={151}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={153}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">the cards above</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">the phone frame</SourceLink> and
   <SourceLink path="src/lib/themes/touch.css">the tap sizes</SourceLink>

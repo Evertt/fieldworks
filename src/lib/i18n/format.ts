@@ -119,6 +119,12 @@ export const formatLongDay = dateFormatter({ weekday: "long", day: "numeric", mo
 /** Formats a month, e.g. `October 2026`, in Dutch `oktober 2026`. */
 export const formatMonth = dateFormatter({ month: "long", year: "numeric" });
 
+/** Formats a day of the week, e.g. `Mon`, in Dutch `ma`. */
+export const formatWeekday = dateFormatter({ weekday: "short" });
+
+/** Formats a month of a known year, e.g. `Oct`, in Dutch `okt`. */
+export const formatShortMonth = dateFormatter({ month: "short" });
+
 /**
  * Formats a day stored as text, e.g. in the activity log: `yyyy-mm-dd`, or, as logged before days
  * were days (`Temporal.PlainDate`), the moment of its midnight, e.g. `2026-10-11T22:00:00.000Z`.
@@ -183,6 +189,26 @@ export function formatStopwatch(milliseconds: number, { hours = false } = {}) {
  * or `1.250`.
  */
 export const formatNumber = numberFormatter({ maximumFractionDigits: 2 });
+
+const hourUnit = numberFormatter({ style: "unit", unit: "hour", maximumFractionDigits: 0 });
+const minuteUnit = numberFormatter({ style: "unit", unit: "minute", maximumFractionDigits: 0 });
+
+/** Formats a duration in minutes, e.g. `95` → `1 hr 35 min`; in Dutch `1 u 35 min`. */
+export function formatMinutes(minutes: number, locale?: Locale) {
+	const size = Math.abs(minutes);
+	const [hours, rest] = [Math.floor(size / 60), size % 60];
+	const text = [
+		...(hours ? [hourUnit(hours, locale)] : []),
+		...(rest || !hours ? [minuteUnit(rest, locale)] : []),
+	].join(" ");
+	return minutes < 0 ? `−${text}` : text;
+}
+
+const kilometreUnit = numberFormatter({ style: "unit", unit: "kilometer" });
+
+/** A distance in kilometres, e.g. `24 km`. */
+export const formatKilometres = (kilometres: number, locale?: Locale) =>
+	kilometreUnit(kilometres, locale);
 
 const kilobytes = numberFormatter({ style: "unit", unit: "kilobyte", maximumFractionDigits: 0 });
 const megabytes = numberFormatter({ style: "unit", unit: "megabyte", maximumFractionDigits: 1 });

@@ -85,6 +85,7 @@ describe("modules", () => {
 			{ module_id: "contracts" },
 			{ module_id: "invoices" },
 			{ module_id: "materials" },
+			{ module_id: "partners" },
 		]);
 		expect(await moduleEntries("contracts", south.id, since)).toEqual([
 			{ action: "module_enabled" },
@@ -100,13 +101,13 @@ describe("modules", () => {
 		const card = moduleCard(contracts);
 		await app.submit(card.getByRole("button", { name: "Disable" }));
 		await card.getByText("Disabled").waitFor();
-		// South's own modules (invoicing, materials) stay.
+		// South's own modules (invoicing, materials and partners) stay.
 		expect(
 			await rows(
 				`select module_id from organization_module where organization_id = ? order by module_id`,
 				[south.id],
 			),
-		).toEqual([{ module_id: "invoices" }, { module_id: "materials" }]);
+		).toEqual([{ module_id: "invoices" }, { module_id: "materials" }, { module_id: "partners" }]);
 		expect(await sidebarLink(contracts).count()).toBe(0);
 		expect((await app.go("/contracts"))?.status()).toBe(404);
 		// One entry for each change, none for invoicing, which stayed.

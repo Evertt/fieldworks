@@ -5,7 +5,7 @@
 use std::{
     collections::HashMap,
     io,
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::Duration,
 };
 
@@ -52,8 +52,14 @@ const RESPONSE_HEADERS: [&str; 4] = ["content-type", "location", "cache-control"
 /// The cookies the page's scripts may send along (`src/mobile/cookies.ts`).
 const SCRIPT_COOKIES: [&str; 2] = ["PARAGLIDE_LOCALE", "TIME_ZONE"];
 
-/// The bundled pages a plain form is sent from, and all below `/my`.
-const FORM_PAGES: [&str; 3] = ["/login", "/my", "/transport/driver"];
+/// The bundled pages a plain form is sent from (signing out, the demo's "View as"), and all below
+/// `/my` and `/portal`. `/` is the app's own page, for who has neither portal.
+const FORM_PAGES: [&str; 5] = ["/", "/login", "/my", "/portal", "/transport/driver"];
+
+/// The folders of the server's files, each named by its id: the list `src/mobile/files.ts` goes by.
+static FILE_FOLDERS: LazyLock<Vec<String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../src/mobile/files.json")).expect("a list of folders")
+});
 
 /// A cookie of the server's, with when it ends (seconds since 1970), if it said so.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -98,11 +104,11 @@ pub struct Head {
     headers: Vec<(String, String)>,
 }
 
-/// Whether `path` is a file of the server's: `/photos/<id>`, `/documents/<id>`, `/condition/photos/<id>`.
+/// Whether `path` is a file of the server's: an id in one of `FILE_FOLDERS`.
 fn is_file(path: &str) -> bool {
-    ["/photos/", "/documents/", "/condition/photos/"]
+    FILE_FOLDERS
         .iter()
-        .filter_map(|folder| path.strip_prefix(folder))
+        .filter_map(|folder| path.strip_prefix(folder.as_str()))
         .any(|id| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
@@ -125,7 +131,9 @@ fn target(method: &Method, path: &str) -> Option<Url> {
     let form = || {
         url.query()
             .is_some_and(|query| query.starts_with("/remote="))
-            && (FORM_PAGES.contains(&pathname) || pathname.starts_with("/my/"))
+            && (FORM_PAGES.contains(&pathname)
+                || pathname.starts_with("/my/")
+                || pathname.starts_with("/portal/"))
     };
     let allowed = match *method {
         Method::GET => remote || pathname.starts_with("/q/"),
@@ -487,6 +495,8 @@ mod tests {
             "/_app/remote/abc/login",
             "/my?/remote=abc%2FsignOut",
             "/my/ORD-1?/remote=a",
+            "/portal/more?/remote=a",
+            "/?/remote=a",
         ] {
             assert!(target(&Method::POST, path).is_some(), "{path}");
         }
@@ -503,6 +513,8 @@ mod tests {
             "@evil.example/_app/remote/",
             ".evil.example/_app/remote/",
             "/my",
+            "/",
+            "/orders?/remote=a",
         ] {
             assert!(target(&Method::GET, path).is_none(), "{path}");
             assert!(target(&Method::POST, path).is_none(), "{path}");
@@ -519,8 +531,10 @@ mod tests {
 
     #[test]
     fn serves_only_files() {
+        assert!(is_file("/documents/order/12") && is_file("/documents/location/12"));
         assert!(is_file("/photos/12") && is_file("/documents/3") && is_file("/condition/photos/4"));
         assert!(!is_file("/photos/") && !is_file("/photos/12/../..") && !is_file("/my"));
+        assert!(!is_file("/documents/order/") && !is_file("/documents/other/12"));
     }
 
     fn open(folder: &Path) -> Backend {

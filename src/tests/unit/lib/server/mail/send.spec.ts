@@ -44,7 +44,7 @@ afterEach(() => {
 
 test("without SMTP_URL, mail is logged instead of sent", async () => {
 	const log = vi.spyOn(console, "info").mockImplementation(() => {});
-	await sendMail(mail);
+	expect(await sendMail(mail)).toBe(false);
 	expect(log).toHaveBeenCalledOnce();
 	expect(log.mock.calls[0][0]).toContain("To: new@example.com");
 	expect(log.mock.calls[0][0]).toContain("https://example.com/x");
@@ -54,7 +54,7 @@ test("without SMTP_URL, mail is logged instead of sent", async () => {
 
 test("with SMTP_URL, mail goes through SMTP", async () => {
 	env.SMTP_URL = "smtp://localhost:2525";
-	await sendMail(mail);
+	expect(await sendMail(mail)).toBe(true);
 	expect(smtp.createTransport).toHaveBeenCalledWith("smtp://localhost:2525");
 	expect(smtp.sendMail).toHaveBeenCalledWith({ from: env.MAIL_FROM, ...mail });
 });
@@ -68,7 +68,7 @@ test("a message SMTP refuses fails the call, for the caller to handle", async ()
 test("with MAIL_OUTBOX, mail is appended to that file, even if SMTP_URL is set", async () => {
 	env.MAIL_OUTBOX = join(folder, "outbox.jsonl");
 	env.SMTP_URL = "smtp://localhost:2525";
-	await sendMail(mail);
+	expect(await sendMail(mail)).toBe(true);
 	await sendMail({ ...mail, subject: "Again" });
 	const lines = readFileSync(env.MAIL_OUTBOX, "utf8")
 		.trim()
@@ -79,4 +79,10 @@ test("with MAIL_OUTBOX, mail is appended to that file, even if SMTP_URL is set",
 		{ ...mail, subject: "Again" },
 	]);
 	expect(smtp.sendMail).not.toHaveBeenCalled();
+});
+
+test("a required transport refuses console delivery", async () => {
+	await expect(sendMail(mail, { requireTransport: true })).rejects.toThrow(
+		"Mail transport unavailable",
+	);
 });

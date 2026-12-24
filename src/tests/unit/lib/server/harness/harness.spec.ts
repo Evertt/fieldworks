@@ -99,7 +99,11 @@ describe("running as someone", () => {
 		expect(seen.modules).not.toContain("docks");
 		// The same account, in South.
 		expect(await as(south.owner, () => currentTenant().organizationId)).toBe("org-south");
-		expect(await as(south.owner, () => currentTenant().modules)).toEqual(["invoices", "materials"]);
+		expect(await as(south.owner, () => currentTenant().modules)).toEqual([
+			"invoices",
+			"materials",
+			"partners",
+		]);
 	});
 
 	test("as the demo's engineers and customers' contacts, with what they're linked to", async () => {

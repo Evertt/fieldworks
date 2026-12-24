@@ -13,6 +13,7 @@ import { getOrders } from "#lib/orders/list/order-list.remote.ts";
 import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
 import { ordersList } from "#lib/orders/list/orders-list.ts";
 import { deleteOrder, getOrder } from "#lib/orders/order.remote.ts";
+import { saveOrderTime } from "#lib/orders/remotes.ts";
 import { transitionOrder } from "#lib/orders/server/lifecycle.ts";
 import * as mail from "#lib/orders/server/reporter-mail.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -67,6 +68,10 @@ async function fixture(from: ManualOrderStatus = "quote", engineer: number | nul
 	await rows(
 		"insert into checklist(organization_id,order_id,equipment_id,template_id,name,validity_months,kind,status) values(?,?,?,1,'Test',12,'inspection','completed')",
 		[org, id, unit.id],
+	);
+	await rows(
+		"insert into order_progress(organization_id,order_id,status_id,user_name) select ?,?,min(id),'Test' from progress_status where organization_id=?",
+		[org, id, org],
 	);
 	await rows("insert into partner_order_classification(organization_id,order_id) values(?,?)", [
 		org,
@@ -123,7 +128,13 @@ test("the fixture covers every contributor to saving orders and their units", ()
 			.filter((mod) => mod.contributions.some((c) => c.point === hook))
 			.map((mod) => mod.id)
 			.sort();
-	expect(contributors(saving)).toEqual(["checklists", "materials", "partner-programme"]);
+	expect(contributors(saving)).toEqual([
+		"automations",
+		"checklists",
+		"materials",
+		"partner-programme",
+		"partners",
+	]);
 	expect(contributors(units)).toEqual(["checklists"]);
 });
 
@@ -185,6 +196,40 @@ test("a shortage refuses the whole undo with the materials message", async () =>
 	});
 	expect(await statusOf(id)).toBe("cancelled");
 	expect(await tenantDump(org)).toEqual(before);
+});
+
+test("editing completed hours does not take stock missed while materials was off", async () => {
+	const { id } = await withoutModule("north", "materials", () => fixture("completed"));
+	expect(await held(id)).toBe(0);
+	expect(
+		await as(north.member, () =>
+			submit(saveOrderTime, {
+				orderId: String(id),
+				day: "2026-12-24",
+				workStart: "08:00",
+				workEnd: "10:00",
+			}),
+		),
+	).toMatchObject({ status: 200 });
+	expect(await held(id)).toBe(0);
+});
+
+test("putting back a decision never queues the returning status automation", async () => {
+	const { id } = await fixture("scheduled");
+	const automation = await value<number>(
+		`insert into automation(organization_id,name,enabled,trigger,order_status,to_customer,to_engineers,to_reporter,alert) values(?,'Undo guard',1,'order','scheduled',0,0,0,1) returning id`,
+		[org],
+	);
+	try {
+		const result = await change(id, "cancelled");
+		expect(await back(result.undo!.token)).toMatchObject({ status: 200 });
+		expect(await statusOf(id)).toBe("scheduled");
+		expect(
+			await value("select count(*) from automation_run where automation_id=?", [automation]),
+		).toBe(0);
+	} finally {
+		await rows("delete from automation where id=?", [automation]);
+	}
 });
 
 test("after materials comes back on, undo takes what the restored status needs", async () => {
@@ -306,6 +351,41 @@ test("restoring a status leaves the same inactive engineer in place", async () =
 describe("deleting an order", () => {
 	const remove = (id: number) => as(north.member, () => submit(deleteOrder, { id: String(id) }));
 	const removeAll = (ids: number[]) => as(north.member, () => data(bulkDeleteOrders, { ids }));
+	test("deletion revokes colleagues too and undo restores their time and access", async () => {
+		const { id, number } = await fixture("in_progress", null);
+		await rows("delete from checklist where order_id=?", [id]);
+		await rows("insert into order_colleague(organization_id,order_id,engineer_id) values(?,?,?)", [
+			org,
+			id,
+			erik,
+		]);
+		const tripId = await value<number>(
+			"insert into trip(organization_id,description,required,stop_count) values(?,'Undo',1,1) returning id",
+			[org],
+		);
+		await rows("insert into trip_stop(organization_id,trip_id,order_id,position) values(?,?,?,1)", [
+			org,
+			tripId,
+			id,
+		]);
+		await rows(
+			"insert into order_time(organization_id,order_id,engineer_id,worker_name,day,work_minutes) values(?,?,?,'Erik','2026-12-24',45)",
+			[org, id, erik],
+		);
+		const result = await removeAll([id]);
+		expect(result).toMatchObject({ done: 1, skipped: [] });
+		const changes = await value<string>(
+			"select changes from activity where subject_type='order' and subject_id=? and action='deleted'",
+			[String(id)],
+		);
+		expect(JSON.parse(changes)).toEqual({ colleagueIds: [[erik], []] });
+		expect(await as(north.engineer, () => call(getMyOrder, number))).toMatchObject({ status: 404 });
+		expect(await back(result.undo!.token)).toMatchObject({ status: 200 });
+		expect((await as(north.engineer, () => data(getMyOrder, number))).time).toMatchObject([
+			{ workMinutes: 45, changeable: true },
+		]);
+	});
+
 	const exists = async (id: number) =>
 		(await value<number>('select count(*) from "order" where id=?', [id])) === 1;
 	const kept = () => value<number>("select count(*) from deletion where organization_id=?", [org]);
@@ -356,6 +436,14 @@ describe("deleting an order", () => {
 			"insert into order_request(organization_id,order_id,reporter_name) values(?,?,'Reporter')",
 			[org, id],
 		);
+		await rows(
+			"insert into order_site(organization_id,order_id,customer_id,site_id) select organization_id,?,customer_id,site_id from equipment where id=?",
+			[id, units[0].id],
+		);
+		await rows(
+			"insert into order_document(organization_id,order_id,title,customer_visible,object_key,content_type,size,filename) values(?,?,'Plan',1,?,'application/pdf',8,'plan.pdf')",
+			[org, id, `${org}/order-documents/${id}.pdf`],
+		);
 		return { ...made, checklist };
 	}
 
@@ -376,6 +464,8 @@ describe("deleting an order", () => {
 				"order_line",
 				"order_note",
 				"order_photo",
+				"order_site",
+				"order_document",
 				"order_signoff",
 				"order_request",
 				"checklist",

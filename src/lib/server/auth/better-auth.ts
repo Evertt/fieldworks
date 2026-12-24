@@ -5,13 +5,13 @@ import { betterAuth } from "better-auth/minimal";
 import { organization } from "better-auth/plugins/organization";
 import { adminAc, memberAc, ownerAc } from "better-auth/plugins/organization/access";
 import { sveltekitCookies } from "better-auth/svelte-kit";
-import { sql } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 
 import { INVITATION_EXPIRES_IN } from "#lib/auth/index.ts";
 import type { MemberRole } from "#lib/auth/index.ts";
 import * as authSchema from "#lib/server/db/auth.schema.ts";
 import { db } from "#lib/server/db/index.ts";
-import { invitationMail, sendMail } from "#lib/server/mail/index.ts";
+import { invitationMail, passwordMail, sendMail } from "#lib/server/mail/index.ts";
 
 /**
  * The organization a user works in when they sign in: the first one they joined, or none yet (e.g.
@@ -25,8 +25,26 @@ async function initialOrganizationId(userId: string) {
 	return row?.id ?? null;
 }
 
+/** Never let a request choose the destination of a production account link. */
+export function accountLink(path: string) {
+	const origin =
+		ORIGIN || (import.meta.env.DEV ? new URL(getRequestEvent().request.url).origin : undefined);
+	if (!origin) throw new Error("Missing public origin");
+	return new URL(path, origin);
+}
+
+/** Invalidate all outstanding reset links when either password flow succeeds. */
+export async function forgetResetLinks(userId: string) {
+	const { verification } = authSchema;
+	await db
+		.delete(verification)
+		.where(and(eq(verification.value, userId), like(verification.identifier, "reset-password:%")));
+}
+
 export const auth = betterAuth({
 	baseURL: ORIGIN,
+	// Only the app's gated forms initiate these operations.
+	disabledPaths: ["/request-password-reset", "/reset-password", "/change-password"],
 	secret: BETTER_AUTH_SECRET,
 	// The schema given, so the adapter doesn't ask `db` for it while the module loads: on Cloudflare
 	// the database is reached only inside a request (`#lib/server/db/durable.ts`).
@@ -36,12 +54,36 @@ export const auth = betterAuth({
 	advanced: { database: { validateSchema: false } },
 	// Accounts are created by the seed, `pnpm run org:create` and accepting an invitation
 	// (`/invite/[id]`), not by sign-up.
-	emailAndPassword: { enabled: true, disableSignUp: true },
+	emailAndPassword: {
+		enabled: true,
+		disableSignUp: true,
+		// "Forgot your password" (`/password`).
+		sendResetPassword: async ({ user, token }) => {
+			try {
+				const url = accountLink("/password");
+				url.hash = new URLSearchParams({ token }).toString();
+				await sendMail(passwordMail({ to: user.email, name: user.name, url: url.href }), {
+					requireTransport: true,
+				});
+			} catch {
+				// The library logs rejected callbacks verbatim. Keep transport details private.
+				console.error("Password reset delivery failed");
+			}
+		},
+		revokeSessionsOnPasswordReset: true,
+		onPasswordReset: ({ user }) => forgetResetLinks(user.id),
+	},
 	databaseHooks: {
 		session: {
 			create: {
-				before: async (session) => ({
-					data: { ...session, activeOrganizationId: await initialOrganizationId(session.userId) },
+				before: async (session, ctx) => ({
+					data: {
+						...session,
+						activeOrganizationId:
+							(ctx?.path === "/change-password" && ctx.context.session?.user.id === session.userId
+								? getRequestEvent().locals.tenant?.organizationId
+								: undefined) ?? (await initialOrganizationId(session.userId)),
+					},
 				}),
 			},
 		},
@@ -69,7 +111,7 @@ export const auth = betterAuth({
 						organization: organization.name,
 						inviter: inviter.user.name,
 						role,
-						url: new URL(`/invite/${id}`, ORIGIN || getRequestEvent().url.origin).href,
+						url: accountLink(`/invite/${id}`).href,
 						expiresAt: invitation.expiresAt,
 					}),
 				);

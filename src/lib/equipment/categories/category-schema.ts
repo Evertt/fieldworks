@@ -1,7 +1,7 @@
 import * as v from "valibot";
 
 import { engineerSpecialties } from "#lib/models.ts";
-import { id, text } from "#lib/schema.ts";
+import { hiddenInt, id, text } from "#lib/schema.ts";
 
 /** The most a category's name may have. */
 const categoryNameMax = 60;
@@ -29,6 +29,10 @@ const categoryFields = {
 
 export const newCategorySchema = v.object(categoryFields);
 
-export const categorySchema = v.object({ id: id(), ...categoryFields });
+export const categorySchema = v.object({
+	id: id(),
+	version: v.optional(hiddenInt()),
+	...categoryFields,
+});
 
 export type CategoryInput = v.InferOutput<typeof newCategorySchema>;

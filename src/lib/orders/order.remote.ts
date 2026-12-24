@@ -3,7 +3,6 @@ import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import * as v from "valibot";
 
-import { getTimeZone } from "#lib/dates.ts";
 import { hiddenInt, id } from "#lib/schema.ts";
 import { versionsOf } from "#lib/server/activity/version.ts";
 import { idInTenant, idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
@@ -18,6 +17,7 @@ import {
 	equipmentLocation,
 	order,
 	orderRequest,
+	orderSite,
 	user,
 } from "#lib/server/db/schema.ts";
 import { deletedTo, refuseOffParts, refuseOtherParts } from "#lib/server/forms.ts";
@@ -26,15 +26,17 @@ import { byKey, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 
+import { appointment } from "./appointment.ts";
 import { orderFields } from "./form/order-schema.ts";
 import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
-import { createOrders } from "./server/creation.ts";
+import { checkWindow, createOrders, setMeetingSite } from "./server/creation.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
 import { beginOrderChange } from "./server/lifecycle.ts";
 import { orderByNumber } from "./server/lookup.ts";
 import { removeOrder } from "./server/operations.ts";
 import { photosOf } from "./server/photos.ts";
 import { STANDARD_HOURLY_RATE, priceOrders } from "./server/pricing.ts";
+import { hasTime } from "./server/time.ts";
 import { tenantOrderTypes } from "./server/types.ts";
 import { onAnyUnit, setOrderUnits, unitIdsOf } from "./server/units.ts";
 import { officeOrders, readWorkRecords } from "./server/work-record.ts";
@@ -58,6 +60,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 	const versions = await versionsOf(db, "order", ids);
 	const [found, records] = await Promise.all([
 		db.query.order.findMany({
+			columns: { externalId: false },
 			where: idsInTenant(order, ids),
 			with: { customer: true, engineer: true },
 		}),
@@ -105,12 +108,16 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 		const one = find(number);
 		const i = found.indexOf(one);
 		const record = orNotFound(records.get(number), notFound(number));
-		const { units, sites, notes, signoff } = record;
+		const { units, sites, notes, time, colleagues, signoff } = record;
 		return {
-			order: { ...one, units, version: versions.get(one.id) ?? 0 },
+			order: { ...one, siteId: record.siteId, units, version: versions.get(one.id) ?? 0 },
 			sites,
 			/** What was recorded on it in the field. */
 			notes,
+			/** The time registered on it. */
+			time,
+			/** Who works on it besides its engineer. */
+			colleagues,
 			signoff,
 			totals: { ...prices[i], laborRate: one.engineer?.hourlyRate ?? STANDARD_HOURLY_RATE },
 			/** From the tenant's modules, e.g. a response time about to be missed. */
@@ -153,7 +160,7 @@ export const getOrderHistory = forMembers.query(v.string(), async (number) => {
 
 /** Everything the order form needs to choose from. */
 export const getOrderFormOptions = forMembers.query(async () => {
-	const [customers, equipments, engineers] = await Promise.all([
+	const [customers, equipments, engineers, sites] = await Promise.all([
 		db
 			.select({ id: customer.id, code: customer.code, name: customer.name })
 			.from(customer)
@@ -196,8 +203,18 @@ export const getOrderFormOptions = forMembers.query(async () => {
 			.from(engineer)
 			.where(inTenant(engineer))
 			.orderBy(asc(engineer.name)),
+		db
+			.select({
+				id: customerSite.id,
+				customerId: customerSite.customerId,
+				name: customerSite.name,
+				city: customerSite.city,
+			})
+			.from(customerSite)
+			.where(inTenant(customerSite))
+			.orderBy(asc(customerSite.name), asc(customerSite.id)),
 	]);
-	return { customers, equipments, engineers };
+	return { customers, equipments, engineers, sites };
 });
 
 const orderSchema = v.object(orderFields);
@@ -220,7 +237,15 @@ interface EditedOrder {
  * or a module can't save its part or let go of a unit, on the form's fields.
  */
 async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
-	const { modules, scheduledTime, equipmentIds: units, ...fields } = input;
+	const {
+		modules,
+		siteId: _siteId,
+		scheduledUntil,
+		untilTime,
+		scheduledTime,
+		equipmentIds: units,
+		...fields
+	} = input;
 	const equipmentIds = [...new Set(units)];
 
 	return db.transaction(async (tx) => {
@@ -229,7 +254,9 @@ async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 		const change = await beginOrderChange(tx, edited?.id ?? null, fields.status, edited?.version);
 		const existing = change.before;
 		if (edited) await refuseOtherParts(tx, "orders.form", edited.parts);
-		await refuseProblems(tx, input);
+		const workSite = await refuseProblems(tx, input);
+		if (Boolean(scheduledUntil) !== Boolean(untilTime))
+			throw new Refused({ path: ["scheduledUntil"], message: m.orders_window_invalid() });
 		// A type the tenant hid is no choice, unless the order has it already.
 		if (!offeredOrderTypes(tenantOrderTypes(), existing?.type).includes(fields.type)) {
 			throw new Refused({ path: ["type"], message: m.orders_type_hidden_refused() });
@@ -240,28 +267,39 @@ async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 
 		const values = {
 			...fields,
+			scheduledUntil: scheduledUntil ? appointment(scheduledUntil, untilTime ?? "00:00") : null,
 			scheduledFor: fields.scheduledFor
-				? fields.scheduledFor
-						.toZonedDateTime({ timeZone: getTimeZone(), plainTime: scheduledTime ?? "00:00" })
-						.toInstant()
+				? appointment(fields.scheduledFor, scheduledTime ?? "00:00")
 				: null,
+			// Registered time decides the hours.
+			...(existing && (await hasTime(tx, existing.id)) && { laborHours: existing.laborHours }),
 			// The status, with the completion date that follows from it.
 			...change.columns,
 		};
 
+		checkWindow(values.scheduledFor, values.scheduledUntil);
+		let previousSite: number | null = null;
 		let orderId: number;
 		let number: string;
 		if (existing) {
 			orderId = existing.id;
+			const [previous] = await tx
+				.delete(orderSite)
+				.where(and(eq(orderSite.orderId, orderId), inTenant(orderSite)))
+				.returning({ siteId: orderSite.siteId });
+			previousSite = previous?.siteId ?? null;
 			number = existing.number;
 			// Its units are its customer's: they go before the customer can change. Otherwise the
 			// units it keeps stay (with what the modules keep about them).
 			if (existing.customerId !== values.customerId) await setOrderUnits(tx, existing, []);
 			await tx.update(order).set(values).where(idInTenant(order, orderId));
 			await setOrderUnits(tx, { id: orderId, customerId: values.customerId }, equipmentIds);
+			await setMeetingSite(tx, orderId, values.customerId, workSite);
 		} else {
 			// Checked, numbered and logged as created there.
-			[{ id: orderId, number }] = await createOrders(tx, [{ ...values, units: equipmentIds }]);
+			[{ id: orderId, number }] = await createOrders(tx, [
+				{ ...values, units: equipmentIds, siteId: workSite },
+			]);
 		}
 
 		// The modules' parts of it, e.g. its materials, and the stock that follows its status; then
@@ -270,8 +308,8 @@ async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 			{ id: orderId, number },
 			{
 				form: modules ?? {},
-				before: { equipmentIds: unitsBefore },
-				after: { ...values, equipmentIds },
+				before: { siteId: previousSite, equipmentIds: unitsBefore },
+				after: { ...values, siteId: workSite, equipmentIds },
 			},
 		);
 		return number;
@@ -279,16 +317,16 @@ async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 }
 
 /** Checks that the order's references exist in the current tenant and belong together. */
-async function checkReferences(tx: Transaction, input: OrderInput): Promise<Problem[]> {
+async function checkReferences(tx: Transaction, input: OrderInput) {
 	const problems: Problem[] = [];
-	const [found, units, assignee] = await Promise.all([
+	const [found, units, assignee, site] = await Promise.all([
 		tx.query.customer.findFirst({
 			columns: { id: true },
 			where: idInTenant(customer, input.customerId),
 		}),
 		input.equipmentIds.length
 			? tx
-					.select({ id: equipment.id, customerId: equipment.customerId })
+					.select({ id: equipment.id, customerId: equipment.customerId, siteId: equipment.siteId })
 					.from(equipment)
 					.where(idsInTenant(equipment, input.equipmentIds))
 			: [],
@@ -298,7 +336,15 @@ async function checkReferences(tx: Transaction, input: OrderInput): Promise<Prob
 					where: idInTenant(engineer, input.engineerId),
 				})
 			: undefined,
+		input.siteId
+			? tx.query.customerSite.findFirst({
+					columns: { customerId: true },
+					where: idInTenant(customerSite, input.siteId),
+				})
+			: undefined,
 	]);
+	if (input.siteId && site?.customerId !== input.customerId)
+		problems.push({ path: ["siteId"], message: m.orders_site_invalid() });
 	if (!found) problems.push({ path: ["customerId"], message: m.orders_unknown_customer() });
 	// Another tenant's unit isn't found: it's no unit of this customer's either.
 	const ownerOf = new Map(units.map((unit) => [unit.id, unit.customerId]));
@@ -308,7 +354,10 @@ async function checkReferences(tx: Transaction, input: OrderInput): Promise<Prob
 	if (input.engineerId && !assignee) {
 		problems.push({ path: ["engineerId"], message: m.orders_unknown_engineer() });
 	}
-	return problems;
+	return {
+		problems,
+		siteId: input.siteId ?? units.find((u) => u.id === input.equipmentIds[0])?.siteId ?? null,
+	};
 }
 
 /**
@@ -317,7 +366,9 @@ async function checkReferences(tx: Transaction, input: OrderInput): Promise<Prob
  */
 async function refuseProblems(tx: Transaction, input: OrderInput) {
 	refuseOffParts(input.modules ?? {});
-	Refused.check(await checkReferences(tx, input));
+	const { problems, siteId } = await checkReferences(tx, input);
+	Refused.check(problems);
+	return siteId;
 }
 
 export const createOrder = forMembers.form(orderSchema, async (input) => {

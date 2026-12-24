@@ -20,6 +20,7 @@ import {
 } from "#modules/condition/components.remote.ts";
 import { getUnitCondition, recordCondition } from "#modules/condition/condition.remote.ts";
 import { componentArticles } from "#modules/condition/server/components.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -181,13 +182,32 @@ describe("a unit's components, in SHLTR's office", () => {
 		const second = (await componentsOf(unit.id)).at(-1)!;
 		expect(second).toMatchObject({ name: "Kabelset rechts", number: "OC-4006" });
 		expect(await checkpointsOf(second.id)).toEqual([cables]);
+		// A swap keeps the count but must outdate the first form.
+		const version = await versionOf(jan, "component", second.id);
+		const swap = (point: number) =>
+			as(jan, () =>
+				submit(saveComponent, {
+					version,
+					serialNumber: unit.serial_number,
+					id: String(second.id),
+					name: second.name,
+					materialId: String(article),
+					checkpointIds: [String(point)],
+				}),
+			);
+		const other = shop.find((point) => point !== cables)!;
+		expect((await swap(other)).status).toBe(200);
+		await swap(cables);
+		expect(await checkpointsOf(second.id)).toEqual([other]);
 	});
 
 	test("its name and points are changed, logged with what changed", async () => {
 		const cables = await pointOf("Staaldraadkabels vrij van rafels en corrosie");
 		const article = await materialOf("SD-002");
+		const version = await versionOf(jan, "component", made.id);
 		const answer = await as(jan, () =>
 			submit(saveComponent, {
+				version,
 				serialNumber: unit.serial_number,
 				id: String(made.id),
 				name: "Staaldraadkabels links",
@@ -221,6 +241,7 @@ describe("a unit's components, in SHLTR's office", () => {
 				submit(saveComponent, {
 					serialNumber: unit.serial_number,
 					id: String(made.id),
+					version: String(card.components.find((part) => part.id === made.id)!.version),
 					name: "Staaldraadkabels",
 					materialId: String(article),
 					checkpointIds: [],

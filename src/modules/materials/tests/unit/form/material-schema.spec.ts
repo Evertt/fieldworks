@@ -44,6 +44,13 @@ describe("a new material", () => {
 		expect(parse({ ...form, stock: 2.55 })).not.toHaveProperty("issues");
 	});
 
+	test("the price is at most what a line can count", () => {
+		expect(parse({ ...form, unitPrice: 900_000 })).not.toHaveProperty("issues");
+		expect(parse({ ...form, unitPrice: 900_000.01 })).toEqual({
+			issues: ["At most €900,000.00"],
+		});
+	});
+
 	test("the unit is one of the material units", () => {
 		expect(parse({ ...form, unit: "box" })).toEqual({ issues: ["Choose a unit"] });
 	});
@@ -61,16 +68,23 @@ describe("receiving stock", () => {
 
 	test("takes a quantity and an optional note", () => {
 		expect(parse({ quantity: 12.5, note: " Delivery 4411 " })).toEqual({
-			value: { quantity: 12.5, note: "Delivery 4411" },
+			value: { locationId: null, quantity: 12.5, note: "Delivery 4411" },
 		});
-		expect(parse({ quantity: 3, note: "  " })).toEqual({ value: { quantity: 3, note: null } });
-		expect(parse({ quantity: 3 })).toEqual({ value: { quantity: 3, note: null } });
+		expect(parse({ quantity: 3, note: "  " })).toEqual({
+			value: { locationId: null, quantity: 3, note: null },
+		});
+		expect(parse({ quantity: 3 })).toEqual({
+			value: { locationId: null, quantity: 3, note: null },
+		});
 	});
 
 	test("needs more than nothing, to two decimals", () => {
 		expect(parse({ quantity: undefined })).toEqual({ issues: ["Enter the quantity"] });
 		expect(parse({ quantity: 0 })).toEqual({ issues: ["More than 0"] });
 		expect(parse({ quantity: 1.005 })).toEqual({ issues: ["At most two decimals"] });
+		// It would come to nothing.
+		expect(parse({ quantity: 0.000000001 })).toEqual({ issues: ["At most two decimals"] });
+		expect(parse({ quantity: 1_000_000.01 })).toEqual({ issues: ["At most 1,000,000"] });
 	});
 });
 
@@ -79,7 +93,7 @@ describe("counting stock", () => {
 
 	test("takes the counted quantity, which may be nothing, and a reason", () => {
 		expect(parse({ counted: 0, note: " Damaged in storage " })).toEqual({
-			value: { counted: 0, note: "Damaged in storage" },
+			value: { locationId: null, counted: 0, note: "Damaged in storage" },
 		});
 	});
 

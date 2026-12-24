@@ -1,0 +1,74 @@
+import { index, integer, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+import { day, tenantRef, tenantTable } from "#lib/server/db/columns.ts";
+import { engineer } from "#lib/server/db/schema.ts";
+
+export const workforceOption = tenantTable(
+	"workforce_option",
+	{
+		name: text("name").notNull(),
+		leave: integer("leave", { mode: "boolean" }).notNull(),
+		paid: integer("paid", { mode: "boolean" }).notNull().default(false),
+		approval: integer("approval", { mode: "boolean" }).notNull().default(false),
+		active: integer("active", { mode: "boolean" }).notNull().default(true),
+	},
+	(t) => [index("workforce_option_name").on(t.organizationId, t.name)],
+	{ referenced: true },
+);
+
+export const workforceContract = tenantTable(
+	"workforce_contract",
+	{
+		engineerId: integer("engineer_id").notNull(),
+		year: integer("year").notNull(),
+		weekly: integer("weekly").notNull(),
+		allowance: integer("allowance").notNull(),
+	},
+	(t) => [
+		tenantRef(t, t.engineerId, engineer),
+		uniqueIndex("workforce_contract_year").on(t.organizationId, t.engineerId, t.year),
+	],
+);
+
+export const workforceTime = tenantTable(
+	"workforce_time",
+	{
+		engineerId: integer("engineer_id").notNull(),
+		projectId: integer("project_id"),
+		day: day("day").notNull(),
+		start: text("start"),
+		end: text("end"),
+		minutes: integer("minutes").notNull(),
+		correctionMinutes: integer("correction_minutes").notNull().default(0),
+		travel: integer("travel").notNull(),
+		distance: integer("distance").notNull(),
+		description: text("description"),
+	},
+	(t) => [
+		tenantRef(t, t.engineerId, engineer),
+		tenantRef(t, t.projectId, workforceOption),
+		index("workforce_time_worker").on(t.organizationId, t.engineerId, t.day),
+		index("workforce_time_project").on(t.organizationId, t.projectId),
+	],
+);
+
+/** No type means sickness. End is inclusive for leave and the first day back for illness. */
+export const workforceAbsence = tenantTable(
+	"workforce_absence",
+	{
+		engineerId: integer("engineer_id").notNull(),
+		typeId: integer("type_id"),
+		start: day("start").notNull(),
+		end: day("end"),
+		minutes: integer("minutes"),
+		paid: integer("paid", { mode: "boolean" }).notNull(),
+		state: text("state").$type<"pending" | "approved" | "rejected" | "withdrawn">().notNull(),
+		reason: text("reason"),
+	},
+	(t) => [
+		tenantRef(t, t.engineerId, engineer),
+		tenantRef(t, t.typeId, workforceOption),
+		index("workforce_absence_worker").on(t.organizationId, t.engineerId, t.start),
+		index("workforce_absence_type").on(t.organizationId, t.typeId),
+	],
+);

@@ -42,8 +42,10 @@ test("a rate of zero is a rate, not a missing one", () => {
 });
 
 test("partial hours are rounded to whole cents", () => {
-	expect(laborCost(1 / 3, 8500)).toBe(2833);
+	expect(laborCost(0.33, 8500)).toBe(2805);
 	expect(laborCost(0.25, 4999)).toBe(1250);
+	// 0.29 × 50 is 14.499999999999998 in floating point.
+	expect(laborCost(0.29, 50)).toBe(15);
 });
 
 test("no hours cost nothing", () => {

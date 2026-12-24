@@ -19,10 +19,18 @@ test("refuses an address that isn't an origin, or that would send the session un
 	expect(() => mobileBackend("http://fieldworks.example.com")).toThrow("https");
 });
 
-test("links the engineer portal, signing in and the app's own routes, and no others", () => {
+test("links both portals, signing in and the app's own routes, and no others", () => {
 	const root = mkdtempSync(join(tmpdir(), "mobile-routes-"));
 	try {
-		for (const folder of ["login", "(field)", "(app)", "(customer)"]) {
+		for (const folder of [
+			"account",
+			"login",
+			"password",
+			"(field)",
+			"(app)",
+			"(customer)",
+			"(planner)",
+		]) {
 			mkdirSync(join(root, "src/routes", folder), { recursive: true });
 		}
 		for (const file of ["+layout.svelte", "+error.svelte"]) {
@@ -34,7 +42,17 @@ test("links the engineer portal, signing in and the app's own routes, and no oth
 		linkMobileRoutes(root);
 		const target = join(root, linkMobileRoutes(root));
 		expect(readdirSync(target).sort()).toEqual(
-			["(field)", "+error.svelte", "+layout.svelte", "login", "q"].sort(),
+			[
+				"(customer)",
+				"(field)",
+				"(planner)",
+				"+error.svelte",
+				"+layout.svelte",
+				"account",
+				"login",
+				"password",
+				"q",
+			].sort(),
 		);
 		expect(readdirSync(target).every((name) => existsSync(join(target, name)))).toBe(true);
 	} finally {

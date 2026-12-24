@@ -47,16 +47,17 @@ stream is the fix, and a guard spec (`live-by-subject.spec.ts`) keeps it that wa
 
 1. **A change is announced.** `recordActivity()` calls `announceChange()` once its transaction has
    committed. Announcements are kept in memory: on Cloudflare one Durable Object serves every
-   request, and on Node one process. See <SourceLink path="src/lib/server/changes.ts" line={65}>announceChange</SourceLink>.
+   request, and on Node one process. See <SourceLink path="src/lib/server/changes.ts" line={97}>announceChange</SourceLink>.
 2. **The shell's live query presents them.** The office has `watchTenantChanges`, the engineer
    portal `watchFieldChanges` and the customer portal `watchPortalChanges`, each
    `liveFeed(types, feedFor())`. `feedFor()` keeps the changes to records the viewer may read
    (asking the [access registry](/wiki/internals/permissions)) and decides what their audience
    hears: the office who made the change and the action; the others only whether the record was
-   updated or is gone, without the name. See <SourceLink path="src/lib/server/live.ts" line={89}>liveFeed</SourceLink> and <SourceLink path="src/lib/server/live.ts" line={142}>feedFor</SourceLink>.
+   updated or is gone, without the name. See <SourceLink path="src/lib/server/live.ts" line={96}>liveFeed</SourceLink> and <SourceLink path="src/lib/server/live.ts" line={151}>feedFor</SourceLink>.
 3. **The answer repeats the last ten seconds** (`FEED_WINDOW`), because a client that reads only the
    latest answer would otherwise miss changes that came in quick succession. It tells them apart by
-   when they were made.
+   when they were made, so no two changes of an organization get the same time. An order's messages are a stream of their own (`actionPolicy()`), so an
+   update and a message made together both arrive, and customers never hear of the message.
 4. **The layout hands them to the page.** `provideChangeFeed()` in each shell's layout. A component
    follows its record with `refreshOnRecordChange(() => ({ type, id }), () => getX(key).refresh())`,
    and a list or bell that isn't keyed by one id with `refreshOnActivity(refresh, { types })`. See <SourceLink path="src/lib/components/activity/change-feed.svelte.ts" line={26}>provideChangeFeed</SourceLink>

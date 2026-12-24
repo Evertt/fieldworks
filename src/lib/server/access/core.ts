@@ -28,23 +28,29 @@ import {
 	engineerOrders,
 	engineerSelf,
 	engineerSites,
+	engineersOwn,
 	idInTenant,
 	inTenant,
 } from "#lib/server/auth/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
+	annualBudget,
 	customer,
 	customerSite,
 	engineer,
 	equipment,
 	equipmentCategory,
 	equipmentDocument,
+	locationDocument,
 	equipmentLocation,
 	integrationToken,
 	invitation,
 	member,
 	order,
+	supplierCost,
+	orderDocument,
 	orderPhoto,
+	orderTime,
 	portalContact,
 	savedView,
 } from "#lib/server/db/schema.ts";
@@ -117,6 +123,14 @@ export const coreRules = {
 		},
 		{ change: { office: true, engineer: () => engineerOrders() } },
 	),
+	order_purchase: rows(supplierCost, supplierCost.id, { office: true }),
+	order_document: partOf(
+		"order",
+		orderDocument,
+		orderDocument.orderId,
+		{ customer: () => eq(orderDocument.customerVisible, true) },
+		{ engineer: () => sql`0` },
+	),
 	// Whoever reads the order sees its photos: the office, its engineer, the customer's contact. The
 	// office deletes any of an order (it changes them all); the others, of an order they read, the
 	// ones they added while it's still to be done.
@@ -127,9 +141,21 @@ export const coreRules = {
 		{},
 		{ engineer: ownWhilePending, customer: ownWhilePending },
 	),
+	// The office and the order's engineer read the time registered on it, not the customer. The office
+	// changes any; an engineer their own.
+	order_time: partOf(
+		"order",
+		orderTime,
+		orderTime.orderId,
+		{ customer: () => sql`0` },
+		{ engineer: () => engineersOwn(orderTime.engineerId) },
+	),
 	// Whoever reads the unit reads its documents: the office, every engineer, the customer's contacts
 	// who see its site. The office, which changes the unit, adds, renames and deletes them.
+	location_document: partOf("location", locationDocument, locationDocument.locationId),
 	equipment_document: partOf("equipment", equipmentDocument, equipmentDocument.equipmentId),
+	annual_budget: rows(annualBudget, annualBudget.id, { office: true }, { change: "manager" }),
+	company: tenantWide({ office: true }, { change: "manager" }),
 	module: tenantWide({ office: true }, { change: "manager" }),
 	simulation: tenantWide({ office: true }, { change: "manager" }),
 	member: rows(member, member.id, { office: "manager" }),

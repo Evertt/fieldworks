@@ -1,0 +1,54 @@
+<!--
+	@component
+	The planner's orders under a heading, with how many there are: each a card to its page here. `when`
+	says what a card shows as its time. Nothing without orders.
+-->
+<script lang="ts">
+	import { resolve } from "$app/paths";
+	import type { ComponentProps } from "svelte";
+
+	import { formatNumber } from "#lib/i18n/index.ts";
+
+	import WorkCard from "../../work-card.svelte";
+
+	type Order = ComponentProps<typeof WorkCard>["order"] & {
+		id: number;
+		engineer: string | null;
+		scheduledFor: Temporal.Instant | null;
+		createdAt: Temporal.Instant;
+	};
+	let {
+		title,
+		orders,
+		total = orders.length,
+		when,
+	}: {
+		title: string;
+		orders: readonly Order[];
+		/** How many there are, when the list shows only the first of them. */
+		total?: number;
+		when: (order: Order) => string | null;
+	} = $props();
+</script>
+
+{#if orders.length}
+	<section class="flex flex-col gap-3" aria-label={title}>
+		<h2 class="text-sm font-medium text-muted-foreground">
+			{title}
+			<span class="tabular-nums">· {formatNumber(total)}</span>
+		</h2>
+		{#each orders as order (order.id)}
+			<WorkCard
+				{order}
+				href={resolve("/(planner)/planner/[number]", { number: order.number })}
+				when={when(order)}
+				engineer={order.engineer}
+			/>
+		{/each}
+		{#if total > orders.length}
+			<p class="text-sm text-muted-foreground">
+				{m.portal_planner_more({ count: formatNumber(total - orders.length) })}
+			</p>
+		{/if}
+	</section>
+{/if}

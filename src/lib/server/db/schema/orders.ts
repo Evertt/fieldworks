@@ -17,8 +17,8 @@ import {
 } from "#lib/models.ts";
 
 import { user } from "../auth.schema.ts";
-import { createdAt, moment, tenantRef, tenantTable } from "../columns.ts";
-import { customer } from "./customers.ts";
+import { createdAt, day, moment, tenantRef, tenantTable } from "../columns.ts";
+import { customer, customerSite } from "./customers.ts";
 import { engineer } from "./engineers.ts";
 import { equipment } from "./equipment.ts";
 
@@ -35,12 +35,22 @@ export const order = tenantTable(
 		priority: text("priority", { enum: orderPriorities }).notNull(),
 		description: text("description").notNull(),
 		scheduledFor: moment("scheduled_for"),
+		scheduledUntil: moment("scheduled_until"),
+		customerReference: text("customer_reference"),
+		purchaseNumber: text("purchase_number"),
+		contactName: text("contact_name"),
+		contactPhone: text("contact_phone"),
+		contactEmail: text("contact_email"),
+		planningRemarks: text("planning_remarks"),
+		customerRemarks: text("customer_remarks"),
+		externalId: text("external_id"),
 		completedAt: moment("completed_at"),
 		laborHours: real("labor_hours").notNull().default(0),
 		createdAt: createdAt(),
 	},
 	(table) => [
 		// Unique within a tenant; another tenant may use the same number.
+		uniqueIndex("order_organization_external_id").on(table.organizationId, table.externalId),
 		uniqueIndex("order_organization_number").on(table.organizationId, table.number),
 		// For the order's units, which must be its own customer's.
 		uniqueIndex("order_customer_id").on(table.customerId, table.id),
@@ -101,6 +111,27 @@ export const orderUnit = tenantTable(
 );
 
 /**
+ * An engineer who works on an order besides its own (`order.engineerId`, who leads it): it's in
+ * their portal too, and they do there what the lead does. One who becomes the lead stays here,
+ * unnoticed.
+ */
+export const orderColleague = tenantTable(
+	"order_colleague",
+	{
+		orderId: integer("order_id").notNull(),
+		engineerId: integer("engineer_id").notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.orderId, table.engineerId] }),
+		index("order_colleague_organization_order").on(table.organizationId, table.orderId),
+		index("order_colleague_engineer").on(table.organizationId, table.engineerId, table.orderId),
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+		tenantRef(table, table.engineerId, engineer, { onDelete: "cascade" }),
+	],
+	{ key: "own" },
+);
+
+/**
  * What a tenant changed about one of the order types, which managers keep on the settings page
  * (`#lib/orders/types.ts`): its own names, by language, and whether the order form leaves it out.
  * A type without a row is as standard. Loaded with the tenant, once per request (`loadTenant()`).
@@ -111,6 +142,7 @@ export const orderTypeSetting = tenantTable(
 		type: text("type", { enum: orderTypes }).notNull(),
 		/** By locale (`{ "nl": "Offerte-opname" }`); a language without a name has the standard one. */
 		names: text("names", { mode: "json" }).$type<Partial<Record<string, string>>>().notNull(),
+		selfPlan: integer("self_plan", { mode: "boolean" }).notNull().default(false),
 		hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
 	},
 	(table) => [primaryKey({ columns: [table.organizationId, table.type] })],
@@ -124,6 +156,8 @@ export const orderTypeSetting = tenantTable(
 export const orderNote = tenantTable(
 	"order_note",
 	{
+		/** Immutable mobile intent. Online forms and older clients leave this empty. */
+		clientKey: text("client_key"),
 		orderId: integer("order_id").notNull(),
 		/** Who wrote it; empty once their account is deleted. */
 		userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
@@ -131,9 +165,54 @@ export const orderNote = tenantTable(
 		createdAt: createdAt(),
 	},
 	(table) => [
+		uniqueIndex("order_note_key").on(table.organizationId, table.clientKey),
 		index("order_note_order").on(table.organizationId, table.orderId, table.createdAt),
 		index("order_note_user").on(table.userId),
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+	],
+);
+
+/**
+ * Time worked on an order: one visit or day of one engineer, with their travel and any extra work.
+ * What they add up to is the order's `laborHours` (`#lib/orders/time/time.ts`), which the price
+ * follows. Clock times are the engineer's own, `HH:MM`; durations are whole minutes, distances
+ * kilometres.
+ */
+export const orderTime = tenantTable(
+	"order_time",
+	{
+		orderId: integer("order_id").notNull(),
+		/** Who worked; empty for time taken over from elsewhere of someone who's no engineer here. */
+		engineerId: integer("engineer_id"),
+		/** Their name when it was registered. */
+		workerName: text("worker_name").notNull(),
+		day: day("day").notNull(),
+		workStart: text("work_start"),
+		workEnd: text("work_end"),
+		breakMinutes: integer("break_minutes").notNull().default(0),
+		/** The time on site, without the break. */
+		workMinutes: integer("work_minutes").notNull().default(0),
+		travelToMinutes: integer("travel_to_minutes").notNull().default(0),
+		travelBackMinutes: integer("travel_back_minutes").notNull().default(0),
+		distanceTo: integer("distance_to").notNull().default(0),
+		distanceBack: integer("distance_back").notNull().default(0),
+		/** Work besides what was ordered, on top of the time on site. */
+		extraMinutes: integer("extra_minutes").notNull().default(0),
+		extraDescription: text("extra_description"),
+		/** Whether the extra work was unforeseen, rather than agreed on. */
+		extraUnforeseen: integer("extra_unforeseen", { mode: "boolean" }).notNull().default(false),
+		/** What the office adds to the time, or takes off it. */
+		correctionMinutes: integer("correction_minutes").notNull().default(0),
+		/** Who corrected it; empty once their account is deleted. */
+		correctedBy: text("corrected_by").references(() => user.id, { onDelete: "set null" }),
+		createdAt: createdAt(),
+	},
+	(table) => [
+		index("order_time_order").on(table.organizationId, table.orderId, table.day),
+		index("order_time_engineer").on(table.organizationId, table.engineerId, table.day),
+		index("order_time_corrected_by").on(table.correctedBy),
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+		tenantRef(table, table.engineerId, engineer),
 	],
 );
 
@@ -232,5 +311,86 @@ export const orderPhoto = tenantTable(
 		index("order_photo_organization_order").on(table.organizationId, table.orderId, table.position),
 		index("order_photo_user").on(table.userId),
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+	],
+);
+
+/** The chosen work site, even when there are no units. An order can still cover several sites. */
+export const orderSite = tenantTable(
+	"order_site",
+	{
+		orderId: integer("order_id").primaryKey(),
+		customerId: integer("customer_id").notNull(),
+		siteId: integer("site_id").notNull(),
+	},
+	(t) => [
+		index("order_site_order").on(t.organizationId, t.orderId),
+		index("order_site_customer_order").on(t.customerId, t.orderId),
+		index("order_site_customer_site").on(t.customerId, t.siteId),
+		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
+		foreignKey({
+			columns: [t.customerId, t.orderId],
+			foreignColumns: [order.customerId, order.id],
+		}).onDelete("cascade"),
+		foreignKey({
+			columns: [t.customerId, t.siteId],
+			foreignColumns: [customerSite.customerId, customerSite.id],
+		}),
+	],
+	{ key: "own" },
+);
+
+/** Office uploads. Only explicitly shared files follow the order into the customer portal. */
+export const orderDocument = tenantTable(
+	"order_document",
+	{
+		orderId: integer("order_id").notNull(),
+		title: text("title").notNull(),
+		customerVisible: integer("customer_visible", { mode: "boolean" }).notNull().default(false),
+		objectKey: text("object_key").notNull(),
+		contentType: text("content_type").notNull(),
+		size: integer("size").notNull(),
+		filename: text("filename").notNull(),
+		userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+		createdAt: createdAt(),
+	},
+	(t) => [
+		index("order_document_order").on(t.organizationId, t.orderId),
+		index("order_document_user").on(t.userId),
+		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
+	],
+);
+
+/**
+ * What the office paid a supplier for the order, as free text. Never a billable line, nor a purchase
+ * order (a module's), whatever the table's name suggests.
+ */
+export const supplierCost = tenantTable(
+	"order_purchase",
+	{
+		orderId: integer("order_id").notNull(),
+		reference: text("reference").notNull(),
+		supplier: text("supplier").notNull(),
+		amount: integer("amount").notNull(),
+		createdAt: createdAt(),
+	},
+	(t) => [
+		index("order_purchase_order").on(t.organizationId, t.orderId),
+		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
+	],
+);
+
+/** Order conversation, separate from work records and customer correspondence. */
+export const orderMessage = tenantTable(
+	"order_message",
+	{
+		orderId: integer("order_id").notNull(),
+		author: text("author").notNull(),
+		field: integer("field", { mode: "boolean" }).notNull(),
+		text: text("text").notNull(),
+		createdAt: createdAt(),
+	},
+	(t) => [
+		index("order_message_order").on(t.organizationId, t.orderId),
+		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
 	],
 );

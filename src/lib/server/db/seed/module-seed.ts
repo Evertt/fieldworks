@@ -96,6 +96,8 @@ export interface SeedTenant<Data = unknown> {
 export type SeedLogEntry = Omit<typeof schema.activity.$inferInsert, "id">;
 
 export interface SeedContext<Data = unknown> {
+	/** Queue a demo file for storage after commit. */
+	store?: (file: { objectKey: string; bytes: Uint8Array }) => void;
 	tx: SeedTransaction;
 	faker: Faker;
 	/** Only the tenants that have the module. */

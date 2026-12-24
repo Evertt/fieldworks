@@ -522,7 +522,22 @@ test("0012_order-units makes each order's unit its first, keeping all that refer
 	await migrate(drizzle(client), { migrationsFolder: before });
 	await client.executeMultiple(beforeUnits);
 	await migrate(drizzle(client), { migrationsFolder });
-	expect(await afterUnits(client)).toEqual(unitsMade);
+	const details = {
+		scheduled_until: null,
+		customer_reference: null,
+		purchase_number: null,
+		contact_name: null,
+		contact_phone: null,
+		contact_email: null,
+		planning_remarks: null,
+		customer_remarks: null,
+		external_id: null,
+	};
+	expect(await afterUnits(client)).toEqual({
+		...unitsMade,
+		columns: [...unitsMade.columns, ...Object.keys(details)],
+		orders: unitsMade.orders.map((row) => ({ ...row, ...details })),
+	});
 	client.close();
 });
 
@@ -795,7 +810,20 @@ test("0015_equipment-locations makes the units' places locations, keeping all th
 	await migrate(drizzle(client), { migrationsFolder: before });
 	await client.executeMultiple(beforeLocations);
 	await migrate(drizzle(client), { migrationsFolder });
-	expect(await afterLocations(client)).toEqual(locationsMade);
+	expect(await afterLocations(client)).toEqual({
+		...locationsMade,
+		columns: [
+			...locationsMade.columns,
+			"asset_number",
+			"description",
+			"produced_on",
+			"replacement_months",
+			"standard_hours",
+			"price",
+			"kind",
+			"replace_on",
+		],
+	});
 	client.close();
 });
 
@@ -896,3 +924,35 @@ test.each([
 	expect(rows.map((row) => row.operation)).toEqual(["orders.delete", "record.delete"]);
 	client.close();
 });
+
+test.each([
+	["0067_activity-versions", migrationsFolder],
+	["0059_activity-versions", durableFolder],
+])(
+	"%s keeps archived rows restorable and leaves queued automation revisions alone",
+	async (tag, stream) => {
+		const client = createClient({ url: `file:${join(folder, `${tag}.db`)}` });
+		await migrate(drizzle(client), {
+			migrationsFolder: streamBefore(stream, tag, `before-${tag}`),
+		});
+		await client.executeMultiple(`
+ insert into organization (id, name, slug, created_at) values ('north', 'North', 'north', 0);
+ insert into deletion (id, organization_id, subject_type, subject_id, subject_label, entry_id, kept_until)
+ values (1,'north','supplier',1,'Supplier',1,0);
+ insert into deletion_row (organization_id,deletion_id,position,table_name,cleared,"values") values
+ ('north',1,0,'supplier',0,'{"id":1,"revision":2}'),
+ ('north',1,1,'purchase_order',1,'{"id":2,"revision":3}'),
+ ('north',1,2,'workforce_time',0,'{"id":3,"revision":4}'),
+ ('north',1,3,'automation',0,'{"id":4,"revision":5}');
+ `);
+		await migrate(drizzle(client), { migrationsFolder: stream });
+		const { rows } = await client.execute('select "values" from deletion_row order by position');
+		expect(rows.map((row) => JSON.parse(row.values as string))).toEqual([
+			{ id: 1 },
+			{ id: 2 },
+			{ id: 3 },
+			{ id: 4, revision: 5 },
+		]);
+		client.close();
+	},
+);

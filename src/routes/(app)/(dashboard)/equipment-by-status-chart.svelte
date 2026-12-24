@@ -6,14 +6,14 @@
 <script lang="ts">
 	import { BarChart } from "layerchart";
 
+	import ChartTable from "#lib/components/charts/chart-table.svelte";
+	import { settledWidth } from "#lib/components/charts/settled-width.ts";
 	import type { ChartConfig } from "#lib/components/ui/chart/index.ts";
 	import { equipmentStatusDisplay } from "#lib/equipment/index.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
 	import { type EquipmentStatus, equipmentStatuses } from "#lib/models.ts";
 
-	import ChartTable from "./chart-table.svelte";
 	import type { EquipmentOfStatus } from "./dashboard-charts.ts";
-	import { settledWidth } from "./settled-width.ts";
 
 	let { data }: { data: EquipmentOfStatus[] } = $props();
 

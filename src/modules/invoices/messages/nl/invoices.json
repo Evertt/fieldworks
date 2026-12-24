@@ -368,5 +368,12 @@
 	"invoices_paid_by_credit_notes": "Volledig gecrediteerd, met {number}",
 	"invoices_pdf_credit_continued": "{organization} · Creditnota {number} (vervolg)",
 	"invoices_pdf_credit_heading": "CREDITNOTA",
-	"invoices_void_has_credit_notes": "{number} heeft creditnota's ({credits}): annuleer die eerst"
+	"invoices_void_has_credit_notes": "{number} heeft creditnota's ({credits}): annuleer die eerst",
+	"invoices_email_action": "Factuur mailen",
+	"invoices_email_confirm": "De factuurlink naar {address} sturen? De ontvanger heeft met dat e-mailadres een actief klantportaalaccount voor alle locaties nodig.",
+	"invoices_email_done": "Factuurlink verstuurd",
+	"invoices_email_unavailable": "Controleer of de factuur is uitgebracht en het factuuradres actieve portaaltoegang tot alle locaties heeft.",
+	"invoices_email_failed": "De factuur is niet verstuurd. Controleer de mailinstellingen en probeer opnieuw.",
+	"invoices_email_body": "{company} heeft je factuur {number} gestuurd. Log in op het klantportaal om de factuur te bekijken of af te drukken.",
+	"invoices_email_empty": "Er zijn geen facturen met je gedeeld."
 }

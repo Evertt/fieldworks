@@ -19,6 +19,7 @@ import {
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { equipment } from "#lib/server/db/schema.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import { planLabel } from "../activity.ts";
 import { advanceDueDate, type PlanOrderType } from "../model.ts";
@@ -69,17 +70,15 @@ async function findPlan(tx: Transaction, id: number) {
 
 /** Adds a plan to the tenant's unit `equipmentId`; returns the unit's serial number. */
 export function createPlan(equipmentId: number, input: PlanInput) {
-	const { organizationId } = currentTenant();
 	return db.transaction(async (tx) => {
 		const unit = await findUnit(tx, equipmentId);
 		const values = { ...input, anchorDay: input.nextDueOn.day };
-		const [created] = await tx
-			.insert(maintenancePlan)
-			.values({ ...values, organizationId, equipmentId: unit.id })
-			.returning({ id: maintenancePlan.id });
-		await recordActivity(tx, {
-			action: "created",
-			...subjects({ id: created.id, description: input.description }, unit),
+		await saveAndLog(tx, maintenancePlan, {
+			values: { ...values, equipmentId: unit.id },
+			version: undefined,
+			type: "maintenancePlan",
+			label: planLabel({ ...unit, description: input.description }),
+			parent: equipmentSubject(unit),
 		});
 		return unit.serialNumber;
 	});
@@ -89,18 +88,18 @@ export function createPlan(equipmentId: number, input: PlanInput) {
  * Changes the tenant's plan `id`. Setting its due date sets the day of the month its visits fall
  * on as well. Returns its unit's serial number.
  */
-export function updatePlan(id: number, input: PlanInput) {
+export function updatePlan(id: number, input: PlanInput, version?: number) {
 	return db.transaction(async (tx) => {
 		const { plan, unit } = await findPlan(tx, id);
 		const values = { ...input, anchorDay: input.nextDueOn.day };
-		await tx.update(maintenancePlan).set(values).where(idInTenant(maintenancePlan, id));
-		await recordActivity(tx, {
-			action: "updated",
-			...subjects({ id, description: input.description }, unit),
+		await saveAndLog(tx, maintenancePlan, {
 			before: plan,
-			after: values,
-			// It follows from the due date.
-			ignore: ["anchorDay"],
+			version,
+			values,
+			after: input,
+			type: "maintenancePlan",
+			label: planLabel({ ...unit, description: input.description }),
+			parent: equipmentSubject(unit),
 		});
 		return unit.serialNumber;
 	});

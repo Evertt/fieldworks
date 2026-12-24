@@ -1,14 +1,24 @@
 export * from "./acceptance.ts";
+export * from "./colleagues.ts";
 export * from "./creation.ts";
 export * from "./field.ts";
+export { orderDocuments } from "./documents.ts";
 export * from "./lifecycle.ts";
 export * from "./lookup.ts";
 export { orderCommitted } from "./hooks.ts";
 export * from "./operations.ts";
 export * from "./order-changes.ts";
 export * from "./photos.ts";
+export { plannedPerDay } from "./planned-days.ts";
 export * from "./pricing.ts";
+export { quickOrder } from "./quick-order.ts";
 export { customerTriage } from "./triage.ts";
+export * from "./time.ts";
 export * from "./types.ts";
 export * from "./units.ts";
 export * from "./work-record.ts";
+export * from "./signed-mail.ts";
+export * from "./follow-up.ts";
+export { writeFieldNote } from "./notes.ts";
+
+export { engineerAvailability } from "./availability.ts";

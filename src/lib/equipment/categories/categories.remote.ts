@@ -48,8 +48,8 @@ export const addEquipmentCategory = forManagers.form(newCategorySchema, async (i
 
 export const updateEquipmentCategory = forManagers.form(
 	categorySchema,
-	async ({ id, ...input }) => {
-		await updateCategory(id, input);
+	async ({ id, version, ...input }) => {
+		await updateCategory(id, input, version);
 		refreshCategories();
 	},
 );
