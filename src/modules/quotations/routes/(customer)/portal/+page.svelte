@@ -2,8 +2,8 @@
 	import { resolve } from "$app/paths";
 	import type { RouteParams } from "$app/types";
 
+	import AppBar from "#lib/client/app-bar.svelte";
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
-	import PageHeader from "#lib/components/page-header.svelte";
 	import Decision from "#modules/quotations/decision.svelte";
 	import { getMyQuotations } from "#modules/quotations/quotations.remote.ts";
 	import Sheet from "#modules/quotations/sheet.svelte";
@@ -13,11 +13,11 @@
 </script>
 
 <div class="print:hidden">
-	<PageHeader
+	<AppBar
 		title={m.quotations_title()}
-		description={m.quotations_client()}
 		back={{ href: resolve("/(customer)/portal/more"), label: m.client_tab_more() }}
 	/>
+	<p class="text-sm text-muted-foreground">{m.quotations_client()}</p>
 </div>
 {#each offers as offer (offer.id)}
 	<Sheet {offer}>

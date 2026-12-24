@@ -26,7 +26,7 @@
 			{@const label = offer.state === "sent" ? m.quotations_resend() : m.quotations_send()}
 			{#if !offer.expired}
 				<ConfirmDialog
-					form={sendQuotation.for(offer.id)}
+					form={sendQuotation.for(String(offer.id))}
 					hidden={{ id: String(offer.id) }}
 					title={label}
 					description={m.quotations_send_to({
