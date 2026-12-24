@@ -1,11 +1,13 @@
 <!--
 	@component
 	Forgot your password: asks for an email address to mail a link to, and is the page that link
-	leads to (`?token=`), to choose a new one. Outside the app shell, for anyone.
+	leads to (`#token=`), to choose a new one. Outside the app shell, for anyone.
 -->
 <script lang="ts">
+	import { replaceState } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
+	import { onMount } from "svelte";
 
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
@@ -13,7 +15,15 @@
 	import PublicShell from "../public-shell.svelte";
 	import { askForPassword, choosePassword } from "./password.remote.ts";
 
-	const token = $derived(page.url.searchParams.get("token"));
+	// Fragments never travel with the HTTP request. Remove the link from browser history
+	// as soon as the form takes ownership, including links mailed before this change.
+	let token = $state<string | null>(null);
+	onMount(() => {
+		token =
+			new URLSearchParams(location.hash.slice(1)).get("token") ??
+			page.url.searchParams.get("token");
+		if (token) replaceState(resolve("/password"), page.state);
+	});
 	const asked = $derived(askForPassword.result);
 </script>
 
@@ -44,7 +54,7 @@
 			<Card.Content>
 				<!-- novalidate: show our own, themed messages rather than the browser's. -->
 				<form {...choosePassword} novalidate>
-					<input {...choosePassword.fields.token.as("hidden", token)} />
+					<input {...choosePassword.fields._token.as("hidden", token)} />
 					<Field.FieldGroup>
 						<Field.FieldError errors={choosePassword.fields.issues()} />
 						<TextField

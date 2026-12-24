@@ -70,6 +70,10 @@ They can't disagree with the server, because they ask the same table.
 
 <TryIt as="planner" />
 
+## Statistics
+
+Choose a year and optionally an order type. The creation date in your time zone determines the year and month. Counts reflect the current status. The median uses calendar days for completed work with valid dates. The engineer table credits the lead engineer.
+
 <HowItWorks />
 
 **One table.** The rules are `orderTransitions` in `src/lib/orders/lifecycle.ts`: a row per verb

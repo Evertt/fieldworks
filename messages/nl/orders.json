@@ -423,5 +423,6 @@
 	"orders_chat_message": "Bericht",
 	"orders_chat_send": "Bericht versturen",
 	"orders_chat_field": "Monteur",
-	"orders_chat_office": "Kantoor"
+	"orders_chat_office": "Kantoor",
+	"orders_assistant_no_time": "Geen ruimte in deze ronde. Plan apart in."
 }

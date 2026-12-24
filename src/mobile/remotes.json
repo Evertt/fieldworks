@@ -170,6 +170,7 @@
 	"src/routes/(customer)/notifications.remote.ts#getPortalNotifications",
 	"src/routes/(customer)/notifications.remote.ts#getPortalUnreadNotifications",
 	"src/routes/(customer)/notifications.remote.ts#markPortalNotificationsSeen",
+	"src/routes/(customer)/portal/client.remote.ts#getPortalCalendar",
 	"src/routes/(customer)/portal/client.remote.ts#getPortalHome",
 	"src/routes/(customer)/portal/client.remote.ts#getPortalLocation",
 	"src/routes/(customer)/portal/client.remote.ts#getPortalOrder",

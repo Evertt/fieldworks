@@ -92,3 +92,16 @@ export const temporalRevivers = {
 	PlainDate: (text: string) => Temporal.PlainDate.from(text),
 	Instant: (text: string) => Temporal.Instant.from(text),
 };
+
+/** Whole weeks drawn on a Monday-first calendar, including the adjoining months. */
+export function monthGrid(day: Temporal.PlainDate) {
+	const first = day.with({ day: 1 });
+	const start = mondayOf(first);
+	const length = 7 * Math.ceil((first.dayOfWeek - 1 + first.daysInMonth) / 7);
+	return {
+		first,
+		start,
+		length,
+		range: { from: start.toString(), to: start.add({ days: length - 1 }).toString() },
+	};
+}

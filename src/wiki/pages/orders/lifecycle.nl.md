@@ -69,6 +69,10 @@ ingeplande opdracht en **Klus starten** alleen bij een die ingepland of onderweg
 
 <TryIt as="planner" />
 
+## Statistieken
+
+Kies een jaar en eventueel een type. Het aanmaakmoment in je eigen tijdzone bepaalt het jaar en de maand. Je ziet de huidige status van die opdrachten. De doorlooptijd is de mediaan in kalenderdagen van afgeronde opdrachten met geldige datums. De tabel per monteur telt de eerstverantwoordelijke monteur.
+
 <HowItWorks />
 
 **Eén tabel.** De regels zijn `orderTransitions`, de statusovergangen (transitions), in

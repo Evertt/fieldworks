@@ -35,6 +35,8 @@ hoeveel, en wat er overblijft na wat ze bij je laatste inkoop kostten.
 Leveranciers staan onder **Leveranciers** op dezelfde pagina. Alleen kantoor ziet de inkoop: monteurs
 en klanten zien nooit wat iets jou kost.
 
+De einddatum in je eigen tijdzone bepaalt in welk jaar een opdracht meetelt. Zonder einddatum telt de opdracht niet mee. De marge is een schatting met de huidige inkoopprijs. Zonder inkoopprijs blijft de marge onbekend.
+
 <HowItWorks />
 
 Een levering loopt via `receiveDelivery()` van de materialenmodule, dus de voorraadgeschiedenis en

@@ -117,7 +117,7 @@ under Portal access.
 
 Everyone has **Your account** in their menu, whatever their role: their name, and their password. Changing
 it signs you out everywhere else. **Forgot your password?** on the sign-in page mails a link to choose
-a new one, which works once, for an hour.
+a new one. The link works once for an hour. Each account gets up to three requests per hour. A successful reset invalidates all links and signs you out on every device.
 
 ## And a fourth place: /ops
 
@@ -125,6 +125,8 @@ Developers have a small area at `/ops` for reading the bug reports people record
 restoring any organization's deleted records or deleting them for good. **Organizations** lists the companies here with how much
 they use it, and adds one: its owner gets an invitation by mail. It isn't a tenant's shell
 and isn't in `shells.ts`; only the emails listed in `DEVELOPER_EMAILS` get in.
+
+Until someone joins, you can resend the owner's invitation from the overview. This replaces the old link. If delivery fails, the organization stays in the list. Check the mail setup and resend.
 
 <HowItWorks />
 
@@ -168,7 +170,7 @@ customer's contact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={154}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={155}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">the cards above</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">the phone frame</SourceLink> and
   <SourceLink path="src/lib/themes/touch.css">the tap sizes</SourceLink>

@@ -464,6 +464,7 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 			expect(get('select *,scheduled_until-scheduled_for as span from "order"')).toMatchObject({
 				number: "JOB-105",
 				status: "completed",
+				completed_at: 1743307200,
 				labor_hours: 2.25,
 				span: 3600,
 				purchase_number: "PO",

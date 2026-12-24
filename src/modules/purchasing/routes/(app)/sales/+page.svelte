@@ -5,6 +5,7 @@
 	import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
 	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { currentDay } from "#lib/dates.ts";
 	import { formatCents } from "#lib/i18n/index.ts";
@@ -22,6 +23,10 @@
 	});
 	const sales = $derived(await getMaterialSales(year));
 	const to = (other: number) => `${resolve("/(app)/(modules)/purchasing/sales")}?year=${other}`;
+	refreshOnActivity(() => getMaterialSales(year).refresh(), {
+		types: ["order", "material", "purchase_order"],
+		delay: 2500,
+	});
 </script>
 
 <PageHeader
@@ -34,7 +39,8 @@
 >
 	{#snippet actions()}
 		<Button
-			href={to(year - 1)}
+			href={year > yearBounds.min ? to(year - 1) : undefined}
+			disabled={year <= yearBounds.min}
 			variant="outline"
 			size="icon"
 			aria-label={m.purchasing_sales_before()}

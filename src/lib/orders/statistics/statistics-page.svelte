@@ -9,6 +9,7 @@
 	import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
 	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import FilterChips from "#lib/components/filter-chips.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { currentDay } from "#lib/dates.ts";
@@ -40,6 +41,10 @@
 		const next = { year, type, ...change };
 		return `${here}?year=${next.year}${next.type ? `&type=${next.type}` : ""}`;
 	};
+	refreshOnActivity(() => getOrderStatistics({ year, type }).refresh(), {
+		types: ["order", "customer", "engineer"],
+		delay: 2500,
+	});
 </script>
 
 <PageHeader
@@ -52,7 +57,8 @@
 >
 	{#snippet actions()}
 		<Button
-			href={to({ year: year - 1 })}
+			href={year > yearBounds.min ? to({ year: year - 1 }) : undefined}
+			disabled={year <= yearBounds.min}
 			variant="outline"
 			size="icon"
 			aria-label={m.orders_statistics_year_before()}

@@ -11,6 +11,7 @@
 	import SparklesIcon from "@lucide/svelte/icons/sparkles";
 	import WandIcon from "@lucide/svelte/icons/wand-sparkles";
 
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import Callout from "#lib/components/callout.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatDateTime, formatLongDay, formatNumber, label } from "#lib/i18n/index.ts";
@@ -28,6 +29,9 @@
 	} = $props();
 
 	const triage = $derived(await getTriage(number));
+	refreshOnActivity(() => getTriage(number).refresh(), {
+		types: ["order", "engineer", "workforce_absence"],
+	});
 </script>
 
 <section

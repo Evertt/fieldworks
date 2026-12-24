@@ -106,7 +106,7 @@ export const materialTurnover = (from: Temporal.Instant, until: Temporal.Instant
 	db
 		.select({
 			materialId: orderLine.materialId,
-			used: sql<number>`sum(${orderLine.quantity})`.mapWith(Number),
+			used: sql<number>`round(sum(${orderLine.quantity}),2)`.mapWith(Number),
 			turnover: sql<number>`sum(round(${orderLine.quantity} * ${orderLine.unitPrice}))`.mapWith(
 				Number,
 			),

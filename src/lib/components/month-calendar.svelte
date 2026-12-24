@@ -7,7 +7,7 @@
 	import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
 	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 
-	import { currentDay, mondayOf } from "#lib/dates.ts";
+	import { currentDay, monthGrid } from "#lib/dates.ts";
 	import { formatLongDay, formatMonth, formatNumber, formatWeekday } from "#lib/i18n/index.ts";
 
 	let {
@@ -22,10 +22,8 @@
 		href: (day: Temporal.PlainDate) => string;
 	} = $props();
 
-	const first = $derived(day.with({ day: 1 }));
-	const start = $derived(mondayOf(first));
-	const weeks = $derived(Math.ceil((first.dayOfWeek - 1 + day.daysInMonth) / 7));
-	const days = $derived(Array.from({ length: weeks * 7 }, (_, i) => start.add({ days: i })));
+	const { first, start, length } = $derived(monthGrid(day));
+	const days = $derived(Array.from({ length }, (_, i) => start.add({ days: i })));
 	const today = currentDay();
 </script>
 

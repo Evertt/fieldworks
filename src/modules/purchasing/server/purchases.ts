@@ -170,28 +170,37 @@ export async function toReorder() {
  */
 export async function materialSales(year: number) {
 	const first = new Temporal.PlainDate(year, 1, 1);
-	const [sold, catalog] = await Promise.all([
-		materialTurnover(startOfDay(first), startOfDay(first.add({ years: 1 }))),
-		db
-			.select({
-				id: material.id,
-				sku: material.sku,
-				name: material.name,
-				unit: material.unit,
-				stock: material.stock,
-				unitCost: materialSupplier.unitCost,
-			})
-			.from(material)
-			.leftJoin(materialSupplier, boughtAt())
-			.where(inTenant(material)),
-	]);
+	const sold = await materialTurnover(startOfDay(first), startOfDay(first.add({ years: 1 })));
+	if (!sold.length) return [];
+	const catalog = await db
+		.select({
+			id: material.id,
+			sku: material.sku,
+			name: material.name,
+			unit: material.unit,
+			stock: material.stock,
+			unitCost: materialSupplier.unitCost,
+		})
+		.from(material)
+		.leftJoin(materialSupplier, boughtAt())
+		.where(
+			and(
+				inTenant(material),
+				inList(
+					material.id,
+					sold.map((row) => row.materialId),
+				),
+			),
+		);
 	const known = new Map(catalog.map((each) => [each.id, each]));
 	return sold
 		.flatMap(({ materialId, ...sales }) => {
 			const each = known.get(materialId);
 			if (!each) return [];
 			const margin =
-				each.unitCost === null ? null : sales.turnover - Math.round(sales.used * each.unitCost);
+				each.unitCost === null
+					? null
+					: sales.turnover - Math.round((Math.round(sales.used * 100) * each.unitCost) / 100);
 			return [{ ...each, ...sales, margin }];
 		})
 		.toSorted((a, b) => b.turnover - a.turnover || a.name.localeCompare(b.name));

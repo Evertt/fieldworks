@@ -100,17 +100,16 @@ Fixed code finds the repeats (72 hours), the deadline and the slot: the active e
 unit's specialty first, on the quietest day before the deadline (today for an urgent one). Only
 then, when `ANTHROPIC_API_KEY` is set, Claude reads the report as data, with structured output, and
 gives the priority, the reason, the briefing, the hours and the parts; if it fails or there's no
-key, the keyword rules (`urgencyOf()`) answer. A proposal is made once per report and kept in
-memory.
+key, the keyword rules (`urgencyOf()`) answer. The assessment can be reused. Each proposal checks leave, sickness and appointments again, including jobs as a colleague. Allow two hours for a visit ending by 5 pm. Batch approval checks availability again.
 
 **The count.** `awaitingAcceptance(organizationId)` counts the orders for the menu's badge.
 
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={27}><code>requestOrder()</code></SourceLink>
-- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={245}><code>reportBreakdown</code></SourceLink>
+- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={270}><code>reportBreakdown</code></SourceLink>
 - <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={35}><code>acceptReportedOrder</code></SourceLink>
   and <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={254} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={77}><code>reportOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/triage.ts" line={516}><code>triageReport()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/triage.ts" line={485}><code>triageReport()</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Orders awaiting acceptance" />

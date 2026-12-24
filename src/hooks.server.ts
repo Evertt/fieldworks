@@ -134,6 +134,7 @@ const isForAnyRole = (routeId: string | null) =>
 	routeId === "/account" ||
 	routeId === "/bug-reports" ||
 	routeId === "/photos/[id]" ||
+	routeId === "/documents/location/[id]" ||
 	routeId === "/documents/order/[id]" ||
 	routeId === "/documents/[id]" ||
 	(routeId?.startsWith("/(ops)/") ?? false);
@@ -155,6 +156,9 @@ const handleGuard: Handle = ({ event, resolve }) => {
 	if (event.isRemoteRequest) return resolve(event);
 
 	const { pathname, search } = event.url;
+	if (pathname === "/password" || pathname === "/account" || pathname.startsWith("/invite/")) {
+		event.setHeaders({ "referrer-policy": "no-referrer", "cache-control": "private, no-store" });
+	}
 	const routeId = event.route.id;
 	if (event.locals.user) {
 		if (pathname === "/login" && event.request.method === "GET") {

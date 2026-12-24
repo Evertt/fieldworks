@@ -1,7 +1,7 @@
 import { getRequestEvent } from "$app/server";
 import * as v from "valibot";
 
-import { logLine } from "#lib/server/logs/log.ts";
+import { logLine, logPath, privatePage } from "#lib/server/logs/log.ts";
 import { admitReport } from "#lib/server/logs/reports.ts";
 import { forAnyone } from "#lib/server/remote-functions.ts";
 
@@ -35,12 +35,14 @@ export const reportClientError = forAnyone.command(clientError, (report) => {
 	const event = getRequestEvent();
 	const { session, user, tenant } = event.locals;
 	if (!admitReport(session?.id ?? event.getClientAddress(), report.errorId)) return;
+	const path = logPath(report.path);
 	logLine({
 		type: "error",
 		side: "client",
 		...report,
 		// The path only, as the server logs it: a query may hold what was searched for.
-		path: report.path.split(/[?#]/)[0],
+		path,
+		...(privatePage(path) ? { message: "Account page error", stack: undefined } : {}),
 		userId: user?.id,
 		organizationId: tenant?.organizationId,
 	});

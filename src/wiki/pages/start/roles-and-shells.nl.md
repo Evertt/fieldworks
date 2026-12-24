@@ -121,7 +121,7 @@ beheerder nodigt een klantcontact uit vanaf de pagina van de klant, onder Portaa
 
 Iedereen heeft **Je account** in het menu, welke rol je ook hebt: je naam en je wachtwoord. Wijzig je
 dat, dan word je overal elders uitgelogd. **Wachtwoord vergeten?** op de inlogpagina mailt een link om
-een nieuw wachtwoord te kiezen, die één keer werkt, een uur lang.
+een nieuw wachtwoord te kiezen. De link werkt één keer, een uur lang. Er zijn maximaal drie pogingen per account per uur. Na een geslaagde reset vervallen alle links en moet je op elk apparaat opnieuw inloggen.
 
 ## En een vierde plek: /ops
 
@@ -130,6 +130,8 @@ en om verwijderde records van elke organisatie terug te zetten of definitief te 
 **Organisaties** toont de bedrijven hier en hoeveel ze
 ermee werken, en voegt er een toe: de eigenaar krijgt een uitnodiging per mail. Het is geen shell van een tenant (een organisatie in de app) en staat niet in `shells.ts`; alleen
 de e-mailadressen in `DEVELOPER_EMAILS` komen erin.
+
+Zolang er nog niemand lid is, kun je de uitnodiging opnieuw versturen vanuit het overzicht. De oude link vervalt dan. Mislukt de mail, dan blijft de organisatie staan. Controleer het mailvervoer en verstuur de uitnodiging opnieuw.
 
 <HowItWorks />
 
@@ -179,7 +181,7 @@ klantcontact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> en <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">de rollen</SourceLink>, met <code>isFieldEngineer()</code> en
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={154}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={155}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">de kaarten hierboven</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">het telefoonkader</SourceLink> en
   <SourceLink path="src/lib/themes/touch.css">de tikmaten</SourceLink>
