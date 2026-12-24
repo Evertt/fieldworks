@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vite-plus/test";
 
+import { getSubjectActivity } from "#lib/components/activity/activity.remote.ts";
 import { acceptReportedOrder, rejectReportedOrder } from "#lib/orders/detail/acceptance.remote.ts";
 import { updateOrder } from "#lib/orders/order.remote.ts";
 import { saveOrderTime, deleteOrderTime } from "#lib/orders/remotes.ts";
@@ -82,6 +83,18 @@ test("only managers invite by exact code and only the recipient can accept", asy
 	expect(
 		(await as(north.owner, () => submit(decidePartner, { id: next, action: "withdraw" }))).status,
 	).toBe(200);
+	// Both companies' logs say what became of it, with a link to where it is.
+	for (const [who, id, before] of [
+		[north.owner, next, "Request sent"],
+		[south.owner, String(await company("south", "north")), "Request received"],
+	] as const) {
+		const [entry] = await as(who, () => data(getSubjectActivity, { type: "partnership", id }));
+		expect(entry).toMatchObject({
+			action: "updated",
+			changes: [{ field: "status", before, after: "Withdrawn" }],
+			subject: { target: { id } },
+		});
+	}
 });
 
 test("South cannot read North's card, photos or change either party's records", async () => {

@@ -8,6 +8,7 @@
 	import { formatDate, formatMinutes } from "#lib/i18n/index.ts";
 
 	import AbsenceEditor from "./absence-editor.svelte";
+	import { absenceStates } from "./activity.ts";
 	import { absenceVersion } from "./model.ts";
 	import type { Sheet } from "./week.ts";
 	import {
@@ -40,12 +41,6 @@
 			})),
 	);
 	const sick = $derived(sheet.absences.find((a) => !a.row.typeId && !a.row.end));
-	const states = {
-		approved: m.workforce_approved,
-		pending: m.workforce_pending,
-		rejected: m.workforce_rejected,
-		withdrawn: m.workforce_withdrawn,
-	};
 	const ordered = $derived(
 		sheet.absences.toSorted(
 			(a, b) => Number(b.row.state === "pending") - Number(a.row.state === "pending"),
@@ -142,7 +137,7 @@
 					</p>
 					<p class="text-muted-foreground">
 						{row.typeId
-							? states[row.state]()
+							? absenceStates[row.state]()
 							: row.end
 								? m.workforce_recovered({ day: formatDate(row.end) })
 								: m.workforce_open()}
