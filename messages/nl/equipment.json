@@ -345,5 +345,13 @@
 	],
 	"equipment_timeline_cancelled": "Opdracht geannuleerd",
 	"equipment_timeline_rejected": "Melding afgewezen",
-	"equipment_timeline_by": "{text} · door {name}"
+	"equipment_timeline_by": "{text} · door {name}",
+	"equipment_asset_number": "Inventarisnummer",
+	"equipment_kind": "Soort apparaat",
+	"equipment_asset_description": "Omschrijving",
+	"equipment_produced_on": "Productiedatum",
+	"equipment_replacement_months": "Vervangingstermijn (maanden)",
+	"equipment_standard_hours": "Standaarduren",
+	"equipment_price": "Prijs",
+	"equipment_service_details": "Servicegegevens"
 }

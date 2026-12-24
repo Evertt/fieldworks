@@ -158,5 +158,6 @@
 	"activity_set_removed": "{names} weggehaald",
 	"activity_set_reordered": "in een andere volgorde gezet",
 	"activity_action_rejected": "{user} heeft {subject} afgewezen",
-	"activity_subject_portal_contact": "portaaltoegang"
+	"activity_subject_portal_contact": "portaaltoegang",
+	"activity_subject_order_document": "Opdrachtdocument"
 }

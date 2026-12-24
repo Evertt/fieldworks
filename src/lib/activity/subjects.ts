@@ -233,6 +233,9 @@ export const coreSubjectTypes = {
 			siteId: { ref: "site" },
 			locationId: { ref: "location" },
 			installedAt: { format: day },
+			producedOn: { format: day, label: m.equipment_produced_on },
+			kind: { format: labelled("equipmentKind"), label: m.equipment_kind },
+			price: { format: money, label: m.equipment_price },
 			warrantyUntil: { format: day },
 		},
 	},
@@ -290,8 +293,18 @@ export const coreSubjectTypes = {
 			status: { format: labelled("orderStatus") },
 			priority: { format: labelled("orderPriority") },
 			scheduledFor: { format: moment },
+			scheduledUntil: { format: moment, label: m.orders_until },
+			siteId: { ref: "site" },
 			completedAt: { format: moment },
 			laborHours: { format: hours },
+		},
+	},
+	order_document: {
+		noun: m.activity_subject_order_document,
+		onParentPage: true,
+		fields: {
+			title: { label: m.activity_field_title },
+			customerVisible: { label: m.orders_share_document },
 		},
 	},
 	/**

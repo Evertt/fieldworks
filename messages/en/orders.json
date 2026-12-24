@@ -308,5 +308,21 @@
 	"orders_check_list_title": "Recently completed work orders",
 	"orders_check_list_text": "The AI checks each work order before it's invoiced: hours, costs and work that's left.",
 	"orders_check_list_run": "Check work orders",
-	"orders_check_list_empty": "No completed work orders yet."
+	"orders_check_list_empty": "No completed work orders yet.",
+	"orders_customer_reference": "Customer reference",
+	"orders_purchase_number": "PO number",
+	"orders_job_contact": "Job contact",
+	"orders_contact_hint": "Leave a field blank to use the site or customer details.",
+	"orders_planning_remarks": "Planning notes (office and engineer only)",
+	"orders_customer_remarks": "Remarks for the customer",
+	"orders_until": "Planned end date",
+	"orders_end_time": "End time",
+	"orders_window_invalid": "Enter an end date and time after the planned start.",
+	"orders_site_auto": "Use the site of the first unit",
+	"orders_site_invalid": "Choose a site of this customer.",
+	"orders_job_details": "Job details",
+	"orders_documents": "Order documents",
+	"orders_share_document": "Also for the customer",
+	"orders_documents_hint": "Only the office and the assigned engineer see a document unless you share it with the customer.",
+	"orders_private_document": "Internal"
 }

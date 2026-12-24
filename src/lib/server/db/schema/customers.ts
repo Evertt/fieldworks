@@ -15,6 +15,14 @@ export const customer = tenantTable(
 		phone: text("phone").notNull(),
 		city: text("city").notNull(),
 		country: text("country").notNull(),
+		mobile: text("mobile"),
+		remarks: text("remarks"),
+		externalId: text("external_id"),
+		maintenanceContract: text("maintenance_contract"),
+		standardMinutes: integer("standard_minutes"),
+		productsWithoutTax: integer("products_without_tax", { mode: "boolean" })
+			.notNull()
+			.default(false),
 		segment: text("segment", { enum: customerSegments }).notNull(),
 		createdAt: createdAt(),
 	},

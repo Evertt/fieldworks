@@ -64,5 +64,7 @@
 	"enum_site_priority_high": "Hoog",
 	"enum_order_status_awaiting_acceptance": "Nieuw (te accepteren)",
 	"enum_member_role_customer": "Klantcontact",
-	"enum_member_role_description_customer": "Contactpersoon van een klant: meldt storingen en volgt de eigen opdrachten en apparatuur, in het klantportaal."
+	"enum_member_role_description_customer": "Contactpersoon van een klant: meldt storingen en volgt de eigen opdrachten en apparatuur, in het klantportaal.",
+	"enum_equipment_kind_technical": "Technisch",
+	"enum_equipment_kind_facility": "Facilitair"
 }

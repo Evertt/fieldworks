@@ -19,6 +19,10 @@ export const engineerSpecialties = [
 ] as const;
 export type EngineerSpecialty = (typeof engineerSpecialties)[number];
 
+/** @labels equipmentKind */
+export const equipmentKinds = ["technical", "facility"] as const;
+export type EquipmentKind = (typeof equipmentKinds)[number];
+
 /** @labels equipmentStatus */
 export const equipmentStatuses = [
 	"operational",
