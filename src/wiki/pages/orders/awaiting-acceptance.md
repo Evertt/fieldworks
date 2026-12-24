@@ -110,6 +110,6 @@ key, the keyword rules (`urgencyOf()`) answer. The assessment can be reused. Eac
   and <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={254} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={77}><code>reportOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/triage.ts" line={485}><code>triageReport()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/triage.ts" line={487}><code>triageReport()</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Orders awaiting acceptance" />
