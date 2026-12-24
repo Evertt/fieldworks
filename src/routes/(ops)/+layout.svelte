@@ -20,6 +20,7 @@
 	const items = $derived(
 		[
 			{ label: m.bugs_list_title(), href: resolve("/(ops)/ops/bug-reports") },
+			{ label: m.settings_organizations_title(), href: resolve("/(ops)/ops/organizations") },
 			{ label: m.settings_deleted_title(), href: resolve("/(ops)/ops/deleted") },
 		].map((item) => ({ ...item, current: page.url.pathname.startsWith(item.href) })),
 	);

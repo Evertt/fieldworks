@@ -127,7 +127,8 @@ een nieuw wachtwoord te kiezen, die één keer werkt, een uur lang.
 
 Ontwikkelaars hebben een klein gedeelte op `/ops` om de meldingen te lezen die mensen via Probleem melden vastleggen,
 en om verwijderde records van elke organisatie terug te zetten of definitief te verwijderen.
-Het is geen shell van een tenant (een organisatie in de app) en staat niet in `shells.ts`; alleen
+**Organisaties** toont de bedrijven hier en hoeveel ze
+ermee werken, en voegt er een toe: de eigenaar krijgt een uitnodiging per mail. Het is geen shell van een tenant (een organisatie in de app) en staat niet in `shells.ts`; alleen
 de e-mailadressen in `DEVELOPER_EMAILS` komen erin.
 
 <HowItWorks />

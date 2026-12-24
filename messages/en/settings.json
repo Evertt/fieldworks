@@ -156,5 +156,19 @@
 	"settings_company_tax": "VAT {number}",
 	"settings_company_logo": "Company logo",
 	"settings_company_file": "Use a JPEG up to 100 kB and 1600 × 1600 pixels.",
-	"settings_company_remove": "Remove logo"
+	"settings_company_remove": "Remove logo",
+	"settings_organizations_title": "Organizations",
+	"settings_organizations_description": "The companies that work with this installation.",
+	"settings_organizations_new": "New organization",
+	"settings_organizations_new_description": "Its owner gets an invitation by mail, and sets it up from there.",
+	"settings_organizations_add": "Add and invite",
+	"settings_organizations_added": "Invitation sent to {email}",
+	"settings_organizations_name": "Name",
+	"settings_organizations_name_required": "Enter the organization's name.",
+	"settings_organizations_owner": "Email address of the owner",
+	"settings_organizations_members": "Members",
+	"settings_organizations_orders": "Orders",
+	"settings_organizations_modules": "Modules on",
+	"settings_organizations_used": "Last order",
+	"settings_organizations_created": "Added"
 }

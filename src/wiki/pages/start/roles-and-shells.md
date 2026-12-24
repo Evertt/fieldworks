@@ -122,7 +122,8 @@ a new one, which works once, for an hour.
 ## And a fourth place: /ops
 
 Developers have a small area at `/ops` for reading the bug reports people record, and for
-restoring any organization's deleted records or deleting them for good. It isn't a tenant's shell
+restoring any organization's deleted records or deleting them for good. **Organizations** lists the companies here with how much
+they use it, and adds one: its owner gets an invitation by mail. It isn't a tenant's shell
 and isn't in `shells.ts`; only the emails listed in `DEVELOPER_EMAILS` get in.
 
 <HowItWorks />

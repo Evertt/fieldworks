@@ -156,5 +156,19 @@
 	"settings_company_tax": "Btw {number}",
 	"settings_company_logo": "Bedrijfslogo",
 	"settings_company_file": "Gebruik een JPEG van maximaal 100 kB en 1600 × 1600 pixels.",
-	"settings_company_remove": "Logo verwijderen"
+	"settings_company_remove": "Logo verwijderen",
+	"settings_organizations_title": "Organisaties",
+	"settings_organizations_description": "De bedrijven die met deze installatie werken.",
+	"settings_organizations_new": "Nieuwe organisatie",
+	"settings_organizations_new_description": "De eigenaar krijgt een uitnodiging per mail en richt hem verder in.",
+	"settings_organizations_add": "Toevoegen en uitnodigen",
+	"settings_organizations_added": "Uitnodiging verstuurd naar {email}",
+	"settings_organizations_name": "Naam",
+	"settings_organizations_name_required": "Vul de naam van de organisatie in.",
+	"settings_organizations_owner": "E-mailadres van de eigenaar",
+	"settings_organizations_members": "Leden",
+	"settings_organizations_orders": "Opdrachten",
+	"settings_organizations_modules": "Modules aan",
+	"settings_organizations_used": "Laatste opdracht",
+	"settings_organizations_created": "Toegevoegd"
 }
