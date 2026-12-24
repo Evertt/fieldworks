@@ -278,6 +278,7 @@
 	"customers_standard_minutes": "Standaardtijd (minuten)",
 	"customers_products_without_tax": "Producten zonder btw",
 	"customers_service_details": "Servicegegevens",
+	"customers_information_only": "De standaardtijd, onderhoudsafspraken en btw-afspraak zijn alleen ter informatie. Ze veranderen niets aan prijzen, btw op facturen of planning.",
 	"customers_site_order_blocked": "Deze vestiging is nog gekoppeld aan een opdracht.",
 	"customers_budget_title": "Jaarbegroting",
 	"customers_budget_limit": "Budget",

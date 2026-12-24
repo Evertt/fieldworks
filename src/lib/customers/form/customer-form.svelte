@@ -129,7 +129,7 @@
 			value={customer?.mobile}
 		/>
 	</FormSection>
-	<FormSection title={m.customers_service_details()}>
+	<FormSection title={m.customers_service_details()} description={m.customers_information_only()}>
 		<TextField
 			field={fields.externalId}
 			label={m.customers_external_id()}

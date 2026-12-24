@@ -20,7 +20,7 @@ Select **My customers** on the office list or in the planner app to see your own
 Other office members keep access. A quotation decision for one of your customers appears
 under your own records in the bell. Leaving the company clears the assignment.
 
-The office can also record a mobile number, external ID, remarks, maintenance agreement and standard time in minutes. The products-without-tax setting records an agreement. It does not change invoice calculations.
+The office can also record a mobile number, external ID, remarks, maintenance agreement and standard time in minutes. The maintenance agreement, the standard time and the products-without-VAT setting are for information only, as the form and the customer's page say: they change no price, VAT or planning.
 
 A **customer** is a company that owns equipment and orders work. Under **Customers** in the office
 app you keep them: a code (`CUST-0001`, numbered by the app), a name, a contact person with email

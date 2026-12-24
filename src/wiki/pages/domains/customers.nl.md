@@ -16,7 +16,7 @@ kantoormedewerkers kiezen. Vink **Mijn klanten** aan op de klantenlijst of in de
 om je eigen klanten te zien. Je collega’s op kantoor houden toegang. In de bel vallen beslissingen
 over offertes van jouw klanten onder je eigen wijzigingen. Als je het bedrijf verlaat, vervalt de koppeling.
 
-Het kantoor kan ook een mobiel nummer, extern ID, opmerkingen, onderhoudsafspraken en de standaardtijd in minuten vastleggen. De keuze voor producten zonder btw legt een afspraak vast. De factuurberekening blijft gelijk.
+Het kantoor kan ook een mobiel nummer, extern ID, opmerkingen, onderhoudsafspraken en de standaardtijd in minuten vastleggen. De onderhoudsafspraken, de standaardtijd en de keuze voor producten zonder btw zijn alleen ter informatie, zoals het formulier en de klantpagina zeggen: ze veranderen niets aan prijzen, btw of planning.
 
 Een **klant** is een bedrijf dat apparatuur bezit en werk bestelt. Onder **Klanten** in de
 kantoorapp beheer je ze: een code (`CUST-0001`, genummerd door de app), een naam, een
