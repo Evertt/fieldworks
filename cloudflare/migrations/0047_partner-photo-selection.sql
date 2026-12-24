@@ -1,0 +1,1 @@
+ALTER TABLE `partner_share` ADD `selected_photos` text;

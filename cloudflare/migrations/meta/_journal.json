@@ -330,6 +330,13 @@
       "when": 1798077539373,
       "tag": "0046_purchasing",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798078150119,
+      "tag": "0047_partner-photo-selection",
+      "breakpoints": true
     }
   ]
 }

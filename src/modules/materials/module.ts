@@ -13,5 +13,5 @@ export default defineModule({
 	subjects: materialSubjects,
 	actions: materialActions,
 	// Its materials are the articles of the condition module's components.
-	enhances: ["condition"],
+	enhances: ["condition", "partners"],
 });

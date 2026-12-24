@@ -31,8 +31,8 @@ Elk bedrijf deelt de gegevens met de directe partner.
 ## Het resultaat terugsturen
 
 Schrijf een **Bericht voor de afzender** bij de ontvangen opdracht. Gewone notities blijven intern.
-Na afronding ziet de afzender de uren, het bericht, de handtekeningen en de opdrachtfoto’s.
-Voeg alleen foto’s toe die de afzender mag zien. Die controleert het resultaat en kiest
+Je kunt meerdere bedrijven inschakelen of na een afwijzing een ander bedrijf vragen. Beschrijf per bedrijf het werk in het bericht.
+Na afronding ziet de afzender de uren, het bericht, de handtekeningen, gebruikte materialen en geselecteerde foto’s. Prijzen en voorraad blijven gescheiden. Kies **Foto delen** voor een kopie bij afronding of direct daarna. Een verstuurde kopie kun je niet intrekken. De afzender controleert het resultaat en kiest
 **Onze opdracht afronden**.
 
 Wijzigt de uitvoerder na afronding de geboekte uren, dan ziet de afzender het nieuwe totaal. De handtekeningen en foto’s van de oplevering blijven staan.

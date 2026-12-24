@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { getTimeZone } from "#lib/dates.ts";
 import { isDoneOrder } from "#lib/models.ts";
@@ -6,21 +6,26 @@ import type { OrderSaving } from "#lib/orders/extensions.ts";
 import { reviseRequest, signedWork } from "#lib/orders/server/index.ts";
 import { inTenant } from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
-import { orderPhoto, orderRequest } from "#lib/server/db/schema.ts";
+import { orderRequest } from "#lib/server/db/schema.ts";
+import { collect } from "#lib/server/extensions.ts";
 import { Refused } from "#lib/server/refused.ts";
 
+import { partsUsed } from "../api/extensions.ts";
 import { beforeDispatch, closed, type Progress, type Result } from "../model.ts";
 import { connected, opposite, type Share } from "./bridge.ts";
+import { photosOf, queueCopies } from "./photos.ts";
 import { briefOf, type Job, jobById, outstanding, sharesOf, update } from "./records.ts";
 
-async function work(tx: Transaction, job: Job): Promise<Result> {
+async function work(
+	tx: Transaction,
+	job: Job,
+	photos: Awaited<ReturnType<typeof photosOf>>,
+): Promise<Result> {
 	const signed = await signedWork(tx, job.id);
-	const photos = await tx
-		.select({ id: orderPhoto.id })
-		.from(orderPhoto)
-		.where(and(inTenant(orderPhoto), eq(orderPhoto.orderId, job.id)))
-		.orderBy(asc(orderPhoto.position));
+	const parts = (await collect(partsUsed, { tx, orderId: job.id })).flat();
 	return {
+		parts,
+		photoTypes: Object.fromEntries(photos.map((p) => [p.id, p.contentType])),
 		hours: job.laborHours,
 		photos: photos.map((photo) => photo.id),
 		signoff: signed && { ...signed, signedAt: signed.signedAt.toString() },
@@ -48,10 +53,14 @@ async function report(tx: Transaction, row: Share, job: Job) {
 	const conflicts = row.conflicts.filter((key) => brief[key] !== row.brief[key]);
 	// Preserve the signed evidence while the office finalizes the hours.
 	const snapshot = row.result;
+	const photos =
+		!snapshot && isDoneOrder(job.status) && row.selectedPhotos?.length
+			? (await photosOf(tx, job.id)).filter((p) => row.selectedPhotos?.includes(p.id))
+			: [];
 	const result = !isDoneOrder(job.status)
 		? null
 		: !snapshot
-			? await work(tx, job)
+			? await work(tx, job, photos)
 			: snapshot.hours === job.laborHours
 				? snapshot
 				: { ...snapshot, hours: job.laborHours };
@@ -64,9 +73,10 @@ async function report(tx: Transaction, row: Share, job: Job) {
 		return;
 	const patch = { status, day, reason, result, conflicts };
 	await update(tx, row, patch);
-	await opposite(tx, row, (other) =>
-		update(tx, other, { ...patch, note: result ? row.note : null }),
-	);
+	await opposite(tx, row, async (other) => {
+		await update(tx, other, { ...patch, note: result ? row.note : null });
+		queueCopies(other, photos);
+	});
 }
 
 /** Three-way comparison against the last proposal, independently per field. */

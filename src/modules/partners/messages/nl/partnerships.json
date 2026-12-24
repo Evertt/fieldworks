@@ -23,7 +23,7 @@
 	"partnerships_end_help": "Opdrachten die nog niet zijn geaccepteerd worden ingetrokken. Geaccepteerd werk gaat door en afgerond werk blijft beschikbaar.",
 	"partnerships_done": "Opgeslagen",
 	"partnerships_send": "Naar partner sturen",
-	"partnerships_share_help": "De partner krijgt de contactgegevens van de klant, werkadressen, apparaten, omschrijving, prioriteit en geplande dag.",
+	"partnerships_share_help": "De partner krijgt de contactgegevens van de klant, werkadressen, apparaten, omschrijving, prioriteit en geplande dag. Geef in het bericht aan welk deel van het werk dit bedrijf uitvoert.",
 	"partnerships_message": "Bericht (optioneel)",
 	"partnerships_partner": "Partner",
 	"partnerships_from": "Van {name} · {number}",
@@ -34,7 +34,7 @@
 	"partnerships_complete": "Onze opdracht afronden",
 	"partnerships_conflict": "Wijzigingen apart gehouden voor {fields}. Stem de waarden af met je partner.",
 	"partnerships_note": "Bericht voor de afzender",
-	"partnerships_note_help": "De afzender ziet bij afronding dit bericht, de uren, handtekeningen en opdrachtfoto’s. Interne notities blijven privé.",
+	"partnerships_note_help": "De afzender ziet bij afronding dit bericht, de uren, handtekeningen, gebruikte materialen en geselecteerde foto’s. Interne notities blijven privé.",
 	"partnerships_hours": "Gewerkte uren · {hours}",
 	"partnerships_photo": "Werkfoto {number}",
 	"partnerships_loop": "Een bedrijf mag maar één keer in de opdrachtketen voorkomen.",
@@ -48,5 +48,11 @@
 	"partnerships_received": "Ontvangen van {name}",
 	"partnerships_requested_day": "Gewenste dag",
 	"partnerships_empty": "Nog geen verzoeken tot samenwerking.",
-	"partnerships_confirm": "{action} · {name}?"
+	"partnerships_confirm": "{action} · {name}?",
+	"partnerships_parts": "Materiaalverbruik van de partner",
+	"partnerships_share_photo": "Foto delen",
+	"partnerships_unselect": "Uit selectie halen",
+	"partnerships_shared": "Gedeeld",
+	"partnerships_photos_help": "Bij afronding krijgt de afzender een kopie van de gekozen foto’s. Na afronding deel je foto’s direct. Dit kun je niet ongedaan maken.",
+	"partnerships_pieces": "st."
 }

@@ -21,7 +21,7 @@ That withdraws orders still awaiting acceptance. Accepted jobs continue and fini
 
 ## Share a job
 
-Choose **Send to partner** on an open order, pick a company and add a message if needed.
+Choose **Send to partner** on an open order, pick a company and add a message describing its part of the work. Repeat for another company or after a refusal.
 The partner gets the customer contact, job addresses, units and work description. Their office
 can accept, plan or reject the job with a reason. Follow their order number and progress on
 your own order. Withdrawal also recalls forwarded orders if nobody has set out yet.
@@ -33,8 +33,7 @@ An accepted order can go to a third company. Each office shares with its immedia
 ## Return the work
 
 Write a **Note for the sender** on the received order. Regular notes stay internal. On completion
-the sender sees the hours, the dedicated note, signatures and order photos. Only include photos
-the sender may see. The sender checks the result and chooses **Complete our order**.
+the sender sees the hours, the dedicated note, signatures, materials used and selected photos. Materials are for information only. Prices and stock stay separate. Choose **Share photo** to send a copy at completion or immediately afterwards. Sent copies cannot be recalled. The sender checks the result and chooses **Complete our order**.
 
 If the partner corrects registered time after completion, the sender sees the revised hours. The original signatures and photo references stay in place.
 

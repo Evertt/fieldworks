@@ -6,6 +6,7 @@ import { decisions } from "./model.ts";
 import { query, form, command, forManagers } from "./remote-functions.ts";
 import { card } from "./server/card.ts";
 import { companies, decide, request } from "./server/companies.ts";
+import { choosePhoto } from "./server/photos.ts";
 import { complete, saveNote, send, withdraw } from "./server/shares.ts";
 
 export const getCompanies = forManagers.query(async () => companies());
@@ -26,5 +27,9 @@ export const withdrawOrder = form(v.object({ id: id() }), async ({ id }) => with
 export const partnerNote = form(
 	v.object({ id: id(), note: omittableText(3000) }),
 	async ({ id, note }) => saveNote(id, note),
+);
+export const selectPartnerPhoto = form(
+	v.object({ id: id(), photoId: id(), action: v.picklist(["share", "remove"]) }),
+	async ({ id, photoId, action }) => choosePhoto(id, photoId, action === "share"),
 );
 export const finishOrder = command(recordId(), async (id) => complete(id));

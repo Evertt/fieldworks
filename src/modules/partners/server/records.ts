@@ -43,7 +43,10 @@ export async function update(
 	tx: Transaction,
 	row: Share,
 	patch: Partial<
-		Pick<Share, "status" | "day" | "conflicts" | "brief" | "result" | "reason" | "note">
+		Pick<
+			Share,
+			"status" | "day" | "conflicts" | "brief" | "result" | "selectedPhotos" | "reason" | "note"
+		>
 	>,
 ) {
 	await tx.update(partnerShare).set(patch).where(idInTenant(partnerShare, row.id));
