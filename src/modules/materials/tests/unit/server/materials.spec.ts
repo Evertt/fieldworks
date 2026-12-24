@@ -1,11 +1,3 @@
-/**
- * A material's remote functions on the seeded demo database: its page (the orders that use it and
- * its stock history), creating, editing and deleting it (a unique name in any case, the next SKU,
- * the opening balance, the unit kept while orders count in it or the history has part pieces),
- * receiving and counting stock (whole pieces only, a count that changes nothing refused), what's
- * logged, and South never seeing or changing North's materials, also by their ids. The server side
- * of `materials.test.ts`, which keeps the pages, the dialogs and one tampered form.
- */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
 import { countStock, receiveStock } from "#modules/materials/detail/stock.remote.ts";
@@ -16,6 +8,15 @@ import {
 	getMaterial,
 	updateMaterial,
 } from "#modules/materials/material.remote.ts";
+/**
+ * A material's remote functions on the seeded demo database: its page (the orders that use it and
+ * its stock history), creating, editing and deleting it (a unique name in any case, the next SKU,
+ * the opening balance, the unit kept while orders count in it or the history has part pieces),
+ * receiving and counting stock (whole pieces only, a count that changes nothing refused), what's
+ * logged, and South never seeing or changing North's materials, also by their ids. The server side
+ * of `materials.test.ts`, which keeps the pages, the dialogs and one tampered form.
+ */
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -187,12 +188,17 @@ describe("creating and editing a material", () => {
 
 	test("editing saves the name, the price and the unit while it's unused, but not the stock; logged", async () => {
 		const created = await latest();
+		const version = await versionOf(north.owner, "material", created.id);
 		const answer = await as(north.owner, () =>
-			submit(updateMaterial, editOf(created, { unit: "m", unitPrice: 3.99, stock: 99 })),
+			submit(updateMaterial, editOf(created, { version, unit: "m", unitPrice: 3.99, stock: 99 })),
 		);
 		expect(answer).toMatchObject({ status: 303, location: `/materials/${created.sku}` });
 		expect(answer.refreshed).toContain("getMaterial");
 		expect(await material(created.sku)).toMatchObject({ unit: "m", unit_price: 399, stock: 4 });
+		const stale = await as(north.owner, () =>
+			submit(updateMaterial, editOf(created, { version, unit: "m" })),
+		);
+		expect(stale.issues?.[0].path).toEqual(["version"]);
 		const [, updated] = await logOf(created.id);
 		expect(updated.action).toBe("updated");
 		expect(JSON.parse(updated.changes!)).toMatchObject({

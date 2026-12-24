@@ -25,7 +25,7 @@ import {
 import { maintenancePlan } from "./server/schema.ts";
 
 /** The fields of a plan the cards show, with its last order's number. */
-const planColumns = {
+const planColumns = () => ({
 	version: editVersion("maintenancePlan", maintenancePlan.id),
 	id: maintenancePlan.id,
 	equipmentId: maintenancePlan.equipmentId,
@@ -35,12 +35,12 @@ const planColumns = {
 	nextDueOn: maintenancePlan.nextDueOn,
 	paused: maintenancePlan.paused,
 	lastOrder: order.number,
-};
+});
 
 /** The plans of the tenant's units with `ids`, the next due first. */
 const plansOf = (ids: number[]) =>
 	db
-		.select(planColumns)
+		.select(planColumns())
 		.from(maintenancePlan)
 		.innerJoin(...tenantJoin(equipment, maintenancePlan.equipmentId))
 		.leftJoin(...tenantJoin(order, maintenancePlan.lastOrderId))

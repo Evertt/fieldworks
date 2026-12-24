@@ -93,7 +93,7 @@ type ParentColumn<Row> = {
 /** A kind of document: whose it is, and what it says besides its title. */
 interface DocumentKind<T extends DocumentTable, Parent, Field> {
 	/** Its type in the activity log and the access registry, which has it as a part of its parent's. */
-	type: Exclude<LoggedType, "order" | "company">;
+	type: Exclude<LoggedType, "order" | "order_type" | "company">;
 	table: T;
 	/** The kind's own folder in the store (`./keys.ts`), which its sweep goes through. */
 	prefix: (organizationId: string) => string;

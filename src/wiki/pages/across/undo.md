@@ -164,7 +164,7 @@ first, each in a transaction of its own. A step is only for the user who made it
 with the same modules on, and while they may still change that kind of record. The change's entry
 must still be the record's newest, leaving out what was undone. Then the operation's `undo` runs,
 the entry is marked with `undoneAt`, and an `undone` entry is logged. See <SourceLink path="src/lib/server/undo/undo.ts" line={63}>undoToken</SourceLink>
-and <SourceLink path="src/lib/server/activity/version.ts" line={168}>newestEntry</SourceLink>.
+and <SourceLink path="src/lib/server/activity/version.ts" line={196}>newestEntry</SourceLink>.
 
 **Orders.** Status, engineer and appointment go back together, through `restoreDecision()`. It mails
 nobody. See <SourceLink path="src/lib/orders/server/operations.ts" line={46}>orderStatus</SourceLink>
@@ -176,7 +176,7 @@ whatever is about to go or to lose a reference, in the modules' tables too. Undo
 again with the ids they had, and links the records that stayed to them again, unless they have
 another link by now. An order gives its stock back before the copy is made, so its earlier stock
 movements stay without it. A removal made with `defineRemoval()` gets this by itself. See <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
-and <SourceLink path="src/lib/server/records.ts" line={208}>defineRemoval</SourceLink>.
+and <SourceLink path="src/lib/server/records.ts" line={269}>defineRemoval</SourceLink>.
 
 **Restoring.** At deletion time `deletion` records the operation and its deadline `keptUntil`.
 The page uses `forManagers`. Both <SourceLink path="src/lib/server/undo/restore.ts" line={138}>restoreDeletion</SourceLink>
