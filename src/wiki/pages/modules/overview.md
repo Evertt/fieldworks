@@ -29,20 +29,21 @@ Switch a module off below and see what goes with it. Modules drawn with a line t
 
 ## Field service modules
 
-| Module                                               | Called in the app | What it is for                                                   |
-| ---------------------------------------------------- | ----------------- | ---------------------------------------------------------------- |
-| [Checklists](/wiki/modules/checklists)               | Work orders       | A checklist per unit on inspection and maintenance orders.       |
-| [Condition](/wiki/modules/condition)                 | Components        | Each unit's and component's condition over time, and its status. |
-| [Contracts](/wiki/modules/contracts)                 | Service contracts | Covered work is free; response times are watched.                |
-| [Docks](/wiki/modules/docks)                         | Docks             | Live dock state from Salvo hardware, and doors left open.        |
-| [Energy](/wiki/modules/energy)                       | Energy            | Power and consumption per zone, thresholds, alerts.              |
-| [Invoices](/wiki/modules/invoices)                   | Invoicing         | Invoices and credit notes for completed orders and fees.         |
-| [Maintenance](/wiki/modules/maintenance)             | Maintenance plans | Visits on a fixed interval, turned into orders.                  |
-| [Materials](/wiki/modules/materials)                 | Materials         | Parts and consumables, their prices and stock.                   |
-| [Partner companies](/wiki/modules/partners)          | Partner companies | Share orders with another company and follow the work.           |
-| [Partner programme](/wiki/modules/partner-programme) | Partner programme | A yearly bonus for partners, as cash or parts credit.            |
-| [Parts shop](/wiki/modules/parts-shop)               | Parts shop        | Partners order parts in the portal and pay with parts credit.    |
-| [Schedule](/wiki/modules/schedule)                   | Schedule          | Who does which order, and when: week, month and day.             |
+| Module                                                | Called in the app        | What it is for                                                        |
+| ----------------------------------------------------- | ------------------------ | --------------------------------------------------------------------- |
+| [Checklists](/wiki/modules/checklists)                | Work orders              | A checklist per unit on inspection and maintenance orders.            |
+| [Condition](/wiki/modules/condition)                  | Components               | Each unit's and component's condition over time, and its status.      |
+| [Contracts](/wiki/modules/contracts)                  | Service contracts        | Covered work is free; response times are watched.                     |
+| [Docks](/wiki/modules/docks)                          | Docks                    | Live dock state from Salvo hardware, and doors left open.             |
+| [Energy](/wiki/modules/energy)                        | Energy                   | Power and consumption per zone, thresholds, alerts.                   |
+| [Invoices](/wiki/modules/invoices)                    | Invoicing                | Invoices and credit notes for completed orders and fees.              |
+| [Maintenance](/wiki/modules/maintenance)              | Maintenance plans        | Visits on a fixed interval, turned into orders.                       |
+| [Materials](/wiki/modules/materials)                  | Materials                | Parts and consumables, their prices and stock.                        |
+| [Statuses and automations](/wiki/modules/automations) | Statuses and automations | Your own statuses, and the mails and alerts that follow by themselves |
+| [Partner companies](/wiki/modules/partners)           | Partner companies        | Share orders with another company and follow the work.                |
+| [Partner programme](/wiki/modules/partner-programme)  | Partner programme        | A yearly bonus for partners, as cash or parts credit.                 |
+| [Parts shop](/wiki/modules/parts-shop)                | Parts shop               | Partners order parts in the portal and pay with parts credit.         |
+| [Schedule](/wiki/modules/schedule)                    | Schedule                 | Who does which order, and when: week, month and day.                  |
 
 ## Switching modules
 

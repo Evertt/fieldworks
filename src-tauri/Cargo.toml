@@ -29,12 +29,15 @@ tokio = { version = "1", features = ["macros", "sync"] }
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = [
 	"std",
+	"NSDictionary",
 	"NSString",
 	"NSURL",
 	"NSObject",
 ] }
 objc2-ui-kit = { version = "0.3", default-features = false, features = [
 	"std",
+	"block2",
+	"UIApplication",
 	"UIDocumentInteractionController",
 	"UIResponder",
 	"UIViewController",

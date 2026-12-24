@@ -209,3 +209,16 @@ the lists show, plus `columns` (from the unit, its category, site and location) 
 `equipment`); `listedUnitsOf(ids, seenBy(scope))` reads them as the scope's audience sees them, as
 the customer portal's lists and the work record do. Never a select of `orderUnit` joined to
 `equipment` of a page's own. One-line addresses are `siteAddressLine(site)` (`#lib/customers`).
+
+## Statuses of the tenant's own
+
+The automations module (`src/modules/automations/`) keeps a tenant's own statuses beside the
+lifecycle, never instead of it: `progress_status` (the tenant's list), `order_progress` (what an
+order got, the last being how it stands). People give one through `setStatus()`
+(`server/engine.ts`); an automation through `giveStatus()`, which sets off no other.
+
+An `automation` waits for a step (`orders.created`, `orders.saving`), an own status or a date (the
+daily run). `queue()` writes an `automation_run` in the transaction, and it's carried out after
+commit as the system: claimed first, then its status and alert in a transaction, then its mail. A
+`restoring` change (Undo) sets off none. A new way to change an order's status needs nothing, as
+long as it goes through `saveOrderParts()`.

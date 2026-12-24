@@ -32,6 +32,7 @@
 			step={rest.step}
 			readonly={rest.readonly}
 			class="tabular-nums"
+			inputmode={Number.isInteger(rest.step ?? 1) ? "numeric" : "decimal"}
 			{...field.as("number", value ?? undefined)}
 		/>
 	{/snippet}

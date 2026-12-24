@@ -12,7 +12,7 @@ Read before you add or change a module (`src/modules/<id>/`), an extension point
   server logic through hooks; all only take part for tenants that have the module.
   A hook is an extension point its owner declares (`#lib/extensions/define.ts`): core's in
   `src/lib/<domain>/extensions.ts` (`orders.costs`, `orders.adjustPrices`, `orders.tag`,
-  `orders.committed`, `orders.saving`, `orders.units` in `src/lib/orders/extensions.ts`,
+  `orders.committed`, `orders.created`, `orders.saving`, `orders.units` in `src/lib/orders/extensions.ts`,
   `customers.removingSite` in `src/lib/customers/extensions.ts`), a module's in its
   `api/extensions.ts`
   (`invoices.billableItems`). A module contributes in its `server/index.ts`:

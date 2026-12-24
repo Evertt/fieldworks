@@ -1,4 +1,5 @@
 mod backend;
+mod links;
 mod preview;
 mod vault;
 
@@ -7,6 +8,7 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(links::init())
         .setup(|app| {
             let vault = vault::Vault::new(app.path().app_data_dir()?)?;
             app.manage(std::sync::Arc::new(backend::Backend::new(vault)?));

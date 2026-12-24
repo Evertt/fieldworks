@@ -8,7 +8,9 @@ import { Refused } from "#lib/server/refused.ts";
  */
 import {
 	committed,
+	created,
 	type OrderChange,
+	type OrderCreated,
 	type OrderFacts,
 	type OrderSaving,
 	type OrderTag,
@@ -71,4 +73,9 @@ export async function saveUnitParts(change: OrderUnitsSaving, enabled?: readonly
 	Refused.check(
 		problems.map((problem) => ({ ...problem, path: problem.path ?? ["equipmentIds"] })),
 	);
+}
+
+/** Tells the modules of an order `createOrders()` made in `change.tx` (`orders.created`). */
+export async function orderCreated(change: OrderCreated, enabled?: readonly string[]) {
+	Refused.check(await save(created, change, enabled));
 }

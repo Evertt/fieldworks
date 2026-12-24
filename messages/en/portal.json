@@ -70,5 +70,8 @@
 	"portal_time_first_title": "No time registered yet",
 	"portal_time_first": "Register your time before the customer signs, so it's on the work order.",
 	"portal_colleagues": "Also on this job",
-	"portal_call_colleague": "Call {name}"
+	"portal_call_colleague": "Call {name}",
+	"portal_left_over": "Still open from earlier",
+	"portal_navigate": "Navigate",
+	"portal_to_complete": "Complete job"
 }

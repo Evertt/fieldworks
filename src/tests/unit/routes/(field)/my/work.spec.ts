@@ -35,11 +35,18 @@ describe("groupByDay", () => {
 		expect(groups[0].day).toEqual(day("2026-10-07"));
 	});
 
-	test("unfinished work from earlier days is today's, first", () => {
-		const groups = groupByDay([planned(7, 9), planned(5, 13)], today);
+	test("unfinished work from earlier days comes right after today's", () => {
+		const groups = groupByDay([planned(8, 9), planned(7, 9), planned(5, 13)], today);
 		expect(groups.map((g) => [g.label, g.orders.map((o) => o.id)])).toEqual([
-			["Today", ["5-13", "7-9"]],
+			["Today", ["7-9"]],
+			["Still open from earlier", ["5-13"]],
+			["Tomorrow", ["8-9"]],
 		]);
+	});
+
+	test("unfinished work from earlier days is first when today has none", () => {
+		const groups = groupByDay([planned(8, 9), planned(5, 13)], today);
+		expect(groups.map((g) => g.label)).toEqual(["Still open from earlier", "Tomorrow"]);
 	});
 
 	test("orders without a date come last", () => {

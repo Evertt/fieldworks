@@ -281,6 +281,13 @@
       "when": 1798070804524,
       "tag": "0039_add-partners",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1798072348833,
+      "tag": "0040_add-automations",
+      "breakpoints": true
     }
   ]
 }

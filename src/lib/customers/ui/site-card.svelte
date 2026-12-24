@@ -4,7 +4,7 @@
 	what to know before going there (`SiteDetails`). `title` names it, e.g. "Site".
 -->
 <script lang="ts">
-	import type { ComponentProps } from "svelte";
+	import type { ComponentProps, Snippet } from "svelte";
 
 	import type { SitePriority } from "#lib/models.ts";
 
@@ -13,9 +13,12 @@
 	let {
 		site,
 		title,
+		actions,
 	}: {
 		site: ComponentProps<typeof SiteDetails>["site"] & { name: string; priority: SitePriority };
 		title: string;
+		/** Below its details, e.g. the way there. */
+		actions?: Snippet;
 	} = $props();
 </script>
 
@@ -29,7 +32,8 @@
 			</Card.Action>
 		{/if}
 	</Card.Header>
-	<Card.Content>
+	<Card.Content class="flex flex-col gap-4">
 		<SiteDetails {site} />
+		{@render actions?.()}
 	</Card.Content>
 </Card.Root>

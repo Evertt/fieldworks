@@ -8,13 +8,9 @@ import * as v from "valibot";
 import { currentDay, dayOf } from "#lib/dates.ts";
 import { formatLongDay, formatShortDay, formatTime } from "#lib/i18n/index.ts";
 
-/** A moment's day, in the user's time zone. */
-
-/** Today, in the user's time zone. */
-
 /**
  * When an order is planned, as a card in its day's group shows it: the time, with the day too if
- * it's work left over from an earlier day (which is grouped under today).
+ * it's work left over from an earlier day.
  */
 export function plannedTime(moment: Temporal.Instant, today = currentDay()) {
 	return Temporal.PlainDate.compare(dayOf(moment), today) < 0
@@ -31,22 +27,22 @@ export function dayLabel(day: Temporal.PlainDate, today = currentDay()) {
 }
 
 export interface DayGroup<T> {
-	/** The day, or `null` for orders without a date. */
+	/** The day, or `null` for orders of earlier days or without a date. */
 	day: Temporal.PlainDate | null;
 	label: string;
 	orders: T[];
 }
 
 /**
- * Open orders by the day they're planned for (in the user's time zone), soonest first. Orders
- * planned before today that aren't done yet are still today's work; orders without a date come
- * last.
+ * Open orders by the day they're planned for (in the user's time zone), today's first, soonest
+ * first. What's left of earlier days comes right after today; orders without a date come last.
  */
 export function groupByDay<T extends { scheduledFor: Temporal.Instant | null }>(
 	orders: T[],
 	today = currentDay(),
 ): DayGroup<T>[] {
 	const days = new Map<string, T[]>();
+	const left: T[] = [];
 	const undated: T[] = [];
 	const sorted = orders.toSorted((a, b) =>
 		a.scheduledFor && b.scheduledFor ? Temporal.Instant.compare(a.scheduledFor, b.scheduledFor) : 0,
@@ -57,7 +53,11 @@ export function groupByDay<T extends { scheduledFor: Temporal.Instant | null }>(
 			continue;
 		}
 		const planned = dayOf(order.scheduledFor);
-		const day = (Temporal.PlainDate.compare(planned, today) < 0 ? today : planned).toString();
+		if (Temporal.PlainDate.compare(planned, today) < 0) {
+			left.push(order);
+			continue;
+		}
+		const day = planned.toString();
 		days.set(day, [...(days.get(day) ?? []), order]);
 	}
 	// Days as `yyyy-mm-dd` sort as text.
@@ -67,6 +67,10 @@ export function groupByDay<T extends { scheduledFor: Temporal.Instant | null }>(
 			const day = Temporal.PlainDate.from(text);
 			return { day, label: dayLabel(day, today), orders: dayOrders };
 		});
+	if (left.length) {
+		const after = groups[0]?.day?.equals(today) ? 1 : 0;
+		groups.splice(after, 0, { day: null, label: m.portal_left_over(), orders: left });
+	}
 	if (undated.length) groups.push({ day: null, label: m.portal_not_planned(), orders: undated });
 	return groups;
 }

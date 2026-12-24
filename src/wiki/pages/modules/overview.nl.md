@@ -26,20 +26,21 @@ Zet hieronder een module uit en zie wat er meegaat. Modules met een lijn naar ee
 
 ## Modules voor buitendienstwerk
 
-| Module                                              | Waar het voor is                                                          |
-| --------------------------------------------------- | ------------------------------------------------------------------------- |
-| [Werkbonnen](/wiki/modules/checklists)              | Een checklist per apparaat bij inspectie- en onderhoudsopdrachten.        |
-| [Onderdelenbeheer](/wiki/modules/condition)         | De conditie van elk apparaat en onderdeel door de tijd, en de status.     |
-| [Servicecontracten](/wiki/modules/contracts)        | Gedekt werk is gratis; reactietijden worden bewaakt.                      |
-| [Docks](/wiki/modules/docks)                        | De live status van docks uit Salvo-hardware, en deuren die openstaan.     |
-| [Energie](/wiki/modules/energy)                     | Vermogen en verbruik per zone, grenswaarden, alerts.                      |
-| [Facturatie](/wiki/modules/invoices)                | Facturen en creditnota's voor afgeronde opdrachten en vergoedingen.       |
-| [Onderhoudsplannen](/wiki/modules/maintenance)      | Bezoeken op een vast interval, die opdrachten worden.                     |
-| [Materialen](/wiki/modules/materials)               | Onderdelen en verbruiksartikelen, hun prijzen en voorraad.                |
-| [Partnerbedrijven](/wiki/modules/partners)          | Opdrachten delen met een ander bedrijf en het werk volgen.                |
-| [Partnerprogramma](/wiki/modules/partner-programme) | Een jaarlijkse bonus voor partners, als cash of als Parts Credit.         |
-| [Onderdelen Shop](/wiki/modules/parts-shop)         | Partners bestellen onderdelen in het portaal en betalen met Parts Credit. |
-| [Planning](/wiki/modules/schedule)                  | Wie welke opdracht doet, en wanneer: per week, maand en dag.              |
+| Module                                                   | Waar het voor is                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [Werkbonnen](/wiki/modules/checklists)                   | Een checklist per apparaat bij inspectie- en onderhoudsopdrachten.        |
+| [Onderdelenbeheer](/wiki/modules/condition)              | De conditie van elk apparaat en onderdeel door de tijd, en de status.     |
+| [Servicecontracten](/wiki/modules/contracts)             | Gedekt werk is gratis; reactietijden worden bewaakt.                      |
+| [Docks](/wiki/modules/docks)                             | De live status van docks uit Salvo-hardware, en deuren die openstaan.     |
+| [Energie](/wiki/modules/energy)                          | Vermogen en verbruik per zone, grenswaarden, alerts.                      |
+| [Facturatie](/wiki/modules/invoices)                     | Facturen en creditnota's voor afgeronde opdrachten en vergoedingen.       |
+| [Onderhoudsplannen](/wiki/modules/maintenance)           | Bezoeken op een vast interval, die opdrachten worden.                     |
+| [Materialen](/wiki/modules/materials)                    | Onderdelen en verbruiksartikelen, hun prijzen en voorraad.                |
+| [Statussen en automatisering](/wiki/modules/automations) | Eigen statussen, en de mails en meldingen die vanzelf volgen.             |
+| [Partnerbedrijven](/wiki/modules/partners)               | Opdrachten delen met een ander bedrijf en het werk volgen.                |
+| [Partnerprogramma](/wiki/modules/partner-programme)      | Een jaarlijkse bonus voor partners, als cash of als Parts Credit.         |
+| [Onderdelen Shop](/wiki/modules/parts-shop)              | Partners bestellen onderdelen in het portaal en betalen met Parts Credit. |
+| [Planning](/wiki/modules/schedule)                       | Wie welke opdracht doet, en wanneer: per week, maand en dag.              |
 
 ## Modules aan- en uitzetten
 

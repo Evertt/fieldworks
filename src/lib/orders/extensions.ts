@@ -168,6 +168,8 @@ export interface OrderSaving {
 	from: OrderStatus | null;
 	/** Its status once changed; `null` while it's being deleted (before its row goes). */
 	status: OrderStatus | null;
+	/** Undo puts an earlier decision back: nobody is told of it, as nothing is logged. */
+	restoring?: boolean;
 	/**
 	 * When it's saved from the order form, the modules' parts of it (`form`), by module id, validated
 	 * by their schemas (`form-parts/orders.form.ts`); a module's part is absent when the form
@@ -185,6 +187,17 @@ export type OrderFormParts = FormPartsOutput<"orders.form">;
  * answers why it can't, and the change is refused (the transaction stores nothing of it).
  */
 export const saving = defineSaveHook<OrderSaving, Problem>("orders.saving");
+
+export interface OrderCreated {
+	tx: Transaction;
+	order: { id: number; number: string };
+}
+
+/**
+ * Core made an order of the tenant's (`createOrders()`: the order form, a customer's report, a
+ * module), in `tx`, with its units in and logged. The form's parts of it come after (`saving`).
+ */
+export const created = defineSaveHook<OrderCreated, Problem>("orders.created");
 
 /**
  * Core is setting one of the tenant's orders' units (`setOrderUnits()`), in `tx`: when it's created

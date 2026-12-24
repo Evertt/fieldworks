@@ -57,3 +57,6 @@ build (`pnpm build`, then `ORIGIN=$MOBILE_BACKEND pnpm preview --port 4310`).
 The wiki, changes made without a connection, push (it needs
 a paid Apple team), Android, and signing for a store. Elsewhere than on iOS the session is a plain
 file, and a PDF shows in the page.
+
+**Links that leave the app** (`tel:`, `mailto:`, `https:`): the webview does nothing with them, so
+`src-tauri/src/links.rs` hands them to iOS. A plain link is enough in a page.

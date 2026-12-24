@@ -70,5 +70,8 @@
 	"portal_time_first_title": "Nog geen tijd geregistreerd",
 	"portal_time_first": "Registreer je tijd voordat de klant tekent, dan staat die op de werkbon.",
 	"portal_colleagues": "Werkt ook mee",
-	"portal_call_colleague": "{name} bellen"
+	"portal_call_colleague": "{name} bellen",
+	"portal_left_over": "Nog open van eerder",
+	"portal_navigate": "Navigeren",
+	"portal_to_complete": "Klus afronden"
 }

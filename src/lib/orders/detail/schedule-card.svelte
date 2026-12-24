@@ -23,7 +23,7 @@
 		<Card.Title>{m.orders_schedule()}</Card.Title>
 	</Card.Header>
 	<Card.Content>
-		<dl class="grid grid-cols-3 gap-4">
+		<dl class="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-4">
 			<DetailItem label={m.orders_column_created()} value={formatDate(order.createdAt)} />
 			<DetailItem
 				label={m.orders_column_scheduled()}

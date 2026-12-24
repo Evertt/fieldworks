@@ -26,6 +26,7 @@ vi.mock("#lib/server/activity/index.ts", async () => ({
 	...(await import("#lib/server/activity/standing.ts")),
 }));
 vi.mock("#lib/orders/server/hooks.ts", () => ({
+	orderCreated: async () => {},
 	OrderRefused: class extends Error {},
 	saveOrderParts: (change: unknown) => parts(change),
 	saveUnitParts: async () => {},

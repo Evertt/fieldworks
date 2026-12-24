@@ -26,6 +26,7 @@ vi.mock("#lib/server/activity/index.ts", async () => ({
 }));
 const unitParts = vi.fn(async (_change: unknown) => {});
 vi.mock("#lib/orders/server/hooks.ts", () => ({
+	orderCreated: async () => {},
 	orderCommitted: (change: unknown) => committed(change),
 	saveUnitParts: (change: unknown) => unitParts(change),
 }));

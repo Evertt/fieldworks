@@ -2,8 +2,10 @@
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
+	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import ClockIcon from "@lucide/svelte/icons/clock";
 	import MailIcon from "@lucide/svelte/icons/mail";
+	import NavigationIcon from "@lucide/svelte/icons/navigation";
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 	import PlayIcon from "@lucide/svelte/icons/play";
 	import TruckIcon from "@lucide/svelte/icons/truck";
@@ -22,6 +24,7 @@
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import { SiteCard } from "#lib/customers/components.ts";
+	import { directionsTo } from "#lib/customers/index.ts";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatTime } from "#lib/i18n/index.ts";
@@ -140,6 +143,14 @@
 	</form>
 {/if}
 
+<!-- Under way: completing it is at the end of a long page. -->
+{#if actions.work}
+	<Button href="#complete" size="lg" class="h-12 w-full text-base">
+		<CircleCheckIcon data-icon="inline-start" />
+		{m.portal_to_complete()}
+	</Button>
+{/if}
+
 {#if actions.start}
 	<form
 		{...startWork.enhance(async ({ submit }) => {
@@ -203,7 +214,24 @@
 {/if}
 
 {#each data.sites as site (site.id)}
-	<SiteCard {site} title={m.portal_site()} />
+	{@const directions = directionsTo(site)}
+	<SiteCard {site} title={m.portal_site()}>
+		{#snippet actions()}
+			{#if directions}
+				<Button
+					href={directions}
+					target="_blank"
+					rel="noopener"
+					variant="outline"
+					size="lg"
+					class="h-12"
+				>
+					<NavigationIcon data-icon="inline-start" />
+					{m.portal_navigate()}
+				</Button>
+			{/if}
+		{/snippet}
+	</SiteCard>
 {/each}
 
 <Card.Root>
@@ -253,7 +281,7 @@
 <NotesCard orderId={order.id} notes={data.notes} canAdd={actions.note} />
 
 {#if actions.work}
-	<Card.Root>
+	<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
 		<Card.Header>
 			<Card.Title>{m.portal_complete_title()}</Card.Title>
 			<Card.Description>{m.portal_complete_description()}</Card.Description>

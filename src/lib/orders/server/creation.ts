@@ -13,6 +13,7 @@ import { customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { Refused } from "#lib/server/refused.ts";
 
+import { orderCreated } from "./hooks.ts";
 import { setOrderUnits } from "./units.ts";
 
 /** A new order's fields, without its number and tenant, which `createOrders()` gives it. */
@@ -107,7 +108,7 @@ async function orderDraftProblems(
  * It doesn't emit `orders.committed` (`orderCommitted()`), as core's create never did: that event
  * has the modules refresh their queries about an order on the client's pages, and a new order is on
  * none yet. Refreshing them anyway left them in the client, failing once the order was deleted (the
- * orders e2e caught it). A module that needs to hear about new orders gets an event of its own.
+ * orders e2e caught it). A module that needs to hear about new orders has `orders.created`.
  */
 export async function createOrders(
 	tx: Transaction,
@@ -138,6 +139,7 @@ export async function createOrders(
 			// Its engineer, if it has one, as the one change (from none): their notifications read it.
 			...(values.engineerId != null && { before: { ...after, engineerId: null } }),
 		});
+		await orderCreated({ tx, order: { id: inserted.id, number } });
 		created.push({ id: inserted.id, number });
 	}
 	return created;

@@ -105,9 +105,13 @@ async function writeDecision(
 		replanned(found.scheduledFor, values.scheduledFor ?? null) ||
 		(found.scheduledFor && values.scheduledFor === null)
 	)
-		await saveOrderParts({ tx, order: found, from: found.status, status: values.status }).catch(
-			refusedWhole,
-		);
+		await saveOrderParts({
+			tx,
+			order: found,
+			from: found.status,
+			status: values.status,
+			...(mode === "restore" && { restoring: true }),
+		}).catch(refusedWhole);
 }
 
 /** Puts an order's status, completion date, engineer and appointment back. Logs and mails nothing. */
