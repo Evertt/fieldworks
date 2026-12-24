@@ -155,6 +155,15 @@ test("each edit dialog holds the version and uses a fresh form on every opening"
 				.filter(([, , name]) => held.includes(name))
 				.map(([, name]) => name);
 		}
+		// Kit fills an omitted id with the instance key. Shared create/edit forms
+		// with an optional id must submit a blank value on creation.
+		if (
+			/(?:storePlace|saveComponent|storeSupplier|storePurchase|saveSupplierCost|manageTime|manageAbsence|keepOption)\.for\(shown.key\)/.test(
+				source,
+			)
+		) {
+			expect(source, file).toMatch(/\bid: [^,]*\? String\([^)]+\) : ""/);
+		}
 		if (file.endsWith("/quotations/decision.svelte")) {
 			expect(source).toContain("decideQuotation.for(shown.key)");
 			expect(source).toContain("bind:open={shown.open}");

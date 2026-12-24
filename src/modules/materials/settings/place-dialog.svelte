@@ -35,7 +35,7 @@
 <FormDialog
 	{form}
 	title={place ? m.materials_place_edit({ name: place.name }) : m.materials_place_new()}
-	hidden={{ id: place ? String(place.id) : undefined, version: shown.version }}
+	hidden={{ id: place ? String(place.id) : "", version: shown.version }}
 	reset={!place}
 	done={m.materials_place_saved()}
 	class="sm:max-w-md"
