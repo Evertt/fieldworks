@@ -14,6 +14,7 @@
 	"validation_quantity_required": "Vul een aantal in",
 	"validation_more_than_zero": "Meer dan 0",
 	"validation_two_decimals": "Maximaal twee decimalen",
+	"validation_number_max": "Maximaal {max}",
 	"validation_time_required": "Kies een tijd",
 	"validation_time_invalid": "Vul een geldige tijd in",
 	"validation_text_max": "Gebruik maximaal {max} tekens"

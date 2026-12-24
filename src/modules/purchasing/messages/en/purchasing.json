@@ -83,7 +83,6 @@
 	"purchasing_sales_unknown": "Margin unknown for materials you haven't ordered here yet.",
 	"purchasing_sales_none": "No materials were used in this year.",
 	"purchasing_precision": "Use at most two decimal places.",
-	"purchasing_too_large": "This amount is too large to calculate accurately.",
 	"purchasing_supplier_message": "Remarks for the supplier (included in the email)",
 	"purchasing_print": "Print or save as PDF",
 	"purchasing_order": "Purchase order",

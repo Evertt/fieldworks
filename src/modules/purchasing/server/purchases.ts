@@ -212,8 +212,6 @@ export const savePurchase = ({ id, revision, lines, ...fields }: PurchaseInput) 
 		if (known.length !== ids.length) orNotFound(undefined, m.materials_not_found());
 
 		for (const line of lines) {
-			if (!Number.isSafeInteger(lineAmount(line.quantity, line.unitCost) * 100))
-				throw new Refused(m.purchasing_too_large());
 			const unit = known.find((item) => item.id === line.materialId)!.unit;
 			if (!fitsUnit(line.quantity, unit)) throw new Refused(m.materials_whole_pieces());
 		}

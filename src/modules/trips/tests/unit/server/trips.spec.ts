@@ -298,6 +298,21 @@ test("the board has the open and recent trips, and the older ones a page at a ti
 	const gone = await past("Gone", "scheduled", days(60));
 	await rows("delete from trip_stop where trip_id=?", [gone]);
 	old.push(gone);
+	// One stop cancelled, or deleted, closes it, though another was never done.
+	for (const change of [
+		`update "order" set status='cancelled' where id=?`,
+		`delete from "order" where id=?`,
+	]) {
+		const mixed = await past("Mixed", "scheduled", days(60));
+		const second = await job(`TRIP-OLD-${++n}`, days(60));
+		await rows("update trip set stop_count=2 where id=?", [mixed]);
+		await rows(
+			"insert into trip_stop(organization_id,trip_id,order_id,position) values('org-north',?,?,2)",
+			[mixed, second],
+		);
+		await rows(change, [second]);
+		old.push(mixed);
+	}
 
 	const board = (before?: number) => as(north.member, () => data(getTrips, { before }));
 	const first = await board();

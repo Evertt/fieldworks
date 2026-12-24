@@ -1,7 +1,6 @@
 import * as v from "valibot";
 
 import {
-	cents,
 	hiddenInt,
 	email,
 	id,
@@ -12,6 +11,7 @@ import {
 	quantity,
 	text,
 	textMax,
+	unitPrice,
 } from "#lib/schema.ts";
 
 import { MAX_LINES } from "./model.ts";
@@ -28,11 +28,11 @@ export const purchaseFields = v.object({
 		v.array(
 			v.object({
 				materialId: id(),
-				quantity: quantity({ above: true, max: 1_000_000, message: m.purchasing_quantity_invalid }),
+				quantity: quantity({ above: true, message: m.purchasing_quantity_invalid }),
 				unitCost: v.pipe(
 					numberIn({}),
 					v.check((value) => Math.round(value * 100) / 100 === value, m.purchasing_precision),
-					cents(),
+					unitPrice(),
 				),
 			}),
 		),
@@ -50,7 +50,7 @@ export const receiptFields = v.object({
 		v.array(
 			v.object({
 				lineId: id(),
-				quantity: quantity({ max: 1_000_000, message: m.purchasing_quantity_invalid }),
+				quantity: quantity({ message: m.purchasing_quantity_invalid }),
 			}),
 		),
 		v.maxLength(MAX_LINES),

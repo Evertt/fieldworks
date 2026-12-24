@@ -8,9 +8,9 @@
  */
 import * as v from "valibot";
 
-import { isHundredths } from "#lib/amounts.ts";
+import { isHundredths, MAX_QUANTITY, MAX_UNIT_PRICE } from "#lib/amounts.ts";
 import { isDay } from "#lib/dates.ts";
-import { formatNumber } from "#lib/i18n/format.ts";
+import { formatCents, formatNumber } from "#lib/i18n/format.ts";
 
 /**
  * A validation message: a message function (`m.…`) or one that builds the text, e.g.
@@ -129,6 +129,13 @@ export const cents = (required: Message = m.validation_amount_required) =>
 		v.transform((euros) => Math.round(euros * 100)),
 	);
 
+/** What one of something costs, entered in euros, stored in cents: at most what a line can count. */
+export const unitPrice = (required?: Message) =>
+	v.pipe(
+		cents(required),
+		v.maxValue(MAX_UNIT_PRICE, () => m.validation_number_max({ max: formatCents(MAX_UNIT_PRICE) })),
+	);
+
 /** Clear an optional numeric field even when the form omits it. A default callback makes
  * Valibot run the transform for an absent key as well as an empty number input. */
 export const optionalNumber = (schema: v.GenericSchema<number, number>) =>
@@ -212,9 +219,19 @@ export const numberIn = ({
 		v.maxValue(max, tooHigh),
 	);
 
-/** Like `numberIn()`, how much of something: to two decimals, as `lineAmount()` counts it. */
+/**
+ * Like `numberIn()`, how much of something: to two decimals, as `lineAmount()` counts it, and at most
+ * `MAX_QUANTITY`.
+ */
 export const quantity = (bounds: Bounds = {}) =>
-	v.pipe(numberIn(bounds), v.check(isHundredths, m.validation_two_decimals));
+	v.pipe(
+		numberIn({
+			max: MAX_QUANTITY,
+			tooHigh: () => m.validation_number_max({ max: formatNumber(MAX_QUANTITY) }),
+			...bounds,
+		}),
+		v.check(isHundredths, m.validation_two_decimals),
+	);
 
 /** Like `numberIn()`, a whole number; `fraction` is said for one that isn't. */
 export const wholeIn = ({

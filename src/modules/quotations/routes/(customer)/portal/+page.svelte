@@ -27,11 +27,16 @@
 	});
 
 	const before = $derived(beforeIn(page.url));
+	// Those that await an answer are on the first page only.
 	const [open, earlier] = $derived(
-		await Promise.all([getMyQuotations(), getEarlierQuotations({ before })]),
+		await Promise.all([before ? [] : getMyQuotations(), getEarlierQuotations({ before })]),
 	);
 	refreshOnActivity(
-		() => Promise.all([getMyQuotations().refresh(), getEarlierQuotations({ before }).refresh()]),
+		() =>
+			Promise.all([
+				before ? undefined : getMyQuotations().refresh(),
+				getEarlierQuotations({ before }).refresh(),
+			]),
 		{ types: ["quotation"] },
 	);
 </script>
@@ -41,11 +46,9 @@
 	back={{ href: resolve("/(customer)/portal/more"), label: m.client_tab_more() }}
 />
 <p class="text-sm text-muted-foreground print:hidden">{m.quotations_client()}</p>
-{#if !before}
-	{#each open as offer (offer.id)}
-		<PortalSheet {offer} />
-	{/each}
-{/if}
+{#each open as offer (offer.id)}
+	<PortalSheet {offer} />
+{/each}
 {#if earlier.offers.length}
 	<section class="flex flex-col gap-3 print:hidden">
 		<h2 class="font-semibold">{m.quotations_earlier()}</h2>
@@ -74,7 +77,7 @@
 			{/each}
 		</ul>
 	</section>
-{:else if before || !open.length}
+{:else if !open.length}
 	<p>{m.quotations_empty()}</p>
 {/if}
 <OlderLinks older={earlier.older} />

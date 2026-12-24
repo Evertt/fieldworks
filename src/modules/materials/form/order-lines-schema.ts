@@ -15,6 +15,8 @@ export const orderLines = () =>
 	v.optional(
 		v.array(
 			v.object({
+				/** The line of the order it was, which keeps its price; none for a new one. */
+				id: v.optional(optionalId()),
 				materialId: id(m.materials_line_material_required),
 				/** The place it's taken from; the warehouse if none. */
 				locationId: v.optional(optionalId(), ""),

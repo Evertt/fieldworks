@@ -44,6 +44,13 @@ describe("a new material", () => {
 		expect(parse({ ...form, stock: 2.55 })).not.toHaveProperty("issues");
 	});
 
+	test("the price is at most what a line can count", () => {
+		expect(parse({ ...form, unitPrice: 900_000 })).not.toHaveProperty("issues");
+		expect(parse({ ...form, unitPrice: 900_000.01 })).toEqual({
+			issues: ["At most €900,000.00"],
+		});
+	});
+
 	test("the unit is one of the material units", () => {
 		expect(parse({ ...form, unit: "box" })).toEqual({ issues: ["Choose a unit"] });
 	});
@@ -75,6 +82,9 @@ describe("receiving stock", () => {
 		expect(parse({ quantity: undefined })).toEqual({ issues: ["Enter the quantity"] });
 		expect(parse({ quantity: 0 })).toEqual({ issues: ["More than 0"] });
 		expect(parse({ quantity: 1.005 })).toEqual({ issues: ["At most two decimals"] });
+		// It would come to nothing.
+		expect(parse({ quantity: 0.000000001 })).toEqual({ issues: ["At most two decimals"] });
+		expect(parse({ quantity: 1_000_000.01 })).toEqual({ issues: ["At most 1,000,000"] });
 	});
 });
 

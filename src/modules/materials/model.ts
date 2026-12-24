@@ -80,3 +80,54 @@ export type StockMovementKind = (typeof stockMovementKinds)[number];
 
 /** A material's code: `MAT-0001`, sequential per organization. */
 export const materialNumberFormat: NumberFormat = { prefix: "MAT-", digits: 4 };
+
+/** A line of an order as someone submits it, as far as it says which line of the order it was. */
+interface LineLike {
+	id?: number | null;
+	materialId: number;
+	quantity: number;
+	locationId?: number | null;
+}
+
+/**
+ * Which of the order's `stored` lines each of the submitted `lines` was, each at most once: the one
+ * it names (`id`) if that's still of its material. A line that names none (a new one, or from an app
+ * that doesn't send them) is one of the lines left of its material: the same one, else the first.
+ */
+export function matchLines<Stored extends LineLike>(
+	lines: readonly LineLike[],
+	stored: readonly Stored[],
+): (Stored | undefined)[] {
+	const left = new Set(stored);
+	const found: (Stored | undefined)[] = lines.map(() => undefined);
+	const claim = (is: (line: LineLike, row: Stored) => boolean) => {
+		for (const [i, line] of lines.entries()) {
+			if (found[i]) continue;
+			found[i] = [...left].find((row) => row.materialId === line.materialId && is(line, row));
+			if (found[i]) left.delete(found[i]);
+		}
+	};
+	claim((line, row) => line.id === row.id);
+	claim(
+		(line, row) =>
+			line.quantity === row.quantity && (line.locationId ?? null) === (row.locationId ?? null),
+	);
+	claim(() => true);
+	return found;
+}
+
+/**
+ * What each of the submitted `lines` costs, in cents each: the price of the `stored` line it was
+ * (`matchLines()`: an order can have a material twice, at different prices), else what the order has
+ * the material at already, else `priceOf` it. The order form shows it and the server saves it.
+ */
+export const linePrices = (
+	lines: readonly LineLike[],
+	stored: readonly (LineLike & { unitPrice: number })[],
+	priceOf: (materialId: number) => number,
+) =>
+	matchLines(lines, stored).map(
+		(row, i) =>
+			(row ?? stored.find((each) => each.materialId === lines[i].materialId))?.unitPrice ??
+			priceOf(lines[i].materialId),
+	);

@@ -1,7 +1,6 @@
 import * as v from "valibot";
 
 import {
-	cents,
 	date,
 	hiddenInt,
 	id,
@@ -9,6 +8,7 @@ import {
 	quantity,
 	text,
 	textMax,
+	unitPrice,
 	wholeIn,
 } from "#lib/schema.ts";
 import { signature } from "#lib/signature.ts";
@@ -31,7 +31,7 @@ export const draft = v.object({
 				description: v.pipe(text(), textMax(200)),
 				materialId: optionalId(),
 				quantity: quantity({ above: true, max: 10000, message: m.quotations_invalid }),
-				unitPrice: v.pipe(cents(), wholeIn({ max: 100000000, tooHigh: m.quotations_invalid })),
+				unitPrice: unitPrice(),
 				vat: percentage(),
 				optional: v.optional(v.boolean(), false),
 			}),

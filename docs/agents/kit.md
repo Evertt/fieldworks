@@ -106,7 +106,8 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
 - **A schema** takes its fields from `#lib/schema.ts`:
   - a number in bounds: `numberIn({ min, max, above, message })` or `wholeIn()`;
   - from a hidden field: `hiddenInt()`;
-  - a quantity, to two decimals: `quantity()`, with `numberIn()`'s bounds;
+  - a quantity, to two decimals: `quantity()`, with `numberIn()`'s bounds, and what one of it costs:
+    `unitPrice()`; their maxima keep every amount exact (`MAX_QUANTITY`, `MAX_UNIT_PRICE`);
   - a year: `year()`;
   - an id: `id()` (a command's: `recordId()`);
   - an email address: `email()`.
@@ -235,7 +236,8 @@ These live in `src/lib/server/records.ts`. A lookup done once per request is `pe
 **An order's material lines** change only through materials' `changeLines()`
 (`src/modules/materials/server/lines.ts`; for another module, `addOrderLine()` and
 `applyQuotedMaterials()` in its `api/lines.server.ts`): it reads the lines the order has, checks and
-prices the new ones, moves their stock and logs them. The caller says who may (`permit`), at which
+prices the new ones, moves their stock and logs them. A line sent with its `id` keeps its own price
+(`linePrices()` in the module's `model.ts`, which the form shows too). The caller says who may (`permit`), at which
 prices, and where the lines are in its form (`at`). Another write of them is refused (the module's
 `line-writes.spec.ts`).
 
@@ -340,7 +342,7 @@ There is no live query per record: SvelteKit keeps its stream open until the bro
   `lineAmount(quantity, unitPrice)` (`#lib/amounts.ts`), in SQL `lineAmountSql()`
   (`#lib/server/amounts.ts`): whole hundredths of a unit, halves of a cent away from zero, so both
   answer the same cent. A multiplication of its own is refused (`src/tests/unit/line-amounts.spec.ts`).
-  A quantity in a schema is `quantity()`.
+  In a schema they are `quantity()` and `unitPrice()`.
 - **Show enum values** with `label(kind, value)`: as a badge with
   `<EnumBadge display={…Display} value />`, as a table column with `column.enum()`.
 - **Ask whether a value is one of a list's** with `isOneOf(values, value)` (`#lib/one-of.ts`, which

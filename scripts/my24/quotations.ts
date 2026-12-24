@@ -6,14 +6,26 @@ import type { materials } from "./materials.ts";
 import type { Job } from "./orders.ts";
 import type { OwnerOf } from "./people.ts";
 import type { Plan } from "./plan.ts";
-import { day, flag, group, instant, lookup, money, required, scaled, type Row } from "./source.ts";
+import {
+	day,
+	flag,
+	group,
+	hundredths,
+	instant,
+	lookup,
+	money,
+	required,
+	type Row,
+	scaled,
+	unitPrice,
+} from "./source.ts";
 
 type Catalog = ReturnType<typeof materials>["catalog"];
 function line(r: Row, catalog: Catalog): Line {
 	const material = r.material_id ? lookup(catalog, r.material_id, "quoted material") : null;
-	const quantity = scaled(required(r.amount, "amount"), 100) / 100;
+	const quantity = hundredths(required(r.amount, "amount")) / 100;
 	const vat = scaled(r.vat_type);
-	const unitPrice = money(r, "price");
+	const price = unitPrice(r, "price");
 	const description = [
 		r.material_name || r.old_material || r.material_identifier || r.cost_type,
 		r.info,
@@ -28,8 +40,7 @@ function line(r: Row, catalog: Catalog): Line {
 		quantity > 10000 ||
 		vat < 0 ||
 		vat > 100 ||
-		unitPrice < 0 ||
-		unitPrice > 100000000 ||
+		price < 0 ||
 		(material?.unit === "pcs" && !Number.isInteger(quantity))
 	)
 		throw Error("unsupported quotation line " + r.id);
@@ -38,12 +49,12 @@ function line(r: Row, catalog: Catalog): Line {
 		kind: material ? "material" : r.cost_type === "work_hours" ? "labour" : "text",
 		materialId: material?.id ?? null,
 		quantity,
-		unitPrice,
+		unitPrice: price,
 		vat,
 		optional: false,
 	};
-	const price = amounts(result, 0);
-	if (price.net !== money(r, "total") || price.vat !== money(r, "vat"))
+	const sum = amounts(result, 0);
+	if (sum.net !== money(r, "total") || sum.vat !== money(r, "vat"))
 		throw Error("line totals differ " + r.id);
 	return result;
 }

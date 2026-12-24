@@ -76,23 +76,27 @@ const RECENT = 30;
 const PAGE = 20;
 
 /**
- * The trips that are open or recent: with sign-ups open and work still to do, or with a visit or the
- * arrival in the last `RECENT` days or yet to come.
+ * The trips that are open or recent: with sign-ups open, every stop still there and not cancelled (as
+ * `stateOf()` has it) and work still to do, or with a visit or the arrival in the last `RECENT` days
+ * or yet to come.
  */
 function current() {
 	const since = Temporal.Now.instant().subtract({ hours: RECENT * 24 });
+	const ofTrip = () => and(sameTenant(tripStop, trip), eq(tripStop.tripId, trip.id));
 	const stop = (which: SQL) =>
 		exists(
 			db
 				.select({ id: tripStop.id })
 				.from(tripStop)
 				.innerJoin(...tenantJoin(order, tripStop.orderId))
-				.where(and(sameTenant(tripStop, trip), eq(tripStop.tripId, trip.id), which)),
+				.where(and(ofTrip(), which)),
 		);
 	return or(
 		and(
 			eq(trip.closed, false),
-			stop(notInList(order.status, ["completed", "invoiced", "cancelled"])),
+			eq(trip.stopCount, sql`(select count(*) from ${tripStop} where ${ofTrip()})`),
+			not(stop(eq(order.status, "cancelled"))),
+			stop(notInList(order.status, ["completed", "invoiced"])),
 		),
 		// A trip without an arrival of its own has null here, which `not` would keep null.
 		sql`coalesce(${gte(trip.endsAt, since)}, 0)`,

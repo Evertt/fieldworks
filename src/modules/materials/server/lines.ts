@@ -15,11 +15,13 @@ import type { Runner, Transaction } from "#lib/server/db/index.ts";
 import { insertBatches, insertRows } from "#lib/server/db/parameters.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 
-import { fitsUnit, roundQuantity } from "../model.ts";
+import { fitsUnit, linePrices, matchLines, roundQuantity } from "../model.ts";
 import { lineLocation, material, orderLine, stockLocation, stockMovement } from "./schema.ts";
 import { moveOrderStock, OrderStockShortage } from "./stock.ts";
 
 export interface LineInput {
+	/** The line of the order it was, if it was one: it keeps its price. */
+	id?: number | null;
 	materialId: number;
 	/** In the material's unit. */
 	quantity: number;
@@ -199,10 +201,11 @@ type StoredLine = Awaited<ReturnType<typeof linesOf>>[number];
  * the new ones (`checkLines()`), replaces them, takes or returns stock for them as the order's
  * status says (`moveOrderStock()`) and logs what changed against the order (`recordOrderLines()`).
  *
- * A line keeps the price its material was quoted at on the order; a new material gets its price in
- * `prices`, else today's list price. `lines` may be made from the lines the order has. `permit`
- * refuses what the caller may not change, seeing the same lines. A refusal, a shortage of stock
- * too, is on the line's field (`at`). Call it in the transaction that saves the order.
+ * A line keeps its price (`linePrices()`), read here and never taken from who submits it; a material
+ * new to the order gets its price in `prices`, else today's list price. `lines` may be made from the
+ * lines the order has. `permit` refuses what the caller may not change, seeing the same lines. A
+ * refusal, a shortage of stock too, is on the line's field (`at`). Call it in the transaction that
+ * saves the order.
  */
 export async function changeLines(
 	tx: Transaction,
@@ -238,7 +241,10 @@ export async function changeLines(
 	await recordOrderLines(tx, orderSubject(order), before, after);
 }
 
-/** Stores an order's checked lines in the place of those it had. */
+/**
+ * Stores an order's checked lines in the place of those it had. A line that stays keeps its id, which
+ * an open form knows it by, unless that would put the lines in another order than submitted.
+ */
 async function replaceLines(
 	tx: Transaction,
 	orderId: number,
@@ -249,13 +255,22 @@ async function replaceLines(
 	const { organizationId } = requireTenant();
 	await tx.delete(orderLine).where(and(eq(orderLine.orderId, orderId), inTenant(orderLine)));
 	if (!lines.length) return;
-	const quoted = new Map(before.map((line) => [line.materialId, line.unitPrice]));
-	const rows = lines.map(({ materialId, quantity, listPrice }) => ({
+	const listed = new Map(lines.map((line) => [line.materialId, line.listPrice]));
+	const unitPrices = linePrices(
+		lines,
+		before,
+		(materialId) => prices?.get(materialId) ?? listed.get(materialId)!,
+	);
+	const kept = matchLines(lines, before).map((line) => line?.id);
+	const inOrder = kept.findIndex((id, i) => id === undefined || (i > 0 && id < kept[i - 1]!));
+	const rows = lines.map(({ materialId, quantity }, i) => ({
+		// Those after it are numbered anew, higher than any before.
+		id: inOrder === -1 || i < inOrder ? kept[i] : undefined,
 		organizationId,
 		orderId,
 		materialId,
 		quantity,
-		unitPrice: quoted.get(materialId) ?? prices?.get(materialId) ?? listPrice,
+		unitPrice: unitPrices[i],
 	}));
 	const added: { id: number }[] = [];
 	for (const batch of insertBatches(orderLine, rows)) {

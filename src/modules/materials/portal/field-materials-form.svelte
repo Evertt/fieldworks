@@ -28,6 +28,7 @@
 	}: {
 		orderId: number;
 		lines: {
+			id: number;
 			materialId: number;
 			quantity: number;
 			locationId: number | null;
@@ -60,6 +61,7 @@
 
 	const lines = lineItems(() =>
 		saved.map((line) => ({
+			id: String(line.id),
 			materialId: String(line.materialId),
 			quantity: line.quantity,
 			locationId: line.locationId ? String(line.locationId) : "",
@@ -86,6 +88,7 @@
 		{@const lineFields = fields.lines[index]}
 		{@const unit = units.get(line.materialId)}
 		<div class="flex flex-col gap-2 rounded-lg border p-3" data-line>
+			<input {...lineFields.id.as("hidden", line.id)} />
 			<NativeSelect.Root
 				class="h-11 w-full"
 				aria-label={m.materials_portal_material()}
@@ -174,7 +177,7 @@
 			type="button"
 			variant="outline"
 			size="lg"
-			onclick={() => lines.add({ materialId: "", quantity: 1, locationId: "" })}
+			onclick={() => lines.add({ id: "", materialId: "", quantity: 1, locationId: "" })}
 		>
 			<PlusIcon data-icon="inline-start" />
 			{m.materials_portal_add()}

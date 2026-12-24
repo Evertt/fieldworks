@@ -73,6 +73,30 @@ describe("addOrderLine", () => {
 		expect(await linesOf(quote.id)).toContainEqual({ material_id: material, quantity: had + 2 });
 	});
 
+	test("leaves the lines the order has as they were, each at its own price", async () => {
+		const quote = await northOrder("quote");
+		const [twice, other] = [await materialIn(northId, "m"), await materialIn(northId, "pcs")];
+		await rows("delete from order_line where order_id = ?", [quote.id]);
+		for (const price of [1000, 2000]) {
+			await rows(
+				"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) values(?,?,?,1,?)",
+				[northId, quote.id, twice, price],
+			);
+		}
+		const stored = () =>
+			rows("select id, material_id, unit_price from order_line where order_id = ? order by id", [
+				quote.id,
+			]);
+		const before = await stored();
+		expect(await adding(quote.number, other, 1)).toBeUndefined();
+		const after = await stored();
+		expect(after).toHaveLength(3);
+		expect(after.slice(0, 2)).toEqual(before);
+		// More of the first is still at its own price.
+		expect(await adding(quote.number, twice, 1)).toBeUndefined();
+		expect(await stored()).toEqual(after);
+	});
+
 	test("adds up what the order has of it already, without floating-point noise", async () => {
 		const quote = await northOrder("quote");
 		const material = await materialIn(northId, "m");

@@ -2,7 +2,17 @@ import { lineAmount, vatOf } from "../../src/lib/amounts.ts";
 import { importCode } from "./code.ts";
 import type { Job } from "./orders.ts";
 import type { Plan } from "./plan.ts";
-import { flag, group, instant, lookup, money, required, scaled } from "./source.ts";
+import {
+	flag,
+	group,
+	instant,
+	lookup,
+	hundredths,
+	money,
+	required,
+	scaled,
+	unitPrice,
+} from "./source.ts";
 
 // An issued bill is not proof of an outstanding debt. Never guess a payment state.
 export function invoices(p: Plan, jobs: Map<string, Job>) {
@@ -32,8 +42,8 @@ export function invoices(p: Plan, jobs: Map<string, Job>) {
 			if (rate < 0 || rate > 100 || days < 0 || days > 365 || !children.length)
 				throw Error("check terms, VAT and line count");
 			const items = children.map((row) => {
-				const quantity = scaled(required(row.amount, "quantity"), 100) / 100;
-				const price = money(row, "price");
+				const quantity = hundredths(required(row.amount, "quantity")) / 100;
+				const price = unitPrice(row, "price");
 				const amount = lineAmount(quantity, price);
 				if (
 					quantity <= 0 ||

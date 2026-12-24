@@ -1,17 +1,18 @@
 import { Temporal } from "temporal-polyfill";
 
-import { lineAmount } from "../../src/lib/amounts.ts";
+import { MAX_QUANTITY } from "../../src/lib/amounts.ts";
 import { MAX_LINES } from "../../src/modules/purchasing/model.ts";
 import { importCode } from "./code.ts";
 import type { materials } from "./materials.ts";
 import type { Plan } from "./plan.ts";
-import { day, group, instant, lookup, money, required, scaled } from "./source.ts";
+import { day, group, instant, lookup, required, scaled, unitPrice } from "./source.ts";
 
 const normalize = (value: string) => value?.trim().toLowerCase();
 const join = (parts: string[]) => parts.filter(Boolean).join("\n") || null;
 const count = (value: string) => {
 	const n = scaled(required(value, "quantity"));
 	if (n < 0) throw Error("negative quantity");
+	if (n > MAX_QUANTITY) throw Error("quantity too large");
 	return n;
 };
 
@@ -54,7 +55,7 @@ export function purchasing(p: Plan, catalog: ReturnType<typeof materials>["catal
 	});
 	const costs = new Map<string, number>();
 	p.each("inventory_material", (r) => {
-		const cost = money(r, "price_purchase");
+		const cost = unitPrice(r, "price_purchase");
 		if (cost < 0) throw Error("negative purchase price");
 		costs.set(r.id, cost);
 		const candidates = names.get(normalize(r.supplier));
@@ -116,8 +117,6 @@ export function purchasing(p: Plan, catalog: ReturnType<typeof materials>["catal
 			if (!quantity || came > quantity || line.remarks)
 				p.review.push("purchase line " + line.id + " check quantity or archived remarks");
 			const cost = lookup(costs, line.material_id, "purchase cost");
-			if (!Number.isSafeInteger(lineAmount(quantity, cost) * 100))
-				throw Error("line cost exceeds precision");
 			return {
 				key: line.id,
 				material_id: lookup(catalog, line.material_id, "material").id,

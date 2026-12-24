@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { Temporal } from "temporal-polyfill";
 
+import { MAX_QUANTITY, MAX_UNIT_PRICE } from "../../src/lib/amounts.ts";
 import tables from "./tables.json" with { type: "json" };
 
 export type Table = keyof typeof tables;
@@ -32,6 +33,18 @@ export const minutes = (seconds: string) => scaled(seconds, 1, 60);
 export function money(row: Row, key: string) {
 	if (row[key + "_currency"] && row[key + "_currency"] !== "EUR") throw Error("non-EUR " + key);
 	return scaled(row[key], 100);
+}
+/** How much of something a line is about, in hundredths, no more than a line can count. */
+export function hundredths(value: string) {
+	const n = scaled(value, 100);
+	if (Math.abs(n) > MAX_QUANTITY * 100) throw Error("quantity too large");
+	return n;
+}
+/** What one of something costs, in cents, no more than a line can count. */
+export function unitPrice(row: Row, key: string) {
+	const n = money(row, key);
+	if (Math.abs(n) > MAX_UNIT_PRICE) throw Error("unit price too large");
+	return n;
 }
 export function day(date: string) {
 	if (!/^\d{4}-\d\d-\d\d$/.test(date)) throw Error("expected ISO day");

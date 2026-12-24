@@ -2,7 +2,7 @@ import { holdsStock, materialUnits } from "../../src/modules/materials/model.ts"
 import type { orders } from "./orders.ts";
 import type { equipment } from "./people.ts";
 import type { Plan } from "./plan.ts";
-import { group, lookup, money, required, scaled } from "./source.ts";
+import { group, hundredths, lookup, required, scaled, unitPrice } from "./source.ts";
 
 export function materials(
 	p: Plan,
@@ -37,7 +37,7 @@ export function materials(
 		const sku = r.identifier || "MY24-" + r.id;
 		const unit = materialUnits.find((u) => u === r.unit?.toLowerCase()) ?? "pcs";
 		if (unit !== r.unit?.toLowerCase()) p.review.push("material " + r.id + " check piece unit");
-		const price = money(r, "price_selling");
+		const price = unitPrice(r, "price_selling");
 		const opening = new Map<string, number>([["", 0]]);
 		for (const b of balances.get(r.id) ?? []) {
 			p.include(b);
@@ -99,9 +99,9 @@ export function materials(
 				salePlaces.get(r.mutation_simple_id) ||
 				"";
 			const locationId = place(sourcePlace);
-			const amount = scaled(r.amount, 100);
+			const amount = hundredths(r.amount);
 			if (material) lookup(catalog, material, "material");
-			if (r.price_selling) money(r, "price_selling");
+			if (r.price_selling) unitPrice(r, "price_selling");
 			const note = [
 				r.product,
 				r.location,
@@ -117,7 +117,7 @@ export function materials(
 			if (!material || !amount) {
 				if (!note && !r.equipment_id)
 					p.skip(!material ? "no material" : "zero quantity", key + " no material movement");
-				if (!r.equipment_id || (r.price_selling && money(r, "price_selling")))
+				if (!r.equipment_id || (r.price_selling && unitPrice(r, "price_selling")))
 					p.review.push(key + " no billable material, check free line and price");
 				return;
 			}
@@ -139,7 +139,7 @@ export function materials(
 				order_id: job.id,
 				material_id: part.id,
 				quantity: amount / 100,
-				unit_price: r.price_selling ? money(r, "price_selling") : part.price,
+				unit_price: r.price_selling ? unitPrice(r, "price_selling") : part.price,
 			});
 			if (locationId)
 				p.put("order_line_location", key, { line_id: lineId, location_id: locationId });

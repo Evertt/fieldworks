@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { expect, test, vi } from "vite-plus/test";
 
-import { lineAmount } from "#lib/amounts.ts";
+import { lineAmount, MAX_QUANTITY, MAX_UNIT_PRICE } from "#lib/amounts.ts";
 import { lineAmountSql } from "#lib/server/amounts.ts";
 import { db } from "#lib/server/db/index.ts";
 
@@ -29,7 +29,11 @@ const cases = [
 	[-0.29, 50, -15],
 	[1.5, -333, -500],
 	[0.01, -10, 0],
-	[1_000_000, 100_000_000, 100_000_000_000_000],
+	// Up to the maxima no cent is lost, just below and at half a cent.
+	[MAX_QUANTITY, MAX_UNIT_PRICE, 90_000_000_000_000],
+	[MAX_QUANTITY - 0.01, MAX_UNIT_PRICE - 49, 89_999_950_100_000],
+	[MAX_QUANTITY - 0.01, MAX_UNIT_PRICE - 50, 89_999_949_100_001],
+	[0.01 - MAX_QUANTITY, MAX_UNIT_PRICE - 50, -89_999_949_100_001],
 ] as const;
 
 test.each(cases)("%d × %d is %d, in JavaScript and in SQL", async (quantity, price, amount) => {

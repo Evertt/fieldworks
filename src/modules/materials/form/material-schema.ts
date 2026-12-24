@@ -1,6 +1,6 @@
 import * as v from "valibot";
 
-import { cents, optionalId, quantity, text } from "#lib/schema.ts";
+import { optionalId, quantity, text, unitPrice } from "#lib/schema.ts";
 
 import { materialUnits } from "../model.ts";
 
@@ -8,7 +8,7 @@ import { materialUnits } from "../model.ts";
 export const materialFields = {
 	name: text(m.materials_name_required),
 	unit: v.picklist(materialUnits, m.materials_unit_required),
-	unitPrice: cents(m.materials_price_required),
+	unitPrice: unitPrice(m.materials_price_required),
 };
 
 /**

@@ -16,7 +16,7 @@
 
 	import type part from "../form-parts/orders.form.ts";
 	import { materialLabels } from "../labels.ts";
-	import { quantityStep } from "../model.ts";
+	import { linePrices, quantityStep } from "../model.ts";
 	import type { getMaterialOptions, getOrderLines, getPlaceOptions } from "./order-lines.remote.ts";
 
 	let {
@@ -37,6 +37,7 @@
 	const lines = lineItems(
 		() =>
 			quoted?.map((line) => ({
+				id: String(line.id),
 				materialId: String(line.materialId),
 				quantity: line.quantity,
 				locationId: line.locationId ? String(line.locationId) : "",
@@ -58,17 +59,22 @@
 	const materialsById = $derived(
 		new Map(materials.map((material) => [String(material.id), material])),
 	);
-	const quotedPrices = $derived(
-		new Map(quoted?.map((line) => [String(line.materialId), line.unitPrice])),
-	);
-	const unitPrice = (materialId: string) =>
-		quotedPrices.get(materialId) ?? materialsById.get(materialId)?.unitPrice ?? 0;
-	const materialsTotal = $derived(
-		lines.rows.reduce(
-			(sum, line) => sum + lineAmount(line.quantity, unitPrice(line.materialId)),
-			0,
-		),
-	);
+	/** What each line comes to, at the price the server will save it at. */
+	const amounts = $derived.by(() => {
+		const rows = lines.rows.map((line) => ({
+			id: Number(line.id),
+			materialId: Number(line.materialId),
+			quantity: line.quantity,
+			locationId: Number(line.locationId) || null,
+		}));
+		const prices = linePrices(
+			rows,
+			quoted ?? [],
+			(id) => materialsById.get(String(id))?.unitPrice ?? 0,
+		);
+		return rows.map((line, i) => lineAmount(line.quantity, prices[i]));
+	});
+	const materialsTotal = $derived(amounts.reduce((sum, amount) => sum + amount, 0));
 </script>
 
 <Card.Root>
@@ -82,7 +88,7 @@
 				type="button"
 				variant="outline"
 				size="sm"
-				onclick={() => lines.add({ materialId: "", quantity: 1, locationId: "" })}
+				onclick={() => lines.add({ id: "", materialId: "", quantity: 1, locationId: "" })}
 			>
 				<PlusIcon data-icon="inline-start" />
 				{m.materials_order_add()}
@@ -108,6 +114,7 @@
 						{@const lineFields = field[index]}
 						<Table.Row>
 							<Table.Cell>
+								<input {...lineFields.id.as("hidden", line.id)} />
 								<!-- The fields are at least this wide: in a table cell they'd otherwise shrink to
 								     nothing on a phone. -->
 								<NativeSelect.Root
@@ -166,7 +173,7 @@
 								</InputGroup.Root>
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">
-								{formatCents(lineAmount(line.quantity, unitPrice(line.materialId)))}
+								{formatCents(amounts[index])}
 							</Table.Cell>
 							<Table.Cell>
 								<Button
