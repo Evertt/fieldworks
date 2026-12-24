@@ -319,3 +319,19 @@ export const importRecord = tenantTable(
 	],
 	{ key: "own" },
 );
+
+/** Public letterhead of the current organization. The logo is a bounded JPEG data URL. */
+export const companyDetails = tenantTable(
+	"company_details",
+	{
+		address: text("address"),
+		phone: text("phone"),
+		email: text("email"),
+		website: text("website"),
+		registration: text("registration"),
+		vatNumber: text("vat_number"),
+		logo: text("logo"),
+	},
+	() => [],
+	{ key: "tenant" },
+);

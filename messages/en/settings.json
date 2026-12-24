@@ -146,5 +146,15 @@
 	"settings_csv_update": "Update",
 	"settings_csv_create": "Create",
 	"settings_csv_target": "Import into",
-	"settings_csv_help": "The first column shown identifies existing records. Supplied fields replace existing values, including blanks. Use commas or semicolons."
+	"settings_csv_help": "The first column shown identifies existing records. Supplied fields replace existing values, including blanks. Use commas or semicolons.",
+	"settings_company_title": "Company details",
+	"settings_company_description": "These details appear on work orders, quotations and invoices.",
+	"settings_company_website": "Website",
+	"settings_company_registration": "Chamber of Commerce number",
+	"settings_company_vat": "VAT number",
+	"settings_company_registered": "Chamber of Commerce {number}",
+	"settings_company_tax": "VAT {number}",
+	"settings_company_logo": "Company logo",
+	"settings_company_file": "Use a JPEG up to 100 kB and 1600 × 1600 pixels.",
+	"settings_company_remove": "Remove logo"
 }

@@ -149,6 +149,7 @@ export const coreRules = {
 	// Whoever reads the unit reads its documents: the office, every engineer, the customer's contacts
 	// who see its site. The office, which changes the unit, adds, renames and deletes them.
 	equipment_document: partOf("equipment", equipmentDocument, equipmentDocument.equipmentId),
+	company: tenantWide({ office: true }, { change: "manager" }),
 	module: tenantWide({ office: true }, { change: "manager" }),
 	simulation: tenantWide({ office: true }, { change: "manager" }),
 	member: rows(member, member.id, { office: "manager" }),

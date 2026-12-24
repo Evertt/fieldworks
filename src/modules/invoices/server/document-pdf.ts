@@ -6,6 +6,8 @@
  */
 import { type PDFFont, PDFDocument, type PDFPage, rgb, StandardFonts } from "pdf-lib";
 
+import { companyLines, type Letterhead } from "#lib/company/index.ts";
+import { letterhead } from "#lib/company/server/index.ts";
 import { formatCents, formatNumber } from "#lib/i18n/index.ts";
 
 import { type BillingDocument, documentView } from "../document.ts";
@@ -29,7 +31,7 @@ const rule = rgb(0.85, 0.86, 0.88);
 /** Where the columns of the lines table end (right-aligned) or start (description). */
 const columns = { quantity: 370, unitPrice: 455, amount: A4.width - MARGIN };
 
-export async function documentPdf(doc: BillingDocument): Promise<Uint8Array> {
+export async function documentPdf(doc: BillingDocument, company?: Letterhead): Promise<Uint8Array> {
 	const view = documentView(doc);
 	const pdf = await PDFDocument.create();
 	pdf.setTitle(view.title);
@@ -67,7 +69,16 @@ export async function documentPdf(doc: BillingDocument): Promise<Uint8Array> {
 	const wrap = (value: string, width: number, size: number, font = regular) => {
 		const lines: string[] = [];
 		let current = "";
-		for (const word of clean(value).split(/\s+/)) {
+		for (let word of clean(value).split(/\s+/)) {
+			while (font.widthOfTextAtSize(word, size) > width) {
+				if (current) lines.push(current);
+				current = "";
+				let cut = 1;
+				while (cut < word.length && font.widthOfTextAtSize(word.slice(0, cut + 1), size) <= width)
+					cut++;
+				lines.push(word.slice(0, cut));
+				word = word.slice(cut);
+			}
 			const next = current ? `${current} ${word}` : word;
 			if (current && font.widthOfTextAtSize(next, size) > width) {
 				lines.push(current);
@@ -131,6 +142,20 @@ export async function documentPdf(doc: BillingDocument): Promise<Uint8Array> {
 		});
 	}
 
+	if (company) {
+		const logo = company.logo ? await pdf.embedJpg(company.logo) : null;
+		const size = logo?.scaleToFit(85, 45);
+		const offset = size ? size.width + 12 : 0;
+		const start = y - 8;
+		if (logo && size) page.drawImage(logo, { x: MARGIN, y: start - size.height, ...size });
+		for (const part of companyLines(company)) {
+			for (const row of wrap(part, A4.width - 2 * MARGIN - offset, 9)) {
+				y -= 13;
+				text(row, MARGIN + offset, { size: 9, color: muted });
+			}
+		}
+		y = Math.min(y, start - (size?.height ?? 0));
+	}
 	// --- Bill to and dates ----------------------------------------------------------------------
 	y -= 36;
 	const top = y;
@@ -212,7 +237,7 @@ export async function documentPdf(doc: BillingDocument): Promise<Uint8Array> {
 
 /** The document's PDF as a download, named after its number. */
 export async function pdfResponse(doc: BillingDocument) {
-	const pdf = await documentPdf(doc);
+	const pdf = await documentPdf(doc, await letterhead());
 	return new Response(pdf as Uint8Array<ArrayBuffer>, {
 		headers: {
 			"content-type": "application/pdf",

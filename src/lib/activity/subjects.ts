@@ -354,6 +354,7 @@ export const coreSubjectTypes = {
 			kind: { label: m.activity_field_kind, format: labelled("equipmentDocumentKind") },
 		},
 	},
+	company: { noun: m.settings_company_title, href: () => resolve("/(app)/settings") },
 	/** An optional module (`#lib/modules/manifests.ts`), by its id; shown by its name. */
 	module: {
 		noun: m.activity_subject_module,

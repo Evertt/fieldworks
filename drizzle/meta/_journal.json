@@ -393,6 +393,13 @@
       "when": 1798076530106,
       "tag": "0055_automation-filters",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1798077107374,
+      "tag": "0056_company-details",
+      "breakpoints": true
     }
   ]
 }
