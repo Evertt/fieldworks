@@ -153,6 +153,12 @@ export async function sheet(day: Temporal.PlainDate, own: boolean) {
 			.orderBy(desc(away.id)),
 	]);
 	const today = currentDay();
+	// A week either side of New Year can straddle two different contracts.
+	const adjacent =
+		start.year === end.year ? [] : await roster(start.year === year ? end.year : start.year, own);
+	const next = new Map(adjacent.map((worker) => [worker.id, worker.weekly]));
+	const visitsByWorker = Map.groupBy(visits, (visit) => visit.entry.engineerId);
+	const otherByWorker = Map.groupBy(other, (entry) => entry.engineerId);
 	const team = workers.map((worker) => {
 		const approved = absences
 			.map((a) => a.row)
@@ -178,8 +184,14 @@ export async function sheet(day: Temporal.PlainDate, own: boolean) {
 		}
 		const days = Array.from({ length: 7 }, (_, i) => {
 			const date = start.add({ days: i });
-			const orders = visits
-				.filter(({ entry }) => entry.engineerId === worker.id && entry.day.equals(date))
+			const contracted =
+				date.dayOfWeek > 5
+					? 0
+					: date.year === year
+						? daily
+						: Math.round((next.get(worker.id) ?? defaults.weekly) / 5);
+			const orders = (visitsByWorker.get(worker.id) ?? [])
+				.filter(({ entry }) => entry.day.equals(date))
 				.map(({ entry, number }) => ({
 					id: entry.id,
 					number,
@@ -187,8 +199,8 @@ export async function sheet(day: Temporal.PlainDate, own: boolean) {
 					travel: entry.travelToMinutes + entry.travelBackMinutes,
 					distance: entry.distanceTo + entry.distanceBack,
 				}));
-			const entries = other.filter(
-				(entry) => entry.engineerId === worker.id && entry.day.equals(date),
+			const entries = (otherByWorker.get(worker.id) ?? []).filter((entry) =>
+				entry.day.equals(date),
 			);
 			const items = [...orders, ...entries];
 			const work = items.reduce((n, e) => n + e.minutes, 0);
@@ -196,18 +208,16 @@ export async function sheet(day: Temporal.PlainDate, own: boolean) {
 			const distance = items.reduce((n, e) => n + e.distance, 0);
 			const leave = approved.find((a) => a.typeId && covers(a, date));
 			const sick = approved.some((a) => !a.typeId && covers(a, date)) && compare(date, today) <= 0;
-			const absence =
-				date.dayOfWeek > 5
-					? 0
-					: leave
-						? leave.paid
-							? (leave.minutes ?? daily)
-							: 0
-						: sick
-							? daily
-							: 0;
+			const absence = leave
+				? leave.paid && contracted
+					? (leave.minutes ?? contracted)
+					: 0
+				: sick
+					? contracted
+					: 0;
 			return {
 				date,
+				contracted,
 				orders,
 				entries,
 				work,
@@ -218,7 +228,8 @@ export async function sheet(day: Temporal.PlainDate, own: boolean) {
 			};
 		});
 		const total = days.reduce((n, d) => n + d.total, 0);
-		return { ...worker, days, used, total, difference: total - worker.weekly };
+		const weekly = days.reduce((n, d) => n + d.contracted, 0);
+		return { ...worker, weekly, days, used, total, difference: total - weekly };
 	});
 	return { team, start, year, options: choices, absences };
 }

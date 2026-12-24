@@ -1,8 +1,10 @@
 import { expect, test } from "vite-plus/test";
 
 import { currentDay, mondayOf } from "#lib/dates.ts";
+import { getAbsences } from "#lib/engineers/ui/availability.remote.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
 import { planning } from "#modules/workforce/server/read.ts";
+import { csv } from "#modules/workforce/week.ts";
 import {
 	getWeek,
 	myWeek,
@@ -154,7 +156,8 @@ test("the office decides once, both bells ring, approved leave changes balance a
 		total: 180,
 		difference: -1740,
 	});
-	expect(await as(north.member, () => planning({ start, end: start }))).toContainEqual(
+	expect(await as(south.owner, () => data(getAbsences, start.toString()))).toEqual([]);
+	expect(await as(north.member, () => data(getAbsences, start.toString()))).toContainEqual(
 		expect.objectContaining({ engineerId: id }),
 	);
 });
@@ -187,7 +190,26 @@ test("only the reporting engineer can close an illness, return day is available"
 	expect(await as(erik, () => submit(recover, target))).toHaveProperty("issues");
 	expect(
 		(await as(north.member, () => planning({ start: now, end: now }))).filter(
-			(a) => a.engineerId === sheet.team[0].id && a.end === null,
+			(a) => a.engineerId === sheet.team[0].id,
 		),
 	).toHaveLength(0);
+});
+
+test("a New Year week uses the contract in force on each weekday, CSV escapes formula-like names", async () => {
+	const [{ id }] = (await mine()).team;
+	for (const year of [2030, 2031]) {
+		await as(north.owner, () =>
+			submit(keepContract, {
+				engineerId: String(id),
+				year: String(year),
+				weekly: year === 2030 ? 40 : 30,
+				allowance: 100,
+			}),
+		);
+	}
+	const report = await as(erik, () => data(myWeek, "2030-12-30"));
+	const [worker] = report.team;
+	expect(worker.weekly).toBe(2040);
+	worker.name = '=1+1,"after"';
+	expect(csv(report)).toContain(`"'=1+1,""after"""`);
 });

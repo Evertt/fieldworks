@@ -1,0 +1,49 @@
+---
+title: Hours and leave
+summary: Check your week, register other work and tell the office when you are away.
+section: modules
+order: 15
+status: built
+covers: [module:workforce]
+---
+
+<script>
+  import HowItWorks from "#wiki/parts/how-it-works.svelte";
+  import DocsPointer from "#wiki/parts/docs-pointer.svelte";
+</script>
+
+## Your week
+
+Open **Hours and leave** above your jobs in the app. Register visits on the order itself.
+For training or workshop duties choose **Log other work**. Enter minutes or a start and finish.
+Add travel separately. You can correct or delete your own entries.
+
+The week starts on Monday. Work, travel and paid absence count towards your contract hours.
+The office can expand each name and download the week as CSV. Durations in the file are minutes.
+
+## Time away
+
+Choose **Request leave**, a type and the first day. Add the last day for a longer break.
+For part of one day enter minutes. A whole weekday counts for one fifth of the weekly contract.
+Approved paid leave reduces the annual balance. Weekends use no leave.
+
+Withdraw a pending request yourself. The office gets a notification and can approve or reject
+the request. Check your bell for the decision and open the page for the reason.
+Choose **Report sick** on the first day and **Back today** on the day you return.
+The [schedule](/wiki/modules/schedule) flags absences and warns before planning a visit.
+
+## Settings
+
+Managers maintain projects, leave types, weekly hours and each year's paid leave allowance.
+Archive an option to keep its history. Without a contract the default is 40 hours a week
+and zero hours of annual leave.
+
+<HowItWorks />
+
+## How totals work
+
+The personal sheet reads your visits from `order_time`. After reassignment your time remains
+visible even if the order number is hidden. Sickness counts through today, up to the day before
+recovery. Leave takes precedence on overlapping days.
+
+<DocsPointer doc="docs/agents/modules.md" section="Workforce" />

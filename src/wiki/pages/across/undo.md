@@ -75,7 +75,7 @@ and the others are put back.
 
 - **Someone changed the record since**, even in another field: "Changed by Anouk de Vries since".
   That can be you. Then undo your newer change first, and the older one after it. On an order, a
-  change to its lines or its checklists counts too, but a note or a photo doesn't.
+  change to its time entries, lines or checklists counts too, but a note or a photo doesn't.
 - **Something it needs is gone**: the engineer is no longer active, or the stock the order held was
   used elsewhere.
 - **A deleted record has no place to return to**: the customer it belonged to was deleted as well,
@@ -164,7 +164,7 @@ first, each in a transaction of its own. A step is only for the user who made it
 with the same modules on, and while they may still change that kind of record. The change's entry
 must still be the record's newest, leaving out what was undone. Then the operation's `undo` runs,
 the entry is marked with `undoneAt`, and an `undone` entry is logged. See <SourceLink path="src/lib/server/undo/undo.ts" line={63}>undoToken</SourceLink>
-and <SourceLink path="src/lib/server/activity/version.ts" line={156}>newestEntry</SourceLink>.
+and <SourceLink path="src/lib/server/activity/version.ts" line={159}>newestEntry</SourceLink>.
 
 **Orders.** Status, engineer and appointment go back together, through `restoreDecision()`. It mails
 nobody. See <SourceLink path="src/lib/orders/server/operations.ts" line={45}>orderStatus</SourceLink>

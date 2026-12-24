@@ -36,6 +36,8 @@ Write a **Note for the sender** on the received order. Regular notes stay intern
 the sender sees the hours, the dedicated note, signatures and order photos. Only include photos
 the sender may see. The sender checks the result and chooses **Complete our order**.
 
+If the partner corrects registered time after completion, the sender sees the revised hours. The original signatures and photo references stay in place.
+
 <HowItWorks />
 
 ## How the link works

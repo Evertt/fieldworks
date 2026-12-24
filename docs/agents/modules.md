@@ -563,3 +563,19 @@ slot options (order, roles), `settings.cards`, and a save hook for other records
   orders list) is that module's e2e test, not the core's.
 - Core specs test core with made-up modules (`src/tests/unit/lib/modules/fakes.ts`, mocked in as `manifests.gen.ts`
   or passed to the function as the registry); what a module does is tested in its own folder.
+
+## Workforce
+
+The engineer home page renders the `portal.home` slot. A tool there links to its page under
+`routes/(field)/my/`, which the mobile build includes through the generated field route group.
+Use `moduleRemote(id, "engineer")` for all of its reads and writes. The engineer feed passes
+changes through the access registry. A notification rule can match `engineer.ownPart` for
+a subject logged with that engineer as parent.
+
+The schedule asks the `engineers.absences` collector for a range or a proposed date. Give it
+inclusive dates and a short label only. Logging against the engineer as parent refreshes the board.
+Workforce reads visits directly from `order_time`, filtered by worker even after reassignment.
+Only a currently readable order contributes its number to a personal sheet. The yearly contract
+stores minutes, as do the non-order entries. Illness ends on the first day back. Leave ends on
+the last day off. The paid flag is fixed on each request so later edits to the type cannot
+reclassify earlier requests. A contract edit recalculates that year's whole-day entitlement.
