@@ -20,4 +20,4 @@ export * from "./signed-mail.ts";
 export * from "./follow-up.ts";
 export { writeFieldNote } from "./notes.ts";
 
-export { absencesBetween, engineerAvailability } from "./availability.ts";
+export { engineerAvailability } from "./availability.ts";

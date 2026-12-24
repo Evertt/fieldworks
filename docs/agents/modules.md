@@ -575,8 +575,8 @@ Use `moduleRemote(id, "engineer")` for all of its reads and writes. The engineer
 changes through the access registry. A notification rule can match `engineer.ownPart` for
 a subject logged with that engineer as parent.
 
-Use `absencesBetween()` for the board and `absentOn()` for inclusive days. Only
-`engineerAvailability()` and its board helper collect `engineers.absences` and
+Use `absencesBetween()` (`#lib/engineers/server`) for the board and `absentOn()` for inclusive days.
+Only it and `engineerAvailability()` (`#lib/orders/server`) collect `engineers.absences` and
 `engineers.reservations` (guarded by `hand-written.spec.ts`). Trips contributes the entire active
 crew window including depot legs and gaps. Pass the accepting transaction for all checks.
 The absence collector takes a range or a proposed date. Give it

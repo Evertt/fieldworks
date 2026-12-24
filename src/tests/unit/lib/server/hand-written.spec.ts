@@ -202,8 +202,6 @@ describe("mail", () => {
 			"src/env.ts",
 			// `accountLink()`: never the request's address in production.
 			"src/lib/server/auth/better-auth.ts",
-			// To move to mailLink().
-			"src/modules/automations/server/engine.ts",
 			// A script that posts readings, outside the app.
 			"src/modules/energy/server/simulator.ts",
 		]);
@@ -315,9 +313,10 @@ it("writes order appointments only in Orders, through appointment and moveWindow
 	).toEqual(["src/lib/orders/appointment.ts"]);
 });
 
-it("collects absences and reservations only in engineerAvailability", () => {
+it("collects absences and reservations only in absencesBetween and engineerAvailability", () => {
 	expect(
 		offenders(/\bcollect\(\s*(?:absences|reservations)\b/, [
+			"src/lib/engineers/server/absences.ts",
 			"src/lib/orders/server/availability.ts",
 		]),
 	).toEqual([]);

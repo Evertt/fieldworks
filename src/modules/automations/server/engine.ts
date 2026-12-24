@@ -5,8 +5,6 @@
  * mail outside one. A run is claimed first, so it never mails twice. One that fails keeps why, for
  * the settings page. The daily run picks up what a stopped server left queued.
  */
-import { ORIGIN } from "$app/env/private";
-import { getRequestEvent } from "$app/server";
 import { and, eq, gte, lt, or, sql } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
@@ -43,8 +41,6 @@ type Occasion = { key: string; note?: string | null } & (
 );
 
 /** The web address its mails link to, read while the request runs. */
-const origin = () => ORIGIN || getRequestEvent().url.origin;
-
 /** The same intersection for event and calendar triggers. Both tables are in the outer query. */
 function matches(tx: Runner) {
 	const customer = tx
@@ -167,11 +163,10 @@ export const giveInField = (
 /** Carries the queued `runs` out once the running transaction has committed, as the system. */
 function carryOut(runs: readonly number[]) {
 	const { user: _user, ...tenant } = currentTenant();
-	const from = origin();
 	afterCommit(async () => {
 		await inServerZone(() =>
 			asSystem(tenant, async () => {
-				for (const run of runs) await perform(run, from);
+				for (const run of runs) await perform(run);
 			}),
 		);
 	});
@@ -184,7 +179,7 @@ function reminderKey(target: Temporal.PlainDate, days: number, today: Temporal.P
 }
 
 /** Claim and prepare the entire delivery before allowing another writer to change its inputs. */
-async function claimRun(tx: Transaction, id: number, origin: string, today: Temporal.PlainDate) {
+async function claimRun(tx: Transaction, id: number, today: Temporal.PlainDate) {
 	const [run] = await tx
 		.update(automationRun)
 		.set({ state: "failed", problem: m.automations_interrupted() })
@@ -224,7 +219,7 @@ async function claimRun(tx: Transaction, id: number, origin: string, today: Temp
 		)
 			return stale();
 	}
-	const mails = mail ? await mailsFor(tx, mail, job, { key: run.key, note: run.note, origin }) : [];
+	const mails = mail ? await mailsFor(tx, mail, job, { key: run.key, note: run.note }) : [];
 	if (setStatusId) await giveStatus(tx, job, { statusId: setStatusId, note: null }, "automation");
 	if (alert)
 		await recordActivity(tx, {
@@ -236,10 +231,10 @@ async function claimRun(tx: Transaction, id: number, origin: string, today: Temp
 }
 
 /** A crash during SMTP leaves the pessimistic claim in place. Never retry a possible delivery. */
-async function perform(id: number, from: string, today = currentDay()): Promise<boolean> {
+async function perform(id: number, today = currentDay()): Promise<boolean> {
 	let claimed = false;
 	try {
-		const delivery = await db.transaction((tx) => claimRun(tx, id, from, today));
+		const delivery = await db.transaction((tx) => claimRun(tx, id, today));
 		if (!delivery) return false;
 		claimed = true;
 		const { mails, missing } = delivery;
@@ -322,8 +317,7 @@ export async function runDates({ today }: DailyRun): Promise<DailyReport> {
 		.from(automationRun)
 		.where(and(inTenant(automationRun), eq(automationRun.state, "queued")));
 	if (!queued.length) return {};
-	const from = origin();
 	let done = 0;
-	for (const { id } of queued) if (await perform(id, from, today)) done++;
+	for (const { id } of queued) if (await perform(id, today)) done++;
 	return { "automations.runs": done };
 }

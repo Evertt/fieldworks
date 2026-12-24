@@ -8,7 +8,7 @@ import { viewerIn } from "#lib/server/access/viewer.ts";
 import { currentTenant, idInTenant, idsInTenant, inTenant } from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
 import { customer, engineer, type order, orderRequest, user } from "#lib/server/db/schema.ts";
-import { escapeHtml, type Mail } from "#lib/server/mail/index.ts";
+import { escapeHtml, type Mail, mailLink } from "#lib/server/mail/index.ts";
 
 import { fillIn, type Variable } from "../template.ts";
 import { progressOf } from "./progress.ts";
@@ -35,7 +35,7 @@ export async function mailsFor(
 	tx: Transaction,
 	rule: NonNullable<Rule["mail"]>,
 	job: Job,
-	{ key, note, origin }: { key: string; note: string | null; origin: string },
+	{ key, note }: { key: string; note: string | null },
 ): Promise<Mail[]> {
 	const { subject, body } = rule;
 	const [client] = await tx
@@ -99,7 +99,7 @@ export async function mailsFor(
 				engineer: values.engineer?.split(" ")[0],
 			}),
 			contact: name,
-			link: new URL(path, origin).href,
+			link: mailLink(path),
 		};
 		const text = fillIn(body, own);
 		return {

@@ -2,28 +2,20 @@ import { and, eq, gt, gte, lt, or } from "drizzle-orm";
 
 import { dayOf } from "#lib/dates.ts";
 import {
-	absences,
 	reservations,
 	type ReservationQuery,
 	type Reservation,
 } from "#lib/engineers/extensions.ts";
 import { absentOn } from "#lib/engineers/index.ts";
+import { absencesBetween } from "#lib/engineers/server/index.ts";
 import { engineerWorkStatuses } from "#lib/models.ts";
 import { inTenant, sameTenant } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db } from "#lib/server/db/index.ts";
 import { inList, notInList } from "#lib/server/db/parameters.ts";
 import { order, orderColleague } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 
 import { JOB_HOURS, jobEnd } from "../appointment.ts";
-
-export async function absencesBetween(
-	start: Temporal.PlainDate,
-	end: Temporal.PlainDate,
-	tx?: Transaction,
-) {
-	return (await collect(absences, { tx, start, end })).flat();
-}
 
 const lastDay = (end: Temporal.Instant) => dayOf(end.subtract({ nanoseconds: 1 }));
 
