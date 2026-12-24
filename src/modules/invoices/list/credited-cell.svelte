@@ -9,6 +9,8 @@
 	let { value }: { value: number } = $props();
 </script>
 
-<div class="text-right whitespace-nowrap text-muted-foreground tabular-nums">
-	{value ? formatCents(value) : ""}
-</div>
+{#if value}
+	<div class="text-right whitespace-nowrap text-muted-foreground tabular-nums">
+		{formatCents(value)}
+	</div>
+{/if}

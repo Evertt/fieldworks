@@ -78,6 +78,35 @@ describe("in North", () => {
 		});
 	});
 
+	test("on a phone each order is a card, with its sorting, its selection and a tap to open it", async () => {
+		const { page } = app;
+		await onPhone(page, async () => {
+			await app.go(afresh("/orders"));
+			const first = page.locator("tr[data-row-id]").first();
+			const cell = (column: string) => first.locator(`[data-column-id="${column}"]`);
+			// All of it is on the screen, the total under the number and after its label.
+			const [number, status, total] = await Promise.all(
+				["number", "status", "total"].map(async (column) => (await cell(column).boundingBox())!),
+			);
+			expect(status.y).toBeLessThan(number.y + number.height);
+			expect(total.y).toBeGreaterThanOrEqual(number.y + number.height);
+			expect(total.x + total.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+			expect(await cell("total").getAttribute("data-label")).toBe("Total");
+
+			await page.getByRole("button", { name: "Customer", exact: true }).click();
+			await app.tableSettled();
+			expect(new URL(page.url()).searchParams.get("sort")).toBe("customer");
+
+			await first.getByRole("checkbox").click();
+			await expect.poll(() => first.getAttribute("data-state")).toBe("selected");
+			await first.getByRole("checkbox").click();
+
+			const [opened] = await shownNumbers(app);
+			await cell("total").click();
+			await page.waitForURL((url) => url.pathname === `/orders/${opened}`);
+		});
+	});
+
 	test("the server sends a page of rows at a time, in the database's order, as the table scrolls", async () => {
 		const { page } = app;
 		const total = await countIn("order", north.id);

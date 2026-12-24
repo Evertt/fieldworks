@@ -66,6 +66,9 @@ what only it knows: its cell, label, search (`enableGlobalFilter`), and:
 - `meta.none`, what its rows without a value are called (`m.common_unassigned`), for its filter's
   `none` option, if its filter takes `none`.
 - An enum's column is `column.enum()`, which also gives its filter's options (`meta.filterOptions`).
+- `meta.card`, how it shows on a phone, where each row is a card (`card` in `table-classes.ts`: the same
+  cells, laid out in CSS): `corner` for the row's status, across from its name; `plain` for a value
+  that needs no label (a customer, an enum by default). Other columns follow their label.
 
 A column made from a function (and a display column) names its `id` too, as TanStack wants: the
 same as its key.

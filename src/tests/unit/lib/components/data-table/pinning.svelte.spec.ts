@@ -119,12 +119,18 @@ describe("pinned columns", () => {
 		expect(style(bodyCell(1)).position).not.toBe("sticky");
 	});
 
-	test("on a phone nothing sticks sideways", async () => {
+	test("on a phone nothing sticks sideways: each row is a card that fits it", async () => {
 		await page.viewport(390, 844);
 		render(Harness, { items });
 
 		await expect.poll(() => pinning("tbody")).toEqual(["start", "start", "", "", "", "", "end"]);
 		expect(style(bodyCell(1)).position).not.toBe("sticky");
 		expect(style(bodyCell(6)).position).not.toBe("sticky");
+		const row = bodyCell(0).closest("tr")!;
+		expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+		// The first line has what it's called and its menu, the next the other columns.
+		const top = (index: number) => bodyCell(index).getBoundingClientRect().top;
+		expect(top(2)).toBeGreaterThan(bodyCell(1).getBoundingClientRect().bottom - 1);
+		expect(top(6)).toBeLessThan(top(2));
 	});
 });

@@ -7,6 +7,9 @@ import { DENSITY_COOKIE, tableDensity } from "#lib/components/data-table/density
 import { visit } from "./fake-navigation.svelte.ts";
 import Harness, { type Item } from "./table.test-harness.svelte";
 
+// Wider than a phone (but no wider than the test window, where clicks would miss), where the rows are cards (`card` in `table-classes.ts`).
+beforeEach(() => page.viewport(800, 600));
+
 vi.mock("$app/state", () => import("./fake-navigation.svelte.ts"));
 vi.mock("$app/navigation", async () => ({
 	goto: (await import("./fake-navigation.svelte.ts")).goto,

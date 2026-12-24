@@ -29,6 +29,9 @@ opzet: ken je er één, dan ken je ze allemaal.
 - **Selecteer rijen** om er iets mee te doen: wijs tien opdrachten tegelijk aan een monteur toe,
   wijzig hun status of verwijder ze. In een lange lijst kun je alles selecteren wat aan de filters
   voldoet, niet alleen de rijen op het scherm.
+- **Op een telefoon is elke rij een kaart**: bovenaan wat het is en de status, daaronder de rest, twee op een
+  regel, en een tik opent hem. Zoeken, filters, bewaarde weergaven en selecteren werken zoals op een
+  computer, en met de regel boven de kaarten sorteer je ze. Een kolom die je onder Weergave verbergt, verdwijnt ook van de kaarten.
 - **Rijen laden terwijl je scrolt** in de lijsten die de server per pagina aanlevert (opdrachten,
   apparatuur, en bij de modules materialen, partners, apparaten naar conditie en onderhoud dat
   eraan komt), dus een lijst van duizenden opent even snel als een van tien.
@@ -61,7 +64,7 @@ De onderdelen, in de volgorde waarin een lijst wordt gebouwd:
    Zie <SourceLink path="src/lib/components/data-table/list-definition.ts" line={361}>defineList</SourceLink>.
 2. **`withListColumns()`** bouwt de kolommen van de tabel uit die definitie, zodat een kolom nooit
    opnieuw hoeft te zeggen of hij sorteert of filtert.
-3. **`createServerTable()`** of **`createClientTable()`** maakt de tabel. Zie <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={336}>createClientTable</SourceLink>.
+3. **`createServerTable()`** of **`createClientTable()`** maakt de tabel. Zie <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={337}>createClientTable</SourceLink>.
 4. **`<ListLayout>`** en **`<ListToolbar>`** tekenen de toolbar, de filters uit de definitie, de
    rijen en de balk met acties op de selectie.
 5. Op de server zet **`planList()`** de query uit de URL om in SQL voor de rijen, de aantallen en de

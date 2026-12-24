@@ -31,7 +31,7 @@ export const columns = withListColumns(engineersList, {
 	// Hidden; it lets the search find engineers by email address.
 	email: column.accessor("email", {
 		enableHiding: false,
-		meta: { label: m.engineers_column_email },
+		meta: { card: "plain", label: m.engineers_column_email },
 	}),
 	specialty: column.enum("specialty", {
 		values: engineerSpecialties,
@@ -41,7 +41,7 @@ export const columns = withListColumns(engineersList, {
 	}),
 	region: column.accessor("region", {
 		cell: ({ getValue }) => regionLabel(getValue()),
-		meta: { label: m.engineers_column_region, clickFilter: regionLabel },
+		meta: { card: "plain", label: m.engineers_column_region, clickFilter: regionLabel },
 	}),
 	hourlyRate: column.accessor("hourlyRate", {
 		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
@@ -63,7 +63,7 @@ export const columns = withListColumns(engineersList, {
 				fixed: column.getIsGrouped(),
 			}),
 		enableGlobalFilter: false,
-		meta: { label: m.engineers_column_status },
+		meta: { card: "corner", label: m.engineers_column_status },
 	}),
 	openOrders: column.accessor("openOrders", {
 		cell: ({ cell }) => renderComponent(cell.NumberCell),

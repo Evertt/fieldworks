@@ -35,7 +35,11 @@ export const columns = withListColumns(invoicesList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.invoices_column_customer, alsoSearch: (row: InvoiceRow) => row.customer.code },
+		meta: {
+			card: "plain",
+			label: m.invoices_column_customer,
+			alsoSearch: (row: InvoiceRow) => row.customer.code,
+		},
 	}),
 	// The status, with sent invoices past their due date as overdue.
 	status: column.enum("state", {
@@ -44,7 +48,7 @@ export const columns = withListColumns(invoicesList, {
 		display: invoiceStateDisplay,
 		// In the order an invoice goes through them rather than alphabetically.
 		sortByOrder: true,
-		meta: { label: m.invoices_column_status },
+		meta: { card: "corner", label: m.invoices_column_status },
 	}),
 	// Drafts have no dates yet; `undefined` sorts them last.
 	issuedOn: column.accessor((row) => row.issuedOn ?? undefined, {

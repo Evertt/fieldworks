@@ -15,7 +15,7 @@
 	import { groupRowId, type PageGroup } from "./grouping.ts";
 	import type { createPinning } from "./pinning.svelte.ts";
 	import type { createRowNavigation } from "./row-navigation.svelte.ts";
-	import { compact, focusRing, opaque } from "./table-classes.ts";
+	import { card, compact, focusRing, opaque } from "./table-classes.ts";
 	import { useTableContext } from "./table.svelte.ts";
 
 	const table = useTableContext();
@@ -62,7 +62,7 @@
 	data-group={group.key}
 	data-collapsed={collapsed || undefined}
 	tabindex={navigation.tabIndex(id)}
-	class={cn(focusRing, "bg-muted/50 hover:bg-muted/70")}
+	class={cn(focusRing, card.line, "bg-muted/50 hover:bg-muted/70")}
 >
 	{#if selectColumn}
 		{@const pin = pinning.pinned(selectColumn.id)}
@@ -71,7 +71,12 @@
 		<Table.Cell
 			data-pinned={pin["data-pinned"]}
 			style={pin.style}
-			class={cn(compact.cell, pin["data-pinned"] && ["relative z-10", opaque], pin.class)}
+			class={cn(
+				compact.cell,
+				pin["data-pinned"] && ["relative z-10", opaque],
+				pin.class,
+				card.side,
+			)}
 		>
 			<Checkbox
 				checked={selectable.length > 0 && selected === selectable.length}

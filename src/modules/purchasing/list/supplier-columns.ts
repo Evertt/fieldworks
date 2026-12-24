@@ -24,15 +24,15 @@ export const columns = withListColumns(suppliersList, {
 	}),
 	contactName: column.accessor("contactName", {
 		cell: ({ getValue }) => getValue() || "—",
-		meta: { label: m.purchasing_contact },
+		meta: { card: "plain", label: m.purchasing_contact },
 	}),
 	email: column.accessor("email", {
 		cell: ({ getValue }) => renderComponent(ContactLink, { scheme: "mailto", value: getValue() }),
-		meta: { label: m.purchasing_email },
+		meta: { card: "plain", label: m.purchasing_email },
 	}),
 	phone: column.accessor("phone", {
 		cell: ({ getValue }) => renderComponent(ContactLink, { scheme: "tel", value: getValue() }),
-		meta: { label: m.purchasing_phone },
+		meta: { card: "plain", label: m.purchasing_phone },
 	}),
 	orders: column.accessor("orders", {
 		cell: ({ cell }) => renderComponent(cell.NumberCell),

@@ -29,7 +29,7 @@ export const columns = withListColumns(materialsList, {
 	// Hidden, so the search finds materials by SKU too.
 	sku: column.accessor("sku", {
 		enableHiding: false,
-		meta: { label: m.materials_sku },
+		meta: { card: "plain", label: m.materials_sku },
 	}),
 	unit: column.enum("unit", {
 		values: materialUnits,
@@ -61,7 +61,7 @@ export const columns = withListColumns(materialsList, {
 		enableHiding: false,
 		enableGlobalFilter: false,
 		// `?stock=out,low`, e.g. from the dashboard.
-		meta: { label: m.materials_stock_level },
+		meta: { card: "corner", label: m.materials_stock_level },
 	}),
 	orderCount: column.accessor("orderCount", {
 		cell: ({ cell }) => renderComponent(cell.NumberCell, { format: m.common_count_orders }),

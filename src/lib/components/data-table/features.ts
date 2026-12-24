@@ -54,6 +54,13 @@ export interface DataTableColumnMeta {
 	 * `m.orders_column_number`, so it's translated when shown. (A plain string isn't translated.)
 	 */
 	label?: string | (() => string);
+	/**
+	 * How it shows on a phone, where each row is a card (`card` in `table-classes.ts`): `corner`, on the
+	 * card's first line, across from what identifies the row (its status, one column at most); `plain`,
+	 * without its label, for values that speak for themselves (a customer, a type; `column.enum()`'s
+	 * default). Otherwise its value follows its label.
+	 */
+	card?: "corner" | "plain";
 	/** Right-align numeric columns. */
 	align?: "start" | "end";
 	/**

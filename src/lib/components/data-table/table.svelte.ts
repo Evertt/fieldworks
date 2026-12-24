@@ -180,6 +180,7 @@ export function createAppColumnHelper<TData extends RowData>() {
 						: {}),
 					...column,
 					meta: {
+						card: "plain",
 						filterValues: values,
 						// The filter's, their labels read when shown.
 						filterOptions: values.map((value) => ({

@@ -11,6 +11,9 @@ import { type Attachment, createAttachmentKey } from "svelte/attachments";
  * - Enter opens the row's page: it follows the row's first link (that of its identifying column),
  * - Space selects or deselects the row, if the table has a selection column.
  *
+ * On a phone, where a row is a card (see `table-classes.ts`), a tap anywhere on it but on a control
+ * opens its page as Enter does.
+ *
  * When the rows are grouped (see `grouping.ts`), each group's header row (`data-group`) takes
  * part too, and Enter or Space on it clicks its toggle (`data-group-toggle`), showing or hiding
  * the group's rows.
@@ -169,7 +172,7 @@ export function createRowNavigation(
 				focusRow(index - screenful(element));
 				break;
 			case "Enter":
-				element.querySelector<HTMLAnchorElement>("a[href]")?.click();
+				open(element);
 				break;
 			case " ": {
 				const row = table.getRowModel().rows.find((row) => row.id === element.dataset.rowId);
@@ -185,12 +188,23 @@ export function createRowNavigation(
 		event.preventDefault();
 	}
 
+	const open = (row: HTMLElement) => row.querySelector<HTMLAnchorElement>("a[href]")?.click();
+
+	function onclick({ target }: MouseEvent) {
+		if (!(target instanceof Element) || !matchMedia("(width < 40rem)").matches) return;
+		if (target.closest("a, button, input, label, select, [role=menu], [role=listbox]")) return;
+		if (getSelection()?.toString()) return;
+		const row = target.closest<HTMLTableRowElement>("tr[data-row-id]:not([data-group])");
+		if (row && row.parentElement === body) open(row);
+	}
+
 	return {
 		/** Attributes (handlers and an attachment) for the table body. */
 		body: {
 			onfocusin,
 			onfocusout,
 			onkeydown,
+			onclick,
 			[createAttachmentKey()]: ((element) => {
 				body = element;
 				return () => {

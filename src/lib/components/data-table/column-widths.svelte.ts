@@ -104,6 +104,8 @@ function cellMeasurer() {
 			Object.assign(box.style, { font, letterSpacing });
 			const copies = [...fresh.values()].map((cell) => {
 				const copy = cell.cloneNode(true) as HTMLElement;
+				// Its label is a phone's, where a row is a card.
+				copy.removeAttribute("data-label");
 				copy.style.cssText = "display:block;position:absolute;width:max-content";
 				return copy;
 			});

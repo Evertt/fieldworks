@@ -17,6 +17,9 @@ import {
 	textOf,
 } from "./table.test-support.ts";
 
+// Wider than a phone (but no wider than the test window, where clicks would miss), where the rows are cards (`card` in `table-classes.ts`).
+beforeEach(() => page.viewport(800, 600));
+
 // The table keeps its state in the URL: a fake one, which `goto` changes.
 vi.mock("$app/state", () => import("./fake-navigation.svelte.ts"));
 vi.mock("$app/navigation", async () => ({

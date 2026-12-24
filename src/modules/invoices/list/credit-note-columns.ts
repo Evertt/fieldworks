@@ -35,7 +35,7 @@ export const creditNoteColumns = withListColumns(creditNotesList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.invoices_column_customer },
+		meta: { card: "plain", label: m.invoices_column_customer },
 	}),
 	// The invoice it credits, or none for a standalone one.
 	invoice: column.accessor((row) => row.invoice ?? "", {
@@ -57,7 +57,7 @@ export const creditNoteColumns = withListColumns(creditNotesList, {
 		values: creditNoteStates,
 		display: creditNoteStateDisplay,
 		sortByOrder: true,
-		meta: { label: m.invoices_column_status },
+		meta: { card: "corner", label: m.invoices_column_status },
 	}),
 	// How a sent one is still to be settled: refunded, or offset against its (sent) invoice. Hidden
 	// unless asked for; the dashboard links to the ones to refund (`?settlement=refund`).
