@@ -1,0 +1,35 @@
+---
+title: Offertes
+summary: Bied werk aan, laat de klant tekenen en zet het afgesproken werk om in een opdracht.
+section: modules
+order: 17
+status: built
+covers: [module:quotations]
+---
+
+<script>
+  import HowItWorks from "#wiki/parts/how-it-works.svelte";
+  import DocsPointer from "#wiki/parts/docs-pointer.svelte";
+</script>
+
+## Een offerte maken
+
+Kies **Nieuwe offerte**, de klant en de laatste dag waarop het aanbod geldt.
+Voeg materiaal, arbeid of een vrije tekstregel toe. De prijzen zijn exclusief btw. De korting geldt per regel.
+Opties tellen pas mee in het totaal als de klant ze kiest.
+
+## Versturen en ondertekenen
+
+Met **Offerte versturen** mail je een link naar het adres van de klant. Contactpersonen loggen in
+op het klantportaal om de offerte te bekijken en af te drukken. Kies extra werk voordat je tekent.
+Voor akkoord en afwijzing zijn een volledige naam en handtekening nodig. Zodra je een nieuwe versie
+opslaat, vervalt het vorige aanbod.
+
+<HowItWorks />
+
+## Het werk inplannen
+
+Na akkoord staat er een reparatieopdracht klaar voor de planning. Bij de opdracht vind je de afgesproken
+regels en de handtekening. Vergelijk de gewerkte uren en de factuur met het aanbod voordat je factureert.
+
+<DocsPointer doc="docs/agents/modules.md" section="Quotations" />

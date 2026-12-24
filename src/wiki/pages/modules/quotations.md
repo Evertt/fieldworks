@@ -1,0 +1,34 @@
+---
+title: Quotations
+summary: Offer work and prices, collect a signature and turn the agreed work into an order.
+section: modules
+order: 17
+status: built
+covers: [module:quotations]
+---
+
+<script>
+  import HowItWorks from "#wiki/parts/how-it-works.svelte";
+  import DocsPointer from "#wiki/parts/docs-pointer.svelte";
+</script>
+
+## Prepare an offer
+
+Choose **New quotation**, the customer and a date through which the offer is valid.
+Add materials, labour or a free text line. Prices exclude VAT. The discount applies to each line.
+Optional items only count towards the total when the customer selects them.
+
+## Send and sign
+
+**Send quotation** emails a link to the customer's address. Contacts sign in to the customer
+portal to review and print the offer. Select extras before signing. Both acceptance and refusal
+need a full name and signature. Saving a new version closes the previous one straight away.
+
+<HowItWorks />
+
+## Plan the work
+
+Acceptance creates a repair order ready for planning. Its quotation shows the agreed lines and
+signature. Check the actual hours and invoice against that price before billing.
+
+<DocsPointer doc="docs/agents/modules.md" section="Quotations" />
