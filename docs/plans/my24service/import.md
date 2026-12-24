@@ -1,0 +1,54 @@
+# Moving one My24Service tenant into Fieldworks
+
+Use a private working directory outside the checkout. The folder, report, database and files contain personal information. Keep a protected copy of the original snapshot for reconciliation. The [schema map](schema-map.md) lists the parts that need review.
+
+## 1. Owner export
+
+Freeze writes and file changes together. Use Python 3.11+ with psycopg 3, IANA time zone data and a preconfigured read-only libpq service. Give that role SELECT on the specified tenant's tables plus the registry columns needed for schema, member and peer names. Use the actual schema name from the tenant registry. Confirm the office's scheduling zone.
+
+```sh
+umask 077
+PGSERVICE=my24_readonly python3 scripts/my24/export.py example_tenant /private/cutover/snapshot \
+  --zone Europe/Amsterdam --media /private/frozen-tenant-media
+```
+
+Supply a frozen **tenant-only** tree with paths relative to Django's media root. Never point it at a shared store containing other tenants. To stage files separately omit `--media` and place the referenced files under `snapshot/files/` at those same relative paths. No absolute paths, traversal or symlinks. A missing referenced file blocks import. The exporter requires a new output directory.
+
+The exporter streams a PostgreSQL repeatable-read, read-only snapshot. It uses explicit schema and column names from [tables.json](../../../scripts/my24/tables.json). It does not import Django, read password hashes or export sessions. Each table needs a UTF-8 `<table>.ndjson` even when empty. Each line contains a positive decimal `id` and the selected fields as text or null. Peer names come from the public registry. Dates use ISO, timestamps carry UTC offsets, intervals are decimal seconds, money is decimal major units. The last file is `manifest.json` with version 1, member ID as a string, schema, zone, contract year and row counts. A missing table or column means the source revision needs review. Export a fresh complete folder after resolving it.
+
+My24's work records have no signed instant (`mobile/models.py:452–473`). To promote a verified signature, add a `signedAt` object to the manifest keyed by the **work record primary key**, for example `{"42":"2025-02-10T09:30:00+01:00"}`. Keep that evidence with the snapshot. One completed order can receive one named customer PNG and optional worker PNG with a verified time. Other signatures stay private order documents. An assignment end or PDF path alone proves no signing time.
+
+## 2. Rehearse and apply
+
+Use the repository's Node 24 runtime (tested with 24.24, including `node:sqlite` deserialization). Start with a migrated, offline local libSQL file and a provisioned organization. Use a separate bootstrap owner address. For a fresh destination use the [first organization instructions](../../../README.md#the-first-organization) after migrating the file.
+
+```sh
+export DATABASE_URL=file:/private/cutover/fieldworks.db
+pnpm db:migrate
+pnpm run org:create -- --org "Example" --slug example --owner-email owner@example.invalid --owner-name "Owner"
+pnpm import:my24 /private/cutover/snapshot --organization example --media /private/cutover/photos --dry-run
+```
+
+Stop the application and background jobs first. Back up the database and matching store together. Close all connections and checkpoint the file normally if it still has a WAL. Never delete a journal to force the check. Disable existing automations for this organization. Use `--database /path/to/local.db` to override DATABASE_URL. The file store defaults to PHOTOS_DIR or `.photos`. The command does not load environment files.
+
+Check the member, destination organization ID, source counts, inserts, updates, unchanged rows, skipped reasons, review items and errors. The review list is advisory. Check especially access, signed records, closing stock, prices and open jobs. Corrections belong in a reviewed copy of the source folder. Repeat the rehearsal before writing.
+
+```sh
+pnpm import:my24 /private/cutover/snapshot --organization example --media /private/cutover/photos
+```
+
+Mobile images default to private order documents. Add `--publish-photos` to **both** commands only after approving every mobile image for customers. This includes checklist photos. Equipment documents inherit the unit's readership. Order documents and work PDFs stay private. Content must pass the Fieldworks document signature and size checks.
+
+## 3. Replay and recovery
+
+The importer reads the complete file into memory, rehearses the SQL on a private copy, verifies source files, checks foreign keys and reports before changing the destination. Budget RAM for the database copies, input rows and planned writes. This is an offline cutover for a tenant that fits in memory. A dry run opens no writable destination and creates no files. The real run rechecks the baseline under a write lock, writes immutable media and replays prepared statements in batches of 250 within one transaction. Each statement binds at most 100 values. Foreign keys are checked again before commit. No application hooks, jobs, mail, log notifications or sync calls run. A normal failure rolls back and removes newly created files. A process crash can leave unreferenced objects. Restore the backup pair if needed.
+
+The stable external key is the member plus source table and primary key, qualified by destination and child identity for splits. Keep those IDs stable across exports. Business identifiers are retained separately. The organization-scoped `import_record` keeps a locator and hashes of the mapped input and full destination row. Matching rows are skipped. Changed projections update untouched rows. A local edit, missing target, changed account grant, wrong member, uniqueness collision or disappearance of an imported projection stops the whole run. There is no implicit deletion, adoption by name or force switch. This includes changes that would drop links, such as removing a colleague. Reconcile such changes with the owner on a restored staging copy. Finish replay **before** inviting people or starting live operations.
+
+Orders retain their original numbers. The next native order uses the largest trailing decimal sequence across live and undoable orders, plus one. Numbers without a numeric suffix remain searchable but contribute no sequence. URL-unsafe codes and very large suffixes require review.
+
+## 4. Owner checks before opening access
+
+- Compare reports and open a sample of work orders, history, signatures and documents. Reconcile balances, holiday allowances, illness end dates, worker rates and time policies. Enable the required modules, including materials, workforce, partners and automations. Imported rules are disabled drafts. Review conditions, recipients, timing and templates before enabling any. Pair partner organizations separately.
+- Imported identities are expired, unsent invitations. No password, active membership or verified email is manufactured. Review sales and employee access carefully because an office member can have broader access. Cancel inappropriate invitations. In Settings → Members resend approved office and engineer invitations. After acceptance link the account on the engineer edit page. Use the customer's Portal access form to invite expired customer contacts again with the correct site scope. Existing users sign in normally and new users set a password through the invitation.
+- For a **new, empty** Cloudflare Durable Object, stage the entire destination locally and use the existing [Cloudflare transfer](../../../README.md#on-cloudflare) with `node cloudflare/export-database.ts file:/private/cutover/fieldworks.db /private/cutover/photos > /private/cutover/export.json`. Check the payload fits the endpoint limits. The operations import replaces tables across organizations. Never use it to merge one tenant into a populated object. A live per-tenant transfer would require a separately authorized, batched server operation.
