@@ -14,6 +14,8 @@ covers: [domain:equipment]
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
+Search by asset number as well as serial number. You can also record the kind of equipment, a description, production date, replacement interval in months, standard hours and price in euros.
+
 A **unit** is one machine installed at a customer's site: a door, a dock leveller, a chiller. Under
 **Equipment** the office keeps them. For each unit:
 

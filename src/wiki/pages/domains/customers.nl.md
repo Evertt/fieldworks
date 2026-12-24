@@ -11,6 +11,8 @@ summary: De bedrijven waarvoor het werk wordt gedaan, hun vestigingen, en hoe di
 	import RecordsDiagram from "#wiki/widgets/records/records-diagram.svelte";
 </script>
 
+Het kantoor kan ook een mobiel nummer, extern ID, opmerkingen, onderhoudsafspraken en de standaardtijd in minuten vastleggen. De keuze voor producten zonder btw legt een afspraak vast. De factuurberekening blijft gelijk.
+
 Een **klant** is een bedrijf dat apparatuur bezit en werk bestelt. Onder **Klanten** in de
 kantoorapp beheer je ze: een code (`CUST-0001`, genummerd door de app), een naam, een
 contactpersoon met e-mail en telefoon, een plaats en land, en een segment (grootzakelijk,

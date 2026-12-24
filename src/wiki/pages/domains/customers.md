@@ -15,6 +15,8 @@ covers: [domain:customers]
 	import RecordsDiagram from "#wiki/widgets/records/records-diagram.svelte";
 </script>
 
+The office can also record a mobile number, external ID, remarks, maintenance agreement and standard time in minutes. The products-without-tax setting records an agreement. It does not change invoice calculations.
+
 A **customer** is a company that owns equipment and orders work. Under **Customers** in the office
 app you keep them: a code (`CUST-0001`, numbered by the app), a name, a contact person with email
 and phone, a city and country, and a segment (enterprise, mid-market or small business).

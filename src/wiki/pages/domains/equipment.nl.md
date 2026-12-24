@@ -10,6 +10,8 @@ summary: De apparaten die op de vestigingen van klanten staan, hun servicegeschi
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
+Zoek op het objectnummer of serienummer. Je kunt ook het soort apparaat, een omschrijving, de productiedatum, de vervangingstermijn in maanden, standaarduren en de prijs in euro’s vastleggen.
+
 Een **apparaat** is één machine op de vestiging van een klant: een deur, een dockleveller, een
 koelmachine. Onder **Apparatuur** houdt het kantoor ze bij. Per apparaat:
 

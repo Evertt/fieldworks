@@ -30,6 +30,13 @@ test("a filled-in form becomes a unit", () => {
 	expect(parse(v.object(equipmentFields), form)).toEqual({
 		value: {
 			...form,
+			description: null,
+			assetNumber: null,
+			producedOn: null,
+			replacementMonths: null,
+			standardHours: null,
+			kind: null,
+			price: null,
 			serialNumber: "GEN-2041-A",
 			categoryId: 3,
 			customerId: 7,

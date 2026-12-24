@@ -1,7 +1,18 @@
 import * as v from "valibot";
 
-import { equipmentStatuses } from "#lib/models.ts";
-import { date, id, optionalText, text } from "#lib/schema.ts";
+import { equipmentKinds, equipmentStatuses } from "#lib/models.ts";
+import {
+	optionalChoice,
+	optionalNumber,
+	cents,
+	wholeIn,
+	optionalDate,
+	omittableText,
+	date,
+	id,
+	optionalText,
+	text,
+} from "#lib/schema.ts";
 
 import { locationNameMax } from "../locations/location-schema.ts";
 
@@ -16,6 +27,13 @@ export const equipmentFields = {
 		v.regex(/^[A-Z0-9-]+$/, m.equipment_serial_format),
 		v.maxLength(40, (issue) => m.equipment_serial_max({ max: issue.requirement })),
 	),
+	assetNumber: omittableText(100),
+	description: omittableText(4000),
+	standardHours: omittableText(255),
+	kind: v.optional(optionalChoice(equipmentKinds), ""),
+	producedOn: v.optional(optionalDate(), ""),
+	price: optionalNumber(cents()),
+	replacementMonths: optionalNumber(wholeIn({ max: 1200 })),
 	manufacturer: text(m.equipment_manufacturer_required),
 	model: text(m.equipment_model_required),
 	/** One of the tenant's categories. */
