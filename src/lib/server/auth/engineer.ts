@@ -161,6 +161,7 @@ export async function engineerActivity(theirOrders: SQL): Promise<EngineerActivi
 		.from(order)
 		.where(and(eq(order.id, sql`cast(${activity.subjectId} as integer)`), theirOrders));
 	return {
+		ownPart: sql`(${activity.parentType}='engineer' and ${activity.parentId}=${String(engineer.id)})`,
 		assigned: sql`(${isOrder} and ${engineerWas(1)})`,
 		unassigned: sql`(${isOrder} and ${engineerWas(0)})`,
 		aboutTheirOrder: sql`(${isOrder} and exists ${theirs})`,

@@ -337,6 +337,13 @@
       "when": 1798070803841,
       "tag": "0047_add-partners",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1798071365228,
+      "tag": "0048_add-workforce",
+      "breakpoints": true
     }
   ]
 }
