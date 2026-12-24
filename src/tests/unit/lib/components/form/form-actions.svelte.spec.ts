@@ -37,3 +37,11 @@ test("says how many fields were refused", async () => {
 	await rerender({ problems: 3 });
 	await expect.element(page.getByText("3 fields need attention")).toBeVisible();
 });
+
+test("tells the notifications how much room it takes at the foot, while it's there", async () => {
+	const room = () => document.documentElement.style.getPropertyValue("--form-actions-height");
+	const { unmount } = await render(FormActions, {});
+	await expect.poll(() => Number.parseInt(room())).toBeGreaterThan(30);
+	await unmount();
+	expect(room()).toBe("");
+});
