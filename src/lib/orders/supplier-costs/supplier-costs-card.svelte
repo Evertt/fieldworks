@@ -3,6 +3,7 @@
 	import DeleteDialog from "#lib/components/form/delete-dialog.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import MoneyField from "#lib/components/form/money-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { formatCents } from "#lib/i18n/index.ts";
 
@@ -20,14 +21,17 @@
 	);
 </script>
 
-{#snippet dialog(row?: SupplierCost)}
-	{@const form = saveSupplierCost.for(row ? String(row.id) : "add-" + number)}
+{#snippet dialog(latest?: SupplierCost)}
+	{@const shown = new ShownRecord(() => latest)}
+	{@const row = shown.record}
+	{@const form = saveSupplierCost.for(shown.key)}
 	{@const title = row ? m.orders_supplier_cost_edit() : m.orders_supplier_cost_add()}
 	<FormDialog
+		bind:open={shown.open}
 		{form}
 		{title}
 		description={m.orders_supplier_cost_note()}
-		hidden={{ number, id: row ? String(row.id) : "" }}
+		hidden={{ version: shown.version, number, id: row ? String(row.id) : "" }}
 		reset
 	>
 		{#snippet trigger(props)}<Button {...props} variant="outline" size="sm"

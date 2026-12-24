@@ -7,6 +7,7 @@
 <script lang="ts">
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import FormField from "#lib/components/form/form-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { createPoint, savePoint } from "../templates.remote.ts";
@@ -14,7 +15,7 @@
 	let {
 		templateId,
 		groups,
-		point,
+		point: latest,
 		group,
 		open = $bindable(false),
 	}: {
@@ -22,13 +23,18 @@
 		/** The template's groups, to suggest. */
 		groups: string[];
 		/** The point to edit; a new one if not given. */
-		point?: { id: number; group: string; text: string };
+		point?: { version?: number; id: number; group: string; text: string };
 		/** The group a new point is for, e.g. the one whose "Add point" was clicked. */
 		group?: string;
 		open?: boolean;
 	} = $props();
 
-	const form = $derived(point ? savePoint.for(String(point.id)) : createPoint);
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
+	);
+	const point = $derived(shown.record);
+	const form = $derived(point ? savePoint.for(shown.key) : createPoint.for(shown.key));
 	const fields = $derived(form.fields);
 	const listId = $props.id();
 </script>
@@ -38,7 +44,9 @@
 	title={point ? m.checklists_point_edit_title() : m.checklists_point_new_title()}
 	description={m.checklists_point_dialog_description()}
 	submitLabel={m.checklists_save_point()}
-	hidden={point ? { id: String(point.id) } : { templateId: String(templateId) }}
+	hidden={point
+		? { id: String(point.id), version: shown.version }
+		: { templateId: String(templateId) }}
 	reset={!point}
 	done={m.checklists_point_saved()}
 	class="sm:max-w-lg"

@@ -19,7 +19,8 @@
 	{#each worker.days as day (day.date.toString())}
 		<section class="grid gap-2 py-3" data-day={day.date.toString()}>
 			<h3 class="flex justify-between gap-2 font-medium">
-				<span class:text-primary={day.date.equals(currentDay())}>{formatLongDay(day.date)}</span
+				<span class={{ "text-primary": day.date.equals(currentDay()) }}
+					>{formatLongDay(day.date)}</span
 				><strong>{formatMinutes(day.total)}</strong>
 			</h3>
 			{#each day.orders as order (order.id)}
@@ -44,12 +45,12 @@
 								>{entry.description}</span
 							>{/if}
 					</p>
-					{#if own || manage}{#key entry.revision}<Entry
-								engineerId={manage ? worker.id : undefined}
-								{entry}
-								day={day.date}
-								{options}
-							/>{/key}{/if}
+					{#if own || manage}<Entry
+							engineerId={manage ? worker.id : undefined}
+							{entry}
+							day={day.date}
+							{options}
+						/>{/if}
 				</div>
 			{/each}
 			{#if day.travel || day.distance}<p class="text-muted-foreground">

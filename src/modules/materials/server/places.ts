@@ -1,13 +1,12 @@
+import { and, asc, eq, isNull, or, type SQL, sql } from "drizzle-orm";
+
 /**
  * Where the tenant's stock is: the warehouse, and the places it keeps besides it
  * (`stock_location`, an engineer's van). A material's stock at a place is the sum of its movements
  * there; the warehouse has the rest of `material.stock`.
  */
-import { and, asc, eq, isNull, or, type SQL, sql } from "drizzle-orm";
-
-import { recordActivity } from "#lib/server/activity/index.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
 import {
-	currentTenant,
 	engineersOwn,
 	idInTenant,
 	inTenant,
@@ -16,7 +15,7 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { engineer } from "#lib/server/db/schema.ts";
-import { nameTaken, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog, nameTaken, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import type { PlaceInput } from "../form/place-schema.ts";
@@ -60,6 +59,7 @@ export async function stockAt(
 export const places = (where?: SQL, runner: Runner = db) =>
 	runner
 		.select({
+			version: editVersion("stock_location", stockLocation.id),
 			id: stockLocation.id,
 			name: stockLocation.name,
 			active: stockLocation.active,
@@ -94,8 +94,7 @@ export async function usablePlace(runner: Runner, id: number | null) {
 }
 
 /** Adds a place, or changes the tenant's place `id`; one that still has stock stays open. */
-export function savePlace({ id, ...input }: PlaceInput) {
-	const { organizationId } = currentTenant();
+export function savePlace({ id, version, ...input }: PlaceInput) {
 	return db.transaction(async (tx: Transaction) => {
 		const before = id ? await findPlace(tx, id) : undefined;
 		const taken = await nameTaken(tx, stockLocation, input.name, { except: id ?? undefined });
@@ -120,21 +119,12 @@ export function savePlace({ id, ...input }: PlaceInput) {
 				throw new Refused({ path: ["active"], message: m.materials_place_has_stock() });
 			}
 		}
-		const [saved] = before
-			? await tx
-					.update(stockLocation)
-					.set(input)
-					.where(idInTenant(stockLocation, before.id))
-					.returning({ id: stockLocation.id })
-			: await tx
-					.insert(stockLocation)
-					.values({ ...input, organizationId })
-					.returning({ id: stockLocation.id });
-		await recordActivity(tx, {
-			action: before ? "updated" : "created",
-			subject: { type: "stock_location", id: saved.id, label: input.name },
+		await saveAndLog(tx, stockLocation, {
 			before,
-			after: input,
+			version,
+			values: input,
+			type: "stock_location",
+			label: input.name,
 		});
 	});
 }

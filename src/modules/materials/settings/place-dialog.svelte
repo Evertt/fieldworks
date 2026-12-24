@@ -6,13 +6,14 @@
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { type getPlaceSettings, storePlace } from "./places.remote.ts";
 
 	type Settings = Awaited<ReturnType<typeof getPlaceSettings>>;
 	let {
-		place,
+		place: latest,
 		engineers,
 		open = $bindable(false),
 	}: {
@@ -22,14 +23,19 @@
 		open?: boolean;
 	} = $props();
 
-	const form = $derived(storePlace.for(String(place?.id ?? "new")));
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
+	);
+	const place = $derived(shown.record);
+	const form = $derived(storePlace.for(shown.key));
 	const fields = $derived(form.fields);
 </script>
 
 <FormDialog
 	{form}
 	title={place ? m.materials_place_edit({ name: place.name }) : m.materials_place_new()}
-	hidden={place ? { id: String(place.id) } : {}}
+	hidden={{ id: place ? String(place.id) : "", version: shown.version }}
 	reset={!place}
 	done={m.materials_place_saved()}
 	class="sm:max-w-md"

@@ -75,7 +75,7 @@ Sectionaaldeur D-07 at Riedel, a manual, a certificate and a drawing on others. 
 the local store; on Cloudflare the seed doesn't reach the bucket, so they are listed there but open
 only once uploaded again.
 
-- <SourceLink path="src/lib/server/files/documents.ts" line={132}><code>defineDocuments()</code></SourceLink>
+- <SourceLink path="src/lib/server/files/documents.ts" line={133}><code>defineDocuments()</code></SourceLink>
   and <SourceLink path="src/lib/equipment/server/documents.ts" line={19}><code>unitDocuments</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={133}><code>sweepFiles()</code></SourceLink>
   and <SourceLink path="src/lib/server/files/stored.ts" line={172}><code>serveStoredFile()</code></SourceLink>

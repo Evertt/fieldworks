@@ -35,6 +35,7 @@
 		() => getEnergySetup(siteId).refresh(),
 	);
 	const site = $derived(setup.site);
+	const edit = $derived(saveEnergySite.for(`${site.id}-${site.version}`));
 	const siteHref = $derived(resolve("/(app)/(modules)/energy/[site]", { site: params.site }));
 
 	const zoneOptions = $derived(
@@ -84,16 +85,18 @@
 		</Card.Header>
 		<Card.Content>
 			<form
-				{...saveEnergySite.enhance(async ({ submit }) => {
+				{...edit.enhance(async ({ submit }) => {
 					if (await submitted(submit)) toast.success(m.energy_setup_saved({ name: site.name }));
 				})}
 				class="flex flex-col gap-6"
 			>
-				<input {...saveEnergySite.fields.energySiteId.as("hidden", String(site.id))} />
-				<SiteFields fields={saveEnergySite.fields} {site} />
-				<Field.FieldError errors={saveEnergySite.fields.issues()} />
+				<input {...edit.fields.version.as("hidden", String(site.version))} /><input
+					{...edit.fields.energySiteId.as("hidden", String(site.id))}
+				/>
+				<SiteFields fields={edit.fields} {site} />
+				<Field.FieldError errors={edit.fields.allIssues()} />
 				<div>
-					<SubmitButton pending={saveEnergySite.pending}>{m.common_save()}</SubmitButton>
+					<SubmitButton pending={edit.pending}>{m.common_save()}</SubmitButton>
 				</div>
 			</form>
 		</Card.Content>

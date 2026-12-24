@@ -39,7 +39,7 @@
 
 	<ul class="flex flex-col gap-3">
 		{#each data.zones as zone (zone.id)}
-			{@const form = saveEnergyThreshold.for(String(zone.id))}
+			{@const form = saveEnergyThreshold.for(`${zone.id}-${zone.version}`)}
 			<li>
 				<Card.Root size="sm" data-threshold={zone.code}>
 					<Card.Header>
@@ -70,7 +70,11 @@
 								})}
 								class="grid items-end gap-4 sm:grid-cols-[auto_1fr_1fr_auto]"
 							>
-								<input {...form.fields.zoneId.as("hidden", String(zone.id))} />
+								<input
+									{...form.fields.version.as("hidden", String(zone.version))}
+								/><Field.FieldError errors={form.fields.version.issues()} /><input
+									{...form.fields.zoneId.as("hidden", String(zone.id))}
+								/>
 								<CheckboxField
 									field={form.fields.enabled}
 									label={m.energy_threshold_enabled()}

@@ -10,6 +10,7 @@
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { formatCents, formatDate } from "#lib/i18n/index.ts";
 	import { formatQuantity } from "#modules/materials/api/quantity.ts";
@@ -31,7 +32,9 @@
 		purchase.lines.reduce((sum, line) => sum + lineAmount(line.quantity, line.unitCost), 0),
 	);
 
-	const place = $derived(orderPurchase.for(String(order.id)));
+	const placing = new ShownRecord(() => ({ ...order, supplier }));
+	const cancelling = new ShownRecord(() => order);
+	const place = $derived(orderPurchase.for(placing.key));
 </script>
 
 <RecordPage
@@ -44,48 +47,50 @@
 	{#snippet badges()}
 		<EnumBadge display={purchaseStatusDisplay} value={order.status} />
 	{/snippet}
-	{#snippet actions()}{#key order.revision + "-" + supplier.revision}
-			{#if order.status === "draft"}
-				<FormDialog
-					form={place}
-					title={m.purchasing_place_title({ number: order.number })}
-					description={m.purchasing_place_description()}
-					submitLabel={m.purchasing_place()}
-					hidden={{
-						id: String(order.id),
-						revision: String(order.revision),
-						supplierRevision: String(supplier.revision),
-					}}
-					done={(sent) => (sent ? m.purchasing_placed() : m.purchasing_placed_no_mail())}
-				>
-					{#snippet trigger(props)}<Button {...props}>{m.purchasing_place()}</Button>{/snippet}
-					{#if supplier.email}
-						<CheckboxField
-							field={place.fields.mail}
-							label={m.purchasing_place_mail({ email: supplier.email })}
-						/>
-					{/if}
-				</FormDialog>
-				<PurchaseDialog {purchase} label={m.purchasing_edit()} variant="outline" />
-			{:else if order.status === "ordered"}
-				<ReceiveDialog {purchase} />
-			{/if}
-			{#if order.status === "draft" || order.status === "ordered"}
-				<ConfirmDialog
-					form={callOffPurchase.for(String(order.id))}
-					hidden={{ id: String(order.id), revision: String(order.revision) }}
-					title={m.purchasing_call_off_title({ number: order.number })}
-					description={m.purchasing_call_off_description()}
-					confirmLabel={m.purchasing_call_off()}
-					done={m.purchasing_called_off()}
-					destructive
-				>
-					{#snippet trigger(props)}
-						<Button {...props} variant="outline">{m.purchasing_call_off()}</Button>
-					{/snippet}
-				</ConfirmDialog>
-			{/if}
-		{/key}
+	{#snippet actions()}
+		{#if order.status === "draft"}
+			<FormDialog
+				bind:open={placing.open}
+				form={place}
+				title={m.purchasing_place_title({ number: order.number })}
+				description={m.purchasing_place_description()}
+				submitLabel={m.purchasing_place()}
+				hidden={{
+					id: String(placing.record.id),
+					version: placing.version,
+					supplierVersion: String(placing.record.supplier.version),
+				}}
+				done={(sent) => (sent ? m.purchasing_placed() : m.purchasing_placed_no_mail())}
+			>
+				{#snippet trigger(props)}<Button {...props}>{m.purchasing_place()}</Button>{/snippet}
+				{#if placing.record.supplier.email}
+					<CheckboxField
+						field={place.fields.mail}
+						label={m.purchasing_place_mail({ email: placing.record.supplier.email })}
+					/>
+				{/if}
+			</FormDialog>
+			<PurchaseDialog {purchase} label={m.purchasing_edit()} variant="outline" />
+		{:else if order.status === "ordered"}
+			<ReceiveDialog {purchase} />
+		{/if}
+		{#if order.status === "draft" || order.status === "ordered"}
+			<ConfirmDialog
+				bind:open={cancelling.open}
+				form={callOffPurchase.for(cancelling.key)}
+				hidden={{ id: String(cancelling.record.id), version: cancelling.version }}
+				title={m.purchasing_call_off_title({ number: order.number })}
+				description={m.purchasing_call_off_description()}
+				confirmLabel={m.purchasing_call_off()}
+				done={m.purchasing_called_off()}
+				destructive
+			>
+				{#snippet trigger(props)}
+					<Button {...props} variant="outline">{m.purchasing_call_off()}</Button>
+				{/snippet}
+			</ConfirmDialog>
+		{/if}
+
 		<Button variant="outline" onclick={() => window.print()}>
 			<PrinterIcon data-icon="inline-start" />
 			{m.purchasing_print()}

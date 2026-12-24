@@ -4,23 +4,28 @@
 -->
 <script lang="ts">
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { type getSuppliers, storeSupplier } from "./purchasing.remote.ts";
 
-	let { supplier }: { supplier?: Awaited<ReturnType<typeof getSuppliers>>[number] } = $props();
+	let { supplier: latest }: { supplier?: Awaited<ReturnType<typeof getSuppliers>>[number] } =
+		$props();
 
-	const form = $derived(storeSupplier.for(String(supplier?.id ?? "new")));
+	const shown = new ShownRecord(() => latest);
+	const supplier = $derived(shown.record);
+	const form = $derived(storeSupplier.for(shown.key));
 	const fields = $derived(form.fields);
 </script>
 
 <FormDialog
+	bind:open={shown.open}
 	{form}
 	title={supplier
 		? m.purchasing_supplier_edit({ name: supplier.name })
 		: m.purchasing_supplier_new()}
 	hidden={{
-		revision: supplier ? String(supplier.revision) : undefined,
+		version: shown.version,
 		id: supplier ? String(supplier.id) : "",
 	}}
 	done={m.purchasing_supplier_saved()}

@@ -117,11 +117,15 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
 
 - **A dialog that edits or confirms a record that stays live behind it** keeps showing the record as
   it was when it opened: `new ShownRecord(() => record)` (`#lib/components/form/shown-record.svelte.ts`),
-  with the dialog's `open` bound to its `open`. It posts the version of its `record`, which the server
+  with the dialog's `open` bound to its `open` (or pass `() => open` as the second argument if a
+  parent owns it). Read the fields from `shown.record`, key the form with `.for(shown.key)` so
+  Cancel discards input, and post `version: shown.version`. The server
   checks as for a page's form (`versionsOf()`, `refuseIfChanged()`). What else it showed and acts on
   (the address of a mail) it posts too, and the server refuses with `outdated()` if that changed.
-  A module's record is checked the same way once its type is in `Versioned`: its table comes from its
-  access rule. A quotation's `edit.svelte` and `send.svelte` do this.
+  A module's table comes from its access rule. In a select already scoped to readable rows,
+  `editVersion(type, table.id)` gets the same version alongside each row in one statement. Call it inside the
+  request, since it reads the tenant. Use `saveAndLog(tx, table, { before, values, version, type, label })` for a tenant insert or update. It checks the version on update and logs the difference.
+  Read `before` in the same transaction. Use `after` for a comparison including child rows. See `records.spec.ts` for the exceptions.
 
 A full reload during creation doesn't restore a draft already being sent (see `form-snapshot.ts`).
 

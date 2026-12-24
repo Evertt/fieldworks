@@ -2,8 +2,8 @@ import { and, eq } from "drizzle-orm";
 
 import type { Destination } from "#lib/imports/extensions.ts";
 import { isOneOf } from "#lib/one-of.ts";
-import { recordActivity } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
+import { inTenant } from "#lib/server/auth/index.ts";
+import { saveAndLog } from "#lib/server/records.ts";
 
 import { materialUnits } from "../model.ts";
 import { nameRefusal } from "./materials.ts";
@@ -14,7 +14,6 @@ export const materialSheet: Destination = {
 	label: m.materials_title,
 	headers: ["sku", "name", "unit", "price"],
 	check(tx) {
-		const { organizationId } = currentTenant();
 		const keys = new Set<string>(),
 			names = new Set<string>();
 		return async ({ sku, name, unit, price }) => {
@@ -41,17 +40,12 @@ export const materialSheet: Destination = {
 			return {
 				existing: !!before,
 				apply: async () => {
-					const [after] = before
-						? await tx.update(material).set(data).where(idInTenant(material, before.id)).returning()
-						: await tx
-								.insert(material)
-								.values({ ...data, organizationId, stock: 0 })
-								.returning();
-					await recordActivity(tx, {
-						action: before ? "updated" : "created",
-						subject: { type: "material", id: after.id, label: sku },
+					await saveAndLog(tx, material, {
 						before,
-						after,
+						version: "import",
+						values: before ? data : { ...data, stock: 0 },
+						type: "material",
+						label: sku,
 					});
 				},
 			};

@@ -43,7 +43,6 @@ export const workforceTime = tenantTable(
 		travel: integer("travel").notNull(),
 		distance: integer("distance").notNull(),
 		description: text("description"),
-		revision: integer("revision").notNull().default(1),
 	},
 	(t) => [
 		tenantRef(t, t.engineerId, engineer),

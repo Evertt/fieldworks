@@ -5,14 +5,14 @@
  * (`firstDayThreshold()` in `../model.ts`), logged as the system's. Thresholds a manager set, or
  * switched off, are never replaced.
  */
+
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import type * as v from "valibot";
 
-import { recordActivity } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { orNotFound } from "#lib/server/records.ts";
+import { saveAndLog, orNotFound } from "#lib/server/records.ts";
 
 import type { thresholdSchema } from "../form/threshold-schema.ts";
 import { firstDayThreshold, INTERVAL_MINUTES } from "../model.ts";
@@ -52,7 +52,7 @@ export async function setFirstThresholds(
 				isNull(energyThreshold.zoneId),
 			),
 		);
-	const { organizationId } = currentTenant();
+
 	let set = 0;
 	for (const zone of zones) {
 		const ofZone = and(inTenant(energyReading), eq(energyReading.zoneId, zone.id));
@@ -81,12 +81,13 @@ export async function setFirstThresholds(
 		const firstIn = lastDay.some((reading) => reading.start.equals(first.start));
 		const threshold = firstDayThreshold(firstIn ? lastDay : [first, ...lastDay]);
 		if (!threshold) continue;
-		await tx.insert(energyThreshold).values({ zoneId: zone.id, organizationId, ...threshold });
-		await recordActivity(tx, {
-			action: "created",
-			subject: { type: "energy_threshold", id: zone.id, label: zone.code },
+		await saveAndLog(tx, energyThreshold, {
+			values: { zoneId: zone.id, ...threshold },
+			version: undefined,
+			key: { id: zone.id, column: energyThreshold.zoneId },
+			type: "energy_threshold",
+			label: zone.code,
 			parent: siteSubject(site),
-			after: threshold,
 		});
 		set++;
 	}
@@ -94,7 +95,11 @@ export async function setFirstThresholds(
 }
 
 /** Saves a zone's thresholds (a manager's, on the thresholds page; made with them if it had none). */
-export async function saveThreshold({ zoneId, ...after }: v.InferOutput<typeof thresholdSchema>) {
+export async function saveThreshold({
+	zoneId,
+	version,
+	...after
+}: v.InferOutput<typeof thresholdSchema>) {
 	const zone = orNotFound(
 		await db
 			.select({ id: energyZone.id, code: energyZone.code, site: energySite })
@@ -108,16 +113,14 @@ export async function saveThreshold({ zoneId, ...after }: v.InferOutput<typeof t
 			.select()
 			.from(energyThreshold)
 			.where(and(eq(energyThreshold.zoneId, zone.id), inTenant(energyThreshold)));
-		await tx
-			.insert(energyThreshold)
-			.values({ zoneId: zone.id, organizationId: currentTenant().organizationId, ...after })
-			.onConflictDoUpdate({ target: energyThreshold.zoneId, set: after });
-		await recordActivity(tx, {
-			action: before ? "updated" : "created",
-			subject: { type: "energy_threshold", id: zone.id, label: zone.code },
+		await saveAndLog(tx, energyThreshold, {
+			before,
+			version,
+			values: { zoneId, ...after },
+			key: { id: zone.id, column: energyThreshold.zoneId },
+			type: "energy_threshold",
+			label: zone.code,
 			parent: siteSubject(zone.site),
-			before: before ?? null,
-			after,
 		});
 	});
 }

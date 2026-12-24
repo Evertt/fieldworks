@@ -1,17 +1,19 @@
+import { and, asc, count, eq, sql } from "drizzle-orm";
+
+import type { MoveDirection } from "#lib/schema.ts";
+import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 /**
  * The tenant's equipment categories, which managers keep on the settings page
  * (`categories.remote.ts`): adding, renaming, a specialty, their order and deleting, each in a
  * transaction that also logs it (`recordActivity`). Names are unique within the tenant, whatever
  * their case; a category that units have can't be deleted.
  */
-import { and, asc, count, eq, sql } from "drizzle-orm";
-
-import type { MoveDirection } from "#lib/schema.ts";
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
+import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { equipment, equipmentCategory } from "#lib/server/db/schema.ts";
 import {
+	saveAndLog,
 	defineRemoval,
 	nameTaken,
 	nextPosition,
@@ -39,6 +41,7 @@ export async function categoriesWithUnits() {
 		.as("units");
 	return db
 		.select({
+			version: editVersion("equipment_category", equipmentCategory.id),
 			id: equipmentCategory.id,
 			name: equipmentCategory.name,
 			specialty: equipmentCategory.specialty,
@@ -74,32 +77,28 @@ async function refuseTakenName(tx: Transaction, name: string, except?: number) {
 
 /** Adds a category to the tenant's, last in their order; returns its id. */
 export function createCategory(input: CategoryInput) {
-	const { organizationId } = currentTenant();
 	return db.transaction(async (tx) => {
 		await refuseTakenName(tx, input.name);
-		const [created] = await tx
-			.insert(equipmentCategory)
-			.values({ ...input, organizationId, position: await nextPosition(tx, equipmentCategory) })
-			.returning({ id: equipmentCategory.id });
-		await recordActivity(tx, {
-			action: "created",
-			subject: subject({ id: created.id, name: input.name }),
+		return saveAndLog(tx, equipmentCategory, {
+			type: "equipment_category",
+			values: { ...input, position: await nextPosition(tx, equipmentCategory) },
+			version: undefined,
+			label: input.name,
 		});
-		return created.id;
 	});
 }
 
 /** Renames the tenant's category `id`, or changes its specialty. */
-export function updateCategory(id: number, input: CategoryInput) {
+export function updateCategory(id: number, input: CategoryInput, version?: number) {
 	return db.transaction(async (tx) => {
 		const existing = await findCategory(tx, id);
 		await refuseTakenName(tx, input.name, id);
-		await tx.update(equipmentCategory).set(input).where(idInTenant(equipmentCategory, id));
-		await recordActivity(tx, {
-			action: "updated",
-			subject: subject({ id, name: input.name }),
+		await saveAndLog(tx, equipmentCategory, {
+			type: "equipment_category",
+			values: input,
 			before: existing,
-			after: input,
+			version,
+			label: input.name,
 		});
 	});
 }

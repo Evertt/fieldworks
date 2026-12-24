@@ -924,3 +924,35 @@ test.each([
 	expect(rows.map((row) => row.operation)).toEqual(["orders.delete", "record.delete"]);
 	client.close();
 });
+
+test.each([
+	["0067_activity-versions", migrationsFolder],
+	["0059_activity-versions", durableFolder],
+])(
+	"%s keeps archived rows restorable and leaves queued automation revisions alone",
+	async (tag, stream) => {
+		const client = createClient({ url: `file:${join(folder, `${tag}.db`)}` });
+		await migrate(drizzle(client), {
+			migrationsFolder: streamBefore(stream, tag, `before-${tag}`),
+		});
+		await client.executeMultiple(`
+ insert into organization (id, name, slug, created_at) values ('north', 'North', 'north', 0);
+ insert into deletion (id, organization_id, subject_type, subject_id, subject_label, entry_id, kept_until)
+ values (1,'north','supplier',1,'Supplier',1,0);
+ insert into deletion_row (organization_id,deletion_id,position,table_name,cleared,"values") values
+ ('north',1,0,'supplier',0,'{"id":1,"revision":2}'),
+ ('north',1,1,'purchase_order',1,'{"id":2,"revision":3}'),
+ ('north',1,2,'workforce_time',0,'{"id":3,"revision":4}'),
+ ('north',1,3,'automation',0,'{"id":4,"revision":5}');
+ `);
+		await migrate(drizzle(client), { migrationsFolder: stream });
+		const { rows } = await client.execute('select "values" from deletion_row order by position');
+		expect(rows.map((row) => JSON.parse(row.values as string))).toEqual([
+			{ id: 1 },
+			{ id: 2 },
+			{ id: 3 },
+			{ id: 4, revision: 5 },
+		]);
+		client.close();
+	},
+);

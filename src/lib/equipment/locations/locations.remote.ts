@@ -1,12 +1,13 @@
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import * as v from "valibot";
+
+import { id } from "#lib/schema.ts";
 /**
  * The locations at the tenant's customers' sites: a customer's (on their sites card), one with its
  * units and their orders (its page), and adding, renaming and deleting them (see
  * `server/locations.ts`). The changes refresh the customer's locations.
  */
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
-import * as v from "valibot";
-
-import { id } from "#lib/schema.ts";
+import { editVersion, versionsOf } from "#lib/server/activity/version.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import {
@@ -41,6 +42,7 @@ export const getCustomerLocations = forMembers.query(v.string(), async (code) =>
 		.as("units");
 	return db
 		.select({
+			version: editVersion("location", equipmentLocation.id),
 			id: equipmentLocation.id,
 			siteId: equipmentLocation.siteId,
 			name: equipmentLocation.name,
@@ -65,6 +67,7 @@ export const getCustomerLocations = forMembers.query(v.string(), async (code) =>
  * their orders.
  */
 export const getLocation = forMembers.query(id(), async (locationId) => {
+	const versions = await versionsOf(db, "location", [locationId]);
 	const { location, units } = orNotFound(
 		await readLocation(await officeUnits(), locationId),
 		m.equipment_location_not_found(),
@@ -94,7 +97,7 @@ export const getLocation = forMembers.query(id(), async (locationId) => {
 		.limit(HISTORY_LIMIT);
 
 	return {
-		location,
+		location: { ...location, version: versions.get(locationId)! },
 		units,
 		orders: ordersOn.map((row) => ({ ...row, units: row.units.split(", ") })),
 	};
@@ -105,8 +108,8 @@ export const addLocation = forMembers.form(newLocationSchema, async ({ siteId, .
 	void getCustomerLocations(customerCode).refresh();
 });
 
-export const editLocation = forMembers.form(locationSchema, async ({ id, ...input }) => {
-	const code = await updateLocation(id, input);
+export const editLocation = forMembers.form(locationSchema, async ({ id, version, ...input }) => {
+	const code = await updateLocation(id, input, version);
 	void getCustomerLocations(code).refresh();
 	void getLocation(String(id)).refresh();
 });

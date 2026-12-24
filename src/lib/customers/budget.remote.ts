@@ -20,6 +20,7 @@ export const getBudget = forMembers.query(
 const amount = () => v.pipe(cents(), v.maxValue(Number.MAX_SAFE_INTEGER));
 export const saveBudget = forManagers.form(
 	v.object({
+		version: v.optional(hiddenInt()),
 		year: hiddenInt(yearBounds),
 		customerId: optionalId(),
 		amount: optionalNumber(amount()),

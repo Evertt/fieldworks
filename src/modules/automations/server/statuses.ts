@@ -1,15 +1,17 @@
+import { asc, eq, and, or } from "drizzle-orm";
+
+import type { MoveDirection } from "#lib/schema.ts";
+import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 /**
  * The tenant's own statuses, which managers keep on the settings page: adding, changing, their
  * order and deleting, each logged. Names are unique within the tenant, whatever their case; one
  * that orders got or an automation uses can't be deleted, only switched off.
  */
-import { asc, eq, and, or } from "drizzle-orm";
-
-import type { MoveDirection } from "#lib/schema.ts";
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
+import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import {
+	saveAndLog,
 	defineRemoval,
 	nameTaken,
 	nextPosition,
@@ -31,6 +33,7 @@ const subject = (status: { id: number; name: string }): Subject & { id: number }
 export const statuses = () =>
 	db
 		.select({
+			version: editVersion("progress_status", progressStatus.id),
 			id: progressStatus.id,
 			name: progressStatus.name,
 			tone: progressStatus.tone,
@@ -61,32 +64,26 @@ async function refuseTakenName(tx: Transaction, name: string, except?: number) {
 
 /** Adds a status to the tenant's, last in their order. */
 export function createStatus(input: StatusInput) {
-	const { organizationId } = currentTenant();
 	return db.transaction(async (tx) => {
 		await refuseTakenName(tx, input.name);
-		const [created] = await tx
-			.insert(progressStatus)
-			.values({ ...input, organizationId, position: await nextPosition(tx, progressStatus) })
-			.returning({ id: progressStatus.id });
-		await recordActivity(tx, {
-			action: "created",
-			subject: subject({ id: created.id, name: input.name }),
+		return saveAndLog(tx, progressStatus, {
+			values: { ...input, position: await nextPosition(tx, progressStatus) },
+			type: "progress_status",
+			label: input.name,
+			version: undefined,
 		});
-		return created.id;
 	});
 }
-
-/** Changes the tenant's status `id`. */
-export function updateStatus(id: number, input: StatusInput) {
+export function updateStatus(id: number, input: StatusInput, version?: number) {
 	return db.transaction(async (tx) => {
 		const before = await findStatus(tx, id);
 		await refuseTakenName(tx, input.name, id);
-		await tx.update(progressStatus).set(input).where(idInTenant(progressStatus, id));
-		await recordActivity(tx, {
-			action: "updated",
-			subject: subject({ id, name: input.name }),
+		await saveAndLog(tx, progressStatus, {
 			before,
-			after: input,
+			version,
+			values: input,
+			type: "progress_status",
+			label: input.name,
 		});
 	});
 }

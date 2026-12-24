@@ -12,6 +12,7 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField, { type SelectOption } from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { energyLabels } from "../labels.ts";
@@ -22,13 +23,14 @@
 		siteId,
 		zones,
 		units,
-		door,
+		door: latest,
 	}: {
 		siteId: number;
 		zones: SelectOption[];
 		units: SelectOption[];
 		/** The door to edit; a new one without. */
 		door?: {
+			version: number;
 			id: number;
 			zoneId: number;
 			code: string;
@@ -42,15 +44,18 @@
 		};
 	} = $props();
 
-	const form = $derived(saveEnergyDoor.for(door ? String(door.id) : "new"));
+	const shown = new ShownRecord(() => latest);
+	const door = $derived(shown.record);
+	const form = $derived(saveEnergyDoor.for(shown.key));
 	const kinds = $derived(energyLabels.labelOptions("doorKind", doorKinds));
 </script>
 
 <FormDialog
+	bind:open={shown.open}
 	{form}
 	title={door ? m.energy_setup_door_edit({ code: door.code }) : m.energy_setup_door_add()}
 	description={m.energy_setup_door_description()}
-	hidden={{ energySiteId: String(siteId), doorId: door && String(door.id) }}
+	hidden={{ version: shown.version, energySiteId: String(siteId), doorId: door && String(door.id) }}
 	done={(result) => m.energy_setup_saved({ name: result?.code ?? "" })}
 	class="sm:max-w-lg"
 >

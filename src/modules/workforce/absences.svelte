@@ -9,7 +9,6 @@
 
 	import AbsenceEditor from "./absence-editor.svelte";
 	import { absenceStates } from "./activity.ts";
-	import { absenceVersion } from "./model.ts";
 	import type { Sheet } from "./week.ts";
 	import {
 		requestLeave,
@@ -147,12 +146,7 @@
 					{#if row.reason}<p class="wrap-anywhere">{row.reason}</p>{/if}
 				</div>
 				{#if manage && (row.state === "approved" || row.state === "pending")}
-					{#key absenceVersion(row)}<AbsenceEditor
-							{sheet}
-							{row}
-							engineerId={row.engineerId}
-							sick={row.kind === "sickness"}
-						/>{/key}
+					<AbsenceEditor {sheet} {row} engineerId={row.engineerId} sick={row.kind === "sickness"} />
 				{/if}
 				{#if row.kind === "leave" && row.state === "pending"}
 					{#if own}

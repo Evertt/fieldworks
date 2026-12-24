@@ -1,14 +1,16 @@
 import * as v from "valibot";
 
-import { contactFields, optionalText } from "#lib/schema.ts";
+import { hiddenInt, contactFields, optionalText } from "#lib/schema.ts";
 import { forManagers, forAnyRole } from "#lib/server/remote-functions.ts";
 
-import { letterhead, updateCompany } from "./server/index.ts";
+import { companyForEdit, letterhead, updateCompany } from "./server/index.ts";
 
 export const getCompany = forAnyRole.query(async () => letterhead());
 
+export const editCompany = forManagers.query(async () => companyForEdit());
 export const saveCompany = forManagers.form(
 	v.object({
+		version: v.optional(hiddenInt()),
 		address: optionalText(240),
 		phone: contactFields.contactPhone,
 		email: v.pipe(
@@ -24,5 +26,6 @@ export const saveCompany = forManagers.form(
 	async (input) => {
 		await updateCompany(input);
 		void getCompany().refresh();
+		void editCompany().refresh();
 	},
 );

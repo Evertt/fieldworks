@@ -2,6 +2,7 @@ import * as v from "valibot";
 
 import { contactChannels, sitePriorities, weekdays } from "#lib/models.ts";
 import {
+	hiddenInt,
 	contactFields,
 	optionalChoice,
 	id,
@@ -64,7 +65,7 @@ export const newSiteSchema = v.pipe(
 
 /** The site form for editing the site `id`. */
 export const siteSchema = v.pipe(
-	v.object({ id: id(), ...siteFields }),
+	v.object({ id: id(), version: v.optional(hiddenInt()), ...siteFields }),
 	v.forward(
 		v.partialCheck(
 			[["slotStart"], ["slotEnd"]],

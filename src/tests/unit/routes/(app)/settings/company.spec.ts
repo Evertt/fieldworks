@@ -21,6 +21,9 @@ const details = {
 test("only managers change their own public letterhead and bad logos roll back", async () => {
 	expect((await as(north.member, () => submit(saveCompany, details))).status).toBe(403);
 	expect((await as(north.owner, () => submit(saveCompany, details))).status).toBe(200);
+	expect(
+		await as(north.owner, () => submit(saveCompany, { ...details, version: "0", address: "Old" })),
+	).toMatchObject({ status: 400, issues: [{ path: ["version"] }] });
 	expect(await as(north.member, () => data(getCompany))).toMatchObject(details);
 	expect((await as(south.owner, () => data(getCompany))).address).toBeNull();
 	expect(

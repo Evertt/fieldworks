@@ -9,6 +9,7 @@
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import { lineItems } from "#lib/components/form/line-items.svelte.ts";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 
 	import { lineRow, newLineRow, type StartingLine } from "./line-row.ts";
@@ -17,55 +18,59 @@
 
 	type Purchase = Awaited<ReturnType<typeof getPurchase>>;
 	let {
-		purchase,
+		purchase: latest,
 		start,
+		open = $bindable(false),
 		label,
 		variant = "default",
 		onsaved,
 	}: {
 		purchase?: Pick<Purchase, "order" | "lines">;
-		start?: { key: string; supplierId: number | null; lines: StartingLine[] };
+		open?: boolean;
+		start?: { supplierId: number | null; lines: StartingLine[] };
 		/** The button that opens it. */
-		label: string;
+		label?: string;
 		variant?: ComponentProps<typeof Button>["variant"];
 		/** Gets its number. */
 		onsaved?: (number: string) => void;
 	} = $props();
 
-	const form = $derived(storePurchase.for(String(purchase?.order.id ?? start?.key ?? "new")));
-	// As text, so the rows start over once the lines to start with changed, not with every refresh.
-	const starting = $derived(JSON.stringify(purchase?.lines ?? start?.lines ?? []));
-	const lines = $derived.by(() => {
-		const from = JSON.parse(starting) as StartingLine[];
-		return lineItems(() => (from.length ? from.map(lineRow) : [newLineRow()]));
-	});
+	const shown = new ShownRecord(
+		() => {
+			const purchase = latest;
+			const from = purchase?.lines ?? start?.lines ?? [];
+			return {
+				purchase,
+				version: purchase?.order.version,
+				supplierId: purchase?.order.supplierId ?? start?.supplierId,
+				lines: lineItems(() => (from.length ? from.map(lineRow) : [newLineRow()])),
+			};
+		},
+		() => open,
+	);
+	const { purchase, lines, supplierId } = $derived(shown.record);
+	const form = $derived(storePurchase.for(shown.key));
 </script>
 
 <FormDialog
+	bind:open
 	{form}
 	title={purchase
 		? m.purchasing_supplier_edit({ name: purchase.order.number })
 		: m.purchasing_new()}
 	hidden={{
-		revision: purchase ? String(purchase.order.revision) : undefined,
+		version: shown.version,
 		id: purchase ? String(purchase.order.id) : "",
 	}}
 	done={m.purchasing_saved()}
 	ondone={(number) => {
-		if (!purchase) lines.restart();
 		if (number) onsaved?.(number);
 	}}
-	reset={!purchase}
 	class="sm:max-w-xl"
 >
-	{#snippet trigger(props)}<Button {...props} {variant}>{label}</Button>{/snippet}
+	{#snippet trigger(props)}{#if label}<Button {...props} {variant}>{label}</Button>{/if}{/snippet}
 	<ErrorBoundary name="purchase-choices">
-		<PurchaseFields
-			order={purchase?.order}
-			supplierId={purchase?.order.supplierId ?? start?.supplierId}
-			{form}
-			{lines}
-		/>
+		<PurchaseFields order={purchase?.order} {supplierId} {form} {lines} />
 		{#snippet pending()}<Skeleton class="h-64" />{/snippet}
 	</ErrorBoundary>
 </FormDialog>

@@ -6,6 +6,7 @@
 <script lang="ts">
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import type { HistoryDialog } from "#lib/components/history-dialog.svelte.ts";
 	import { toastChange } from "#lib/components/undo/undo-toast.ts";
@@ -20,7 +21,7 @@
 	type Schedule = Awaited<ReturnType<typeof getSchedule>>;
 
 	let {
-		order,
+		order: latest,
 		engineers,
 		week,
 		defaultDay,
@@ -38,7 +39,12 @@
 		onscheduled?: (day: Temporal.PlainDate) => void;
 	} = $props();
 
-	const form = $derived(scheduleOrder.for(String(order.id)));
+	const shown = new ShownRecord(
+		() => latest,
+		() => history.open,
+	);
+	const order = $derived(shown.record);
+	const form = $derived(scheduleOrder.for(shown.key));
 	// When the order is planned now, on the user's clock.
 	const scheduled = $derived(order.scheduledFor?.toZonedDateTimeISO(getTimeZone()));
 
@@ -81,7 +87,7 @@
 	title={m.schedule_order({ number: order.number })}
 	description="{order.customer.name}: {order.description}"
 	submitLabel={m.schedule_submit()}
-	hidden={{ id: String(order.id) }}
+	hidden={{ version: shown.version, id: String(order.id) }}
 	updates={() => [getSchedule(week)]}
 	ondone={saved}
 	{history}

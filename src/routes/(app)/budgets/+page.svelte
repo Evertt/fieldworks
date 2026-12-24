@@ -7,6 +7,7 @@
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import MoneyField from "#lib/components/form/money-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import YearNav from "#lib/components/year-nav.svelte";
 	import { getBudget, saveBudget } from "#lib/customers/remotes.ts";
@@ -17,7 +18,8 @@
 	let year = $state(currentDay().year);
 	const scope = $derived({ year, code: page.url.searchParams.get("customer") });
 	const data = $derived(await getBudget(scope));
-	const form = $derived(saveBudget.for(JSON.stringify([data.owner?.id, year])));
+	const shown = new ShownRecord(() => data);
+	const form = $derived(saveBudget.for(shown.key));
 	const customerLink = $derived(
 		data.owner
 			? {
@@ -41,31 +43,34 @@
 	{#snippet actions()}
 		<YearNav bind:year />
 		{#if await canManage()}
-			{#key form}
-				<FormDialog
-					{form}
-					title={m.customers_budget_edit()}
-					description={`${data.owner?.name ?? m.customers_budget_scope()} · ${year}`}
-					hidden={{ year: String(year), customerId: String(data.owner?.id ?? "") }}
-					done={m.customers_budget_saved()}
-				>
-					{#snippet trigger(props)}<Button {...props}>{m.customers_budget_edit()}</Button>{/snippet}
-					<Field.FieldGroup>
-						<MoneyField
-							field={form.fields.amount}
-							label={m.customers_budget_limit()}
-							description={m.customers_budget_limit_hint()}
-							cents={data.amount}
-						/>
-						<MoneyField
-							field={form.fields.maintenance}
-							label={m.customers_budget_extra()}
-							description={m.customers_budget_extra_hint()}
-							cents={data.maintenance}
-						/>
-					</Field.FieldGroup>
-				</FormDialog>
-			{/key}
+			<FormDialog
+				bind:open={shown.open}
+				{form}
+				title={m.customers_budget_edit()}
+				description={`${shown.record.owner?.name ?? m.customers_budget_scope()} · ${shown.record.year}`}
+				hidden={{
+					version: shown.version,
+					year: String(shown.record.year),
+					customerId: String(shown.record.owner?.id ?? ""),
+				}}
+				done={m.customers_budget_saved()}
+			>
+				{#snippet trigger(props)}<Button {...props}>{m.customers_budget_edit()}</Button>{/snippet}
+				<Field.FieldGroup>
+					<MoneyField
+						field={form.fields.amount}
+						label={m.customers_budget_limit()}
+						description={m.customers_budget_limit_hint()}
+						cents={shown.record.amount}
+					/>
+					<MoneyField
+						field={form.fields.maintenance}
+						label={m.customers_budget_extra()}
+						description={m.customers_budget_extra_hint()}
+						cents={shown.record.maintenance}
+					/>
+				</Field.FieldGroup>
+			</FormDialog>
 		{/if}
 	{/snippet}
 </PageHeader>

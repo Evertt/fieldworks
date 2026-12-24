@@ -7,7 +7,7 @@ import { doneOrderStatuses, openOrderStatuses } from "#lib/models.ts";
 import { priceOrders, withUnitIds } from "#lib/orders/server/index.ts";
 import { hiddenInt, id } from "#lib/schema.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
+import { editVersion, refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
 	idInTenant,
@@ -17,7 +17,7 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
+import { customerSite, customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
 import { deletedTo } from "#lib/server/forms.ts";
 import { bulkChange, idsTarget } from "#lib/server/lists/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
@@ -77,6 +77,11 @@ export const getCustomer = forMembers.query.batch(v.string(), async (codes) => {
 		.where(and(inList(customer.code, codes), inTenant(customer)));
 	const ids = named.map((one) => one.id);
 	const versions = await versionsOf(db, "customer", ids);
+	const siteVersions = await db
+		.select({ id: customerSite.id, version: editVersion("site", customerSite.id) })
+		.from(customerSite)
+		.where(and(inTenant(customerSite), inList(customerSite.customerId, ids)));
+	const bySite = new Map(siteVersions.map((row) => [row.id, row.version]));
 	const managers = await managersOf(ids);
 	const found = await db.query.customer.findMany({
 		where: idsInTenant(customer, ids),
@@ -123,6 +128,7 @@ export const getCustomer = forMembers.query.batch(v.string(), async (codes) => {
 		const unitsAt = Map.groupBy(one.equipment, (unit) => unit.siteId);
 		const sites = one.sites.map((site) => ({
 			...site,
+			version: bySite.get(site.id) ?? 0,
 			equipmentCount: unitsAt.get(site.id)?.length ?? 0,
 		}));
 		const counted = countsOf.get(one.id);

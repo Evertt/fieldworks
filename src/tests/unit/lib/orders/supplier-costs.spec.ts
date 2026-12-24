@@ -34,6 +34,7 @@ test("supplier costs stay private, separate from the order price and belong to o
 	expect((await costs()).total).toBe(12345);
 	expect(await price()).toEqual(before);
 	const id = String((await costs()).costs[0].id);
+	const version = String((await costs()).costs[0].version);
 	for (const who of [north.customer, north.engineer]) {
 		expect((await as(who, () => call(getSupplierCosts, number))).status).toBe(403);
 		expect(await as(who, () => mayRead({ type: "order_purchase", id }))).toBe(false);
@@ -44,8 +45,15 @@ test("supplier costs stay private, separate from the order price and belong to o
 			.status,
 	).toBe(404);
 	expect(
-		(await as(north.owner, () => submit(saveSupplierCost, { ...input, id, amount: 10.01 }))).status,
+		(
+			await as(north.owner, () =>
+				submit(saveSupplierCost, { ...input, id, version, amount: 10.01 }),
+			)
+		).status,
 	).toBe(200);
+	expect(
+		await as(north.owner, () => submit(saveSupplierCost, { ...input, id, version })),
+	).toMatchObject({ status: 400, issues: [{ path: ["version"] }] });
 	expect((await costs()).total).toBe(1001);
 	expect((await as(north.member, () => submit(deleteSupplierCost, { id }))).status).toBe(200);
 	expect((await costs()).total).toBe(0);

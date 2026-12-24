@@ -33,8 +33,3 @@ export function duration(start: string | null, end: string | null, minutes: numb
 	const elapsed = minutesBetween(start, end);
 	return elapsed <= MAX_WORK_MINUTES ? elapsed : 0;
 }
-
-export function absenceVersion(row: ReturnType<typeof absence> & { state: string }) {
-	const end = row.kind === "leave" ? row.lastDay : row.firstDayBack;
-	return [row.start, end, row.typeId, row.minutes, row.state].join("/");
-}

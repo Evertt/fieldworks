@@ -122,9 +122,9 @@ async function failure(change: () => Promise<unknown>) {
 describe("categoriesWithUnits", () => {
 	test("lists the tenant's categories in their order, with their units", async () => {
 		expect(await categoriesWithUnits()).toEqual([
-			{ id: 10, name: "Koelmachine", specialty: "hvac", unitCount: 2 },
-			{ id: 11, name: "Pomp", specialty: "plumbing", unitCount: 0 },
-			{ id: 12, name: "Lift", specialty: "controls", unitCount: 0 },
+			{ id: 10, name: "Koelmachine", specialty: "hvac", version: 0, unitCount: 2 },
+			{ id: 11, name: "Pomp", specialty: "plumbing", version: 0, unitCount: 0 },
+			{ id: 12, name: "Lift", specialty: "controls", version: 0, unitCount: 0 },
 		]);
 	});
 });

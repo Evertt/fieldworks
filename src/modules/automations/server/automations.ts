@@ -1,7 +1,8 @@
-/** The tenant's automations, which managers keep on the settings page, and what they last did. */
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns } from "drizzle-orm";
 
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+import { type Subject } from "#lib/server/activity/index.ts";
+/** The tenant's automations, which managers keep on the settings page, and what they last did. */
+import { editVersion } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
 	idInTenant,
@@ -12,7 +13,7 @@ import {
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
-import { defineRemoval, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog, defineRemoval, orNotFound } from "#lib/server/records.ts";
 
 import type { AutomationInput } from "../settings/schemas.ts";
 import { ruleFromForm, ruleFromRow } from "./rule.ts";
@@ -28,13 +29,14 @@ const subject = (rule: { id: number; name: string }): Subject & { id: number } =
 /** The tenant's automations, by name. */
 export async function automations() {
 	const rules = await db
-		.select()
+		.select({ ...getTableColumns(automation), version: editVersion("automation", automation.id) })
 		.from(automation)
 		.where(inTenant(automation))
 		.orderBy(asc(automation.name));
 	const links = await db.select().from(automationCustomer).where(inTenant(automationCustomer));
 	const byRule = Map.groupBy(links, (r) => r.automationId);
 	return rules.map((rule) => ({
+		version: rule.version,
 		id: rule.id,
 		name: rule.name,
 		enabled: rule.enabled,
@@ -121,22 +123,18 @@ async function columns(tx: Transaction, input: AutomationInput) {
 }
 
 export function createAutomation(input: AutomationInput) {
-	const { organizationId } = currentTenant();
 	return db.transaction(async (tx) => {
-		const values = await columns(tx, input);
-		const [created] = await tx
-			.insert(automation)
-			.values({ ...values, organizationId })
-			.returning({ id: automation.id });
-		await saveCustomers(tx, created.id, input.customerIds);
-		await recordActivity(tx, {
-			action: "created",
-			subject: subject({ id: created.id, name: input.name }),
+		const id = await saveAndLog(tx, automation, {
+			values: await columns(tx, input),
+			type: "automation",
+			label: input.name,
+			version: undefined,
 		});
+		await saveCustomers(tx, id, input.customerIds);
 	});
 }
 
-export function updateAutomation(id: number, input: AutomationInput) {
+export function updateAutomation(id: number, input: AutomationInput, version?: number) {
 	return db.transaction(async (tx) => {
 		const before = orNotFound(
 			await tx.select().from(automation).where(idInTenant(automation, id)),
@@ -147,17 +145,15 @@ export function updateAutomation(id: number, input: AutomationInput) {
 			.from(automationCustomer)
 			.where(and(inTenant(automationCustomer), eq(automationCustomer.automationId, id)));
 		const after = await columns(tx, input);
-		await saveCustomers(tx, id, input.customerIds);
-		await tx
-			.update(automation)
-			.set({ ...after, revision: before.revision + 1 })
-			.where(idInTenant(automation, id));
-		await recordActivity(tx, {
-			action: "updated",
-			subject: subject({ id, name: input.name }),
+		await saveAndLog(tx, automation, {
+			version,
+			values: { ...after, revision: before.revision + 1 },
+			type: "automation",
+			label: input.name,
 			before: { ...before, customerIds: had.map((r) => r.id) },
 			after: { ...after, customerIds: input.customerIds },
 		});
+		await saveCustomers(tx, id, input.customerIds);
 	});
 }
 

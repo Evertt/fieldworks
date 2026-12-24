@@ -1,13 +1,3 @@
-/**
- * A unit's components on the seeded demo database, as its card on the unit's page uses them, in
- * SHLTR's office: listed in their order with their articles, points, latest conditions and
- * statuses (the unit's taking its worst in); added (numbered next, last, with its article's shop
- * points unless told otherwise), changed, given a condition as a correction, moved and removed,
- * each logged against the unit; the article a rejected point that checks one suggests; the customer
- * portal's home; and North never reading or changing another tenant's units or components, nor
- * giving its own another tenant's article or points. The server side of
- * `condition.components.test.ts` and `condition.tenancy.test.ts`, which keep the cards and dialogs.
- */
 import { describe, expect, test } from "vite-plus/test";
 
 import { getClientAttention } from "#modules/condition/client/client-condition.remote.ts";
@@ -20,6 +10,17 @@ import {
 } from "#modules/condition/components.remote.ts";
 import { getUnitCondition, recordCondition } from "#modules/condition/condition.remote.ts";
 import { componentArticles } from "#modules/condition/server/components.ts";
+/**
+ * A unit's components on the seeded demo database, as its card on the unit's page uses them, in
+ * SHLTR's office: listed in their order with their articles, points, latest conditions and
+ * statuses (the unit's taking its worst in); added (numbered next, last, with its article's shop
+ * points unless told otherwise), changed, given a condition as a correction, moved and removed,
+ * each logged against the unit; the article a rejected point that checks one suggests; the customer
+ * portal's home; and North never reading or changing another tenant's units or components, nor
+ * giving its own another tenant's article or points. The server side of
+ * `condition.components.test.ts` and `condition.tenancy.test.ts`, which keep the cards and dialogs.
+ */
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -181,13 +182,32 @@ describe("a unit's components, in SHLTR's office", () => {
 		const second = (await componentsOf(unit.id)).at(-1)!;
 		expect(second).toMatchObject({ name: "Kabelset rechts", number: "OC-4006" });
 		expect(await checkpointsOf(second.id)).toEqual([cables]);
+		// A swap keeps the count but must outdate the first form.
+		const version = await versionOf(jan, "component", second.id);
+		const swap = (point: number) =>
+			as(jan, () =>
+				submit(saveComponent, {
+					version,
+					serialNumber: unit.serial_number,
+					id: String(second.id),
+					name: second.name,
+					materialId: String(article),
+					checkpointIds: [String(point)],
+				}),
+			);
+		const other = shop.find((point) => point !== cables)!;
+		expect((await swap(other)).status).toBe(200);
+		await swap(cables);
+		expect(await checkpointsOf(second.id)).toEqual([other]);
 	});
 
 	test("its name and points are changed, logged with what changed", async () => {
 		const cables = await pointOf("Staaldraadkabels vrij van rafels en corrosie");
 		const article = await materialOf("SD-002");
+		const version = await versionOf(jan, "component", made.id);
 		const answer = await as(jan, () =>
 			submit(saveComponent, {
+				version,
 				serialNumber: unit.serial_number,
 				id: String(made.id),
 				name: "Staaldraadkabels links",
@@ -221,6 +241,7 @@ describe("a unit's components, in SHLTR's office", () => {
 				submit(saveComponent, {
 					serialNumber: unit.serial_number,
 					id: String(made.id),
+					version: String(card.components.find((part) => part.id === made.id)!.version),
 					name: "Staaldraadkabels",
 					materialId: String(article),
 					checkpointIds: [],

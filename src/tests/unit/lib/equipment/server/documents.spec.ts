@@ -1,12 +1,3 @@
-/**
- * A unit's documents: what the office's upload stores and logs, the limits and the file's own
- * bytes the server holds it to, how `/documents/<id>` serves it (inline or saved, by its name,
- * never sniffed), renaming and deleting, and who reads them: the office, every engineer, the
- * customer's contacts who see the unit's site; a 404 for anyone else (another customer's contact,
- * another tenant, a site-limited contact for a unit at another site), also by tampered ids. Then
- * the clean-up: a deleted unit's files, which stay while it can come back, and the daily sweep of the documents' files, which the
- * photos' sweep leaves alone (and the other way round). The seed's demo documents are checked too.
- */
 import { existsSync, readFileSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 
@@ -31,6 +22,16 @@ import { sniffType } from "#lib/server/files/types.ts";
 import { runDaily } from "#lib/server/jobs/daily.ts";
 import { GET } from "#routes/documents/[id]/+server.ts";
 import { GET as locationFile } from "#routes/documents/location/[id]/+server.ts";
+/**
+ * A unit's documents: what the office's upload stores and logs, the limits and the file's own
+ * bytes the server holds it to, how `/documents/<id>` serves it (inline or saved, by its name,
+ * never sniffed), renaming and deleting, and who reads them: the office, every engineer, the
+ * customer's contacts who see the unit's site; a 404 for anyone else (another customer's contact,
+ * another tenant, a site-limited contact for a unit at another site), also by tampered ids. Then
+ * the clean-up: a deleted unit's files, which stay while it can come back, and the daily sweep of the documents' files, which the
+ * photos' sweep leaves alone (and the other way round). The seed's demo documents are checked too.
+ */
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,
@@ -318,8 +319,13 @@ describe("renaming and deleting", () => {
 
 	test("the office renames it and says its kind, logged on the unit", async () => {
 		expect(
-			await as(shltr.member, () =>
-				submit(editDocument, { id, title: "Maatschets", kind: "drawing" }),
+			await as(shltr.member, async () =>
+				submit(editDocument, {
+					version: await versionOf(shltr.member, "equipment_document", Number(id)),
+					id,
+					title: "Maatschets",
+					kind: "drawing",
+				}),
 			),
 		).toMatchObject({ status: 200 });
 		expect(await rows(`select title, kind from equipment_document where id = ?`, [id])).toEqual([
@@ -474,8 +480,13 @@ test("plans follow location access, including direct downloads and restricted si
 		expect((await as(south.owner, () => submit(plans.deleteDocument, { id }))).status).toBe(404);
 		expect(
 			(
-				await as(shltr.member, () =>
-					submit(plans.editDocument, { id, title: "Exits", description: "North" }),
+				await as(shltr.member, async () =>
+					submit(plans.editDocument, {
+						version: await versionOf(shltr.member, "location_document", Number(id)),
+						id,
+						title: "Exits",
+						description: "North",
+					}),
 				)
 			).status,
 		).toBe(200);

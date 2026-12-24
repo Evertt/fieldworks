@@ -13,7 +13,7 @@ import { isEditableOrder, isAwaitingAcceptance } from "#lib/models.ts";
 import { visible, visibleOrNone } from "#lib/server/access/index.ts";
 import { audienceOf } from "#lib/server/access/viewer.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { refuseIfChanged } from "#lib/server/activity/version.ts";
+import { editVersion, refuseIfChanged } from "#lib/server/activity/version.ts";
 import {
 	asWorker,
 	currentTenant,
@@ -221,7 +221,7 @@ export async function timeOf(orderIds: number[]) {
 		.select({
 			orderId: orderTime.orderId,
 			id: orderTime.id,
-			version: sql<number>`(select coalesce(max(${activity.id}),0) from ${activity} where ${inTenant(activity)} and ${activity.subjectType}='order_time' and ${activity.subjectId}=cast(${orderTime.id} as text))`,
+			version: editVersion("order_time", orderTime.id),
 			engineerId: orderTime.engineerId,
 			worker: sql<string>`coalesce(${engineer.name}, ${orderTime.workerName})`,
 			day: orderTime.day,

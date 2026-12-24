@@ -43,6 +43,7 @@ export const documentFormat = (type: string) =>
 	(Object.hasOwn(documentTypes, type) ? documentTypes[type as DocumentType] : "").toUpperCase();
 
 export interface DocumentInfo {
+	version: number;
 	description?: string | null;
 	id: number;
 	title: string;

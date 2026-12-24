@@ -4,13 +4,13 @@ import { customerSubject } from "#lib/activity/index.ts";
 import { startOfDay } from "#lib/dates.ts";
 import { doneOrderStatuses, engineerWorkStatuses, isDoneOrder } from "#lib/models.ts";
 import { priceOrders, withUnitIds } from "#lib/orders/server/index.ts";
-import { recordActivity } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
+import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { annualBudget, customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
-import { orNotFound } from "#lib/server/records.ts";
+import { saveAndLog, orNotFound } from "#lib/server/records.ts";
 
 import { annualFees } from "../extensions.ts";
 import { customerByCode } from "./lookup.ts";
@@ -125,6 +125,7 @@ export async function forecast({ year, code }: { year: number; code: string | nu
 	const [limits, fees, replacements, work] = await Promise.all([
 		db
 			.select({
+				version: editVersion("annual_budget", annualBudget.id),
 				customerId: annualBudget.customerId,
 				amount: annualBudget.amount,
 				maintenance: annualBudget.maintenance,
@@ -153,6 +154,7 @@ export async function forecast({ year, code }: { year: number; code: string | nu
 	const total = contracts + maintenance + other + replacements.cost + work.completed + work.planned;
 	return {
 		owner,
+		version: scope?.version ?? 0,
 		year,
 		amount,
 		maintenance,
@@ -168,14 +170,15 @@ export async function forecast({ year, code }: { year: number; code: string | nu
 export async function saveLimit({
 	year,
 	customerId,
+	version,
 	...fields
 }: {
+	version?: number;
 	year: number;
 	customerId: number | null;
 	amount: number | null;
 	maintenance: number;
 }) {
-	const { organizationId } = currentTenant();
 	return db.transaction(async (tx) => {
 		const owner =
 			customerId === null
@@ -199,22 +202,13 @@ export async function saveLimit({
 						: eq(annualBudget.customerId, customerId),
 				),
 			);
-		const [row] = before
-			? await tx
-					.update(annualBudget)
-					.set(fields)
-					.where(idInTenant(annualBudget, before.id))
-					.returning()
-			: await tx
-					.insert(annualBudget)
-					.values({ organizationId, year, customerId, ...fields })
-					.returning();
-		await recordActivity(tx, {
-			action: before ? "updated" : "created",
-			subject: { type: "annual_budget", id: row.id, label: String(year) },
-			...(owner && { parent: customerSubject(owner) }),
+		await saveAndLog(tx, annualBudget, {
 			before,
-			after: fields,
+			version,
+			values: { year, customerId, ...fields },
+			type: "annual_budget",
+			label: String(year),
+			parent: owner && customerSubject(owner),
 		});
 		return { year, code: owner?.code ?? null };
 	});

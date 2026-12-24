@@ -2,7 +2,7 @@
 import * as v from "valibot";
 
 import { orderPriorities, orderStatuses, orderTypes } from "#lib/models.ts";
-import { id, wholeIn, optionalId, optionalText, text, textMax } from "#lib/schema.ts";
+import { hiddenInt, id, wholeIn, optionalId, optionalText, text, textMax } from "#lib/schema.ts";
 
 import { dateFields, MAX_DAYS, statusTones } from "../model.ts";
 import { unknownVariables } from "../template.ts";
@@ -18,7 +18,11 @@ const statusFields = {
 };
 
 export const newStatusSchema = v.object(statusFields);
-export const statusSchema = v.object({ id: id(), ...statusFields });
+export const statusSchema = v.object({
+	id: id(),
+	version: v.optional(hiddenInt()),
+	...statusFields,
+});
 export type StatusInput = v.InferOutput<typeof newStatusSchema>;
 
 /** A mail's text, whose variables must be known. */
@@ -94,4 +98,7 @@ export const newAutomationSchema = v.pipe(
 	),
 );
 
-export const automationSchema = v.intersect([newAutomationSchema, v.object({ id: id() })]);
+export const automationSchema = v.intersect([
+	newAutomationSchema,
+	v.object({ id: id(), version: v.optional(hiddenInt()) }),
+]);

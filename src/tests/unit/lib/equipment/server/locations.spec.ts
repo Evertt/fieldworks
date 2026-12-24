@@ -26,7 +26,11 @@ const logged = vi.fn();
 
 vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
 // A customer's contact's scans are `portal.spec.ts`'s; this spec has no module kernel.
-vi.mock("#lib/server/access/index.ts", () => ({ mayReadIn: async () => false }));
+vi.mock("#lib/server/access/index.ts", () => ({
+	mayReadIn: async () => false,
+	rowOf: () => ({ table: equipmentLocation, idColumn: equipmentLocation.id }),
+	visibleOrNone: () => sql`1`,
+}));
 vi.mock("#lib/server/activity/log.ts", async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	recordActivity: (_tx: unknown, record: unknown) => logged(record),

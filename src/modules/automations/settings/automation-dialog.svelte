@@ -8,6 +8,7 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { label } from "#lib/i18n/index.ts";
 	import { orderPriorities, orderStatuses, orderTypes } from "#lib/models.ts";
@@ -21,7 +22,7 @@
 	type Settings = Awaited<ReturnType<typeof getAutomationSettings>>;
 
 	let {
-		automation,
+		automation: latest,
 		customers,
 		statuses,
 		open = $bindable(false),
@@ -33,7 +34,12 @@
 		open?: boolean;
 	} = $props();
 
-	const form = $derived(automation ? editAutomation.for(String(automation.id)) : addAutomation);
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
+	);
+	const automation = $derived(shown.record);
+	const form = $derived(automation ? editAutomation.for(shown.key) : addAutomation.for(shown.key));
 	const fields = $derived(form.fields);
 	const initial = $derived(whenOf(automation?.trigger ?? { kind: "order", of: "scheduled" }));
 	const days = $derived(
@@ -63,7 +69,7 @@
 <FormDialog
 	{form}
 	title={automation ? automation.name : m.automations_new()}
-	hidden={automation ? { id: String(automation.id) } : {}}
+	hidden={{ id: automation ? String(automation.id) : undefined, version: shown.version }}
 	reset={!automation}
 	done={m.automations_saved()}
 	class="sm:max-w-2xl"

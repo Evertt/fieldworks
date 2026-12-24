@@ -184,9 +184,23 @@ describe.each(kinds)("$type", ({ type, parent, folder, kind, remotes, serve, ...
 		const response = await as(shltr.member, () => serve({ params: { id: String(id) } } as never));
 		expect(response.headers.get("cache-control")).toBe(one.cache);
 
-		const change = { id: String(id), title: "Plan B", ...one.said, ...one.next };
+		const version = async () =>
+			String(
+				(await as(shltr.member, () => kind.list(parentId))).find((row) => row.id === id)!.version,
+			);
+		const change = {
+			id: String(id),
+			version: await version(),
+			title: "Plan B",
+			...one.said,
+			...one.next,
+		};
 		expect(await as(south.owner, () => submit(edit, change))).toMatchObject({ status: 404 });
 		expect(await as(shltr.member, () => submit(edit, change))).toMatchObject({ status: 200 });
+		expect(await as(shltr.member, () => submit(edit, { ...change, title: "Stale" }))).toMatchObject(
+			{ status: 400, issues: [{ path: ["version"] }] },
+		);
+		change.version = await version();
 		// Saved as it was: nothing more in the log.
 		expect(await as(shltr.member, () => submit(edit, change))).toMatchObject({ status: 200 });
 

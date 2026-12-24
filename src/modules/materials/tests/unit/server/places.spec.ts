@@ -1,7 +1,3 @@
-/**
- * Stock per place, on the seeded demo database: moving some into a van, an engineer taking it from
- * there on a job, counting a place, and who may do what.
- */
 import { expect, test } from "vite-plus/test";
 
 import { countStock, relocateStock } from "#modules/materials/detail/stock.remote.ts";
@@ -12,6 +8,11 @@ import {
 	saveFieldMaterials,
 } from "#modules/materials/portal/field-materials.remote.ts";
 import { getPlaceSettings, storePlace } from "#modules/materials/settings/places.remote.ts";
+/**
+ * Stock per place, on the seeded demo database: moving some into a van, an engineer taking it from
+ * there on a job, counting a place, and who may do what.
+ */
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -106,8 +107,10 @@ test("an engineer takes from their own van what was moved into it, and puts it b
 	expect(await stockOf("VAN-1")).toMatchObject({ total: 7, warehouse: 6, "Erik's van": 1 });
 
 	// A reassigned van can keep or return this line, never supply more via a split.
+	const version = await versionOf(north.owner, "stock_location", van);
 	await as(north.owner, () =>
 		submit(storePlace, {
+			version,
 			id: String(van),
 			name: "Erik's van",
 			engineerId: String(colleague),
@@ -150,14 +153,19 @@ test("a place with stock stays in use, and names are unique", async () => {
 	const van = await place("Full van");
 	const id = await part("VAN-3", 5);
 	await move(id, "", van, 2);
+	const version = await versionOf(north.owner, "stock_location", van);
 	const save = (input: Record<string, unknown>) =>
-		as(north.owner, () => submit(storePlace, { engineerId: "", ...input }));
+		as(north.owner, () => submit(storePlace, { version, engineerId: "", ...input }));
 	expect(await save({ id: String(van), name: "Full van" })).toMatchObject({
 		issues: [{ message: "Move its stock elsewhere first" }],
 	});
 	expect(await save({ name: "FULL VAN", active: true })).toHaveProperty("issues");
 	await move(id, van, "", 2);
 	expect(await save({ id: String(van), name: "Full van" })).not.toHaveProperty("issues");
+	expect(await save({ id: String(van), name: "Reopened", active: true })).toMatchObject({
+		status: 400,
+		issues: [{ path: ["version"] }],
+	});
 	expect((await move(id, "", van, 1)).status).not.toBe(200);
 });
 

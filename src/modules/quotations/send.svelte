@@ -27,10 +27,10 @@
 
 <ConfirmDialog
 	bind:open={shown.open}
-	form={sendQuotation.for(String(offer.id))}
+	form={sendQuotation.for(shown.key)}
 	hidden={{
 		id: String(offer.id),
-		version: String(shown.record.version),
+		version: shown.version,
 		address: shown.record.address,
 	}}
 	title={label}

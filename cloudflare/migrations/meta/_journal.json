@@ -414,6 +414,13 @@
       "when": 1798112082347,
       "tag": "0058_workforce-time-correction",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "6",
+      "when": 1798113047443,
+      "tag": "0059_activity-versions",
+      "breakpoints": true
     }
   ]
 }

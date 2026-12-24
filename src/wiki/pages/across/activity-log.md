@@ -41,11 +41,15 @@ what tells open pages to [stay live](/wiki/across/live-updates).
 
 ## Saving over someone else's change
 
-The log also guards the edit forms of orders, customers, units and engineers. If someone else saved
+The log guards edits to orders, customers, units and engineers, as well as records such as documents, budgets, purchase orders and contracts. If someone else saved
 the record while you had its form open, your save is refused: "Changed by Anouk de Vries since you
 opened this: status. Load the latest version first." What you typed stays in the form, and **Reload**
 starts it afresh from the latest version. The same goes for a change you made yourself in another
 tab, and for a form you left and came back to.
+
+An edit dialog keeps the values it opened with while the page behind it updates. For example, a
+supplier change on another screen leaves the purchase lines you're typing alone. Cancel discards
+your input. Open the dialog again to start with the latest saved values.
 
 On an order, a change to its lines or another part of it counts too, but a note or a photo doesn't:
 the form doesn't show those, so saving can't overwrite them. An order's form is also refused when a
@@ -78,7 +82,7 @@ organization, and an index per subject and per parent. Once the transaction comm
 announces the change to the live queries (`announceChange()`), which is the next page's story.
 
 **The check on save.** A record's version is the id of its newest entry that counts. The query that
-fills a form reads the version before the record (`versionsOf()`), the form keeps it with the
+fills a form reads the version before the record (`versionsOf()`) or in the same query (`editVersion()`), the form keeps it with the
 record's id and posts both, and the save compares it in its own transaction. A change and its undo
 both count, since the form may have been opened in between. See <SourceLink path="src/lib/server/activity/version.ts">refuseIfChanged</SourceLink>.
 

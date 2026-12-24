@@ -8,11 +8,17 @@
 import { and, count, eq } from "drizzle-orm";
 
 import { customerSubject } from "#lib/activity/index.ts";
-import { recordActivity, type LoggedSubjects } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { type LoggedSubjects } from "#lib/server/activity/index.ts";
+import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { customer, customerSite, equipment, equipmentLocation } from "#lib/server/db/schema.ts";
-import { deleteAndLog, nameTaken, nextPosition, orNotFound } from "#lib/server/records.ts";
+import {
+	saveAndLog,
+	deleteAndLog,
+	nameTaken,
+	nextPosition,
+	orNotFound,
+} from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import type { LocationInput } from "../locations/location-schema.ts";
@@ -85,23 +91,14 @@ async function insertLocation(
 	site: Awaited<ReturnType<typeof findSite>>,
 	input: LocationInput,
 ) {
-	const { organizationId } = currentTenant();
 	const position = await nextPosition(tx, equipmentLocation, eq(equipmentLocation.siteId, site.id));
-	const [created] = await tx
-		.insert(equipmentLocation)
-		.values({
-			...input,
-			organizationId,
-			siteId: site.id,
-			position,
-			qrToken: newQrToken(),
-		})
-		.returning({ id: equipmentLocation.id });
-	await recordActivity(tx, {
-		action: "created",
-		...subjects({ id: created.id, name: input.name }, site.owner),
+	return saveAndLog(tx, equipmentLocation, {
+		values: { ...input, siteId: site.id, position, qrToken: newQrToken() },
+		type: "location",
+		label: input.name,
+		version: undefined,
+		parent: customerSubject(site.owner),
 	});
-	return created.id;
 }
 
 /**
@@ -129,17 +126,18 @@ export async function locationAt(tx: Transaction, siteId: number, name: string) 
 }
 
 /** Renames the tenant's location `id`, or describes it; returns its site's customer's code. */
-export function updateLocation(id: number, fields: LocationInput) {
+export function updateLocation(id: number, fields: LocationInput, version?: number) {
 	const input = named(fields);
 	return db.transaction(async (tx) => {
 		const { location, owner } = await findLocation(tx, id);
 		await refuseTakenName(tx, location.siteId, input.name, id);
-		await tx.update(equipmentLocation).set(input).where(idInTenant(equipmentLocation, id));
-		await recordActivity(tx, {
-			action: "updated",
-			...subjects({ id, name: input.name }, owner),
+		await saveAndLog(tx, equipmentLocation, {
 			before: location,
-			after: input,
+			version,
+			values: input,
+			type: "location",
+			label: input.name,
+			parent: customerSubject(owner),
 		});
 		return owner.code;
 	});

@@ -12,9 +12,16 @@
  * An undo asks the same (`newestEntry()`), but leaves out what was undone: once B's change on top of
  * A's is undone, A may undo theirs. For a form both count, since it may have been filled in between.
  */
-import { and, desc, eq, gt, max, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, getTableName, gt, max, ne, or, type SQL, sql } from "drizzle-orm";
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
-import { actionsWithoutEdit, fieldLabel, subjectNoun, subjectTypes } from "#lib/activity/index.ts";
+import {
+	type LoggedType,
+	actionsWithoutEdit,
+	fieldLabel,
+	subjectNoun,
+	subjectTypes,
+} from "#lib/activity/index.ts";
 import { readableTypes, rowOf, visibleOrNone } from "#lib/server/access/index.ts";
 import { audienceOf } from "#lib/server/access/viewer.ts";
 import { currentTenant, currentUser, inTenant } from "#lib/server/auth/index.ts";
@@ -29,13 +36,7 @@ import { stillStands } from "./standing.ts";
  * A record whose edit form checks its version, by its activity subject type: core's or a module's,
  * kept in a table of its own (`rowOf()`).
  */
-export type Versioned =
-	| "order"
-	| "customer"
-	| "engineer"
-	| "equipment"
-	| "order_time"
-	| "quotation";
+export type Versioned = LoggedType;
 
 /**
  * The entries about a record of `type` itself that count, whichever record it is: those of an
@@ -54,16 +55,25 @@ const countsAsPart = (type: string) =>
  * The entries that count for these records, of those the viewer may read (the access registry's
  * answer): the ones about themselves, and those about their parts, for a type whose parts count.
  */
-async function counting(type: Versioned, ids: readonly number[]) {
+async function counting(type: Versioned, ids: readonly (string | number)[]) {
+	// An order type has a stable key even when its settings are back to defaults.
+	if (type === "order_type")
+		return {
+			own: and(inTenant(activity), countsItself(type), inList(activity.subjectId, ids))!,
+			ofParts: undefined,
+		};
 	const row = rowOf(type);
 	// The log has their ids as text. None count of a module that was switched off meanwhile.
-	const theirs = row
-		? sql`(select cast(${row.idColumn} as text) from ${row.table} where ${and(
-				inTenant(row.table),
-				inList(row.idColumn, [...ids]),
-				await visibleOrNone(type),
-			)})`
-		: sql`(select null where 0)`;
+	const theirs =
+		type === "company" && ids.includes(currentTenant().organizationId)
+			? sql`(select ${currentTenant().organizationId})`
+			: row
+				? sql`(select cast(${row.idColumn} as text) from ${row.table} where ${and(
+						inTenant(row.table),
+						inList(row.idColumn, [...ids]),
+						await visibleOrNone(type),
+					)})`
+				: sql`(select null where 0)`;
 	const parts = countsAsPart(type);
 	return {
 		own: and(inTenant(activity), countsItself(type), sql`${activity.subjectId} in ${theirs}`)!,
@@ -75,13 +85,14 @@ async function counting(type: Versioned, ids: readonly number[]) {
  * The version of each of the tenant's records `ids`: the id of its newest entry that counts, 0
  * without one. Read it before the records (see above).
  */
-export async function versionsOf(
+export async function versionsOf<Id extends number | string>(
 	runner: Runner,
 	type: Versioned,
-	ids: readonly number[],
-): Promise<Map<number, number>> {
+	ids: readonly Id[],
+): Promise<Map<Id, number>> {
 	const versions = new Map(ids.map((id) => [id, 0]));
 	if (!ids.length) return versions;
+	const keys = new Map(ids.map((id) => [String(id), id]));
 	const newest = async (
 		record: typeof activity.subjectId | typeof activity.parentId,
 		where: SQL,
@@ -92,7 +103,8 @@ export async function versionsOf(
 			.where(where)
 			.groupBy(record);
 		for (const row of rows) {
-			const id = Number(row.id);
+			const id = keys.get(String(row.id));
+			if (id === undefined) continue;
 			versions.set(id, Math.max(versions.get(id) ?? 0, row.version ?? 0));
 		}
 	};
@@ -100,6 +112,22 @@ export async function versionsOf(
 	await newest(activity.subjectId, own);
 	if (ofParts) await newest(activity.parentId, ofParts);
 	return versions;
+}
+
+/**
+ * The single-statement form of versionsOf for an already access-scoped select. The outer
+ * column must stay qualified even when Drizzle simplifies a single-table selection.
+ */
+export function editVersion(
+	type: Exclude<Versioned, "order_type" | "company">,
+	column: SQLiteColumn,
+) {
+	const key = sql`${sql.identifier(getTableName(column.table))}.${sql.identifier(column.name)}`;
+	const newest = (scope: SQL | undefined, id: SQLiteColumn) =>
+		sql`coalesce((select max(${activity.id}) from ${activity} where ${and(inTenant(activity), scope, sql`${id} = cast(${key} as text)`)}), 0)`;
+	const own = newest(countsItself(type), activity.subjectId);
+	const parts = countsAsPart(type);
+	return parts ? sql<number>`max(${own},${newest(parts, activity.parentId)})` : sql<number>`${own}`;
 }
 
 /** A refusal that only loading the latest version gets past: the form shows it with a Reload. */
@@ -116,7 +144,7 @@ const MAX_NAMED = 3;
  */
 export async function refuseIfChanged(
 	tx: Transaction,
-	{ type, id }: { type: Versioned; id: number },
+	{ type, id }: { type: Versioned; id: number | string },
 	version: number,
 ): Promise<void> {
 	if ((await versionsOf(tx, type, [id])).get(id) === version) return;
