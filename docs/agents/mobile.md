@@ -21,7 +21,10 @@ hosted site in a webview. The data is the server's, through the same remote func
 - **The session** cookie is kept by the native side (`src-tauri/src/vault.rs`: the Keychain on iOS);
   the page can't read it. A new path or cookie the pages need has to be let through in `backend.rs`.
 - **Files**: photos (`/photos/<id>`) load through the `backend:` scheme (`src/mobile/files.ts`); a
-  document (`/documents/<id>`) opens in the system's own viewer (`src-tauri/src/preview.rs`).
+  document (`/documents/…/<id>`) opens in the system's own viewer (`src-tauri/src/preview.rs`). Both
+  sides fetch only from the folders in `src/mobile/files.json`: a new route that serves files goes in
+  there (`src/tests/unit/documents.spec.ts` compares them). Installed apps know the folders they
+  were built with.
 - **Without a connection** (`src/mobile/offline.ts`) the app shows the server's last answer to each
   query, at most a week old, with a bar that says since when. Only what was opened before is there,
   photos and documents aren't. Only the installed engineer app's explicit note queue stores writes. See [offline notes](../plans/my24service/offline.md). The server says whose an answer is

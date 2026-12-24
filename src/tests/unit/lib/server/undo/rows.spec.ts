@@ -2,7 +2,7 @@ import { and, eq, sql, getTableName } from "drizzle-orm";
 import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { expect, test, beforeAll } from "vite-plus/test";
 
-import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
+import { unitDocuments } from "#lib/equipment/server/documents.ts";
 import { createOrder } from "#lib/orders/order.remote.ts";
 import { sweepOrderPhotos } from "#lib/orders/server/photos.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
@@ -472,7 +472,7 @@ test("the sweeps keep files until the last kept reference goes", () =>
 		const now = Temporal.Now.instant();
 		const sweep = async () => {
 			await sweepOrderPhotos(now, store);
-			await sweepUnitDocuments(now, store);
+			await unitDocuments.sweep(now, store);
 		};
 		await sweep();
 		expect(objects.size).toBe(2);

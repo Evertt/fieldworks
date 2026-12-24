@@ -126,17 +126,15 @@ const isIntegration = (routeId: string | null) => routeId?.startsWith("/(api)/")
 /**
  * Pages of every signed-in role, each with a gate of its own: their account (`/account`), the bug reports' upload (`/bug-reports`,
  * the office's and the engineer portal's record button), the orders' photos (`/photos/<id>`, for
- * whoever may read the order, in every shell: `servePhoto()`), the units' documents
- * (`/documents/<id>`, for whoever may read the unit: `serveUnitDocument()`) and the developers'
+ * whoever may read the order, in every shell: `servePhoto()`), the records' documents
+ * (`/documents/…`, for whoever may read each: `defineDocuments()`) and the developers'
  * pages (`/ops/…`, `forDevelopers`, a 404 for everyone else). The guard leaves them to it.
  */
 const isForAnyRole = (routeId: string | null) =>
 	routeId === "/account" ||
 	routeId === "/bug-reports" ||
 	routeId === "/photos/[id]" ||
-	routeId === "/documents/location/[id]" ||
-	routeId === "/documents/order/[id]" ||
-	routeId === "/documents/[id]" ||
+	(routeId?.startsWith("/documents/") ?? false) ||
 	(routeId?.startsWith("/(ops)/") ?? false);
 
 /**
