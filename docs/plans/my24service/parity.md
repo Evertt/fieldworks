@@ -25,6 +25,9 @@ The state on 24 December 2026, by what people do rather than by model. The data'
 | Visit calendars                                                | Customers see scheduled visits at permitted sites. Planners see the tenant’s appointments. Both can select a day on the month grid.            |
 | Buildings and locations                                        | Named places at sites, optional building, documents, unit list and printable QR for portal access and fault reports. Free text still works.    |
 | Annual budget                                                  | Office forecasts per customer and company from contract months, other maintenance, replacements and work. Managers set independent limits.     |
+| Trips                                                          | The Trips module: a round of visits with a crew that signs up                                                                                  |
+| Account managers                                               | Chosen per customer, with **My customers** in the office and the planner\'s app                                                                |
+| Android app                                                    | The same app, `pnpm mobile:android`                                                                                                            |
 | Purchase history import                                        | Suppliers, material supplier and cost, orders, lines and received quantities. Opening stock already includes receipts.                         |
 | Statuscodes with their actions (mail, status, alert)           | The Automations module: own statuses and what follows from them                                                                                |
 | Order documents, references, contacts, remarks, time window    | On the order; documents private or visible to the customer                                                                                     |
@@ -49,14 +52,16 @@ The state on 24 December 2026, by what people do rather than by model. The data'
 
 ## Not there yet
 
-| Missing                                             | How much it matters                                                                     |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Push notifications on the phone                     | High for engineers. Needs a paid Apple developer team. Until then: the bell and mail    |
-| Android                                             | High if anyone uses it. The app is built with Tauri, which has it; nothing is tried yet |
-| Offline edits beyond notes                          | Time entries and photos need a connection.                                              |
-| Reservations at a supplier, purchase order as a PDF | Low. Suppliers, purchase orders by mail and receiving them are there                    |
-| Text messages from an automation                    | Medium. Needs a provider. Mail and office alerts are there                              |
-| Partner billing lines                               | Shared materials are informational. No price or invoice synchronization.                |
-| Shared crew itineraries and student roles           | Each engineer has a route. There is no separate student workflow.                       |
-| General staff chat and live tracking                | Chat is tied to orders. Live tracking needs a privacy decision.                         |
-| Teamleader, BIM and the web shop's links            | Only for tenants that use them. The Parts shop is there                                 |
+| Missing                                  | How much it matters                                                                                                                 |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Push notifications on the phone          | High for engineers. Needs a paid Apple developer team. Until then: the bell and mail                                                |
+| Android on a phone                       | The app runs in the emulator: sign-in, the portals, scanning, navigation. Not tried on a real phone, and there is no signed release |
+| Offline edits beyond notes               | Time entries and photos need a connection.                                                                                          |
+| Reservations at a supplier               | Low. Purchase orders by mail, as PDF, and receiving them are there                                                                  |
+| Text messages from an automation         | Medium. Needs a provider. Mail and office alerts are there                                                                          |
+| Partner billing lines                    | Shared materials are informational. No price or invoice synchronization.                                                            |
+| Student roles, own trip statuses         | A trip has a crew that signs up. There is no separate student workflow, and its statuses are fixed                                  |
+| Sales limited to their own customers     | Medium for who relies on it. **My customers** filters, but doesn't restrict                                                         |
+| Finalized invoices in the migration      | Only draft invoices come over; the rest needs its payment history reconciled                                                        |
+| General staff chat and live tracking     | Chat is tied to orders. Live tracking needs a privacy decision.                                                                     |
+| Teamleader, BIM and the web shop's links | Only for tenants that use them. The Parts shop is there                                                                             |
