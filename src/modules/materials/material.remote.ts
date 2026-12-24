@@ -18,11 +18,18 @@ import { type Problem, Refused } from "#lib/server/refused.ts";
 import { materialFields, newMaterialFields } from "./form/material-schema.ts";
 import { materialLabels } from "./labels.ts";
 import { getMaterials, getMaterialFacets } from "./list/material-list.remote.ts";
-import { fitsUnit, type MaterialUnit, materialNumberFormat } from "./model.ts";
+import { fitsUnit, type MaterialUnit, materialNumberFormat, roundQuantity } from "./model.ts";
 import { form, query } from "./remote-functions.ts";
 import { lineTotalSql } from "./server/costs.ts";
 import { findMaterial, nameRefusal, ordersUsing, removeMaterial } from "./server/materials.ts";
-import { material, orderLine, stockMovement } from "./server/schema.ts";
+import { atLocation, places, stockByPlace } from "./server/places.ts";
+import {
+	material,
+	movementLocation,
+	orderLine,
+	stockLocation,
+	stockMovement,
+} from "./server/schema.ts";
 import { moveStock, withBalances } from "./server/stock.ts";
 
 /** Whether every stock movement of a material can be counted in `unit` (e.g. whole pieces). */
@@ -77,8 +84,11 @@ export const getMaterial = query(v.string(), async (sku) => {
 			orderNumber: stockMovement.orderNumber,
 			order: { number: order.number },
 			user: { name: user.name },
+			place: stockLocation.name,
 		})
 		.from(stockMovement)
+		.leftJoin(movementLocation, atLocation())
+		.leftJoin(...tenantJoin(stockLocation, movementLocation.locationId))
 		.leftJoin(...tenantJoin(order, stockMovement.orderId))
 		.leftJoin(user, eq(stockMovement.userId, user.id))
 		.where(and(eq(stockMovement.materialId, found.id), inTenant(stockMovement)))
@@ -91,8 +101,19 @@ export const getMaterial = query(v.string(), async (sku) => {
 	const open = usage.filter((row) => isOpenOrder(row.status));
 	const total = (rows: typeof usage) => rows.reduce((sum, row) => sum + row.quantity, 0);
 
+	// What's where: the warehouse has what the places don't.
+	const [everywhere, placed] = await Promise.all([
+		places(),
+		stockByPlace(db, eq(stockMovement.materialId, found.id)),
+	]);
+	const stockIn = new Map(placed.map((row) => [row.locationId, row.quantity]));
+	const elsewhere = placed.reduce((sum, row) => sum + row.quantity, 0);
+
 	return {
-		material: found,
+		material: { ...found, warehouse: roundQuantity(found.stock - elsewhere) },
+		places: everywhere
+			.map((place) => ({ ...place, stock: stockIn.get(place.id) ?? 0 }))
+			.filter((place) => place.active || place.stock),
 		usage,
 		movements: withBalances(movements, found.stock),
 		stats: {

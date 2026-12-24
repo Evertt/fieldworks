@@ -5,7 +5,7 @@
  */
 import * as v from "valibot";
 
-import { id, numberIn } from "#lib/schema.ts";
+import { id, numberIn, optionalId } from "#lib/schema.ts";
 
 import { fitsUnit } from "../model.ts";
 
@@ -18,6 +18,8 @@ export const orderLines = () =>
 		v.array(
 			v.object({
 				materialId: id(m.materials_line_material_required),
+				/** The place it's taken from; the warehouse if none. */
+				locationId: v.optional(optionalId(), ""),
 				quantity: v.pipe(
 					numberIn({
 						above: true,

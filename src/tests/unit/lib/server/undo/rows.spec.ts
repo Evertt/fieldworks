@@ -113,10 +113,19 @@ beforeAll(async () => {
 		"insert into order_signoff(organization_id,order_id,signer_name,signature,signed_at) values(?,?,'A','data:image/png;base64,abc',12345)",
 		[org, work],
 	);
-	await rows(
-		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) select ?,?,id,1,100 from material where organization_id=? limit 1",
+	const line = await value<number>(
+		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) select ?,?,id,1,100 from material where organization_id=? limit 1 returning id",
 		[org, work, org],
 	);
+	const van = await value<number>(
+		"insert into stock_location(organization_id,name) values(?,'Test') returning id",
+		[org],
+	);
+	await rows("insert into order_line_location(organization_id,line_id,location_id) values(?,?,?)", [
+		org,
+		line,
+		van,
+	]);
 	await rows(
 		"insert into order_photo(organization_id,order_id,position,object_key,content_type,size) values(?,?,0,?,'image/png',1)",
 		[org, work, photo],

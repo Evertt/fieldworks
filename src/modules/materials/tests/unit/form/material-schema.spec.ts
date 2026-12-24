@@ -61,10 +61,14 @@ describe("receiving stock", () => {
 
 	test("takes a quantity and an optional note", () => {
 		expect(parse({ quantity: 12.5, note: " Delivery 4411 " })).toEqual({
-			value: { quantity: 12.5, note: "Delivery 4411" },
+			value: { locationId: null, quantity: 12.5, note: "Delivery 4411" },
 		});
-		expect(parse({ quantity: 3, note: "  " })).toEqual({ value: { quantity: 3, note: null } });
-		expect(parse({ quantity: 3 })).toEqual({ value: { quantity: 3, note: null } });
+		expect(parse({ quantity: 3, note: "  " })).toEqual({
+			value: { locationId: null, quantity: 3, note: null },
+		});
+		expect(parse({ quantity: 3 })).toEqual({
+			value: { locationId: null, quantity: 3, note: null },
+		});
 	});
 
 	test("needs more than nothing, to two decimals", () => {
@@ -79,7 +83,7 @@ describe("counting stock", () => {
 
 	test("takes the counted quantity, which may be nothing, and a reason", () => {
 		expect(parse({ counted: 0, note: " Damaged in storage " })).toEqual({
-			value: { counted: 0, note: "Damaged in storage" },
+			value: { locationId: null, counted: 0, note: "Damaged in storage" },
 		});
 	});
 

@@ -11,8 +11,9 @@ import { db } from "#lib/server/db/index.ts";
 
 import { orderLines } from "../form/order-lines-schema.ts";
 import { forEngineers } from "../remote-functions.ts";
-import { checkLines, saveLines } from "../server/lines.ts";
-import { material, orderLine } from "../server/schema.ts";
+import { checkLines, ofLine, saveLines } from "../server/lines.ts";
+import { stockByPlace, theirPlaces } from "../server/places.ts";
+import { lineLocation, material, orderLine, stockLocation } from "../server/schema.ts";
 import { OrderStockShortage } from "../server/stock.ts";
 
 /**
@@ -28,8 +29,12 @@ export const getFieldMaterials = forEngineers.query(v.string(), async (number) =
 			quantity: orderLine.quantity,
 			name: material.name,
 			unit: material.unit,
+			locationId: lineLocation.locationId,
+			place: stockLocation.name,
 		})
 		.from(orderLine)
+		.leftJoin(lineLocation, ofLine())
+		.leftJoin(...tenantJoin(stockLocation, lineLocation.locationId))
 		.innerJoin(...tenantJoin(material, orderLine.materialId))
 		.where(and(eq(orderLine.orderId, found.id), inTenant(orderLine)))
 		.orderBy(asc(orderLine.id));
@@ -46,6 +51,25 @@ export const getUsableMaterials = forEngineers.query(async () => {
 });
 
 /**
+ * Where the signed-in engineer takes materials from besides the warehouse (their van first), with
+ * what's there of each: `stock` by material id.
+ */
+export const getMyPlaces = forEngineers.query(async () => {
+	const own = await theirPlaces();
+	const placed = own.length ? await stockByPlace(db) : [];
+	return own
+		.map(({ id, name, engineerId }) => ({
+			id,
+			name,
+			theirs: engineerId !== null,
+			stock: placed
+				.filter((row) => row.locationId === id && row.quantity > 0)
+				.map(({ materialId, quantity }) => ({ materialId, quantity })),
+		}))
+		.toSorted((a, b) => Number(b.theirs) - Number(a.theirs));
+});
+
+/**
  * Replaces the materials used on a job under way, through the same code as the office's order
  * form: they take or return stock, and more than there is in stock is refused on the line.
  */
@@ -53,12 +77,24 @@ export const saveFieldMaterials = forEngineers.form(
 	v.object({ id: id(), lines: orderLines() }),
 	async (input, issue) => {
 		const problems = await checkLines(input.lines);
+		const own = new Set((await theirPlaces()).map(({ id }) => id));
 		if (problems.length) {
 			invalid(...problems.map((p) => issue.lines[p.line][p.field](p.message)));
 		}
 		await db
 			.transaction(async (tx) => {
 				const found = await findEngineerOrder(tx, { id: input.id }, "work");
+				// A colleague's van stays on the line they took from it, but it's not theirs to take from.
+				const had = await tx
+					.select({ id: lineLocation.locationId })
+					.from(orderLine)
+					.innerJoin(lineLocation, ofLine())
+					.where(and(eq(orderLine.orderId, found.id), inTenant(orderLine)));
+				const allowed = new Set([...own, ...had.map(({ id }) => id)]);
+				const line = input.lines.findIndex(
+					(each) => each.locationId && !allowed.has(each.locationId),
+				);
+				if (line >= 0) invalid(issue.lines[line].locationId(m.materials_place_not_found()));
 				await saveLines(tx, found, found.status, input.lines);
 			})
 			.catch((error) => {

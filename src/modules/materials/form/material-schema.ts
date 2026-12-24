@@ -1,6 +1,6 @@
 import * as v from "valibot";
 
-import { cents, numberIn, text } from "#lib/schema.ts";
+import { cents, numberIn, optionalId, text } from "#lib/schema.ts";
 
 import { fitsUnit, materialUnits } from "../model.ts";
 
@@ -38,8 +38,12 @@ const note = () =>
 		v.transform((note) => note || null),
 	);
 
+/** The place it's about; the warehouse if none. */
+const place = () => v.optional(optionalId(), "");
+
 /** Stock received, e.g. a delivery. */
 export const receiveFields = {
+	locationId: place(),
 	quantity: v.pipe(
 		numberIn({
 			above: true,
@@ -53,9 +57,18 @@ export const receiveFields = {
 
 /** The stock as counted; the difference with the recorded stock is the adjustment. */
 export const countFields = {
+	locationId: place(),
 	counted: v.pipe(
 		numberIn({ message: m.materials_counted_required, tooLow: m.validation_not_negative }),
 		twoDecimals(),
 	),
 	note: text(m.materials_reason_required),
+};
+
+/** Stock moved from one place to another. */
+export const moveFields = {
+	from: place(),
+	to: place(),
+	quantity: receiveFields.quantity,
+	note: note(),
 };

@@ -3,10 +3,10 @@
  * stock ledger. They reference the core's `order` and `user`; nothing of the core references them.
  */
 import { relations } from "drizzle-orm";
-import { index, integer, real, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import { createdAt, tenantOne, tenantRef, tenantTable } from "#lib/server/db/columns.ts";
-import { order, user } from "#lib/server/db/schema.ts";
+import { engineer, order, user } from "#lib/server/db/schema.ts";
 
 import { materialUnits, stockMovementKinds } from "../model.ts";
 
@@ -48,6 +48,7 @@ export const orderLine = tenantTable(
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
 		tenantRef(table, table.materialId, material),
 	],
+	{ referenced: true },
 );
 
 /**
@@ -78,6 +79,53 @@ export const stockMovement = tenantTable(
 		tenantRef(table, table.materialId, material, { onDelete: "cascade" }),
 		tenantRef(table, table.orderId, order),
 	],
+	{ referenced: true },
+);
+
+/**
+ * A place besides the warehouse where the tenant keeps stock: an engineer's van, a second
+ * warehouse. The warehouse itself has no row: stock without a place is there.
+ */
+export const stockLocation = tenantTable(
+	"stock_location",
+	{
+		name: text("name").notNull(),
+		/** Whose van it is, if it's one. */
+		engineerId: integer("engineer_id"),
+		/** Whether stock still goes there. */
+		active: integer("active", { mode: "boolean" }).notNull().default(true),
+	},
+	(table) => [
+		index("stock_location_engineer").on(table.organizationId, table.engineerId),
+		tenantRef(table, table.engineerId, engineer),
+	],
+	{ referenced: true },
+);
+
+/** The place a movement took from or added to; none for the warehouse's. */
+export const movementLocation = tenantTable(
+	"stock_movement_location",
+	{ movementId: integer("movement_id").notNull(), locationId: integer("location_id").notNull() },
+	(table) => [
+		primaryKey({ columns: [table.organizationId, table.movementId] }),
+		index("stock_movement_location_location").on(table.organizationId, table.locationId),
+		tenantRef(table, table.movementId, stockMovement, { onDelete: "cascade" }),
+		tenantRef(table, table.locationId, stockLocation),
+	],
+	{ key: "own" },
+);
+
+/** The place an order's line takes its material from; none for the warehouse. */
+export const lineLocation = tenantTable(
+	"order_line_location",
+	{ lineId: integer("line_id").notNull(), locationId: integer("location_id").notNull() },
+	(table) => [
+		primaryKey({ columns: [table.organizationId, table.lineId] }),
+		index("order_line_location_location").on(table.organizationId, table.locationId),
+		tenantRef(table, table.lineId, orderLine, { onDelete: "cascade" }),
+		tenantRef(table, table.locationId, stockLocation),
+	],
+	{ key: "own" },
 );
 
 export const stockMovementRelations = relations(stockMovement, ({ one }) => ({

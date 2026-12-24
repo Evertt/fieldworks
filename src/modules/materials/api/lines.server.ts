@@ -15,8 +15,8 @@ import type { Transaction } from "#lib/server/db/index.ts";
 import { order } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { checkLines, saveLines } from "../server/lines.ts";
-import { orderLine } from "../server/schema.ts";
+import { checkLines, ofLine, saveLines } from "../server/lines.ts";
+import { lineLocation, orderLine } from "../server/schema.ts";
 import { OrderStockShortage } from "../server/stock.ts";
 
 /**
@@ -50,16 +50,21 @@ export async function addOrderLine(
 	if (problem?.field === "materialId") error(404, problem.message);
 	if (problem) throw new Refused(problem.message);
 	const lines = await tx
-		.select({ materialId: orderLine.materialId, quantity: orderLine.quantity })
+		.select({
+			materialId: orderLine.materialId,
+			quantity: orderLine.quantity,
+			locationId: lineLocation.locationId,
+		})
 		.from(orderLine)
+		.leftJoin(lineLocation, ofLine())
 		.where(and(eq(orderLine.orderId, found.id), inTenant(orderLine)))
 		.orderBy(asc(orderLine.id));
-	const existing = lines.find((line) => line.materialId === materialId);
+	const existing = lines.find((line) => line.materialId === materialId && !line.locationId);
 	const after = existing
 		? lines.map((line) =>
 				line === existing ? { ...line, quantity: line.quantity + quantity } : line,
 			)
-		: [...lines, { materialId, quantity }];
+		: [...lines, { materialId, quantity, locationId: null }];
 	try {
 		await saveLines(tx, found, found.status, after);
 	} catch (shortage) {

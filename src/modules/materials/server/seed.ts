@@ -1,5 +1,9 @@
+import { and, asc, eq } from "drizzle-orm";
+
 import { insertRows } from "#lib/server/db/parameters.ts";
-import type { SeedOrder } from "#lib/server/db/seed/module-seed.ts";
+import { engineer } from "#lib/server/db/schema.ts";
+import { addDays, now } from "#lib/server/db/seed/clock.ts";
+import type { SeedContext, SeedOrder } from "#lib/server/db/seed/module-seed.ts";
 import { defineSeed } from "#lib/server/db/seed/module-seed.ts";
 /**
  * The materials module's demo data (see `#lib/server/db/seed/module-seed.ts`): each tenant's
@@ -10,7 +14,7 @@ import { defineSeed } from "#lib/server/db/seed/module-seed.ts";
 import { toMoment } from "#lib/server/db/seed/temporal.ts";
 
 import type { MaterialsDraft } from "../api/seed.ts";
-import { material, orderLine, stockMovement } from "./schema.ts";
+import { material, movementLocation, orderLine, stockLocation, stockMovement } from "./schema.ts";
 import { generateMaterials, generateOrderLines } from "./seed/catalog.ts";
 import { generateShltrPartLines, generateShltrParts } from "./seed/shltr.ts";
 import { generateStockMovements } from "./seed/stock.ts";
@@ -85,6 +89,45 @@ export default defineSeed<MaterialsSeed>({
 			count("materials", materials);
 			count("orderLines", orderLines);
 			count("stockMovements", stockMovements);
+			if (tenant.slug === "shltr") await seedVans(tx, organizationId, materials);
 		}
 	},
 });
+
+/** SHLTR's engineers each have a van with a few parts, moved into it from the warehouse. */
+async function seedVans(
+	tx: SeedContext["tx"],
+	organizationId: string,
+	materials: { id: number; unit: string; stock: number }[],
+) {
+	const engineers = await tx
+		.select({ id: engineer.id, name: engineer.name })
+		.from(engineer)
+		.where(and(eq(engineer.organizationId, organizationId), eq(engineer.active, true)))
+		.orderBy(asc(engineer.id));
+	const vans = await tx
+		.insert(stockLocation)
+		.values(
+			engineers.map(({ id, name }) => ({ organizationId, name: `Bus ${name}`, engineerId: id })),
+		)
+		.returning();
+	const parts = materials
+		.filter(({ unit, stock }) => unit === "pcs" && stock >= vans.length * 2)
+		.slice(0, 5);
+	const createdAt = toMoment(addDays(now, -14));
+	for (const van of vans) {
+		for (const part of parts) {
+			const moved = { organizationId, materialId: part.id, kind: "transfer" as const, createdAt };
+			const [, into] = await tx
+				.insert(stockMovement)
+				.values([
+					{ ...moved, quantity: -2 },
+					{ ...moved, quantity: 2 },
+				])
+				.returning();
+			await tx
+				.insert(movementLocation)
+				.values({ organizationId, movementId: into.id, locationId: van.id });
+		}
+	}
+}

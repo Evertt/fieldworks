@@ -41,6 +41,11 @@ link between them and the orders that use them. Its sidebar entry sits after Eng
   of ... in stock", at the line in the form.
 - **In the field.** On the engineer portal's order page, the engineer records the materials they
   used. They come out of stock.
+- **Vans and other places.** Under the module's settings, an owner or admin adds the places that
+  keep stock besides the warehouse: an engineer's van, or a second warehouse everyone takes from. A
+  material's page then shows what is where, and **Move stock** takes it from one place to another.
+  An order's line says where its material comes from. In the app, an engineer sees their own van,
+  the shared places and the warehouse, and a part that is in their van is taken from it.
 
 ### Where it shows up
 
@@ -70,7 +75,8 @@ Its part of the order form is typed and validated by a valibot schema (`form-par
 that the generator collects into the form's `modules.materials` field, so SvelteKit validates it on
 the server and the browser. The engineer portal saves lines through the same code
 (`server/lines.ts`), so both do it the same way. The stock ledger's only writer is `moveStock()`,
-and `moveOrderStock()` takes or returns what an order's lines and status say it should hold: the
+and a material's stock at a place is the sum of its movements there (`server/places.ts`), with the
+rest in the warehouse. `moveOrderStock()` takes or returns what an order's lines and status say it should hold: the
 difference between what the ledger says it holds and what it should hold now. That is why an order
 whose status changed while the tenant had materials switched off is put right the next time it is
 saved. For modules that require materials (the parts shop), `api/stock.server.ts` offers
@@ -79,7 +85,7 @@ saved. For modules that require materials (the parts shop), `api/stock.server.ts
 - <SourceLink path="src/modules/materials/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/materials">the module's folder</SourceLink>.
 - <SourceLink path="src/modules/materials/model.ts" line={64}>holdsStock()</SourceLink>: which statuses
   hold stock.
-- <SourceLink path="src/modules/materials/server/stock.ts" line={179}>moveOrderStock()</SourceLink>:
+- <SourceLink path="src/modules/materials/server/stock.ts" line={217}>moveOrderStock()</SourceLink>:
   the ledger follows the order.
 - <SourceLink path="src/modules/materials/form-parts/orders.form.ts">orders.form.ts</SourceLink>: the
   form's part.

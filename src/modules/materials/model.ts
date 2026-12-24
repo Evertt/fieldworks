@@ -67,7 +67,7 @@ export const holdsStock = (status: OrderStatus) => isOneOf(stockHoldingStatuses,
  * Why a material's stock changed: its opening balance, a delivery, a count that found a different
  * amount, an order line taking it (consumption) or giving it back (return), or another module
  * setting it aside for an order of its own (reservation, e.g. a parts shop's order) and letting it
- * go again (release, when that's cancelled).
+ * go again (release, when that's cancelled), or moving it between places (transfer).
  * @labels stockMovementKind
  */
 export const stockMovementKinds = [
@@ -78,6 +78,7 @@ export const stockMovementKinds = [
 	"return",
 	"reservation",
 	"release",
+	"transfer",
 ] as const;
 export type StockMovementKind = (typeof stockMovementKinds)[number];
 

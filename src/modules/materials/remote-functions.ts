@@ -5,4 +5,5 @@
 import { moduleRemote } from "#lib/server/remote-functions.ts";
 
 export const { query, form, command } = moduleRemote("materials");
+export const forManagers = moduleRemote("materials", "manager");
 export const forEngineers = moduleRemote("materials", "engineer");

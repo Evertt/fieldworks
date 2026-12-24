@@ -38,6 +38,9 @@ vi.mock("#lib/server/db/index.ts", async () => {
 			quantity real not null, kind text not null, order_id integer, order_number text,
 			user_id text, note text, created_at integer not null default (unixepoch())
 		);
+		create table stock_movement_location (
+			organization_id text not null, movement_id integer not null, location_id integer not null
+		);
 	`);
 	return { db: drizzle(client, { schema }) };
 });

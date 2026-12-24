@@ -42,6 +42,12 @@ staat in de zijbalk na Monteurs.
   maar 3 st. ... op voorraad", bij de regel in het formulier.
 - **Op locatie.** Op de opdrachtpagina in het monteursportaal legt de monteur de materialen vast
   die hij heeft gebruikt. Die gaan van de voorraad af.
+- **Bussen en andere plekken.** Bij de instellingen van de module voegt een eigenaar of beheerder de
+  plekken toe die naast het magazijn voorraad bewaren: de bus van een monteur, of een tweede
+  magazijn waar iedereen uit pakt. De pagina van een materiaal toont dan wat waar ligt, en
+  **Verplaatsen** brengt het van de ene plek naar de andere. Een regel van een opdracht zegt waar
+  het materiaal vandaan komt. In de app ziet een monteur de eigen bus, de gedeelde plekken en het
+  magazijn, en een onderdeel dat in de bus ligt wordt daaruit gepakt.
 
 ### Waar je het ziet
 
@@ -73,7 +79,9 @@ Het deel van het opdrachtformulier wordt getypeerd en gevalideerd door een valib
 (`form-parts/orders.form.ts`) dat de generator verzamelt in het veld `modules.materials` van het
 formulier, zodat SvelteKit het op de server en in de browser valideert. Het monteursportaal slaat
 regels op met dezelfde code (`server/lines.ts`), dus beide doen het op dezelfde manier. De enige
-die in het voorraadboek schrijft, is `moveStock()`, en `moveOrderStock()` neemt of geeft terug wat
+die in het voorraadboek schrijft, is `moveStock()`, en de
+voorraad van een materiaal op een plek is de som van zijn mutaties daar (`server/places.ts`), met de
+rest in het magazijn. `moveOrderStock()` neemt of geeft terug wat
 de regels en de status van een opdracht zeggen dat hij moet vasthouden: het verschil tussen wat hij
 volgens het voorraadboek vasthoudt en wat hij nu zou moeten vasthouden. Daarom wordt een opdracht
 waarvan de status veranderde terwijl de tenant materialen uit had staan, rechtgezet de volgende
@@ -84,7 +92,7 @@ transactie van de aanroeper.
 - <SourceLink path="src/modules/materials/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/materials">de map van de module</SourceLink>.
 - <SourceLink path="src/modules/materials/model.ts" line={64}>holdsStock()</SourceLink>: welke statussen
   voorraad vasthouden.
-- <SourceLink path="src/modules/materials/server/stock.ts" line={179}>moveOrderStock()</SourceLink>:
+- <SourceLink path="src/modules/materials/server/stock.ts" line={217}>moveOrderStock()</SourceLink>:
   het voorraadboek volgt de opdracht.
 - <SourceLink path="src/modules/materials/form-parts/orders.form.ts">orders.form.ts</SourceLink>: het
   deel van het formulier.

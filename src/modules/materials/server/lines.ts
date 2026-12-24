@@ -9,29 +9,31 @@ import { orderSubject } from "#lib/activity/index.ts";
 import { type OrderStatus } from "#lib/models.ts";
 import type { OrderSaving } from "#lib/orders/extensions.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
-import { idsInTenant, inTenant, requireTenant } from "#lib/server/auth/index.ts";
+import { idsInTenant, inTenant, requireTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { insertRows } from "#lib/server/db/parameters.ts";
+import { insertBatches, insertRows } from "#lib/server/db/parameters.ts";
 import { type Problem } from "#lib/server/refused.ts";
 
 import { fitsUnit, roundQuantity } from "../model.ts";
-import { material, orderLine, stockMovement } from "./schema.ts";
+import { lineLocation, material, orderLine, stockLocation, stockMovement } from "./schema.ts";
 import { moveOrderStock, OrderStockShortage } from "./stock.ts";
 
 export interface LineInput {
 	materialId: number;
 	/** In the material's unit. */
 	quantity: number;
+	/** The place it's taken from; the warehouse if none. */
+	locationId?: number | null;
 }
 
 /** A problem with one of the submitted lines, by its index. */
 export interface LineProblem {
 	line: number;
-	field: "materialId" | "quantity";
+	field: "materialId" | "quantity" | "locationId";
 	message: string;
 }
 
-/** Checks that the lines' materials exist in the current tenant and fit their units. */
+/** Checks that the lines' materials and places are the current tenant's and fit their units. */
 export async function checkLines(
 	lines: LineInput[],
 	tx: Transaction | typeof db = db,
@@ -47,6 +49,17 @@ export async function checkLines(
 			),
 		);
 	const units = new Map(materials.map((row) => [row.id, row.unit]));
+	const named = lines.flatMap(({ locationId }) => (locationId ? [locationId] : []));
+	const places = new Set(
+		named.length
+			? (
+					await tx
+						.select({ id: stockLocation.id })
+						.from(stockLocation)
+						.where(idsInTenant(stockLocation, named))
+				).map(({ id }) => id)
+			: [],
+	);
 	const problems: LineProblem[] = [];
 	lines.forEach((line, index) => {
 		const unit = units.get(line.materialId);
@@ -54,10 +67,16 @@ export async function checkLines(
 			problems.push({ line: index, field: "materialId", message: m.materials_order_unknown() });
 		} else if (!fitsUnit(line.quantity, unit)) {
 			problems.push({ line: index, field: "quantity", message: m.materials_order_whole_pieces() });
+		} else if (line.locationId && !places.has(line.locationId)) {
+			problems.push({ line: index, field: "locationId", message: m.materials_place_not_found() });
 		}
 	});
 	return problems;
 }
+
+/** Joins an order's line to the place it's taken from, if that isn't the warehouse. */
+export const ofLine = () =>
+	and(eq(lineLocation.lineId, orderLine.id), sameTenant(lineLocation, orderLine));
 
 /** One of the tenant's orders' lines as stored, in the order they were added. */
 const linesOf = (tx: Transaction, orderId: number) =>
@@ -66,8 +85,10 @@ const linesOf = (tx: Transaction, orderId: number) =>
 			materialId: orderLine.materialId,
 			quantity: orderLine.quantity,
 			unitPrice: orderLine.unitPrice,
+			locationId: lineLocation.locationId,
 		})
 		.from(orderLine)
+		.leftJoin(lineLocation, ofLine())
 		.where(and(eq(orderLine.orderId, orderId), inTenant(orderLine)))
 		.orderBy(asc(orderLine.id));
 
@@ -180,16 +201,25 @@ export async function saveLines(
 					)
 			).map((row) => [row.id, row.unitPrice]),
 		);
+		const rows = lines.map((line) => ({
+			organizationId,
+			orderId: order.id,
+			materialId: line.materialId,
+			quantity: line.quantity,
+			unitPrice: quoted.get(line.materialId) ?? prices.get(line.materialId) ?? 0,
+		}));
+		const added: { id: number }[] = [];
+		for (const batch of insertBatches(orderLine, rows)) {
+			added.push(...(await tx.insert(orderLine).values(batch).returning({ id: orderLine.id })));
+		}
+		// Numbered as they were given, whatever order the database answers them in.
+		added.sort((a, b) => a.id - b.id);
 		await insertRows(
 			tx,
-			orderLine,
-			lines.map((line) => ({
-				organizationId,
-				orderId: order.id,
-				materialId: line.materialId,
-				quantity: line.quantity,
-				unitPrice: quoted.get(line.materialId) ?? prices.get(line.materialId) ?? 0,
-			})),
+			lineLocation,
+			lines.flatMap(({ locationId }, i) =>
+				locationId ? [{ organizationId, lineId: added[i].id, locationId }] : [],
+			),
 		);
 	}
 
