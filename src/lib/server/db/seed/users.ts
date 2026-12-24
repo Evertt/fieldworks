@@ -1,7 +1,9 @@
 import { hashPassword } from "better-auth/crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
+import { isManager, officeRoles } from "#lib/auth/roles.ts";
 import type { OrderType } from "#lib/models.ts";
+import { isOneOf } from "#lib/one-of.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
 
 import { DEMO_PASSWORD, demoUsers } from "../demo.ts";
@@ -124,7 +126,7 @@ export async function createDemoUsers(tx: Transaction) {
 			.returning();
 		// Split a few accounts between the demo office users. Leave room to assign others.
 		for (const membership of joined) {
-			if (membership.role !== "owner" && membership.role !== "member") continue;
+			if (!isOneOf(officeRoles, membership.role)) continue;
 			const { organizationId } = membership;
 			const customers = await tx
 				.select({ customerId: schema.customer.id })
@@ -132,7 +134,7 @@ export async function createDemoUsers(tx: Transaction) {
 				.where(eq(schema.customer.organizationId, organizationId))
 				.orderBy(asc(schema.customer.id))
 				.limit(3)
-				.offset(membership.role === "owner" ? 0 : 3);
+				.offset(isManager([membership.role]) ? 0 : 3);
 			if (customers.length)
 				await tx
 					.insert(schema.customerManager)

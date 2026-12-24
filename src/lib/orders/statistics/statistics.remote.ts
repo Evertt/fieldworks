@@ -3,7 +3,7 @@ import * as v from "valibot";
 
 import { startOfDay } from "#lib/dates.ts";
 import { orderTypes } from "#lib/models.ts";
-import { yearBounds } from "#lib/schema.ts";
+import { year } from "#lib/schema.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { customer, engineer, order } from "#lib/server/db/schema.ts";
@@ -14,7 +14,7 @@ import { yearStatistics } from "./statistics.ts";
 /** The orders made in `year` (in the user's time zone), added up; of one `type`, or of all. */
 export const getOrderStatistics = forMembers.query(
 	v.object({
-		year: v.pipe(v.number(), v.integer(), v.minValue(yearBounds.min), v.maxValue(yearBounds.max)),
+		year: year(),
 		type: v.nullable(v.picklist(orderTypes)),
 	}),
 	async ({ year, type }) => {

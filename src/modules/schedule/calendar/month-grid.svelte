@@ -7,12 +7,11 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 
-	import { formatLongDay, formatNumber } from "#lib/i18n/index.ts";
+	import { formatLongDay, formatNumber, formatWeekday } from "#lib/i18n/index.ts";
 	import { cn } from "#lib/utils.ts";
 
 	import {
 		cellEntries,
-		formatWeekday,
 		inMonth,
 		monthWeeks,
 		type ScheduleMonthOrder,

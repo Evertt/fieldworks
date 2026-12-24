@@ -4,7 +4,6 @@ import { overwriteGetTimeZone, runtimeTimeZone } from "#lib/dates.ts";
 import {
 	cellEntries,
 	focusDay,
-	formatWeekday,
 	groupByDay,
 	initials,
 	inMonth,
@@ -137,9 +136,7 @@ describe("a month's calendar", () => {
 		expect(cellEntries(9, 5)).toEqual({ shown: 4, more: 5 });
 	});
 
-	test("formatting", () => {
-		expect(formatWeekday(day("2026-08-03"))).toBe("Mon");
-		expect(formatWeekday(day("2026-08-03"), "nl")).toBe("ma");
+	test("initials", () => {
 		expect(initials("Jan de Vries")).toBe("JV");
 		expect(initials("  sanne ")).toBe("S");
 		expect(initials("")).toBe("");
