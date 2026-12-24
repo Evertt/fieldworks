@@ -3,6 +3,7 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { currentDay } from "#lib/dates.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
@@ -12,12 +13,15 @@
 	type Office = Awaited<ReturnType<typeof getQuotations>>;
 	let {
 		data,
-		offer,
+		offer: latest,
 	}: { data: Pick<Office, "clients" | "catalog">; offer?: Office["items"][number] } = $props();
+	const shown = new ShownRecord(() => latest);
+	const offer = $derived(shown.record);
 	const title = $derived(
 		!offer ? m.quotations_new() : offer.state === "draft" ? m.common_edit() : m.quotations_revise(),
 	);
-	const form = $derived(saveQuotation.for(offer?.id ?? "new"));
+	// A form of its own per version: what was typed on an older one never goes in as a newer.
+	const form = $derived(saveQuotation.for(offer ? `${offer.id}-${offer.logVersion}` : "new"));
 	const fields = $derived(form.fields);
 	let next = 0;
 	function row(line?: Line) {
@@ -47,9 +51,13 @@
 </script>
 
 <FormDialog
+	bind:open={shown.open}
 	{title}
 	{form}
-	hidden={{ previous: offer ? String(offer.id) : "" }}
+	hidden={{
+		previous: offer ? String(offer.id) : "",
+		version: String(offer?.logVersion ?? 0),
+	}}
 	description={offer && offer.state !== "draft" ? m.quotations_revision_hint() : undefined}
 	done={m.quotations_saved()}
 	class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"

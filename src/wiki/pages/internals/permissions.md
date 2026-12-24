@@ -58,7 +58,7 @@ and <SourceLink path="src/lib/server/access/core.ts">the core's entries</SourceL
 
 Code asks with:
 
-- `mayRead(subject)` and `readOrNotFound(subject)` for one record. See <SourceLink path="src/lib/server/access/index.ts" line={78}>mayRead</SourceLink>.
+- `mayRead(subject)` and `readOrNotFound(subject)` for one record. See <SourceLink path="src/lib/server/access/index.ts" line={84}>mayRead</SourceLink>.
 - `readable(subjects)` for a batch, `readableTypes()` for the types the viewer reads at all.
 - `visible(type)` and `visibleOrNone(type)` for the viewer's condition on a table, for a list's
   `scope`, a join or a subquery. `visibleOrNone` is for a `where`, where an `undefined` inside

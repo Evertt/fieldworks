@@ -47,6 +47,12 @@ function rulesOf(): Rules {
 	};
 }
 
+/**
+ * The table and id column the records of `type` are kept in, for a subquery of them; none for a type
+ * without a row of its own, or of a module the tenant lacks.
+ */
+export const rowOf = (type: string) => rulesOf()(type)?.row;
+
 /** `type/id`, the key of a subject in what `readable()` answers. */
 export const keyOf = ({ type, id }: RecordRef) => `${type}/${id}`;
 

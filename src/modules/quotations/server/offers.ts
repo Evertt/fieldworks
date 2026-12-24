@@ -1,5 +1,3 @@
-import { ORIGIN } from "$app/env/private";
-import { getRequestEvent } from "$app/server";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import * as v from "valibot";
 
@@ -7,10 +5,12 @@ import { currentDay } from "#lib/dates.ts";
 import { createOrders } from "#lib/orders/server/index.ts";
 import { email } from "#lib/schema.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { outdated, refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
 	currentCustomer,
 	idInTenant,
+	idsInTenant,
 	inTenant,
 	ofCustomer,
 	tenantJoin,
@@ -18,8 +18,7 @@ import {
 import { withTenantRefs } from "#lib/server/db/columns.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
-import { afterCommit } from "#lib/server/db/serialize.ts";
-import { sendMail } from "#lib/server/mail/index.ts";
+import { mailAfterCommit, mailLink } from "#lib/server/mail/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -27,7 +26,7 @@ import { inServerZone } from "#lib/server/time-zone.ts";
 import { quotedMaterials } from "#modules/materials/api/lines.server.ts";
 import { material } from "#modules/materials/api/tables.server.ts";
 
-import type { draft, decision } from "../fields.ts";
+import type { draft, decision, sending } from "../fields.ts";
 import { type Line, numbering, totals } from "../model.ts";
 import { quotation as q } from "./schema.ts";
 
@@ -72,21 +71,29 @@ export async function customerOffers() {
 	}));
 }
 
+/** The offers, each with the `logVersion` its edit and send forms check (`refuseIfChanged()`). */
 export async function offers(orderId?: number, number?: string) {
-	const rows = await db
-		.select({ offer: q, orderNumber: order.number })
+	const named = await db
+		.select({ id: q.id })
 		.from(q)
-		.leftJoin(...tenantJoin(order, q.orderId))
 		.where(
 			and(
 				inTenant(q),
 				number !== undefined ? eq(q.number, number) : undefined,
 				orderId ? eq(q.orderId, orderId) : undefined,
 			),
-		)
+		);
+	const ids = named.map((one) => one.id);
+	const versions = await versionsOf(db, "quotation", ids);
+	const rows = await db
+		.select({ offer: q, orderNumber: order.number })
+		.from(q)
+		.leftJoin(...tenantJoin(order, q.orderId))
+		.where(idsInTenant(q, ids))
 		.orderBy(desc(q.id));
 	return rows.map(({ offer, orderNumber }) => ({
 		...offer,
+		logVersion: versions.get(offer.id) ?? 0,
 		orderNumber,
 		company: currentTenant().name,
 		expired: expired(offer),
@@ -155,6 +162,7 @@ async function find(tx: Transaction, id: number) {
 
 export function save({
 	previous,
+	version,
 	customerId,
 	title,
 	expires,
@@ -169,6 +177,7 @@ export function save({
 			(old.customerId !== customerId || !["draft", "sent", "rejected"].includes(old.state))
 		)
 			throw close();
+		if (old) await refuseIfChanged(tx, { type: "quotation", id: old.id }, version);
 		const client = orNotFound(
 			await tx
 				.select({ name: customer.name })
@@ -221,39 +230,36 @@ export function save({
 	});
 }
 
-export async function publish(id: number) {
-	let delivered = true;
-	await db.transaction(async (tx) => {
+/**
+ * Sends the offer as it was shown, at `version`, to the `address` that was shown: refused if either
+ * changed since. Answers whether the mail went out.
+ */
+export async function publish({ id, version, address: shown }: v.InferOutput<typeof sending>) {
+	const delivered = await db.transaction(async (tx) => {
 		const row = await find(tx, id);
 		if (expired(row) || !(row.state === "draft" || row.state === "sent")) throw close();
+		await refuseIfChanged(tx, { type: "quotation", id }, version);
 		await quotedMaterials(tx, parts(row.lines));
 		const [client] = await tx
 			.select({ address: customer.email })
 			.from(customer)
 			.where(idInTenant(customer, row.customerId));
+		if (client.address !== shown) throw outdated(m.common_save_changed());
 		const address = v.safeParse(email(), client.address);
 		if (!address.success) throw new Refused(m.validation_email_invalid());
-		const link = new URL("/quotations/portal#offer-" + id, ORIGIN || getRequestEvent().url.origin);
 		const mail = {
 			to: address.output,
 			subject: m.quotations_offer() + " " + row.number,
-			text: m.quotations_mail() + "\n\n" + link.href,
+			text: m.quotations_mail() + "\n\n" + mailLink("/quotations/portal#offer-" + id),
 		};
 		await tx.update(q).set({ state: "sent" }).where(idInTenant(q, id));
 		await recordActivity(tx, {
 			action: row.state === "sent" ? "resent" : "sent",
 			subject: subject(row),
 		});
-		afterCommit(async () => {
-			try {
-				await sendMail(mail);
-			} catch (error) {
-				delivered = false;
-				console.error(error);
-			}
-		});
+		return mailAfterCommit([mail]);
 	});
-	return delivered;
+	return delivered();
 }
 
 export function decide({ id, answer, signer, signature, choices }: v.InferOutput<typeof decision>) {

@@ -23,6 +23,11 @@ op het klantportaal om de offerte te bekijken en af te drukken. Kies extra werk 
 Voor akkoord en afwijzing zijn een volledige naam en handtekening nodig. Zodra je een nieuwe versie
 opslaat, vervalt het vorige aanbod.
 
+Heeft een collega de offerte of het e-mailadres van de klant gewijzigd terwijl jij het formulier of de
+vraag open had, dan wordt er niets opgeslagen of verstuurd. Sluit het venster, bekijk de nieuwste
+offerte en probeer het opnieuw. Mislukt alleen de e-mail, dan staat de offerte wel in het portaal en
+zie je een melding om hem opnieuw te versturen.
+
 <HowItWorks />
 
 ## Het werk inplannen

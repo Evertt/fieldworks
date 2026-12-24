@@ -56,7 +56,7 @@ en <SourceLink path="src/lib/server/access/core.ts">de regels van de kern</Sourc
 
 Code vraagt het met:
 
-- `mayRead(subject)` en `readOrNotFound(subject)` voor één record. Zie <SourceLink path="src/lib/server/access/index.ts" line={78}>mayRead</SourceLink>.
+- `mayRead(subject)` en `readOrNotFound(subject)` voor één record. Zie <SourceLink path="src/lib/server/access/index.ts" line={84}>mayRead</SourceLink>.
 - `readable(subjects)` voor een reeks, `readableTypes()` voor de types die de gebruiker überhaupt
   leest.
 - `visible(type)` en `visibleOrNone(type)` voor de voorwaarde van de gebruiker op een tabel, voor de

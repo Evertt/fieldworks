@@ -16,26 +16,26 @@ import { and, desc, eq, gt, max, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { fieldLabel, subjectNoun, subjectTypes } from "#lib/activity/index.ts";
 import { modules } from "#lib/modules/manifests.ts";
-import { visibleOrNone } from "#lib/server/access/index.ts";
-import { currentUser, idsInTenant, inTenant } from "#lib/server/auth/index.ts";
+import { rowOf, visibleOrNone } from "#lib/server/access/index.ts";
+import { currentUser, inTenant } from "#lib/server/auth/index.ts";
 import type { Runner, Transaction } from "#lib/server/db/index.ts";
-import {
-	activity,
-	customer,
-	engineer,
-	equipment,
-	order,
-	orderTime,
-} from "#lib/server/db/schema.ts";
+import { inList } from "#lib/server/db/parameters.ts";
+import { activity } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { stillStands } from "./standing.ts";
 
-/** A record whose edit form checks its version, by its activity subject type. */
-export type Versioned = "order" | "customer" | "engineer" | "equipment" | "order_time";
-
-/** The records' tables, whose ids the log has as text. */
-const tables = { order_time: orderTime, order, customer, engineer, equipment };
+/**
+ * A record whose edit form checks its version, by its activity subject type: core's or a module's,
+ * kept in a table of its own (`rowOf()`).
+ */
+export type Versioned =
+	| "order"
+	| "customer"
+	| "engineer"
+	| "equipment"
+	| "order_time"
+	| "quotation";
 
 /** The entries about a record of `type` itself that count, whichever record it is. */
 const countsItself = (type: string) =>
@@ -61,11 +61,15 @@ const countsAsPart = (type: string) =>
  * answer): the ones about themselves, and those about their parts, for a type whose parts count.
  */
 async function counting(type: Versioned, ids: readonly number[]) {
-	const table = tables[type];
-	const theirs = sql`(select cast(${table.id} as text) from ${table} where ${and(
-		idsInTenant(table, [...ids]),
-		await visibleOrNone(type),
-	)})`;
+	const row = rowOf(type);
+	// The log has their ids as text. None count of a module that was switched off meanwhile.
+	const theirs = row
+		? sql`(select cast(${row.idColumn} as text) from ${row.table} where ${and(
+				inTenant(row.table),
+				inList(row.idColumn, [...ids]),
+				await visibleOrNone(type),
+			)})`
+		: sql`(select null where 0)`;
 	const parts = countsAsPart(type);
 	return {
 		own: and(inTenant(activity), countsItself(type), sql`${activity.subjectId} in ${theirs}`)!,

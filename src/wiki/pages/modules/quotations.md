@@ -26,6 +26,10 @@ Optional items only count towards the total when the customer selects them.
 portal to review and print the offer. Select extras before signing. Both acceptance and refusal
 need a full name and signature. Saving a new version closes the previous one straight away.
 
+If a colleague changed the offer or the customer's email address while your form or question was open,
+nothing is saved or sent. Close it, check the latest offer and try again. If the email itself fails,
+the offer is in the portal and you're told to send it again.
+
 <HowItWorks />
 
 ## Plan the work

@@ -589,13 +589,16 @@ draft's contents change. `receivePurchase()` adds what came to each line's `rece
 through materials' `receiveDelivery()`, and the order is `received` once nothing is outstanding.
 Cancelling an order of which something came ends it as `received`. `toReorder()` lists materials
 that are low or out and on no open purchase order, by `material_supplier`, which ordering fills. The
-mail to the supplier goes out after the commit; a failed one is said to the user, not retried.
+mail to the supplier goes out after the commit (`mailAfterCommit()`); a failed one is said to the
+user, not retried.
 
 ## Quotations
 
 `quotations` requires materials. Each version has its own id, with one number per offer.
 Saving a revision replaces the sent offer immediately. The portal reads company-wide offers
 through `ofCustomer()`, including past versions, never drafts. The link grants no access.
+Editing and sending post the offer's `logVersion` (its newest log entry, `versionsOf()`), sending
+also the address it showed; the transaction refuses if either changed since.
 Both decisions require a name and a signature. The transaction claims the sent version,
 checks expiry and the optional line indexes, and on approval calls `createOrders()` and
 `quotedMaterials()`. The new repair order starts as a quote. Planning takes stock as usual.
