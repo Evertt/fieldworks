@@ -18,7 +18,7 @@ import {
 
 import { user } from "../auth.schema.ts";
 import { createdAt, day, moment, tenantRef, tenantTable } from "../columns.ts";
-import { customer } from "./customers.ts";
+import { customer, customerSite } from "./customers.ts";
 import { engineer } from "./engineers.ts";
 import { equipment } from "./equipment.ts";
 
@@ -35,12 +35,22 @@ export const order = tenantTable(
 		priority: text("priority", { enum: orderPriorities }).notNull(),
 		description: text("description").notNull(),
 		scheduledFor: moment("scheduled_for"),
+		scheduledUntil: moment("scheduled_until"),
+		customerReference: text("customer_reference"),
+		purchaseNumber: text("purchase_number"),
+		contactName: text("contact_name"),
+		contactPhone: text("contact_phone"),
+		contactEmail: text("contact_email"),
+		planningRemarks: text("planning_remarks"),
+		customerRemarks: text("customer_remarks"),
+		externalId: text("external_id"),
 		completedAt: moment("completed_at"),
 		laborHours: real("labor_hours").notNull().default(0),
 		createdAt: createdAt(),
 	},
 	(table) => [
 		// Unique within a tenant; another tenant may use the same number.
+		uniqueIndex("order_organization_external_id").on(table.organizationId, table.externalId),
 		uniqueIndex("order_organization_number").on(table.organizationId, table.number),
 		// For the order's units, which must be its own customer's.
 		uniqueIndex("order_customer_id").on(table.customerId, table.id),
@@ -297,5 +307,51 @@ export const orderPhoto = tenantTable(
 		index("order_photo_organization_order").on(table.organizationId, table.orderId, table.position),
 		index("order_photo_user").on(table.userId),
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+	],
+);
+
+/** The chosen work site, even when there are no units. An order can still cover several sites. */
+export const orderSite = tenantTable(
+	"order_site",
+	{
+		orderId: integer("order_id").primaryKey(),
+		customerId: integer("customer_id").notNull(),
+		siteId: integer("site_id").notNull(),
+	},
+	(t) => [
+		index("order_site_order").on(t.organizationId, t.orderId),
+		index("order_site_customer_order").on(t.customerId, t.orderId),
+		index("order_site_customer_site").on(t.customerId, t.siteId),
+		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
+		foreignKey({
+			columns: [t.customerId, t.orderId],
+			foreignColumns: [order.customerId, order.id],
+		}).onDelete("cascade"),
+		foreignKey({
+			columns: [t.customerId, t.siteId],
+			foreignColumns: [customerSite.customerId, customerSite.id],
+		}),
+	],
+	{ key: "own" },
+);
+
+/** Office uploads. Only explicitly shared files follow the order into the customer portal. */
+export const orderDocument = tenantTable(
+	"order_document",
+	{
+		orderId: integer("order_id").notNull(),
+		title: text("title").notNull(),
+		customerVisible: integer("customer_visible", { mode: "boolean" }).notNull().default(false),
+		objectKey: text("object_key").notNull(),
+		contentType: text("content_type").notNull(),
+		size: integer("size").notNull(),
+		filename: text("filename").notNull(),
+		userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+		createdAt: createdAt(),
+	},
+	(t) => [
+		index("order_document_order").on(t.organizationId, t.orderId),
+		index("order_document_user").on(t.userId),
+		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
 	],
 );

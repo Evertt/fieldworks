@@ -1,3 +1,4 @@
+export { default as OrderDocuments } from "./documents/documents-card.svelte";
 export { default as AcceptanceCard } from "./detail/acceptance-card.svelte";
 export { default as EngineerCard } from "./detail/engineer-card.svelte";
 export { default as EquipmentHistoryCard } from "./detail/equipment-history-card.svelte";
@@ -10,6 +11,7 @@ export { default as WorkReport } from "./detail/work-report.svelte";
 export { default as OrderForm } from "./form/order-form.svelte";
 export { default as OrdersTable } from "./list/orders-table.svelte";
 export { default as OrderTypesCard } from "./type-settings/order-types-card.svelte";
+export { default as JobDetails } from "./ui/job-details.svelte";
 export { default as NotesList } from "./ui/notes-list.svelte";
 export { default as OrderLink } from "./ui/order-link.svelte";
 export { default as OrderPhotos } from "./ui/order-photos.svelte";

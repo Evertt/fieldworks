@@ -63,6 +63,9 @@ const orderColumns = {
 	description: order.description,
 	createdAt: order.createdAt,
 	scheduledFor: order.scheduledFor,
+	scheduledUntil: order.scheduledUntil,
+	customerReference: order.customerReference,
+	customerRemarks: order.customerRemarks,
 	completedAt: order.completedAt,
 	/** Whether the customer reported it in the portal, and what the planner decided. */
 	reportedBy: orderRequest.reporterName,
@@ -143,7 +146,11 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 	const photos = (await photosOf([found.id])).get(found.id) ?? [];
 	// For its timeline: who received it, and when the engineer set out for it.
 	const progress = { organization: currentTenant().name, departedAt: await departedAt(found.id) };
-	return { order: { ...found, engineer, units, photos, ...progress }, signoff };
+	return {
+		order: { ...found, engineer, units, photos, ...progress },
+		sites: record.sites,
+		signoff,
+	};
 });
 
 /**

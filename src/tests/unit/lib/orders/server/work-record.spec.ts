@@ -286,6 +286,30 @@ describe("the printed work order", () => {
 		const sitesOf = (number: string) => printed(north.member, number);
 		expect((await sitesOf(single.number))?.sites.map((each) => each.id)).toEqual([site]);
 		expect((await sitesOf(double.number))?.sites).toEqual([]);
+		const [chosen, other] = await rows<{ id: number }>(
+			"select id from customer_site where customer_id=?",
+			[double.customerId],
+		);
+		await rows(
+			"insert into order_site(organization_id,order_id,customer_id,site_id) values(?,?,?,?)",
+			[northId, double.id, double.customerId, chosen.id],
+		);
+		expect((await sitesOf(double.number))?.sites.map((s) => s.id)).toEqual([chosen.id]);
+		const visibleAt = (id: number) =>
+			as(north.customer, async () =>
+				readWorkRecord(
+					await customerWork(
+						{
+							contactId: 0,
+							customer: { id: double.customerId, code: "", name: "" },
+							siteIds: [id],
+						},
+						double.number,
+					),
+				),
+			);
+		expect((await visibleAt(chosen.id))?.sites.map((s) => s.id)).toEqual([chosen.id]);
+		expect(await visibleAt(other.id)).toBeUndefined();
 	});
 });
 

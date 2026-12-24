@@ -70,8 +70,12 @@ vi.mock("#lib/server/db/index.ts", async () => {
 			id integer primary key, organization_id text not null, number text not null,
 			customer_id integer not null, engineer_id integer,
 			type text not null, status text not null, priority text not null,
-			description text not null, scheduled_for integer, completed_at integer,
+			description text not null, scheduled_for integer, scheduled_until integer, customer_reference text, purchase_number text,
+            contact_name text, contact_phone text, contact_email text, planning_remarks text, customer_remarks text, external_id text, completed_at integer,
 			labor_hours real not null default 0, created_at integer not null default (unixepoch())
+		);
+		create table order_colleague (
+			organization_id text not null, order_id integer not null, engineer_id integer not null
 		);
 		create table order_request (
 			order_id integer primary key, organization_id text not null, user_id text,

@@ -160,5 +160,6 @@
 	"activity_action_rejected": "{user} rejected {subject}",
 	"activity_subject_portal_contact": "portal access",
 	"activity_subject_order_time": "time",
-	"activity_field_colleagues": "also on the job"
+	"activity_field_colleagues": "also on the job",
+	"activity_subject_order_document": "Order document"
 }

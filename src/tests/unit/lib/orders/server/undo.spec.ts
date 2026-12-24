@@ -68,6 +68,10 @@ async function fixture(from: ManualOrderStatus = "quote", engineer: number | nul
 		"insert into checklist(organization_id,order_id,equipment_id,template_id,name,validity_months,kind,status) values(?,?,?,1,'Test',12,'inspection','completed')",
 		[org, id, unit.id],
 	);
+	await rows(
+		"insert into order_progress(organization_id,order_id,status_id,user_name) select ?,?,min(id),'Test' from progress_status where organization_id=?",
+		[org, id, org],
+	);
 	await rows("insert into partner_order_classification(organization_id,order_id) values(?,?)", [
 		org,
 		id,
@@ -124,6 +128,7 @@ test("the fixture covers every contributor to saving orders and their units", ()
 			.map((mod) => mod.id)
 			.sort();
 	expect(contributors(saving)).toEqual([
+		"automations",
 		"checklists",
 		"materials",
 		"partner-programme",
@@ -387,6 +392,14 @@ describe("deleting an order", () => {
 			"insert into order_request(organization_id,order_id,reporter_name) values(?,?,'Reporter')",
 			[org, id],
 		);
+		await rows(
+			"insert into order_site(organization_id,order_id,customer_id,site_id) select organization_id,?,customer_id,site_id from equipment where id=?",
+			[id, units[0].id],
+		);
+		await rows(
+			"insert into order_document(organization_id,order_id,title,customer_visible,object_key,content_type,size,filename) values(?,?,'Plan',1,?,'application/pdf',8,'plan.pdf')",
+			[org, id, `${org}/order-documents/${id}.pdf`],
+		);
 		return { ...made, checklist };
 	}
 
@@ -407,6 +420,8 @@ describe("deleting an order", () => {
 				"order_line",
 				"order_note",
 				"order_photo",
+				"order_site",
+				"order_document",
 				"order_signoff",
 				"order_request",
 				"checklist",

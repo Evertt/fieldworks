@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import DetailItem from "#lib/components/detail-item.svelte";
-	import { formatDate } from "#lib/i18n/index.ts";
+	import { formatDate, formatDateTime } from "#lib/i18n/index.ts";
 
 	import type { getOrder } from "../order.remote.ts";
 
@@ -13,7 +13,7 @@
 	}: {
 		order: Pick<
 			Awaited<ReturnType<typeof getOrder>>["order"],
-			"createdAt" | "scheduledFor" | "completedAt"
+			"createdAt" | "scheduledFor" | "scheduledUntil" | "completedAt"
 		>;
 	} = $props();
 </script>
@@ -27,12 +27,16 @@
 			<DetailItem label={m.orders_column_created()} value={formatDate(order.createdAt)} />
 			<DetailItem
 				label={m.orders_column_scheduled()}
-				value={order.scheduledFor && formatDate(order.scheduledFor)}
+				value={order.scheduledFor && formatDateTime(order.scheduledFor)}
 			/>
 			<DetailItem
 				label={m.orders_column_completed()}
 				value={order.completedAt && formatDate(order.completedAt)}
 			/>
+			{#if order.scheduledUntil}<DetailItem
+					label={m.orders_until()}
+					value={formatDateTime(order.scheduledUntil)}
+				/>{/if}
 		</dl>
 	</Card.Content>
 </Card.Root>

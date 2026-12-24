@@ -180,8 +180,13 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   the portal). A batch query reads several in as many statements as one:
   `readWorkRecords(await officeOrders(numbers))` answers them by number (`getOrder`, which the
   order's page and its hover card share).
-- **Sites**: the units' distinct sites, or for an order without units the customer's site when it
-  has just one, else none, for every audience.
+- **Sites**: the units' distinct sites. With no units, use `order_site`, falling back to a
+  customer's only site. Office and engineer see a chosen meeting site first. Contacts only
+  fall back to the explicit site when there are no units. See `customerOrders()`.
+- **Job details** live on `order`. The form defaults the site to the first chosen unit.
+  Contact fields fall back individually to the site then customer. Keep planning remarks, PO
+  and overrides out of customer queries and print. Moving a booking preserves its elapsed
+  duration. The document access rule checks sharing on both list and file requests.
 - **Showing it**: `<WorkUnits units href? showSite? />` (`#lib/orders/components.ts`) lays the
   units out in every shell, each a `<UnitRow>` (`#lib/equipment/components.ts`) linked to its page
   in the shell (`href`), the office's titled by `EquipmentLink` with its warranty below (snippets);
@@ -197,7 +202,7 @@ A unit or location read for a page is read as its audience sees it, beside the w
 `#lib/equipment/server/index.ts`). Their `audiences` table says what each sees: the office the
 sites' `onSite` columns with their customer, the warranty and a location's QR token; the engineer
 the `onSite` columns, the customer, and the address of every other site (the `onSite` columns come
-back `null` there: a site is theirs when it has a unit on one of their orders, or is the customer's
+back `null` there: a site is theirs when it has a unit on one of their orders, is chosen on an order, or is the customer's
 only site for an order without units, the access registry's `site` rule); the customer's contact
 the sites' address. The scopes pick the rows, async, from the registry's `equipment`, `site` and
 `location` rules: `await officeUnits()` and `await engineerUnits()` (the tenant's),

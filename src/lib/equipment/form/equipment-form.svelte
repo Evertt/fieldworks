@@ -5,11 +5,13 @@
 -->
 <script lang="ts">
 	import FormSection from "#lib/components/form/form-section.svelte";
+	import MoneyField from "#lib/components/form/money-field.svelte";
+	import NumberField from "#lib/components/form/number-field.svelte";
 	import RecordForm from "#lib/components/form/record-form.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { labelOptions } from "#lib/i18n/index.ts";
-	import { equipmentStatuses } from "#lib/models.ts";
+	import { equipmentKinds, equipmentStatuses } from "#lib/models.ts";
 
 	import type {
 		createEquipment,
@@ -171,6 +173,45 @@
 			label={m.equipment_field_warranty()}
 			type="date"
 			value={unit?.warrantyUntil.toString() ?? ""}
+		/>
+	</FormSection>
+	<FormSection title={m.equipment_service_details()}>
+		<TextField
+			field={fields.assetNumber}
+			label={m.equipment_asset_number()}
+			value={unit?.assetNumber}
+		/>
+		<SelectField
+			field={fields.kind}
+			label={m.equipment_kind()}
+			value={unit?.kind}
+			placeholder="—"
+			options={labelOptions("equipmentKind", equipmentKinds)}
+		/>
+		<TextField
+			field={fields.producedOn}
+			type="date"
+			label={m.equipment_produced_on()}
+			value={unit?.producedOn?.toString()}
+		/>
+		<NumberField
+			field={fields.replacementMonths}
+			label={m.equipment_replacement_months()}
+			min={0}
+			value={unit?.replacementMonths}
+		/>
+		<MoneyField field={fields.price} label={m.equipment_price()} cents={unit?.price} />
+		<TextField
+			field={fields.standardHours}
+			label={m.equipment_standard_hours()}
+			value={unit?.standardHours}
+		/>
+		<TextField
+			field={fields.description}
+			label={m.equipment_asset_description()}
+			value={unit?.description}
+			multiline
+			class="md:col-span-2"
 		/>
 	</FormSection>
 </RecordForm>

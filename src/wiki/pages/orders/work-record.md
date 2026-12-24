@@ -14,6 +14,10 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
+Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
+
+The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.
+
 When the work is done, the order keeps a **work record** of it:
 
 - the **units** the work was on, in the order they were worked, with each one's category and where
@@ -83,8 +87,8 @@ the access registry for the order's condition (`visibleOrNone("order", …)`), s
 An order the scope doesn't reach reads as `undefined`, and the caller answers a 404 with its own
 message.
 
-**The sites** are the units' distinct sites; for an order without units, the customer's site when
-it has just one, else none. The units are read as their audience sees them, by `readUnits()`
+**The sites** are the units' distinct sites; for an order without units, the chosen site or,
+if left blank, the customer's only site. The units are read as their audience sees them, by `readUnits()`
 (`src/lib/equipment/server/units.ts`); see [Equipment](/wiki/domains/equipment).
 
 **Showing it** has components for every shell: `<WorkUnits>`, `<TimeCard>`, `<SignOff>` and `<NotesList>`
@@ -101,8 +105,8 @@ checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude 
 findings as data and writes the verdict, the reasons and the follow-up. Without a key the rules
 answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={71}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={259}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={145} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={210} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={73}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={275}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={155} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={220} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

@@ -404,6 +404,8 @@ export interface ShltrUnit {
 	location: string | null;
 	/** One the Apparatuur page counts the open orders of, see `FixedUnit.counted`. */
 	counted: boolean;
+	/** Kept in service for the demo records that refer to it. */
+	named: boolean;
 }
 
 /**
@@ -421,6 +423,7 @@ export function generateShltrEquipment(
 		owner: ShltrCustomer,
 		siteId: number,
 		unit: Omit<FixedUnit, "location"> & { location: string | null },
+		isNamed = false,
 	) => {
 		const installedAt = faker.date.between({ from: owner.createdAt, to: addDays(now, -90) });
 		units.push({
@@ -437,6 +440,7 @@ export function generateShltrEquipment(
 			siteId,
 			location: unit.location || null,
 			counted: unit.counted ?? false,
+			named: isNamed,
 		});
 	};
 	const make = (category: Category) => {
@@ -447,7 +451,7 @@ export function generateShltrEquipment(
 	for (const owner of customers) {
 		const own = sites.filter((site) => site.customerId === owner.id);
 		const fixed = named[owner.name];
-		if (fixed) for (const unit of fixed) add(owner, own[0].id, unit);
+		if (fixed) for (const unit of fixed) add(owner, own[0].id, unit, true);
 		// Riedel has only the units the mockup names; the others have more than it shows.
 		if (owner.name === "Riedel B.V.") continue;
 		for (const [index, site] of own.entries()) {

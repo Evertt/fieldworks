@@ -27,6 +27,19 @@ export const id = (message: Message = m.validation_choose_one) =>
 		v.minValue(1, message),
 	);
 
+/** One of `values`, or `null` for the empty option. */
+export const optionalChoice = <T extends string>(values: readonly [T, ...T[]]) =>
+	v.union(
+		[
+			v.pipe(
+				v.literal(""),
+				v.transform(() => null),
+			),
+			v.picklist(values, m.validation_choose_one),
+		],
+		m.validation_choose_one,
+	);
+
 /** An optional id; the empty option means "none". */
 export const optionalId = (message: Message = m.validation_choose_one) =>
 	v.union([
@@ -80,6 +93,24 @@ export const omittableText = (max: number) => v.optional(optionalText(max), "");
 const day = () =>
 	v.check((value: string) => value === "" || isDay(value), m.validation_date_invalid);
 
+/** An optional text in a format (checked once there's a value); `null` if it's left empty. */
+const optionalFormatted = (pattern: RegExp, message: () => string) =>
+	v.pipe(
+		v.string(),
+		v.trim(),
+		v.check((value) => value === "" || pattern.test(value), message),
+		v.transform((value) => value || null),
+	);
+
+export const contactFields = {
+	contactName: optionalText(120),
+	contactPhone: optionalFormatted(/^\+?[\d\s().-]{6,20}$/, m.validation_phone_invalid),
+	contactEmail: v.pipe(
+		optionalFormatted(v.EMAIL_REGEX, m.validation_email_invalid),
+		v.transform((value) => value?.toLowerCase() ?? null),
+	),
+};
+
 /** An optional day from `<input type="date">`. */
 export const optionalDate = () =>
 	v.pipe(
@@ -95,6 +126,14 @@ export const cents = (required: Message = m.validation_amount_required) =>
 		v.number(required),
 		v.minValue(0, m.validation_not_negative),
 		v.transform((euros) => Math.round(euros * 100)),
+	);
+
+/** Clear an optional numeric field even when the form omits it. A default callback makes
+ * Valibot run the transform for an absent key as well as an empty number input. */
+export const optionalNumber = (schema: v.GenericSchema<number, number>) =>
+	v.pipe(
+		v.optional(schema, () => undefined),
+		v.transform((value) => value ?? null),
 	);
 
 /** A required day from `<input type="date">`. */

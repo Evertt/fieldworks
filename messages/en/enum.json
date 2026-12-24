@@ -64,5 +64,7 @@
 	"enum_site_priority_high": "High",
 	"enum_order_status_awaiting_acceptance": "Awaiting acceptance",
 	"enum_member_role_customer": "Customer contact",
-	"enum_member_role_description_customer": "A contact of a customer: reports breakdowns and follows their orders and equipment, in the customer portal."
+	"enum_member_role_description_customer": "A contact of a customer: reports breakdowns and follows their orders and equipment, in the customer portal.",
+	"enum_equipment_kind_technical": "Technical",
+	"enum_equipment_kind_facility": "Facility"
 }

@@ -1,7 +1,12 @@
 import { sql } from "drizzle-orm";
 import { foreignKey, index, integer, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
-import { engineerSpecialties, equipmentDocumentKinds, equipmentStatuses } from "#lib/models.ts";
+import {
+	equipmentKinds,
+	engineerSpecialties,
+	equipmentDocumentKinds,
+	equipmentStatuses,
+} from "#lib/models.ts";
 
 import { user } from "../auth.schema.ts";
 import { createdAt, day, tenantRef, tenantTable } from "../columns.ts";
@@ -84,6 +89,14 @@ export const equipment = tenantTable(
 	{
 		serialNumber: text("serial_number").notNull(),
 		model: text("model").notNull(),
+		assetNumber: text("asset_number"),
+		description: text("description"),
+		producedOn: day("produced_on"),
+		replacementMonths: integer("replacement_months"),
+		standardHours: text("standard_hours"),
+		/** In cents. */
+		price: integer("price"),
+		kind: text("kind", { enum: equipmentKinds }),
 		manufacturer: text("manufacturer").notNull(),
 		/** One of the tenant's categories. */
 		categoryId: integer("category_id").notNull(),

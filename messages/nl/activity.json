@@ -160,5 +160,6 @@
 	"activity_action_rejected": "{user} heeft {subject} afgewezen",
 	"activity_subject_portal_contact": "portaaltoegang",
 	"activity_subject_order_time": "tijd",
-	"activity_field_colleagues": "werkt ook mee"
+	"activity_field_colleagues": "werkt ook mee",
+	"activity_subject_order_document": "Opdrachtdocument"
 }

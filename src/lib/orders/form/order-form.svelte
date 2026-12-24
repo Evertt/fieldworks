@@ -54,6 +54,7 @@
 	const defaultType = $derived(types.includes("maintenance") ? "maintenance" : types[0]);
 	// When the order is scheduled for, on the user's clock.
 	const scheduled = $derived(order?.scheduledFor?.toZonedDateTimeISO(getTimeZone()));
+	const until = $derived(order?.scheduledUntil?.toZonedDateTimeISO(getTimeZone()));
 
 	// The units are the chosen customer's (also when the snapshot brings one back).
 	let customerId = $derived(fields.customerId.value() ?? (order ? String(order.customerId) : ""));
@@ -105,6 +106,7 @@
 				customerId = value;
 				// Another customer's units can't be on it.
 				fields.equipmentIds.set([]);
+				fields.siteId.set("");
 			}}
 		/>
 		<SelectField
@@ -126,6 +128,16 @@
 			multiline
 			class="md:col-span-2"
 		/>
+		<TextField
+			field={fields.customerReference}
+			label={m.orders_customer_reference()}
+			value={order?.customerReference}
+		/>
+		<TextField
+			field={fields.purchaseNumber}
+			label={m.orders_purchase_number()}
+			value={order?.purchaseNumber}
+		/>
 		<UnitsField
 			field={fields.equipmentIds}
 			units={customerUnits}
@@ -134,6 +146,35 @@
 		/>
 	</FormSection>
 
+	<FormSection title={m.orders_job_contact()} description={m.orders_contact_hint()}>
+		<SelectField
+			field={fields.siteId}
+			label={m.orders_site()}
+			placeholder={customerUnits.find((u) => u.id === chosenUnits[0])?.site.name ??
+				m.orders_site_auto()}
+			value={order?.siteId ? String(order.siteId) : ""}
+			options={options.sites
+				.filter((s) => String(s.customerId) === customerId)
+				.map((s) => ({ value: String(s.id), label: s.name + " · " + s.city }))}
+		/>
+		<TextField
+			field={fields.contactName}
+			label={m.customers_field_contact_name()}
+			value={order?.contactName}
+		/>
+		<TextField
+			field={fields.contactPhone}
+			type="tel"
+			label={m.customers_field_phone()}
+			value={order?.contactPhone}
+		/>
+		<TextField
+			field={fields.contactEmail}
+			type="email"
+			label={m.customers_field_email()}
+			value={order?.contactEmail}
+		/>
+	</FormSection>
 	<FormSection title={m.orders_form_planning()} description={m.orders_form_planning_description()}>
 		<SelectField
 			field={fields.status}
@@ -165,6 +206,32 @@
 		<AvailabilityWarning
 			engineerId={fields.engineerId.value() ?? String(order?.engineerId ?? "")}
 			day={fields.scheduledFor.value() ?? scheduled?.toPlainDate().toString()}
+		/>
+		<div class="grid grid-cols-2 gap-4">
+			<TextField
+				field={fields.scheduledUntil}
+				type="date"
+				label={m.orders_until()}
+				value={until?.toPlainDate().toString() ?? ""}
+			/>
+			<TextField
+				field={fields.untilTime}
+				type="time"
+				label={m.orders_end_time()}
+				value={until?.toPlainTime().toString({ smallestUnit: "minute" }) ?? ""}
+			/>
+		</div>
+		<TextField
+			field={fields.planningRemarks}
+			label={m.orders_planning_remarks()}
+			value={order?.planningRemarks}
+			multiline
+		/>
+		<TextField
+			field={fields.customerRemarks}
+			label={m.orders_customer_remarks()}
+			value={order?.customerRemarks}
+			multiline
 		/>
 		<NumberField
 			field={fields.laborHours}

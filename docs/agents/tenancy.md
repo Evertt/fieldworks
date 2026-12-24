@@ -46,8 +46,9 @@ helpers are in `src/lib/server/auth/session.ts`:
   theirs is scoped to the tenant and the customer, and to the sites they see, with the helpers in
   `src/lib/server/auth/customer.ts`: `ofCustomer(access, table)` (a table with `customerId`),
   `atSites(access, siteColumn)` (no condition for all sites), `seesSite()`, and
-  `customerOrders(access)` for `order` (an order is at a site through its units: a site-limited
-  contact sees those with a unit at one of their sites, and of their units only those). The site
+  `customerOrders(access)` for `order` (a site-limited contact sees orders with a unit at one of
+  their sites and only those units, or a unitless visit explicitly linked to one of their sites).
+  Order documents also require `customer_visible` for customer lists and downloads. The site
   limit covers the records of a site (units, locations, orders, checklists, energy sites); the
   customer's commercial records (shop orders, the partner account, bonus years and the parts credit's
   wallet) are the customer's, whatever sites the contact sees: they have no site, and the wallet's

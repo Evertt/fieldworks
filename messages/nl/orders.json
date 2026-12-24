@@ -359,5 +359,21 @@
 	"orders_colleagues_description": "Zij zien de order ook in hun app en registreren hun eigen tijd. De order blijft op naam van {name}.",
 	"orders_colleagues_choose": "Collega's kiezen",
 	"orders_colleagues_saved": "Collega's opgeslagen",
-	"orders_colleagues_engineer_first": "Wijs eerst een monteur toe"
+	"orders_colleagues_engineer_first": "Wijs eerst een monteur toe",
+	"orders_customer_reference": "Klantreferentie",
+	"orders_purchase_number": "Inkoopnummer",
+	"orders_job_contact": "Contact voor deze opdracht",
+	"orders_contact_hint": "Laat een veld leeg om de gegevens van de vestiging of klant te gebruiken.",
+	"orders_planning_remarks": "Planningsnotities (alleen kantoor en monteur)",
+	"orders_customer_remarks": "Opmerkingen voor de klant",
+	"orders_until": "Geplande einddatum",
+	"orders_end_time": "Eindtijd",
+	"orders_window_invalid": "Kies een einddatum en tijd na de geplande start.",
+	"orders_site_auto": "Vestiging van het eerste apparaat gebruiken",
+	"orders_site_invalid": "Kies een vestiging van deze klant.",
+	"orders_job_details": "Opdrachtgegevens",
+	"orders_documents": "Opdrachtdocumenten",
+	"orders_share_document": "Ook voor de klant",
+	"orders_documents_hint": "Alleen kantoor en de toegewezen monteur zien een document, tenzij je het deelt met de klant.",
+	"orders_private_document": "Intern"
 }

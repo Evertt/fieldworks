@@ -45,6 +45,7 @@ import {
 	invitation,
 	member,
 	order,
+	orderDocument,
 	orderPhoto,
 	orderTime,
 	portalContact,
@@ -118,6 +119,13 @@ export const coreRules = {
 			customer: ({ access }) => customerOrders(access),
 		},
 		{ change: { office: true, engineer: () => engineerOrders() } },
+	),
+	order_document: partOf(
+		"order",
+		orderDocument,
+		orderDocument.orderId,
+		{ customer: () => eq(orderDocument.customerVisible, true) },
+		{ engineer: () => sql`0` },
 	),
 	// Whoever reads the order sees its photos: the office, its engineer, the customer's contact. The
 	// office deletes any of an order (it changes them all); the others, of an order they read, the

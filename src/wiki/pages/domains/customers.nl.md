@@ -11,6 +11,8 @@ summary: De bedrijven waarvoor het werk wordt gedaan, hun vestigingen, en hoe di
 	import RecordsDiagram from "#wiki/widgets/records/records-diagram.svelte";
 </script>
 
+Het kantoor kan ook een mobiel nummer, extern ID, opmerkingen, onderhoudsafspraken en de standaardtijd in minuten vastleggen. De keuze voor producten zonder btw legt een afspraak vast. De factuurberekening blijft gelijk.
+
 Een **klant** is een bedrijf dat apparatuur bezit en werk bestelt. Onder **Klanten** in de
 kantoorapp beheer je ze: een code (`CUST-0001`, genummerd door de app), een naam, een
 contactpersoon met e-mail en telefoon, een plaats en land, en een segment (grootzakelijk,
@@ -102,7 +104,7 @@ mag lezen of wijzigen) beslist de rest. Zie [wat elke rol in welke shell kan](/w
 van zijn opdrachten, zien de contactvoorkeuren en toegangsinstructies (de kolommen `onSite`); een
 klantcontact ziet alleen het adres.
 
-- <SourceLink path="src/lib/server/db/schema/customers.ts" line={8}><code>customer</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/customers.ts" line={35} symbol="customerSite"><code>customer_site</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/customers.ts" line={8}><code>customer</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/customers.ts" line={43} symbol="customerSite"><code>customer_site</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/portal.ts" line={16} symbol="portalContact"><code>portal_contact</code></SourceLink>
 - <SourceLink path="src/lib/customers/server/customers.ts" line={13}><code>removeCustomer</code></SourceLink>
 - <SourceLink path="src/lib/customers/detail/portal-access.remote.ts" line={119}><code>invitePortalContact</code></SourceLink>

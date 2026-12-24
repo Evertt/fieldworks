@@ -522,7 +522,22 @@ test("0012_order-units makes each order's unit its first, keeping all that refer
 	await migrate(drizzle(client), { migrationsFolder: before });
 	await client.executeMultiple(beforeUnits);
 	await migrate(drizzle(client), { migrationsFolder });
-	expect(await afterUnits(client)).toEqual(unitsMade);
+	const details = {
+		scheduled_until: null,
+		customer_reference: null,
+		purchase_number: null,
+		contact_name: null,
+		contact_phone: null,
+		contact_email: null,
+		planning_remarks: null,
+		customer_remarks: null,
+		external_id: null,
+	};
+	expect(await afterUnits(client)).toEqual({
+		...unitsMade,
+		columns: [...unitsMade.columns, ...Object.keys(details)],
+		orders: unitsMade.orders.map((row) => ({ ...row, ...details })),
+	});
 	client.close();
 });
 
@@ -795,7 +810,19 @@ test("0015_equipment-locations makes the units' places locations, keeping all th
 	await migrate(drizzle(client), { migrationsFolder: before });
 	await client.executeMultiple(beforeLocations);
 	await migrate(drizzle(client), { migrationsFolder });
-	expect(await afterLocations(client)).toEqual(locationsMade);
+	expect(await afterLocations(client)).toEqual({
+		...locationsMade,
+		columns: [
+			...locationsMade.columns,
+			"asset_number",
+			"description",
+			"produced_on",
+			"replacement_months",
+			"standard_hours",
+			"price",
+			"kind",
+		],
+	});
 	client.close();
 });
 

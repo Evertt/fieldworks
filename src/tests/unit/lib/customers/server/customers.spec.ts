@@ -205,6 +205,27 @@ describe("North's customers", () => {
 	});
 });
 
+test("office details round-trip and optional minutes can be cleared", async () => {
+	const code = await busyCustomer();
+	const id = await customerId(code, northId);
+	const fields = {
+		standardMinutes: 90,
+		productsWithoutTax: true,
+		mobile: "+31612345678",
+		remarks: "By appointment",
+		externalId: "A900",
+		maintenanceContract: "Annual",
+	};
+	const save = async (changes: Record<string, unknown>) => {
+		const form = await customerForm(id, changes);
+		expect(await as(north.member, () => submit(updateCustomer, form))).toMatchObject({
+			status: 303,
+		});
+		return (await as(north.member, () => data(getCustomer, code))).customer;
+	};
+	expect(await save(fields)).toMatchObject(fields);
+	expect(await save({})).toMatchObject({ standardMinutes: null, productsWithoutTax: false });
+});
 describe("South's customers", () => {
 	test("are South's only, also by a code only North has", async () => {
 		const listed = await as(south.owner, () => data(getCustomers));

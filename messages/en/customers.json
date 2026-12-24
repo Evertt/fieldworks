@@ -266,5 +266,13 @@
 	"customers_report_hours": "{hours} h",
 	"customers_report_kwh": "{kwh} kWh",
 	"customers_report_fault": "Fault",
-	"customers_report_no_units": "No units at this site."
+	"customers_report_no_units": "No units at this site.",
+	"customers_mobile": "Mobile phone",
+	"customers_remarks": "Internal remarks",
+	"customers_external_id": "External ID",
+	"customers_maintenance_contract": "Maintenance agreement notes",
+	"customers_standard_minutes": "Standard time (minutes)",
+	"customers_products_without_tax": "Products without VAT",
+	"customers_service_details": "Service details",
+	"customers_site_order_blocked": "This site is still linked to an order."
 }

@@ -15,6 +15,8 @@ covers: [domain:customers]
 	import RecordsDiagram from "#wiki/widgets/records/records-diagram.svelte";
 </script>
 
+The office can also record a mobile number, external ID, remarks, maintenance agreement and standard time in minutes. The products-without-tax setting records an agreement. It does not change invoice calculations.
+
 A **customer** is a company that owns equipment and orders work. Under **Customers** in the office
 app you keep them: a code (`CUST-0001`, numbered by the app), a name, a contact person with email
 and phone, a city and country, and a segment (enterprise, mid-market or small business).
@@ -95,7 +97,7 @@ of theirs is scoped to the tenant, their customer and their sites (`ofCustomer()
 **What a site shows** depends on who reads it. The office, and an engineer at the sites of their orders, see the
 contact preferences and access notes (the `onSite` columns); a customer's contact sees only the address.
 
-- <SourceLink path="src/lib/server/db/schema/customers.ts" line={8}><code>customer</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/customers.ts" line={35} symbol="customerSite"><code>customer_site</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/customers.ts" line={8}><code>customer</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/customers.ts" line={43} symbol="customerSite"><code>customer_site</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/portal.ts" line={16} symbol="portalContact"><code>portal_contact</code></SourceLink>
 - <SourceLink path="src/lib/customers/server/customers.ts" line={13}><code>removeCustomer</code></SourceLink>
 - <SourceLink path="src/lib/customers/detail/portal-access.remote.ts" line={119}><code>invitePortalContact</code></SourceLink>

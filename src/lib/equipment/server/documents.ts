@@ -14,67 +14,19 @@
 import { and, asc, eq } from "drizzle-orm";
 
 import { equipmentSubject } from "#lib/activity/index.ts";
-import { numberFormatter } from "#lib/i18n/format.ts";
 import type { EquipmentDocumentKind } from "#lib/models.ts";
 import { changeOrNotFound, visible, visibleOrNone } from "#lib/server/access/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
+import { currentTenant, idInTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { inList } from "#lib/server/db/parameters.ts";
 import { equipment, equipmentDocument } from "#lib/server/db/schema.ts";
-import { documentKey, documentPrefix } from "#lib/server/files/keys.ts";
+import { readDocument, serveDocument, sweepDocuments } from "#lib/server/files/documents.ts";
+import { documentPrefix } from "#lib/server/files/keys.ts";
 import { documentStore } from "#lib/server/files/photos.ts";
-import {
-	discardFiles,
-	type FileToStore,
-	serveStoredFile,
-	sweepFiles,
-	withStoredFiles,
-} from "#lib/server/files/stored.ts";
-import { sniffType } from "#lib/server/files/types.ts";
+import { discardFiles, withStoredFiles } from "#lib/server/files/stored.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
-import { Refused } from "#lib/server/refused.ts";
 
-import {
-	type DocumentType,
-	documentTypes,
-	MAX_DOCUMENT_BYTES,
-	opensInline,
-	type UnitDocument,
-} from "../documents/documents.ts";
-
-const megabytes = numberFormatter({ style: "unit", unit: "megabyte", maximumFractionDigits: 0 });
-
-/** A refusal on the form's `file` field. */
-const onFile = (message: string) => new Refused({ path: ["file"], message });
-
-const types = Object.keys(documentTypes) as DocumentType[];
-
-/** The longest file name kept, its end (with the extension) if it's longer. */
-const MAX_FILENAME = 200;
-
-/**
- * Checks `file` against the limits (a PDF, a JPEG, PNG or WebP image, a Word or Excel file, as its
- * bytes say, of at most `MAX_DOCUMENT_BYTES`), and answers it to store under a new key of the
- * tenant's; a `Refused` on `file` if it isn't one. Before anything is stored.
- */
-async function readDocument(file: File): Promise<FileToStore> {
-	if (!file.size) throw onFile(m.equipment_documents_file_required());
-	if (file.size > MAX_DOCUMENT_BYTES) {
-		throw onFile(
-			m.equipment_documents_file_too_large({ size: megabytes(MAX_DOCUMENT_BYTES / 2 ** 20) }),
-		);
-	}
-	const bytes = new Uint8Array(await file.arrayBuffer());
-	const type = sniffType(bytes, types);
-	if (!type) throw onFile(m.equipment_documents_file_unknown());
-	const { organizationId } = currentTenant();
-	return {
-		objectKey: documentKey(organizationId, documentTypes[type]),
-		bytes,
-		contentType: type,
-	};
-}
+import type { UnitDocument } from "../documents/documents.ts";
 
 /** The unit `id` of the tenant, in `runner`, by its id and serial number; a 404 if there's none. */
 async function unitOf(runner: Transaction, id: number) {
@@ -99,11 +51,7 @@ interface DocumentFields {
  */
 export async function addUnitDocument(unitId: number, fields: DocumentFields, file: File) {
 	await changeOrNotFound({ type: "equipment", id: unitId });
-	const toStore = await readDocument(file);
-	// The name the browser gave it (never a path), else the title's.
-	const filename =
-		file.name.trim().slice(-MAX_FILENAME) ||
-		`${fields.title}.${documentTypes[toStore.contentType as DocumentType]}`;
+	const { toStore, filename } = await readDocument(file, fields.title, documentPrefix);
 	return withStoredFiles(documentStore(), [toStore], ([stored]) =>
 		db.transaction(async (tx) => {
 			const unit = await unitOf(tx, unitId);
@@ -202,51 +150,8 @@ export async function unitDocuments(unitId: number): Promise<UnitDocument[]> {
 		.orderBy(asc(equipmentDocument.title), asc(equipmentDocument.id));
 }
 
-/**
- * Deletes the tenant's stored document files (in `store`, the request's by default) that no
- * `equipment_document` row points to and that were stored more than a day before `now`
- * (`sweepFiles()`). For the daily run (`runDaily()`), as the system. Answers how many it deleted.
- */
-export const sweepUnitDocuments = (now = Temporal.Now.instant(), store = documentStore()) =>
-	sweepFiles(
-		{
-			store,
-			prefix: documentPrefix,
-			referenced: async (tx, keys) =>
-				(
-					await tx
-						.select({ objectKey: equipmentDocument.objectKey })
-						.from(equipmentDocument)
-						.where(and(inList(equipmentDocument.objectKey, keys), inTenant(equipmentDocument)))
-				).map((row) => row.objectKey),
-		},
-		now,
-	);
-
-/**
- * The document `id`'s file, for a signed-in member who may read its unit (the office, an engineer,
- * the customer's contact who sees it; a 401 signed out); a 404 for anyone else, also another
- * tenant's. A PDF or an image opens in the browser, another file is saved, by the name it was
- * uploaded with (`serveStoredFile()`).
- */
-export const serveUnitDocument = (id: string): Promise<Response> =>
-	serveStoredFile(
-		{ type: "equipment_document", id },
-		async (documentId) => {
-			const [found] = await db
-				.select({
-					objectKey: equipmentDocument.objectKey,
-					contentType: equipmentDocument.contentType,
-					filename: equipmentDocument.filename,
-				})
-				.from(equipmentDocument)
-				.where(idInTenant(equipmentDocument, documentId));
-			return (
-				found && {
-					...found,
-					disposition: { filename: found.filename, inline: opensInline(found.contentType) },
-				}
-			);
-		},
-		documentStore(),
-	);
+export const sweepUnitDocuments = (
+	now?: Temporal.Instant,
+	store?: ReturnType<typeof documentStore>,
+) => sweepDocuments("equipment_document", now, store);
+export const serveUnitDocument = (id: string) => serveDocument("equipment_document", id);

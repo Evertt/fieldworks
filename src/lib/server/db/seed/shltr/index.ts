@@ -33,7 +33,7 @@ export function generateShltrTenant(faker: Faker, steps: TenantSteps[] = []) {
 
 	const customers = shltrCustomers.map(({ kind: _kind, share: _share, ...customer }) => customer);
 	const equipments: SeedEquipment[] = units.map(
-		({ siteId: _siteId, location: _location, counted: _counted, ...unit }) => unit,
+		({ siteId: _siteId, location: _location, counted: _counted, named: _named, ...unit }) => unit,
 	);
 	const draft = { faker, profile, customers, engineers, equipments, modules };
 	for (const step of steps) step.afterEquipment?.(draft);
@@ -47,7 +47,13 @@ export function generateShltrTenant(faker: Faker, steps: TenantSteps[] = []) {
 	const fixedStatus = new Map(
 		units.filter((unit) => unit.counted).map((unit) => [unit.id, unit.status]),
 	);
-	updateShltrEquipmentStatus(faker, equipments, fixedStatus, orders);
+	updateShltrEquipmentStatus(
+		faker,
+		equipments,
+		fixedStatus,
+		orders,
+		new Set(units.filter((u) => u.named).map((u) => u.id)),
+	);
 
 	const data: TenantData = { profile, customers, engineers, equipments, orders, modules };
 	const placed = {

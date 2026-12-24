@@ -345,5 +345,13 @@
 	],
 	"equipment_timeline_cancelled": "Order cancelled",
 	"equipment_timeline_rejected": "Report not accepted",
-	"equipment_timeline_by": "{text} · by {name}"
+	"equipment_timeline_by": "{text} · by {name}",
+	"equipment_asset_number": "Asset number",
+	"equipment_kind": "Equipment type",
+	"equipment_asset_description": "Description",
+	"equipment_produced_on": "Production date",
+	"equipment_replacement_months": "Replacement interval (months)",
+	"equipment_standard_hours": "Standard hours",
+	"equipment_price": "Price",
+	"equipment_service_details": "Service details"
 }

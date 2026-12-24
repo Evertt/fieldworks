@@ -18,10 +18,11 @@
 	import Callout from "#lib/components/callout.svelte";
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import { siteAddressLine } from "#lib/customers/index.ts";
 	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
-	import { SignOff, WorkUnits } from "#lib/orders/components.ts";
+	import { OrderDocuments, SignOff, WorkUnits } from "#lib/orders/components.ts";
 
 	import { clientStatus, clientStatusDisplay } from "../../client-status.ts";
 	import { getPortalOrder } from "../../client.remote.ts";
@@ -96,6 +97,17 @@
 	<Card.Root class="rounded-xl" data-order-details>
 		<Card.Content>
 			<dl class="grid grid-cols-2 gap-4">
+				{#if order.customerReference}<DetailItem
+						label={m.orders_customer_reference()}
+						value={order.customerReference}
+					/>{/if}
+				{#each data.sites as site (site.id)}<DetailItem
+						label={m.orders_site()}
+						value={[site.name, siteAddressLine(site)].filter(Boolean).join(" · ")}
+					/>{/each}
+				{#if order.customerRemarks}<DetailItem label={m.orders_customer_remarks()}
+						><span class="whitespace-pre-line">{order.customerRemarks}</span></DetailItem
+					>{/if}
 				{#if order.reportedBy}
 					<DetailItem label={m.client_detail_reported()} value={formatDate(order.createdAt)} />
 					<DetailItem label={m.client_detail_reported_by()} value={order.reportedBy} />
@@ -109,7 +121,12 @@
 				<DetailItem
 					label={m.client_detail_planned()}
 					value={order.scheduledFor && status !== "rejected" && status !== "cancelled"
-						? formatDateTime(order.scheduledFor)
+						? [
+								formatDateTime(order.scheduledFor),
+								order.scheduledUntil && formatDateTime(order.scheduledUntil),
+							]
+								.filter(Boolean)
+								.join(" – ")
 						: null}
 				/>
 				<DetailItem label={m.client_detail_engineer()} value={order.engineer} />
@@ -121,6 +138,7 @@
 	</Card.Root>
 
 	<div class="flex min-w-0 flex-col gap-5">
+		<OrderDocuments number={order.number} />
 		<OrderTimeline {order} />
 		{#if order.units.length}
 			<Card.Root>

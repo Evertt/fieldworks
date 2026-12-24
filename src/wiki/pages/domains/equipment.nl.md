@@ -10,6 +10,8 @@ summary: De apparaten die op de vestigingen van klanten staan, hun servicegeschi
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
+Zoek op het objectnummer of serienummer. Je kunt ook het soort apparaat, een omschrijving, de productiedatum, de vervangingstermijn in maanden, standaarduren en de prijs in euro’s vastleggen.
+
 Een **apparaat** is één machine op de vestiging van een klant: een deur, een dockleveller, een
 koelmachine. Onder **Apparatuur** houdt het kantoor ze bij. Per apparaat:
 
@@ -117,7 +119,7 @@ alleen het adres van de vestiging. De scopes (`officeUnits()`, `engineerUnits()`
 `customerUnits(access)`) halen hun rijen uit het access registry. Zie
 [wat er van het werk aan een opdracht wordt bijgehouden](/wiki/orders/work-record).
 
-- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={82}><code>equipment</code></SourceLink>, <SourceLink path="src/lib/server/db/schema/equipment.ts" line={52} symbol="equipmentLocation"><code>equipment_location</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={87}><code>equipment</code></SourceLink>, <SourceLink path="src/lib/server/db/schema/equipment.ts" line={57} symbol="equipmentLocation"><code>equipment_location</code></SourceLink>
 - <SourceLink path="src/lib/equipment/server/qr.ts" line={63}><code>resolveQrCode()</code></SourceLink> en <SourceLink path="src/lib/equipment/server/qr.ts" line={85}><code>qrDestination()</code></SourceLink>
 - <SourceLink path="src/routes/q/[token]/+server.ts" line={17} symbol="GET">de route <code>/q/[token]</code></SourceLink>
 - <SourceLink path="src/lib/equipment/labels/labels.remote.ts" line={18}><code>getLabelSheet</code></SourceLink>

@@ -74,14 +74,14 @@ CE-verklaring bij de Sectionaaldeur D-07 bij Riedel, een handleiding, een certif
 tekening bij andere. Hun bestanden gaan naar de lokale opslag; op Cloudflare bereikt de seed de
 bucket niet, dus daar staan ze in de lijst maar openen ze pas als ze opnieuw zijn geüpload.
 
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={100}><code>addUnitDocument()</code></SourceLink>
-  en <SourceLink path="src/lib/equipment/server/documents.ts" line={173}><code>removeUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={232}><code>serveUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={210}><code>sweepUnitDocuments()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/documents.ts" line={52}><code>addUnitDocument()</code></SourceLink>
+  en <SourceLink path="src/lib/equipment/server/documents.ts" line={121}><code>removeUnitDocument()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/documents.ts" line={157}><code>serveUnitDocument()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/documents.ts" line={153}><code>sweepUnitDocuments()</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={133}><code>sweepFiles()</code></SourceLink>
   en <SourceLink path="src/lib/server/files/stored.ts" line={172}><code>serveStoredFile()</code></SourceLink>
-- <SourceLink path="src/lib/server/access/core.ts" line={143}><code>equipment_document</code></SourceLink>
+- <SourceLink path="src/lib/server/access/core.ts" line={151}><code>equipment_document</code></SourceLink>
 - <SourceLink path="src/lib/equipment/documents/documents.remote.ts" line={33}><code>getUnitDocuments</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={144} symbol="equipmentDocument"><code>equipment_document</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={157} symbol="equipmentDocument"><code>equipment_document</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Photos" />

@@ -27,8 +27,10 @@
 	import { directionsTo } from "#lib/customers/index.ts";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
-	import { formatTime } from "#lib/i18n/index.ts";
+	import { formatDateTime, formatTime } from "#lib/i18n/index.ts";
 	import {
+		OrderDocuments,
+		JobDetails,
 		OrderPhotosCard,
 		SignOff,
 		TimeCard,
@@ -108,7 +110,10 @@
 		<h1 class="text-2xl font-semibold tracking-tight">{customer.name}</h1>
 		<p class="text-muted-foreground">
 			{#if order.scheduledFor}
-				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}
+				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(
+					order.scheduledFor,
+				)}{#if order.scheduledUntil}
+					– {formatDateTime(order.scheduledUntil)}{/if}
 			{:else}
 				{m.portal_no_time()}
 			{/if}
@@ -213,6 +218,7 @@
 	</Card.Root>
 {/if}
 
+<JobDetails {order} site={data.sites[0]} />
 {#each data.sites as site (site.id)}
 	{@const directions = directionsTo(site)}
 	<SiteCard {site} title={m.portal_site()}>
@@ -276,6 +282,7 @@
 	props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
 />
 
+<OrderDocuments number={order.number} />
 <OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" />
 
 <NotesCard orderId={order.id} notes={data.notes} canAdd={actions.note} />

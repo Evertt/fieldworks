@@ -23,7 +23,17 @@ const form = {
 
 test("a filled-in form becomes a customer, trimmed and with a lower-case email", () => {
 	expect(parse(form)).toEqual({
-		value: { ...form, name: "Acme Facilities", email: "jo@acme.nl" },
+		value: {
+			...form,
+			mobile: null,
+			remarks: null,
+			externalId: null,
+			maintenanceContract: null,
+			standardMinutes: null,
+			productsWithoutTax: false,
+			name: "Acme Facilities",
+			email: "jo@acme.nl",
+		},
 	});
 });
 

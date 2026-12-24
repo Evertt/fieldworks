@@ -31,9 +31,23 @@ export interface OrderDraft {
 	/** `normal` if not given, as the order form starts. */
 	priority?: OrderPriority;
 	description: string;
+	externalId?: string | null;
+	customerReference?: string | null;
+	purchaseNumber?: string | null;
+	contactName?: string | null;
+	contactPhone?: string | null;
+	contactEmail?: string | null;
+	planningRemarks?: string | null;
+	customerRemarks?: string | null;
+	scheduledUntil?: Temporal.Instant | null;
 	scheduledFor?: Temporal.Instant | null;
 	completedAt?: Temporal.Instant | null;
 	laborHours?: number;
+}
+
+export function checkWindow(start?: Temporal.Instant | null, end?: Temporal.Instant | null) {
+	if (end && (!start || Temporal.Instant.compare(end, start) <= 0))
+		throw new Refused({ path: ["scheduledUntil"], message: m.orders_window_invalid() });
 }
 
 /** What's wrong with a draft's references, by field. */
@@ -115,6 +129,7 @@ export async function createOrders(
 	drafts: readonly OrderDraft[],
 ): Promise<{ id: number; number: string }[]> {
 	if (!drafts.length) return [];
+	for (const draft of drafts) checkWindow(draft.scheduledFor, draft.scheduledUntil);
 	const problems = await orderDraftProblems(tx, drafts);
 	Refused.check([...new Set(problems.map((problem) => problem.message))]);
 

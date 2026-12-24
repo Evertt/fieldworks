@@ -25,6 +25,7 @@ import {
 	inTenant,
 	type OrderRef,
 	orderNamed,
+	sameTenant,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
@@ -37,6 +38,7 @@ import {
 	order,
 	orderNote,
 	orderSignoff,
+	orderSite,
 	user,
 } from "#lib/server/db/schema.ts";
 
@@ -175,11 +177,24 @@ const customerSitesOf = (customerIds: number[], audience: UnitAudience) =>
 
 /**
  * Where the work is: the units' sites (one, usually), or for an order without units the
- * customer's site if it has only one, else none.
+ * chosen site, falling back to the customer's only site.
  */
-function sitesOf<S extends { id: number }>(units: { site: S }[], customerSites: S[]): S[] {
-	if (units.length) return [...new Map(units.map((unit) => [unit.site.id, unit.site])).values()];
-	return customerSites.length === 1 ? customerSites : [];
+function sitesOf<S extends { id: number }>(
+	units: { site: S }[],
+	customerSites: S[],
+	siteId: number | null,
+	audience: Audience,
+): S[] {
+	if (units.length) {
+		// Keep every unit site. A separate meeting site must never bypass a contact's site scope.
+		const chosen =
+			audience === "office" || audience === "engineer"
+				? customerSites.filter((s) => s.id === siteId)
+				: [];
+		return [...new Map([...chosen, ...units.map((u) => u.site)].map((s) => [s.id, s])).values()];
+	}
+	if (siteId !== null) return customerSites.filter((site) => site.id === siteId);
+	return customerSites.length === 1 ? [...customerSites] : [];
 }
 
 /** The orders' notes, oldest first, with who wrote them. */
@@ -239,12 +254,13 @@ type UnitsOf<A extends Audience> = PolicyOf<A>["units"];
 export type WorkRecord<A extends Audience> = {
 	/** In their order, each at its site. */
 	units: UnitOf<UnitsOf<A>>[];
-	/** Where the work is: the units' sites, or the customer's only one for an order without units. */
+	/** Where the work is: the units' sites or the chosen site, with a single-site fallback. */
 	sites: SiteOf<UnitsOf<A>>[];
 	signoff:
 		| (Signoff & (PolicyOf<A>["collectedBy"] extends true ? { collectedBy: string | null } : {}))
 		| null;
-} & (PolicyOf<A>["notes"] extends true ? { notes: Note[] } : {}) &
+} & (A extends "office" ? { siteId: number | null } : {}) &
+	(PolicyOf<A>["notes"] extends true ? { notes: Note[] } : {}) &
 	(PolicyOf<A>["colleagues"] extends "omit"
 		? {}
 		: {
@@ -276,9 +292,11 @@ export async function readWorkRecords<A extends Audience>(
 			id: order.id,
 			number: order.number,
 			customerId: order.customerId,
+			siteId: orderSite.siteId,
 			engineer: engineer.name,
 		})
 		.from(order)
+		.leftJoin(orderSite, and(eq(orderSite.orderId, order.id), sameTenant(orderSite, order)))
 		.leftJoin(...tenantJoin(engineer, order.engineerId))
 		.where(scope.where);
 	if (!found.length) return new Map();
@@ -302,11 +320,18 @@ export async function readWorkRecords<A extends Audience>(
 				const { collectedBy: _, ...rest } = signed;
 				signoff = rest;
 			}
+			const sites = sitesOf(
+				own,
+				customerSites.get(one.customerId) ?? [],
+				one.siteId,
+				scope.audience,
+			);
 			const record: Record<string, unknown> = {
 				units: own,
-				sites: sitesOf(own, customerSites.get(one.customerId) ?? []),
+				sites,
 				signoff,
 			};
+			if (scope.audience === "office") record.siteId = one.siteId;
 			if (notes) record.notes = notes.get(one.id) ?? [];
 			if (colleagues) {
 				const theirs = colleagues.get(one.id) ?? [];

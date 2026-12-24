@@ -30,6 +30,9 @@ export async function loadWorkOrder(number: string, viewer: Viewer) {
 				status: order.status,
 				description: order.description,
 				scheduledFor: order.scheduledFor,
+				scheduledUntil: order.scheduledUntil,
+				customerReference: order.customerReference,
+				customerRemarks: order.customerRemarks,
 				completedAt: order.completedAt,
 				laborHours: order.laborHours,
 				customerId: order.customerId,
@@ -58,7 +61,7 @@ export async function loadWorkOrder(number: string, viewer: Viewer) {
 			colleagues: colleagues.map((one) => one.name),
 		},
 		units,
-		/** Where the work was: its units' sites, or the customer's only one for an order without units. */
+		/** Where the work was: its units' sites, or the chosen or only site for an order without units. */
 		sites,
 		checklists: checklists.filter((each) => shown.has(each.unit.id)),
 		/** The time registered on it. */

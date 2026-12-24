@@ -9,6 +9,8 @@
 		AcceptanceCard,
 		EngineerCard,
 		EquipmentHistoryCard,
+		OrderDocuments,
+		JobDetails,
 		OrderLinesCard,
 		OrderPhotosCard,
 		OrderTags,
@@ -80,8 +82,10 @@
 		{#if isDoneOrder(order.status)}
 			<WorkCheckCard number={order.number} />
 		{/if}
+		<JobDetails {order} site={data.sites[0]} />
 		<OrderLinesCard {order} totals={data.totals} />
 		<UnitsCard {order} />
+		<OrderDocuments number={order.number} office />
 		<OrderPhotosCard
 			orderId={order.id}
 			photos={data.photos}
