@@ -37,7 +37,10 @@ jobs:
           sed -e "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=\"$(openssl rand -base64 32)\"|" \
             .env.example > .env
       - run: vp exec playwright install --with-deps chromium
+      # The type checks outgrew Node's default heap on the runner (about 2 GB).
       - run: vp run check
+        env:
+          NODE_OPTIONS: --max-old-space-size=5120
       - run: vp run knip
       - run: vp test run --project 'server-*' --project client
 
