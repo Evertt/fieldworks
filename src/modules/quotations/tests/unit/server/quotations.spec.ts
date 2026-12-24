@@ -121,6 +121,7 @@ test("a replacement closes the old link and a signed version creates one priced 
 	expect((await decide()).status).toBe(200);
 	expect((await decide()).status).toBe(400);
 	const accepted = (await office()).items[0];
+	expect((await portal()).find((row) => row.id === accepted.id)).not.toHaveProperty("orderId");
 	expect(accepted).toMatchObject({ state: "accepted", signature: drawn, selected: [1] });
 	expect(
 		await rows(
