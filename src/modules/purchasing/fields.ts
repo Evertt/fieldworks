@@ -13,8 +13,7 @@ import {
 	textMax,
 } from "#lib/schema.ts";
 
-/** The most lines a purchase order has. */
-export const MAX_LINES = 50;
+import { MAX_LINES } from "./model.ts";
 
 const quantity = () =>
 	numberIn({ above: true, max: 1_000_000, message: m.purchasing_quantity_invalid });

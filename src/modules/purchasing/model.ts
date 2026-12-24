@@ -15,3 +15,12 @@ export const outstanding = (line: { quantity: number; received: number }) =>
 export function lineCost(line: { quantity: number; unitCost: number }) {
 	return Math.floor((Math.round(line.quantity * 100) * line.unitCost + 50) / 100);
 }
+
+/** One draft or receipt form. Imported orders may need several receipts. */
+export const MAX_LINES = 50;
+export function receiptBatches<T extends Parameters<typeof outstanding>[0]>(lines: readonly T[]) {
+	const open = lines.filter((line) => outstanding(line) > 0);
+	const batches: T[][] = [];
+	for (let i = 0; i < open.length; i += MAX_LINES) batches.push(open.slice(i, i + MAX_LINES));
+	return batches;
+}

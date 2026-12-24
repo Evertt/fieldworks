@@ -57,6 +57,7 @@ import m0054 from './0054_site-building-plans.sql';
 import m0055 from './0055_annual-spending-limits.sql';
 import m0056 from './0056_trips.sql';
 import m0057 from './0057_automation-run-snapshot.sql';
+import m0058 from './0058_workforce-time-correction.sql';
 
   export default {
     journal,
@@ -118,7 +119,8 @@ m0053,
 m0054,
 m0055,
 m0056,
-m0057
+m0057,
+m0058
     }
   }
   

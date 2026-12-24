@@ -115,3 +115,14 @@ test("continues after imported order numbers and kept deletions in the same tena
 	await db.run(sql`insert into deletion_row values ('import','order','{"number":"JOB-000170"}')`);
 	expect(await next("order")).toBe(formatCode("order", 171));
 });
+
+test("an exhausted live or kept sequence refuses the allocation", async () => {
+	await db.run(
+		sql`insert into widget(organization_id,number) values('north','WID-2025-9007199254740991')`,
+	);
+	await db.run(
+		sql`insert into deletion_row values('north','order','{"number":"JOB-99999999999999999999"}')`,
+	);
+	for (const kind of [widgets, "order"] as const)
+		await expect(next(kind)).rejects.toMatchObject({ name: "Refused" });
+});

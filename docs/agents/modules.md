@@ -584,6 +584,9 @@ inclusive dates and a short label only. Logging against the engineer as parent r
 Workforce reads visits directly from `order_time`, filtered by worker even after reassignment.
 Only a currently readable order contributes its number to a personal sheet. The yearly contract
 stores minutes, as do the non-order entries. Managers alone decide leave and maintain other workers' entries. Their leave entries are approved on save. The monthly target sums the same weekday minutes as the weekly sheet.
+Pass the admitted `viewerAs()` and `week()` or `month()` to `sheet()`. Decode a stored period with
+`absence()` before comparing dates. Its `lastDay` is inclusive for either kind. `leaveDays()` supplies
+both daily credits and the deduction in each calendar year, including for old imports with one total.
 Illness excludes the first day back unless it is also the first day sick. Leave ends on
 the last day off. The paid flag is fixed on each request so later edits to the type cannot
 reclassify earlier requests. A contract edit recalculates that year's whole-day entitlement.
@@ -593,6 +596,8 @@ reclassify earlier requests. A contract edit recalculates that year's whole-day 
 `purchasing` requires materials. A purchase order is a `draft` until `placePurchase()`; only a
 draft's contents change. `receivePurchase()` adds what came to each line's `received` and to the stock
 through materials' `receiveDelivery()`, and the order is `received` once nothing is outstanding.
+Use `MAX_LINES` from the purchasing model for drafts and each receipt. `receiptBatches()` groups
+outstanding lines again after each receipt. Import rehearsal refuses oversized drafts.
 Cancelling an order of which something came ends it as `received`. `toReorder()` lists materials
 that are low or out and on no open purchase order, by `material_supplier`, which ordering fills. The
 mail to the supplier goes out after the commit (`mailAfterCommit()`); a failed one is said to the

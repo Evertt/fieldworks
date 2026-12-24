@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"common_number_exhausted": "Kan geen nummer toekennen. De nummerreeks is te groot.",
 	"common_app_name": "Fieldworks",
 	"common_nav_operations": "Werk",
 	"common_nav_records": "Stamgegevens",

@@ -504,19 +504,22 @@ export function sample(folder: string, size = 20000, seed = 2401) {
 				distance_back: 0,
 				description: "Onderhoud",
 			});
-			if (i % 13 === 1)
+			if (i % 13 === 1) {
+				const monday = origin.add({ days: 1 + (Math.floor(i / 48) % 208) * 7 });
+				const credit = monday.year === 2026 ? (user_id <= 25 ? 450 : 192) : 480;
 				add("workforce_userleavehours", {
 					user_id,
-					start_date,
-					end_date: start_date,
-					total_hours: 8,
-					total_minutes: 0,
-					duration: "28800",
+					start_date: monday.toString(),
+					end_date: monday.toString(),
+					total_hours: Math.floor(credit / 60),
+					total_minutes: credit % 60,
+					duration: String(credit * 60),
 					leave_type_id: 1,
 					is_sick: false,
 					is_accepted: i % 3 !== 0,
 					is_rejected: false,
 				});
+			}
 			if (i % 47 === 1)
 				add("workforce_usersickleave", {
 					user_id,

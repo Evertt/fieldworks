@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"common_number_exhausted": "Cannot assign a number. The sequence is too large.",
 	"common_app_name": "Fieldworks",
 	"common_nav_operations": "Operations",
 	"common_nav_records": "Records",
