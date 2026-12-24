@@ -180,6 +180,36 @@ describe("refusals", () => {
 	});
 });
 
+describe("mail", () => {
+	/** The files besides `src/lib/server/mail/` that hold `pattern`. */
+	const outside = (pattern: RegExp) =>
+		appFiles.filter((file) => !file.startsWith("src/lib/server/mail/") && pattern.test(code(file)));
+
+	it("sends with deliverMail() or mailAfterCommit(), not sendMail()", () => {
+		// Exactly these: take a file off the list once it no longer does.
+		expect(outside(/\bsendMail\(/).toSorted()).toEqual([
+			// Account links, which give access: with a required transport, so they're never logged.
+			"src/lib/server/auth/better-auth.ts",
+			// Keeps why each run's mail failed, to show it.
+			"src/modules/automations/server/engine.ts",
+			// An account link too.
+			"src/routes/(ops)/ops/organizations/organizations.server.ts",
+		]);
+	});
+
+	it("links to the app with mailLink(), not ORIGIN or the request's address", () => {
+		expect(outside(/\bORIGIN\b/).toSorted()).toEqual([
+			"src/env.ts",
+			// `accountLink()`: never the request's address in production.
+			"src/lib/server/auth/better-auth.ts",
+			// To move to mailLink().
+			"src/modules/automations/server/engine.ts",
+			// A script that posts readings, outside the app.
+			"src/modules/energy/server/simulator.ts",
+		]);
+	});
+});
+
 describe("modules' settings and integrations", () => {
 	const moduleFiles = appFiles.filter((file) => file.startsWith("src/modules/"));
 

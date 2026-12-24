@@ -6,7 +6,5 @@ import { resendWorkOrder, signedMailFields } from "../server/signed-mail.ts";
 
 export const resendSigned = forMembers.form(
 	v.object(signedMailFields),
-	async ({ id, mailCustomer, recipients }) => {
-		await resendWorkOrder(id, mailCustomer, recipients);
-	},
+	async ({ id, mailCustomer, recipients }) => resendWorkOrder(id, mailCustomer, recipients),
 );

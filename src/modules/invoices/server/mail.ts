@@ -1,5 +1,3 @@
-import { ORIGIN } from "$app/env/private";
-import { getRequestEvent } from "$app/server";
 import { and, desc, eq, or, sql } from "drizzle-orm";
 import * as v from "valibot";
 
@@ -16,7 +14,7 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db, type Runner } from "#lib/server/db/index.ts";
 import { customer } from "#lib/server/db/schema.ts";
-import { sendMail } from "#lib/server/mail/index.ts";
+import { deliverMail, mailLink } from "#lib/server/mail/index.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -44,17 +42,11 @@ async function recipient(runner: Runner, id: number) {
 /** Send outside the transaction. Only publish after delivery succeeds and eligibility still holds. */
 export async function emailInvoice(id: number) {
 	const { row, to } = await recipient(db, id);
-	const link = new URL("/invoices/portal/" + id, ORIGIN || getRequestEvent().url.origin);
+	const link = mailLink("/invoices/portal/" + id);
 	const company = currentTenant().name;
-	const text = m.invoices_email_body({ company, number: row.number }) + "\n\n" + link.href;
-	try {
-		await sendMail(
-			{ to, subject: m.invoices_pdf_heading() + " " + row.number, text },
-			{ requireTransport: true },
-		);
-	} catch {
-		throw new Refused(m.invoices_email_failed());
-	}
+	const text = m.invoices_email_body({ company, number: row.number }) + "\n\n" + link;
+	const subject = m.invoices_pdf_heading() + " " + row.number;
+	if (!(await deliverMail({ to, subject, text }))) throw new Refused(m.invoices_email_failed());
 	await db.transaction(async (tx) => {
 		const ready = await recipient(tx, id);
 		if (to !== ready.to) throw new Refused(m.invoices_email_unavailable());

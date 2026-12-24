@@ -73,7 +73,7 @@ Wat er wel en niet wordt opgenomen:
 - **Het endpoint** is `POST /bug-reports`, een gewoon endpoint en geen remote form, omdat de
   recorder vanuit een script verstuurt en het endpoint eerst de lengte kan controleren. Het laat een
   kantoormedewerker of een monteur toe, geen klantcontact, en bewaart de melding onder de eigen
-  tenant en gebruiker van de melder, wat de body ook zegt. Zie <SourceLink path="src/lib/server/bug-reports/upload.ts" line={64}>receiveBugReport</SourceLink>.
+  tenant en gebruiker van de melder, wat de body ook zegt. Zie <SourceLink path="src/lib/server/bug-reports/upload.ts" line={62}>receiveBugReport</SourceLink>.
 - **Opslag.** Eerst de opname, dan de rij in `bug_report`, dan de mail, buiten elke transactie. Op
   Cloudflare staan de opnames in een R2-bucket (`BUG_REPORTS`); elders in een map. Beide zitten
   achter één kleine `BugReportStore`.

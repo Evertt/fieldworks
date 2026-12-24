@@ -42,9 +42,11 @@
 </script>
 
 <form
-	{...completeWork.enhance(async ({ submit }) => {
+	{...completeWork.enhance(async (instance) => {
 		sentAt = partsChanged;
-		if (await submitted(submit)) toast.success(m.portal_job_completed());
+		if (!(await submitted(instance.submit))) return;
+		if (instance.result === false) toast.warning(m.portal_job_completed_no_mail());
+		else toast.success(m.portal_job_completed());
 	})}
 	class="flex flex-col gap-6"
 >

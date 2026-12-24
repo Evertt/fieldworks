@@ -14,7 +14,7 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets a link to the signed work order. Each recipient needs access to the order in the customer portal. The office can send the link again beside the signatures.
+From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets a link to the signed work order. Each recipient needs access to the order in the customer portal. The office can send the link again beside the signatures. Whoever sends it is told if the email didn't go out.
 
 Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
 

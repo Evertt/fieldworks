@@ -104,6 +104,14 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
   Fields hand-built from `v.minValue()`, `v.integer()` and the like are refused
   (`schema-helpers.spec.ts`).
 
+- **A dialog that edits or confirms a record that stays live behind it** keeps showing the record as
+  it was when it opened: `new ShownRecord(() => record)` (`#lib/components/form/shown-record.svelte.ts`),
+  with the dialog's `open` bound to its `open`. It posts the version of its `record`, which the server
+  checks as for a page's form (`versionsOf()`, `refuseIfChanged()`). What else it showed and acts on
+  (the address of a mail) it posts too, and the server refuses with `outdated()` if that changed.
+  A module's record is checked the same way once its type is in `Versioned`: its table comes from its
+  access rule. A quotation's `edit.svelte` and `send.svelte` do this.
+
 A full reload during creation doesn't restore a draft already being sent (see `form-snapshot.ts`).
 
 ## Undo
@@ -212,6 +220,17 @@ Read `docs/agents/tenancy.md`, "One way"; `hand-written.spec.ts` refuses the res
 
 These live in `src/lib/server/records.ts`. A lookup done once per request is `perRequest(find)`
 (`#lib/server/per-request.ts`).
+
+**Mail** (`#lib/server/mail`; `hand-written.spec.ts` refuses `sendMail()` and `ORIGIN` elsewhere):
+
+- A mail about a change is `mailAfterCommit(mails)`, called in its transaction. It answers a function
+  that says, once the transaction is done, whether all of it went out. Where a person pressed Send,
+  return that from the form and tell them; a courtesy (`tellReporter()`) ignores it.
+- `deliverMail(mail)` sends now, outside a transaction, and answers the same: for a change that waits
+  for the mail (an invoice is shared once it was sent) or a job's reminders.
+- Neither throws. Without `SMTP_URL` the mail is written to the server's log and counts as not sent.
+- A link in it is `mailLink(path)`. One that gives access (an invitation, a new password) is
+  `accountLink(path)`, sent with `sendMail(mail, { requireTransport: true })` so it isn't logged.
 
 **A record's stored files** (an order's photos, a unit's documents) go through
 `#lib/server/files/stored.ts`: `withStoredFiles()` stores before the transaction that records them,

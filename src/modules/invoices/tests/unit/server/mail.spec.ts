@@ -13,11 +13,8 @@ import {
 	value,
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
-const send = vi.hoisted(() => vi.fn());
-vi.mock("#lib/server/mail/index.ts", async (importOriginal) => ({
-	...(await importOriginal<object>()),
-	sendMail: send,
-}));
+const send = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("#lib/server/mail/send.ts", () => ({ sendMail: send }));
 test("publish only an issued invoice after mail succeeds, to the full billing contact alone", async () => {
 	const tenant = organizationId("north");
 	const owner = await value<number>(
@@ -45,6 +42,9 @@ test("publish only an issued invoice after mail succeeds, to the full billing co
 	expect((await as(south.owner, () => submit(sendInvoice, input))).status).toBe(404);
 	send.mockRejectedValueOnce(new Error("offline"));
 	expect((await issue()).status).toBe(400);
+	// No mail server.
+	send.mockResolvedValueOnce(false);
+	expect((await issue()).status).toBe(400);
 	expect((await read()).status).toBe(404);
 	expect((await issue()).status).toBe(200);
 	expect(send).toHaveBeenLastCalledWith(
@@ -52,7 +52,6 @@ test("publish only an issued invoice after mail succeeds, to the full billing co
 			to: north.customer.email,
 			text: expect.stringContaining("/invoices/portal/" + id),
 		}),
-		{ requireTransport: true },
 	);
 	expect((await read()).data).toMatchObject({ number: "MAIL-1" });
 	expect(

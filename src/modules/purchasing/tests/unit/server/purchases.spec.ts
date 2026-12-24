@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 
 /** Buying materials on the seeded demo database: a draft, ordering it, taking it in, and tenancy. */
 import { lineCost } from "#modules/purchasing/model.ts";
@@ -27,6 +27,9 @@ import {
 	value,
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
+
+const send = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("#lib/server/mail/send.ts", () => ({ sendMail: send }));
 
 /** The form's fields left empty, as the browser sends them. */
 const empty = { id: "", expectedOn: "", reference: "", remarks: "" };
@@ -228,6 +231,32 @@ test("ordering by mail needs the supplier's address", async () => {
 	);
 	expect(refused).toHaveProperty("issues");
 	expect((await read(number)).order.status).toBe("draft");
+});
+
+test("the order is placed when its mail doesn't go out, and whoever placed it hears that", async () => {
+	const from = await supplier("Mailed", "buy@example.org");
+	const material = await part("BUY-MAIL", 0);
+	const place = async () => {
+		const number = await draft(from, material);
+		const { order } = await read(number);
+		const answer = await as(north.member, () =>
+			submit(orderPurchase, {
+				id: String(order.id),
+				revision: "1",
+				supplierRevision: "1",
+				mail: true,
+			}),
+		);
+		expect((await read(number)).order.status).toBe("ordered");
+		return answer;
+	};
+	expect(await place()).toMatchObject({ status: 200, data: true });
+	expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ to: "buy@example.org" }));
+	// No mail server, then one that refuses it.
+	send.mockResolvedValueOnce(false);
+	expect(await place()).toMatchObject({ status: 200, data: false });
+	send.mockRejectedValueOnce(new Error("offline"));
+	expect(await place()).toMatchObject({ status: 200, data: false });
 });
 
 test("another organization neither sees nor changes it, nor buys with its records", async () => {

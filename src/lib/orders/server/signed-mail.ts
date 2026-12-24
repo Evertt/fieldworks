@@ -1,5 +1,3 @@
-import { ORIGIN } from "$app/env/private";
-import { getRequestEvent } from "$app/server";
 import { and, eq } from "drizzle-orm";
 import * as v from "valibot";
 
@@ -7,8 +5,7 @@ import { email, id, textMax } from "#lib/schema.ts";
 import { idInTenant, tenantJoin, sameTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { customer, order, orderSignoff } from "#lib/server/db/schema.ts";
-import { afterCommit } from "#lib/server/db/serialize.ts";
-import { sendMail } from "#lib/server/mail/index.ts";
+import { mailAfterCommit, mailLink } from "#lib/server/mail/index.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -32,7 +29,11 @@ export const signedMailFields = {
 	),
 };
 
-/** A link conveys no authority. The portal checks membership and site access on every visit. */
+/**
+ * Mails the signed work order's link to `recipients`, and to the customer's address, once `tx` has
+ * committed. Answers what says whether all of it went out (`mailAfterCommit()`). A link conveys no
+ * authority. The portal checks membership and site access on every visit.
+ */
 export async function signedMail(
 	tx: Transaction,
 	id: number,
@@ -58,15 +59,14 @@ export async function signedMail(
 		to.add(address.output);
 	}
 	if (!to.size) throw new Refused(m.orders_mail_choose());
-	const link = new URL(
-		"/portal/orders/" + encodeURIComponent(job.number),
-		ORIGIN || getRequestEvent().url.origin,
-	);
+	const link = mailLink("/portal/orders/" + encodeURIComponent(job.number));
 	const subject = m.orders_mail_subject();
-	const text = m.orders_mail_body() + "\n\n" + link.href;
-	for (const recipient of to) afterCommit(() => sendMail({ to: recipient, subject, text }));
+	const text = m.orders_mail_body() + "\n\n" + link;
+	return mailAfterCommit([...to].map((recipient) => ({ to: recipient, subject, text })));
 }
 
-export function resendWorkOrder(id: number, mailCustomer: boolean, recipients: string[]) {
-	return db.transaction((tx) => signedMail(tx, id, mailCustomer, recipients));
+/** Mails the signed work order again. Answers whether it went out to everyone. */
+export async function resendWorkOrder(id: number, mailCustomer: boolean, recipients: string[]) {
+	const delivered = await db.transaction((tx) => signedMail(tx, id, mailCustomer, recipients));
+	return delivered();
 }

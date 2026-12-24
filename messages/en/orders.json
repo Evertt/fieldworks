@@ -391,6 +391,7 @@
 	"orders_mail_body": "Sign in to view the signed work order.",
 	"orders_mail_choose": "Choose at least one recipient.",
 	"orders_mail_done": "Email requested",
+	"orders_mail_failed": "The email wasn't sent, or not to everyone. Please try again.",
 	"orders_purchase_title": "Purchase costs",
 	"orders_purchase_note": "Office only. These amounts do not affect the customer price.",
 	"orders_purchase_supplier": "Supplier",
