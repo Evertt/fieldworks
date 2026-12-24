@@ -10,7 +10,10 @@
 	import { kinds, type Line } from "./model.ts";
 	import { type getQuotations, saveQuotation } from "./quotations.remote.ts";
 	type Office = Awaited<ReturnType<typeof getQuotations>>;
-	let { data, offer }: { data: Office; offer?: Office["items"][number] } = $props();
+	let {
+		data,
+		offer,
+	}: { data: Pick<Office, "clients" | "catalog">; offer?: Office["items"][number] } = $props();
 	const title = $derived(
 		!offer ? m.quotations_new() : offer.state === "draft" ? m.common_edit() : m.quotations_revise(),
 	);

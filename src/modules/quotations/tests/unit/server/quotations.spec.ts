@@ -4,6 +4,8 @@ import { currentDay } from "#lib/dates.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
 import { totals } from "#modules/quotations/model.ts";
 import {
+	getQuotationList,
+	getQuotation,
 	getMyQuotations,
 	getQuotations,
 	saveQuotation,
@@ -121,6 +123,18 @@ test("a replacement closes the old link and a signed version creates one priced 
 	expect((await decide()).status).toBe(200);
 	expect((await decide()).status).toBe(400);
 	const accepted = (await office()).items[0];
+	const { items } = await as(north.member, () => data(getQuotationList));
+	const matches = items.filter((row) => row.number === accepted.number);
+	expect(matches).toMatchObject([
+		{
+			state: "accepted",
+			total: totals(accepted.lines, accepted.discount, accepted.selected).total,
+		},
+	]);
+	expect(matches[0]).not.toHaveProperty("signature");
+	expect(matches[0]).not.toHaveProperty("lines");
+	expect((await as(north.member, () => data(getQuotation, accepted.number))).items).toHaveLength(2);
+	expect((await as(shltr.member, () => call(getQuotation, accepted.number))).status).toBe(404);
 	expect((await portal()).find((row) => row.id === accepted.id)).not.toHaveProperty("orderId");
 	expect(accepted).toMatchObject({ state: "accepted", signature: drawn, selected: [1] });
 	expect(

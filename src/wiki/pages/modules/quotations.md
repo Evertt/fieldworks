@@ -12,6 +12,8 @@ covers: [module:quotations]
   import DocsPointer from "#wiki/parts/docs-pointer.svelte";
 </script>
 
+Search by title, customer or number and filter by state, expiry or total. Open a number for the current offer and earlier versions. Print from a browser.
+
 ## Prepare an offer
 
 Choose **New quotation**, the customer and a date through which the offer is valid.
