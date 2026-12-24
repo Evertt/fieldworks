@@ -24,6 +24,7 @@
 		await Promise.all([getCustomer(params.code), getCustomerWork(params.code)]),
 	);
 
+	refreshOnActivity(() => getCustomer(params.code).refresh(), { types: ["customer"] });
 	refreshOnActivity(() => getCustomerWork(params.code).refresh(), { types: ["order"] });
 </script>
 
@@ -45,6 +46,9 @@
 		<span class="text-sm text-muted-foreground tabular-nums">{customer.code}</span>
 		<h1 class="text-2xl font-semibold tracking-tight">{customer.name}</h1>
 		<p class="text-muted-foreground">{customer.contactName}</p>
+		{#if customer.manager}<p class="text-sm">
+				{m.customers_manager()} · {customer.manager.name}
+			</p>{/if}
 	</div>
 </div>
 

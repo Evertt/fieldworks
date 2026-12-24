@@ -603,3 +603,14 @@ The order card keeps the agreed price and scope. Labour quantities are estimates
 entries. The invoice still follows actual work and the tenant's billing rules. Compare it
 with the accepted quotation before issuing it. Invoice and quotation amounts use
 `#lib/amounts.ts`. Quotations round the discount and VAT per line in cents.
+
+### Trips
+
+Trips requires Schedule. Its ordered stops reference orders. A trip opens for volunteers while
+its stops are dated and awaiting work, with room in the crew. Never put customer information
+in the recruitment summary. The field view resolves addresses and navigation only for an accepted
+worker’s current `engineerOrders()`. Availability is for the window the engineer saw. A later move
+requires a new offer. `accept()` checks capacity, time off and bookings inside the transaction,
+plans unassigned stops through `transitionOrder()`, adds colleagues through `setOrderColleagues()`,
+and asks Schedule to merge those stops into the engineer’s visit order. Imported acceptances
+record history. Only imported assignments confer order access.

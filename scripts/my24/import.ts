@@ -11,6 +11,7 @@ import { purchasing } from "./purchasing.ts";
 import { quotations } from "./quotations.ts";
 import { readSource } from "./source.ts";
 import { workforce } from "./time.ts";
+import { trips } from "./trips.ts";
 
 export interface Options {
 	folder: string;
@@ -87,6 +88,7 @@ export function migrateFolder(options: Options, log: (report: ReturnType<Plan["r
 		purchasing(p, catalog);
 		quotations(p, owner, catalog, work.jobs);
 		workforce(p, team.workers);
+		trips(p, team.workers, work.jobs);
 		files(p, places, work, options.publishPhotos);
 		try {
 			store(p, options.media, false, []);

@@ -4,6 +4,7 @@ import { customerSegments } from "#lib/models.ts";
 import {
 	contactFields,
 	optionalNumber,
+	optionalText,
 	wholeIn,
 	omittableText,
 	email,
@@ -13,6 +14,7 @@ import {
 
 /** The fields of the customer form, shared by creating and editing a customer. */
 export const customerFields = {
+	managerId: v.optional(optionalText(200)),
 	name: text(m.customers_name_required),
 	segment: v.picklist(customerSegments, m.customers_segment_required),
 	contactName: text(m.customers_contact_required),

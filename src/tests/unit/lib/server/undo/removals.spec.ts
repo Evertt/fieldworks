@@ -73,6 +73,10 @@ test("a confirmed removal succeeds even if a second entry rules out Undo", async
 test("customer with access notes, portal access and the modules' site and customer records", () =>
 	as(north.owner, async () => {
 		const id = await addCustomer("UNDO");
+		await rows(
+			"insert into customer_manager(organization_id,customer_id,member_id) select organization_id,?,id from member where organization_id=? and role='owner' limit 1",
+			[id, org],
+		);
 		const site = await value<number>(
 			"insert into customer_site(organization_id,customer_id,name,city,country,access_notes) values(?,?,'Depot','Ede','NL','Ask for Jo') returning id",
 			[org, id],
@@ -216,6 +220,15 @@ test("engineer with driver certificate", () =>
 			`insert into schedule_stop(organization_id,engineer_id,order_id,day,position) select organization_id,?,id,'2026-03-10',1 from "order" where organization_id=? limit 1`,
 			[id, org],
 		);
+		const tripId = await value<number>(
+			"insert into trip(organization_id,description,required,stop_count) values(?,'Undo',1,1) returning id",
+			[org],
+		);
+		await rows("insert into trip_offer(organization_id,trip_id,engineer_id) values(?,?,?)", [
+			org,
+			tripId,
+			id,
+		]);
 		await checkRemoval(org, engineer, id, () => submit(deleteEngineer, { id: String(id) }));
 	}));
 

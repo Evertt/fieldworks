@@ -1,5 +1,6 @@
 /** The engineers' extension points: where modules take part in their pages (see `#lib/extensions/define.ts`). */
 import { defineCollector, defineRecordPoints, slotProps } from "#lib/extensions/define.ts";
+import type { Transaction } from "#lib/server/db/index.ts";
 
 /**
  * An engineer's points: cards in the columns of their page. The components load their own data
@@ -15,6 +16,6 @@ export interface Absence {
 	label: string;
 }
 export const absences = defineCollector<
-	{ start: Temporal.PlainDate; end: Temporal.PlainDate },
+	{ tx?: Transaction; start: Temporal.PlainDate; end: Temporal.PlainDate },
 	Absence[]
 >("engineers.absences", { onError: "fail" });

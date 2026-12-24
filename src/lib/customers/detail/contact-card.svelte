@@ -17,6 +17,7 @@
 			Awaited<ReturnType<typeof getCustomer>>["customer"],
 			| "code"
 			| "contactName"
+			| "manager"
 			| "email"
 			| "phone"
 			| "city"
@@ -54,6 +55,10 @@
 			<DetailItem
 				label={m.customers_column_location()}
 				value={`${customer.city}, ${countryName(customer.country)}`}
+			/>
+			<DetailItem
+				label={m.customers_manager()}
+				value={customer.manager?.name ?? m.customers_manager_none()}
 			/>
 			<DetailItem label={m.customers_column_since()} value={formatDate(customer.createdAt)} />
 			{#if customer.mobile}<DetailItem

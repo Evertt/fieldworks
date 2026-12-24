@@ -17,7 +17,7 @@ import {
 	tenantJoin,
 	isOn,
 } from "#lib/server/auth/index.ts";
-import { db, type Runner } from "#lib/server/db/index.ts";
+import { db, type Transaction, type Runner } from "#lib/server/db/index.ts";
 import { inList, insertRows } from "#lib/server/db/parameters.ts";
 import { engineer, order, orderColleague } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
@@ -57,47 +57,54 @@ export const alongside = async (orderId: number) =>
 
 /** Sets who works on the order besides its engineer. Answers its number. */
 export const setColleagues = (id: number, engineerIds: readonly number[], version?: number) =>
-	db.transaction(async (tx) => {
-		const { organizationId } = currentTenant();
-		const found = orNotFound(
-			await tx.query.order.findFirst({
-				columns: { id: true, number: true, status: true, engineerId: true },
-				where: idInTenant(order, id),
-			}),
-			m.orders_not_found_plain(),
-		);
-		if (isAwaitingAcceptance(found.status)) throw new Refused(acceptFirst(found.number));
-		if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
-		if (version !== undefined) await refuseIfChanged(tx, { type: "order", id }, version);
-		const chosen = [...new Set(engineerIds)]
-			.filter((one) => one !== found.engineerId)
-			.sort((a, b) => a - b);
-		const had = (await colleaguesOf([id], tx)).map((one) => one.id).sort((a, b) => a - b);
-		if (found.engineerId === null && chosen.some((one) => !had.includes(one)))
-			throw new Refused(m.orders_colleagues_engineer_first());
-		const known = chosen.length
-			? await tx
-					.select({ id: engineer.id, name: engineer.name, active: engineer.active })
-					.from(engineer)
-					.where(idsInTenant(engineer, chosen))
-			: [];
-		if (known.length !== chosen.length) throw new Refused(m.orders_unknown_engineer());
-		// Someone who left the company stays on the orders they were on.
-		const inactive = known.find((one) => !one.active && !had.includes(one.id));
-		if (inactive) throw new Refused(m.orders_engineer_inactive({ name: inactive.name }));
-		await tx
-			.delete(orderColleague)
-			.where(and(eq(orderColleague.orderId, id), inTenant(orderColleague)));
-		await insertRows(
-			tx,
-			orderColleague,
-			chosen.map((engineerId) => ({ organizationId, orderId: id, engineerId })),
-		);
-		await recordActivity(tx, {
-			action: "updated",
-			subject: orderSubject(found),
-			before: { colleagueIds: had },
-			after: { colleagueIds: chosen },
-		});
-		return found.number;
+	db.transaction((tx) => setOrderColleagues(tx, id, engineerIds, version));
+
+export async function setOrderColleagues(
+	tx: Transaction,
+	id: number,
+	engineerIds: readonly number[],
+	version?: number,
+) {
+	const { organizationId } = currentTenant();
+	const found = orNotFound(
+		await tx.query.order.findFirst({
+			columns: { id: true, number: true, status: true, engineerId: true },
+			where: idInTenant(order, id),
+		}),
+		m.orders_not_found_plain(),
+	);
+	if (isAwaitingAcceptance(found.status)) throw new Refused(acceptFirst(found.number));
+	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
+	if (version !== undefined) await refuseIfChanged(tx, { type: "order", id }, version);
+	const chosen = [...new Set(engineerIds)]
+		.filter((one) => one !== found.engineerId)
+		.sort((a, b) => a - b);
+	const had = (await colleaguesOf([id], tx)).map((one) => one.id).sort((a, b) => a - b);
+	if (found.engineerId === null && chosen.some((one) => !had.includes(one)))
+		throw new Refused(m.orders_colleagues_engineer_first());
+	const known = chosen.length
+		? await tx
+				.select({ id: engineer.id, name: engineer.name, active: engineer.active })
+				.from(engineer)
+				.where(idsInTenant(engineer, chosen))
+		: [];
+	if (known.length !== chosen.length) throw new Refused(m.orders_unknown_engineer());
+	// Someone who left the company stays on the orders they were on.
+	const inactive = known.find((one) => !one.active && !had.includes(one.id));
+	if (inactive) throw new Refused(m.orders_engineer_inactive({ name: inactive.name }));
+	await tx
+		.delete(orderColleague)
+		.where(and(eq(orderColleague.orderId, id), inTenant(orderColleague)));
+	await insertRows(
+		tx,
+		orderColleague,
+		chosen.map((engineerId) => ({ organizationId, orderId: id, engineerId })),
+	);
+	await recordActivity(tx, {
+		action: "updated",
+		subject: orderSubject(found),
+		before: { colleagueIds: had },
+		after: { colleagueIds: chosen },
 	});
+	return found.number;
+}

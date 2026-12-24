@@ -123,6 +123,16 @@ test("a replacement closes the old link and a signed version creates one priced 
 	expect((await decide()).status).toBe(200);
 	expect((await decide()).status).toBe(400);
 	const accepted = (await office()).items[0];
+	// The demo owner manages this customer. Keep the existing bell for the rest of the office.
+	const decisions = (await as(north.owner, () => notificationTray("office"))).entries.filter(
+		(e) =>
+			e.subject.type === "quotation" &&
+			e.subject.label === accepted.number &&
+			e.action === "accepted",
+	);
+	expect(decisions.map((e) => e.category)).toEqual(["mine"]);
+	const elsewhere = (await as(shltr.owner, () => notificationTray("office"))).entries;
+	expect(elsewhere.some((e) => e.id === decisions[0].id)).toBe(false);
 	const { items } = await as(north.member, () => data(getQuotationList));
 	const matches = items.filter((row) => row.number === accepted.number);
 	expect(matches).toMatchObject([

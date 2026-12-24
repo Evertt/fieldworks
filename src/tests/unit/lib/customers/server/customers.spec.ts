@@ -13,6 +13,7 @@ import {
 	deleteCustomer,
 	getCustomer,
 	getCustomerRevenue,
+	getCustomerFormOptions,
 	getCustomers,
 	updateCustomer,
 } from "#lib/customers/customers.remote.ts";
@@ -297,4 +298,82 @@ describe("getCustomer, the customer's page's and hover card's batch query", () =
 		expect(stats).toMatchObject({ orders: busiest.orders, openOrders: busiest.open });
 		expect(stats.lastOrderAt?.epochMilliseconds).toBe(busiest.last * 1000);
 	});
+});
+
+test("an account follows its office membership, with no loss of rights for colleagues or on older edits", async () => {
+	const membership = (org: string, email: string) =>
+		value<string>(
+			"select member.id from member join user on member.user_id=user.id where organization_id=? and user.email=?",
+			[org, email],
+		);
+	const me = await membership(northId, north.member.email);
+	const other = await membership(southId, south.owner.email);
+	const options = await as(north.member, () => data(getCustomerFormOptions));
+	expect(options.managers.map((o) => o.value)).toContain(me);
+	const invalid = [
+		other,
+		await membership(northId, north.engineer.email),
+		await membership(northId, north.customer.email),
+	];
+	const fields = {
+		name: "Portfolio BV",
+		segment: "small_business",
+		contactName: "Bo",
+		email: "bo@example.invalid",
+		phone: "0201234567",
+		country: "Netherlands",
+		city: "Ede",
+		address: "Test 1",
+		postalCode: "6711 AA",
+	};
+	const create = (managerId: string) =>
+		as(north.member, () => submit(createCustomer, { ...fields, managerId }));
+	expect(await create(other)).toHaveProperty("issues");
+	expect(await value("select count(*) from customer where name=?", [fields.name])).toBe(0);
+	expect(await create(me)).toMatchObject({ status: 303 });
+	const code = await value<string>("select code from customer where name=?", [fields.name]);
+	const id = await customerId(code, northId);
+	const list = async (actor: typeof north.owner) =>
+		(await as(actor, () => data(getCustomers))).find((c) => c.id === id);
+	expect((await list(north.member))?.mine).toBe(true);
+	expect((await list(north.owner))?.mine).toBe(false);
+	expect(await list(south.owner)).toBeUndefined();
+	expect((await as(north.owner, () => data(getCustomer, code))).customer.manager?.id).toBe(me);
+	const account = () => value("select member_id from customer_manager where customer_id=?", [id]);
+	const edit = async (changes: Record<string, unknown>) => {
+		const form = await customerForm(id, changes);
+		return as(north.member, () => submit(updateCustomer, form));
+	};
+	for (const managerId of invalid) {
+		expect(options.managers.some((o) => o.value === managerId)).toBe(false);
+		expect(await edit({ managerId, city: "Changed" })).toHaveProperty("issues");
+	}
+	expect((await customer(id))[0].city).toBe("Ede");
+	await expect(
+		rows("update customer_manager set member_id=? where customer_id=?", [other, id]),
+	).rejects.toThrow(/foreign key/i);
+	expect((await edit({ city: "Arnhem" })).status).toBe(303);
+	expect(await account()).toBe(me);
+	const old = await customerForm(id, { managerId: me });
+	expect((await edit({ managerId: "" })).status).toBe(303);
+	expect(await as(north.member, () => submit(updateCustomer, old))).toHaveProperty("issues");
+	expect(await account()).toBeUndefined();
+	expect(
+		await value(
+			"select count(*) from activity where subject_type='customer' and subject_id=? and json_type(changes,'$.accountManager') is not null",
+			[String(id)],
+		),
+	).toBe(2);
+	expect((await edit({ managerId: me })).status).toBe(303);
+	await rows("update member set role='engineer' where id=?", [me]);
+	try {
+		expect((await as(north.owner, () => data(getCustomer, code))).customer.manager).toBeNull();
+	} finally {
+		await rows("update member set role='member' where id=?", [me]);
+	}
+	await as(north.admin, () => data(getCustomers));
+	const admin = await membership(northId, north.admin.email);
+	expect((await edit({ managerId: admin })).status).toBe(303);
+	await rows("delete from member where id=?", [admin]);
+	expect(await account()).toBeUndefined();
 });

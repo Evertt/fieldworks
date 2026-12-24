@@ -45,6 +45,8 @@ describe("the module map", () => {
 				"parts-shop",
 				"purchasing",
 				"quotations",
+				"schedule",
+				"trips",
 			].sort(),
 		);
 		for (const { from, to } of moduleEdges().filter((edge) => edge.kind === "requires")) {

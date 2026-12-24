@@ -87,10 +87,6 @@ beforeAll(async () => {
 	unit = await addUnit("kept");
 	other = await addUnit("other");
 	work = await addOrder("ORD-2026-80000");
-	await rows(
-		"insert into schedule_stop(organization_id,order_id,engineer_id,day,position) select organization_id,?,id,'2026-01-01',0 from engineer where organization_id=? limit 1",
-		[work, org],
-	);
 	const site = await value<number>("select site_id from equipment where id=?", [unit]);
 	await rows("insert into contract_equipment(customer_id,contract_id,equipment_id) values(?,?,?)", [
 		customer,
@@ -157,6 +153,19 @@ beforeAll(async () => {
 		org,
 		work,
 		engineer,
+	]);
+	await rows(
+		"insert into schedule_stop(organization_id,order_id,engineer_id,day,position) values(?,?,?,'2026-01-01',1)",
+		[org, work, engineer],
+	);
+	const tripId = await value<number>(
+		"insert into trip(organization_id,description,required,stop_count) values(?,'Undo',1,1) returning id",
+		[org],
+	);
+	await rows("insert into trip_stop(organization_id,trip_id,order_id,position) values(?,?,?,1)", [
+		org,
+		tripId,
+		work,
 	]);
 	await rows(
 		"insert into order_time(organization_id,order_id,engineer_id,worker_name,day,work_minutes) values(?,?,?,'A','2026-01-01',60)",
