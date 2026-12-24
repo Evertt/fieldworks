@@ -43,10 +43,14 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`, `.list.columns`
   - `<AppearanceSwitchers>` for the language, theme and mode;
   - `<SignOutButton>`, using the one `signOut` in `#lib/auth/session.remote.ts`;
   - `<NavSidebar>` for a sidebar's navigation;
+  - `<PhoneShell>` for the engineer's and the planner's phone pages (header, column, tab bar);
   - `getCurrentUser` (in `#lib/auth/session.remote.ts`) for who's signed in;
   - `useTenantOrderTypes()` for a layout to name the order types.
 
   `src/tests/unit/shell-chrome.spec.ts` checks these.
+
+  Their pages share `<PhoneHeading>` (the way back, number, title, an order's badges), `<JobCard>` and
+  `<ContactButtons>`, beside it in `src/routes/`; `<SiteCard directions>` offers the way to a site.
 
 - **Where a role lands**, and which pages are its shell's, is `shellOf(roles)`
   (`#lib/auth/shells.ts`: `{ name, home, owns(routeId) }`, which the guard in `hooks.server.ts`

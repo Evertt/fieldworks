@@ -1,15 +1,11 @@
 <!-- An order for the planner on the road: accept or plan it, see the work, and call the customer. -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
-	import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
-	import NavigationIcon from "@lucide/svelte/icons/navigation";
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import DetailItem from "#lib/components/detail-item.svelte";
-	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { SiteCard } from "#lib/customers/components.ts";
-	import { directionsTo } from "#lib/customers/index.ts";
 	import { formatDateTime } from "#lib/i18n/index.ts";
 	import {
 		AcceptanceCard,
@@ -17,21 +13,14 @@
 		NotesList,
 		OrderDocuments,
 		OrderPhotosCard,
-		OrderTags,
 		TimeCard,
-		TypeLabel,
-		WorkUnits,
 		OrderThread,
 	} from "#lib/orders/components.ts";
-	import {
-		mayAddPhotos,
-		mayEditOrder,
-		orderPriorityDisplay,
-		orderStatusDisplay,
-		plannedUntil,
-	} from "#lib/orders/index.ts";
+	import { mayAddPhotos, mayEditOrder, plannedUntil } from "#lib/orders/index.ts";
 	import { getAssignableEngineers, getOrder } from "#lib/orders/remotes.ts";
 
+	import JobCard from "../../../job-card.svelte";
+	import PhoneHeading from "../../../phone-heading.svelte";
 	import PlanDialog from "../plan-dialog.svelte";
 	import type { PageProps } from "./$types";
 
@@ -53,28 +42,14 @@
 	<title>{order.number}</title>
 </svelte:head>
 
-<div class="flex flex-col gap-3">
-	<Button href={resolve("/(planner)/planner")} variant="ghost" size="sm" class="-ml-2 self-start">
-		<ArrowLeftIcon data-icon="inline-start" />
-		{m.portal_planner_to_do()}
-	</Button>
-	<div class="flex flex-col gap-1">
-		<span class="text-sm text-muted-foreground tabular-nums">{order.number}</span>
-		<h1 class="text-2xl font-semibold tracking-tight">
-			<a
-				class="underline-offset-4 hover:underline"
-				href={resolve("/(planner)/planner/customers/[code]", { code: order.customer.code })}
-				>{order.customer.name}</a
-			>
-		</h1>
-	</div>
-	<div class="flex flex-wrap items-center gap-2">
-		<EnumBadge display={orderStatusDisplay} value={order.status} />
-		<OrderTags tags={data.tags} />
-		<EnumBadge display={orderPriorityDisplay} value={order.priority} />
-		<TypeLabel type={order.type} />
-	</div>
-</div>
+<PhoneHeading
+	back={{ href: resolve("/(planner)/planner"), label: m.portal_planner_to_do() }}
+	above={order.number}
+	title={order.customer.name}
+	href={resolve("/(planner)/planner/customers/[code]", { code: order.customer.code })}
+	{order}
+	tags={data.tags}
+/>
 
 {#if data.request}<AcceptanceCard {order} request={data.request} />{/if}
 
@@ -105,13 +80,7 @@
 	</Card.Content>
 </Card.Root>
 
-<Card.Root>
-	<Card.Header><Card.Title>{m.portal_job()}</Card.Title></Card.Header>
-	<Card.Content class="flex flex-col gap-4">
-		<p class="whitespace-pre-line">{order.description}</p>
-		{#if order.units.length}<WorkUnits units={order.units} />{/if}
-	</Card.Content>
-</Card.Root>
+<JobCard {order} />
 
 <JobDetails {order} site={data.sites[0]} contact />
 <Button href={`tel:${phone}`} variant="outline" size="lg" class="h-12">
@@ -120,24 +89,7 @@
 </Button>
 
 {#each data.sites as site (site.id)}
-	{@const directions = directionsTo(site)}
-	<SiteCard {site} title={m.portal_site()}>
-		{#snippet actions()}
-			{#if directions}
-				<Button
-					href={directions}
-					target="_blank"
-					rel="noopener"
-					variant="outline"
-					size="lg"
-					class="h-12"
-				>
-					<NavigationIcon data-icon="inline-start" />
-					{m.portal_navigate()}
-				</Button>
-			{/if}
-		{/snippet}
-	</SiteCard>
+	<SiteCard {site} title={m.portal_site()} directions />
 {/each}
 
 <TimeCard {order} entries={data.time} canAdd={mayEditOrder(order.status)} {engineers} size="lg" />

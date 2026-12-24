@@ -26,7 +26,7 @@
 	{load}
 	markSeen={(upToId) => markNotificationsSeen(upToId)}
 	empty={m.common_notifications_none_office()}
-	boundary={() => (browser ? document.querySelector(".planner-shell") : null)}
+	boundary={() => (browser ? document.querySelector(".phone-shell") : null)}
 	href={(_entry, link) =>
 		link.type === "order" && link.label
 			? resolve("/(planner)/planner/[number]", { number: link.label })
