@@ -15,9 +15,9 @@
 import { and, desc, eq, gt, max, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { fieldLabel, subjectNoun, subjectTypes } from "#lib/activity/index.ts";
-import { modules } from "#lib/modules/manifests.ts";
-import { rowOf, visibleOrNone } from "#lib/server/access/index.ts";
-import { currentUser, inTenant } from "#lib/server/auth/index.ts";
+import { readableTypes, rowOf, visibleOrNone } from "#lib/server/access/index.ts";
+import { audienceOf } from "#lib/server/access/viewer.ts";
+import { currentTenant, currentUser, inTenant } from "#lib/server/auth/index.ts";
 import type { Runner, Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { activity } from "#lib/server/db/schema.ts";
@@ -116,7 +116,9 @@ const MAX_NAMED = 3;
 
 /**
  * Refuses a form's save (`Refused`, on its `version`) unless `version` is the record's: the message
- * says who made the newest change and which fields, or parts of it, changed since.
+ * says who made the newest change and which fields, or parts of it, changed since. Every change that
+ * counts refuses it, but the message names only what the viewer may see elsewhere: no part of a type
+ * they don't read (of a module that's off), and, as in the feeds, a person only to the office.
  */
 export async function refuseIfChanged(
 	tx: Transaction,
@@ -135,14 +137,18 @@ export async function refuseIfChanged(
 		.from(activity)
 		.where(and(gt(activity.id, version), or(own, ofParts)))
 		.orderBy(desc(activity.id));
-	// A version it never had.
-	if (!since.length) throw outdated(m.common_save_changed());
+	const readable = new Set(await readableTypes());
+	const [newest] = since;
+	const byYou = newest?.userId === currentUser().id;
+	// A version it never had, or a newest change they may not hear of.
+	if (!newest || !readable.has(newest.subjectType) || !(byYou || audienceOf() === "office"))
+		throw outdated(m.common_save_changed());
 
-	// Of all modules: one that's switched off now may have logged a part.
-	const types = subjectTypes(modules.map((module) => module.id));
+	const types = subjectTypes(currentTenant().modules);
 	const names = [
 		...new Set(
 			since.flatMap(({ subjectType, changes }) => {
+				if (!readable.has(subjectType)) return [];
 				const known = types[subjectType];
 				const fields = subjectType === type ? Object.keys(changes ?? {}) : [];
 				return fields.length
@@ -154,11 +160,10 @@ export async function refuseIfChanged(
 	const named = names.slice(0, MAX_NAMED).join(", ");
 	const more = names.length - MAX_NAMED;
 	const fields = more > 0 ? m.common_save_changed_more({ fields: named, count: more }) : named;
-	const [{ userId, userName }] = since;
 	throw outdated(
-		userId === currentUser().id
+		byYou
 			? m.common_save_changed_by_you({ fields })
-			: m.common_save_changed_by({ name: userName || m.activity_system_user(), fields }),
+			: m.common_save_changed_by({ name: newest.userName || m.activity_system_user(), fields }),
 	);
 }
 
