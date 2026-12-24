@@ -45,7 +45,9 @@ export function groupByDay<T extends { scheduledFor: Temporal.Instant | null }>(
 	const left: T[] = [];
 	const undated: T[] = [];
 	const sorted = orders.toSorted((a, b) =>
-		a.scheduledFor && b.scheduledFor ? Temporal.Instant.compare(a.scheduledFor, b.scheduledFor) : 0,
+		a.scheduledFor && b.scheduledFor
+			? Temporal.Instant.compare(a.scheduledFor, b.scheduledFor)
+			: Number(!a.scheduledFor) - Number(!b.scheduledFor),
 	);
 	for (const order of sorted) {
 		if (!order.scheduledFor) {

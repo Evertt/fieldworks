@@ -8,12 +8,15 @@ export function directionsTo(site: {
 	city: string;
 	country: string;
 }) {
-	if (!site.address) return null;
+	if (!site.address.trim()) return null;
 	const url = new URL("https://www.google.com/maps/dir/");
 	url.searchParams.set("api", "1");
 	url.searchParams.set(
 		"destination",
-		[site.address, site.postalCode, site.city, site.country].filter(Boolean).join(", "),
+		[site.address, site.postalCode, site.city, site.country]
+			.map((part) => part.trim())
+			.filter(Boolean)
+			.join(", "),
 	);
 	return url.href;
 }

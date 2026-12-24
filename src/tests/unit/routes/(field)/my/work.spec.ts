@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import { afterEach, describe, expect, test } from "vite-plus/test";
 
+import { directionsTo } from "#lib/customers/index.ts";
 import { getLocale, overwriteGetLocale } from "#lib/paraglide/runtime.js";
 import {
 	dayLabel,
@@ -55,6 +56,14 @@ describe("groupByDay", () => {
 		expect(groups[1].day).toBeNull();
 	});
 
+	test("an undated card between two appointments does not hide their order", () => {
+		expect(
+			groupByDay(
+				[planned(7, 14), { id: "none", scheduledFor: null }, planned(7, 8)],
+				today,
+			)[0].orders.map((o) => o.id),
+		).toEqual(["7-8", "7-14"]);
+	});
 	test("nothing planned is no groups", () => {
 		expect(groupByDay([], today)).toEqual([]);
 	});
@@ -128,4 +137,11 @@ describe("signature", () => {
 		// 512 KB (`BODY_SIZE_LIMIT`); a few KB to spare for the form's other fields.
 		expect(2 * MAX_SIGNATURE_LENGTH + 16 * 1024).toBeLessThan(512 * 1024);
 	});
+});
+
+test("directions require a street and keep punctuation in the destination", () => {
+	const site = { address: "  ", postalCode: "", city: "Delft", country: "NL" };
+	expect(directionsTo(site)).toBeNull();
+	const url = directionsTo({ ...site, address: " A & B #1 " });
+	expect(url && new URL(url).searchParams.get("destination")).toBe("A & B #1, Delft, NL");
 });
