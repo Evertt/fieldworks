@@ -38,7 +38,7 @@ De rollen op kantoor: `owner` en `admin` (eigenaar en beheerder: de managers) en
 Op de telefoon is er voor hen een kleinere set pagina's, op `/planner`: **Te doen** (meldingen om te
 accepteren, opdrachten om te plannen, en wat er van eerdere dagen over is), **Dag** (wie doet wat),
 **Zoeken** en **Klanten**. Een opdracht opent om hem te accepteren of te plannen en om de monteur of
-de klant te bellen, en op de pagina van een klant maak je in een paar velden een nieuwe opdracht. Dag toont alle bezoeken, ook als het er meer dan 50 zijn. Open het planvenster opnieuw als iemand de opdracht intussen gewijzigd heeft.
+de klant te bellen, en op de pagina van een klant maak je in een paar velden een nieuwe opdracht. Dag toont alle bezoeken, ook als het er meer dan 50 zijn. Een bezoek staat bij de hoofdmonteur en bij elke collega. In de maand telt het één keer mee. Open het planvenster opnieuw als iemand de opdracht intussen gewijzigd heeft.
 
 ## De mobiele app
 

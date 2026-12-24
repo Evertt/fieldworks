@@ -74,12 +74,35 @@ test("the day shows every appointment beyond the inbox limit, only in the office
 	expect((await as(north.customer, () => call(getPlannerDay, day))).status).toBe(403);
 });
 
+test("the day lists a visit under the lead and each colleague, counting it once in the month", async () => {
+	const [lead, other] = await rows<{ id: number; name: string }>(
+		"select id,name from engineer where organization_id='org-north' and active=1 limit 2",
+	);
+	const on = "2043-05-04";
+	const input = await fields();
+	await as(north.member, () =>
+		submit(orderFromPhone, { ...input, day: on, engineerId: String(lead.id) }),
+	);
+	const [visit] = await as(north.member, () => data(getPlannerDay, on));
+	await rows(
+		"insert into order_colleague(organization_id,order_id,engineer_id) values('org-north',?,?)",
+		[visit.id, other.id],
+	);
+	const jobs = await as(north.member, () => data(getPlannerDay, on));
+	expect(jobs.map((j) => [j.id, j.engineerId, j.engineer])).toEqual([
+		[visit.id, lead.id, lead.name],
+		[visit.id, other.id, other.name],
+	]);
+	expect(await as(north.member, () => data(getPlannerMonth, on))).toContainEqual({ on, count: 1 });
+});
+
 test("a month counts what's planned on each day, as the day itself lists", async () => {
 	const { on, count } = await as(north.member, async () => {
 		const month = await data(getPlannerMonth, currentDay().toString());
 		expect(month.length).toBeGreaterThan(0);
 		return month[0];
 	});
-	expect(await as(north.member, () => data(getPlannerDay, on))).toHaveLength(count);
+	const visits = await as(north.member, () => data(getPlannerDay, on));
+	expect(new Set(visits.map((v) => v.id)).size).toBe(count);
 	expect((await as(north.engineer, () => call(getPlannerMonth, on))).status).toBe(403);
 });
