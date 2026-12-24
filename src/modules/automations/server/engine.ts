@@ -139,9 +139,10 @@ function carryOut(runs: readonly number[]) {
 
 /** Carries out one queued run; one already claimed is left alone. Answers whether it was done. */
 async function perform(id: number, from: string): Promise<boolean> {
+	// Claim pessimistically. A crash during SMTP leaves an explicit uncertain outcome, never a success or a second delivery.
 	const [run] = await db
 		.update(automationRun)
-		.set({ state: "done" })
+		.set({ state: "failed", problem: m.automations_interrupted() })
 		.where(and(idInTenant(automationRun, id), eq(automationRun.state, "queued")))
 		.returning();
 	if (!run) return false;
@@ -152,7 +153,8 @@ async function perform(id: number, from: string): Promise<boolean> {
 		const job = await db.query.order.findFirst({ where: idInTenant(order, run.orderId) });
 		// Deleted meanwhile, and the run with it.
 		if (!rule || !job) return false;
-		const mails = await mailsFor(rule, job, { note: run.note, origin: from });
+		if (!rule.enabled) throw new Error(m.automations_disabled_run());
+		const mails = await mailsFor(rule, job, { key: run.key, note: run.note, origin: from });
 		const { setStatusId } = rule;
 		if (setStatusId || rule.alert) {
 			await db.transaction(async (tx) => {
@@ -169,7 +171,19 @@ async function perform(id: number, from: string): Promise<boolean> {
 			});
 		}
 		if (rule.body && !mails.length) throw new Error(m.automations_nobody_to_mail());
-		for (const mail of mails) await sendMail(mail);
+		const failures: string[] = [];
+		for (const mail of mails) {
+			try {
+				await sendMail(mail);
+			} catch (error) {
+				failures.push(error instanceof Error ? error.message : String(error));
+			}
+		}
+		if (failures.length) throw new Error(failures.join("\n"));
+		await db
+			.update(automationRun)
+			.set({ state: "done", problem: null })
+			.where(idInTenant(automationRun, id));
 		return true;
 	} catch (error) {
 		console.error(`Automation ${run.automationId} failed for order ${run.orderId}:`, error);
@@ -217,6 +231,10 @@ export async function runDates({ today }: DailyRun): Promise<DailyReport> {
 				),
 			);
 		for (const { id, at } of due) {
+			if (!at) continue;
+			const target = dayOf(at);
+			// A missed advance reminder for a visit that is already here is misleading.
+			if (rule.days < 0 && Temporal.PlainDate.compare(target, today) <= 0) continue;
 			await db
 				.insert(automationRun)
 				.values({
@@ -224,7 +242,7 @@ export async function runDates({ today }: DailyRun): Promise<DailyReport> {
 					automationId: rule.id,
 					orderId: id,
 					// Its date moved: its day comes again.
-					key: `date:${at?.toString()}`,
+					key: `date:${target.toString()}`,
 					state: "queued",
 				})
 				.onConflictDoNothing();

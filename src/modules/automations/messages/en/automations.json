@@ -126,5 +126,7 @@
 			}
 		}
 	],
-	"automations_order_done": "This order is done, so its status stays."
+	"automations_order_done": "This order is done, so its status stays.",
+	"automations_interrupted": "Delivery not confirmed. Check before resending.",
+	"automations_disabled_run": "Automation disabled before delivery."
 }

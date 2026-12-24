@@ -126,5 +126,7 @@
 			}
 		}
 	],
-	"automations_order_done": "Deze opdracht is klaar, dus de status blijft staan."
+	"automations_order_done": "Deze opdracht is klaar, dus de status blijft staan.",
+	"automations_interrupted": "Verzending niet bevestigd. Controleer dit voor je opnieuw verstuurt.",
+	"automations_disabled_run": "Automatisering uitgeschakeld voor verzending."
 }
