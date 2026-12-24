@@ -78,7 +78,7 @@ module haakt op drie punten in op de opdracht, allemaal in `server/index.ts`:
 Het deel van het opdrachtformulier wordt getypeerd en gevalideerd door een valibot-schema
 (`form-parts/orders.form.ts`) dat de generator verzamelt in het veld `modules.materials` van het
 formulier, zodat SvelteKit het op de server en in de browser valideert. Het monteursportaal slaat
-regels op met dezelfde code (`server/lines.ts`), dus beide doen het op dezelfde manier. De enige
+regels op met dezelfde code (`changeLines()` in `server/lines.ts`), dus beide doen het op dezelfde manier. De enige
 die in het voorraadboek schrijft, is `moveStock()`, en de
 voorraad van een materiaal op een plek is de som van zijn mutaties daar (`server/places.ts`), met de
 rest in het magazijn. `moveOrderStock()` neemt of geeft terug wat
@@ -90,7 +90,7 @@ keer dat hij wordt opgeslagen. Voor modules die Materialen nodig hebben (Onderde
 transactie van de aanroeper.
 
 - <SourceLink path="src/modules/materials/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/materials">de map van de module</SourceLink>.
-- <SourceLink path="src/modules/materials/model.ts" line={64}>holdsStock()</SourceLink>: welke statussen
+- <SourceLink path="src/modules/materials/model.ts" line={60}>holdsStock()</SourceLink>: welke statussen
   voorraad vasthouden.
 - <SourceLink path="src/modules/materials/server/stock.ts" line={218}>moveOrderStock()</SourceLink>:
   het voorraadboek volgt de opdracht.

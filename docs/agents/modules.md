@@ -598,7 +598,7 @@ Saving a revision replaces the sent offer immediately. The portal reads company-
 through `ofCustomer()`, including past versions, never drafts. The link grants no access.
 Both decisions require a name and a signature. The transaction claims the sent version,
 checks expiry and the optional line indexes, and on approval calls `createOrders()` and
-`quotedMaterials()`. The new repair order starts as a quote. Planning takes stock as usual.
+`applyQuotedMaterials()`. The new repair order starts as a quote. Planning takes stock as usual.
 The order card keeps the agreed price and scope. Labour quantities are estimates, never time
 entries. The invoice still follows actual work and the tenant's billing rules. Compare it
 with the accepted quotation before issuing it. Invoice and quotation amounts use

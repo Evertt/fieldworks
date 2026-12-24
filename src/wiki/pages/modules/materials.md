@@ -74,7 +74,7 @@ core used to own: order lines and the stock ledger. It plugs into the order at t
 Its part of the order form is typed and validated by a valibot schema (`form-parts/orders.form.ts`)
 that the generator collects into the form's `modules.materials` field, so SvelteKit validates it on
 the server and the browser. The engineer portal saves lines through the same code
-(`server/lines.ts`), so both do it the same way. The stock ledger's only writer is `moveStock()`,
+(`changeLines()` in `server/lines.ts`), so both do it the same way. The stock ledger's only writer is `moveStock()`,
 and a material's stock at a place is the sum of its movements there (`server/places.ts`), with the
 rest in the warehouse. `moveOrderStock()` takes or returns what an order's lines and status say it should hold: the
 difference between what the ledger says it holds and what it should hold now. That is why an order
@@ -83,7 +83,7 @@ saved. For modules that require materials (the parts shop), `api/stock.server.ts
 `reserveStock()` and `releaseStock()` to set stock aside inside the caller's transaction.
 
 - <SourceLink path="src/modules/materials/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/materials">the module's folder</SourceLink>.
-- <SourceLink path="src/modules/materials/model.ts" line={64}>holdsStock()</SourceLink>: which statuses
+- <SourceLink path="src/modules/materials/model.ts" line={60}>holdsStock()</SourceLink>: which statuses
   hold stock.
 - <SourceLink path="src/modules/materials/server/stock.ts" line={218}>moveOrderStock()</SourceLink>:
   the ledger follows the order.

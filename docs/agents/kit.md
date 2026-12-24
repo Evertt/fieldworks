@@ -215,6 +215,13 @@ Read `docs/agents/tenancy.md`, "One way"; `hand-written.spec.ts` refuses the res
 These live in `src/lib/server/records.ts`. A lookup done once per request is `perRequest(find)`
 (`#lib/server/per-request.ts`).
 
+**An order's material lines** change only through materials' `changeLines()`
+(`src/modules/materials/server/lines.ts`; for another module, `addOrderLine()` and
+`applyQuotedMaterials()` in its `api/lines.server.ts`): it reads the lines the order has, checks and
+prices the new ones, moves their stock and logs them. The caller says who may (`permit`), at which
+prices, and where the lines are in its form (`at`). Another write of them is refused (the module's
+`line-writes.spec.ts`).
+
 **A record's stored files** (an order's photos, a unit's documents) go through
 `#lib/server/files/stored.ts`: `withStoredFiles()` stores before the transaction that records them,
 `discardFiles()` deletes after the one that lets go of them for good, `sweepFiles()` is the daily

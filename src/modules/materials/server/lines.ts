@@ -1,7 +1,8 @@
 /**
- * An order's material lines: checked, priced, saved, logged, and taking stock as the order's status
- * says. Shared by the order form (through `orders.saving`, `saveOrderMaterials()`) and the engineer
- * portal, so both do it the same way.
+ * An order's material lines: read, checked, priced, saved, logged, and taking stock as the order's
+ * status says, in one cycle (`changeLines()`) whoever changes them: the order form (through
+ * `orders.saving`, `saveOrderMaterials()`), the engineer portal (`./field-lines.ts`) and the modules
+ * that require materials (`../api/lines.server.ts`).
  */
 import { and, asc, eq } from "drizzle-orm";
 
@@ -10,9 +11,9 @@ import { type OrderStatus } from "#lib/models.ts";
 import type { OrderSaving } from "#lib/orders/extensions.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { idsInTenant, inTenant, requireTenant, sameTenant } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import type { Runner, Transaction } from "#lib/server/db/index.ts";
 import { insertBatches, insertRows } from "#lib/server/db/parameters.ts";
-import { type Problem } from "#lib/server/refused.ts";
+import { type Problem, Refused } from "#lib/server/refused.ts";
 
 import { fitsUnit, roundQuantity } from "../model.ts";
 import { lineLocation, material, orderLine, stockLocation, stockMovement } from "./schema.ts";
@@ -26,21 +27,33 @@ export interface LineInput {
 	locationId?: number | null;
 }
 
-/** A problem with one of the submitted lines, by its index. */
-export interface LineProblem {
-	line: number;
-	field: "materialId" | "quantity" | "locationId";
-	message: string;
+/** A submitted line with its material's list price. */
+interface CheckedLine extends LineInput {
+	listPrice: number;
 }
 
-/** Checks that the lines' materials and places are the current tenant's and fit their units. */
+/** Where the submitted lines are in the form, from its root; `null` for lines no field shows. */
+type LinesPath = readonly (string | number)[] | null;
+
+const problemAt = (
+	at: LinesPath,
+	line: number,
+	field: keyof LineInput,
+	message: string,
+): Problem => ({ message, ...(at && line >= 0 ? { path: [...at, line, field] } : {}) });
+
+/**
+ * Checks that the lines' materials and places are the current tenant's and fit their units, and
+ * gives each its material's list price; refuses them otherwise, each problem on its field (`at`).
+ */
 export async function checkLines(
-	lines: LineInput[],
-	tx: Transaction | typeof db = db,
-): Promise<LineProblem[]> {
+	tx: Transaction,
+	lines: readonly LineInput[],
+	at: LinesPath,
+): Promise<CheckedLine[]> {
 	if (!lines.length) return [];
 	const materials = await tx
-		.select({ id: material.id, unit: material.unit })
+		.select({ id: material.id, unit: material.unit, unitPrice: material.unitPrice })
 		.from(material)
 		.where(
 			idsInTenant(
@@ -48,7 +61,7 @@ export async function checkLines(
 				lines.map((line) => line.materialId),
 			),
 		);
-	const units = new Map(materials.map((row) => [row.id, row.unit]));
+	const known = new Map(materials.map((row) => [row.id, row]));
 	const named = lines.flatMap(({ locationId }) => (locationId ? [locationId] : []));
 	const places = new Set(
 		named.length
@@ -60,18 +73,22 @@ export async function checkLines(
 				).map(({ id }) => id)
 			: [],
 	);
-	const problems: LineProblem[] = [];
-	lines.forEach((line, index) => {
-		const unit = units.get(line.materialId);
-		if (!unit) {
-			problems.push({ line: index, field: "materialId", message: m.materials_order_unknown() });
-		} else if (!fitsUnit(line.quantity, unit)) {
-			problems.push({ line: index, field: "quantity", message: m.materials_order_whole_pieces() });
-		} else if (line.locationId && !places.has(line.locationId)) {
-			problems.push({ line: index, field: "locationId", message: m.materials_place_not_found() });
+	const problems: Problem[] = [];
+	const checked = lines.flatMap((line, index) => {
+		const found = known.get(line.materialId);
+		if (!found) {
+			problems.push(problemAt(at, index, "materialId", m.materials_order_unknown()));
+			return [];
 		}
+		if (!fitsUnit(line.quantity, found.unit)) {
+			problems.push(problemAt(at, index, "quantity", m.materials_order_whole_pieces()));
+		} else if (line.locationId && !places.has(line.locationId)) {
+			problems.push(problemAt(at, index, "locationId", m.materials_place_not_found()));
+		}
+		return [{ ...line, listPrice: found.unitPrice }];
 	});
-	return problems;
+	Refused.check(problems);
+	return checked;
 }
 
 /** Joins an order's line to the place it's taken from, if that isn't the warehouse. */
@@ -79,9 +96,10 @@ export const ofLine = () =>
 	and(eq(lineLocation.lineId, orderLine.id), sameTenant(lineLocation, orderLine));
 
 /** One of the tenant's orders' lines as stored, in the order they were added. */
-const linesOf = (tx: Transaction, orderId: number) =>
-	tx
+export const linesOf = (runner: Runner, orderId: number) =>
+	runner
 		.select({
+			id: orderLine.id,
 			materialId: orderLine.materialId,
 			quantity: orderLine.quantity,
 			unitPrice: orderLine.unitPrice,
@@ -173,79 +191,91 @@ export async function recordOrderLines(
 	}
 }
 
-/**
- * Replaces one of the tenant's orders' lines with `lines` (checked with `checkLines`) and takes or
- * returns stock for them as its `status` says (see `moveOrderStock`). Lines keep the price they
- * were quoted at; new materials get today's price. Logs the lines that changed against the order
- * (`recordOrderLines`). Call it in the transaction that saves the order. Throws an
- * `OrderStockShortage` if there isn't enough of a material.
- */
-export async function saveLines(
-	tx: Transaction,
-	order: { id: number; number: string },
-	status: OrderStatus,
-	lines: LineInput[],
-	initialPrices?: ReadonlyMap<number, number>,
-) {
-	const { organizationId } = requireTenant();
-	const before = await linesOf(tx, order.id);
-	await tx.delete(orderLine).where(and(eq(orderLine.orderId, order.id), inTenant(orderLine)));
+type StoredLine = Awaited<ReturnType<typeof linesOf>>[number];
 
-	if (lines.length) {
-		const quoted = new Map(before.map((line) => [line.materialId, line.unitPrice]));
-		const prices = new Map(
-			(
-				await tx
-					.select({ id: material.id, unitPrice: material.unitPrice })
-					.from(material)
-					.where(
-						idsInTenant(
-							material,
-							lines.map((line) => line.materialId),
-						),
-					)
-			).map((row) => [row.id, row.unitPrice]),
-		);
-		const rows = lines.map((line) => ({
-			organizationId,
-			orderId: order.id,
-			materialId: line.materialId,
-			quantity: line.quantity,
-			unitPrice:
-				quoted.get(line.materialId) ??
-				initialPrices?.get(line.materialId) ??
-				prices.get(line.materialId) ??
-				0,
-		}));
-		const added: { id: number }[] = [];
-		for (const batch of insertBatches(orderLine, rows)) {
-			added.push(...(await tx.insert(orderLine).values(batch).returning({ id: orderLine.id })));
-		}
-		// Numbered as they were given, whatever order the database answers them in.
-		added.sort((a, b) => a.id - b.id);
-		await insertRows(
-			tx,
-			lineLocation,
-			lines.flatMap(({ locationId }, i) =>
-				locationId ? [{ organizationId, lineId: added[i].id, locationId }] : [],
-			),
-		);
-	}
+/**
+ * Changes the lines of one of the tenant's orders: the one way to, for the order form, the engineer
+ * portal, another module's added material and an accepted quotation. Reads the lines it has, checks
+ * the new ones (`checkLines()`), replaces them, takes or returns stock for them as the order's
+ * status says (`moveOrderStock()`) and logs what changed against the order (`recordOrderLines()`).
+ *
+ * A line keeps the price its material was quoted at on the order; a new material gets its price in
+ * `prices`, else today's list price. `lines` may be made from the lines the order has. `permit`
+ * refuses what the caller may not change, seeing the same lines. A refusal, a shortage of stock
+ * too, is on the line's field (`at`). Call it in the transaction that saves the order.
+ */
+export async function changeLines(
+	tx: Transaction,
+	order: { id: number; number: string; status: OrderStatus },
+	lines: readonly LineInput[] | ((before: readonly StoredLine[]) => readonly LineInput[]),
+	{
+		at = null,
+		prices,
+		permit,
+	}: {
+		at?: LinesPath;
+		prices?: ReadonlyMap<number, number>;
+		permit?: (before: readonly StoredLine[]) => void;
+	} = {},
+) {
+	const before = await linesOf(tx, order.id);
+	const after = await checkLines(tx, typeof lines === "function" ? lines(before) : lines, at);
+	permit?.(before);
+	await replaceLines(tx, order.id, before, after, prices);
 
 	// In the order of the lines it had, like their stock.
-	const lineOrder = [...before, ...lines].map((line) => line.materialId);
-	await moveOrderStock(tx, order, { status, lines }, null, lineOrder);
-	const subject = orderSubject(order);
-	await recordOrderLines(tx, subject, before, lines);
+	const lineOrder = [...before, ...after].map((line) => line.materialId);
+	try {
+		await moveOrderStock(tx, order, { status: order.status, lines: after }, null, lineOrder);
+	} catch (error) {
+		if (!(error instanceof OrderStockShortage)) throw error;
+		const short = after.findLastIndex(
+			(line) =>
+				line.materialId === error.materialId && (line.locationId ?? null) === error.locationId,
+		);
+		throw new Refused(problemAt(at, short, "quantity", error.message));
+	}
+	await recordOrderLines(tx, orderSubject(order), before, after);
 }
 
-/** Where the materials' part of the order form is, from the form's root. */
-const formPath = ["modules", "materials"];
+/** Stores an order's checked lines in the place of those it had. */
+async function replaceLines(
+	tx: Transaction,
+	orderId: number,
+	before: readonly StoredLine[],
+	lines: readonly CheckedLine[],
+	prices?: ReadonlyMap<number, number>,
+) {
+	const { organizationId } = requireTenant();
+	await tx.delete(orderLine).where(and(eq(orderLine.orderId, orderId), inTenant(orderLine)));
+	if (!lines.length) return;
+	const quoted = new Map(before.map((line) => [line.materialId, line.unitPrice]));
+	const rows = lines.map(({ materialId, quantity, listPrice }) => ({
+		organizationId,
+		orderId,
+		materialId,
+		quantity,
+		unitPrice: quoted.get(materialId) ?? prices?.get(materialId) ?? listPrice,
+	}));
+	const added: { id: number }[] = [];
+	for (const batch of insertBatches(orderLine, rows)) {
+		added.push(...(await tx.insert(orderLine).values(batch).returning({ id: orderLine.id })));
+	}
+	// Numbered as they were given, whatever order the database answers them in.
+	added.sort((a, b) => a.id - b.id);
+	await insertRows(
+		tx,
+		lineLocation,
+		lines.flatMap(({ locationId }, i) =>
+			locationId ? [{ organizationId, lineId: added[i].id, locationId }] : [],
+		),
+	);
+}
 
 /**
  * The materials module's part of saving an order (`orders.saving`): from the order form, its
  * lines (validated by the form with `form-parts/orders.form.ts`, none when the form had no line
- * inputs; here checked against the tenant's materials, saved and logged); for every change, the stock that follows its status (taken
+ * inputs; `changeLines()`); for every other change, the stock that follows its status (taken
  * or returned as the stock ledger says it holds, see `moveOrderStock`); for a deletion, what it
  * held back into stock, its movements no longer referring to it. Answers the problems with the
  * lines, or a shortage of stock, on the form's field where there is one.
@@ -256,43 +286,30 @@ export async function saveOrderMaterials({
 	status,
 	form,
 }: OrderSaving): Promise<Problem[] | undefined> {
-	let submitted: LineInput[] | undefined;
 	try {
-		if (form && status) {
-			submitted = form.materials?.lines ?? [];
-			const problems = await checkLines(submitted, tx);
-			if (problems.length) {
-				return problems.map(({ line, field, message }) => ({
-					path: [...formPath, "lines", line, field],
-					message,
-				}));
-			}
-			await saveLines(tx, order, status, submitted);
-			return undefined;
-		}
-		if (status) {
-			await moveOrderStock(tx, order, { status, lines: await linesOf(tx, order.id) });
-			return undefined;
-		}
+		if (!status) await releaseStock(tx, order);
+		else if (form) {
+			await changeLines(tx, { ...order, status }, form.materials?.lines ?? [], {
+				at: ["modules", "materials", "lines"],
+			});
+		} else await moveOrderStock(tx, order, { status, lines: await linesOf(tx, order.id) });
 	} catch (error) {
-		if (!(error instanceof OrderStockShortage)) throw error;
-		const line =
-			submitted?.findLastIndex(
-				(each) =>
-					each.materialId === error.materialId && (each.locationId ?? null) === error.locationId,
-			) ?? -1;
-		const path = line >= 0 ? [...formPath, "lines", line, "quantity"] : undefined;
-		return [{ path, message: error.message }];
+		if (!(error instanceof Refused)) throw error;
+		return error.problems;
 	}
+	return undefined;
+}
 
-	// Being deleted: what it held goes back into stock. The stock history keeps the order's number,
-	// but no longer refers to the order itself. The note is stored, in the language of whoever
-	// deletes it.
+/**
+ * Gives back what an order that's being deleted held. The stock history keeps the order's number,
+ * but no longer refers to the order itself. The note is stored, in the language of whoever deletes
+ * it.
+ */
+async function releaseStock(tx: Transaction, order: { id: number; number: string }) {
 	const lines = await linesOf(tx, order.id);
 	await moveOrderStock(tx, order, { status: null, lines }, m.materials_stock_note_order_deleted());
 	await tx
 		.update(stockMovement)
 		.set({ orderId: null })
 		.where(and(eq(stockMovement.orderId, order.id), inTenant(stockMovement)));
-	return undefined;
 }

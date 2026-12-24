@@ -448,7 +448,7 @@ const tenantOnly: Record<string, { times: number; why: string }> = {
 		why: "writes the order it found through the engineer's scope (`idInTenant(order, found.id)`)",
 	},
 	"src/modules/materials/portal/field-materials.remote.ts: inTenant(orderLine, …)": {
-		times: 2,
+		times: 1,
 		why: "the lines of the order it found through the engineer's scope; the `order_line` rule is the office's only (access.ts there), so it can't be asked for them",
 	},
 	"src/modules/parts-shop/suggestions/suggested-parts.remote.ts: idInTenant(shopProduct, …)": {

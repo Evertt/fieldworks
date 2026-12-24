@@ -170,6 +170,6 @@ await db.transaction(async (tx) => {
 - Changes made outside the app's transactions (better-auth's member and invitation endpoints) log
   with `recordActivityAfter()` once they succeed. Pass `by` (tenant and user) when the change
   belongs to another organization than the current one, e.g. accepting an invitation.
-- An order's material lines are logged by the materials module (`saveLines()` in
+- An order's material lines are logged by the materials module (`changeLines()` in
   `src/modules/materials/server/lines.ts`), against the order; stock that follows an order's
   status needs no entry of its own beyond the status change.

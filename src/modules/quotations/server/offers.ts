@@ -24,7 +24,7 @@ import { nextNumber } from "#lib/server/numbering.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { inServerZone } from "#lib/server/time-zone.ts";
-import { quotedMaterials } from "#modules/materials/api/lines.server.ts";
+import { applyQuotedMaterials, checkQuotedMaterials } from "#modules/materials/api/lines.server.ts";
 import { material } from "#modules/materials/api/tables.server.ts";
 
 import type { draft, decision } from "../fields.ts";
@@ -184,7 +184,7 @@ export function save({
 			new Set(items.map((item) => item.materialId)).size !== items.length
 		)
 			throw new Refused(m.quotations_invalid());
-		await quotedMaterials(tx, items);
+		await checkQuotedMaterials(tx, items);
 		const values = { customerId, title, expires, discount, lines, recipient: client.name };
 		if (old?.state === "draft") {
 			await tx.update(q).set(values).where(idInTenant(q, old.id));
@@ -227,7 +227,7 @@ export async function publish(id: number) {
 	await db.transaction(async (tx) => {
 		const row = await find(tx, id);
 		if (expired(row) || !(row.state === "draft" || row.state === "sent")) throw close();
-		await quotedMaterials(tx, parts(row.lines));
+		await checkQuotedMaterials(tx, parts(row.lines));
 		const [client] = await tx
 			.select({ address: customer.email })
 			.from(customer)
@@ -294,7 +294,7 @@ export function decide({ id, answer, signer, signature, choices }: v.InferOutput
 					customerReference: row.number,
 				},
 			]);
-			await quotedMaterials(tx, parts(lines), created);
+			await applyQuotedMaterials(tx, created, parts(lines));
 			await tx
 				.update(q)
 				.set(withTenantRefs(currentTenant().organizationId, { orderId: created.id }))

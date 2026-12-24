@@ -117,7 +117,7 @@ bulk action skips the record with them. A refusal that carries more for a caller
 extends it (`StockShortage`, `OrderStockShortage`, an integration feed's `IngestRefused`). Services don't return
 `{ problem }`/`{ problems }` unions, take the form's `issue`, or call `invalid()`; `invalid()` is
 only for a remote form handler refusing its own field with `issue.x(...)`, which types the field.
-A check that collects data for its caller (a hook's answer, `checkLines()`) may return problems,
+A check that collects data for its caller (a hook's answer, `saveOrderMaterials()`) may return problems,
 which the caller throws.
 
 **Remote files hold no transactions.** A `*.remote.ts` file is the gate and the refreshes: it

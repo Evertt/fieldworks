@@ -8,9 +8,14 @@ import { isHttpError } from "@sveltejs/kit";
 import { describe, expect, test } from "vite-plus/test";
 
 import { orderStatuses } from "#lib/models.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Transaction } from "#lib/server/db/index.ts";
 import { Refused } from "#lib/server/refused.ts";
-import { addOrderLine, canTakeLines } from "#modules/materials/api/lines.server.ts";
+import {
+	addOrderLine,
+	applyQuotedMaterials,
+	canTakeLines,
+	checkQuotedMaterials,
+} from "#modules/materials/api/lines.server.ts";
 import { as, north, organizationId, rows, value } from "#unit/lib/server/harness/index.ts";
 
 const [northId, southId] = [organizationId("north"), organizationId("south")];
@@ -66,6 +71,44 @@ describe("addOrderLine", () => {
 			(await linesOf(quote.id)).find((line) => line.material_id === material)?.quantity ?? 0;
 		expect(await adding(quote.number, material, 2)).toBeUndefined();
 		expect(await linesOf(quote.id)).toContainEqual({ material_id: material, quantity: had + 2 });
+	});
+
+	test("adds up what the order has of it already, without floating-point noise", async () => {
+		const quote = await northOrder("quote");
+		const material = await materialIn(northId, "m");
+		await rows("delete from order_line where order_id = ? and material_id = ?", [
+			quote.id,
+			material,
+		]);
+		for (const quantity of [0.1, 0.2]) await adding(quote.number, material, quantity);
+		expect(await linesOf(quote.id)).toContainEqual({ material_id: material, quantity: 0.3 });
+	});
+});
+
+describe("a quotation's materials", () => {
+	const thrownBy = (work: (tx: Transaction) => Promise<unknown>) =>
+		as(north.member, () => db.transaction(work))
+			.then(() => undefined)
+			.catch((error: unknown) => error);
+
+	test("are refused when one isn't the tenant's, both when checked and when applied", async () => {
+		const quote = await northOrder("quote");
+		const before = await linesOf(quote.id);
+		const foreign = [{ materialId: await materialIn(southId, "pcs"), quantity: 1, unitPrice: 100 }];
+		expect(await thrownBy((tx) => checkQuotedMaterials(tx, foreign))).toBeInstanceOf(Refused);
+		expect(await thrownBy((tx) => applyQuotedMaterials(tx, quote, foreign))).toBeInstanceOf(
+			Refused,
+		);
+		expect(await linesOf(quote.id)).toEqual(before);
+	});
+
+	test("keep the offered price, also one of zero", async () => {
+		const quote = await northOrder("quote");
+		const material = await materialIn(northId, "pcs");
+		await rows("delete from order_line where order_id = ?", [quote.id]);
+		const free = [{ materialId: material, quantity: 1, unitPrice: 0 }];
+		expect(await thrownBy((tx) => applyQuotedMaterials(tx, quote, free))).toBeUndefined();
+		expect(await value("select unit_price from order_line where order_id = ?", [quote.id])).toBe(0);
 	});
 });
 
