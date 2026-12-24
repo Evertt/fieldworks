@@ -8,6 +8,8 @@
 /** What the keys of a tenant's orders' photos start with: `<tenant>/orders/`. */
 export const photoPrefix = (organizationId: string) => `${organizationId}/orders/`;
 
+export const orderDocumentPrefix = (organizationId: string) => `${organizationId}/order-documents/`;
+
 /** A new photo's key in the store: `<tenant>/orders/<uuid>.<extension>`. */
 export const photoKey = (organizationId: string, extension: string) =>
 	`${photoPrefix(organizationId)}${crypto.randomUUID()}.${extension}`;

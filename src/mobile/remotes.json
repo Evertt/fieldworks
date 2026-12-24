@@ -20,6 +20,7 @@
 	"src/lib/equipment/timeline/timeline.remote.ts#getUnitTimeline",
 	"src/lib/errors/report.remote.ts#reportClientError",
 	"src/lib/orders/order.remote.ts#getOrder",
+	"src/lib/orders/documents/documents.remote.ts#getOrderDocuments",
 	"src/lib/orders/photos.remote.ts#addPhotos",
 	"src/lib/orders/photos.remote.ts#deletePhoto",
 	"src/lib/orders/type-settings/type-settings.remote.ts#getOrderTypes",

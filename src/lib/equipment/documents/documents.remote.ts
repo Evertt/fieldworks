@@ -10,6 +10,7 @@
 import { and } from "drizzle-orm";
 import * as v from "valibot";
 
+import { MAX_DOCUMENT_TITLE } from "#lib/documents.ts";
 import { equipmentDocumentKinds } from "#lib/models.ts";
 import { id, text, textMax } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
@@ -24,7 +25,6 @@ import {
 	updateUnitDocument,
 } from "../server/documents.ts";
 import { unitBySerial } from "../server/lookup.ts";
-import { MAX_DOCUMENT_TITLE } from "./documents.ts";
 
 /**
  * The documents of the unit `serialNumber` that the viewer may read (a 404 if they may not read the

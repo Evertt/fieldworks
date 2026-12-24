@@ -13,13 +13,13 @@ import { join } from "node:path";
 import { isHttpError } from "@sveltejs/kit";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
+import { MAX_DOCUMENT_BYTES } from "#lib/documents.ts";
 import {
 	addDocument,
 	deleteDocument,
 	editDocument,
 	getUnitDocuments,
 } from "#lib/equipment/documents/documents.remote.ts";
-import { MAX_DOCUMENT_BYTES } from "#lib/equipment/documents/documents.ts";
 import { deleteEquipment } from "#lib/equipment/equipment.remote.ts";
 import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
 import { sweepOrderPhotos } from "#lib/orders/server/photos.ts";
@@ -74,13 +74,7 @@ const pdf = (name = "handleiding.pdf", size = 0) =>
 
 /** Bytes of a ZIP whose central directory names `entries`: an Office file's shape, for the sniff. */
 const zip = (entries: string[]) =>
-	new Uint8Array([
-		0x50,
-		0x4b,
-		0x03,
-		0x04,
-		...[...`${entries.join("\0")}\0`].map((char) => char.charCodeAt(0)),
-	]);
+	new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode(`${entries.join("\0")}\0`)]);
 const docx = () =>
 	new File([zip(["[Content_Types].xml", "word/document.xml"])], "schema.docx", {
 		type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

@@ -13,18 +13,18 @@
 
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
-	import FormField from "#lib/components/form/form-field.svelte";
+	import DocumentField from "#lib/components/form/document-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
-	import { formatFileSize, labelOptions } from "#lib/i18n/index.ts";
+	import { labelOptions } from "#lib/i18n/index.ts";
 	import { equipmentDocumentKinds } from "#lib/models.ts";
 
 	import DocumentDialog from "./document-dialog.svelte";
 	import DocumentList from "./document-list.svelte";
 	import { addDocument, deleteDocument, getUnitDocuments } from "./documents.remote.ts";
-	import { documentAccept, MAX_DOCUMENT_BYTES, type UnitDocument } from "./documents.ts";
+	import type { UnitDocument } from "./documents.ts";
 
 	let { serial }: { serial: string } = $props();
 
@@ -120,23 +120,7 @@
 					options={kinds}
 					value="manual"
 				/>
-				<FormField
-					label={m.equipment_documents_field_file()}
-					issues={form.fields.file.issues()}
-					description={m.equipment_documents_field_file_description({
-						size: formatFileSize(MAX_DOCUMENT_BYTES),
-					})}
-				>
-					{#snippet children({ id })}
-						<!-- The browser's own file input, which works without JavaScript. -->
-						<input
-							{...form.fields.file.as("file")}
-							{id}
-							accept={documentAccept}
-							class="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium"
-						/>
-					{/snippet}
-				</FormField>
+				<DocumentField field={form.fields.file} />
 			</Field.FieldGroup>
 			<Field.FieldError errors={form.fields.issues()} />
 			<div>

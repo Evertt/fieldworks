@@ -99,12 +99,17 @@ pub struct Head {
     headers: Vec<(String, String)>,
 }
 
-/// Whether `path` is a file of the server's: `/photos/<id>`, `/documents/<id>`, `/condition/photos/<id>`.
+/// Whether `path` is a file of the server's: `/photos/<id>`, `/documents/<id>`, `/documents/order/<id>`, `/condition/photos/<id>`.
 fn is_file(path: &str) -> bool {
-    ["/photos/", "/documents/", "/condition/photos/"]
-        .iter()
-        .filter_map(|folder| path.strip_prefix(folder))
-        .any(|id| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit()))
+    [
+        "/photos/",
+        "/documents/",
+        "/documents/order/",
+        "/condition/photos/",
+    ]
+    .iter()
+    .filter_map(|folder| path.strip_prefix(folder))
+    .any(|id| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 /// Where the page's request goes, if it may send it: a remote function's, a plain form's or a QR
@@ -526,6 +531,7 @@ mod tests {
 
     #[test]
     fn serves_only_files() {
+        assert!(is_file("/documents/order/12"));
         assert!(is_file("/photos/12") && is_file("/documents/3") && is_file("/condition/photos/4"));
         assert!(!is_file("/photos/") && !is_file("/photos/12/../..") && !is_file("/my"));
     }

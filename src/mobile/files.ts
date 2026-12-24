@@ -1,5 +1,5 @@
 /**
- * The server's files (`/photos/<id>`, `/documents/<id>`), which need the session and so can't load
+ * The server's files (`/photos/<id>`, `/documents/<id>`, `/documents/order/<id>`), which need the session and so can't load
  * from the bundle's origin: the `backend:` scheme fetches them natively, with the session
  * (`src-tauri/src/backend.rs`). An image that fails to load is loaded again through it, and a link
  * to a file opens over the page, as the app has no other tab to open it in.
@@ -8,7 +8,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 
 import { m } from "#lib/paraglide/messages.js";
 
-const filePath = /^\/(photos|documents|condition\/photos)\/\d+$/;
+const filePath = /^\/(photos|documents|documents\/order|condition\/photos)\/\d+$/;
 
 /** The path of a file of the server's that `href` names, or null. */
 function fileOf(href: string) {

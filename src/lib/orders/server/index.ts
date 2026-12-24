@@ -1,6 +1,7 @@
 export * from "./acceptance.ts";
 export * from "./creation.ts";
 export * from "./field.ts";
+export { serveOrderDocument, sweepOrderDocuments } from "./documents.ts";
 export * from "./lifecycle.ts";
 export * from "./lookup.ts";
 export { orderCommitted } from "./hooks.ts";

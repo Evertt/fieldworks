@@ -132,6 +132,7 @@ const isIntegration = (routeId: string | null) => routeId?.startsWith("/(api)/")
 const isForAnyRole = (routeId: string | null) =>
 	routeId === "/bug-reports" ||
 	routeId === "/photos/[id]" ||
+	routeId === "/documents/order/[id]" ||
 	routeId === "/documents/[id]" ||
 	(routeId?.startsWith("/(ops)/") ?? false);
 
