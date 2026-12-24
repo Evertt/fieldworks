@@ -7,25 +7,18 @@
 	import AppBar from "#lib/client/app-bar.svelte";
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import MonthCalendar from "#lib/components/month-calendar.svelte";
-	import { currentDay, dayOf, isDay } from "#lib/dates.ts";
+	import { currentDay, isDay } from "#lib/dates.ts";
 	import { formatLongDay } from "#lib/i18n/index.ts";
 
-	import { getPortalOrders } from "../../client.remote.ts";
+	import { getPortalCalendar } from "../../client.remote.ts";
 	import OrderList from "../../order-list.svelte";
 
-	const orders = $derived(await getPortalOrders());
 	const asked = $derived(page.url.searchParams.get("on") ?? undefined);
 	const day = $derived(isDay(asked) ? Temporal.PlainDate.from(asked) : currentDay());
-	const byDay = $derived(
-		Map.groupBy(
-			orders.filter((order) => order.scheduledFor && order.status !== "cancelled"),
-			(order) => dayOf(order.scheduledFor!).toString(),
-		),
-	);
-	const counts = $derived(new Map([...byDay].map(([on, { length }]) => [on, length])));
-	const visits = $derived(byDay.get(day.toString()) ?? []);
-
-	refreshOnActivity(() => getPortalOrders().refresh(), { types: ["order"] });
+	const calendar = $derived(await getPortalCalendar(day.toString()));
+	const counts = $derived(new Map(calendar.counts.map(({ on, count }) => [on, count])));
+	const visits = $derived(calendar.visits);
+	refreshOnActivity(() => getPortalCalendar(day.toString()).refresh(), { types: ["order"] });
 </script>
 
 <AppBar

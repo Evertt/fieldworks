@@ -12,15 +12,16 @@ import { ANTHROPIC_API_KEY } from "$app/env/private";
  * fails, the keyword rules answer alone, so the page never waits on it for long or breaks.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { and, asc, desc, eq, gte, ne } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 
 import { getTimeZone } from "#lib/dates.ts";
-import { absences } from "#lib/engineers/extensions.ts";
 import { type OrderPriority, orderPriorities, type ReportFault } from "#lib/models.ts";
 import { isOneOf } from "#lib/one-of.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import {
 	type CustomerAccess,
+	currentTenant,
+	sameTenant,
 	customerOrders,
 	inTenant,
 	tenantJoin,
@@ -35,9 +36,9 @@ import {
 	orderRequest,
 	orderUnit,
 } from "#lib/server/db/schema.ts";
-import { collect } from "#lib/server/extensions.ts";
 
 import { orderByNumber } from "./lookup.ts";
+import { awayBetween, bookings } from "./slots.ts";
 import { listedUnitsOf } from "./units.ts";
 
 /** How long a response may take at each priority (the client's: spoed 4 h … laag 14 days). */
@@ -130,12 +131,6 @@ export function urgencyOf(text: string): { priority: OrderPriority; word: string
 export const respondBefore = (reported: Temporal.Instant, priority: OrderPriority) =>
 	reported.add({ hours: responseHours[priority] });
 
-/** The working day's hours an engineer can be planned in. */
-const DAY_START = 8;
-const DAY_END = 17;
-/** The hours a planned job takes on an engineer's day, to space out the proposed times. */
-const JOB_HOURS = 2;
-
 interface Candidate {
 	id: number;
 	name: string;
@@ -151,7 +146,7 @@ interface Candidate {
  * who's away that day. Exact and
  * deterministic, as the client asks: the model never reckons times.
  */
-async function suggestSlot(
+export async function suggestSlot(
 	candidates: Candidate[],
 	priority: OrderPriority,
 	deadline: Temporal.Instant,
@@ -161,32 +156,10 @@ async function suggestSlot(
 	const timeZone = getTimeZone();
 	const today = now.toZonedDateTimeISO(timeZone);
 	const horizon = deadline.toZonedDateTimeISO(timeZone).toPlainDate();
-	// Their planned jobs from today on, by engineer and day.
-	const planned = await db
-		.select({ engineerId: order.engineerId, scheduledFor: order.scheduledFor })
-		.from(order)
-		.where(
-			and(
-				inTenant(order),
-				inList(
-					order.engineerId,
-					candidates.map((each) => each.id),
-				),
-				gte(order.scheduledFor, today.startOfDay().toInstant()),
-				inList(order.status, ["scheduled", "in_progress"]),
-			),
-		);
-	const load = new Map<string, number>();
-	for (const job of planned) {
-		if (!job.scheduledFor) continue;
-		const key = `${job.engineerId}/${job.scheduledFor.toZonedDateTimeISO(timeZone).toPlainDate().toString()}`;
-		load.set(key, (load.get(key) ?? 0) + 1);
-	}
-
 	// The days to look at: today for an urgent report, then working days up to the deadline (at
 	// least three, so a deadline tonight still offers tomorrow).
 	const days: Temporal.PlainDate[] = [];
-	if (priority === "urgent" && today.hour < DAY_END - 1) days.push(today.toPlainDate());
+	if (priority === "urgent") days.push(today.toPlainDate());
 	for (
 		let day = today.toPlainDate().add({ days: 1 });
 		days.length < 10;
@@ -197,28 +170,22 @@ async function suggestSlot(
 		days.push(day);
 	}
 
-	// Who's on leave or sick, whole days: an engineer who's away part of a day isn't proposed on it.
-	const absent = days.length
-		? (await collect(absences, { start: days[0], end: days[days.length - 1] })).flat()
-		: [];
-	const isAway = (id: number, day: Temporal.PlainDate) =>
-		absent.some(
-			(each) =>
-				each.engineerId === id &&
-				Temporal.PlainDate.compare(each.start, day) <= 0 &&
-				(!each.end || Temporal.PlainDate.compare(each.end, day) >= 0),
-		);
+	const isAway = await awayBetween(days[0], days[days.length - 1]);
+	const available = await bookings(days[0], days[days.length - 1]);
 
 	// The specialty's engineers first, so they win a tie.
 	const ranked = [...candidates].sort((a, b) => Number(b.matches) - Number(a.matches));
-	let best: { candidate: Candidate; day: Temporal.PlainDate; jobs: number } | undefined;
+	let best:
+		| { candidate: Candidate; day: Temporal.PlainDate; times: string[]; jobs: number }
+		| undefined;
 	for (const day of days) {
 		let quietest: typeof best;
 		for (const candidate of ranked) {
 			if (isAway(candidate.id, day)) continue;
-			const jobs = load.get(`${candidate.id}/${day.toString()}`) ?? 0;
-			if (DAY_START + jobs * JOB_HOURS >= DAY_END) continue;
-			if (!quietest || jobs < quietest.jobs) quietest = { candidate, day, jobs };
+			if (quietest?.jobs === 0) break;
+			const { jobs, times } = available(candidate.id, day, now);
+			if (times.length && (!quietest || jobs < quietest.jobs))
+				quietest = { candidate, day, jobs, times };
 		}
 		if (!quietest) continue;
 		const inTime = Temporal.PlainDate.compare(day, horizon) <= 0;
@@ -229,24 +196,14 @@ async function suggestSlot(
 	}
 	if (!best) return null;
 
-	let hour = DAY_START + best.jobs * JOB_HOURS;
-	let minute = 0;
-	if (best.day.equals(today.toPlainDate())) {
-		// Not before the next half hour.
-		const soon = today.add({ minutes: 30 });
-		const soonHour = soon.hour + (soon.minute > 30 ? 1 : 0);
-		if (soonHour > hour || (soonHour === hour && soon.minute > 0)) {
-			hour = soonHour;
-			minute = soon.minute > 0 && soon.minute <= 30 ? 30 : 0;
-		}
-	}
 	return {
 		engineerId: best.candidate.id,
 		engineerName: best.candidate.name,
 		matchesSpecialty: best.candidate.matches,
 		specialtyKnown: candidates.some((each) => each.matches),
 		day: best.day.toString(),
-		time: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+		time: best.times[0],
+		times: best.times,
 		jobsThatDay: best.jobs,
 	};
 }
@@ -269,7 +226,10 @@ async function triageFacts(number: string) {
 			})
 			.from(order)
 			.innerJoin(...tenantJoin(customer, order.customerId))
-			.leftJoin(orderRequest, eq(orderRequest.orderId, order.id))
+			.leftJoin(
+				orderRequest,
+				and(sameTenant(orderRequest, order), eq(orderRequest.orderId, order.id)),
+			)
 			.where(where),
 	);
 	const units =
@@ -503,10 +463,19 @@ export interface Triage {
 const judged = new Map<string, ReturnType<typeof claudeTriage>>();
 
 function judge(facts: Facts, ruled: OrderPriority) {
-	const key = `${facts.order.id}/${facts.order.description}/${getLocale()}`;
+	const key = JSON.stringify([
+		currentTenant().organizationId,
+		getLocale(),
+		ruled,
+		facts.order,
+		facts.units,
+		facts.history,
+		facts.duplicates.length,
+	]);
 	const known = judged.get(key);
 	if (known) return known;
 	const judgement = claudeTriage(facts, ruled);
+	if (judged.size >= 128) judged.delete(judged.keys().next().value!);
 	judged.set(key, judgement);
 	judgement.catch(() => judged.delete(key));
 	return judgement;

@@ -22,6 +22,7 @@ import {
 	organizationId,
 	rows,
 	shltr,
+	south,
 	submit,
 	value,
 	withoutModule,
@@ -165,7 +166,14 @@ test("a year's sales count the materials of orders completed in it, against thei
 	};
 	await work("2019-03-01T12:00:00Z");
 	await work("2019-09-01T12:00:00Z");
-	await work("2020-02-01T12:00:00Z");
+	await work("2019-12-31T23:00:00Z");
+	expect(
+		(await as(north.member, () => data(getMaterialSales, 2019), { timeZone: "UTC" }))[0].orders,
+	).toBe(3);
+	for (const who of [north.customer, north.engineer])
+		expect((await as(who, () => call(getMaterialSales, 2019))).status).toBe(403);
+	expect((await as(south.member, () => call(getMaterialSales, 2019))).status).toBe(404);
+	expect(await as(shltr.owner, () => data(getMaterialSales, 2019))).toEqual([]);
 	const sales = await as(north.member, () => data(getMaterialSales, 2019));
 	expect(sales).toMatchObject([
 		{ sku: "SOLD-1", used: 4, turnover: 1600, orders: 2, margin: 600 },

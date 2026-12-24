@@ -10,6 +10,7 @@
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 	import UserIcon from "@lucide/svelte/icons/user";
 
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatDateTime, formatLongDay } from "#lib/i18n/index.ts";
 
@@ -34,19 +35,23 @@
 		selected?: boolean;
 		/** The time it's planned at in the batch, when another proposal took its own. */
 		plannedTime?: string;
-		onproposal: (slot: { engineerId: number; day: string; time: string } | null) => void;
+		onproposal: (slot: { engineerId: number; day: string; times: string[] } | null) => void;
 	} = $props();
 
 	const triage = $derived(await getTriage(report.number));
 
-	// Hands the slot to the page once the proposal is in, and ticks the report when it has one.
-	let told = false;
+	// Leave changed suggestions for the planner to review.
+	let previous: string | undefined;
 	$effect(() => {
-		if (told) return;
-		told = true;
 		const slot = triage.slot;
-		onproposal(slot && { engineerId: slot.engineerId, day: slot.day, time: slot.time });
-		if (slot) selected = true;
+		const signature = JSON.stringify(slot);
+		if (signature === previous) return;
+		selected = previous === undefined && !!slot;
+		previous = signature;
+		onproposal(slot && { engineerId: slot.engineerId, day: slot.day, times: slot.times });
+	});
+	refreshOnActivity(() => getTriage(report.number).refresh(), {
+		types: ["order", "engineer", "workforce_absence"],
 	});
 </script>
 
@@ -62,7 +67,7 @@
 		type="checkbox"
 		class="mt-1 size-4 shrink-0 accent-primary"
 		bind:checked={selected}
-		disabled={!triage.slot}
+		disabled={!plannedTime}
 		aria-label={m.orders_assistant_select({ number: report.number })}
 	/>
 	<div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -92,15 +97,17 @@
 			</span>
 		</div>
 		<div class="rounded-md border border-primary/20 bg-primary/5 p-3 text-sm">
-			{#if triage.slot}
+			{#if triage.slot && plannedTime}
 				<p>
 					<span class="font-medium">{triage.slot.engineerName}</span>,
 					{formatLongDay(Temporal.PlainDate.from(triage.slot.day))}
-					{m.orders_triage_at({ time: plannedTime ?? triage.slot.time })}
+					{m.orders_triage_at({ time: plannedTime })}
 					<span class="text-muted-foreground">
 						· {m.orders_assistant_respond_before({ time: formatDateTime(triage.respondBefore) })}
 					</span>
 				</p>
+			{:else}
+				<p>{m.orders_assistant_no_time()}</p>
 			{/if}
 			{#if triage.reason}
 				<p class="mt-1 text-muted-foreground">{triage.reason}</p>

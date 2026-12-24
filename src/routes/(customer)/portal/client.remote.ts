@@ -7,11 +7,12 @@
  * customer: no prices, notes or other customers, and of the engineer only their first name.
  */
 import { error, invalid, redirect } from "@sveltejs/kit";
-import { and, asc, desc, eq, gte, isNotNull, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, ne, type SQL } from "drizzle-orm";
 import * as v from "valibot";
 
 import { everyLoggedType } from "#lib/activity/index.ts";
 import { siteColumns } from "#lib/customers/server/index.ts";
+import { dayOf, monthGrid } from "#lib/dates.ts";
 import {
 	customerUnits,
 	readLocation,
@@ -35,7 +36,7 @@ import {
 	readWorkRecord,
 	reportOrder,
 } from "#lib/orders/server/index.ts";
-import { id, text } from "#lib/schema.ts";
+import { date, id, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import {
 	currentCustomer,
@@ -47,6 +48,7 @@ import {
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { activity, customerSite, equipment, order, orderRequest } from "#lib/server/db/schema.ts";
+import { inDays } from "#lib/server/lists/index.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { forCustomers } from "#lib/server/remote-functions.ts";
@@ -127,6 +129,29 @@ const rejectedSince = (since: Temporal.Instant) =>
 export const getPortalOrders = forCustomers.query(async () => {
 	const access = await currentCustomer();
 	return ordersWhere(access);
+});
+
+/** Count just the visible weeks. Fetch details only for the chosen day, without the inbox cap. */
+export const getPortalCalendar = forCustomers.query(date(), async (day) => {
+	const access = await currentCustomer();
+	const on = day.toString();
+	const active = ne(order.status, "cancelled");
+	const dates = await db
+		.select({ at: order.scheduledFor })
+		.from(order)
+		.where(
+			and(await visibleOrNone("order"), active, inDays(order.scheduledFor, [monthGrid(day).range])),
+		);
+	const byDay = Map.groupBy(dates, ({ at }) => dayOf(at!).toString());
+	const visits = await ordersWhere(
+		access,
+		and(active, inDays(order.scheduledFor, [{ from: on, to: on }])),
+		-1,
+	);
+	return {
+		counts: [...byDay].map(([on, { length }]) => ({ on, count: length })),
+		visits: visits.sort((a, b) => Temporal.Instant.compare(a.scheduledFor!, b.scheduledFor!)),
+	};
 });
 
 /**

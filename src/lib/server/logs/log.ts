@@ -40,6 +40,16 @@ function readable<T>(read: () => T): T | undefined {
 	}
 }
 
+/** Links carrying an invitation or legacy reset identifier are bearer secrets. */
+export function logPath(path: string) {
+	return path
+		.split(/[?#]/)[0]
+		.replace(/^\/(invite|api\/auth\/reset-password)\/.*/, "/$1/[redacted]");
+}
+export function privatePage(path?: string) {
+	return !!path && /^\/(invite|password|account|api\/auth)(\/|$)/.test(path);
+}
+
 /**
  * Where a request was and who made it, for its log lines: its route, its page's path (no query,
  * which may hold what was searched for), the remote function it calls, and the user and tenant of
@@ -49,7 +59,7 @@ function readable<T>(read: () => T): T | undefined {
 export function requestFields(event: RequestEvent) {
 	return {
 		route: readable(() => event.route.id),
-		url: readable(() => event.url.pathname),
+		url: readable(() => logPath(event.url.pathname)),
 		remote: remoteName(event),
 		userId: event.locals.user?.id,
 		organizationId: event.locals.tenant?.organizationId,
@@ -85,14 +95,31 @@ export function logServerError(
 	event: RequestEvent,
 	{ errorId, status, error }: { errorId: string; status: number; error: unknown },
 ) {
+	const fields = requestFields(event);
+	const sensitive =
+		privatePage(fields.url) ||
+		[
+			"askForPassword",
+			"choosePassword",
+			"changePassword",
+			"addOrganization",
+			"resendOwner",
+			"acceptInvitation",
+			"getInvitation",
+			"createAccount",
+		].includes(fields.remote ?? "");
 	logLine({
 		type: "error",
 		side: "server",
 		errorId,
 		status,
-		message: error instanceof Error ? error.message : String(error),
-		stack: error instanceof Error ? error.stack : undefined,
-		causes: causesOf(error),
-		...requestFields(event),
+		message: sensitive
+			? "Account request failed"
+			: error instanceof Error
+				? error.message
+				: String(error),
+		stack: !sensitive && error instanceof Error ? error.stack : undefined,
+		causes: sensitive ? undefined : causesOf(error),
+		...fields,
 	});
 }

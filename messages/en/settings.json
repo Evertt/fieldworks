@@ -170,5 +170,10 @@
 	"settings_organizations_orders": "Orders",
 	"settings_organizations_modules": "Modules on",
 	"settings_organizations_used": "Last order",
-	"settings_organizations_created": "Added"
+	"settings_organizations_created": "Added",
+	"settings_organizations_resend": "Resend invitation",
+	"settings_organizations_unsent": "The organization was saved. Mail to {email} failed. Check mail settings and resend the invitation.",
+	"settings_organizations_pending": "This owner already has an invitation for that organization. Resend it from the list.",
+	"settings_organizations_changed": "The invitation changed or the organization has members now. Refresh the list.",
+	"settings_organizations_replace": "Send a new invitation for {name} to {email}? The previous link will expire immediately."
 }

@@ -5,26 +5,38 @@ The state on 24 December 2026, by what people do rather than by model. The data'
 
 ## Covered
 
-| In My24Service                                                 | In Fieldworks                                                                                     |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `shltr` app: report a malfunction on equipment, follow orders  | The app's customer portal: report (also from a unit's QR code), follow, bell and mail             |
-| `my24` app: assigned orders, start, end, work order, signature | The same app's engineer portal: on my way, start, both signatures, the work order by mail         |
-| Accepting and rejecting customers' orders                      | "Awaiting acceptance", with planning in the same step                                             |
-| Order activity: work, travel, distance, extra work, correction | Time on the order, per engineer and visit                                                         |
-| Several engineers on an order                                  | Colleagues on an order                                                                            |
-| Materials on an order, from a stock location                   | Materials with their place; an engineer's own van first                                           |
-| Orders between partner companies                               | The Partners module: request, accept, result back                                                 |
-| Statuscodes with their actions (mail, status, alert)           | The Automations module: own statuses and what follows from them                                   |
-| Order documents, references, contacts, remarks, time window    | On the order; documents private or visible to the customer                                        |
-| Orders made by an engineer                                     | Follow-up work from a job or a scanned unit, planned by themselves where the order type allows it |
-| Checklists on equipment                                        | The Checklists and Condition modules                                                              |
-| Quotations with a signature                                    | The Quotations module, with versions and optional lines                                           |
-| Work hours, projects, leave, sick leave, contract hours        | The Workforce module                                                                              |
-| Maintenance contracts                                          | The Contracts and Maintenance modules                                                             |
-| Suppliers and purchase orders                                  | The Purchasing module: what's low, order by mail, receive in parts                                |
-| Planner's and sales' screens in the `my24` app                 | The planner's pages in the app                                                                    |
-| Invoices                                                       | The Invoicing module                                                                              |
-| Branches and customers, equipment, locations                   | Customers with sites, locations and units; a contact sees all sites or some                       |
+| In My24Service                                                 | In Fieldworks                                                                                                                                  |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shltr` app: report a malfunction on equipment, follow orders  | The app's customer portal: report (also from a unit's QR code), follow, bell and mail                                                          |
+| `my24` app: assigned orders, start, end, work order, signature | The same app's engineer portal: on my way, start, both signatures, the work order by mail                                                      |
+| Accepting and rejecting customers' orders                      | "Awaiting acceptance", with planning in the same step                                                                                          |
+| Order activity: work, travel, distance, extra work, correction | Time on the order, per engineer and visit                                                                                                      |
+| Several engineers on an order                                  | Colleagues on an order                                                                                                                         |
+| Materials on an order, from a stock location                   | Materials with their place and the engineer's own van first                                                                                    |
+| Orders between partner companies                               | Separate assignments to multiple partners, progress, hours, results, materials used and selected photo copies. Prices and stock stay separate. |
+| An engineer’s daily stops                                      | Schedule orders the stops per engineer. My work points to the next stop.                                                                       |
+| Dispatch suggestions                                           | Checks approved absences, primary and colleague bookings and work windows on each proposal.                                                    |
+| Office and engineer chat                                       | Private live thread per order with bell alerts for the office and assigned engineers.                                                          |
+| Offline notes                                                  | The installed engineer app queues order notes and retries in the foreground with duplicate protection.                                         |
+| Password reset and account                                     | A single-use mailed link resets the password and signs out all sessions. Each role can change their own name and password.                     |
+| Organizations                                                  | Installation developers create an organization and invite its first owner. Resend replaces a pending link before anyone joins.                 |
+| Order statistics                                               | Office totals by local creation year, month, type, customer and lead engineer, including hours and median completion days.                     |
+| Material sales                                                 | Purchasing shows usage and turnover by local completion year, with estimated margin where the current purchase cost is known.                  |
+| Visit calendars                                                | Customers see scheduled visits at permitted sites. Planners see the tenant’s appointments. Both can select a day on the month grid.            |
+| Buildings and locations                                        | Named places at sites, optional building, documents, unit list and printable QR for portal access and fault reports. Free text still works.    |
+| Annual budget                                                  | Office forecasts per customer and company from contract months, other maintenance, replacements and work. Managers set independent limits.     |
+| Purchase history import                                        | Suppliers, material supplier and cost, orders, lines and received quantities. Opening stock already includes receipts.                         |
+| Statuscodes with their actions (mail, status, alert)           | The Automations module: own statuses and what follows from them                                                                                |
+| Order documents, references, contacts, remarks, time window    | On the order; documents private or visible to the customer                                                                                     |
+| Orders made by an engineer                                     | Follow-up work from a job or a scanned unit, planned by themselves where the order type allows it                                              |
+| Checklists on equipment                                        | The Checklists and Condition modules                                                                                                           |
+| Quotations with a signature                                    | The Quotations module, with versions and optional lines                                                                                        |
+| Work hours, projects, leave, sick leave, contract hours        | The Workforce module                                                                                                                           |
+| Maintenance contracts                                          | The Contracts and Maintenance modules                                                                                                          |
+| Suppliers and purchase orders                                  | The Purchasing module: what's low, order by mail, receive in parts                                                                             |
+| Planner's and sales' screens in the `my24` app                 | The planner's pages in the app                                                                                                                 |
+| Invoices                                                       | The Invoicing module, including a mailed portal link                                                                                           |
+| Branches and customers, equipment, locations                   | Customers with sites, locations and units; a contact sees all sites or some                                                                    |
 
 ## Different on purpose
 
@@ -37,14 +49,14 @@ The state on 24 December 2026, by what people do rather than by model. The data'
 
 ## Not there yet
 
-| Missing                                                             | How much it matters                                                                     |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Push notifications on the phone                                     | High for engineers. Needs a paid Apple developer team. Until then: the bell and mail    |
-| Android                                                             | High if anyone uses it. The app is built with Tauri, which has it; nothing is tried yet |
-| Working without a connection                                        | Pages opened before can be read; changes need a connection                              |
-| Reservations at a supplier, purchase order as a PDF                 | Low. Suppliers, purchase orders by mail and receiving them are there                    |
-| Text messages from an automation                                    | Medium. Needs a provider. Mail and office alerts are there                              |
-| Partners: order lines, more than one partner per order, photos back | Medium. Description, planning, status and result do go across                           |
-| Trips with several stops for a crew, student workers                | Only for tenants that use them                                                          |
-| Chat between colleagues, and engineers' live position               | Low, and the second is a privacy choice first                                           |
-| Teamleader, BIM and the web shop's links                            | Only for tenants that use them. The Parts shop is there                                 |
+| Missing                                             | How much it matters                                                                     |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Push notifications on the phone                     | High for engineers. Needs a paid Apple developer team. Until then: the bell and mail    |
+| Android                                             | High if anyone uses it. The app is built with Tauri, which has it; nothing is tried yet |
+| Offline edits beyond notes                          | Time entries and photos need a connection.                                              |
+| Reservations at a supplier, purchase order as a PDF | Low. Suppliers, purchase orders by mail and receiving them are there                    |
+| Text messages from an automation                    | Medium. Needs a provider. Mail and office alerts are there                              |
+| Partner billing lines                               | Shared materials are informational. No price or invoice synchronization.                |
+| Shared crew itineraries and student roles           | Each engineer has a route. There is no separate student workflow.                       |
+| General staff chat and live tracking                | Chat is tied to orders. Live tracking needs a privacy decision.                         |
+| Teamleader, BIM and the web shop's links            | Only for tenants that use them. The Parts shop is there                                 |

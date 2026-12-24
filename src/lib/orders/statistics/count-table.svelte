@@ -26,7 +26,7 @@
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
-				{#each rows as [name, ...counts] (name)}
+				{#each rows as [name, ...counts], row (row)}
 					<Table.Row>
 						<Table.Cell>{name}</Table.Cell>
 						{#each counts as value, i (i)}

@@ -120,7 +120,7 @@ export function folderStore(folder: string): FileStore {
 }
 
 /** The buckets the entry passes with each request on Cloudflare, by their name there. */
-export type BucketName = Exclude<keyof DurableRequest, "storage">;
+export type BucketName = Exclude<keyof DurableRequest, "storage" | "waitUntil">;
 
 /**
  * The request's store of `bucket`: on Cloudflare the R2 bucket the entry passes along, else the

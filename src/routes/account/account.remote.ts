@@ -5,7 +5,7 @@ import { isAPIError } from "better-auth/api";
 import * as v from "valibot";
 
 import { text, textMax } from "#lib/schema.ts";
-import { auth, currentUser } from "#lib/server/auth/index.ts";
+import { auth, currentUser, forgetResetLinks } from "#lib/server/auth/index.ts";
 import { forUsers } from "#lib/server/remote-functions.ts";
 
 import { newPassword } from "../new-password.ts";
@@ -39,6 +39,7 @@ export const changePassword = forUsers.form(
 				body: { currentPassword: _current, newPassword: _password, revokeOtherSessions: true },
 				headers: getRequestEvent().request.headers,
 			});
+			await forgetResetLinks(currentUser().id);
 		} catch (e) {
 			if (isAPIError(e) && e.statusCode < 500) invalid(issue._current(m.auth_password_wrong()));
 			throw e;

@@ -51,3 +51,21 @@ test("a cause that leads back to itself is logged once", () => {
 	error.cause = inner;
 	expect(logged(error).causes).toEqual([{ message: "inner" }]);
 });
+
+test("private page paths and causes never disclose a link", () => {
+	const original = event.url;
+	try {
+		for (const path of [
+			"/invite/private-link",
+			"/password?token=private-link",
+			"/api/auth/reset-password/private-link",
+		]) {
+			event.url = new URL(path, original);
+			const line = logged(new Error("private-link", { cause: new Error("private-link") }));
+			expect(JSON.stringify(line)).not.toContain("private-link");
+			expect(line.errorId).toBe("e1");
+		}
+	} finally {
+		event.url = original;
+	}
+});

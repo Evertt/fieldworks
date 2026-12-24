@@ -38,6 +38,8 @@ much, and what's left after what they cost at your last purchase.
 Suppliers are under **Suppliers** on the same page. Only the office sees purchasing: engineers and
 customers never see what things cost you.
 
+The completion date in your time zone determines the year. Orders without a completion date are omitted. Margin uses the current purchase cost as an estimate and stays unknown if that cost is missing.
+
 <HowItWorks />
 
 A delivery goes through the materials module's `receiveDelivery()`, so the stock ledger and the log

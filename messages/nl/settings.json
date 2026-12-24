@@ -170,5 +170,10 @@
 	"settings_organizations_orders": "Opdrachten",
 	"settings_organizations_modules": "Modules aan",
 	"settings_organizations_used": "Laatste opdracht",
-	"settings_organizations_created": "Toegevoegd"
+	"settings_organizations_created": "Toegevoegd",
+	"settings_organizations_resend": "Uitnodiging opnieuw sturen",
+	"settings_organizations_unsent": "De organisatie is opgeslagen. De e-mail aan {email} is niet verzonden. Controleer de mailinstellingen en stuur de uitnodiging opnieuw.",
+	"settings_organizations_pending": "Deze eigenaar heeft al een uitnodiging voor die organisatie. Stuur deze opnieuw vanuit de lijst.",
+	"settings_organizations_changed": "De uitnodiging is gewijzigd of de organisatie heeft inmiddels leden. Vernieuw de lijst.",
+	"settings_organizations_replace": "Een nieuwe uitnodiging voor {name} naar {email} sturen? De vorige link vervalt meteen."
 }

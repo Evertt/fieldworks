@@ -423,5 +423,6 @@
 	"orders_chat_message": "Message",
 	"orders_chat_send": "Send message",
 	"orders_chat_field": "Engineer",
-	"orders_chat_office": "Office"
+	"orders_chat_office": "Office",
+	"orders_assistant_no_time": "No room in this batch. Plan separately."
 }
