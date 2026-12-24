@@ -190,6 +190,7 @@
 	"src/routes/(field)/notifications.remote.ts#markNotificationsSeen",
 	"src/routes/(planner)/planner/planner.remote.ts#getCustomerWork",
 	"src/routes/(planner)/planner/planner.remote.ts#getPlannerDay",
+	"src/routes/(planner)/planner/planner.remote.ts#getPlannerMonth",
 	"src/routes/(planner)/planner/planner.remote.ts#getPlannerWork",
 	"src/routes/(planner)/planner/planner.remote.ts#orderFromPhone",
 	"src/routes/(planner)/planner/planner.remote.ts#planFromPhone",

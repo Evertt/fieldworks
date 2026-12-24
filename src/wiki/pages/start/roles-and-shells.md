@@ -80,6 +80,9 @@ an engineer scheduled, the engineer on the way, resolved (or rejected, with the 
 in the header tells each change of their orders, and the contact who reported a breakdown also
 gets an email per change, in the language they reported it in.
 
+The calendar at the top of Orders shows a month, with a mark on the days someone comes. Tap a day to see
+its visits.
+
 A row on Home, **All sites**, opens `/portal/sites`: every site the contact follows in one view,
 live, worst first, so a head office sees at a glance where a fault is open, an engineer is on the
 way or a unit is critical (see [All sites](/wiki/domains/sites-overview)). Each site has its page

@@ -82,6 +82,9 @@ afgewezen, met de reden). De bel in de kop meldt elke wijziging van hun opdracht
 klantcontact dat een storing meldde, krijgt ook een e-mail per wijziging, in de taal waarin hij
 hem meldde.
 
+De agenda bovenaan Opdrachten toont een maand, met een teken op de dagen dat er iemand komt. Tik op een
+dag om de bezoeken te zien.
+
 Een rij op Start, **Alle vestigingen**, opent `/portal/sites`: alle vestigingen die het
 klantcontact volgt in één beeld, live, de slechtste bovenaan, zodat een hoofdkantoor in één
 oogopslag ziet waar een storing openstaat, een monteur onderweg is of een apparaat kritiek is (zie

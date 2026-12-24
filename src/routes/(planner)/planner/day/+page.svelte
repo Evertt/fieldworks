@@ -3,15 +3,17 @@
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import CalendarOffIcon from "@lucide/svelte/icons/calendar-off";
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 	import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
 	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
+	import MonthCalendar from "#lib/components/month-calendar.svelte";
 	import { currentDay, isDay } from "#lib/dates.ts";
 	import { formatLongDay, formatTime } from "#lib/i18n/index.ts";
 
 	import OrderCards from "../order-cards.svelte";
-	import { getPlannerDay } from "../planner.remote.ts";
+	import { getPlannerDay, getPlannerMonth } from "../planner.remote.ts";
 
 	const asked = $derived(page.url.searchParams.get("on") ?? undefined);
 	const day = $derived(isDay(asked) ? Temporal.PlainDate.from(asked) : currentDay());
@@ -22,12 +24,21 @@
 		),
 	);
 
-	const to = (days: number) =>
-		`${resolve("/(planner)/planner/day")}?on=${day.add({ days }).toString()}`;
+	const href = (on: Temporal.PlainDate) =>
+		`${resolve("/(planner)/planner/day")}?on=${on.toString()}`;
+	const to = (days: number) => href(day.add({ days }));
+	let showMonth = $state(false);
+	const month = $derived(day.with({ day: 1 }).toString());
 
-	refreshOnActivity(() => getPlannerDay(day.toString()).refresh(), {
-		types: ["order", "customer"],
-	});
+	refreshOnActivity(
+		async () => {
+			await Promise.all([
+				getPlannerDay(day.toString()).refresh(),
+				showMonth && getPlannerMonth(month).refresh(),
+			]);
+		},
+		{ types: ["order", "customer"] },
+	);
 </script>
 
 <svelte:head>
@@ -45,7 +56,16 @@
 		<ChevronLeftIcon />
 	</Button>
 	<h1 class="text-center text-xl font-semibold tracking-tight">
-		{day.equals(currentDay()) ? m.portal_today() : formatLongDay(day)}
+		<button
+			type="button"
+			class="inline-flex min-h-11 items-center gap-1.5"
+			aria-expanded={showMonth}
+			title={m.portal_planner_month()}
+			onclick={() => (showMonth = !showMonth)}
+		>
+			{day.equals(currentDay()) ? m.portal_today() : formatLongDay(day)}
+			<ChevronDownIcon class={["size-5 transition-transform", showMonth && "rotate-180"]} />
+		</button>
 	</h1>
 	<Button
 		href={to(1)}
@@ -57,6 +77,14 @@
 		<ChevronRightIcon />
 	</Button>
 </div>
+
+{#if showMonth}
+	<MonthCalendar
+		{day}
+		counts={new Map((await getPlannerMonth(month)).map(({ on, count }) => [on, count]))}
+		{href}
+	/>
+{/if}
 
 {#each teams as [engineer, theirs] (engineer)}
 	<OrderCards

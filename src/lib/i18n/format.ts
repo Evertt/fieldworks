@@ -119,6 +119,9 @@ export const formatLongDay = dateFormatter({ weekday: "long", day: "numeric", mo
 /** Formats a month, e.g. `October 2026`, in Dutch `oktober 2026`. */
 export const formatMonth = dateFormatter({ month: "long", year: "numeric" });
 
+/** Formats a day of the week, e.g. `Mon`, in Dutch `ma`. */
+export const formatWeekday = dateFormatter({ weekday: "short" });
+
 /** Formats a month of a known year, e.g. `Oct`, in Dutch `okt`. */
 export const formatShortMonth = dateFormatter({ month: "short" });
 

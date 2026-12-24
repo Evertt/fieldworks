@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
+	import CalendarDaysIcon from "@lucide/svelte/icons/calendar-days";
 	import ClipboardListIcon from "@lucide/svelte/icons/clipboard-list";
 
 	import AppBar from "#lib/client/app-bar.svelte";
@@ -52,7 +53,19 @@
 	const shown = $derived(orders.filter((order) => tabs[tab].keep(order.status)));
 </script>
 
-<AppBar title={m.client_nav_orders()} />
+<AppBar title={m.client_nav_orders()}>
+	{#snippet actions()}
+		<Button
+			variant="ghost"
+			size="icon"
+			class="rounded-full"
+			href={resolve("/(customer)/portal/orders/calendar")}
+			aria-label={m.client_calendar()}
+		>
+			<CalendarDaysIcon class="size-5" />
+		</Button>
+	{/snippet}
+</AppBar>
 
 <FilterChips
 	label={m.client_orders_show()}

@@ -106,5 +106,6 @@
 	"portal_queue_retry": "Retry",
 	"portal_queue_discard": "Discard local copy",
 	"portal_queue_conflict": "Check the order and your access before trying again.",
-	"portal_queue_storage": "Cannot access saved notes on this phone."
+	"portal_queue_storage": "Cannot access saved notes on this phone.",
+	"portal_planner_month": "Show the month"
 }

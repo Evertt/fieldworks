@@ -1,8 +1,10 @@
 import { expect, test } from "vite-plus/test";
 
+import { currentDay } from "#lib/dates.ts";
 import { getOrder } from "#lib/orders/remotes.ts";
 import {
 	getPlannerDay,
+	getPlannerMonth,
 	orderFromPhone,
 	planFromPhone,
 } from "#routes/(planner)/planner/planner.remote.ts";
@@ -70,4 +72,14 @@ test("the day shows every appointment beyond the inbox limit, only in the office
 		),
 	).toHaveLength(51);
 	expect((await as(north.customer, () => call(getPlannerDay, day))).status).toBe(403);
+});
+
+test("a month counts what's planned on each day, as the day itself lists", async () => {
+	const { on, count } = await as(north.member, async () => {
+		const month = await data(getPlannerMonth, currentDay().toString());
+		expect(month.length).toBeGreaterThan(0);
+		return month[0];
+	});
+	expect(await as(north.member, () => data(getPlannerDay, on))).toHaveLength(count);
+	expect((await as(north.engineer, () => call(getPlannerMonth, on))).status).toBe(403);
 });

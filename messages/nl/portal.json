@@ -106,5 +106,6 @@
 	"portal_queue_retry": "Opnieuw proberen",
 	"portal_queue_discard": "Lokale kopie verwijderen",
 	"portal_queue_conflict": "Controleer de opdracht en je toegang voordat je het opnieuw probeert.",
-	"portal_queue_storage": "Geen toegang tot opgeslagen notities op deze telefoon."
+	"portal_queue_storage": "Geen toegang tot opgeslagen notities op deze telefoon.",
+	"portal_planner_month": "Toon de maand"
 }

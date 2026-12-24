@@ -390,5 +390,8 @@
 	"common_save_changed_more": "{fields} en nog {count}",
 	"common_save_part_failed": "Een deel van het formulier kon niet worden geladen. Laad het formulier opnieuw voordat je opslaat.",
 	"common_save_modules_changed": "Er is een module aan- of uitgezet sinds je dit opende. Laad eerst de nieuwste versie.",
-	"common_nav_assistant": "Planningsassistent"
+	"common_nav_assistant": "Planningsassistent",
+	"common_month_before": "De maand ervoor",
+	"common_month_after": "De maand erna",
+	"common_day_count": "{day}: {count} gepland"
 }
