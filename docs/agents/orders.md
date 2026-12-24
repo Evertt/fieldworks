@@ -109,7 +109,7 @@ order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed 
 (`setOrderColleagues`). An engineer's orders (`engineerOrders()`, so the access registry, the portal
 and every scope built on it) are both, and a colleague does all the lead does: starts, registers
 their own time, completes. A query about the engineers of an order asks `worksOn(id)`, not
-`order.engineerId`. Pricing, the planner and assigning go by the lead. The log's `colleagueIds` tells
+`order.engineerId`. The board and phone day show a visit for every colleague. Pricing and assigning go by the lead. The log's `colleagueIds` tells
 those added and removed, in the bell and on their open page.
 
 ## Photos
@@ -181,7 +181,7 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   `readWorkRecords(await officeOrders(numbers))` answers them by number (`getOrder`, which the
   order's page and its hover card share).
 - **Sites**: the units' distinct sites. With no units, use `order_site`, falling back to a
-  customer's only site. Office and engineer see a chosen meeting site first. Contacts only
+  customer's only site. Office and engineer see a chosen meeting site first. Dispatch uses `workSitesOf(ids, tx)` with already scoped order ids. It returns addresses without site notes and puts the meeting site first. Contacts only
   fall back to the explicit site when there are no units. See `customerOrders()`.
 - **Job details** live on `order`. The form defaults the site to the first chosen unit.
   Contact fields fall back individually to the site then customer. Keep planning remarks, PO

@@ -130,6 +130,49 @@ test("sharing never redirects the work to a different customer on edit", async (
 	expect((await editForm(shltr.member, job.copy)).description).not.toContain("Private");
 });
 
+test("the meeting site follows the order with and without units, without private or unrelated details", async () => {
+	const [unit] = await rows<{ id: number; owner: number; site: number }>(
+		"select id,customer_id owner,site_id site from equipment where organization_id='org-north' limit 1",
+	);
+	const site = (name: string) =>
+		value<number>(
+			"insert into customer_site(organization_id,customer_id,name,address,city,country,access_notes) values('org-north',?,?,?,'Ede','NL','Private code') returning id",
+			[unit.owner, name, name + " 17"],
+		);
+	const meeting = await site("Meeting");
+	const unrelated = await site("Unrelated");
+	const partnerId = String(await company("north", "shltr"));
+	for (const units of [[], [unit.id]]) {
+		const [job] = await as(north.member, () =>
+			db.transaction((tx) =>
+				createOrders(tx, [
+					{ customerId: unit.owner, units, type: "repair", description: "Visit", siteId: meeting },
+				]),
+			),
+		);
+		expect(
+			await as(north.member, () => submit(sendOrder, { orderId: String(job.id), partnerId })),
+		).toMatchObject({ status: 200 });
+		const [share] = (await read(job.number)).shares;
+		const copy = await orderId(share.number, "org-shltr");
+		expect(
+			await rows(
+				"select s.address,s.access_notes from order_site o join customer_site s on s.id=o.site_id where o.order_id=?",
+				[copy],
+			),
+		).toMatchObject([{ address: "Meeting 17", access_notes: null }]);
+		expect(await value("select count(*) from order_unit where order_id=?", [copy])).toBe(
+			units.length,
+		);
+	}
+	expect(
+		await value(
+			"select count(*) from partner_site where organization_id='org-shltr' and peer='org-north' and source=?",
+			[String(unrelated)],
+		),
+	).toBe(0);
+});
+
 test("a second order reuses the same customer, site and serial and a rejection comes back", async () => {
 	const [unit] = await rows<{ id: number; owner: number; serial: string }>(
 		"select id,customer_id owner,serial_number serial from equipment where organization_id='org-north' limit 1",

@@ -20,7 +20,7 @@ die nog wachten op acceptatie. Geaccepteerd werk gaat door en afgerond werk blij
 
 Kies **Naar partner sturen** op een open opdracht, kies een bedrijf en voeg eventueel een bericht
 toe. De partner krijgt de contactgegevens van de klant, de werkadressen, de apparaten en de
-werkomschrijving. Op kantoor kunnen ze de opdracht accepteren, plannen of met een reden afwijzen.
+werkomschrijving. Het afgesproken adres gaat ook mee als er geen apparaten zijn. Privénotities bij een locatie en andere vestigingen blijven bij jou. Op kantoor kunnen ze de opdracht accepteren, plannen of met een reden afwijzen.
 Je ziet hun opdrachtnummer en voortgang op je eigen opdracht. Intrekken kan zolang er nog geen monteur is vertrokken. Dit geldt ook voor doorgestuurde opdrachten.
 
 Tot het vertrek van de monteur gaan wijzigingen in omschrijving, prioriteit en dag mee. Beide bedrijven bepalen de dag volgens de Nederlandse tijd. Bij een andere dag blijven de begintijd en duur van de afspraak bij de partner gelijk. Heeft de

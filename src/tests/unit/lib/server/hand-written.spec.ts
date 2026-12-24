@@ -292,3 +292,14 @@ it("collects absences and reservations only in engineerAvailability", () => {
 		]),
 	).toEqual([]);
 });
+
+it("resolves dispatch addresses through workSitesOf", () => {
+	expect(
+		appFiles.filter(
+			(file) =>
+				/^src\/modules\/(partners|trips)\/server\//.test(file) &&
+				/\b(?:orderSite|customerSite)\./.test(code(file)) &&
+				!file.endsWith("/schema.ts"),
+		),
+	).toEqual([]);
+});

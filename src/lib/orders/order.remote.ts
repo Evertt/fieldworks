@@ -5,13 +5,7 @@ import * as v from "valibot";
 
 import { hiddenInt, id } from "#lib/schema.ts";
 import { versionsOf } from "#lib/server/activity/version.ts";
-import {
-	currentTenant,
-	idInTenant,
-	idsInTenant,
-	inTenant,
-	tenantJoin,
-} from "#lib/server/auth/index.ts";
+import { idInTenant, idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
@@ -35,7 +29,7 @@ import { forMembers } from "#lib/server/remote-functions.ts";
 import { appointment } from "./appointment.ts";
 import { orderFields } from "./form/order-schema.ts";
 import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
-import { checkWindow, createOrders } from "./server/creation.ts";
+import { checkWindow, createOrders, setMeetingSite } from "./server/creation.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
 import { beginOrderChange } from "./server/lifecycle.ts";
 import { orderByNumber } from "./server/lookup.ts";
@@ -300,18 +294,14 @@ async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 			if (existing.customerId !== values.customerId) await setOrderUnits(tx, existing, []);
 			await tx.update(order).set(values).where(idInTenant(order, orderId));
 			await setOrderUnits(tx, { id: orderId, customerId: values.customerId }, equipmentIds);
+			await setMeetingSite(tx, orderId, values.customerId, workSite);
 		} else {
 			// Checked, numbered and logged as created there.
-			[{ id: orderId, number }] = await createOrders(tx, [{ ...values, units: equipmentIds }]);
+			[{ id: orderId, number }] = await createOrders(tx, [
+				{ ...values, units: equipmentIds, siteId: workSite },
+			]);
 		}
 
-		if (workSite !== null)
-			await tx.insert(orderSite).values({
-				organizationId: currentTenant().organizationId,
-				orderId,
-				customerId: values.customerId,
-				siteId: workSite,
-			});
 		// The modules' parts of it, e.g. its materials, and the stock that follows its status; then
 		// its entry, the units by id, in their order (the log names those added and removed).
 		await change.finish(

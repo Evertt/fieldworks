@@ -22,7 +22,7 @@ That withdraws orders still awaiting acceptance. Accepted jobs continue and fini
 ## Share a job
 
 Choose **Send to partner** on an open order, pick a company and add a message describing its part of the work. Repeat for another company or after a refusal.
-The partner gets the customer contact, job addresses, units and work description. Their office
+The partner gets the customer contact, job addresses, units and work description. The meeting address goes along even without units. Private site notes and unrelated branches stay with you. Their office
 can accept, plan or reject the job with a reason. Follow their order number and progress on
 your own order. Withdrawal also recalls forwarded orders if nobody has set out yet.
 

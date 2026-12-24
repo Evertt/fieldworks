@@ -8,6 +8,7 @@
  */
 import { and, asc, eq, type SQL, sql } from "drizzle-orm";
 
+import { siteColumns } from "#lib/customers/server/index.ts";
 import { firstName } from "#lib/engineers/index.ts";
 import {
 	type SiteOf,
@@ -35,6 +36,7 @@ import {
 	customerSite,
 	engineer,
 	equipment,
+	equipmentCategory,
 	order,
 	orderNote,
 	orderSignoff,
@@ -183,18 +185,59 @@ function sitesOf<S extends { id: number }>(
 	units: { site: S }[],
 	customerSites: S[],
 	siteId: number | null,
-	audience: Audience,
+	audience: Audience | "dispatch",
 ): S[] {
 	if (units.length) {
 		// Keep every unit site. A separate meeting site must never bypass a contact's site scope.
 		const chosen =
-			audience === "office" || audience === "engineer"
+			audience === "office" || audience === "engineer" || audience === "dispatch"
 				? customerSites.filter((s) => s.id === siteId)
 				: [];
 		return [...new Map([...chosen, ...units.map((u) => u.site)].map((s) => [s.id, s])).values()];
 	}
 	if (siteId !== null) return customerSites.filter((site) => site.id === siteId);
 	return customerSites.length === 1 ? [...customerSites] : [];
+}
+
+/** Dispatch gets only work addresses for orders the caller has already scoped. */
+export async function workSitesOf(ids: readonly number[], tx?: Transaction) {
+	const runner = tx ?? db;
+	const address = { ...siteColumns.address, country: customerSite.country };
+	const [jobs, units] = await Promise.all([
+		runner
+			.select({ id: order.id, customerId: order.customerId, siteId: orderSite.siteId })
+			.from(order)
+			.leftJoin(orderSite, and(eq(orderSite.orderId, order.id), sameTenant(orderSite, order)))
+			.where(and(inTenant(order), inList(order.id, ids))),
+		listedUnitsOf(ids, {
+			tx,
+			columns: {
+				site: address,
+				installedAt: equipment.installedAt,
+				category: equipmentCategory.name,
+			},
+		}),
+	]);
+	const choices = await runner
+		.select({ customerId: customerSite.customerId, site: address })
+		.from(customerSite)
+		.where(
+			and(
+				inTenant(customerSite),
+				inList(
+					customerSite.customerId,
+					jobs.map((j) => j.customerId),
+				),
+			),
+		);
+	const byCustomer = grouped(choices.map((c) => [c.customerId, c.site] as const));
+	return new Map(
+		jobs.map((job) => {
+			const own = units.get(job.id) ?? [];
+			const sites = sitesOf(own, byCustomer.get(job.customerId) ?? [], job.siteId, "dispatch");
+			return [job.id, { sites, units: own, meeting: sites[0] }] as const;
+		}),
+	);
 }
 
 /** The orders' notes, oldest first, with who wrote them. */
