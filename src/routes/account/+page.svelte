@@ -28,7 +28,7 @@
 	</Button>
 	<Card.Root>
 		<Card.Header>
-			<Card.Title class="text-xl"><h1>{m.auth_account()}</h1></Card.Title>
+			<Card.Title class="text-xl">{m.auth_account()}</Card.Title>
 			<Card.Description>{account.email}</Card.Description>
 		</Card.Header>
 		<Card.Content>
@@ -52,7 +52,7 @@
 	</Card.Root>
 	<Card.Root>
 		<Card.Header>
-			<Card.Title><h2>{m.auth_password_change()}</h2></Card.Title>
+			<Card.Title>{m.auth_password_change()}</Card.Title>
 			<Card.Description>{m.auth_password_change_description()}</Card.Description>
 		</Card.Header>
 		<Card.Content>

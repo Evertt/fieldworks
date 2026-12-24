@@ -69,7 +69,7 @@
 					"flex min-h-11 flex-col items-center justify-center rounded-lg text-sm tabular-nums",
 					each.equals(day) ? "bg-primary text-primary-foreground" : "hover:bg-muted",
 					each.month !== day.month && "opacity-40",
-					each.equals(today) && "font-bold underline underline-offset-4",
+					each.equals(today) && ["font-bold", !each.equals(day) && "text-primary"],
 				]}
 				aria-current={each.equals(day) ? "date" : undefined}
 				aria-label={count
