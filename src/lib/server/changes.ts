@@ -110,6 +110,10 @@ export const watchSubject = (organizationId: string, subject: { type: LoggedType
 		),
 	);
 
+export const isOrderMessage = (change: Change) =>
+	change.type === "order" &&
+	(change.action === "office_message" || change.action === "field_message");
+
 /**
  * Like `watchChanges()`, losing none of the records: yields the changes of `types` announced since
  * it last yielded, the latest of each record (and of each type, for those announced without one).
@@ -119,7 +123,8 @@ export const watchEvery = (organizationId: string, types: readonly ChangeType[])
 	watch(
 		organizationId,
 		(change) => types.includes(change.type),
-		(change) => `${change.type}/${change.id ?? ""}`,
+		// Keep private chat separate so it cannot replace a customer-visible order update.
+		(change) => JSON.stringify([change.type, change.id, isOrderMessage(change)]),
 		true,
 	);
 

@@ -51,7 +51,7 @@ waardoor een query per record lekte; de ene gedeelde stream is de oplossing, en 
    `liveFeed(types, feedFor())`. `feedFor()` houdt alleen de wijzigingen over aan records die de
    gebruiker mag lezen (dat vraagt het aan de [access registry](/wiki/internals/permissions)) en
    beslist wat zijn publiek hoort: het kantoor hoort wie de wijziging maakte en de actie; de anderen alleen of
-   het record is bijgewerkt of weg is, zonder de naam. Zie <SourceLink path="src/lib/server/live.ts" line={89}>liveFeed</SourceLink> en <SourceLink path="src/lib/server/live.ts" line={142}>feedFor</SourceLink>.
+   het record is bijgewerkt of weg is, zonder de naam. Zie <SourceLink path="src/lib/server/live.ts" line={90}>liveFeed</SourceLink> en <SourceLink path="src/lib/server/live.ts" line={143}>feedFor</SourceLink>.
 3. **Het antwoord herhaalt de laatste tien seconden** (`FEED_WINDOW`), omdat een client die alleen
    het laatste antwoord leest anders wijzigingen mist die snel na elkaar kwamen. Hij onderscheidt ze
    aan de hand van het moment waarop ze zijn gemaakt.

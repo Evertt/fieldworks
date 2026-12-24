@@ -421,6 +421,13 @@
       "when": 1798078392404,
       "tag": "0059_queued-notes",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "6",
+      "when": 1798078991141,
+      "tag": "0060_order-chat",
+      "breakpoints": true
     }
   ]
 }

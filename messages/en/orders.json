@@ -400,5 +400,11 @@
 	"orders_purchase_edit": "Edit purchase",
 	"orders_purchase_remove": "Delete purchase {reference}?",
 	"orders_purchase_missing": "Purchase not found",
-	"orders_purchase_limit": "Use a cost below 100 million euros."
+	"orders_purchase_limit": "Use a cost below 100 million euros.",
+	"orders_chat_title": "Order chat",
+	"orders_chat_private": "Only the office and engineers on this order can read this conversation.",
+	"orders_chat_message": "Message",
+	"orders_chat_send": "Send message",
+	"orders_chat_field": "Engineer",
+	"orders_chat_office": "Office"
 }

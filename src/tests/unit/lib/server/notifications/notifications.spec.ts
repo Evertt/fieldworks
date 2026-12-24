@@ -114,6 +114,7 @@ describe("the rules", () => {
 			"orders.reported",
 			"orders.automatic",
 			"orders.fieldProgress",
+			"orders.fieldMessage",
 			"records.mine",
 		]);
 	});

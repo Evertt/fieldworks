@@ -41,7 +41,13 @@ const tables = { order_time: orderTime, order, customer, engineer, equipment };
 const countsItself = (type: string) =>
 	and(
 		eq(activity.subjectType, type),
-		type === "order" ? ne(activity.action, "note_added") : undefined,
+		type === "order"
+			? and(
+					ne(activity.action, "note_added"),
+					ne(activity.action, "field_message"),
+					ne(activity.action, "office_message"),
+				)
+			: undefined,
 	);
 
 /** The entries about a part of a record of `type` that count: none unless its parts do. */

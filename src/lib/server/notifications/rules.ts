@@ -122,6 +122,19 @@ export const coreNotificationRules: readonly NotificationRule[] = [
 		where: () => entryAbout("order", ["departed", "work_started", "completed"]),
 	},
 	{
+		id: "orders.fieldMessage",
+		audience: "office",
+		category: "messages",
+		where: () => entryAbout("order", ["field_message"]),
+	},
+	{
+		id: "orders.officeMessage",
+		audience: "engineer",
+		category: "messages",
+		where: ({ engineer }) =>
+			and(engineer!.aboutTheirOrder, entryAbout("order", ["office_message"]))!,
+	},
+	{
 		id: "records.mine",
 		audience: "office",
 		category: "mine",

@@ -400,5 +400,11 @@
 	"orders_purchase_edit": "Inkoop wijzigen",
 	"orders_purchase_remove": "Inkoop {reference} verwijderen?",
 	"orders_purchase_missing": "Inkoop niet gevonden",
-	"orders_purchase_limit": "Vul een bedrag onder 100 miljoen euro in."
+	"orders_purchase_limit": "Vul een bedrag onder 100 miljoen euro in.",
+	"orders_chat_title": "Opdrachtchat",
+	"orders_chat_private": "Alleen kantoor en monteurs op deze opdracht kunnen dit gesprek lezen.",
+	"orders_chat_message": "Bericht",
+	"orders_chat_send": "Bericht versturen",
+	"orders_chat_field": "Monteur",
+	"orders_chat_office": "Kantoor"
 }

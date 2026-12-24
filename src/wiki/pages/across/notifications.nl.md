@@ -15,6 +15,8 @@ aangaan zouden erin verdrinken. De bel pikt ze eruit. Een stip erop telt wat er 
 hem het laatst opende (tot "9+"), en het paneel toont de nieuwste vijftig van de laatste dertig
 dagen, per dag, elk met een icoon voor de categorie en de zin uit het log.
 
+**Opdrachtchat** verbindt kantoor met de monteurs die nu aan de opdracht werken. Open de opdracht en stuur daar een bericht. Nieuwe berichten verschijnen bovenaan zolang de pagina openstaat. Een bericht van een monteur komt in de bel van kantoor. Een antwoord van kantoor komt in de bel van de toegewezen monteurs. Je eigen bericht geeft geen melding. Een vervangende monteur ziet het gesprek. De klant krijgt het nooit te zien. De bel en het activiteitenlogboek vermelden de opdracht zonder de berichttekst over te nemen.
+
 **Op kantoor** meldt de bel een planner:
 
 - **Melding van een klant.** Een klant heeft in zijn portaal een storing gemeld en die wacht op
@@ -61,7 +63,7 @@ logregels, omdat er niets werd opgeslagen toen die gebeurden.
 2. **Een module voegt zijn eigen toe** met `contribute(notificationRules, () => [...])` in zijn
    `server/index.ts`. Docks voegt `docks.doorAlerts` toe, Werkbonnen `checklists.rejected`. De
    kernel (het deel dat de modules aanroept) vraagt het alleen aan modules die een tenant (een
-   organisatie in de app) aan heeft staan, dus een module die uit staat, voegt er geen toe. Zie <SourceLink path="src/lib/notifications/extensions.ts" line={102}>notificationRules</SourceLink>.
+   organisatie in de app) aan heeft staan, dus een module die uit staat, voegt er geen toe. Zie <SourceLink path="src/lib/notifications/extensions.ts" line={108}>notificationRules</SourceLink>.
 3. **De query** houdt de logregels van de tenant over, die van anderen (of van het systeem), nieuwer
    dan 30 dagen, en voor de stip nieuwer dan `lastSeen`, en kiest dan de categorie met één `case`
    over alle regels. Zie <SourceLink path="src/lib/server/notifications/notifications.ts" line={65}>rulesFor</SourceLink>.
