@@ -47,23 +47,29 @@ const customerScope = async () => and(ofCustomer(await currentCustomer(), q), ne
 // Return only the document, never a site-restricted order id or number.
 export async function customerOffers() {
 	const rows = await db
-		.select()
+		.select({
+			id: q.id,
+			recipient: q.recipient,
+			number: q.number,
+			version: q.version,
+			state: q.state,
+			title: q.title,
+			expires: q.expires,
+			lines: q.lines,
+			selected: q.selected,
+			discount: q.discount,
+			signer: q.signer,
+			signature: q.signature,
+			decidedAt: q.decidedAt,
+		})
 		.from(q)
 		.where(await customerScope())
 		.orderBy(desc(q.id));
-	return rows.map(
-		({
-			orderId: _order,
-			orderOrganizationId: _tenant,
-			organizationId: _org,
-			customerId: _customer,
-			...offer
-		}) => ({
-			...offer,
-			company: currentTenant().name,
-			expired: expired(offer),
-		}),
-	);
+	return rows.map((offer) => ({
+		...offer,
+		company: currentTenant().name,
+		expired: expired(offer),
+	}));
 }
 
 export async function offers(orderId?: number) {

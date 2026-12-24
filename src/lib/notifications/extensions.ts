@@ -30,6 +30,7 @@ export const engineerCategories = ["assigned", "planned", "unassigned", "cancell
  * moved, the engineer on the way, resolved, or cancelled.
  */
 export const customerCategories = [
+	"reports",
 	"accepted",
 	"rejected",
 	"planned",
@@ -63,6 +64,8 @@ export interface EngineerActivity {
  * `notificationsFor("customer")` from the access registry's `order` rule for them.
  */
 export interface CustomerActivity {
+	/** Company-wide records such as offers. */
+	customerId: number;
 	/** An entry about an order the contact may read now (their customer's, at their sites). */
 	aboutTheirOrder: SQL;
 }

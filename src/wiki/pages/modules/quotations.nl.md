@@ -1,10 +1,6 @@
 ---
 title: Offertes
 summary: Bied werk aan, laat de klant tekenen en zet het afgesproken werk om in een opdracht.
-section: modules
-order: 17
-status: built
-covers: [module:quotations]
 ---
 
 <script>

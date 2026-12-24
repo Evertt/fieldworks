@@ -21,7 +21,13 @@ import {
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { viewerAs } from "#lib/server/access/viewer.ts";
 import { type ActivityEntry, present, stillStands } from "#lib/server/activity/index.ts";
-import { currentTenant, engineerActivity, idInTenant, inTenant } from "#lib/server/auth/index.ts";
+import {
+	currentCustomer,
+	currentTenant,
+	engineerActivity,
+	idInTenant,
+	inTenant,
+} from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList, literal } from "#lib/server/db/parameters.ts";
 import { activity, notificationSeen, order } from "#lib/server/db/schema.ts";
@@ -87,11 +93,18 @@ async function theirOrders() {
  * their customer's, at their sites), as a condition on an `activity` entry.
  */
 async function customerActivity(): Promise<CustomerActivity> {
+	const access = await currentCustomer();
 	const theirs = db
 		.select({ id: order.id })
 		.from(order)
-		.where(and(eq(order.id, subjectNumber), await visibleOrNone("order")));
+		.where(
+			and(
+				eq(order.id, subjectNumber),
+				await visibleOrNone("order", "read", { audience: "customer", access }),
+			),
+		);
 	return {
+		customerId: access.customer.id,
 		aboutTheirOrder: sql`(${activity.subjectType} = ${literal("order")} and exists ${theirs})`,
 	};
 }

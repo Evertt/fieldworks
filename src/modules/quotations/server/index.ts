@@ -3,9 +3,8 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { accessRules } from "#lib/access/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
 import { rows } from "#lib/server/access/rules.ts";
-import { ofCustomer, sameTenant } from "#lib/server/auth/index.ts";
+import { ofCustomer, inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { activity, portalContact } from "#lib/server/db/schema.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { entryAbout, subjectNumber } from "#lib/server/notifications/rules.ts";
 
@@ -35,21 +34,17 @@ export default defineServerModule("quotations", [
 			id: "quotations.sent",
 			audience: "customer",
 			category: "reports",
-			where: ({ userId }) =>
+			where: ({ customer }) =>
 				and(
 					entryAbout("quotation", ["sent"]),
 					sql`exists ${db
 						.select({ id: q.id })
 						.from(q)
-						.innerJoin(
-							portalContact,
-							and(sameTenant(portalContact, q), eq(portalContact.customerId, q.customerId)),
-						)
 						.where(
 							and(
-								sameTenant(q, activity),
+								inTenant(q),
 								eq(q.id, subjectNumber),
-								eq(portalContact.userId, userId),
+								eq(q.customerId, customer!.customerId),
 								eq(q.state, "sent"),
 							),
 						)}`,
