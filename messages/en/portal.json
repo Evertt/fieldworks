@@ -100,5 +100,11 @@
 	"portal_planner_no_customers": "No customers found.",
 	"portal_planner_orders": "Orders",
 	"portal_navigate_next": "Navigate to next stop · {name}",
-	"portal_stop": "Stop {position}"
+	"portal_stop": "Stop {position}",
+	"portal_queue_save": "Save on phone and send when online",
+	"portal_queue_pending": "Not sent yet",
+	"portal_queue_retry": "Retry",
+	"portal_queue_discard": "Discard local copy",
+	"portal_queue_conflict": "Check the order and your access before trying again.",
+	"portal_queue_storage": "Cannot access saved notes on this phone."
 }

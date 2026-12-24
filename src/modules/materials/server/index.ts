@@ -22,8 +22,8 @@ import { materialArticles } from "./articles.ts";
 import { materialCosts } from "./costs.ts";
 import { saveOrderMaterials } from "./lines.ts";
 import { refuseTakenName } from "./materials.ts";
-import { materialSheet } from "./sheet.ts";
 import { material, orderLine } from "./schema.ts";
+import { materialSheet } from "./sheet.ts";
 
 export default defineServerModule("materials", [
 	contribute(spreadsheets, async () => materialSheet),

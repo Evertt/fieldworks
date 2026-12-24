@@ -24,7 +24,7 @@ hosted site in a webview. The data is the server's, through the same remote func
   document (`/documents/<id>`) opens in the system's own viewer (`src-tauri/src/preview.rs`).
 - **Without a connection** (`src/mobile/offline.ts`) the app shows the server's last answer to each
   query, at most a week old, with a bar that says since when. Only what was opened before is there,
-  photos and documents aren't, and changes fail. The server says whose an answer is
+  photos and documents aren't. Only the installed engineer app's explicit note queue stores writes. See [offline notes](../plans/my24service/offline.md). The server says whose an answer is
   (`x-app-scope`, `#lib/server/mobile-app.ts`), so another user's or organization's never shows.
 
 ## Installed apps lag behind the server

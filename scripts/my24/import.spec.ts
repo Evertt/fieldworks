@@ -62,7 +62,46 @@ function fixture() {
 				installation_date: date,
 			},
 		],
-		inventory_material: [{ identifier: "WIRE", name: "Wire", unit: "m", price_selling: "19.95" }],
+		inventory_supplier: [
+			{ identifier: "S1", name: "Wire Works", tel: "0100000000", city: "Delft" },
+		],
+		inventory_purchaseorder: [
+			{
+				supplier_id: 1,
+				purchase_order_id: "PO-2025-00045",
+				order_reference: "A9",
+				created,
+				expected_entry_date: date,
+			},
+			{ supplier_id: 1, purchase_order_id: "P2", created },
+			{ supplier_id: 1, purchase_order_id: "P3", created },
+		],
+		inventory_purchaseorderstatus: [
+			{ purchase_order_id: 1, status: "Ordered", created },
+			{ purchase_order_id: 2, status: "Besteld", created },
+			{ purchase_order_id: 2, status: "Geannuleerd", created },
+		],
+		inventory_purchaseordermaterial: [
+			{ purchase_order_id: 1, material_id: 1, amount: 6 },
+			{ purchase_order_id: 2, material_id: 1, amount: 9 },
+			{ purchase_order_id: 3, material_id: 1, amount: 1 },
+		],
+		inventory_purchaseorderentry: [
+			{ purchase_order_id: 1, purchase_order_material_id: 1, amount: 2, entry_date: date },
+			{ purchase_order_material_id: 1, amount: 1 },
+			{ purchase_order_id: 3, purchase_order_material_id: 3, amount: 1 },
+		],
+		inventory_material: [
+			{
+				supplier_relation_id: 1,
+				price_purchase: "11.95",
+				price_purchase_currency: "EUR",
+				identifier: "WIRE",
+				name: "Wire",
+				unit: "m",
+				price_selling: "19.95",
+			},
+		],
 		inventory_stocklocation: [{ name: "Magazijn" }, { name: "Van", identifier: "V2" }],
 		quotation_quotation: [
 			{
@@ -298,6 +337,9 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 		data.order_orderline.push({ order_id: 1, equipment_id: 55 });
 		expect(run().log).toContain("unresolved unit");
 		data.order_orderline.pop();
+		Object.assign(data.inventory_purchaseorderentry[0], { purchase_order_id: 2 });
+		expect(run().log).toContain("receipt without matching purchase order");
+		Object.assign(data.inventory_purchaseorderentry[0], { purchase_order_id: 1 });
 		expect(existsSync(media)).toBe(false);
 		expect(digest()).toEqual(before);
 		check();
@@ -314,6 +356,22 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 		};
 		inspect((db) => {
 			const get = (sql: string) => db.prepare(sql).get();
+			expect(
+				get(
+					"select name,unit_cost from supplier join material_supplier on supplier_id=supplier.id",
+				),
+			).toEqual({ name: "Wire Works", unit_cost: 1195 });
+			expect(
+				db
+					.prepare(
+						"select number,status,quantity,received,unit_cost from purchase_order join purchase_line on purchase_order_id=purchase_order.id order by purchase_order.id",
+					)
+					.all(),
+			).toEqual([
+				{ number: "PO-2025-00045", status: "ordered", quantity: 6, received: 3, unit_cost: 1195 },
+				{ number: "P2", status: "cancelled", quantity: 9, received: 0, unit_cost: 1195 },
+				{ number: "P3", status: "received", quantity: 1, received: 1, unit_cost: 1195 },
+			]);
 			expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
 			for (const [table, count] of Object.entries({
 				order_site: 1,
@@ -398,12 +456,20 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 			expect(get("select * from customer where organization_id='b'")?.name).toBe("Untouched");
 		});
 		Object.assign(data.order_order[0], { description: "Revised" });
+		Object.assign(data.inventory_purchaseorderentry[0], { amount: 5 });
 		Object.assign(data.inventory_stocklocationinventory[0], { amount: "3.15" });
 		Object.assign(data.order_status[1], { status: "Revised history" });
 		check();
 		inspect((db) => {
 			expect(db.prepare('select description from "order"').get()?.description).toBe("Revised");
 			expect(db.prepare("select stock from material").get()?.stock).toBe(10.15);
+			expect(
+				db
+					.prepare(
+						"select received,status from purchase_line join purchase_order on purchase_order_id=purchase_order.id where number='PO-2025-00045'",
+					)
+					.get(),
+			).toEqual({ received: 6, status: "received" });
 			expect(db.prepare("select sum(quantity) as n from stock_movement").get()?.n).toBeCloseTo(
 				10.15,
 			);

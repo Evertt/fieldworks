@@ -35,8 +35,6 @@ in parts is fine: the order stays open until everything is there, or until you c
 **Turnover and margin** lists the materials used on orders completed in a year: how much, for how
 much, and what's left after what they cost at your last purchase.
 
-A stale draft, supplier record or receipt is refused. Reopen the latest version before trying again.
-
 Suppliers are under **Suppliers** on the same page. Only the office sees purchasing: engineers and
 customers never see what things cost you.
 

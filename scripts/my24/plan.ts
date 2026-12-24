@@ -19,6 +19,7 @@ const where = (keys: Values) =>
 		.join(" and ");
 
 const natural: Record<string, string[]> = {
+	material_supplier: ["material_id"],
 	stock_movement_location: ["movement_id"],
 	order_line_location: ["line_id"],
 	order_unit: ["order_id", "equipment_id"],

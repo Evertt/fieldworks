@@ -156,6 +156,8 @@ export const orderTypeSetting = tenantTable(
 export const orderNote = tenantTable(
 	"order_note",
 	{
+		/** Immutable mobile intent. Online forms and older clients leave this empty. */
+		clientKey: text("client_key"),
 		orderId: integer("order_id").notNull(),
 		/** Who wrote it; empty once their account is deleted. */
 		userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
@@ -163,6 +165,7 @@ export const orderNote = tenantTable(
 		createdAt: createdAt(),
 	},
 	(table) => [
+		uniqueIndex("order_note_key").on(table.organizationId, table.clientKey),
 		index("order_note_order").on(table.organizationId, table.orderId, table.createdAt),
 		index("order_note_user").on(table.userId),
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),

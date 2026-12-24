@@ -100,5 +100,11 @@
 	"portal_planner_no_customers": "Geen klanten gevonden.",
 	"portal_planner_orders": "Opdrachten",
 	"portal_navigate_next": "Navigeer naar de volgende stop · {name}",
-	"portal_stop": "Stop {position}"
+	"portal_stop": "Stop {position}",
+	"portal_queue_save": "Op telefoon bewaren en online versturen",
+	"portal_queue_pending": "Nog niet verstuurd",
+	"portal_queue_retry": "Opnieuw proberen",
+	"portal_queue_discard": "Lokale kopie verwijderen",
+	"portal_queue_conflict": "Controleer de opdracht en je toegang voordat je het opnieuw probeert.",
+	"portal_queue_storage": "Geen toegang tot opgeslagen notities op deze telefoon."
 }

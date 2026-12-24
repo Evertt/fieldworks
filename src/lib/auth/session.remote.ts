@@ -9,6 +9,7 @@ import {
 	currentCustomer,
 	currentEngineer,
 	currentTenant,
+	noteOwner,
 	currentUser,
 	isLinkedEngineer,
 } from "#lib/server/auth/index.ts";
@@ -30,6 +31,7 @@ export const getCurrentUser = forAnyRole.query(async () => {
 		shell === "customer" ? currentCustomer() : null,
 	]);
 	return {
+		noteOwner: engineer ? noteOwner() : null,
 		name: engineer?.name ?? user.name,
 		email: user.email,
 		image: user.image ?? null,

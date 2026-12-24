@@ -14,9 +14,7 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-This is partly built, and the title promises more than it does: Fieldworks is not an offline app. A
-service worker makes the office fast and gets through short drops in the connection. It does not
-let you work without one.
+The office service worker helps with brief interruptions. In the installed engineer app, you can also save notes on your phone until the connection returns.
 
 **What you get**
 
@@ -32,10 +30,13 @@ let you work without one.
 - **A new version announces itself.** When a new release is out, the next navigation loads the new
   version, and a notice says so.
 
-**What you don't get**
+**On the engineer’s phone**
 
-- Nothing you change is saved without the network. A save or a form needs the server, and nothing is
-  queued for later. Working in the field with a bad signal is not solved.
+In the installed app, open a previously viewed order and choose **Save on phone and send when online** for a note. **Not sent yet** stays visible until the server confirms the save. Reopen the app with the same account to resume. If access or the order changed, check the text and retry or discard the local copy. Clearing app storage loses pending notes.
+
+**What still needs a connection**
+
+- Other changes, including time and photos, need the server. An ordinary failed save is never queued.
 - When the connection drops, a part of a page that fails shows "You're offline. This tries again by
   itself once you're back online", and retries when the browser says it is back.
 - Only the office keeps answers. Every page caches the app's files, but the engineer portal and the

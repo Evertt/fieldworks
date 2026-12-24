@@ -62,3 +62,11 @@ Each compatible quotation becomes version 1. Expiry counts from the definitive d
 ## Action filters
 
 The exporter includes querymode. The importer recognizes literal equality against `{{ order_type }}`, `{{ priority }}` and `{{ customer_id }}` for known types, priorities and customer codes. See `statuscode/ttsa_base.py:284–356,729–754`. It accepts AND across groups and OR within a single group. Mixed OR, conflicting AND, regex, unresolved values and other expressions leave the disabled rule matching no customers. Rebuild them before enabling. Review type aliases, numeric codes with leading zeros and priorities because imported orders start at normal priority.
+
+## Purchasing
+
+Re-export with the current table list. Enable purchasing to use the imported records. Supplier names must be unique here, so duplicate or empty names get a source ID suffix. The material's supplier foreign key wins. Legacy text matches only a single name or identifier, ignoring case. Review unresolved text and costs with no supplier. Prices use EUR `price_purchase` in cents. The source purchase line has no price snapshot, so check its imported catalog cost against the original paperwork.
+
+An entry counts against its purchase line even when its own purchase order key is blank. A conflicting key blocks import. Entry totals set `received` from scratch, including overdelivery. Stock comes from the closing snapshot alone. The most recent status by instant and then source ID supplies cancellation, draft or ordering evidence. Cancellation wins, fully delivered orders become received, partial receipts and explicit ordering become ordered, and other orders remain drafts for review. A received label with missing quantities needs reconciliation. Review before placing any draft. Creation and edit labels can be tenant templates, as seen in `inventory/serializers.py:686–699,788–795`.
+
+Keep the export for the full status text, individual receipt dates, internal descriptions and line notes. Only supplier remarks go on the outgoing purchase order. No receipt, supplier mail or activity is replayed. See `inventory/models.py:25–45,85–99,182–220,238–276`.
