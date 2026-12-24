@@ -7,7 +7,6 @@ import { error } from "@sveltejs/kit";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
-import { getTimeZone } from "#lib/dates.ts";
 import { isDoneOrder, type ManualOrderStatus, type OrderStatus } from "#lib/models.ts";
 import { isOneOf } from "#lib/one-of.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
@@ -27,8 +26,10 @@ import { order, orderRequest, orderSignoff } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
+import { appointment } from "../appointment.ts";
 import type { OrderFormParts } from "../extensions.ts";
 import { can, orderTransitions, type TransitionRule } from "../lifecycle.ts";
+import { moveWindow } from "./creation.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import { assigneeProblem } from "./order-changes.ts";
 import { customerUpdate, type OrderMove, tellReporter } from "./reporter-mail.ts";
@@ -98,11 +99,11 @@ async function writeDecision(
 	found: Order,
 	values: Pick<Order, "status"> &
 		Partial<Pick<Order, "completedAt" | "engineerId" | "scheduledFor" | "scheduledUntil">>,
-	mode: "transition" | "restore",
+	kind: "decision" | "undo",
 ) {
 	await tx.update(order).set(values).where(idInTenant(order, found.id));
 	if (
-		mode === "transition" ||
+		kind === "decision" ||
 		found.status !== values.status ||
 		replanned(found.scheduledFor, values.scheduledFor ?? null) ||
 		(found.scheduledFor && values.scheduledFor === null)
@@ -110,9 +111,9 @@ async function writeDecision(
 		await saveOrderParts({
 			tx,
 			order: found,
-			from: found.status,
+			kind,
+			before: { status: found.status },
 			status: values.status,
-			...(mode === "restore" && { restoring: true }),
 		}).catch(refusedWhole);
 }
 
@@ -141,7 +142,7 @@ export async function restoreDecision(
 			scheduledUntil: to.scheduledUntil ? Temporal.Instant.from(to.scheduledUntil) : null,
 			scheduledFor: to.scheduledFor === null ? null : Temporal.Instant.from(to.scheduledFor),
 		},
-		"restore",
+		"undo",
 	);
 }
 
@@ -173,18 +174,12 @@ export async function transitionOrder(
 	}
 	const moved = { id: found.id, number: found.number };
 
-	const { status, columns } = await target(tx, transition, found.status);
+	const { status, columns } = await target(tx, transition, found);
 	if (found.status === status && (rule.same ?? "skip") === "skip") return moved;
 	const at = Temporal.Now.instant();
 	const completedAt = completion(rule.completedAt ?? "follows", status, found.completedAt, at);
-	// Moving the appointment on the board keeps its elapsed duration.
-	const windowEnd =
-		columns.scheduledFor && found.scheduledFor && found.scheduledUntil
-			? { scheduledUntil: columns.scheduledFor.add(found.scheduledFor.until(found.scheduledUntil)) }
-			: {};
 	const values = {
 		...columns,
-		...windowEnd,
 		status,
 		...(completedAt !== undefined && { completedAt }),
 	};
@@ -192,7 +187,7 @@ export async function transitionOrder(
 	if (transition.verb === "accept") await decide(tx, found.id, null);
 	if (transition.verb === "reject") await decide(tx, found.id, transition.reason);
 	if (transition.verb === "complete") await signOff(tx, found.id, transition.signoff, at);
-	await writeDecision(tx, found, values, "transition");
+	await writeDecision(tx, found, values, "decision");
 	await recordActivity(tx, {
 		action: rule.action,
 		subject: orderSubject(found),
@@ -228,7 +223,7 @@ export async function transitionOrder(
  * The status `transition` moves an order with `from` to, and the other columns it sets with it;
  * refuses a plan's engineer that can't be assigned.
  */
-async function target(tx: Transaction, transition: SingleTransition, from: OrderStatus) {
+async function target(tx: Transaction, transition: SingleTransition, found: Order) {
 	switch (transition.verb) {
 		case "set":
 			return { status: transition.to, columns: {} };
@@ -244,11 +239,8 @@ async function target(tx: Transaction, transition: SingleTransition, from: Order
 				const problem = await assigneeProblem(engineerId, tx);
 				if (problem) throw new Refused({ message: problem, path: ["engineerId"] });
 			}
-			const scheduledFor = day
-				.toZonedDateTime({ timeZone: getTimeZone(), plainTime: time })
-				.toInstant();
-			const status = orderTransitions.plan.to(from, engineerId);
-			return { status, columns: { engineerId, scheduledFor } };
+			const status = orderTransitions.plan.to(found.status, engineerId);
+			return { status, columns: { engineerId, ...moveWindow(found, appointment(day, time)) } };
 		}
 		default: {
 			const unknown: never = transition;
@@ -299,15 +291,16 @@ export async function beginOrderChange(
 		before,
 		columns,
 		async finish(saved, { form, before: beforeExtra, after }) {
-			const from = before?.status ?? null;
-			await saveOrderParts({
-				tx,
-				order: saved,
-				from,
-				status: to,
-				form,
-				previousCustomerId: before?.customerId,
-			});
+			const common = { tx, order: saved, status: to, form };
+			await saveOrderParts(
+				before
+					? {
+							...common,
+							kind: "edit",
+							before: { status: before.status, customerId: before.customerId },
+						}
+					: { ...common, kind: "create" },
+			);
 			if (!before) return;
 			await recordActivity(tx, {
 				action: "updated",
@@ -348,16 +341,20 @@ async function moveInvoiced(tx: Transaction, transition: InvoicingTransition) {
 		.where(and(where, isNull(order.completedAt)));
 	for (const moved of moving) {
 		// One of several orders: the refusal says which.
-		await saveOrderParts({ tx, order: moved, from: moved.status, status }).catch(
-			(thrown: unknown) => {
-				if (thrown instanceof Refused) {
-					throw new Refused(
-						m.orders_move_refused_for({ number: moved.number, reason: thrown.message }),
-					);
-				}
-				throw thrown;
-			},
-		);
+		await saveOrderParts({
+			tx,
+			order: moved,
+			kind: "decision",
+			before: { status: moved.status },
+			status,
+		}).catch((thrown: unknown) => {
+			if (thrown instanceof Refused) {
+				throw new Refused(
+					m.orders_move_refused_for({ number: moved.number, reason: thrown.message }),
+				);
+			}
+			throw thrown;
+		});
 		await recordActivity(tx, {
 			action: rule.action,
 			subject: orderSubject(moved),

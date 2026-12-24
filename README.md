@@ -170,7 +170,8 @@ in and joins; someone new sets their name and password there, which creates an a
 the invited address (there's no other way to sign up).
 
 Mail goes out through `SMTP_URL` if it's set. Without it, it's logged to the server console (so in
-development, copy the invitation link from the terminal running `pnpm dev`).
+development, copy the invitation link from the terminal running `pnpm dev`), and whoever sent a
+quotation, an invoice, a purchase order or a signed work order is told it didn't go out.
 
 ## Testing
 

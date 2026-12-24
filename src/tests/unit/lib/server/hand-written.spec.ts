@@ -179,6 +179,41 @@ describe("refusals", () => {
 	});
 });
 
+describe("mail", () => {
+	/** The files besides `src/lib/server/mail/` that hold `pattern`. */
+	const outside = (pattern: RegExp) =>
+		appFiles.filter((file) => !file.startsWith("src/lib/server/mail/") && pattern.test(code(file)));
+
+	it("sends with deliverMail() or mailAfterCommit(), not sendMail()", () => {
+		// Exactly these: take a file off the list once it no longer does.
+		expect(outside(/\bsendMail\(/).toSorted()).toEqual([
+			// Account links, which give access: with a required transport, so they're never logged.
+			"src/lib/server/auth/better-auth.ts",
+			// Keeps why each run's mail failed, to show it.
+			"src/modules/automations/server/engine.ts",
+			// An account link too.
+			"src/routes/(ops)/ops/organizations/organizations.server.ts",
+		]);
+	});
+
+	it("links to the app with mailLink(), not ORIGIN or the request's address", () => {
+		// The request's own address only in server code: a script may read its page's, or a link's.
+		const requestOrigin = /\.origin\b|\{\s*origin\b[^}]*\}\s*=[^=>]/;
+		const server = /\/server\/|\.(?:server|remote)\.ts$|\+server\.ts$/;
+		const found = new Set([
+			...outside(/\bORIGIN\b/),
+			...outside(requestOrigin).filter((file) => server.test(file)),
+		]);
+		expect([...found].toSorted()).toEqual([
+			"src/env.ts",
+			// `accountLink()`: never the request's address in production.
+			"src/lib/server/auth/better-auth.ts",
+			// A script that posts readings, outside the app.
+			"src/modules/energy/server/simulator.ts",
+		]);
+	});
+});
+
 describe("modules' settings and integrations", () => {
 	const moduleFiles = appFiles.filter((file) => file.startsWith("src/modules/"));
 
@@ -264,4 +299,50 @@ describe("units by audience", () => {
 			"use readUnits(scope, where) / readLocation(scope, id) from #lib/equipment/server",
 		).toEqual([]);
 	});
+});
+
+it("writes order appointments only in Orders, through appointment and moveWindow", () => {
+	const outside = appFiles.filter((file) => !file.startsWith("src/lib/orders/"));
+	// The installed field app's legacy logHours writes only laborHours.
+	const legacy = "src/routes/(field)/my/portal.remote.ts";
+	expect(outside.filter((file) => /\.(?:update|insert)\(order\)/.test(code(file)))).toEqual([
+		legacy,
+	]);
+	expect(code(legacy)).toContain("const after = { laborHours: input.laborHours }");
+	expect(code(legacy)).not.toMatch(/\.update\(order\)\.set\((?!after\))/);
+	expect(
+		appFiles.filter(
+			(file) =>
+				/^(src\/lib\/orders|src\/modules\/(schedule|partners|trips))\//.test(file) &&
+				/\.toZonedDateTime\(\s*\{[^}]*plainTime/.test(code(file)),
+		),
+	).toEqual(["src/lib/orders/appointment.ts"]);
+});
+
+it("collects absences and reservations only in absencesBetween and engineerAvailability", () => {
+	expect(
+		offenders(/\bcollect\(\s*(?:absences|reservations)\b/, [
+			"src/lib/engineers/server/absences.ts",
+			"src/lib/orders/server/availability.ts",
+		]),
+	).toEqual([]);
+});
+
+it("resolves dispatch addresses through workSitesOf", () => {
+	expect(
+		appFiles.filter(
+			(file) =>
+				/^src\/modules\/(partners|trips)\/server\//.test(file) &&
+				/\b(?:orderSite|customerSite)\./.test(code(file)) &&
+				!file.endsWith("/schema.ts"),
+		),
+	).toEqual([]);
+});
+
+it("dispatches order saves and hours through their own transactional hooks", () => {
+	expect(
+		offenders(/\bsave\(\s*(?:saving|hoursChanged)\b/, ["src/lib/orders/server/hooks.ts"]),
+	).toEqual([]);
+	expect(code("src/lib/orders/server/time.ts")).not.toMatch(/\bsaveOrderParts\b/);
+	expect(offenders(/\b(?:OrderSaving|previousCustomerId)\b/)).toEqual([]);
 });

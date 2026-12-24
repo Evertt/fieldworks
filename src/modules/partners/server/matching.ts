@@ -2,24 +2,17 @@ import { and, eq } from "drizzle-orm";
 
 import { importCustomer, importSite } from "#lib/customers/server/index.ts";
 import { importUnit } from "#lib/equipment/server/index.ts";
-import { listedUnitsOf } from "#lib/orders/server/index.ts";
+import { workSitesOf } from "#lib/orders/server/index.ts";
 import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { customer, customerSite, equipment, equipmentCategory } from "#lib/server/db/schema.ts";
+import { customer, equipment } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { partnerCustomer, partnerSite } from "./schema.ts";
 
-const address = {
-	name: customerSite.name,
-	city: customerSite.city,
-	country: customerSite.country,
-	address: customerSite.address,
-	postalCode: customerSite.postalCode,
-};
-/** Take only the sites on the job. Without units, use the sole site or just the customer's city. */
+/** Transfer only job addresses and unit details, falling back to the city. */
 export async function jobSite(tx: Transaction, id: number, customerId: number) {
 	const owner = orNotFound(
 		await tx
@@ -35,37 +28,17 @@ export async function jobSite(tx: Transaction, id: number, customerId: number) {
 			.where(idInTenant(customer, customerId)),
 		m.customers_not_found(),
 	);
-	const units = (
-		await listedUnitsOf([id], {
-			tx,
-			columns: {
-				siteId: equipment.siteId,
-				installedAt: equipment.installedAt,
-				category: equipmentCategory.name,
-				site: address,
-			},
-		})
-	).get(id)!;
-	const sites = new Map(units.map((unit) => [String(unit.siteId), unit.site]));
-	if (!sites.size) {
-		const rows = await tx
-			.select({ id: customerSite.id, ...address })
-			.from(customerSite)
-			.where(and(inTenant(customerSite), eq(customerSite.customerId, customerId)))
-			.limit(2);
-		if (rows.length === 1) {
-			const [{ id: siteId, ...site }] = rows;
-			sites.set(String(siteId), site);
-		} else
-			sites.set("city-" + customerId, {
-				name: owner.city,
-				city: owner.city,
-				country: owner.country,
-				address: "",
-				postalCode: "",
-			});
-	}
-	return { owner, customerId, units, sites };
+	const { units, sites: addresses, meeting } = (await workSitesOf([id], tx)).get(id)!;
+	const sites = new Map(addresses.map(({ id, ...site }) => [String(id), site] as const));
+	if (!sites.size)
+		sites.set("city-" + customerId, {
+			name: owner.city,
+			city: owner.city,
+			country: owner.country,
+			address: "",
+			postalCode: "",
+		});
+	return { owner, customerId, units, sites, meeting: meeting?.id };
 }
 
 export async function match(
@@ -130,7 +103,7 @@ export async function match(
 		name,
 		installedAt,
 		category,
-		siteId: origin,
+		site: { id: origin },
 	} of job.units) {
 		const siteId = ids.get(String(origin))!;
 		const existing = bySerial.get(serialNumber);
@@ -145,5 +118,9 @@ export async function match(
 				)),
 		);
 	}
-	return { customerId, units };
+	return {
+		customerId,
+		units,
+		siteId: job.meeting === undefined ? null : ids.get(String(job.meeting))!,
+	};
 }

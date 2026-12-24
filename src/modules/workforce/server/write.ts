@@ -3,6 +3,7 @@ import * as v from "valibot";
 
 import { currentDay } from "#lib/dates.ts";
 import { formatDate } from "#lib/i18n/index.ts";
+import { payableMinutes } from "#lib/orders/index.ts";
 import {
 	date,
 	optionalDate,
@@ -16,6 +17,7 @@ import {
 	hiddenInt,
 	yearBounds,
 } from "#lib/schema.ts";
+import { visibleOrNone } from "#lib/server/access/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import {
 	asWorker,
@@ -30,7 +32,8 @@ import { engineer } from "#lib/server/db/schema.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { absenceVersion, compare, covers, duration, weekdays, defaults } from "../model.ts";
+import { dailyMinutes, defaults, workingDays } from "../leave.ts";
+import { absence, absenceVersion, compare, covers, duration } from "../model.ts";
 import {
 	workforceAbsence as away,
 	workforceTime as time,
@@ -162,9 +165,18 @@ export const saveTime = (
 		const { engineerId, workerName } = await workerFor(tx, workerId);
 		const before = id ? await ownEntry(tx, id, revision, workerId) : undefined;
 		if (input.projectId) await activeOption(tx, input.projectId, false, before?.projectId);
-		const minutes = duration(input.start, input.end, input.minutes);
-		if (!minutes || minutes + input.travel > 1440) throw new Refused(m.workforce_bad_time());
-		const values = { ...input, minutes, engineerId, revision: (before?.revision ?? 0) + 1 };
+		const workMinutes = duration(input.start, input.end, input.minutes);
+		const correctionMinutes = input.start ? (before?.correctionMinutes ?? 0) : 0;
+		const minutes = payableMinutes({ workMinutes, extraMinutes: 0, correctionMinutes });
+		if (!workMinutes || minutes <= 0 || minutes + input.travel > 1440)
+			throw new Refused(m.workforce_bad_time());
+		const values = {
+			...input,
+			minutes,
+			correctionMinutes,
+			engineerId,
+			revision: (before?.revision ?? 0) + 1,
+		};
 		const [row] = before
 			? await tx.update(time).set(values).where(idInTenant(time, before.id)).returning()
 			: await tx
@@ -213,41 +225,25 @@ export const absenceSchema = v.object({
 	id: optional(),
 	previous: omittableText(200),
 });
-export const request = (
-	input: v.InferOutput<typeof leaveSchema> | null,
-	manager?: v.InferOutput<typeof absenceSchema>,
-) =>
-	db.transaction(async (tx) => {
-		const { engineerId, workerName } = await workerFor(tx, manager?.engineerId);
-		const before = manager?.id
-			? orNotFound(
-					await tx.query.workforceAbsence.findFirst({
-						where: and(idInTenant(away, manager.id), eq(away.engineerId, engineerId)),
-					}),
-					missing(),
-				)
-			: undefined;
+
+type ManagerEdit = Pick<v.InferOutput<typeof absenceSchema>, "engineerId" | "id" | "previous">;
+type Row = typeof away.$inferSelect;
+type Details = Pick<Row, "typeId" | "start" | "end" | "minutes" | "paid" | "state">;
+
+export function saveLeave(
+	{ typeId, start, end, minutes }: v.InferOutput<typeof leaveSchema>,
+	edit?: ManagerEdit,
+) {
+	const lastDay = end ?? start;
+	return saveAbsence("leave", edit, async (tx, engineerId, before) => {
+		const type = await activeOption(tx, typeId, true, before?.typeId);
 		if (
-			before &&
-			(manager?.previous !== absenceVersion(before) ||
-				!["pending", "approved"].includes(before.state) ||
-				Boolean(input) !== Boolean(before.typeId))
+			compare(start, lastDay) > 0 ||
+			start.until(lastDay).days > 366 ||
+			workingDays(start, lastDay).next().done
 		)
-			throw new Refused(m.common_save_changed());
-		const type = input ? await activeOption(tx, input.typeId, true, before?.typeId) : null;
-		const start = input?.start ?? manager?.start ?? currentDay(),
-			end = input ? (input.end ?? start) : (manager?.end ?? null);
-		const minutes = input?.minutes || null;
-		if (
-			!input &&
-			(compare(start, currentDay()) > 0 ||
-				(end && (compare(end, start) < 0 || compare(end, currentDay()) > 0)) ||
-				manager?.minutes)
-		)
-			throw new Refused(m.workforce_bad_sick());
-		if (input && end) {
-			if (compare(start, end) > 0 || start.until(end).days > 366 || !weekdays(start, end))
-				throw new Refused(m.workforce_bad_dates());
+			throw new Refused(m.workforce_bad_dates());
+		if (minutes) {
 			const terms = await tx.query.workforceContract.findFirst({
 				where: and(
 					inTenant(contract),
@@ -255,9 +251,91 @@ export const request = (
 					eq(contract.year, start.year),
 				),
 			});
-			if (minutes && (!start.equals(end) || minutes > Math.round((terms ?? defaults).weekly / 5)))
+			if (!start.equals(lastDay) || minutes > dailyMinutes((terms ?? defaults).weekly))
 				throw new Refused(m.workforce_partial_help());
 		}
+		return {
+			note: type.name,
+			values: {
+				typeId,
+				start,
+				end: lastDay,
+				minutes: minutes || null,
+				paid: before?.typeId === typeId ? before.paid : type.paid,
+				state: edit || !type.approval ? "approved" : "pending",
+			},
+		};
+	});
+}
+
+export function saveSickness(
+	start: Temporal.PlainDate,
+	firstDayBack: Temporal.PlainDate | null,
+	edit?: ManagerEdit,
+) {
+	return saveAbsence("sickness", edit, () => {
+		const today = currentDay();
+		if (
+			compare(start, today) > 0 ||
+			(firstDayBack && (compare(firstDayBack, start) < 0 || compare(firstDayBack, today) > 0))
+		)
+			throw new Refused(m.workforce_bad_sick());
+		return {
+			note: m.workforce_sick(),
+			values: {
+				typeId: null,
+				start,
+				end: firstDayBack,
+				minutes: null,
+				paid: true,
+				state: "approved",
+			},
+		};
+	});
+}
+
+export function manage({
+	engineerId,
+	id,
+	previous,
+	typeId,
+	start,
+	end,
+	minutes,
+}: v.InferOutput<typeof absenceSchema>) {
+	const edit = { engineerId, id, previous };
+	if (typeId !== null) return saveLeave({ typeId, start, end, minutes }, edit);
+	if (minutes) throw new Refused(m.workforce_bad_sick());
+	return saveSickness(start, end, edit);
+}
+
+type Change = { note: string; values: Details };
+function saveAbsence(
+	kind: "leave" | "sickness",
+	edit: ManagerEdit | undefined,
+	prepare: (tx: Transaction, engineerId: number, before?: Row) => Change | Promise<Change>,
+) {
+	return db.transaction(async (tx) => {
+		const { engineerId, workerName } = await workerFor(tx, edit?.engineerId);
+		const before = edit?.id
+			? orNotFound(
+					await tx.query.workforceAbsence.findFirst({
+						where: and(idInTenant(away, edit.id), eq(away.engineerId, engineerId)),
+					}),
+					missing(),
+				)
+			: undefined;
+		if (before) {
+			const previous = absence(before);
+			if (
+				previous.kind !== kind ||
+				edit?.previous !== absenceVersion(previous) ||
+				!["pending", "approved"].includes(previous.state)
+			)
+				throw new Refused(m.common_save_changed());
+		}
+		const { note, values: details } = await prepare(tx, engineerId, before);
+		const period = absence(details);
 		const other = await tx
 			.select()
 			.from(away)
@@ -267,21 +345,14 @@ export const request = (
 					eq(away.engineerId, engineerId),
 					before ? ne(away.id, before.id) : undefined,
 					or(eq(away.state, "pending"), eq(away.state, "approved")),
-					input ? isNotNull(away.typeId) : isNull(away.typeId),
-					end ? lte(away.start, end) : undefined,
-					or(isNull(away.end), gte(away.end, start)),
+					kind === "leave" ? isNotNull(away.typeId) : isNull(away.typeId),
+					period.lastDay ? lte(away.start, period.lastDay) : undefined,
+					or(isNull(away.end), gte(away.end, period.start)),
 				),
 			);
-		const period = { start, end, typeId: type?.id ?? null };
-		if (other.some((row) => covers(row, start) || covers(period, row.start)))
+		if (other.some((row) => covers(absence(row), period.start) || covers(period, row.start)))
 			throw new Refused(m.workforce_overlap());
-		const values = {
-			...period,
-			engineerId,
-			minutes,
-			paid: before?.typeId === type?.id ? (before?.paid ?? true) : (type?.paid ?? true),
-			state: manager || !type?.approval ? ("approved" as const) : ("pending" as const),
-		};
+		const values = { ...details, engineerId };
 		const [row] = before
 			? await tx.update(away).set(values).where(idInTenant(away, before.id)).returning()
 			: await tx
@@ -294,42 +365,53 @@ export const request = (
 			after: values,
 			subject: subject(row, workerName),
 			parent: { type: "engineer", id: engineerId, label: workerName },
-			note: type?.name ?? m.workforce_sick(),
+			note,
 		});
 	});
-export const decide = (
+}
+
+function changeAbsence(
 	id: number,
 	action: "accepted" | "rejected" | "cancelled" | "completed",
-	reason: string | null = null,
-) =>
-	db.transaction(async (tx) => {
-		const office = action === "accepted" || action === "rejected";
+	change: (
+		row: ReturnType<typeof absence<Row>>,
+	) => Pick<Row, "end"> | Pick<Row, "state" | "reason">,
+) {
+	return db.transaction(async (tx) => {
 		const [found] = await tx
 			.select({ row: away, name: engineer.name })
 			.from(away)
 			.innerJoin(...tenantJoin(engineer, away.engineerId))
-			.where(and(idInTenant(away, id), office ? undefined : await engineersOwn(away.engineerId)));
+			.where(and(idInTenant(away, id), await visibleOrNone("workforce_absence", "change")));
 		const { row, name } = orNotFound(found, missing());
-		if (action === "completed" ? row.typeId !== null || row.end !== null : row.state !== "pending")
-			throw new Refused(m.common_save_changed());
-		if (action === "rejected" && !reason) throw new Refused(m.workforce_reason_required());
-		const patch =
-			action === "completed"
-				? { end: currentDay() }
-				: {
-						state:
-							action === "accepted"
-								? ("approved" as const)
-								: action === "cancelled"
-									? ("withdrawn" as const)
-									: ("rejected" as const),
-						reason,
-					};
-		await tx.update(away).set(patch).where(idInTenant(away, row.id));
+		const patch = change(absence(row));
+		await tx.update(away).set(patch).where(idInTenant(away, id));
 		await recordActivity(tx, {
 			action,
 			subject: subject(row, name),
 			parent: { type: "engineer", id: row.engineerId, label: name },
-			note: reason ?? undefined,
+			note: "reason" in patch ? (patch.reason ?? undefined) : undefined,
 		});
+	});
+}
+
+export const recoverSickness = (id: number) =>
+	changeAbsence(id, "completed", (row) => {
+		if (row.kind !== "sickness" || row.firstDayBack) throw new Refused(m.common_save_changed());
+		return { end: currentDay() };
+	});
+
+function pendingLeave(row: ReturnType<typeof absence<Row>>) {
+	if (row.kind !== "leave" || row.state !== "pending") throw new Refused(m.common_save_changed());
+}
+export const withdraw = (id: number) =>
+	changeAbsence(id, "cancelled", (row) => {
+		pendingLeave(row);
+		return { state: "withdrawn", reason: null };
+	});
+export const decide = (id: number, action: "accepted" | "rejected", reason: string | null) =>
+	changeAbsence(id, action, (row) => {
+		pendingLeave(row);
+		if (action === "rejected" && !reason) throw new Refused(m.workforce_reason_required());
+		return { state: action === "accepted" ? "approved" : "rejected", reason };
 	});

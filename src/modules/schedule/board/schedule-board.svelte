@@ -17,6 +17,7 @@
 	import { getTimeZone, currentDay, dayOf } from "#lib/dates.ts";
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
+	import { appointment } from "#lib/orders/index.ts";
 
 	import { viewSearch } from "../calendar/calendar.ts";
 	import ScheduleDialog from "../form/schedule-dialog.svelte";
@@ -118,13 +119,10 @@
 				{
 					...order,
 					engineerId: id,
-					scheduledFor: day
-						.toZonedDateTime({
-							timeZone: getTimeZone(),
-							plainTime:
-								order.scheduledFor?.toZonedDateTimeISO(getTimeZone()).toPlainTime() ?? "09:00",
-						})
-						.toInstant(),
+					scheduledFor: appointment(
+						day,
+						order.scheduledFor?.toZonedDateTimeISO(getTimeZone()).toPlainTime() ?? "09:00",
+					),
 				},
 				true,
 			);

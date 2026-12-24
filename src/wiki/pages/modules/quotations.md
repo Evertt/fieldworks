@@ -30,6 +30,10 @@ The portal starts with the quotations that await an answer. Those already answer
 replaced are listed below them, twenty at a time. Choose one to read it in full. The link in the
 email opens the offer it was sent for.
 
+If a colleague changed the offer or the customer's email address while your form or question was open,
+nothing is saved or sent. Close it, check the latest offer and try again. If the email itself fails,
+the offer is in the portal and you're told to send it again.
+
 <HowItWorks />
 
 ## Plan the work

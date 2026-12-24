@@ -3,8 +3,6 @@
  * a form with the gzipped recording (`events`) and its summary (`report`, JSON). Stores the
  * recording, adds its row, then mails `BUG_REPORT_EMAIL`.
  */
-import { ORIGIN } from "$app/env/private";
-import { getRequestEvent } from "$app/server";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 
@@ -18,7 +16,7 @@ import { numberFormatter } from "#lib/i18n/format.ts";
 import { requireTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { bugReport } from "#lib/server/db/schema.ts";
-import { sendMail } from "#lib/server/mail/index.ts";
+import { deliverMail, mailLink } from "#lib/server/mail/index.ts";
 
 import { bugReportMail } from "./mail.ts";
 import { bugReportSettings } from "./settings.ts";
@@ -115,24 +113,19 @@ export async function receiveBugReport(request: Request) {
 	});
 
 	// After the row is in, outside any transaction: on Cloudflare one holds every other request.
-	const origin = ORIGIN || getRequestEvent().url.origin;
 	const mail = bugReportMail(bugReportSettings.email ?? "", {
 		user: tenant.user.name,
 		note: summary.note,
 		durationMs: summary.durationMs,
 		context,
 		errors: summary.errors,
-		url: new URL(`/ops/bug-reports/${id}`, origin).href,
+		url: mailLink(`/ops/bug-reports/${id}`),
 	});
-	try {
-		if (bugReportSettings.email) await sendMail(mail);
-		else
-			console.info(
-				`[bug report] BUG_REPORT_EMAIL isn't set, so this wasn't sent:\n${mail.subject}\n\n${mail.text}\n`,
-			);
-	} catch (cause) {
-		// The report is in: a mail that fails doesn't fail it.
-		console.error("[bug report] The mail about it couldn't be sent", cause);
-	}
+	// The report is in: a mail that fails doesn't fail it.
+	if (bugReportSettings.email) await deliverMail(mail);
+	else
+		console.info(
+			`[bug report] BUG_REPORT_EMAIL isn't set, so this wasn't sent:\n${mail.subject}\n\n${mail.text}\n`,
+		);
 	return Response.json({ id }, { status: 201 });
 }

@@ -1,4 +1,5 @@
 import { lineAmount, vatOf } from "../../src/lib/amounts.ts";
+import { importCode } from "./code.ts";
 import type { Job } from "./orders.ts";
 import type { Plan } from "./plan.ts";
 import { flag, group, instant, lookup, money, required, scaled } from "./source.ts";
@@ -22,14 +23,7 @@ export function invoices(p: Plan, jobs: Map<string, Job>) {
 		try {
 			if (!flag(r.preliminary) || r.definitive_date)
 				throw Error("verify issued invoice and payment history");
-			const number = required(r.invoice_id, "invoice number");
-			if (
-				/[/?#\\\p{Cc}]/u.test(number) ||
-				number === "." ||
-				number === ".." ||
-				/\d{16,}$/.test(number)
-			)
-				throw Error("unsafe invoice number");
+			const number = importCode(r.invoice_id, "invoice");
 			const job = lookup(jobs, r.order_id, "invoice order");
 			if (job.status !== "completed" || byOrder.get(r.order_id)?.length !== 1)
 				throw Error("check order billing");

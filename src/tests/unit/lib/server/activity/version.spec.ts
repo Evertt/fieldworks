@@ -16,6 +16,7 @@ import { addDocument } from "#lib/equipment/documents/documents.remote.ts";
 import { getEquipment, updateEquipment } from "#lib/equipment/equipment.remote.ts";
 import { bulkSetEquipmentStatus } from "#lib/equipment/list/equipment-list.remote.ts";
 import { failedFormPart } from "#lib/extensions/form-part-key.ts";
+import { setOrderColleagues } from "#lib/orders/detail/colleagues.remote.ts";
 import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
 import { getOrder, updateOrder } from "#lib/orders/order.remote.ts";
 import { addPhotos } from "#lib/orders/photos.remote.ts";
@@ -221,6 +222,60 @@ describe("an order's form", () => {
 		expect(await as(theirs, () => submit(updateOrder, turned))).toMatchObject({ status: 303 });
 		expect(await as(mine, () => submit(updateOrder, form))).toMatchObject({ status: 400 });
 		expect((await linesOf(order.id)).map((line) => line.quantity)).toEqual([0.6, 0.4]);
+	});
+
+	test("counts a change of a part they may not see, without naming it or who made it", async () => {
+		const order = await freshOrder();
+		const { version } = await editForm(mine, order.number);
+		const subject = { type: "order", id: order.id, label: order.number } as const;
+		await logged({
+			action: "updated",
+			subject: { type: "order_line", id: 1, label: "Spring" },
+			parent: subject,
+			before: { quantity: 1 },
+			after: { quantity: 2 },
+		});
+		const save = () =>
+			as(mine, () =>
+				submit(setOrderColleagues, { id: String(order.id), version, engineerIds: [] }),
+			);
+		expect(await save()).toMatchObject(refusedWith("Changed by", "order line"));
+
+		await withoutModule("north", "materials", async () => {
+			const hidden = await save();
+			expect(hidden).toMatchObject(refusedWith("^This has changed since you opened it"));
+
+			// A change they do see comes after it: that one is named, alone.
+			await logged({
+				action: "updated",
+				subject,
+				before: { priority: "normal" },
+				after: { priority: "urgent" },
+			});
+			const seen = await save();
+			expect(seen).toMatchObject(
+				refusedWith(`Changed by ${await nameOf(theirs.email)} since`, "priority"),
+			);
+			expect(messages(seen)[0]).not.toContain("line");
+		});
+	});
+
+	test("tells an engineer that it changed, not who in the office did it", async () => {
+		const [order] = await rows<{ id: number; number: string }>(
+			`select o.id, o.number from "order" o join engineer e on e.id = o.engineer_id
+			 join user u on u.id = e.user_id where u.email = ? and o.organization_id = ? limit 1`,
+			[north.engineer.email, northId],
+		);
+		await logged({
+			action: "updated",
+			subject: { type: "order", id: order.id, label: order.number },
+			before: { priority: "normal" },
+			after: { priority: "urgent" },
+		});
+		const refusal = as(north.engineer, () =>
+			db.transaction((tx) => refuseIfChanged(tx, { type: "order", id: order.id }, 0)),
+		);
+		await expect(refusal).rejects.toThrow(/^This has changed since you opened it/);
 	});
 
 	test("isn't refused for an engineer's note or an added photo, but is for their hours", async () => {

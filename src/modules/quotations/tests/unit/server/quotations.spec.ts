@@ -32,11 +32,19 @@ import {
 	value,
 } from "#unit/lib/server/harness/index.ts";
 import { drawn } from "#unit/signature.test-support.ts";
-const mail = vi.hoisted(() => vi.fn());
-vi.mock("#lib/server/mail/index.ts", async (base) => ({
-	...(await base<object>()),
-	sendMail: mail,
-}));
+const mail = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("#lib/server/mail/send.ts", () => ({ sendMail: mail }));
+/** An offer as the office sees it on its page. */
+const offerOf = async (id: number) => {
+	const number = await value<string>("select number from quotation where id=?", [id]);
+	const { items } = await as(north.member, () => data(getQuotation, number));
+	return items.find((one) => one.id === id)!;
+};
+/** What the send dialog posts of an offer, as the office sees it now. */
+const shown = async (id: number) => {
+	const offer = await offerOf(id);
+	return { id: String(id), version: String(offer.logVersion), address: offer.email };
+};
 const today = currentDay();
 const sign = (id: number, answer = "accept") => ({
 	id: String(id),
@@ -61,6 +69,7 @@ const make = async () => {
 	expect(clients.some((c) => String(c.id) === customerId)).toBe(true);
 	return {
 		previous: "",
+		version: "0",
 		customerId,
 		title: "Motor",
 		discount: 10,
@@ -104,16 +113,17 @@ const listed = (search = "") =>
 
 test("a replacement closes the old link and a signed version creates one priced order", async () => {
 	const input = await make();
-	const save = (previous = "") =>
-		as(north.member, () => submit(saveQuotation, { ...input, previous }));
-	const newest = async () => {
-		const number = await value<string>(
-			"select number from quotation where organization_id='org-north' order by id desc limit 1",
-		);
-		return (await as(north.member, () => data(getQuotation, number))).items[0];
+	const save = async (previous?: number) => {
+		const { id = "", version = "0" } = previous ? await shown(previous) : {};
+		return as(north.member, () => submit(saveQuotation, { ...input, previous: id, version }));
 	};
+	const newest = async () =>
+		offerOf(await value("select max(id) from quotation where organization_id='org-north'"));
 	const portal = () => as(north.customer, () => data(getMyQuotations));
-	const send = (id: number) => as(north.member, () => submit(sendQuotation, { id: String(id) }));
+	const send = async (id: number) => {
+		const input = await shown(id);
+		return as(north.member, () => submit(sendQuotation, input));
+	};
 	expect((await save()).status).toBe(200);
 	const first = await newest();
 	expect((await portal()).some((o) => o.id === first.id)).toBe(false);
@@ -126,7 +136,7 @@ test("a replacement closes the old link and a signed version creates one priced 
 	expect(JSON.stringify(await as(north.customer, () => notificationTray("customer")))).toContain(
 		first.number,
 	);
-	expect((await save(String(first.id))).status).toBe(200);
+	expect((await save(first.id)).status).toBe(200);
 	const second = await newest();
 	expect(second).toMatchObject({ number: first.number, version: 2 });
 	expect((await as(north.customer, () => submit(decideQuotation, sign(first.id)))).status).toBe(
@@ -192,6 +202,62 @@ test("a replacement closes the old link and a signed version creates one priced 
 		first.number,
 	);
 });
+test("an offer is sent and edited only as it was shown, whichever change comes first", async () => {
+	const input = await make();
+	const created = await as(north.member, () => submit(saveQuotation, input));
+	expect(created.status).toBe(200);
+	const id = await value<number>("select max(id) from quotation where organization_id='org-north'");
+	const stored = () => rows("select state, lines from quotation where id=?", [id]);
+	const edit = (who: typeof north.member, version: string, unitPrice: number) =>
+		as(who, () =>
+			submit(saveQuotation, {
+				...input,
+				previous: String(id),
+				version,
+				lines: [{ ...line, unitPrice }],
+			}),
+		);
+	const send = (posted: Awaited<ReturnType<typeof shown>>) =>
+		as(north.member, () => submit(sendQuotation, posted));
+	const refused = (message: RegExp) => ({
+		status: 400,
+		issues: [{ name: "version", message: expect.stringMatching(message) }],
+	});
+	mail.mockClear();
+
+	// Another planner's price, after both opened the offer: neither the old confirmation nor the old
+	// form goes through.
+	const seen = await shown(id);
+	expect((await edit(north.admin, seen.version, 5000)).status).toBe(200);
+	const before = await stored();
+	expect(await send(seen)).toMatchObject(refused(/^Changed by .*lines/));
+	expect(await edit(north.member, seen.version, 1)).toMatchObject(refused(/^Changed by .*lines/));
+
+	// The customer's address changed since.
+	const { address } = seen;
+	await rows("update customer set email='elsewhere@example.org' where id=?", [input.customerId]);
+	expect(await send({ ...(await shown(id)), address })).toMatchObject(refused(/changed since/));
+	expect(await stored()).toEqual(before);
+	expect(mail).not.toHaveBeenCalled();
+
+	// As it is now it goes out, to that address, and once.
+	const now = await shown(id);
+	expect(await send(now)).toMatchObject({ status: 200, data: true });
+	expect(mail).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ to: "elsewhere@example.org" }),
+	);
+	expect(await send(now)).toMatchObject(refused(/another tab/));
+	// Sending comes first: an older form doesn't replace what the customer has.
+	expect(await edit(north.admin, now.version, 2)).toMatchObject(refused(/^Changed by/));
+
+	// Published, though its mail failed or there is no mail server: they hear it.
+	mail.mockResolvedValueOnce(false);
+	expect(await send(await shown(id))).toMatchObject({ status: 200, data: false });
+	mail.mockRejectedValueOnce(new Error("offline"));
+	expect(await send(await shown(id))).toMatchObject({ status: 200, data: false });
+	expect(await stored()).toMatchObject([{ state: "sent" }]);
+	await rows("update customer set email=? where id=?", [address, input.customerId]);
+});
 test("isolation, invalid expiry, refusal and no order on decline", async () => {
 	const input = await make();
 	expect((await as(south.member, () => call(getQuotationChoices))).status).toBe(404);
@@ -216,7 +282,11 @@ test("isolation, invalid expiry, refusal and no order on decline", async () => {
 		(o) => o.state === "sent",
 	)!;
 	expect(
-		(await as(shltr.member, () => submit(sendQuotation, { id: String(sent.id) }))).status,
+		(
+			await as(shltr.member, () =>
+				submit(sendQuotation, { id: String(sent.id), version: "0", address: "" }),
+			)
+		).status,
 	).toBe(404);
 	expect(
 		(await as(north.customer, () => submit(decideQuotation, sign(sent.id, "decline")))).status,

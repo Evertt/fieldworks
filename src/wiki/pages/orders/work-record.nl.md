@@ -10,7 +10,7 @@ summary: Wat er op de locatie van een opdracht is gedaan, op één plek gelezen,
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het kantoor beoordeelt de aanvraag, tenzij een beheerder bij het opdrachttype in de instellingen zelf inplannen toestaat. Kies bij afronding wie een link naar de ondertekende werkbon krijgt. Iedere ontvanger heeft toegang tot de opdracht in het klantportaal nodig. Het kantoor kan de link bij de handtekeningen opnieuw versturen.
+Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het kantoor beoordeelt de aanvraag, tenzij een beheerder bij het opdrachttype in de instellingen zelf inplannen toestaat. Kies bij afronding wie een link naar de ondertekende werkbon krijgt. Iedere ontvanger heeft toegang tot de opdracht in het klantportaal nodig. Het kantoor kan de link bij de handtekeningen opnieuw versturen. Wie hem verstuurt, krijgt een melding als de e-mail niet is verstuurd.
 
 Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebruik die van het eerste apparaat. Vul alleen de afwijkende contactgegevens voor de opdracht in. Geef zowel de einddatum als de eindtijd op om de geplande periode te tonen.
 
@@ -118,8 +118,8 @@ Claude de notities en bevindingen als gegevens en schrijft het oordeel, de reden
 vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={73}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={275}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={75}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={318}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={156} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={224} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

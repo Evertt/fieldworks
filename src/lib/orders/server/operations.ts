@@ -130,8 +130,9 @@ export const orderDelete = defineOperation<{ id: number }, Record<string, never>
 		);
 		// The modules let go of it before its rows were copied: they take up what its status asks for
 		// again, e.g. its stock.
-		const { status } = found;
-		await saveOrderParts({ tx, order: found, from: status, status }).catch(refusedWhole);
+		await saveOrderParts({ tx, order: found, kind: "restore", status: found.status }).catch(
+			refusedWhole,
+		);
 		return restored;
 	},
 });

@@ -173,3 +173,9 @@ await db.transaction(async (tx) => {
 - An order's material lines are logged by the materials module (`changeLines()` in
   `src/modules/materials/server/lines.ts`), against the order; stock that follows an order's
   status needs no entry of its own beyond the status change.
+
+## Importing identifiers
+
+Use `importCode(raw, kind)` in `scripts/my24/code.ts` for customer codes and order, invoice, quotation
+and purchase numbers. Add fixed sibling routes there when adding a page in any shell. It checks the
+sequence read by `nextNumber()` (trailing digits for orders, `sequenceStart()` otherwise).

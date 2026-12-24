@@ -11,7 +11,7 @@ import { KEPT_FOR } from "#lib/activity/undo.ts";
 import { removeCustomer } from "#lib/customers/server/customers.ts";
 import { removeEngineer } from "#lib/engineers/server/engineers.ts";
 import { removeCategory } from "#lib/equipment/server/categories.ts";
-import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
+import { unitDocuments } from "#lib/equipment/server/documents.ts";
 import { removeEquipment } from "#lib/equipment/server/equipment.ts";
 import { removeOrder } from "#lib/orders/server/operations.ts";
 import { subjectStates } from "#lib/server/activity/feed.ts";
@@ -490,7 +490,7 @@ test("the sweep deletes an erased unit's files and leaves a kept one's", () =>
 			await removeEquipment(unit);
 		}
 		await erase("equipment", units[0]);
-		await sweepUnitDocuments(Temporal.Now.instant(), bucketStore(bucket));
+		await unitDocuments.sweep(Temporal.Now.instant(), bucketStore(bucket));
 		expect([...objects.keys()]).toEqual([keys[1]]);
 	}));
 

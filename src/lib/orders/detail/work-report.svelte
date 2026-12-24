@@ -38,7 +38,7 @@
 					form={resendSigned}
 					hidden={{ id: String(id) }}
 					title={m.orders_mail_copy()}
-					done={m.orders_mail_done()}
+					done={(sent) => (sent ? m.orders_mail_done() : m.orders_mail_failed())}
 					reset
 				>
 					{#snippet trigger(props)}<Button {...props} variant="outline"

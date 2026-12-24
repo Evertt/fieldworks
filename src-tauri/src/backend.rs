@@ -5,7 +5,7 @@
 use std::{
     collections::HashMap,
     io,
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::Duration,
 };
 
@@ -56,6 +56,11 @@ const SCRIPT_COOKIES: [&str; 2] = ["PARAGLIDE_LOCALE", "TIME_ZONE"];
 /// `/my` and `/portal`. `/` is the app's own page, for who has neither portal.
 const FORM_PAGES: [&str; 5] = ["/", "/login", "/my", "/portal", "/transport/driver"];
 
+/// The folders of the server's files, each named by its id: the list `src/mobile/files.ts` goes by.
+static FILE_FOLDERS: LazyLock<Vec<String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../src/mobile/files.json")).expect("a list of folders")
+});
+
 /// A cookie of the server's, with when it ends (seconds since 1970), if it said so.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct Kept {
@@ -99,17 +104,12 @@ pub struct Head {
     headers: Vec<(String, String)>,
 }
 
-/// Whether `path` is a file of the server's: `/photos/<id>`, `/documents/<id>`, `/documents/order/<id>`, `/condition/photos/<id>`.
+/// Whether `path` is a file of the server's: an id in one of `FILE_FOLDERS`.
 fn is_file(path: &str) -> bool {
-    [
-        "/photos/",
-        "/documents/",
-        "/documents/order/",
-        "/condition/photos/",
-    ]
-    .iter()
-    .filter_map(|folder| path.strip_prefix(folder))
-    .any(|id| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit()))
+    FILE_FOLDERS
+        .iter()
+        .filter_map(|folder| path.strip_prefix(folder.as_str()))
+        .any(|id| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 /// Where the page's request goes, if it may send it: a remote function's, a plain form's or a QR
@@ -531,9 +531,10 @@ mod tests {
 
     #[test]
     fn serves_only_files() {
-        assert!(is_file("/documents/order/12"));
+        assert!(is_file("/documents/order/12") && is_file("/documents/location/12"));
         assert!(is_file("/photos/12") && is_file("/documents/3") && is_file("/condition/photos/4"));
         assert!(!is_file("/photos/") && !is_file("/photos/12/../..") && !is_file("/my"));
+        assert!(!is_file("/documents/order/") && !is_file("/documents/other/12"));
     }
 
     fn open(folder: &Path) -> Backend {

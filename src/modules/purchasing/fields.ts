@@ -14,8 +14,7 @@ import {
 	textMax,
 } from "#lib/schema.ts";
 
-/** The most lines a purchase order has. */
-export const MAX_LINES = 50;
+import { MAX_LINES } from "./model.ts";
 
 export const purchaseFields = v.object({
 	/** The draft it changes; a new one without. */

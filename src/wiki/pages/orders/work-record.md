@@ -14,7 +14,7 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets a link to the signed work order. Each recipient needs access to the order in the customer portal. The office can send the link again beside the signatures.
+From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets a link to the signed work order. Each recipient needs access to the order in the customer portal. The office can send the link again beside the signatures. Whoever sends it is told if the email didn't go out.
 
 Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
 
@@ -111,8 +111,8 @@ checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude 
 findings as data and writes the verdict, the reasons and the follow-up. Without a key the rules
 answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={73}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={275}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={75}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={318}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={156} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={224} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

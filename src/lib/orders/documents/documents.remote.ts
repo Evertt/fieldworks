@@ -1,19 +1,14 @@
 import { and } from "drizzle-orm";
 import * as v from "valibot";
 
-import { MAX_DOCUMENT_TITLE } from "#lib/documents.ts";
-import { id, text, textMax } from "#lib/schema.ts";
+import { documentSchemas } from "#lib/document-schemas.ts";
+import { id } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { order } from "#lib/server/db/schema.ts";
 import { forAnyRole, forMembers } from "#lib/server/remote-functions.ts";
 
-import {
-	addOrderDocument,
-	removeOrderDocument,
-	orderDocuments,
-	updateOrderDocument,
-} from "../server/documents.ts";
+import { orderDocuments } from "../server/documents.ts";
 import { orderByNumber } from "../server/lookup.ts";
 
 export const getOrderDocuments = forAnyRole.query(v.string(), async (number) => {
@@ -21,29 +16,22 @@ export const getOrderDocuments = forAnyRole.query(v.string(), async (number) => 
 	const job = await orderByNumber(number, (where) =>
 		db.select({ id: order.id }).from(order).where(and(where, seen)),
 	);
-	return { orderId: job.id, documents: await orderDocuments(job.id) };
+	return { orderId: job.id, documents: await orderDocuments.list(job.id) };
 });
 
-const fields = {
-	title: v.pipe(text(m.equipment_documents_title_required), textMax(MAX_DOCUMENT_TITLE)),
-	customerVisible: v.optional(v.boolean(), false),
-};
-
-export const addDocument = forMembers.form(
-	v.object({ orderId: id(), ...fields, file: v.file(m.equipment_documents_file_required) }),
-	async ({ orderId, file, ...document }) => {
-		await addOrderDocument(orderId, document, file);
-	},
+const schemas = documentSchemas(
+	{ orderId: id() },
+	{ customerVisible: v.optional(v.boolean(), false) },
 );
 
-export const editDocument = forMembers.form(v.object({ id: id(), ...fields }), async (input) => {
-	const { id: documentId, ...document } = input;
-	await updateOrderDocument(documentId, document);
-});
+export const addDocument = forMembers.form(schemas.add, ({ orderId, file, ...said }) =>
+	orderDocuments.add(orderId, said, file),
+);
 
-export const deleteDocument = forMembers.form(
-	v.object({ id: id() }),
-	async ({ id: documentId }) => {
-		await removeOrderDocument(documentId);
-	},
+export const editDocument = forMembers.form(schemas.edit, ({ id: documentId, ...said }) =>
+	orderDocuments.update(documentId, said),
+);
+
+export const deleteDocument = forMembers.form(schemas.remove, ({ id: documentId }) =>
+	orderDocuments.remove(documentId),
 );

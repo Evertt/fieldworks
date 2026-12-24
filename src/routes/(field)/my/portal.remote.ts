@@ -248,7 +248,8 @@ export const sendQueuedNote = forEngineers.command(
  * Completes a job under way with the work order's sign-off: the customer's name and signature, and
  * the engineer's own signature, in their name as the tenant knows them (not one the form could
  * send). A module may refuse it, e.g. while a checklist isn't completed. Logged with who signed
- * for the customer, once the sign-off is in (`transitionOrder()`'s `complete`).
+ * for the customer, once the sign-off is in (`transitionOrder()`'s `complete`). Answers whether the
+ * signed work order went out to everyone it was to be mailed to.
  */
 export const completeWork = forEngineers.form(
 	v.object({
@@ -258,11 +259,15 @@ export const completeWork = forEngineers.form(
 		engineerSignature: signature(m.portal_engineer_signature_required),
 	}),
 	async ({ id, mailCustomer, recipients, ...signoff }) => {
-		const { number } = await db.transaction(async (tx) => {
+		const { number, delivered } = await db.transaction(async (tx) => {
 			const finished = await transitionOrder(tx, { verb: "complete", id, signoff });
-			if (mailCustomer || recipients.length) await signedMail(tx, id, mailCustomer, recipients);
-			return finished;
+			const mailing = mailCustomer || recipients.length > 0;
+			return {
+				number: finished.number,
+				delivered: mailing ? await signedMail(tx, id, mailCustomer, recipients) : () => true,
+			};
 		});
 		refreshMyOrder(number);
+		return delivered();
 	},
 );

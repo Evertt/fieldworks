@@ -17,8 +17,7 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList, insertRows } from "#lib/server/db/parameters.ts";
-import { afterCommit } from "#lib/server/db/serialize.ts";
-import { sendMail } from "#lib/server/mail/index.ts";
+import { mailAfterCommit } from "#lib/server/mail/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -266,8 +265,7 @@ export async function placePurchase(
 	supplierRevision: number,
 	mail: boolean,
 ) {
-	let delivered = true;
-	await db.transaction(async (tx) => {
+	const delivered = await db.transaction(async (tx) => {
 		const { organizationId, name } = currentTenant();
 		const found = await find(tx, id, "draft");
 		if (found.revision !== revision) throw new Refused(m.common_save_changed());
@@ -293,7 +291,7 @@ export async function placePurchase(
 				});
 		}
 		await recordActivity(tx, { action: "purchase_ordered", subject: subject(found) });
-		if (!mail) return;
+		if (!mail) return () => true;
 		const message = {
 			to: from.email!,
 			subject: m.purchasing_mail_subject({ number: found.number, company: name }),
@@ -308,16 +306,9 @@ export async function placePurchase(
 				.filter(Boolean)
 				.join("\n\n"),
 		};
-		afterCommit(async () => {
-			try {
-				await sendMail(message);
-			} catch (error) {
-				delivered = false;
-				console.error(error);
-			}
-		});
+		return mailAfterCommit([message]);
 	});
-	return delivered;
+	return delivered();
 }
 
 /** Takes what came of an order into stock. The order is received once nothing is to come. */

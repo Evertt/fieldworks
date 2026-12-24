@@ -1,4 +1,3 @@
-import { ORIGIN } from "$app/env/private";
 /**
  * The mail to the customer's contact who reported an order in the portal (`requestOrder()`), one per
  * change they follow: accepted, rejected, planned or moved, the engineer on the way, resolved, or
@@ -6,10 +5,9 @@ import { ORIGIN } from "$app/env/private";
  * `#lib/server/notifications/rules.ts`, which `customerUpdate()` mirrors), to every contact who reads
  * the order; the mail goes to the one who reported it, while they still may read it.
  *
- * Sent once the change is committed (`afterCommit()`), never inside the transaction: on Cloudflare
+ * Sent once the change is committed (`mailAfterCommit()`), never inside the transaction: on Cloudflare
  * a transaction holds every other request. In the language they reported it in.
  */
-import { getRequestEvent } from "$app/server";
 import { and, eq } from "drizzle-orm";
 
 import { formatDateTime } from "#lib/i18n/index.ts";
@@ -21,8 +19,7 @@ import { viewerIn } from "#lib/server/access/viewer.ts";
 import { currentTenant, idInTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { order, orderRequest, user } from "#lib/server/db/schema.ts";
-import { afterCommit } from "#lib/server/db/serialize.ts";
-import { escapeHtml, type Mail, sendMail } from "#lib/server/mail/index.ts";
+import { escapeHtml, type Mail, mailAfterCommit, mailLink } from "#lib/server/mail/index.ts";
 
 import type { OrderVerb } from "../lifecycle.ts";
 
@@ -65,16 +62,9 @@ export function customerUpdate({ verb, from, to, replanned }: OrderMove): Custom
  */
 export function tellReporter(orderId: number, update: CustomerUpdate) {
 	const { organizationId, name: organization } = currentTenant();
-	// Read now, in the request.
-	const origin = ORIGIN || getRequestEvent().url.origin;
-	afterCommit(async () => {
-		const mail = await reporterMail({ organizationId, organization, origin, orderId, update });
-		if (!mail) return;
-		try {
-			await sendMail(mail);
-		} catch (error) {
-			console.error(`The ${update} mail about order ${orderId} wasn't sent:`, error);
-		}
+	mailAfterCommit(async () => {
+		const mail = await reporterMail({ organizationId, organization, orderId, update });
+		return mail ? [mail] : [];
 	});
 }
 
@@ -82,13 +72,11 @@ export function tellReporter(orderId: number, update: CustomerUpdate) {
 async function reporterMail({
 	organizationId,
 	organization,
-	origin,
 	orderId,
 	update,
 }: {
 	organizationId: string;
 	organization: string;
-	origin: string;
 	orderId: number;
 	update: CustomerUpdate;
 }): Promise<Mail | null> {
@@ -139,7 +127,7 @@ async function reporterMail({
 			cancelled: [m.client_mail_cancelled_subject, m.client_mail_cancelled_body],
 		} as const
 	)[update];
-	const url = new URL(`/portal/orders/${encodeURIComponent(found.number)}`, origin).href;
+	const url = mailLink(`/portal/orders/${encodeURIComponent(found.number)}`);
 	const lines = [
 		m.client_mail_greeting(facts, options),
 		body(facts, options),

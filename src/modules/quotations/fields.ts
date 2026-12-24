@@ -18,6 +18,8 @@ import { kinds } from "./model.ts";
 const percentage = () => wholeIn({ max: 100, message: m.quotations_invalid });
 export const draft = v.object({
 	previous: optionalId(),
+	/** The version of `previous` the form was filled from (`refuseIfChanged()`); 0 for a new one. */
+	version: hiddenInt(),
 	customerId: id(),
 	title: v.pipe(text(), textMax(200)),
 	expires: date(),
@@ -38,6 +40,8 @@ export const draft = v.object({
 		v.maxLength(50, m.quotations_invalid),
 	),
 });
+/** Sending an offer: its version and the customer's address, as they were shown. */
+export const sending = v.object({ id: id(), version: hiddenInt(), address: v.string() });
 export const decision = v.object({
 	id: id(),
 	answer: v.picklist(["accept", "decline"]),

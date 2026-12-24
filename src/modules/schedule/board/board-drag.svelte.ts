@@ -3,6 +3,7 @@ import { SvelteSet } from "svelte/reactivity";
 import { ran } from "#lib/components/form/submitted.ts";
 import { toastChange } from "#lib/components/undo/undo-toast.ts";
 import { dayOf, getTimeZone } from "#lib/dates.ts";
+import { appointment } from "#lib/orders/index.ts";
 
 import { getSchedule, moveOrder } from "../schedule.remote.ts";
 import { applyMove, DEFAULT_TIME, formatDay, type RowId, type ScheduleOrder } from "./board.ts";
@@ -43,7 +44,7 @@ export function createBoardDrag(options: {
 				?.toZonedDateTimeISO(timeZone)
 				.toPlainTime()
 				.toString({ smallestUnit: "minute" }) ?? DEFAULT_TIME;
-		const scheduledFor = day.toZonedDateTime({ timeZone, plainTime: time }).toInstant();
+		const scheduledFor = appointment(day, time);
 
 		moving.add(order.id);
 		started++;

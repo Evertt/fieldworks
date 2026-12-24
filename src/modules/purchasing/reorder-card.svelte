@@ -13,6 +13,7 @@
 	} from "#modules/materials/api/components.ts";
 	import { formatQuantity } from "#modules/materials/api/quantity.ts";
 
+	import { MAX_LINES } from "./model.ts";
 	import PurchaseDialog from "./purchase-dialog.svelte";
 	import { getToReorder } from "./purchasing.remote.ts";
 
@@ -41,7 +42,7 @@
 								key: `low-${supplierId}`,
 								supplierId,
 								// To twice what counts as low.
-								lines: materials.slice(0, 50).map((each) => ({
+								lines: materials.slice(0, MAX_LINES).map((each) => ({
 									materialId: each.id,
 									quantity: Math.ceil(2 * lowStockThreshold(each.unit) - each.stock),
 									unitCost: each.unitCost ?? 0,

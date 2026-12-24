@@ -1,6 +1,8 @@
 import { Temporal } from "temporal-polyfill";
 
 import { lineAmount } from "../../src/lib/amounts.ts";
+import { MAX_LINES } from "../../src/modules/purchasing/model.ts";
+import { importCode } from "./code.ts";
 import type { materials } from "./materials.ts";
 import type { Plan } from "./plan.ts";
 import { day, group, instant, lookup, money, required, scaled } from "./source.ts";
@@ -154,8 +156,10 @@ export function purchasing(p: Plan, catalog: ReturnType<typeof materials>["catal
 			p.review.push(
 				"purchase order " + r.id + " check mapped state " + status + " and archived source details",
 			);
+		if (status === "draft" && parts.length > MAX_LINES)
+			throw Error("split draft before import, maximum lines: " + MAX_LINES);
 		const id = p.id("purchase_order", r.id, {
-			number: required(r.purchase_order_id, "purchase number"),
+			number: importCode(r.purchase_order_id, "purchase"),
 			supplier_id: lookup(suppliers, r.supplier_id, "supplier"),
 			status,
 			expected_on: r.expected_entry_date ? day(r.expected_entry_date) : null,

@@ -1,8 +1,8 @@
 import * as v from "valibot";
 
-import { id, recordId } from "#lib/schema.ts";
+import { recordId } from "#lib/schema.ts";
 
-import { decision, draft } from "./fields.ts";
+import { decision, draft, sending } from "./fields.ts";
 import { form, query, portal } from "./remote-functions.ts";
 import {
 	choices,
@@ -31,5 +31,5 @@ export const getEarlierQuotations = portal.query(
 	async ({ before }) => earlierOffers(before),
 );
 export const saveQuotation = form(draft, async (input) => save(input));
-export const sendQuotation = form(v.object({ id: id() }), async ({ id }) => publish(id));
+export const sendQuotation = form(sending, async (input) => publish(input));
 export const decideQuotation = portal.form(decision, async (input) => decide(input));

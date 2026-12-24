@@ -67,7 +67,7 @@
 				field={form.fields.end}
 				label={sick ? m.workforce_back() : m.workforce_until()}
 				type="date"
-				value={row?.end?.toString()}
+				value={(row?.kind === "sickness" ? row.firstDayBack : row?.lastDay)?.toString()}
 			/>
 			{#if !sick}<NumberField
 					field={form.fields.minutes}

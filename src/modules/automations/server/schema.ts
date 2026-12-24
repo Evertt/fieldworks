@@ -55,6 +55,7 @@ export const automation = tenantTable(
 	{
 		name: text("name").notNull(),
 		enabled: flag("enabled"),
+		revision: integer("revision").notNull().default(1),
 		trigger: text("trigger", { enum: triggers }).notNull(),
 		/** The lifecycle status that sets it off (`order`). */
 		orderStatus: text("order_status", { enum: orderStatuses }),
@@ -117,6 +118,8 @@ export const automationRun = tenantTable(
 		automationId: integer("automation_id").notNull(),
 		orderId: integer("order_id").notNull(),
 		key: text("key").notNull(),
+		/** Historical match, never a lookup. Missing for runs queued before snapshots. */
+		snapshot: text("snapshot", { mode: "json" }).$type<{ revision: number; customerId: number }>(),
 		/** The note of the own status that set it off, for its mail. */
 		note: text("note"),
 		state: text("state", { enum: runStates }).notNull(),

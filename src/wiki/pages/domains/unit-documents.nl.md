@@ -46,14 +46,15 @@ meegaat. Hij bewaart de titel, de soort, de sleutel van het bestand, het type en
 waarmee het werd geüpload, wie het uploadde en wanneer. Het bestand staat in de bestandsopslag die
 de foto's van opdrachten ook gebruiken (de R2-bucket `PHOTOS` op Cloudflare, elders `PHOTOS_DIR`),
 onder eigen sleutels: `<tenant>/equipment/<uuid>.<ext>`. `/documents/<id>` geeft het
-(`serveUnitDocument()`) met `Content-Disposition: inline` voor een pdf of een afbeelding en
+(`unitDocuments.serve()`) met `Content-Disposition: inline` voor een pdf of een afbeelding en
 `attachment` voor de rest, de oorspronkelijke naam, en `nosniff`.
 
 **Wie wat mag** is de regel `equipment_document` van het toegangsregister, `partOf("equipment", …)`:
 wie het apparaat leest, leest zijn documenten (het kantoor, elke monteur, een klantcontact van de
 klant van het apparaat op een vestiging die hij ziet), en wie het apparaat wijzigt (het kantoor),
 wijzigt ze. Eén query leest ze in elke shell (`getUnitDocuments`, `forAnyRole`: het register
-beslist over het apparaat), de formulieren van het kantoor wijzigen ze (`forMembers`).
+beslist over het apparaat), de formulieren van het kantoor wijzigen ze (`forMembers`). De documenten
+van locaties en opdrachten werken net zo: `defineDocuments()` maakt ze alle drie.
 
 **Gecontroleerd op zijn bytes.** Het type dat de browser meestuurt telt niet: de server leest de
 eerste bytes van het bestand (`%PDF-`, de handtekeningen van JPEG, PNG en WebP, de ZIP van een
@@ -65,7 +66,7 @@ voordat er iets wordt opgeslagen.
 verwijdert het weer als de transactie mislukt (`withStoredFiles()`); een document verwijderen haalt
 zijn bestand weg zodra de transactie is vastgelegd (`discardFiles()`); een verwijderd apparaat
 [kan terugkomen](/wiki/across/undo), dus de bestanden van zijn documenten blijven staan;
-`sweepUnitDocuments()` van de dagelijkse run ruimt bestanden van een dag oud onder het voorvoegsel
+`unitDocuments.sweep()` van de dagelijkse run ruimt bestanden van een dag oud onder het voorvoegsel
 van de documenten op waar geen rij naar wijst, ook geen bewaarde rij van een verwijderd apparaat
 (`sweepFiles()`), die de opruimronde van de foto's nooit opsomt.
 
@@ -74,14 +75,12 @@ CE-verklaring bij de Sectionaaldeur D-07 bij Riedel, een handleiding, een certif
 tekening bij andere. Hun bestanden gaan naar de lokale opslag; op Cloudflare bereikt de seed de
 bucket niet, dus daar staan ze in de lijst maar openen ze pas als ze opnieuw zijn geüpload.
 
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={52}><code>addUnitDocument()</code></SourceLink>
-  en <SourceLink path="src/lib/equipment/server/documents.ts" line={121}><code>removeUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={157}><code>serveUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={153}><code>sweepUnitDocuments()</code></SourceLink>
+- <SourceLink path="src/lib/server/files/documents.ts" line={132}><code>defineDocuments()</code></SourceLink>
+  en <SourceLink path="src/lib/equipment/server/documents.ts" line={19}><code>unitDocuments</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={133}><code>sweepFiles()</code></SourceLink>
   en <SourceLink path="src/lib/server/files/stored.ts" line={172}><code>serveStoredFile()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={156}><code>equipment_document</code></SourceLink>
-- <SourceLink path="src/lib/equipment/documents/documents.remote.ts" line={33}><code>getUnitDocuments</code></SourceLink>
+- <SourceLink path="src/lib/equipment/documents/documents.remote.ts" line={28}><code>getUnitDocuments</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/equipment.ts" line={160} symbol="equipmentDocument"><code>equipment_document</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Photos" />

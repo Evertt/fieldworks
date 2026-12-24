@@ -19,6 +19,7 @@
 	"quotations_add": "Add line",
 	"quotations_remove": "Remove line",
 	"quotations_line": "Line {n}",
+	"quotations_lines": "lines",
 	"quotations_kind": "Kind",
 	"quotations_material": "Material",
 	"quotations_labour": "Labour",

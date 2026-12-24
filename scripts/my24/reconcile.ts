@@ -1,5 +1,8 @@
+import { Temporal } from "temporal-polyfill";
+
 import { vatOf } from "../../src/lib/amounts.ts";
 import { totals } from "../../src/modules/quotations/model.ts";
+import { defaults, leaveDays } from "../../src/modules/workforce/leave.ts";
 import type { materials } from "./materials.ts";
 import type { Job } from "./orders.ts";
 import type { Plan } from "./plan.ts";
@@ -11,6 +14,7 @@ type Destination =
 	| "order"
 	| "order_time"
 	| "workforce_time"
+	| "workforce_absence"
 	| "stock_movement"
 	| "material"
 	| "invoice"
@@ -79,6 +83,37 @@ function hours(p: Plan) {
 		target.otherTravel += Number(row.travel);
 	}
 	check(p, "time", source, target);
+}
+
+function leave(p: Plan, source: Counts) {
+	const target: Counts = {};
+	const weekly = new Map<string, number>();
+	for (const row of p.db
+		.prepare("select engineer_id,year,weekly from workforce_contract where organization_id=?")
+		.iterate(p.org))
+		weekly.set([row.engineer_id, row.year].join("/"), Number(row.weekly));
+	for (const row of p.db
+		.prepare(
+			'select t.engineer_id,t.start,t."end",t.minutes,t.state,t.paid' +
+				imported("workforce_absence") +
+				scope +
+				" and t.type_id is not null",
+		)
+		.iterate(p.org, "workforce_absence")) {
+		const period = {
+			start: Temporal.PlainDate.from(String(row.start)),
+			lastDay: Temporal.PlainDate.from(String(row.end)),
+			minutes: row.minutes === null ? null : Number(row.minutes),
+		};
+		for (const { day, minutes } of leaveDays(
+			period,
+			(year) => weekly.get([row.engineer_id, year].join("/")) ?? defaults.weekly,
+		)) {
+			const group = [row.engineer_id, day.year, row.state, row.paid].join("/");
+			target[group] = (target[group] ?? 0) + minutes;
+		}
+	}
+	check(p, "leaveMinutesByWorkerYearStatePaid", source, target);
 }
 
 function inventory(p: Plan, { places, catalog }: Stock) {
@@ -182,7 +217,7 @@ function financial(p: Plan, table: "quotation" | "invoice") {
 	}
 	check(p, table + "Cents", source, target);
 }
-export function reconcile(p: Plan, jobs: Map<string, Job>, stock: Stock) {
+export function reconcile(p: Plan, jobs: Map<string, Job>, stock: Stock, sourceLeave: Counts) {
 	const source: Counts = {},
 		target: Counts = {};
 	for (const { status } of jobs.values()) source[status] = (source[status] ?? 0) + 1;
@@ -193,6 +228,7 @@ export function reconcile(p: Plan, jobs: Map<string, Job>, stock: Stock) {
 		target[String(r.status)] = Number(r.n);
 	check(p, "ordersByMappedStatus", source, target);
 	hours(p);
+	leave(p, sourceLeave);
 	inventory(p, stock);
 	financial(p, "quotation");
 	financial(p, "invoice");

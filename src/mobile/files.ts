@@ -1,19 +1,24 @@
 /**
- * The server's files (`/photos/<id>`, `/documents/<id>`, `/documents/order/<id>`), which need the session and so can't load
- * from the bundle's origin: the `backend:` scheme fetches them natively, with the session
- * (`src-tauri/src/backend.rs`). An image that fails to load is loaded again through it, and a link
+ * The server's files (`/photos/<id>`, `/documents/<id>`, …: an id in one of the folders of
+ * `files.json`), which need the session and so can't load from the bundle's origin: the `backend:`
+ * scheme fetches them natively, with the session (`src-tauri/src/backend.rs`, which lets the same
+ * folders through). An image that fails to load is loaded again through it, and a link
  * to a file opens over the page, as the app has no other tab to open it in.
  */
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 
 import { m } from "#lib/paraglide/messages.js";
 
-const filePath = /^\/(photos|documents|documents\/order|condition\/photos)\/\d+$/;
+import folders from "./files.json" with { type: "json" };
+
+/** Whether `path` is a file of the server's. */
+export const isFile = (path: string) =>
+	folders.some((folder) => path.startsWith(folder) && /^\d+$/.test(path.slice(folder.length)));
 
 /** The path of a file of the server's that `href` names, or null. */
 function fileOf(href: string) {
 	const url = new URL(href, location.href);
-	return url.origin === location.origin && filePath.test(url.pathname) ? url.pathname : null;
+	return url.origin === location.origin && isFile(url.pathname) ? url.pathname : null;
 }
 
 /** `convertFileSrc()` encodes the whole path; the native side reads it as one. */

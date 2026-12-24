@@ -38,7 +38,7 @@ import {
 } from "#lib/server/db/schema.ts";
 
 import { orderByNumber } from "./lookup.ts";
-import { awayBetween, bookings } from "./slots.ts";
+import { bookings } from "./slots.ts";
 import { listedUnitsOf } from "./units.ts";
 
 /** How long a response may take at each priority (the client's: spoed 4 h … laag 14 days). */
@@ -170,8 +170,11 @@ export async function suggestSlot(
 		days.push(day);
 	}
 
-	const isAway = await awayBetween(days[0], days[days.length - 1]);
-	const available = await bookings(days[0], days[days.length - 1]);
+	const available = await bookings(
+		days[0],
+		days[days.length - 1],
+		candidates.map((c) => c.id),
+	);
 
 	// The specialty's engineers first, so they win a tie.
 	const ranked = [...candidates].sort((a, b) => Number(b.matches) - Number(a.matches));
@@ -181,7 +184,6 @@ export async function suggestSlot(
 	for (const day of days) {
 		let quietest: typeof best;
 		for (const candidate of ranked) {
-			if (isAway(candidate.id, day)) continue;
 			if (quietest?.jobs === 0) break;
 			const { jobs, times } = available(candidate.id, day, now);
 			if (times.length && (!quietest || jobs < quietest.jobs))

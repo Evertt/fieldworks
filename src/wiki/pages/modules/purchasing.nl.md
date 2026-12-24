@@ -28,6 +28,8 @@ leverancier te mailen. Fieldworks onthoudt wat elk materiaal kostte en waar je h
 
 ## Goederen ontvangen
 
+Staan er meer dan 50 regels open? Kies een genummerde groep. Bekijk na elke ontvangst welke regels nog openstaan voordat je de volgende groep kiest.
+
 **Goederen ontvangen** vraagt hoeveel er van elk materiaal binnen is, en waar het heen gaat: het
 magazijn, of een bus. Het staat meteen op voorraad, met het nummer van de inkooporder in de
 geschiedenis van het materiaal. Een levering in delen kan ook: de order blijft open tot alles er is,

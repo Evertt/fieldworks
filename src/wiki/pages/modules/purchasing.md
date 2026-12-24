@@ -32,6 +32,8 @@ remembers what each material cost and where you bought it, for the next time.
 
 ## Take in what comes
 
+For more than 50 outstanding lines, choose a numbered batch. After each receipt, check which lines remain before choosing the next batch.
+
 **Receive goods** asks how much of each material came, and where it goes: the warehouse, or a van.
 It goes straight into stock, with the purchase order's number in the material's history. A delivery
 in parts is fine: the order stays open until everything is there, or until you cancel the rest.

@@ -58,6 +58,7 @@ test("reconciliation catches destination drift and ignores unrelated business on
  insert into user(id,email,name,created_at,updated_at) values ('u','owner@example.invalid','Owner',1,1);
  insert into member(id,user_id,organization_id,role,created_at) values ('m','u','a','owner',1);
  insert into customer(organization_id,code,name,email,phone,contact_name,city,country,segment) values ('b','BR-1','Untouched','','','','','','small_business');
+ create trigger corrupt_leave after insert on workforce_absence when new.type_id is not null begin update workforce_absence set minutes=1 where id=new.id; end;
  create trigger corrupt after insert on workforce_time begin update workforce_time set minutes=minutes+1 where id=new.id; end;
  `);
 		} finally {
@@ -77,7 +78,8 @@ test("reconciliation catches destination drift and ignores unrelated business on
 		const db = new DatabaseSync(database);
 		try {
 			expect(db.prepare("select count(*) n from import_record").get()?.n).toBe(0);
-			db.exec("drop trigger corrupt");
+			expect(errors.join(" ")).toContain("leaveMinutesByWorkerYearStatePaid mismatch");
+			db.exec("drop trigger corrupt;drop trigger corrupt_leave");
 		} finally {
 			db.close();
 		}

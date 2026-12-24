@@ -1,4 +1,5 @@
 import { orderTypes, type OrderStatus } from "../../src/lib/models.ts";
+import { importCode } from "./code.ts";
 import { conditions } from "./conditions.ts";
 import { address, country, type OwnerOf, type Worker } from "./people.ts";
 import type { Plan } from "./plan.ts";
@@ -103,10 +104,7 @@ export function orders(
 	const jobs = new Map<string, Job>();
 	p.each("order_order", (r) => {
 		const owner = ownerOf(r, true);
-		const number = required(r.order_id, "order number");
-		if (/[/?#\\\p{Cc}]/u.test(number) || number === "." || number === "..")
-			throw Error("unsafe order number for URL");
-		if (/\d{16,}$/.test(number)) throw Error("sequence outside safe range");
+		const number = importCode(r.order_id, "order");
 		if (r.start_date && !r.start_time)
 			p.review.push("order " + r.id + " date-only start at local midnight");
 		const start = local(r.start_date, r.start_time, manifest.zone);

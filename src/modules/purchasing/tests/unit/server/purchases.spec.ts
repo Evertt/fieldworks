@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 
 import { lineAmount } from "#lib/amounts.ts";
 import { toListQuery, whereOf } from "#lib/components/data-table/list-definition.ts";
@@ -10,6 +10,7 @@ import {
 	getPurchaseSupplierOptions,
 } from "#modules/purchasing/list/purchases-list.remote.ts";
 import { purchasesList } from "#modules/purchasing/list/purchases-list.ts";
+import { receiptBatches } from "#modules/purchasing/model.ts";
 import {
 	callOffPurchase,
 	getMaterialSales,
@@ -34,6 +35,9 @@ import {
 	value,
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
+
+const send = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("#lib/server/mail/send.ts", () => ({ sendMail: send }));
 
 /** The form's fields left empty, as the browser sends them. */
 const empty = { id: "", expectedOn: "", reference: "", remarks: "" };
@@ -241,6 +245,32 @@ test("ordering by mail needs the supplier's address", async () => {
 	expect((await read(number)).order.status).toBe("draft");
 });
 
+test("the order is placed when its mail doesn't go out, and whoever placed it hears that", async () => {
+	const from = await supplier("Mailed", "buy@example.org");
+	const material = await part("BUY-MAIL", 0);
+	const place = async () => {
+		const number = await draft(from, material);
+		const { order } = await read(number);
+		const answer = await as(north.member, () =>
+			submit(orderPurchase, {
+				id: String(order.id),
+				revision: "1",
+				supplierRevision: "1",
+				mail: true,
+			}),
+		);
+		expect((await read(number)).order.status).toBe("ordered");
+		return answer;
+	};
+	expect(await place()).toMatchObject({ status: 200, data: true });
+	expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ to: "buy@example.org" }));
+	// No mail server, then one that refuses it.
+	send.mockResolvedValueOnce(false);
+	expect(await place()).toMatchObject({ status: 200, data: false });
+	send.mockRejectedValueOnce(new Error("offline"));
+	expect(await place()).toMatchObject({ status: 200, data: false });
+});
+
 test("another organization neither sees nor changes it, nor buys with its records", async () => {
 	const from = await supplier("North Only");
 	const material = await part("BUY-6", 0);
@@ -446,4 +476,44 @@ test("the list searches, filters, totals and pages every order in the database",
 	expect(await options(shltr.owner)).toMatchObject({ options: [], selected: [] });
 	const foreign = await as(shltr.owner, () => data(getPurchases, listed(`supplier=${from}`)));
 	expect(foreign.rowCount).toBe(0);
+});
+
+test("51 outstanding lines can be received in either batch with fresh revisions and matching stock", async () => {
+	const number = await draft(await supplier("Bulk"), await part("BULK-0", 0), 1);
+	const { order } = await read(number);
+	await rows("update purchase_order set status='ordered' where id=?", [order.id]);
+	for (let i = 1; i <= 50; i++) {
+		const material = await part("BULK-" + i, 0);
+		await rows(
+			"insert into purchase_line(organization_id,purchase_order_id,material_id,quantity,unit_cost) values(?,?,?,1,100)",
+			[org, order.id, material],
+		);
+	}
+	for (const size of [1, 50]) {
+		const current = await read(number);
+		const batch = receiptBatches(current.lines).at(-1)!;
+		expect(batch).toHaveLength(size);
+		expect(
+			await as(north.member, () =>
+				submit(receiveGoods, {
+					id: String(order.id),
+					revision: String(current.order.revision),
+					lines: batch.map((line) => ({ lineId: String(line.id), quantity: 1 })),
+				}),
+			),
+		).toMatchObject({ status: 200 });
+	}
+	expect((await read(number)).order.status).toBe("received");
+	expect(
+		await value(
+			"select count(*) from material where organization_id=? and sku like 'BULK-%' and stock=1",
+			[org],
+		),
+	).toBe(51);
+	expect(
+		await value(
+			"select sum(quantity) from stock_movement where organization_id=? and kind='receipt' and note=?",
+			[org, number],
+		),
+	).toBe(51);
 });

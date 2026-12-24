@@ -88,7 +88,7 @@ export function migrateFolder(options: Options, log: (report: ReturnType<Plan["r
 		purchasing(p, stock.catalog);
 		quotations(p, owner, stock.catalog, work.jobs);
 		invoices(p, work.jobs);
-		workforce(p, team.workers);
+		const leave = workforce(p, team.workers);
 		trips(p, team.workers, work.jobs);
 		files(p, places, work, options.publishPhotos);
 		try {
@@ -96,7 +96,7 @@ export function migrateFolder(options: Options, log: (report: ReturnType<Plan["r
 		} catch {
 			p.errors.push("destination file conflict or invalid storage path");
 		}
-		if (!p.errors.length) reconcile(p, work.jobs, stock);
+		if (!p.errors.length) reconcile(p, work.jobs, stock, leave);
 		const report = p.report();
 		log(report);
 		if (report.errors.length) throw Error("validation failed, no changes");

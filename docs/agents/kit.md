@@ -106,6 +106,14 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
   Fields hand-built from `v.minValue()`, `v.integer()` and the like are refused
   (`schema-helpers.spec.ts`).
 
+- **A dialog that edits or confirms a record that stays live behind it** keeps showing the record as
+  it was when it opened: `new ShownRecord(() => record)` (`#lib/components/form/shown-record.svelte.ts`),
+  with the dialog's `open` bound to its `open`. It posts the version of its `record`, which the server
+  checks as for a page's form (`versionsOf()`, `refuseIfChanged()`). What else it showed and acts on
+  (the address of a mail) it posts too, and the server refuses with `outdated()` if that changed.
+  A module's record is checked the same way once its type is in `Versioned`: its table comes from its
+  access rule. A quotation's `edit.svelte` and `send.svelte` do this.
+
 A full reload during creation doesn't restore a draft already being sent (see `form-snapshot.ts`).
 
 ## Undo
@@ -222,12 +230,39 @@ prices the new ones, moves their stock and logs them. The caller says who may (`
 prices, and where the lines are in its form (`at`). Another write of them is refused (the module's
 `line-writes.spec.ts`).
 
+**Mail** (`#lib/server/mail`; `hand-written.spec.ts` refuses `sendMail()` and `ORIGIN` elsewhere):
+
+- A mail about a change is `mailAfterCommit(mails)`, called in its transaction. It answers a function
+  that says, once the transaction is done, whether all of it went out. Where a person pressed Send,
+  return that from the form and tell them; a courtesy (`tellReporter()`) ignores it.
+- `deliverMail(mail)` sends now, outside a transaction, and answers the same: for a change that waits
+  for the mail (an invoice is shared once it was sent) or a job's reminders.
+- Neither throws. Without `SMTP_URL` the mail is written to the server's log and counts as not sent.
+- A link in it is `mailLink(path)`. One that gives access (an invitation, a new password) is
+  `accountLink(path)`, sent with `sendMail(mail, { requireTransport: true })` so it isn't logged.
+
 **A record's stored files** (an order's photos, a unit's documents) go through
 `#lib/server/files/stored.ts`: `withStoredFiles()` stores before the transaction that records them,
 `discardFiles()` deletes after the one that lets go of them for good, `sweepFiles()` is the daily
 sweep of a kind's prefix (also what a deleted record's files wait for, since it can come back), and `serveStoredFile()` serves one to whoever
 may read its record. A file's type is what its bytes say (`sniffType()`, `files/types.ts`). See
 `docs/agents/orders.md`, "Photos".
+
+**A record's documents** (files with a title: a unit's, a location's, an order's) are one
+`defineDocuments({ type, table, prefix, parent, fields })` (`#lib/server/files/documents.ts`), which
+gives `add`, `update`, `remove`, `list`, `serve` and `sweep`, with the access registry's rule, the
+log on the parent and the files' one way in it. `fields` are its columns besides the title (a unit's
+`kind`, an order's `customerVisible`). Around it:
+
+- its remote file keeps its own gated `addDocument`, `editDocument` and `deleteDocument`, on the
+  schemas of `documentSchemas(parent, fields)` (`#lib/document-schemas.ts`);
+- its card is a `<DocumentsCard>` (`#lib/components/documents-card.svelte`): the `fields` snippet
+  adds its inputs, `beside` says something at a document, `rows` lists them another way;
+- its route `src/routes/documents/<kind>/[id]/+server.ts` serves it, its folder in
+  `src/mobile/files.json` opens it in the mobile app, and `daily.ts` sweeps it.
+
+`src/tests/unit/documents.spec.ts` refuses a hand-written service, schema or card, and a kind that
+misses one of these.
 
 **A tenant's table** is declared with `tenantTable()`, its references with `tenantRef()` or
 `optionalTenantRef()`, and their relations with `tenantOne()` (`#lib/server/db/columns.ts`). The

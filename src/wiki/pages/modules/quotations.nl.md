@@ -27,6 +27,11 @@ Het portaal begint met de offertes die op een antwoord wachten. Beantwoorde, ver
 offertes staan eronder, twintig per keer. Kies er een om hem helemaal te lezen. De link in de mail
 opent de offerte waarvoor hij is verstuurd.
 
+Heeft een collega de offerte of het e-mailadres van de klant gewijzigd terwijl jij het formulier of de
+vraag open had, dan wordt er niets opgeslagen of verstuurd. Sluit het venster, bekijk de nieuwste
+offerte en probeer het opnieuw. Mislukt alleen de e-mail, dan staat de offerte wel in het portaal en
+zie je een melding om hem opnieuw te versturen.
+
 <HowItWorks />
 
 ## Het werk inplannen

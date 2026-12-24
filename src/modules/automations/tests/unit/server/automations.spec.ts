@@ -6,6 +6,7 @@ import { beforeEach, expect, test, vi } from "vite-plus/test";
 
 import { requestExternalOrder, createOrders, transitionOrder } from "#lib/orders/server/index.ts";
 import { db } from "#lib/server/db/index.ts";
+import { pendingCallbacks } from "#lib/server/db/serialize.ts";
 import type { Mail } from "#lib/server/mail/index.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
 import {
@@ -15,11 +16,12 @@ import {
 	giveFieldStatus,
 	giveOrderStatus,
 } from "#modules/automations/progress/progress.remote.ts";
-import { runDates } from "#modules/automations/server/engine.ts";
+import { giveInOffice, runDates } from "#modules/automations/server/engine.ts";
 import {
 	addAutomation,
 	addStatus,
 	deleteStatus,
+	editAutomation,
 	editStatus,
 	getAutomationSettings,
 } from "#modules/automations/settings/settings.remote.ts";
@@ -41,7 +43,9 @@ const observed = vi.hoisted(() => vi.fn());
 const sent = vi.hoisted(() => [] as Mail[]);
 vi.mock("#lib/server/mail/index.ts", async (importOriginal) => ({
 	...(await importOriginal<object>()),
-	sendMail: async (mail: Mail) => {
+	sendMail: async (mail: Mail, options?: { requireTransport?: boolean }) => {
+		if (mail.to === "offline@mail.example" && options?.requireTransport)
+			throw new Error("Mail transport unavailable");
 		await observed(mail);
 		if (mail.to === "broken@mail.example") throw new Error("Mailbox unavailable");
 		sent.push(mail);
@@ -249,6 +253,14 @@ test("a date's automation runs once for each order whose day it is", async () =>
 	await run();
 	expect(sent).toHaveLength(mailed);
 	expect(await runs("Reminder")).toHaveLength(ran.length);
+	// A pending reminder for a visit moved to a different day must not go out.
+	await rows("update automation_run set state='queued' where order_id=? and key like 'date:%'", [
+		ran[0].order_id,
+	]);
+	await rows(`update "order" set scheduled_for=scheduled_for+604800 where id=?`, [ran[0].order_id]);
+	await run();
+	expect((await runs("Reminder"))[0].state).toBe("stale");
+	expect(sent).toHaveLength(mailed);
 });
 
 test("an automation needs something to do, and a text that names what exists", async () => {
@@ -340,7 +352,9 @@ test("a partner copy can raise an office alert without mailing the sender's cust
 		),
 	);
 	expect(sent).toHaveLength(0);
-	expect(await runs("Incoming")).toMatchObject([{ state: "failed" }]);
+	expect(await runs("Incoming")).toMatchObject([
+		{ state: "failed", problem: "There was nobody to mail." },
+	]);
 });
 
 test("every filter group must match, even on a newly created order", async () => {
@@ -380,3 +394,111 @@ test("every filter group must match, even on a newly created order", async () =>
 	);
 	expect((await runs(name)).map((r) => r.order_id)).toEqual(created.slice(0, 2).map((o) => o.id));
 });
+
+test("both forms refuse fractional days", async () => {
+	const fields = form({ name: "Fraction", when: "date:scheduledFor", days: 1.5, alert: true });
+	await as(north.owner, async () => {
+		expect((await submit(addAutomation, fields)).status).toBe(400);
+		const { automations } = await data(getAutomationSettings);
+		expect(
+			(await submit(editAutomation, { ...fields, id: String(automations[0].id) })).status,
+		).toBe(400);
+	});
+});
+
+test("an alert with draft text succeeds, but a mailing needs a transport", async () => {
+	const status = await statusId("Onderdelen binnen");
+	const fields = { when: "status:" + status, subject: "Draft", body: "Draft body", alert: true };
+	await add({ ...fields, name: "Draft" });
+	await add({ ...fields, name: "Offline", address: "offline@mail.example" });
+	const job = await orderIn("scheduled");
+	await as(north.member, () =>
+		submit(giveOrderStatus, { orderId: String(job.id), statusId: status, note: "" }),
+	);
+	const { automations } = await as(north.owner, () => data(getAutomationSettings));
+	expect(automations.find((rule) => rule.name === "Draft")).toMatchObject({
+		mail: null,
+		draft: { subject: "Draft", body: "Draft body" },
+	});
+	expect(await runs("Draft")).toMatchObject([{ state: "done", problem: null }]);
+	expect(await runs("Offline")).toMatchObject([
+		{ state: "failed", problem: "Mail transport unavailable" },
+	]);
+	expect(sent).toEqual([]);
+});
+
+const recover = () => asSystem("north", () => runDates({ today: Temporal.Now.plainDateISO() }));
+
+test.each(["address", "customer", "priority", "legacy", "unchanged"])(
+	"recovery checks a queued event after %s",
+	async (change) => {
+		const name = "Recovery " + change;
+		await as(north.owner, () => submit(addStatus, { name, tone: "info", active: true }));
+		const status = await statusId(name);
+		const fields = {
+			name,
+			when: "status:" + status,
+			onlyPriorities: ["urgent"],
+			address: "original@mail.example",
+			subject: "Order",
+			body: "{{note}}",
+			alert: true,
+			setStatusId: await statusId("Onderdelen binnen"),
+		};
+		await add(fields);
+		const { customerId } = await orderIn("scheduled");
+		const [job] = await as(north.member, () =>
+			db.transaction((tx) =>
+				createOrders(tx, [{ customerId, priority: "urgent", type: "repair", description: name }]),
+			),
+		);
+		// Simulate a stop after commit, before the queued callback runs.
+		await as(north.member, () =>
+			pendingCallbacks.run([], () =>
+				giveInOffice(job.id, { statusId: Number(status), note: "Private" }),
+			),
+		);
+		expect(await runs(name)).toMatchObject([{ state: "queued" }]);
+		if (change === "address") {
+			const id = await value<number>("select id from automation where name=?", [name]);
+			expect(
+				(
+					await as(north.owner, () =>
+						submit(
+							editAutomation,
+							form({ ...fields, id: String(id), address: "other@mail.example" }),
+						),
+					)
+				).status,
+			).toBe(200);
+		}
+		if (change === "customer")
+			await rows(
+				`update "order" set customer_id=(select id from customer where organization_id='org-north' and id<>? limit 1) where id=?`,
+				[customerId, job.id],
+			);
+		if (change === "priority") await rows(`update "order" set priority='low' where id=?`, [job.id]);
+		if (change === "legacy")
+			await rows("update automation_run set snapshot=null where order_id=? and state='queued'", [
+				job.id,
+			]);
+		await recover();
+		await recover();
+		const valid = change === "unchanged";
+		expect(await runs(name)).toMatchObject([
+			{ state: valid ? "done" : "stale", problem: valid ? null : expect.any(String) },
+		]);
+		expect(sent.map((mail) => mail.to)).toEqual(valid ? ["original@mail.example"] : []);
+		expect(
+			await value("select count(*) from order_progress where order_id=? and user_id is null", [
+				job.id,
+			]),
+		).toBe(Number(valid));
+		expect(
+			await value(
+				"select count(*) from activity where action='alerted' and parent_id=? and subject_label=?",
+				[String(job.id), name],
+			),
+		).toBe(Number(valid));
+	},
+);

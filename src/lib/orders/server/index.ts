@@ -2,7 +2,7 @@ export * from "./acceptance.ts";
 export * from "./colleagues.ts";
 export * from "./creation.ts";
 export * from "./field.ts";
-export { serveOrderDocument, sweepOrderDocuments } from "./documents.ts";
+export { orderDocuments } from "./documents.ts";
 export * from "./lifecycle.ts";
 export * from "./lookup.ts";
 export { orderCommitted } from "./hooks.ts";
@@ -19,3 +19,5 @@ export * from "./work-record.ts";
 export * from "./signed-mail.ts";
 export * from "./follow-up.ts";
 export { writeFieldNote } from "./notes.ts";
+
+export { engineerAvailability } from "./availability.ts";

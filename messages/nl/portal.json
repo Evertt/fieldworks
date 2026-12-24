@@ -33,6 +33,7 @@
 	"portal_signed_by_description": "De naam van de klant, zoals die tekent.",
 	"portal_complete_job": "Klus afronden",
 	"portal_job_completed": "Klus afgerond",
+	"portal_job_completed_no_mail": "Klus afgerond, maar de ondertekende werkbon is niet naar iedereen gemaild. Vraag het kantoor om hem opnieuw te sturen.",
 	"portal_signed_off": "Afgetekend",
 	"portal_signature": "Handtekening",
 	"portal_signature_clear": "Wissen",

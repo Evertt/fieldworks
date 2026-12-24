@@ -10,5 +10,17 @@ export default defineModule({
 	orderTypes: ["repair"],
 	nav: { after: "orders" },
 	portal: { label: m.quotations_title, icon: FilePenIcon },
-	subjects: { quotation: { noun: m.quotations_offer, fields: {} } },
+	subjects: {
+		quotation: {
+			noun: m.quotations_offer,
+			// Named when a save or a sending is refused because they changed.
+			fields: {
+				title: { label: m.activity_field_title },
+				expires: { label: m.quotations_expires },
+				discount: { label: m.quotations_adjust },
+				lines: { label: m.quotations_lines },
+				state: { label: m.quotations_state },
+			},
+		},
+	},
 });

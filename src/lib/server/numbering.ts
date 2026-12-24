@@ -12,6 +12,7 @@ import {
 import { inTenant, type TenantTable } from "./auth/session.ts";
 import type { Transaction } from "./db/index.ts";
 import { customer, deletionRow, order } from "./db/schema.ts";
+import { Refused } from "./refused.ts";
 
 /** What numbers a kind of record: its format, and the tenant table and column that hold them. */
 export interface NumberTarget {
@@ -42,8 +43,10 @@ export async function nextNumber(tx: Transaction, kind: NumberKind | NumberTarge
 		kind === "order"
 			? sql<
 					number | null
-				>`max(cast(substr(${value}, length(rtrim(${value}, '0123456789')) + 1) as integer))`
-			: sql<number | null>`max(cast(substr(${value}, ${sequenceStart(format)}) as integer))`;
+				>`cast(max(cast(substr(${value}, length(rtrim(${value}, '0123456789')) + 1) as integer)) as real)`
+			: sql<
+					number | null
+				>`cast(max(cast(substr(${value}, ${sequenceStart(format)}) as integer)) as real)`;
 	const [row] = await tx
 		.select({
 			last: sequence(column),
@@ -57,5 +60,7 @@ export async function nextNumber(tx: Transaction, kind: NumberKind | NumberTarge
 		})
 		.from(deletionRow)
 		.where(and(inTenant(deletionRow), eq(deletionRow.tableName, getTableName(table))));
-	return formatCode(format, Math.max(row?.last ?? 0, kept?.last ?? 0) + 1);
+	const next = Math.max(row?.last ?? 0, kept?.last ?? 0) + 1;
+	if (!Number.isSafeInteger(next)) throw new Refused(m.common_number_exhausted());
+	return formatCode(format, next);
 }

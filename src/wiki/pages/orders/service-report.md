@@ -71,7 +71,7 @@ Browser Rendering after the completion's transaction, never inside it, stored in
 with `sendMail()`. Until then, print it from the browser.
 
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={22}><code>loadWorkOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={155}><code>printedWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={157}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">the printed page</SourceLink>
 - <SourceLink path="docs/plans/service-report-pdf.md">the plan for the PDF</SourceLink>
 

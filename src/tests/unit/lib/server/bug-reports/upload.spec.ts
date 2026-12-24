@@ -40,9 +40,8 @@ const settings = await vi.hoisted(async () => {
 vi.mock("#lib/server/bug-reports/settings.ts", () => ({ bugReportSettings: settings }));
 
 const mailed = vi.hoisted(() => [] as Mail[]);
-vi.mock("#lib/server/mail/index.ts", async (importOriginal) => ({
-	...(await importOriginal<object>()),
-	sendMail: async (mail: Mail) => void mailed.push(mail),
+vi.mock("#lib/server/mail/send.ts", () => ({
+	sendMail: async (mail: Mail) => !!mailed.push(mail),
 }));
 
 afterAll(async () => {

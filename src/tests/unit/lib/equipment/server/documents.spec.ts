@@ -22,7 +22,7 @@ import {
 } from "#lib/equipment/documents/documents.remote.ts";
 import { deleteEquipment } from "#lib/equipment/equipment.remote.ts";
 import * as plans from "#lib/equipment/locations/documents.remote.ts";
-import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
+import { unitDocuments } from "#lib/equipment/server/documents.ts";
 import { sweepOrderPhotos } from "#lib/orders/server/photos.ts";
 import { demoPdf } from "#lib/server/db/seed/documents.ts";
 import { documentKey, photoKey } from "#lib/server/files/keys.ts";
@@ -375,14 +375,14 @@ describe("clean-up", () => {
 		).toBe(0);
 		const old = new Date(Date.now() - 48 * 3600_000);
 		utimesSync(join(settings.photosFolder, key), old, old);
-		await asSystem("shltr", () => sweepUnitDocuments());
+		await asSystem("shltr", () => unitDocuments.sweep());
 		expect(existsSync(join(settings.photosFolder, key))).toBe(true);
 
 		await rows(`delete from deletion where organization_id = ? and subject_id = ?`, [
 			shltrId,
 			spare,
 		]);
-		await asSystem("shltr", () => sweepUnitDocuments());
+		await asSystem("shltr", () => unitDocuments.sweep());
 		expect(existsSync(join(settings.photosFolder, key))).toBe(false);
 	});
 
@@ -411,7 +411,7 @@ describe("clean-up", () => {
 			age(key, hours);
 		}
 
-		expect(await asSystem("shltr", () => sweepUnitDocuments())).toBe(1);
+		expect(await asSystem("shltr", () => unitDocuments.sweep())).toBe(1);
 		expect(await store.get(orphan)).toBeNull();
 		// Pointed to, too young (a form may still be recording it), another tenant's, a photo.
 		for (const key of [kept, young, northOrphan, photo]) {

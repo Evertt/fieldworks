@@ -5,14 +5,12 @@
  * mail outside one. A run is claimed first, so it never mails twice. One that fails keeps why, for
  * the settings page. The daily run picks up what a stopped server left queued.
  */
-import { ORIGIN } from "$app/env/private";
-import { getRequestEvent } from "$app/server";
 import { and, eq, gte, lt, or, sql } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
-import { dayOf, startOfDay } from "#lib/dates.ts";
+import { currentDay, dayOf, startOfDay } from "#lib/dates.ts";
 import type { DailyReport, DailyRun } from "#lib/jobs/extensions.ts";
-import { isDoneOrder, openOrderStatuses, type OrderStatus } from "#lib/models.ts";
+import { isDoneOrder, isOpenOrder, openOrderStatuses, type OrderStatus } from "#lib/models.ts";
 import { findEngineerOrder } from "#lib/orders/server/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import {
@@ -22,7 +20,7 @@ import {
 	inTenant,
 	sameTenant,
 } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { order } from "#lib/server/db/schema.ts";
 import { afterCommit } from "#lib/server/db/serialize.ts";
@@ -34,6 +32,7 @@ import { inServerZone } from "#lib/server/time-zone.ts";
 import { CATCH_UP_DAYS } from "../model.ts";
 import { mailsFor } from "./mail.ts";
 import { giveStatus } from "./progress.ts";
+import { ruleFromRow } from "./rule.ts";
 import { automation, automationCustomer, automationRun } from "./schema.ts";
 
 type Occasion = { key: string; note?: string | null } & (
@@ -42,10 +41,8 @@ type Occasion = { key: string; note?: string | null } & (
 );
 
 /** The web address its mails link to, read while the request runs. */
-const origin = () => ORIGIN || getRequestEvent().url.origin;
-
 /** The same intersection for event and calendar triggers. Both tables are in the outer query. */
-function matches(tx: Transaction | typeof db) {
+function matches(tx: Runner) {
 	const customer = tx
 		.select({ id: automationCustomer.id })
 		.from(automationCustomer)
@@ -63,10 +60,34 @@ function matches(tx: Transaction | typeof db) {
 	);
 }
 
+/** Capture the match from the same read that selected the order. */
+function enqueue(
+	runner: Runner,
+	rule: { id: number; revision: number },
+	orderId: number,
+	customerId: number,
+	key: string,
+	note?: string | null,
+) {
+	return runner
+		.insert(automationRun)
+		.values({
+			organizationId: currentTenant().organizationId,
+			automationId: rule.id,
+			orderId,
+			key,
+			note,
+			snapshot: { revision: rule.revision, customerId },
+			state: "queued",
+		})
+		.onConflictDoNothing()
+		.returning({ id: automationRun.id });
+}
+
 /** Queues the automations `occasion` sets off for an order, in `tx`, and has them carried out. */
 export async function queue(tx: Transaction, orderId: number, occasion: Occasion) {
 	const waiting = await tx
-		.select({ id: automation.id })
+		.select({ id: automation.id, revision: automation.revision, customerId: order.customerId })
 		.from(automation)
 		.innerJoin(order, and(sameTenant(order, automation), eq(order.id, orderId)))
 		.where(
@@ -81,21 +102,16 @@ export async function queue(tx: Transaction, orderId: number, occasion: Occasion
 			),
 		);
 	if (!waiting.length) return;
-	const { organizationId } = currentTenant();
 	const runs: number[] = [];
-	for (const { id } of waiting) {
-		const [run] = await tx
-			.insert(automationRun)
-			.values({
-				organizationId,
-				automationId: id,
-				orderId,
-				key: `${occasion.trigger}:${occasion.key}`,
-				note: occasion.note ?? null,
-				state: "queued",
-			})
-			.onConflictDoNothing()
-			.returning({ id: automationRun.id });
+	for (const rule of waiting) {
+		const [run] = await enqueue(
+			tx,
+			rule,
+			orderId,
+			rule.customerId,
+			`${occasion.trigger}:${occasion.key}`,
+			occasion.note,
+		);
 		if (run) runs.push(run.id);
 	}
 	carryOut(runs);
@@ -147,54 +163,86 @@ export const giveInField = (
 /** Carries the queued `runs` out once the running transaction has committed, as the system. */
 function carryOut(runs: readonly number[]) {
 	const { user: _user, ...tenant } = currentTenant();
-	const from = origin();
 	afterCommit(async () => {
 		await inServerZone(() =>
 			asSystem(tenant, async () => {
-				for (const run of runs) await perform(run, from);
+				for (const run of runs) await perform(run);
 			}),
 		);
 	});
 }
 
-/** Carries out one queued run; one already claimed is left alone. Answers whether it was done. */
-async function perform(id: number, from: string): Promise<boolean> {
-	// Claim pessimistically. A crash during SMTP leaves an explicit uncertain outcome, never a success or a second delivery.
-	const [run] = await db
+function reminderKey(target: Temporal.PlainDate, days: number, today: Temporal.PlainDate) {
+	// A missed advance reminder for a visit that is already here is misleading.
+	if (days < 0 && Temporal.PlainDate.compare(target, today) <= 0) return null;
+	return `date:${target.toString()}`;
+}
+
+/** Claim and prepare the entire delivery before allowing another writer to change its inputs. */
+async function claimRun(tx: Transaction, id: number, today: Temporal.PlainDate) {
+	const [run] = await tx
 		.update(automationRun)
 		.set({ state: "failed", problem: m.automations_interrupted() })
 		.where(and(idInTenant(automationRun, id), eq(automationRun.state, "queued")))
 		.returning();
-	if (!run) return false;
-	try {
-		const rule = await db.query.automation.findFirst({
-			where: idInTenant(automation, run.automationId),
+	if (!run) return null;
+	const stale = async () => {
+		await tx
+			.update(automationRun)
+			.set({ state: "stale", problem: m.automations_stale_run() })
+			.where(idInTenant(automationRun, id));
+		return null;
+	};
+	if (!run.snapshot) return stale();
+	const [match] = await tx
+		.select({ row: automation, job: order })
+		.from(automation)
+		.innerJoin(order, and(sameTenant(order, automation), eq(order.id, run.orderId)))
+		.where(
+			and(
+				idInTenant(automation, run.automationId),
+				eq(automation.enabled, true),
+				eq(automation.revision, run.snapshot.revision),
+				eq(order.customerId, run.snapshot.customerId),
+				matches(tx),
+			),
+		);
+	if (!match) return stale();
+	const { row, job } = match;
+	const { trigger, mail, setStatusId, alert } = ruleFromRow(row);
+	if (trigger.kind === "date") {
+		const at = job[trigger.of];
+		if (
+			!at ||
+			(trigger.of !== "completedAt" && !isOpenOrder(job.status)) ||
+			reminderKey(dayOf(at), trigger.days, today) !== run.key
+		)
+			return stale();
+	}
+	const mails = mail ? await mailsFor(tx, mail, job, { key: run.key, note: run.note }) : [];
+	if (setStatusId) await giveStatus(tx, job, { statusId: setStatusId, note: null }, "automation");
+	if (alert)
+		await recordActivity(tx, {
+			action: "alerted",
+			subject: { type: "automation_run", id: run.id, label: row.name },
+			parent: orderSubject(job),
 		});
-		const job = await db.query.order.findFirst({ where: idInTenant(order, run.orderId) });
-		// Deleted meanwhile, and the run with it.
-		if (!rule || !job) return false;
-		if (!rule.enabled) throw new Error(m.automations_disabled_run());
-		const mails = await mailsFor(rule, job, { key: run.key, note: run.note, origin: from });
-		const { setStatusId } = rule;
-		if (setStatusId || rule.alert) {
-			await db.transaction(async (tx) => {
-				if (setStatusId) {
-					await giveStatus(tx, job, { statusId: setStatusId, note: null }, "automation");
-				}
-				if (rule.alert) {
-					await recordActivity(tx, {
-						action: "alerted",
-						subject: { type: "automation_run", id: run.id, label: rule.name },
-						parent: orderSubject(job),
-					});
-				}
-			});
-		}
-		if (rule.body && !mails.length) throw new Error(m.automations_nobody_to_mail());
+	return { mails, missing: !!mail && !mails.length };
+}
+
+/** A crash during SMTP leaves the pessimistic claim in place. Never retry a possible delivery. */
+async function perform(id: number, today = currentDay()): Promise<boolean> {
+	let claimed = false;
+	try {
+		const delivery = await db.transaction((tx) => claimRun(tx, id, today));
+		if (!delivery) return false;
+		claimed = true;
+		const { mails, missing } = delivery;
+		if (missing) throw new Error(m.automations_nobody_to_mail());
 		const failures: string[] = [];
 		for (const mail of mails) {
 			try {
-				await sendMail(mail);
+				await sendMail(mail, { requireTransport: true });
 			} catch (error) {
 				failures.push(error instanceof Error ? error.message : String(error));
 			}
@@ -206,11 +254,13 @@ async function perform(id: number, from: string): Promise<boolean> {
 			.where(idInTenant(automationRun, id));
 		return true;
 	} catch (error) {
-		console.error(`Automation ${run.automationId} failed for order ${run.orderId}:`, error);
+		console.error(`Automation run ${id} failed:`, error);
 		await db
 			.update(automationRun)
 			.set({ state: "failed", problem: error instanceof Error ? error.message : String(error) })
-			.where(idInTenant(automationRun, id));
+			.where(
+				and(idInTenant(automationRun, id), claimed ? undefined : eq(automationRun.state, "queued")),
+			);
 		return false;
 	}
 }
@@ -221,28 +271,29 @@ async function perform(id: number, from: string): Promise<boolean> {
  * planned or made counts while the order is open. Then every run still queued.
  */
 export async function runDates({ today }: DailyRun): Promise<DailyReport> {
-	const { organizationId } = currentTenant();
 	const dated = await db
 		.select()
 		.from(automation)
 		.where(and(inTenant(automation), eq(automation.enabled, true), eq(automation.trigger, "date")));
 	for (const rule of dated) {
-		if (!rule.dateField) continue;
-		const field = order[rule.dateField];
-		const day = today.subtract({ days: rule.days });
+		const { trigger } = ruleFromRow(rule);
+		if (trigger.kind !== "date" || !Number.isInteger(trigger.days)) continue;
+		const field = order[trigger.of];
+		const day = today.subtract({ days: trigger.days });
 		const caughtUp = today.subtract({ days: CATCH_UP_DAYS - 1 });
 		const made = dayOf(rule.createdAt);
 		const since = (Temporal.PlainDate.compare(caughtUp, made) > 0 ? caughtUp : made).subtract({
-			days: rule.days,
+			days: trigger.days,
 		});
 		const due = await db
-			.select({ id: order.id, at: field })
+			.select({ id: order.id, at: field, customerId: order.customerId })
 			.from(order)
 			.innerJoin(
 				automation,
 				and(
 					sameTenant(order, automation),
 					eq(automation.id, rule.id),
+					eq(automation.revision, rule.revision),
 					eq(automation.enabled, true),
 				),
 			)
@@ -251,28 +302,14 @@ export async function runDates({ today }: DailyRun): Promise<DailyReport> {
 					inTenant(order),
 					gte(field, startOfDay(since)),
 					lt(field, startOfDay(day.add({ days: 1 }))),
-					rule.dateField === "completedAt"
-						? undefined
-						: inList(order.status, [...openOrderStatuses]),
+					trigger.of === "completedAt" ? undefined : inList(order.status, [...openOrderStatuses]),
 					matches(db),
 				),
 			);
-		for (const { id, at } of due) {
+		for (const { id, at, customerId } of due) {
 			if (!at) continue;
-			const target = dayOf(at);
-			// A missed advance reminder for a visit that is already here is misleading.
-			if (rule.days < 0 && Temporal.PlainDate.compare(target, today) <= 0) continue;
-			await db
-				.insert(automationRun)
-				.values({
-					organizationId,
-					automationId: rule.id,
-					orderId: id,
-					// Its date moved: its day comes again.
-					key: `date:${target.toString()}`,
-					state: "queued",
-				})
-				.onConflictDoNothing();
+			const key = reminderKey(dayOf(at), trigger.days, today);
+			if (key) await enqueue(db, rule, id, customerId, key);
 		}
 	}
 	const queued = await db
@@ -280,8 +317,7 @@ export async function runDates({ today }: DailyRun): Promise<DailyReport> {
 		.from(automationRun)
 		.where(and(inTenant(automationRun), eq(automationRun.state, "queued")));
 	if (!queued.length) return {};
-	const from = origin();
 	let done = 0;
-	for (const { id } of queued) if (await perform(id, from)) done++;
+	for (const { id } of queued) if (await perform(id, today)) done++;
 	return { "automations.runs": done };
 }

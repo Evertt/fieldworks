@@ -41,7 +41,7 @@ above except the settings.
 On a phone there's a smaller set of pages for them, at `/planner`: **To do** (reports to accept, orders
 to plan, and what's left of earlier days), **Day** (who does what), **Search** and **Customers**. An
 order opens to accept or plan it and to call the engineer or the customer, and a customer's page makes
-a new order in a few fields. Day shows the whole day, even for a team with more than 50 visits. Reopen the planning dialog if someone changed the order while it was open.
+a new order in a few fields. Day shows the whole day, even for a team with more than 50 visits. A visit appears under the lead and each colleague. The month counts it once. Reopen the planning dialog if someone changed the order while it was open.
 
 ## The mobile app
 
@@ -170,7 +170,7 @@ customer's contact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={155}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={153}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">the cards above</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">the phone frame</SourceLink> and
   <SourceLink path="src/lib/themes/touch.css">the tap sizes</SourceLink>

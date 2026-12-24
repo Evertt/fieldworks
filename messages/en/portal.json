@@ -33,6 +33,7 @@
 	"portal_signed_by_description": "The customer's name, as they sign.",
 	"portal_complete_job": "Complete job",
 	"portal_job_completed": "Job completed",
+	"portal_job_completed_no_mail": "Job completed, but the signed work order wasn't mailed to everyone. Ask the office to send it again.",
 	"portal_signed_off": "Signed off",
 	"portal_signature": "Signature",
 	"portal_signature_clear": "Clear",

@@ -13,7 +13,7 @@ Open **Ritten** boven je werk en kies **Ik ben beschikbaar**. Je kunt je aanmeld
 
 ## Mensen inplannen
 
-Kies **Inplannen** naast een naam. De hele rit moet passen tussen de andere afspraken en de vrije dagen van de monteur. De eerste monteur op een vrije opdracht wordt de hoofdmonteur. De anderen werken mee als collega. Als je de aanmeldingen sluit, blijft de indeling staan. Wijzig die op de opdrachten zelf.
+Kies **Inplannen** naast een naam. De hele rit moet passen tussen de andere afspraken en de vrije dagen van de monteur. Voor een opdracht zonder eindtijd telt de planning twee uur. Ook tussen stops en op weg van en naar de standplaats blijft de ploeg ingepland. De eerste monteur op een vrije opdracht wordt de hoofdmonteur. De anderen werken mee als collega. Als je de aanmeldingen sluit, blijft de indeling staan. Wijzig die op de opdrachten zelf.
 
 ## Terugkijken
 

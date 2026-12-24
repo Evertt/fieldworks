@@ -13,8 +13,8 @@
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { formatNumber } from "#lib/i18n/index.ts";
 
-	import { MAX_LINES } from "./fields.ts";
 	import { type LineRow, newLineRow } from "./line-row.ts";
+	import { MAX_LINES } from "./model.ts";
 	import { type getPurchase, getPurchaseChoices, type storePurchase } from "./purchasing.remote.ts";
 
 	let {

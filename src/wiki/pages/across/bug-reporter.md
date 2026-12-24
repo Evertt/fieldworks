@@ -69,7 +69,7 @@ What is recorded, and what isn't:
 - **The endpoint** is `POST /bug-reports`, a plain endpoint rather than a remote form because the
   recorder sends from script and the endpoint can check the length first. It allows an office
   member or a field engineer, not a customer's contact, and stores the report under the reporter's
-  own tenant and user whatever the body says. See <SourceLink path="src/lib/server/bug-reports/upload.ts" line={64}>receiveBugReport</SourceLink>.
+  own tenant and user whatever the body says. See <SourceLink path="src/lib/server/bug-reports/upload.ts" line={62}>receiveBugReport</SourceLink>.
 - **Storage.** The recording goes first, then the `bug_report` row, then the mail, outside any
   transaction. On Cloudflare the recordings are in an R2 bucket (`BUG_REPORTS`); elsewhere in a
   folder. Both sit behind one small `BugReportStore`.

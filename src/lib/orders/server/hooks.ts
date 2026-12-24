@@ -10,9 +10,11 @@ import {
 	committed,
 	created,
 	type OrderChange,
-	type OrderCreated,
+	type OrderInTransaction,
 	type OrderFacts,
-	type OrderSaving,
+	type OrderHours,
+	hoursChanged,
+	type OrderMutation,
 	type OrderTag,
 	type OrderUnitsSaving,
 	saving,
@@ -57,7 +59,7 @@ export function refusedWhole(thrown: unknown): never {
  * order form's fields (a part's are under `modules.<its id>`), which rolls the transaction back; a
  * change without the form refuses them for the whole change (`refusedWhole()`).
  */
-export async function saveOrderParts(change: OrderSaving, enabled?: readonly string[]) {
+export async function saveOrderParts(change: OrderMutation, enabled?: readonly string[]) {
 	const problems = await save(saving, change, enabled);
 	Refused.check(problems);
 }
@@ -75,7 +77,12 @@ export async function saveUnitParts(change: OrderUnitsSaving, enabled?: readonly
 	);
 }
 
+/** Hours can change after sign-off without reapplying status or stock policy. */
+export async function orderHoursChanged(change: OrderHours) {
+	Refused.check(await save(hoursChanged, change));
+}
+
 /** Tells the modules of an order `createOrders()` made in `change.tx` (`orders.created`). */
-export async function orderCreated(change: OrderCreated, enabled?: readonly string[]) {
+export async function orderCreated(change: OrderInTransaction, enabled?: readonly string[]) {
 	Refused.check(await save(created, change, enabled));
 }
