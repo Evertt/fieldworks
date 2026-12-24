@@ -21,8 +21,16 @@ import TruckIcon from "@lucide/svelte/icons/truck";
 import WrenchIcon from "@lucide/svelte/icons/wrench";
 import type { Component } from "svelte";
 
+import { dayOf } from "#lib/dates.ts";
 import { unitTitle } from "#lib/equipment/index.ts";
-import { type BadgeDisplay, formatNumber, labelOptions, withLabels } from "#lib/i18n/index.ts";
+import {
+	type BadgeDisplay,
+	formatDateTime,
+	formatNumber,
+	formatTime,
+	labelOptions,
+	withLabels,
+} from "#lib/i18n/index.ts";
 import {
 	type OrderPriority,
 	orderPriorities,
@@ -107,3 +115,7 @@ export const unitsSummary = (
 	(count > 1
 		? m.orders_units_summary({ unit: unitTitle(first), more: formatNumber(count - 1) })
 		: unitTitle(first));
+
+/** Until when a visit is planned, after its start: only the time when that's the same day. */
+export const plannedUntil = (from: Temporal.Instant, until: Temporal.Instant | null) =>
+	until ? ` – ${dayOf(from).equals(dayOf(until)) ? formatTime(until) : formatDateTime(until)}` : "";

@@ -23,6 +23,7 @@
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
 	import { OrderDocuments, SignOff, WorkUnits } from "#lib/orders/components.ts";
+	import { plannedUntil } from "#lib/orders/index.ts";
 
 	import { clientStatus, clientStatusDisplay } from "../../client-status.ts";
 	import { getPortalOrder } from "../../client.remote.ts";
@@ -121,12 +122,8 @@
 				<DetailItem
 					label={m.client_detail_planned()}
 					value={order.scheduledFor && status !== "rejected" && status !== "cancelled"
-						? [
-								formatDateTime(order.scheduledFor),
-								order.scheduledUntil && formatDateTime(order.scheduledUntil),
-							]
-								.filter(Boolean)
-								.join(" – ")
+						? formatDateTime(order.scheduledFor) +
+							plannedUntil(order.scheduledFor, order.scheduledUntil)
 						: null}
 				/>
 				<DetailItem label={m.client_detail_engineer()} value={order.engineer} />

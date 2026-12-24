@@ -27,7 +27,7 @@
 	import { directionsTo } from "#lib/customers/index.ts";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
-	import { formatDateTime, formatTime } from "#lib/i18n/index.ts";
+	import { formatTime } from "#lib/i18n/index.ts";
 	import {
 		OrderDocuments,
 		JobDetails,
@@ -37,7 +37,12 @@
 		TypeLabel,
 		WorkUnits,
 	} from "#lib/orders/components.ts";
-	import { fieldActions, orderPriorityDisplay, orderStatusDisplay } from "#lib/orders/index.ts";
+	import {
+		fieldActions,
+		orderPriorityDisplay,
+		orderStatusDisplay,
+		plannedUntil,
+	} from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
 
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
@@ -51,6 +56,12 @@
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
 	const order = $derived(data.order);
 	const { customer } = $derived(data.order);
+	/** Who to call about the job: the order's own contact, or the customer's. */
+	const contact = $derived({
+		name: order.contactName ?? customer.contactName,
+		phone: order.contactPhone ?? customer.phone,
+		email: order.contactEmail ?? customer.email,
+	});
 	const actions = $derived(fieldActions(order.status));
 
 	// How often the modules' cards changed what the order may do (`changed()` of `portal.order`).
@@ -110,10 +121,10 @@
 		<h1 class="text-2xl font-semibold tracking-tight">{customer.name}</h1>
 		<p class="text-muted-foreground">
 			{#if order.scheduledFor}
-				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(
+				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}{plannedUntil(
 					order.scheduledFor,
-				)}{#if order.scheduledUntil}
-					– {formatDateTime(order.scheduledUntil)}{/if}
+					order.scheduledUntil,
+				)}
 			{:else}
 				{m.portal_no_time()}
 			{/if}
@@ -218,7 +229,7 @@
 	</Card.Root>
 {/if}
 
-<JobDetails {order} site={data.sites[0]} />
+<JobDetails {order} />
 {#each data.sites as site (site.id)}
 	{@const directions = directionsTo(site)}
 	<SiteCard {site} title={m.portal_site()}>
@@ -247,20 +258,20 @@
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
 		<dl class="grid grid-cols-2 gap-4">
-			<DetailItem label={m.portal_contact()} value={customer.contactName} />
+			<DetailItem label={m.portal_contact()} value={contact.name} />
 			<DetailItem label={m.portal_city()} value={customer.city} />
 		</dl>
 		<div class="grid grid-cols-2 gap-2">
-			<Button href={`tel:${customer.phone}`} variant="outline" size="lg" class="h-12">
+			<Button href={`tel:${contact.phone}`} variant="outline" size="lg" class="h-12">
 				<PhoneIcon data-icon="inline-start" />
 				{m.portal_call()}
 			</Button>
-			<Button href={`mailto:${customer.email}`} variant="outline" size="lg" class="h-12">
+			<Button href={`mailto:${contact.email}`} variant="outline" size="lg" class="h-12">
 				<MailIcon data-icon="inline-start" />
 				{m.portal_email()}
 			</Button>
 		</div>
-		<p class="text-sm text-muted-foreground tabular-nums">{customer.phone}</p>
+		<p class="text-sm text-muted-foreground tabular-nums">{contact.phone}</p>
 	</Card.Content>
 </Card.Root>
 

@@ -10,6 +10,7 @@
 	import { unitLine, unitTitle } from "#lib/equipment/index.ts";
 	import { formatDate, formatDateTime, formatNumber, label } from "#lib/i18n/index.ts";
 	import { TimeTable } from "#lib/orders/components.ts";
+	import { plannedUntil } from "#lib/orders/index.ts";
 
 	import { completerName } from "../display.ts";
 	import { checklistLabels } from "../labels.ts";
@@ -60,8 +61,10 @@
 				<dd>{order.customerReference}</dd>{/if}
 			{#if order.scheduledFor}<dt class="text-muted-foreground">{m.orders_column_scheduled()}</dt>
 				<dd>
-					{formatDateTime(order.scheduledFor)}{#if order.scheduledUntil}
-						– {formatDateTime(order.scheduledUntil)}{/if}
+					{formatDateTime(order.scheduledFor)}{plannedUntil(
+						order.scheduledFor,
+						order.scheduledUntil,
+					)}
 				</dd>{/if}
 			<dt class="text-muted-foreground">{m.checklists_print_type()}</dt>
 			<dd>{label("orderType", order.type)}</dd>

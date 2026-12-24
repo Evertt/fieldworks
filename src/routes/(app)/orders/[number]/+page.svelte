@@ -82,7 +82,7 @@
 		{#if isDoneOrder(order.status)}
 			<WorkCheckCard number={order.number} />
 		{/if}
-		<JobDetails {order} site={data.sites[0]} />
+		<JobDetails {order} site={data.sites[0]} contact />
 		<OrderLinesCard {order} totals={data.totals} />
 		<UnitsCard {order} />
 		<OrderDocuments number={order.number} office />
