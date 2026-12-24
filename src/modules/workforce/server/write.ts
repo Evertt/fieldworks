@@ -19,9 +19,9 @@ import {
 } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import {
 	asWorker,
-	currentTenant,
 	engineersOwn,
 	idInTenant,
 	inTenant,
@@ -29,11 +29,11 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { engineer } from "#lib/server/db/schema.ts";
-import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog, deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { dailyMinutes, defaults, workingDays } from "../leave.ts";
-import { absence, absenceVersion, compare, covers, duration } from "../model.ts";
+import { absence, compare, covers, duration } from "../model.ts";
 import {
 	workforceAbsence as away,
 	workforceTime as time,
@@ -44,7 +44,7 @@ const flag = () => v.optional(v.boolean(), false);
 const optional = () => v.optional(optionalId(), "");
 const bounded = (max: number) => v.optional(wholeIn({ max }), 0);
 const missing = m.common_error_not_found;
-const tenant = () => currentTenant().organizationId;
+
 const activeOption = async (
 	tx: Transaction,
 	id: number,
@@ -61,6 +61,7 @@ const activeOption = async (
 	return row;
 };
 export const optionSchema = v.object({
+	version: v.optional(hiddenInt()),
 	id: optional(),
 	name: v.pipe(text(), textMax(90)),
 	kind: v.picklist(["leave", "project"]),
@@ -79,20 +80,16 @@ export const saveOption = (input: v.InferOutput<typeof optionSchema>) =>
 			active: !input.archived,
 		};
 		const before = input.id ? await activeOption(tx, input.id, leave, input.id) : undefined;
-		const [row] = before
-			? await tx.update(option).set(values).where(idInTenant(option, before.id)).returning()
-			: await tx
-					.insert(option)
-					.values({ ...values, organizationId: tenant() })
-					.returning();
-		await recordActivity(tx, {
-			action: before ? "updated" : "created",
-			subject: { type: "workforce_option", id: row.id, label: row.name },
+		await saveAndLog(tx, option, {
 			before,
-			after: values,
+			values,
+			type: "workforce_option",
+			label: input.name,
+			version: input.version,
 		});
 	});
 export const contractSchema = v.object({
+	version: v.optional(hiddenInt()),
 	engineerId: id(),
 	year: hiddenInt(yearBounds),
 	weekly: wholeIn({ min: 1, max: 168 }),
@@ -109,22 +106,17 @@ export const saveContract = (input: v.InferOutput<typeof contractSchema>) =>
 			where: and(inTenant(contract), eq(contract.engineerId, engineerId), eq(contract.year, year)),
 		});
 		const values = { engineerId, year, weekly: input.weekly * 60, allowance: input.allowance * 60 };
-		const [row] = before
-			? await tx.update(contract).set(values).where(idInTenant(contract, before.id)).returning()
-			: await tx
-					.insert(contract)
-					.values({ ...values, organizationId: tenant() })
-					.returning();
-		await recordActivity(tx, {
-			action: before ? "updated" : "created",
-			subject: { type: "workforce_contract", id: row.id, label: worker.name + " · " + year },
+		await saveAndLog(tx, contract, {
 			before,
-			after: values,
+			values,
+			type: "workforce_contract",
+			label: worker.name + " · " + year,
+			version: input.version,
 		});
 	});
 export const timeSchema = v.object({
 	id: optional(),
-	revision: v.optional(hiddenInt()),
+	version: v.optional(hiddenInt()),
 	day: date(),
 	projectId: optional(),
 	start: v.optional(optionalTime(), ""),
@@ -142,7 +134,7 @@ async function workerFor(tx: Transaction, id?: number) {
 	);
 	return { engineerId: worker.id, workerName: worker.name };
 }
-async function ownEntry(tx: Transaction, id: number, revision?: number, workerId?: number) {
+async function ownEntry(tx: Transaction, id: number, workerId?: number) {
 	const row = orNotFound(
 		await tx.query.workforceTime.findFirst({
 			where: and(
@@ -154,16 +146,16 @@ async function ownEntry(tx: Transaction, id: number, revision?: number, workerId
 		}),
 		missing(),
 	);
-	if (row.revision !== revision) throw new Refused(m.common_save_changed());
+
 	return row;
 }
 export const saveTime = (
-	{ id, revision, ...input }: v.InferOutput<typeof timeSchema>,
+	{ id, version, ...input }: v.InferOutput<typeof timeSchema>,
 	workerId?: number,
 ) =>
 	db.transaction(async (tx) => {
 		const { engineerId, workerName } = await workerFor(tx, workerId);
-		const before = id ? await ownEntry(tx, id, revision, workerId) : undefined;
+		const before = id ? await ownEntry(tx, id, workerId) : undefined;
 		if (input.projectId) await activeOption(tx, input.projectId, false, before?.projectId);
 		const workMinutes = duration(input.start, input.end, input.minutes);
 		const correctionMinutes = input.start ? (before?.correctionMinutes ?? 0) : 0;
@@ -175,29 +167,19 @@ export const saveTime = (
 			minutes,
 			correctionMinutes,
 			engineerId,
-			revision: (before?.revision ?? 0) + 1,
 		};
-		const [row] = before
-			? await tx.update(time).set(values).where(idInTenant(time, before.id)).returning()
-			: await tx
-					.insert(time)
-					.values({ ...values, organizationId: tenant() })
-					.returning();
-		await recordActivity(tx, {
-			action: before ? "updated" : "created",
-			subject: {
-				type: "workforce_time",
-				id: row.id,
-				label: workerName + " · " + formatDate(input.day),
-			},
+		await saveAndLog(tx, time, {
 			before,
-			after: values,
-			ignore: ["revision"],
+			values,
+			type: "workforce_time",
+			label: workerName + " · " + formatDate(input.day),
+			version,
 		});
 	});
-export const removeTime = (id: number, revision: number) =>
+export const removeTime = (id: number, version: number) =>
 	db.transaction(async (tx) => {
-		const row = await ownEntry(tx, id, revision);
+		const row = await ownEntry(tx, id);
+		await refuseIfChanged(tx, { type: "workforce_time", id }, version);
 		await deleteAndLog(time, {
 			tx,
 			subject: {
@@ -223,10 +205,10 @@ export const absenceSchema = v.object({
 	typeId: optional(),
 	engineerId: id(),
 	id: optional(),
-	previous: omittableText(200),
+	version: v.optional(hiddenInt()),
 });
 
-type ManagerEdit = Pick<v.InferOutput<typeof absenceSchema>, "engineerId" | "id" | "previous">;
+type ManagerEdit = Pick<v.InferOutput<typeof absenceSchema>, "engineerId" | "id" | "version">;
 type Row = typeof away.$inferSelect;
 type Details = Pick<Row, "typeId" | "start" | "end" | "minutes" | "paid" | "state">;
 
@@ -297,13 +279,13 @@ export function saveSickness(
 export function manage({
 	engineerId,
 	id,
-	previous,
+	version,
 	typeId,
 	start,
 	end,
 	minutes,
 }: v.InferOutput<typeof absenceSchema>) {
-	const edit = { engineerId, id, previous };
+	const edit = { engineerId, id, version };
 	if (typeId !== null) return saveLeave({ typeId, start, end, minutes }, edit);
 	if (minutes) throw new Refused(m.workforce_bad_sick());
 	return saveSickness(start, end, edit);
@@ -327,11 +309,7 @@ function saveAbsence(
 			: undefined;
 		if (before) {
 			const previous = absence(before);
-			if (
-				previous.kind !== kind ||
-				edit?.previous !== absenceVersion(previous) ||
-				!["pending", "approved"].includes(previous.state)
-			)
+			if (previous.kind !== kind || !["pending", "approved"].includes(previous.state))
 				throw new Refused(m.common_save_changed());
 		}
 		const { note, values: details } = await prepare(tx, engineerId, before);
@@ -353,17 +331,12 @@ function saveAbsence(
 		if (other.some((row) => covers(absence(row), period.start) || covers(period, row.start)))
 			throw new Refused(m.workforce_overlap());
 		const values = { ...details, engineerId };
-		const [row] = before
-			? await tx.update(away).set(values).where(idInTenant(away, before.id)).returning()
-			: await tx
-					.insert(away)
-					.values({ ...values, organizationId: tenant() })
-					.returning();
-		await recordActivity(tx, {
-			action: before ? "updated" : "created",
+		await saveAndLog(tx, away, {
 			before,
-			after: values,
-			subject: subject(row, workerName),
+			values,
+			type: "workforce_absence",
+			label: workerName + " · " + formatDate(values.start),
+			version: edit?.version,
 			parent: { type: "engineer", id: engineerId, label: workerName },
 			note,
 		});

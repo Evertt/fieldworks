@@ -27,16 +27,16 @@ export const storePurchase = form(purchaseFields, async (input) => savePurchase(
 export const orderPurchase = form(
 	v.object({
 		id: id(),
-		revision: hiddenInt(),
-		supplierRevision: hiddenInt(),
+		version: hiddenInt(),
+		supplierVersion: hiddenInt(),
 		mail: v.optional(v.boolean(), false),
 	}),
-	async ({ id, revision, supplierRevision, mail }) =>
-		placePurchase(id, revision, supplierRevision, mail),
+	async ({ id, version, supplierVersion, mail }) =>
+		placePurchase(id, version, supplierVersion, mail),
 );
 export const receiveGoods = form(receiptFields, async (input) => receivePurchase(input));
 export const callOffPurchase = form(
-	v.object({ id: id(), revision: hiddenInt() }),
-	async ({ id, revision }) => cancelPurchase(id, revision),
+	v.object({ id: id(), version: hiddenInt() }),
+	async ({ id, version }) => cancelPurchase(id, version),
 );
 export const storeSupplier = form(supplierFields, async (input) => saveSupplier(input));

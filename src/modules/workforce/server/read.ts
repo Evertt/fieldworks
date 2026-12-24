@@ -1,10 +1,11 @@
-import { and, asc, desc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, isNull, lte, or, sql } from "drizzle-orm";
 
 import { currentDay, mondayOf } from "#lib/dates.ts";
 import { formatMinutes } from "#lib/i18n/index.ts";
 import { payableMinutes } from "#lib/orders/index.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { viewerAs, type Viewer } from "#lib/server/access/viewer.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
 import { engineersOwn, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { engineer, order, orderTime } from "#lib/server/db/schema.ts";
@@ -59,7 +60,12 @@ export async function planning({
 						: m.workforce_leave(),
 		}));
 }
-const options = () => db.select().from(option).where(inTenant(option)).orderBy(asc(option.name));
+const options = () =>
+	db
+		.select({ ...getTableColumns(option), version: editVersion("workforce_option", option.id) })
+		.from(option)
+		.where(inTenant(option))
+		.orderBy(asc(option.name));
 type SheetViewer = Extract<Viewer, { audience: "office" | "engineer" }>;
 async function roster(viewer: SheetViewer, year: number) {
 	const [workers, terms] = await Promise.all([
@@ -69,7 +75,10 @@ async function roster(viewer: SheetViewer, year: number) {
 			.where(and(inTenant(engineer), await visibleOrNone("engineer", "read", viewer)))
 			.orderBy(asc(engineer.name)),
 		db
-			.select()
+			.select({
+				...getTableColumns(contract),
+				version: editVersion("workforce_contract", contract.id),
+			})
 			.from(contract)
 			.where(and(inTenant(contract), await visibleOrNone("workforce_contract", "read", viewer))),
 	]);
@@ -78,7 +87,7 @@ async function roster(viewer: SheetViewer, year: number) {
 		const years = new Map(byWorker.get(worker.id)?.map((term) => [term.year, term]));
 		const { weekly, allowance } = years.get(year) ?? defaults;
 		return {
-			worker: { ...worker, weekly, allowance },
+			worker: { ...worker, weekly, allowance, version: years.get(year)?.version ?? 0 },
 			weeklyIn: (y: number) => years.get(y)?.weekly ?? defaults.weekly,
 		};
 	});
@@ -128,7 +137,7 @@ export async function sheet(
 			)
 			.orderBy(asc(orderTime.workStart)),
 		db
-			.select()
+			.select({ ...getTableColumns(time), version: editVersion("workforce_time", time.id) })
 			.from(time)
 			.where(
 				and(
@@ -140,7 +149,12 @@ export async function sheet(
 			)
 			.orderBy(asc(time.start)),
 		db
-			.select({ row: away, name: engineer.name, type: option.name })
+			.select({
+				row: away,
+				version: editVersion("workforce_absence", away.id),
+				name: engineer.name,
+				type: option.name,
+			})
 			.from(away)
 			.innerJoin(...tenantJoin(engineer, away.engineerId))
 			.leftJoin(...tenantJoin(option, away.typeId))
@@ -161,7 +175,10 @@ export async function sheet(
 			.orderBy(desc(away.id)),
 	]);
 	const today = currentDay();
-	const absences = records.map(({ row, ...labels }) => ({ ...labels, row: absence(row) }));
+	const absences = records.map(({ row, version, ...labels }) => ({
+		...labels,
+		row: absence({ ...row, version }),
+	}));
 	const approvedByWorker = Map.groupBy(
 		absences.map((a) => a.row).filter((row) => row.state === "approved"),
 		(row) => row.engineerId,

@@ -58,6 +58,7 @@ import m0055 from './0055_annual-spending-limits.sql';
 import m0056 from './0056_trips.sql';
 import m0057 from './0057_automation-run-snapshot.sql';
 import m0058 from './0058_workforce-time-correction.sql';
+import m0059 from './0059_activity-versions.sql';
 
   export default {
     journal,
@@ -120,7 +121,8 @@ m0054,
 m0055,
 m0056,
 m0057,
-m0058
+m0058,
+m0059
     }
   }
   

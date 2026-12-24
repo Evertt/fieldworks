@@ -9,6 +9,7 @@
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import { lineItems } from "#lib/components/form/line-items.svelte.ts";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 
 	import { lineRow, newLineRow, type StartingLine } from "./line-row.ts";
@@ -17,7 +18,7 @@
 
 	type Purchase = Awaited<ReturnType<typeof getPurchase>>;
 	let {
-		purchase,
+		purchase: latest,
 		start,
 		label,
 		variant = "default",
@@ -32,22 +33,27 @@
 		onsaved?: (number: string) => void;
 	} = $props();
 
-	const form = $derived(storePurchase.for(String(purchase?.order.id ?? start?.key ?? "new")));
-	// As text, so the rows start over once the lines to start with changed, not with every refresh.
-	const starting = $derived(JSON.stringify(purchase?.lines ?? start?.lines ?? []));
+	const shown = new ShownRecord(() => ({
+		purchase: latest,
+		version: latest?.order.version,
+		start,
+	}));
+	const purchase = $derived(shown.record.purchase);
+	const form = $derived(storePurchase.for(shown.key));
 	const lines = $derived.by(() => {
-		const from = JSON.parse(starting) as StartingLine[];
+		const from = purchase?.lines ?? shown.record.start?.lines ?? [];
 		return lineItems(() => (from.length ? from.map(lineRow) : [newLineRow()]));
 	});
 </script>
 
 <FormDialog
+	bind:open={shown.open}
 	{form}
 	title={purchase
 		? m.purchasing_supplier_edit({ name: purchase.order.number })
 		: m.purchasing_new()}
 	hidden={{
-		revision: purchase ? String(purchase.order.revision) : undefined,
+		version: shown.version,
 		id: purchase ? String(purchase.order.id) : "",
 	}}
 	done={m.purchasing_saved()}
@@ -62,7 +68,7 @@
 	<ErrorBoundary name="purchase-choices">
 		<PurchaseFields
 			order={purchase?.order}
-			supplierId={purchase?.order.supplierId ?? start?.supplierId}
+			supplierId={purchase?.order.supplierId ?? shown.record.start?.supplierId}
 			{form}
 			{lines}
 		/>

@@ -19,7 +19,7 @@ import { MAX_LINES } from "./model.ts";
 export const purchaseFields = v.object({
 	/** The draft it changes; a new one without. */
 	id: optionalId(),
-	revision: v.optional(hiddenInt()),
+	version: v.optional(hiddenInt()),
 	supplierId: id(m.purchasing_supplier_required),
 	expectedOn: optionalDate(),
 	reference: optionalText(120),
@@ -44,7 +44,7 @@ export type PurchaseInput = v.InferOutput<typeof purchaseFields>;
 
 export const receiptFields = v.object({
 	id: id(),
-	revision: hiddenInt(),
+	version: hiddenInt(),
 	locationId: v.optional(optionalId(), ""),
 	lines: v.pipe(
 		v.array(
@@ -60,7 +60,7 @@ export type ReceiptInput = v.InferOutput<typeof receiptFields>;
 
 export const supplierFields = v.object({
 	id: optionalId(),
-	revision: v.optional(hiddenInt()),
+	version: v.optional(hiddenInt()),
 	name: v.pipe(text(), textMax(200)),
 	contactName: optionalText(200),
 	email: v.union([v.literal(""), email()]),

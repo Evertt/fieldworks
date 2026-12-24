@@ -13,7 +13,6 @@ export const supplier = tenantTable(
 	"supplier",
 	{
 		name: text("name").notNull(),
-		revision: integer("revision").notNull().default(1),
 		contactName: text("contact_name"),
 		email: text("email"),
 		phone: text("phone"),
@@ -48,7 +47,6 @@ export const purchaseOrder = tenantTable(
 	"purchase_order",
 	{
 		number: text("number").notNull(),
-		revision: integer("revision").notNull().default(1),
 		supplierId: integer("supplier_id").notNull(),
 		status: text("status", { enum: purchaseStatuses }).notNull(),
 		/** When the supplier says it comes. */

@@ -2,16 +2,16 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { currentDay } from "#lib/dates.ts";
 
-	import { absenceVersion } from "./model.ts";
 	import type { Sheet } from "./week.ts";
 	import { manageAbsence } from "./workforce.remote.ts";
 	let {
 		sheet,
 		engineerId,
-		row,
+		row: latest,
 		sick = false,
 	}: {
 		sheet: Sheet;
@@ -19,12 +19,12 @@
 		row?: Sheet["absences"][number]["row"];
 		sick?: boolean;
 	} = $props();
+	const shown = new ShownRecord(() => latest);
+	const row = $derived(shown.record);
 	const title = $derived(
 		row ? m.workforce_correct() : sick ? m.workforce_record_sick() : m.workforce_record_leave(),
 	);
-	const form = $derived(
-		manageAbsence.for(engineerId + "-" + (row?.id ?? (sick ? "sick" : "leave"))),
-	);
+	const form = $derived(manageAbsence.for(shown.key));
 	const options = $derived(
 		sheet.options
 			.filter((o) => o.leave && (o.active || o.id === row?.typeId))
@@ -35,13 +35,14 @@
 
 {#if sick || options.length}
 	<FormDialog
+		bind:open={shown.open}
 		{form}
 		title={title + " · " + name}
 		description={sick ? m.workforce_same_day() : m.workforce_approved_hint()}
 		hidden={{
 			id: row ? String(row.id) : "",
 			engineerId: String(engineerId),
-			previous: row ? absenceVersion(row) : undefined,
+			version: shown.version,
 		}}
 		done={m.workforce_saved()}
 		reset

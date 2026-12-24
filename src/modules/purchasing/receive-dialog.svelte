@@ -8,6 +8,7 @@
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import { PlaceField } from "#modules/materials/api/components.ts";
 	import { formatQuantity } from "#modules/materials/api/quantity.ts";
 
@@ -19,13 +20,15 @@
 	const batches = $derived(receiptBatches(purchase.lines));
 </script>
 
-{#each batches as lines, batch (purchase.order.revision + "-" + batch)}
-	{@const form = receiveGoods.for([purchase.order.id, purchase.order.revision, batch].join("-"))}
+{#each batches as latest, batch (batch)}
+	{@const shown = new ShownRecord(() => ({ ...purchase.order, lines: latest }))}{@const lines =
+		shown.record.lines}{@const form = receiveGoods.for(shown.key)}
 	<FormDialog
+		bind:open={shown.open}
 		{form}
 		title={m.purchasing_receive_title({ number: purchase.order.number })}
 		submitLabel={m.purchasing_receive()}
-		hidden={{ id: String(purchase.order.id), revision: String(purchase.order.revision) }}
+		hidden={{ id: String(shown.record.id), version: shown.version }}
 		done={m.purchasing_received_done()}
 		reset
 	>

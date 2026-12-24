@@ -3,32 +3,37 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import type { Entry, Sheet } from "./week.ts";
 	import { registerTime, manageTime, deleteTime } from "./workforce.remote.ts";
 	let {
-		entry,
+		entry: latest,
 		engineerId,
 		day,
 		options,
-	}: { engineerId?: number; entry?: Entry; day: Temporal.PlainDate; options: Sheet["options"] } =
-		$props();
-	const form = $derived(
-		engineerId
-			? manageTime.for(engineerId + "-" + (entry?.id ?? "add"))
-			: registerTime.for(String(entry?.id ?? "add")),
-	);
+	}: {
+		engineerId?: number;
+		entry?: Entry;
+		day: Temporal.PlainDate;
+		options: Sheet["options"];
+	} = $props();
+	const shown = new ShownRecord(() => latest);
+	const entry = $derived(shown.record);
+	const removing = new ShownRecord(() => latest);
+	const form = $derived(engineerId ? manageTime.for(shown.key) : registerTime.for(shown.key));
 	const fields = $derived(form.fields);
 	const key = $derived({
 		engineerId: engineerId ? String(engineerId) : undefined,
 		id: entry ? String(entry.id) : "",
-		revision: entry ? String(entry.revision) : undefined,
+		version: shown.version,
 	});
 	const title = $derived(entry ? m.workforce_edit() : m.workforce_add());
 </script>
 
 <FormDialog
+	bind:open={shown.open}
 	{form}
 	hidden={key}
 	{title}
@@ -83,8 +88,9 @@
 </FormDialog>
 {#if entry && !engineerId}
 	<ConfirmDialog
-		form={deleteTime.for(String(entry.id))}
-		hidden={key}
+		bind:open={removing.open}
+		form={deleteTime.for(removing.key)}
+		hidden={{ id: String(entry.id), version: removing.version }}
 		title={m.workforce_remove()}
 		confirmLabel={m.common_delete()}
 		destructive

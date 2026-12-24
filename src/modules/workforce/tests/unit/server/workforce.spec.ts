@@ -5,7 +5,6 @@ import { currentDay, mondayOf } from "#lib/dates.ts";
 import { getAbsences } from "#lib/engineers/ui/availability.remote.ts";
 import { getTriage } from "#lib/orders/remotes.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
-import { absenceVersion } from "#modules/workforce/model.ts";
 import { planning } from "#modules/workforce/server/read.ts";
 import { csv } from "#modules/workforce/week.ts";
 import {
@@ -26,6 +25,7 @@ import {
 	recover,
 } from "#modules/workforce/workforce.remote.ts";
 import { getMyNotifications } from "#routes/(field)/notifications.remote.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -81,13 +81,14 @@ test("weekly totals use live order time after reassignment without revealing the
 	expect(worker.total).toBe(240);
 	expect((await office()).team.find((w) => w.id === id)?.total).toBe(240);
 	const own = worker.days[0].entries[0];
-	const key = { id: String(own.id), revision: String(own.revision) };
+	const key = { id: String(own.id), version: String(own.version) };
 	expect(await as(shltr.engineer, () => submit(deleteTime, key))).toMatchObject({ status: 404 });
 	expect(
 		await as(erik, () => submit(registerTime, { day: date, minutes: 60, ...key })),
 	).toMatchObject({ status: 200 });
 	expect(await as(erik, () => submit(deleteTime, key))).toHaveProperty("issues");
-	expect(await as(erik, () => submit(deleteTime, { ...key, revision: "2" }))).toMatchObject({
+	const version = await versionOf(erik, "workforce_time", own.id);
+	expect(await as(erik, () => submit(deleteTime, { ...key, version }))).toMatchObject({
 		status: 200,
 	});
 	expect((await mine()).team[0].total).toBe(90);
@@ -101,9 +102,9 @@ test("a forged project, another engineer's entry and ambiguous durations are ref
 		"select id from workforce_time where organization_id='org-north' and engineer_id<>? limit 1",
 		[own],
 	);
-	expect(await as(erik, () => submit(deleteTime, { id: String(id), revision: "1" }))).toMatchObject(
-		{ status: 404 },
-	);
+	expect(await as(erik, () => submit(deleteTime, { id: String(id), version: "1" }))).toMatchObject({
+		status: 404,
+	});
 	expect(
 		await as(erik, () => submit(registerTime, { ...entry, projectId: String(foreign) })),
 	).toMatchObject({ status: 404 });
@@ -123,6 +124,7 @@ test("the office decides once, both bells ring, approved leave changes balance a
 			submit(keepContract, {
 				engineerId: String(id),
 				year: String(week.year),
+				version: String(sheet.team[0].version),
 				weekly: 32,
 				allowance: 100,
 			}),
@@ -221,7 +223,7 @@ test("a New Year week uses the contract in force on each weekday, CSV escapes fo
 	expect(csv(report)).toContain(`"'=1+1,""after"""`);
 });
 
-test("managers register and correct team time without crossing tenants or losing a revision", async () => {
+test("managers register and correct team time without crossing tenants or losing a version", async () => {
 	const engineerId = String((await mine()).team[0].id);
 	const input = { engineerId, day: "2032-02-02", minutes: 60 };
 	expect(await as(north.member, () => submit(manageTime, input))).toMatchObject({ status: 403 });
@@ -233,7 +235,7 @@ test("managers register and correct team time without crossing tenants or losing
 	expect(worker.days).toHaveLength(29);
 	expect(worker.target).toBe(20 * 480);
 	const saved = worker.days[1].entries[0];
-	const change = { ...input, minutes: 120, id: String(saved.id), revision: String(saved.revision) };
+	const change = { ...input, minutes: 120, id: String(saved.id), version: String(saved.version) };
 	expect(await as(north.owner, () => submit(manageTime, change))).toMatchObject({ status: 200 });
 	expect(await as(north.owner, () => submit(manageTime, change))).toHaveProperty("issues");
 	expect((await team()).total).toBe(120);
@@ -260,7 +262,7 @@ test("manager corrections to leave and sickness reach the engineer and the plann
 	expect((await personal()).team[0].days[0].absence).toBe(480);
 	const correction = async () => {
 		const { row } = (await personal()).absences[0];
-		return { id: String(row.id), previous: absenceVersion(row) };
+		return { id: String(row.id), version: String(row.version) };
 	};
 	const extend = { ...sick, ...(await correction()), end: "2020-06-10" };
 	expect(await save(extend)).toMatchObject({ status: 200 });
@@ -322,17 +324,19 @@ test("editing a timed entry keeps the signed correction until replaced by explic
 			[engineer],
 		),
 	);
-	const save = (revision: string, fields: Record<string, string | number>) =>
-		as(erik, () =>
-			submit(registerTime, { id, revision, day: "2031-02-03", description: "Bench", ...fields }),
+	const save = async (fields: Record<string, string | number>) => {
+		const version = await versionOf(erik, "workforce_time", Number(id));
+		return as(erik, () =>
+			submit(registerTime, { id, version, day: "2031-02-03", description: "Bench", ...fields }),
 		);
+	};
 	const minutes = () => value("select minutes from workforce_time where id=?", [id]);
-	expect(await save("1", { start: "08:00", end: "16:00" })).toMatchObject({ status: 200 });
+	expect(await save({ start: "08:00", end: "16:00" })).toMatchObject({ status: 200 });
 	expect(await minutes()).toBe(450);
-	expect(await save("2", { start: "08:00", end: "08:25" })).toHaveProperty("issues");
-	expect(await save("2", { start: "08:00", end: "17:00" })).toMatchObject({ status: 200 });
+	expect(await save({ start: "08:00", end: "08:25" })).toHaveProperty("issues");
+	expect(await save({ start: "08:00", end: "17:00" })).toMatchObject({ status: 200 });
 	expect(await minutes()).toBe(510);
-	expect(await save("3", { minutes: 300 })).toMatchObject({ status: 200 });
+	expect(await save({ minutes: 300 })).toMatchObject({ status: 200 });
 	expect(await minutes()).toBe(300);
 	expect(await value("select correction_minutes from workforce_time where id=?", [id])).toBe(0);
 });
@@ -395,7 +399,12 @@ test("the log names what changed: hours as a duration, a project by its name", a
 		as(north.owner, () => submit(manageTime, { ...input, ...more }));
 	expect(await saved()).toMatchObject({ status: 200 });
 	const id = String(await value("select max(id) from workforce_time"));
-	const change = { id, revision: "1", minutes: 90, projectId: String(project) };
+	const change = {
+		id,
+		version: await versionOf(north.owner, "workforce_time", Number(id)),
+		minutes: 90,
+		projectId: String(project),
+	};
 	expect(await saved(change)).toMatchObject({ status: 200 });
 	const [entry] = await as(north.member, () =>
 		data(getSubjectActivity, { type: "workforce_time", id }),
@@ -408,4 +417,37 @@ test("the log names what changed: hours as a duration, a project by its name", a
 		]),
 	);
 	expect(entry.subject.target).not.toBeNull();
+});
+
+test("a stale workforce setting cannot replace a newer leave type or annual contract", async () => {
+	await as(north.owner, async () => {
+		const { options, workers } = await data(getSettings, week.year);
+		const option = options.find((o) => o.leave && o.active)!;
+		const input = {
+			id: String(option.id),
+			version: String(option.version),
+			kind: "leave",
+			name: option.name,
+			paid: !option.paid,
+			approval: option.approval,
+		};
+		expect(await submit(keepOption, input)).toMatchObject({ status: 200 });
+		expect(await submit(keepOption, { ...input, paid: option.paid })).toMatchObject({
+			status: 400,
+			issues: [{ path: ["version"] }],
+		});
+		const worker = workers[0];
+		const contract = {
+			engineerId: String(worker.id),
+			year: String(week.year),
+			weekly: worker.weekly === 32 * 60 ? 36 : 32,
+			allowance: 100,
+			version: String(worker.version),
+		};
+		expect(await submit(keepContract, contract)).toMatchObject({ status: 200 });
+		expect(await submit(keepContract, { ...contract, weekly: 40 })).toMatchObject({
+			status: 400,
+			issues: [{ path: ["version"] }],
+		});
+	});
 });

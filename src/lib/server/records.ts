@@ -267,22 +267,20 @@ export const recordDelete: Pick<Operation, "name" | "undo"> = {
  * ```
  */
 export function defineRemoval<Row extends { id: number }>(rule: Removal<Row>): Remove {
-	const operation: Operation<{ id: number }, Record<string, never>> = {
-		...recordDelete,
-		async apply(tx, { id }) {
-			const row = orNotFound(await rule.find(tx, id), rule.notFound());
-			const blocked = await rule.blockers?.(row, tx);
-			if (blocked) throw new Refused(blocked);
-			const rows = await captureRows(tx, rule.table, row.id);
-			await rule.before?.(row, tx);
-			const subject = rule.subject(row);
-			await deleteAndLog(rule.table, { tx, subject });
-			return { subject, state: {}, undoable: true, rows };
-		},
+	// Module registration also builds removals while the access registry is loading.
+	const apply: Operation<{ id: number }, Record<string, never>>["apply"] = async (tx, { id }) => {
+		const row = orNotFound(await rule.find(tx, id), rule.notFound());
+		const blocked = await rule.blockers?.(row, tx);
+		if (blocked) throw new Refused(blocked);
+		const rows = await captureRows(tx, rule.table, row.id);
+		await rule.before?.(row, tx);
+		const subject = rule.subject(row);
+		await deleteAndLog(rule.table, { tx, subject });
+		return { subject, state: {}, undoable: true, rows };
 	};
 	const { referenced } = rule;
 	return (id, options) => {
-		const remove = () => runOperation(operation, { id }, options);
+		const remove = () => runOperation({ ...recordDelete, apply }, { id }, options);
 		return referenced ? refuseIfReferenced(remove, referenced()) : remove();
 	};
 }

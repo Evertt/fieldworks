@@ -13,10 +13,13 @@ import { untrack } from "svelte";
 export class ShownRecord<T> {
 	#latest: () => T;
 	#opened?: () => boolean;
-	#open = $state(false);
-	// Only opening or closing takes a new snapshot. Live refreshes leave it alone.
+	#own = $state.raw<{ record: T; key: string }>();
+	#snapshot() {
+		return { record: this.#latest(), key: crypto.randomUUID() };
+	}
+	// An external opener owns its binding. Follow only open/close, never live refreshes.
 	#held = $derived(
-		this.open ? untrack(() => ({ record: this.#latest(), key: crypto.randomUUID() })) : undefined,
+		this.#opened ? (this.#opened() ? untrack(() => this.#snapshot()) : undefined) : this.#own,
 	);
 
 	constructor(latest: () => T, opened?: () => boolean) {
@@ -26,11 +29,11 @@ export class ShownRecord<T> {
 
 	/** Whether the dialog is open: bind its `open` to it. */
 	get open() {
-		return this.#opened?.() ?? this.#open;
+		return this.#held !== undefined;
 	}
 
 	set open(open: boolean) {
-		this.#open = open;
+		if (open !== this.open) this.#own = open ? this.#snapshot() : undefined;
 	}
 
 	/** Kit keeps cancelled input under the form key. Each opening gets a fresh instance. */

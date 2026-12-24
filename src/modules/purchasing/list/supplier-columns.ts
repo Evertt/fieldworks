@@ -5,8 +5,8 @@ import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.t
 import TwoLineCell from "#lib/components/data-table/two-line-cell.svelte";
 
 import type { getSuppliers } from "../purchasing.remote.ts";
+import SupplierDialog from "../supplier-dialog.svelte";
 import ContactLink from "./contact-link.svelte";
-import SupplierEdit from "./supplier-edit.svelte";
 import { suppliersList } from "./suppliers-list.ts";
 
 export type SupplierRow = Awaited<ReturnType<typeof getSuppliers>>[number];
@@ -41,6 +41,6 @@ export const columns = withListColumns(suppliersList, {
 	}),
 	actions: column.display({
 		id: "actions",
-		cell: ({ row }) => renderComponent(SupplierEdit, { supplier: row.original }),
+		cell: ({ row }) => renderComponent(SupplierDialog, { supplier: row.original }),
 	}),
 });
