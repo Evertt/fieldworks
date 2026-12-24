@@ -220,6 +220,22 @@ sweep of a kind's prefix (also what a deleted record's files wait for, since it 
 may read its record. A file's type is what its bytes say (`sniffType()`, `files/types.ts`). See
 `docs/agents/orders.md`, "Photos".
 
+**A record's documents** (files with a title: a unit's, a location's, an order's) are one
+`defineDocuments({ type, table, prefix, parent, fields })` (`#lib/server/files/documents.ts`), which
+gives `add`, `update`, `remove`, `list`, `serve` and `sweep`, with the access registry's rule, the
+log on the parent and the files' one way in it. `fields` are its columns besides the title (a unit's
+`kind`, an order's `customerVisible`). Around it:
+
+- its remote file keeps its own gated `addDocument`, `editDocument` and `deleteDocument`, on the
+  schemas of `documentSchemas(parent, fields)` (`#lib/document-schemas.ts`);
+- its card is a `<DocumentsCard>` (`#lib/components/documents-card.svelte`): the `fields` snippet
+  adds its inputs, `beside` says something at a document, `rows` lists them another way;
+- its route `src/routes/documents/<kind>/[id]/+server.ts` serves it, its folder in
+  `src/mobile/files.json` opens it in the mobile app, and `daily.ts` sweeps it.
+
+`src/tests/unit/documents.spec.ts` refuses a hand-written service, schema or card, and a kind that
+misses one of these.
+
 **A tenant's table** is declared with `tenantTable()`, its references with `tenantRef()` or
 `optionalTenantRef()`, and their relations with `tenantOne()` (`#lib/server/db/columns.ts`). The
 references are composite foreign keys that include the tenant.

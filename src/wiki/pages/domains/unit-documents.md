@@ -48,14 +48,15 @@ composite foreign key to `equipment` with the tenant, deleted with it. It keeps 
 the file's key, its type and size, the name it was uploaded with, who uploaded it and when. The file
 is in the file store the orders' photos use (the `PHOTOS` R2 bucket on Cloudflare, `PHOTOS_DIR`
 elsewhere), under keys of its own: `<tenant>/equipment/<uuid>.<ext>`. `/documents/<id>` serves it
-(`serveUnitDocument()`) with `Content-Disposition: inline` for a PDF or an image and `attachment`
+(`unitDocuments.serve()`) with `Content-Disposition: inline` for a PDF or an image and `attachment`
 otherwise, the original name, and `nosniff`.
 
 **Who may do what** is the access registry's `equipment_document` rule, `partOf("equipment", …)`:
 whoever reads the unit reads its documents (the office, every engineer, a contact of the unit's
 customer at a site they see), and whoever changes the unit (the office) changes them. One query
 reads them in every shell (`getUnitDocuments`, `forAnyRole`: the registry decides the unit), the
-office's forms change them (`forMembers`).
+office's forms change them (`forMembers`). The documents of locations and orders work the same way:
+`defineDocuments()` makes all three.
 
 **Checked by its bytes.** The type the browser sends doesn't count: the server reads the file's
 first bytes (`%PDF-`, JPEG, PNG and WebP's signatures, an Office file's ZIP with `word/` or `xl/`
@@ -65,7 +66,7 @@ entries) and refuses anything else, or a file over 25 MB, before anything is sto
 upload stores the file first, outside the transaction, and deletes it again if the transaction fails
 (`withStoredFiles()`); deleting a document deletes its file once the transaction has committed
 (`discardFiles()`); a deleted unit [can come back](/wiki/across/undo), so its documents' files stay;
-the daily run's `sweepUnitDocuments()` deletes day-old files under the documents' prefix that no row
+the daily run's `unitDocuments.sweep()` deletes day-old files under the documents' prefix that no row
 points to, a deleted unit's kept rows included (`sweepFiles()`), which the photos' sweep never
 lists.
 
@@ -74,14 +75,12 @@ Sectionaaldeur D-07 at Riedel, a manual, a certificate and a drawing on others. 
 the local store; on Cloudflare the seed doesn't reach the bucket, so they are listed there but open
 only once uploaded again.
 
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={52}><code>addUnitDocument()</code></SourceLink>
-  and <SourceLink path="src/lib/equipment/server/documents.ts" line={121}><code>removeUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={157}><code>serveUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={153}><code>sweepUnitDocuments()</code></SourceLink>
+- <SourceLink path="src/lib/server/files/documents.ts" line={117}><code>defineDocuments()</code></SourceLink>
+  and <SourceLink path="src/lib/equipment/server/documents.ts" line={19}><code>unitDocuments</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={133}><code>sweepFiles()</code></SourceLink>
   and <SourceLink path="src/lib/server/files/stored.ts" line={172}><code>serveStoredFile()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={156}><code>equipment_document</code></SourceLink>
-- <SourceLink path="src/lib/equipment/documents/documents.remote.ts" line={33}><code>getUnitDocuments</code></SourceLink>
+- <SourceLink path="src/lib/equipment/documents/documents.remote.ts" line={28}><code>getUnitDocuments</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/equipment.ts" line={160} symbol="equipmentDocument"><code>equipment_document</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Photos" />

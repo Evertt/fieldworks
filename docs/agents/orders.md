@@ -136,8 +136,7 @@ from `#lib/orders/components.ts`; a unit's timeline shows an order's as thumbnai
 - **Sweep:** `runDaily()` calls `sweepOrderPhotos()` per tenant: files under the tenant's prefix
   (`FileStore.list()`) that no row points to and that are over a day old.
 - **Shared helpers:** these are the photos' uses of the records' files' one way,
-  `#lib/server/files/stored.ts`, which a unit's documents (`equipment_document`,
-  `src/lib/equipment/server/documents.ts`) use too: `withStoredFiles(store, files, record)` (store,
+  `#lib/server/files/stored.ts`, which the records' documents (`defineDocuments()`, the kit) use too: `withStoredFiles(store, files, record)` (store,
   then record; discard on failure), `storeFiles()`, `discardFiles(store, keys)` (after the commit),
   `sweepFiles({ store, prefix, referenced })` (the day-old files under a kind's prefix that the
   `referenced(keys)` query doesn't answer) and `serveStoredFile(subject, find, store)` (the access
