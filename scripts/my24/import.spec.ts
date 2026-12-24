@@ -187,6 +187,21 @@ function fixture() {
 			{ order_id: 1, statuscode_id: null, status: "Old text", created },
 			{ order_id: 1, statuscode_id: 1, status: "Done by worker", created },
 		],
+		mobile_trip: [
+			{
+				description: "Route",
+				required_users: 2,
+				start_name: "Depot",
+				end_location_from_last_order: true,
+				start_datetime_from_first_order: true,
+				end_datetime_from_last_order: true,
+			},
+		],
+		mobile_triporder: [{ trip_id: 1, order_id: 1 }],
+		mobile_usertripavailability: [
+			{ trip_id: 1, user_id: 2, is_accepted: true },
+			{ trip_id: 1, user_id: 1, is_accepted: false },
+		],
 		mobile_assignedorder: [
 			{ order_id: 1, engineer_id: 1, ended: created },
 			{ order_id: 1, student_user_id: 1, ended: created },
@@ -356,6 +371,11 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 		};
 		inspect((db) => {
 			const get = (sql: string) => db.prepare(sql).get();
+			expect(
+				get(
+					"select start_place,position,required,sum(accepted) as crew,count(*) as offers from trip join trip_stop on trip_stop.trip_id=trip.id join trip_offer on trip_offer.trip_id=trip.id",
+				),
+			).toEqual({ start_place: "Depot", position: 1, required: 2, crew: 1, offers: 2 });
 			expect(
 				get(
 					"select name,unit_cost from supplier join material_supplier on supplier_id=supplier.id",

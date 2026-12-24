@@ -10,7 +10,7 @@ import {
 	inTenant,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Transaction } from "#lib/server/db/index.ts";
 import { engineer, order, orderTime } from "#lib/server/db/schema.ts";
 
 import { compare, lastAwayDay, covers, defaults, weekdays } from "../model.ts";
@@ -22,13 +22,15 @@ import {
 } from "./schema.ts";
 
 export async function planning({
+	tx,
 	start,
 	end,
 }: {
+	tx?: Transaction;
 	start: Temporal.PlainDate;
 	end: Temporal.PlainDate;
 }) {
-	const rows = await db
+	const rows = await (tx ?? db)
 		.select({
 			engineerId: away.engineerId,
 			start: away.start,

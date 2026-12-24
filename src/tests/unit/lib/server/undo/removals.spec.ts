@@ -204,6 +204,19 @@ test("engineer with driver certificate", () =>
 			'insert into order_colleague(organization_id,order_id,engineer_id) select organization_id,id,? from "order" where organization_id=? limit 1',
 			[id, org],
 		);
+		await rows(
+			`insert into schedule_stop(organization_id,order_id,engineer_id,day,position) select organization_id,id,?,'2026-01-01',1 from "order" where organization_id=? limit 1`,
+			[id, org],
+		);
+		const tripId = await value<number>(
+			"insert into trip(organization_id,description,required,stop_count) values(?,'Undo',1,1) returning id",
+			[org],
+		);
+		await rows("insert into trip_offer(organization_id,trip_id,engineer_id) values(?,?,?)", [
+			org,
+			tripId,
+			id,
+		]);
 		await checkRemoval(org, engineer, id, () => submit(deleteEngineer, { id: String(id) }));
 	}));
 

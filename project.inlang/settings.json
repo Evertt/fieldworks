@@ -39,6 +39,7 @@
 			"./src/modules/quotations/messages/{locale}/quotations.json",
 			"./src/modules/schedule/messages/{locale}/schedule.json",
 			"./src/modules/transport/messages/{locale}/transport.json",
+			"./src/modules/trips/messages/{locale}/trips.json",
 			"./src/modules/workforce/messages/{locale}/workforce.json"
 		]
 	},

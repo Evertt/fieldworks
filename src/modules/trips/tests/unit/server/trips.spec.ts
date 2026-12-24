@@ -1,0 +1,200 @@
+import { expect, test } from "vite-plus/test";
+
+import {
+	acceptOffer,
+	closeTrip,
+	createTrip,
+	getTrips,
+	myTrips,
+	offerHelp,
+	withdrawOffer,
+} from "#modules/trips/trips.remote.ts";
+import { getMyNotifications } from "#routes/(field)/notifications.remote.ts";
+import {
+	as,
+	call,
+	data,
+	north,
+	south,
+	shltr,
+	rows,
+	value,
+	submit,
+	withoutModule,
+} from "#unit/lib/server/harness/index.ts";
+
+const mine = () => as(north.engineer, () => data(myTrips));
+const office = () => as(north.member, () => data(getTrips));
+const bells = () => as(north.engineer, () => data(getMyNotifications));
+const worker = () =>
+	value<number>(
+		"select engineer.id from engineer join user on user.id=engineer.user_id where user.email=? and engineer.organization_id='org-north'",
+		[north.engineer.email],
+	);
+const ref = (id: number) => ({ id: String(id) });
+const make = (description: string, ids: number[]) =>
+	as(north.member, () =>
+		submit(createTrip, {
+			description,
+			required: 1,
+			stops: ids.map((orderId) => ({ orderId: String(orderId) })),
+		}),
+	);
+const job = (number: string, at: string, lead: number | null = null) =>
+	value<number>(
+		`insert into "order"(organization_id,customer_id,number,type,status,priority,description,scheduled_for,engineer_id)
+select organization_id,id,?,'repair',?,'normal','Private',unixepoch(?),? from customer where organization_id='org-north' limit 1 returning id`,
+		[number, lead ? "scheduled" : "quote", at, lead],
+	);
+const apply = async (description: string, ids: number[]) => {
+	expect(await make(description, ids)).toMatchObject({ status: 200 });
+	const trip = (await mine()).find((t) => t.description === description)!;
+	expect(trip.stops).toEqual([]);
+	expect(
+		await as(north.engineer, () => submit(offerHelp, { ...ref(trip.id), window: trip.window })),
+	).toMatchObject({ status: 200 });
+	const entry = (await office()).trips.find((t) => t.id === trip.id)!.crew[0];
+	return { trip, id: ref(entry.id) };
+};
+
+test("office, engineer, tenant and module gates also apply to forged stop and offer ids", async () => {
+	expect((await as(north.engineer, () => call(getTrips))).status).toBe(403);
+	expect((await as(north.customer, () => call(myTrips))).status).toBe(403);
+	expect((await as(south.owner, () => call(getTrips))).status).toBe(404);
+	await withoutModule("north", "trips", async () =>
+		expect((await as(north.engineer, () => call(myTrips))).status).toBe(404),
+	);
+	const foreign = await value<number>(
+		`select id from "order" where organization_id='org-shltr' limit 1`,
+	);
+	expect(await make("Outside", [foreign])).toHaveProperty("issues");
+	const one = await job("TRIP-1", "2033-06-07 09:00");
+	expect(await make("Same", [one, one])).toHaveProperty("issues");
+	const { trip, id } = await apply("Local", [one]);
+	expect((await as(shltr.owner, () => data(getTrips))).trips.some((t) => t.id === trip.id)).toBe(
+		false,
+	);
+	expect(await as(shltr.owner, () => submit(acceptOffer, id))).toMatchObject({ status: 404 });
+	expect(await as(shltr.engineer, () => submit(withdrawOffer, id))).toMatchObject({ status: 404 });
+	expect(
+		await as(shltr.engineer, () => submit(offerHelp, { ...ref(trip.id), window: trip.window })),
+	).toMatchObject({ status: 404 });
+	expect(await as(north.engineer, () => submit(acceptOffer, id))).toMatchObject({ status: 403 });
+	expect(await as(north.engineer, () => submit(withdrawOffer, id))).toMatchObject({ status: 200 });
+	expect(
+		await as(north.engineer, () => submit(offerHelp, { ...ref(trip.id), window: trip.window })),
+	).toMatchObject({ status: 200 });
+	expect(await as(north.owner, () => submit(acceptOffer, id))).toMatchObject({ status: 404 });
+	expect(await as(north.member, () => submit(closeTrip, ref(trip.id)))).toMatchObject({
+		status: 200,
+	});
+	const current = (await mine()).find((t) => t.id === trip.id)!;
+	expect(await as(north.member, () => submit(acceptOffer, ref(current.crew[0].id)))).toHaveProperty(
+		"issues",
+	);
+});
+
+test("crew acceptance plans unassigned stops, retains the lead on others and never grants independent order access", async () => {
+	const me = await worker();
+	const lead = await value<number>(
+		"select id from engineer where organization_id='org-north' and id<>? and active=1 limit 1",
+		[me],
+	);
+	const first = await job("TRIP-2", "2033-06-08 09:00");
+	const last = await job("TRIP-3", "2033-06-08 10:00", lead);
+	const { trip, id } = await apply("Two stops", [first, last]);
+	expect(
+		(await bells()).entries.some(
+			(e) => e.subject.type === "trip" && e.subject.label === trip.description,
+		),
+	).toBe(true);
+	const accept = () => as(north.owner, () => submit(acceptOffer, id));
+	expect(await accept()).toMatchObject({ status: 200 });
+	expect(await accept()).toHaveProperty("issues");
+	expect(await as(north.engineer, () => submit(withdrawOffer, id))).toHaveProperty("issues");
+	expect(
+		(await bells()).entries.some(
+			(e) => e.subject.type === "trip_offer" && e.subject.label === trip.description,
+		),
+	).toBe(true);
+	const read = async () => (await mine()).find((t) => t.id === trip.id)!;
+	expect((await read()).state).toBe("full");
+	expect((await read()).stops.map((s) => s.number)).toEqual(["TRIP-2", "TRIP-3"]);
+	expect(await value('select engineer_id from "order" where id=?', [first])).toBe(me);
+	expect(await value('select engineer_id from "order" where id=?', [last])).toBe(lead);
+	expect(
+		await value("select position from schedule_stop where engineer_id=? and order_id=?", [
+			me,
+			last,
+		]),
+	).toBe(2);
+	await rows("delete from order_colleague where engineer_id=? and order_id=?", [me, last]);
+	expect((await read()).stops.map((s) => s.number)).toEqual(["TRIP-2"]);
+});
+
+test("a later absence, overlapping colleague booking or missing stop prevents the entire assignment", async () => {
+	const me = await worker();
+	const first = await job("TRIP-4", "2033-06-09 08:00");
+	const last = await job("TRIP-5", "2033-06-09 10:00");
+	const { id } = await apply("Guarded", [first, last]);
+	const accept = () => as(north.member, () => submit(acceptOffer, id));
+	const absence = await value<number>(
+		"insert into workforce_absence(organization_id,engineer_id,start,end,paid,state) values('org-north',?,'2033-06-09','2033-06-09',1,'approved') returning id",
+		[me],
+	);
+	expect(await accept()).toHaveProperty("issues");
+	await rows("delete from workforce_absence where id=?", [absence]);
+	const conflict = await job(
+		"TRIP-6",
+		"2033-06-09 09:00",
+		await value<number>(
+			"select id from engineer where organization_id='org-north' and id<>? limit 1",
+			[me],
+		),
+	);
+	await rows(
+		"insert into order_colleague(organization_id,order_id,engineer_id) values('org-north',?,?)",
+		[conflict, me],
+	);
+	expect(await accept()).toHaveProperty("issues");
+	await rows('delete from "order" where id in (?,?)', [conflict, last]);
+	expect(await accept()).toHaveProperty("issues");
+	expect(await value('select status from "order" where id=?', [first])).toBe("quote");
+});
+test("an offer is for the window shown, even if a stop moves before or after volunteering", async () => {
+	const first = await job("TRIP-7", "2033-06-10 08:00");
+	const { trip, id } = await apply("Moved", [first]);
+	await rows('update "order" set scheduled_for=scheduled_for+3600 where id=?', [first]);
+	expect(await as(north.member, () => submit(acceptOffer, id))).toHaveProperty("issues");
+	expect((await mine()).find((t) => t.id === trip.id)!.crew[0].stale).toBe(true);
+	await as(north.engineer, () => submit(withdrawOffer, id));
+	expect(
+		await as(north.engineer, () => submit(offerHelp, { ...ref(trip.id), window: trip.window })),
+	).toHaveProperty("issues");
+});
+test("two offers competing for the last place cannot both be accepted", async () => {
+	const first = await job("TRIP-8", "2033-06-11 08:00");
+	const { trip, id } = await apply("Last place", [first]);
+	const second = await value<number>(
+		"insert into trip_offer(organization_id,trip_id,engineer_id,availability) select organization_id,?,id,? from engineer where organization_id='org-north' and active=1 and id<>? limit 1 returning id",
+		[trip.id, trip.window, await worker()],
+	);
+	const results = await Promise.all(
+		[id, ref(second)].map((key) => as(north.member, () => submit(acceptOffer, key))),
+	);
+	expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 400]);
+	expect(
+		await value("select count(*) from trip_offer where trip_id=? and accepted=1", [trip.id]),
+	).toBe(1);
+});
+test("an accepted route also reserves the time between stops", async () => {
+	const one = await job("TRIP-9", "2033-06-12 08:00");
+	const two = await job("TRIP-10", "2033-06-12 11:00");
+	const between = await job("TRIP-11", "2033-06-12 09:00");
+	const outer = await apply("Morning", [one, two]);
+	const inner = await apply("Between", [between]);
+	expect(await as(north.member, () => submit(acceptOffer, outer.id))).toMatchObject({
+		status: 200,
+	});
+	expect(await as(north.member, () => submit(acceptOffer, inner.id))).toHaveProperty("issues");
+});

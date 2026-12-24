@@ -151,6 +151,19 @@ beforeAll(async () => {
 		engineer,
 	]);
 	await rows(
+		"insert into schedule_stop(organization_id,order_id,engineer_id,day,position) values(?,?,?,'2026-01-01',1)",
+		[org, work, engineer],
+	);
+	const tripId = await value<number>(
+		"insert into trip(organization_id,description,required,stop_count) values(?,'Undo',1,1) returning id",
+		[org],
+	);
+	await rows("insert into trip_stop(organization_id,trip_id,order_id,position) values(?,?,?,1)", [
+		org,
+		tripId,
+		work,
+	]);
+	await rows(
 		"insert into order_time(organization_id,order_id,engineer_id,worker_name,day,work_minutes) values(?,?,?,'A','2026-01-01',60)",
 		[org, work, engineer],
 	);
