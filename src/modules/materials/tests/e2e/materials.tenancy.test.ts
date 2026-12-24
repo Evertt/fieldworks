@@ -84,7 +84,7 @@ describe("in South, with materials switched off", () => {
 	// `tests/unit/server/orders.spec.ts`'s.
 	test("the order form has no materials", async () => {
 		await app.go("/orders/new");
-		await app.page.getByLabel("Customer").waitFor();
+		await app.page.getByLabel("Customer", { exact: true }).waitFor();
 		expect(await app.page.getByRole("button", { name: "Add material" }).count()).toBe(0);
 	});
 });

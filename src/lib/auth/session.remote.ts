@@ -3,7 +3,7 @@ import { error, redirect } from "@sveltejs/kit";
 import { and, asc, eq } from "drizzle-orm";
 import * as v from "valibot";
 
-import { shellOf, shells } from "#lib/auth/index.ts";
+import { PLANNER_HOME, shellOf, shells } from "#lib/auth/index.ts";
 import {
 	auth,
 	currentCustomer,
@@ -35,6 +35,9 @@ export const getCurrentUser = forAnyRole.query(async () => {
 		image: user.image ?? null,
 		organization,
 		customer: access?.customer.name ?? null,
+		/** Whether they plan the work (the office), and whether they do jobs themselves. */
+		plans: shell === "office",
+		engineer: engineer !== null || (await isLinkedEngineer()),
 	};
 });
 
@@ -66,16 +69,16 @@ export const getCurrentTenant = forAnyRole.query(async () => {
 });
 
 /**
- * Where the mobile app starts for who is signed in: their portal's home. An office member who is
- * also an engineer starts in the engineer portal; `null` for the others, whose pages the app doesn't
- * have (docs/agents/mobile.md).
+ * Where the mobile app starts for who is signed in: their portal's home, and for an office member
+ * the planner's pages; one who is also an engineer starts in the engineer portal, whose menu leads
+ * to the planner's. `null` for who has no organization.
  */
 export const getAppHome = forUsers.query(async () => {
 	const { tenant } = getRequestEvent().locals;
 	if (!tenant) return null;
 	const shell = shellOf(tenant.roles);
 	if (shell.name !== "office") return shell.home;
-	return (await isLinkedEngineer()) ? shells.engineer.home : null;
+	return (await isLinkedEngineer()) ? shells.engineer.home : PLANNER_HOME;
 });
 
 /**

@@ -162,7 +162,9 @@ describe("in North", () => {
 		const orders = await billableOrders(customer.id);
 		const fees = await feesDue(customer.id);
 		expect(fees.length).toBeGreaterThan(0);
-		expect(await page.getByLabel("Customer").inputValue()).toBe(String(customer.id));
+		expect(await page.getByLabel("Customer", { exact: true }).inputValue()).toBe(
+			String(customer.id),
+		);
 		await expect.poll(() => values(orderBoxes(), true)).toEqual(orders.map((o) => String(o.id)));
 		expect(await values(itemBoxes(), true)).toEqual(fees.map((f) => f.reference));
 	});

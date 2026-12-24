@@ -8,4 +8,11 @@ export {
 	type TeamRole,
 	teamRoles,
 } from "./roles.ts";
-export { isOtherPortal, loginUrl, type ShellName, shellOf, shells } from "./shells.ts";
+export {
+	isOtherPortal,
+	loginUrl,
+	PLANNER_HOME,
+	type ShellName,
+	shellOf,
+	shells,
+} from "./shells.ts";

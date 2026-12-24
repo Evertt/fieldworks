@@ -11,8 +11,8 @@ import type { Plugin } from "vite-plus";
 
 import { APP_API } from "../src/lib/mobile-app.ts";
 
-/** What the app bundles of `src/routes`: the root layout, signing in and both portals. */
-const bundled = ["+layout.svelte", "+error.svelte", "login", "(field)", "(customer)"];
+/** What the app bundles of `src/routes`: the root layout, signing in, both portals and the planner's pages. */
+const bundled = ["+layout.svelte", "+error.svelte", "login", "(field)", "(customer)", "(planner)"];
 
 /** Writes the folder anew and answers its path, relative to `root`. */
 export function linkMobileRoutes(root: string) {

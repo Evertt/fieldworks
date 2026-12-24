@@ -4,10 +4,13 @@
 	that there are none.
 -->
 <script lang="ts">
+	import { resolve } from "$app/paths";
 	import ClipboardCheckIcon from "@lucide/svelte/icons/clipboard-check";
 	import type { ComponentProps } from "svelte";
 
-	import WorkCard from "./work-card.svelte";
+	import { formatDate } from "#lib/i18n/index.ts";
+
+	import WorkCard from "../../work-card.svelte";
 
 	let {
 		orders,
@@ -22,7 +25,11 @@
 <section class="flex flex-col gap-3" aria-label={m.portal_scan_open_orders()}>
 	<h2 class="text-sm font-medium text-muted-foreground">{m.portal_scan_open_orders()}</h2>
 	{#each orders as order (order.id)}
-		<WorkCard {order} when={{ date: order.scheduledFor, show: "date" }} />
+		<WorkCard
+			{order}
+			href={resolve("/(field)/my/[number]", { number: order.number })}
+			when={order.scheduledFor && formatDate(order.scheduledFor)}
+		/>
 	{:else}
 		<Empty.Root class="border">
 			<Empty.Header>

@@ -1,0 +1,50 @@
+<!-- What the planner has to do: accept reports, plan orders, and look at what wasn't finished. -->
+<script lang="ts">
+	import CalendarCheckIcon from "@lucide/svelte/icons/calendar-check";
+
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
+	import { currentDay } from "#lib/dates.ts";
+	import { formatDate, formatDateTime } from "#lib/i18n/index.ts";
+
+	import OrderCards from "./order-cards.svelte";
+	import { getPlannerWork } from "./planner.remote.ts";
+
+	const today = currentDay().toString();
+	const work = $derived(await getPlannerWork(today));
+
+	refreshOnActivity(() => getPlannerWork(today).refresh(), { types: ["order", "customer"] });
+</script>
+
+<svelte:head>
+	<title>{m.portal_planner_to_do()}</title>
+</svelte:head>
+
+<h1 class="text-2xl font-semibold tracking-tight">{m.portal_planner_to_do()}</h1>
+
+<OrderCards
+	title={m.portal_planner_accept()}
+	orders={work.accept.list}
+	total={work.accept.total}
+	when={(order) => formatDateTime(order.createdAt)}
+/>
+<OrderCards
+	title={m.portal_left_over()}
+	orders={work.late.list}
+	total={work.late.total}
+	when={(order) => order.scheduledFor && formatDate(order.scheduledFor)}
+/>
+<OrderCards
+	title={m.portal_planner_plan()}
+	orders={work.plan.list}
+	total={work.plan.total}
+	when={(order) => order.scheduledFor && formatDateTime(order.scheduledFor)}
+/>
+
+{#if !work.accept.total && !work.late.total && !work.plan.total}
+	<Empty.Root class="border">
+		<Empty.Header>
+			<Empty.Media variant="icon"><CalendarCheckIcon /></Empty.Media>
+			<Empty.Title>{m.portal_planner_done()}</Empty.Title>
+		</Empty.Header>
+	</Empty.Root>
+{/if}

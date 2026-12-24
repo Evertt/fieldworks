@@ -429,12 +429,13 @@ describe("what a field engineer can't do", () => {
 		expect(planned, "the engineer has a job planned").toBeDefined();
 		const before = [await snapshot(planned.id), await snapshot(own.id)];
 		await app.go(`/my/${own.number}`);
-		await page.getByLabel("Hours").fill("1.5");
-		const save = page.getByRole("button", { name: "Save hours" });
+		await page.getByRole("button", { name: "Register time" }).click();
+		const save = page.getByRole("dialog").getByRole("button", { name: "Save" });
 		await save.evaluate((element, id) => {
 			element
 				.closest("form")!
-				.querySelector<HTMLInputElement>('input[type="hidden"][name^="id"]')!.value = String(id);
+				.querySelector<HTMLInputElement>('input[type="hidden"][name*="orderId"]')!.value =
+				String(id);
 		}, planned.id);
 		await app.submit(save);
 		expect(await app.issues()).toContain("Start the job first");

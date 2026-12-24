@@ -98,7 +98,7 @@ describe("following a reported breakdown", () => {
 			await hydrated(planner);
 			await planner.getByRole("button", { name: "Accept" }).click();
 			const dialog = planner.getByRole("dialog");
-			await dialog.getByLabel("Engineer").selectOption({ label: "Lev Hoekstra" });
+			await dialog.getByLabel("Engineer", { exact: true }).selectOption({ label: "Lev Hoekstra" });
 			await dialog.getByLabel("Day").fill(Temporal.Now.plainDateISO().add({ days: 1 }).toString());
 			await dialog.getByLabel("Time").fill("09:30");
 			await dialog.getByRole("button", { name: "Accept" }).click();

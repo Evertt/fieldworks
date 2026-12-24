@@ -314,7 +314,7 @@ describe("in North", () => {
 		await page.getByLabel("Country").selectOption("Netherlands");
 		await page.getByLabel("Contact person").fill("Femke de Vries");
 		await page.getByLabel("Email").fill("femke@klimaat");
-		await page.getByLabel("Phone").fill("call me");
+		await page.getByLabel("Phone", { exact: true }).fill("call me");
 		await app.submit(page.getByRole("button", { name: "Create customer" }));
 		expect(await app.issues()).toEqual([
 			expect.stringMatching(/valid email/i),
@@ -326,7 +326,7 @@ describe("in North", () => {
 	test("a new customer gets North's next code", async () => {
 		const { page } = app;
 		await page.getByLabel("Email").fill("femke@klimaat.example");
-		await page.getByLabel("Phone").fill("+31 30 123 4567");
+		await page.getByLabel("Phone", { exact: true }).fill("+31 30 123 4567");
 		const expected = await nextCode("customer", "code", north.id);
 		await page.getByRole("button", { name: "Create customer" }).click();
 		await page.waitForURL(/\/customers\/CUST-\d{4}$/);

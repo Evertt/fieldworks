@@ -49,7 +49,7 @@ test("an open portal shows what the office assigns, changes and cancels, without
 	try {
 		// Assigned to them: it shows in their list.
 		await editOrder(office, number, async (form) => {
-			await form.getByLabel("Engineer").selectOption(String(engineer.id));
+			await form.getByLabel("Engineer", { exact: true }).selectOption(String(engineer.id));
 		});
 		await card.first().waitFor();
 

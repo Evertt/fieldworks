@@ -10,6 +10,7 @@ export * from "./operations.ts";
 export * from "./order-changes.ts";
 export * from "./photos.ts";
 export * from "./pricing.ts";
+export { quickOrder } from "./quick-order.ts";
 export { customerTriage } from "./triage.ts";
 export * from "./time.ts";
 export * from "./types.ts";

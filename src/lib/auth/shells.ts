@@ -41,6 +41,9 @@ export const shells = {
 	},
 } as const satisfies Record<ShellName, Shell>;
 
+/** Where the office's pages for a phone start (`(planner)`): what the mobile app opens for them. */
+export const PLANNER_HOME = "/planner";
+
 /**
  * The shell a member with these roles (in their current organization) works in: a field engineer
  * only in the engineer portal, a customer's contact only in the customer portal, anyone else (an

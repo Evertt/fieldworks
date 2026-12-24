@@ -96,7 +96,7 @@ describe("in South, with the module enabled", () => {
 	test("a new contract covers South's own unit", async () => {
 		const { page } = app;
 		await app.go("/contracts/new");
-		await page.getByLabel("Customer").selectOption(String(southCustomer));
+		await page.getByLabel("Customer", { exact: true }).selectOption(String(southCustomer));
 		await units().first().check();
 		await page.getByLabel("Starts on").fill(`${year + 1}-01-01`);
 		await page.getByLabel("Ends on").fill(`${year + 1}-12-31`);

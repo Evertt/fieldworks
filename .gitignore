@@ -37,6 +37,9 @@ project.inlang/cache/
 
 # dotenv environment variable files
 
+# The try-out's data (`pnpm trial`)
+/.trial/
+
 # Agent worktrees
 .claude/worktrees/
 

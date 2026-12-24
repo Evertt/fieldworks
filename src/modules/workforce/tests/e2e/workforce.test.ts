@@ -44,7 +44,7 @@ test("an engineer logs time on the phone and sees the office decision", async ()
 		.getByRole("button", { name: /^Schedule ORD-/ })
 		.first()
 		.click();
-	await dialog.getByLabel("Engineer").selectOption(String(worker));
+	await dialog.getByLabel("Engineer", { exact: true }).selectOption(String(worker));
 	await dialog.getByLabel("Date").fill("2027-06-08");
 	await dialog.getByText("This engineer is away · Leave").waitFor();
 	await dialog.getByLabel("Date").fill("2027-06-09");

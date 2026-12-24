@@ -328,7 +328,7 @@ describe("saving an order that changed since its form was opened", () => {
 	async function newOrder(page: Page, text: string) {
 		await anouk.go("/orders");
 		await follow(page, "/orders/new");
-		await page.getByLabel("Customer").selectOption({ index: 1 });
+		await page.getByLabel("Customer", { exact: true }).selectOption({ index: 1 });
 		await description(page).fill(text);
 		await page.getByRole("button", { name: "Add material" }).click();
 		await page.getByLabel("Material").selectOption({ index: 1 });

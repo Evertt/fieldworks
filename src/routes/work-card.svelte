@@ -1,25 +1,29 @@
 <!--
 	@component
-	One of the engineer's orders in their lists: a large link to the order, with when, where and what,
-	and how many photos it has where the list knows (a unit's orders).
+	An order in the lists of the shells made for a phone (the engineer portal, the planner's): a large
+	link to it (`href`), with when, where and what, who does it (`engineer`, for the planner), and how
+	many photos it has where the list knows (a unit's orders).
 -->
 <script lang="ts">
-	import { resolve } from "$app/paths";
 	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+	import HardHatIcon from "@lucide/svelte/icons/hard-hat";
 	import MapPinIcon from "@lucide/svelte/icons/map-pin";
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
-	import { formatDate } from "#lib/i18n/index.ts";
 	import type { OrderPriority, OrderStatus } from "#lib/models.ts";
 	import { PhotoCount } from "#lib/orders/components.ts";
 	import { orderPriorityDisplay, orderStatusDisplay } from "#lib/orders/index.ts";
 
-	import { plannedTime } from "./work.ts";
-
 	let {
 		order,
+		href,
 		when,
+		engineer,
 	}: {
+		href: string;
+		/** What to show as its time, e.g. the planned time or the completion date. */
+		when: string | null;
+		engineer?: string | null;
 		order: {
 			number: string;
 			status: OrderStatus;
@@ -28,24 +32,18 @@
 			customer: { name: string; city: string };
 			photos?: readonly unknown[];
 		};
-		/** What to show as its time, e.g. the planned time or the completion date. */
-		when: { date: Temporal.Instant | null; show: "time" | "date" };
 	} = $props();
 </script>
 
 <a
-	href={resolve("/(field)/my/[number]", { number: order.number })}
+	{href}
 	data-order={order.number}
 	class="flex items-center gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs transition-colors hover:bg-accent active:bg-accent"
 >
 	<div class="flex min-w-0 flex-1 flex-col gap-2">
 		<div class="flex items-center justify-between gap-2">
 			<span class="text-base font-semibold tabular-nums">
-				{#if when.date}
-					{when.show === "time" ? plannedTime(when.date) : formatDate(when.date)}
-				{:else}
-					{m.portal_no_time()}
-				{/if}
+				{when ?? m.portal_no_time()}
 			</span>
 			<span class="text-xs text-muted-foreground tabular-nums">{order.number}</span>
 		</div>
@@ -55,6 +53,12 @@
 				<MapPinIcon class="size-3.5 shrink-0" />
 				<span class="truncate">{order.customer.city}</span>
 			</span>
+			{#if engineer}
+				<span class="flex items-center gap-1 text-sm text-muted-foreground">
+					<HardHatIcon class="size-3.5 shrink-0" />
+					<span class="truncate">{engineer}</span>
+				</span>
+			{/if}
 		</div>
 		<p class="line-clamp-2 text-sm">{order.description}</p>
 		<div class="flex flex-wrap gap-2">

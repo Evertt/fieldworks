@@ -87,7 +87,7 @@ test("planned in the dialog, Ctrl/Cmd+Z puts an order back in the backlog as a q
 	await place();
 	await open();
 	const dialog = await openDialog(number);
-	await dialog.getByLabel("Engineer").selectOption(String(engineer.id));
+	await dialog.getByLabel("Engineer", { exact: true }).selectOption(String(engineer.id));
 	await dialog.getByLabel("Date").fill(dayKey(weekday(3)));
 	await app.submit(dialog.getByRole("button", { name: "Schedule" }));
 	await dialog.waitFor({ state: "hidden" });

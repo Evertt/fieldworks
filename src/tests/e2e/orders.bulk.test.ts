@@ -65,7 +65,7 @@ describe("bulk actions on selected orders, in North", () => {
 		const dialog = page.getByRole("alertdialog");
 		await dialog.getByText("Assign 2 orders").waitFor();
 		// Only active engineers, and nobody (once they've loaded).
-		const engineerField = dialog.getByLabel("Engineer");
+		const engineerField = dialog.getByLabel("Engineer", { exact: true });
 		await engineerField.locator("option", { hasText: "Unassigned" }).waitFor({ state: "attached" });
 		const options = await engineerField.locator("option").allInnerTexts();
 		expect(options).toContain("Unassigned");
@@ -74,7 +74,7 @@ describe("bulk actions on selected orders, in North", () => {
 			[north.id],
 		);
 		for (const { name } of inactive) expect(options).not.toContain(name);
-		await dialog.getByLabel("Engineer").selectOption({ label: engineer.name });
+		await dialog.getByLabel("Engineer", { exact: true }).selectOption({ label: engineer.name });
 		await dialog.getByRole("button", { name: "Apply" }).click();
 		await app.toast("2 updated");
 
@@ -136,7 +136,7 @@ describe("the bulk actions on a single order, from its row's menu, in North", ()
 		await menu.getByRole("menuitem", { name: "Assign engineer" }).click();
 		const dialog = page.getByRole("alertdialog");
 		await dialog.getByText(`Assign engineer: ${order.number}`).waitFor();
-		const field = dialog.getByLabel("Engineer");
+		const field = dialog.getByLabel("Engineer", { exact: true });
 		await field.locator("option", { hasText: engineer.name }).waitFor({ state: "attached" });
 		await field.selectOption({ label: engineer.name });
 		await dialog.getByRole("button", { name: "Apply" }).click();

@@ -15,11 +15,11 @@
 
 	import BrandMark from "../brand-mark.svelte";
 	import { getViewAs } from "../demo.remote.ts";
+	import HeaderMenu from "../header-menu.svelte";
 	import NavigationSkeleton from "../navigation-skeleton.svelte";
 	import PhoneFrame from "../phone-frame.svelte";
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
-	import HeaderMenu from "./header-menu.svelte";
 	import { watchFieldChanges } from "./my/portal.remote.ts";
 	import NotificationBell from "./notification-bell.svelte";
 
@@ -64,7 +64,14 @@
 					</Button>
 					<NotificationBell />
 					<!-- In the desktop phone frame its menus open in the phone's screen (`BitsConfig`). -->
-					<HeaderMenu name={me.name} organization={me.organization} {viewAs} />
+					<HeaderMenu
+						name={me.name}
+						organization={me.organization}
+						{viewAs}
+						other={me.plans
+							? { label: m.portal_planner_title(), href: resolve("/(planner)/planner") }
+							: undefined}
+					/>
 				</div>
 			</div>
 		</header>

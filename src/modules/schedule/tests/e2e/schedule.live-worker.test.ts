@@ -44,7 +44,7 @@ async function planElsewhere(
 		.first()
 		.click();
 	const dialog = other.getByRole("dialog");
-	await dialog.getByLabel("Engineer").selectOption(String(plan.engineerId));
+	await dialog.getByLabel("Engineer", { exact: true }).selectOption(String(plan.engineerId));
 	await dialog.getByLabel("Date").fill(dayKey(plan.day));
 	await dialog.getByLabel("Time").fill(plan.time);
 	await dialog.getByRole("button", { name: "Schedule" }).click();

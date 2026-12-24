@@ -51,13 +51,13 @@ describe("in North, an order's materials", () => {
 	test("a new order gets its material lines", async () => {
 		const { page } = app;
 		await app.go("/orders/new");
-		await page.getByLabel("Customer").selectOption({ index: 1 });
+		await page.getByLabel("Customer", { exact: true }).selectOption({ index: 1 });
 		await addUnits(app, 0);
 		await page.getByLabel("Type").selectOption("repair");
 		await page.getByLabel("Priority").selectOption("high");
 		await page.getByLabel("Description").fill("Pump leaking at the seal (test order)");
 		await page.getByLabel("Status").selectOption("scheduled");
-		await page.getByLabel("Engineer").selectOption({ index: 1 });
+		await page.getByLabel("Engineer", { exact: true }).selectOption({ index: 1 });
 		await page.getByLabel("Scheduled for").fill("2026-10-20");
 		await page.getByLabel("Time", { exact: true }).fill("13:30");
 		await page.getByLabel("Labour (hours)").fill("2.5");
@@ -313,7 +313,7 @@ describe("in North, an order's materials", () => {
 
 		// A quote takes no stock, so it may have more than there is.
 		await app.go("/orders/new");
-		await page.getByLabel("Customer").selectOption({ index: 1 });
+		await page.getByLabel("Customer", { exact: true }).selectOption({ index: 1 });
 		await page.getByLabel("Description").fill("Quote for more parts than in stock (test order)");
 		await page.getByRole("button", { name: "Add material" }).click();
 		const line = page.locator("tbody tr").last();

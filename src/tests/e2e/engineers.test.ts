@@ -59,7 +59,7 @@ async function fill(fields: { name: string; email: string; region?: string }) {
 	const { page } = app;
 	await page.getByLabel("Name").fill(fields.name);
 	await page.getByLabel("Email").fill(fields.email);
-	await page.getByLabel("Phone").fill("+31 20 123 4567");
+	await page.getByLabel("Phone", { exact: true }).fill("+31 20 123 4567");
 	await page.getByLabel("Specialty").selectOption("hvac");
 	await page.getByLabel("Region").selectOption(fields.region ?? "West");
 	await page.getByLabel("Hourly rate").fill("72.50");

@@ -1,14 +1,15 @@
 <script lang="ts">
+	import { resolve } from "$app/paths";
 	import CalendarCheckIcon from "@lucide/svelte/icons/calendar-check";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
-	import { formatNumber } from "#lib/i18n/index.ts";
+	import { formatDate, formatNumber } from "#lib/i18n/index.ts";
 	import { home } from "#lib/portal/extensions.ts";
 
+	import WorkCard from "../../work-card.svelte";
 	import { getMyWork } from "./portal.remote.ts";
-	import WorkCard from "./work-card.svelte";
-	import { groupByDay } from "./work.ts";
+	import { groupByDay, plannedTime } from "./work.ts";
 
 	const work = $derived(await getMyWork());
 	const days = $derived(groupByDay(work.open));
@@ -32,7 +33,11 @@
 			<span class="tabular-nums">· {formatNumber(group.orders.length)}</span>
 		</h2>
 		{#each group.orders as order (order.id)}
-			<WorkCard {order} when={{ date: order.scheduledFor, show: "time" }} />
+			<WorkCard
+				{order}
+				href={resolve("/(field)/my/[number]", { number: order.number })}
+				when={order.scheduledFor && plannedTime(order.scheduledFor)}
+			/>
 		{/each}
 	</section>
 {:else}
@@ -49,7 +54,11 @@
 	<section class="flex flex-col gap-3" aria-label={m.portal_recent()}>
 		<h2 class="text-sm font-medium text-muted-foreground">{m.portal_recent()}</h2>
 		{#each work.recent as order (order.id)}
-			<WorkCard {order} when={{ date: order.completedAt, show: "date" }} />
+			<WorkCard
+				{order}
+				href={resolve("/(field)/my/[number]", { number: order.number })}
+				when={order.completedAt && formatDate(order.completedAt)}
+			/>
 		{/each}
 	</section>
 {/if}

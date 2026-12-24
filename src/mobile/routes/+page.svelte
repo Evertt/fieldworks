@@ -1,6 +1,6 @@
 <!--
-	The app's own page, for an office member: the app has the portals only (docs/agents/mobile.md). It
-	says where the office is, and lets them sign out, or in the SHLTR demo view it as another role.
+	The app's own page, for someone without an organization (docs/agents/mobile.md): it says where to
+	go, and lets them sign out.
 -->
 <script lang="ts">
 	import MonitorIcon from "@lucide/svelte/icons/monitor";

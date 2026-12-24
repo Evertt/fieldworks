@@ -1,6 +1,6 @@
 <!--
 	@component
-	The engineer portal's header menu, behind a "more" button at the header's end: who's signed in,
+	The header menu of the shells made for a phone (the engineer portal, the planner's), behind a "more" button at the header's end: who's signed in,
 	"Report a problem" (while nothing is recorded), the language, theme and mode, "View as" in the
 	SHLTR demo, and signing out. The header keeps beside it only what has a state to see at a glance:
 	the bell's dot and, while one is recorded, the recording's.
@@ -11,24 +11,28 @@
 	is one phone-sized column on any screen, and the buttons are where the engineer found them.
 -->
 <script lang="ts">
+	import ArrowRightLeftIcon from "@lucide/svelte/icons/arrow-right-left";
 	import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
 
 	import BugReportMenuItem from "#lib/bug-reports/bug-report-menu-item.svelte";
 
-	import AppearanceSwitchers from "../appearance-switchers.svelte";
-	import type { DemoRole } from "../demo-roles.ts";
-	import SignOutButton from "../sign-out-button.svelte";
-	import ViewAs from "../view-as.svelte";
+	import AppearanceSwitchers from "./appearance-switchers.svelte";
+	import type { DemoRole } from "./demo-roles.ts";
+	import SignOutButton from "./sign-out-button.svelte";
+	import ViewAs from "./view-as.svelte";
 
 	let {
 		name,
 		organization,
 		viewAs,
+		other,
 	}: {
 		name: string;
 		organization: string;
 		/** The SHLTR demo's switch (`getViewAs()`), if it's there. */
 		viewAs: { current: DemoRole | null } | null;
+		/** The way to the other of the two, for a planner who also does jobs themselves. */
+		other?: { label: string; href: string };
 	} = $props();
 </script>
 
@@ -54,6 +58,14 @@
 			<!-- Their choices open under them, over this menu: there's no room beside it on a phone. -->
 			<AppearanceSwitchers submenu="below" />
 		</DropdownMenu.Group>
+		{#if other}
+			<DropdownMenu.Separator />
+			<DropdownMenu.Item>
+				{#snippet child({ props })}
+					<a {...props} href={other.href}><ArrowRightLeftIcon /> {other.label}</a>
+				{/snippet}
+			</DropdownMenu.Item>
+		{/if}
 		{#if viewAs}
 			<!-- The SHLTR demo's switch between its roles (with `DEMO_SIGN_IN` only). -->
 			<DropdownMenu.Separator />

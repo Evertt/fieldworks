@@ -23,16 +23,16 @@ describe("in North", () => {
 		await app.submit(page.getByRole("button", { name: "Create order" }));
 		expect(await app.issues()).not.toEqual([]);
 		expect(app.path()).toBe("/orders/new");
-		const options = await page.getByLabel("Customer").locator("option").count();
+		const options = await page.getByLabel("Customer", { exact: true }).locator("option").count();
 		expect(options - 1).toBe(await countIn("customer", north.id));
 	});
 
 	test("changing the customer clears the units", async () => {
 		const { page } = app;
-		await page.getByLabel("Customer").selectOption({ index: 2 });
+		await page.getByLabel("Customer", { exact: true }).selectOption({ index: 2 });
 		await addUnits(app, 0);
 		expect(await formUnits(app)).toHaveLength(1);
-		await page.getByLabel("Customer").selectOption({ index: 1 });
+		await page.getByLabel("Customer", { exact: true }).selectOption({ index: 1 });
 		expect(await formUnits(app)).toEqual([]);
 	});
 
@@ -52,7 +52,7 @@ describe("in North", () => {
 		);
 		expect(fitting.length).toBeGreaterThan(0);
 		const firstGroup = await page
-			.getByLabel("Engineer")
+			.getByLabel("Engineer", { exact: true })
 			.locator("optgroup")
 			.first()
 			.locator("option")
@@ -66,7 +66,7 @@ describe("in North", () => {
 		await page.getByLabel("Priority").selectOption("high");
 		await page.getByLabel("Description").fill("Pump leaking at the seal (test order)");
 		await page.getByLabel("Status").selectOption("scheduled");
-		await page.getByLabel("Engineer").selectOption({ index: 1 });
+		await page.getByLabel("Engineer", { exact: true }).selectOption({ index: 1 });
 		await page.getByLabel("Scheduled for").fill("2026-10-20");
 		await page.getByLabel("Time", { exact: true }).fill("13:30");
 		await page.getByLabel("Labour (hours)").fill("2.5");
