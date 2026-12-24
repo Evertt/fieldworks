@@ -32,14 +32,17 @@ function office() {
 	const sent = { add: vi.fn(), edit: vi.fn(), remove: vi.fn() };
 	const fields = ["id", "ownerId", "title", "place", "file"];
 	const add = fakeForm(fields, { onsubmit: sent.add });
+	const keys: string[] = [];
 	const edit = fakeForm(fields, { onsubmit: sent.edit });
 	return {
 		sent,
+		/** The keys of the edit form's instances asked for. */
+		keys,
 		office: {
 			description: "Everyone reads these.",
 			add: { for: () => add },
 			parent: { ownerId: "7" },
-			edit: { for: () => edit },
+			edit: { for: (key: string) => (keys.push(key), edit) },
 			remove: fakeIdForm({ onsubmit: sent.remove }),
 		} as never,
 	};
@@ -94,4 +97,22 @@ test("edits, then deletes, each the document chosen, one dialog at a time", asyn
 	await question.getByRole("button", { name: "Delete" }).click();
 	expect(data(sent.remove)).toEqual({ id: "1" });
 	await expect.element(question).not.toBeInTheDocument();
+});
+
+test("each edit has a form of its own, so a cancelled one doesn't come back", async () => {
+	const { keys, office: given } = office();
+	await render(Harness, { documents, office: given });
+	const edit = async () => {
+		await page.getByRole("button", { name: "Edit Plan" }).click();
+		await page.getByRole("menuitem", { name: "Edit" }).click();
+		await expect.element(page.getByRole("dialog")).toBeVisible();
+		return keys.at(-1);
+	};
+
+	const first = await edit();
+	await page.getByRole("button", { name: "Cancel" }).click();
+	await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+	// Closing keeps the form: what it shows stays while the dialog goes.
+	expect(keys.at(-1)).toBe(first);
+	expect(await edit()).not.toBe(first);
 });

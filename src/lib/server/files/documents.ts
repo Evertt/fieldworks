@@ -70,9 +70,24 @@ async function readDocument(file: File, title: string, prefix: (organizationId: 
 }
 
 /** The columns that every kind of document's table has. */
-type DocumentTable = SQLiteTable &
-	TenantTable &
-	Record<"title" | "objectKey" | "contentType" | "size" | "filename" | "createdAt", SQLiteColumn>;
+type CommonColumn =
+	| "title"
+	| "objectKey"
+	| "contentType"
+	| "size"
+	| "filename"
+	| "userId"
+	| "createdAt";
+
+type DocumentTable = SQLiteTable & TenantTable & Record<CommonColumn, SQLiteColumn>;
+
+/** The columns of a kind's own: its parent's id and what it says besides its title. */
+type OwnColumn<Row> = Exclude<keyof Row & string, CommonColumn | "id" | "organizationId">;
+
+/** Those that can be the parent's id: a number that's always there. */
+type ParentColumn<Row> = {
+	[Name in OwnColumn<Row>]: Row[Name] extends number ? Name : never;
+}[OwnColumn<Row>];
 
 /** A kind of document: whose it is, and what it says besides its title. */
 interface DocumentKind<T extends DocumentTable, Parent, Field> {
@@ -116,8 +131,8 @@ interface DocumentKind<T extends DocumentTable, Parent, Field> {
  */
 export function defineDocuments<
 	T extends DocumentTable,
-	Parent extends keyof T["$inferSelect"] & keyof T["_"]["columns"] & string,
-	Field extends keyof T["$inferSelect"] & keyof T["_"]["columns"] & string,
+	Parent extends ParentColumn<T["$inferSelect"]>,
+	Field extends Exclude<OwnColumn<T["$inferSelect"]>, Parent>,
 >({ type, table, prefix, parent, fields, cached = false }: DocumentKind<T, Parent, Field>) {
 	type Row = T["$inferSelect"];
 	type Fields = { title: string } & Pick<Row, Field>;

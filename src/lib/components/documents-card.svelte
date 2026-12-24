@@ -15,6 +15,7 @@
 
 	import type { DialogForm } from "./form/dialogs.svelte.ts";
 
+	type Asked = "edit" | "delete";
 	type EditForm = DialogForm & { fields: { title: RemoteFormField<string> } };
 	type UploadForm = EditForm & { fields: { file: RemoteFormField<File> } };
 	/** A remote form, by what `.for(id)` answers. */
@@ -75,8 +76,13 @@
 		rows?: Snippet<[Snippet<[T]> | undefined]>;
 	} = $props();
 
-	/** The document last chosen, and what is asked about it now (it stays while its dialog closes). */
-	let chosen = $state.raw<{ document: T; asked: "edit" | "delete" | null }>();
+	/**
+	 * The document last chosen, and what is asked about it now (it stays while its dialog closes).
+	 * `time` counts the choices: an edit form keeps what was typed under its key, so each choice has
+	 * a key of its own, or a cancelled edit would come back.
+	 */
+	let chosen = $state.raw<{ document: T; asked: Asked | null; time: number }>();
+	const editKey = $derived(chosen ? `${chosen.document.id}-${chosen.time}` : "none");
 
 	// Each step a `$derived` of its own: a refresh of the page, which makes `office` anew, leaves the
 	// forms' instances as they are.
@@ -86,12 +92,16 @@
 	const addForm = $derived(office?.add);
 	const editForm = $derived(office?.edit);
 	const add = $derived(addForm?.for(parentId));
-	const edit = $derived(editForm?.for(String(chosen?.document.id ?? "none")));
+	const edit = $derived(editForm?.for(editKey));
 	const chosenId = $derived(chosen && { id: String(chosen.document.id) });
 
-	/** Closes the dialog that asks `asked`. */
-	function answered(asked: "edit" | "delete") {
-		if (chosen?.asked === asked) chosen = { ...chosen, asked: null };
+	const ask = (document: T, asked: Asked) =>
+		(chosen = { document, asked, time: (chosen?.time ?? 0) + 1 });
+
+	/** Closes the dialog that asks `asked`, or opens it again (the browser's forward button). */
+	function show(asked: Asked, open: boolean) {
+		if (chosen && open !== (chosen.asked === asked))
+			chosen = { ...chosen, asked: open ? asked : null };
 	}
 
 	/** How many were uploaded: the extra fields start afresh after each. */
@@ -120,14 +130,11 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="min-w-40">
-			<DropdownMenu.Item onclick={() => (chosen = { document, asked: "edit" })}>
+			<DropdownMenu.Item onclick={() => ask(document, "edit")}>
 				<PencilIcon />{m.common_edit()}
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
-			<DropdownMenu.Item
-				variant="destructive"
-				onclick={() => (chosen = { document, asked: "delete" })}
-			>
+			<DropdownMenu.Item variant="destructive" onclick={() => ask(document, "delete")}>
 				<Trash2Icon />{m.common_delete()}
 			</DropdownMenu.Item>
 		</DropdownMenu.Content>
@@ -194,7 +201,7 @@
 		hidden={chosenId as HiddenInputs<Edit> | undefined}
 		done={m.equipment_documents_saved()}
 		class="sm:max-w-lg"
-		bind:open={() => chosen?.asked === "edit", (open) => open || answered("edit")}
+		bind:open={() => chosen?.asked === "edit", (open) => show("edit", open)}
 	>
 		<Field.FieldGroup>
 			<TextField
@@ -208,7 +215,7 @@
 	</FormDialog>
 
 	<ConfirmDialog
-		bind:open={() => chosen?.asked === "delete", (open) => open || answered("delete")}
+		bind:open={() => chosen?.asked === "delete", (open) => show("delete", open)}
 		form={office.remove}
 		hidden={chosenId}
 		title={m.equipment_documents_delete_title({ title: chosen?.document.title ?? "" })}
