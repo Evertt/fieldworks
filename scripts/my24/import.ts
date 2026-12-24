@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
+import { budgets } from "./budgets.ts";
 import { files, store, discard } from "./files.ts";
 import { materials } from "./materials.ts";
 import { orders } from "./orders.ts";
@@ -77,6 +78,7 @@ export function migrateFolder(options: Options, log: (report: ReturnType<Plan["r
 		memory.exec("pragma foreign_keys=on; pragma temp_store=memory; begin");
 		const p = new Plan(memory, source, options.organization);
 		const owner = owners(p);
+		budgets(p, owner);
 		const team = people(p, owner);
 		const peers = partners(p);
 		const places = equipment(p, owner);

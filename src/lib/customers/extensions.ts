@@ -117,3 +117,9 @@ export interface SiteSummary {
 export const siteSummary = defineCollector<SiteSummaryQuery, SiteSummary>("customers.siteSummary", {
 	onError: "skip",
 });
+
+/** Fees payable for contract periods starting this year, in cents. */
+export const annualFees = defineCollector<
+	{ customerId: number | null; period: SitePeriod },
+	number
+>("customers.annualFees", { onError: "fail" });

@@ -12,6 +12,7 @@
 
 <PageHeader title={m.customers_title()} description={m.customers_description()}>
 	{#snippet actions()}
+		<Button variant="outline" href={resolve("/(app)/budgets")}>{m.customers_budget_title()}</Button>
 		<Button href={resolve("/(app)/customers/new")}>
 			<PlusIcon data-icon="inline-start" />
 			{m.customers_new()}

@@ -33,6 +33,7 @@ test("a filled-in form becomes a unit", () => {
 			description: null,
 			assetNumber: null,
 			producedOn: null,
+			replaceOn: null,
 			replacementMonths: null,
 			standardHours: null,
 			kind: null,

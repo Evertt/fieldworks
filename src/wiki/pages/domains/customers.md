@@ -24,6 +24,14 @@ and phone, a city and country, and a segment (enterprise, mid-market or small bu
 A customer's page shows its key figures (open orders, revenue, how many units need attention, the
 year it became a customer), its contact, its sites, its units, and what changed lately.
 
+## Yearly budget
+
+Choose **Yearly budget** under **Customers** for the whole company or open a single customer's budget on their page. Pick a year. The office sees expected costs excluding VAT and how much is left or over budget. Managers can change the limit. Leave it blank for no limit. Zero is a limit. Customer limits are independent of the company limit.
+
+- Each contract month counts in the year it starts. Enter costs outside contracts under **Other maintenance**. The company forecast includes other maintenance from every customer.
+- Completed work counts on the completion date and scheduled or ongoing work on the scheduled start date. The calculation uses current order prices after contract coverage. Quotes and cancelled work are excluded.
+- Replacements follow the installation date and the interval in months. Set a planned replacement date on a unit to replace that cycle with a single date. Check missing prices and intervals before relying on the result. Decommissioned units are excluded.
+
 ## Sites
 
 A company rarely has one address. A customer has one or more **sites**, such as "Ede" or
@@ -97,7 +105,7 @@ of theirs is scoped to the tenant, their customer and their sites (`ofCustomer()
 **What a site shows** depends on who reads it. The office, and an engineer at the sites of their orders, see the
 contact preferences and access notes (the `onSite` columns); a customer's contact sees only the address.
 
-- <SourceLink path="src/lib/server/db/schema/customers.ts" line={8}><code>customer</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/customers.ts" line={43} symbol="customerSite"><code>customer_site</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/customers.ts" line={9}><code>customer</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/customers.ts" line={44} symbol="customerSite"><code>customer_site</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/portal.ts" line={16} symbol="portalContact"><code>portal_contact</code></SourceLink>
 - <SourceLink path="src/lib/customers/server/customers.ts" line={13}><code>removeCustomer</code></SourceLink>
 - <SourceLink path="src/lib/customers/detail/portal-access.remote.ts" line={119}><code>invitePortalContact</code></SourceLink>

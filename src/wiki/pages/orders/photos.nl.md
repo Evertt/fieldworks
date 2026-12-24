@@ -93,7 +93,7 @@ documenten met `<tenant>/equipment/`, dus de ene opruimronde ziet de bestanden v
 - <SourceLink path="src/lib/server/files/stored.ts" line={89}><code>withStoredFiles()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={277}><code>sweepOrderPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={298}><code>servePhoto()</code></SourceLink>
-- <SourceLink path="src/lib/server/access/core.ts" line={136}><code>order_photo</code></SourceLink>
+- <SourceLink path="src/lib/server/access/core.ts" line={137}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   en <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={296} symbol="orderPhoto"><code>order_photo</code></SourceLink>

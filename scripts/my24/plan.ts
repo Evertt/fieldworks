@@ -9,6 +9,17 @@ type Statement = { sql: string; args: Value[] };
 export const hash = (value: string | Uint8Array) =>
 	createHash("sha256").update(value).digest("hex");
 const fingerprint = (value: unknown) => hash(JSON.stringify(value));
+/** The new nullable columns appear on an existing row after migrating Fieldworks. Accept a
+ * pre-migration snapshot only when that column is still empty and every old field matches. */
+function matchesSnapshot(table: string, current: Record<string, unknown>, expected: unknown) {
+	if (fingerprint(current) === expected) return true;
+	const column =
+		table === "equipment" ? "replace_on" : table === "equipment_location" ? "building" : null;
+	if (!column || current[column] !== null) return false;
+	const previous = { ...current };
+	delete previous[column];
+	return fingerprint(previous) === expected;
+}
 function quote(key: string) {
 	if (!/^[a-z_]+$/.test(key)) throw Error("invalid identifier");
 	return '"' + key + '"';
@@ -109,7 +120,7 @@ export class Plan {
 		if (known) {
 			keys = JSON.parse(String(known.locator));
 			const current = find(keys);
-			if (!current || fingerprint(current) !== known.target_hash)
+			if (!current || !matchesSnapshot(table, current, known.target_hash))
 				throw Error("local edit or deletion in " + table + " — reconcile before retry");
 			if (typeof current.object_key === "string") this.existingFiles.add(current.object_key);
 			if (digest === known.source_hash) {

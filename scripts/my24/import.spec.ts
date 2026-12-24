@@ -47,6 +47,16 @@ function fixture() {
 		user_salesuser: [{ user_id: 5 }],
 		user_customeruser: [{ user_id: 6, customer_id: 1 }],
 		partner_partner: [{ partner_id: 9, peer_name: "Synthetic Partner" }],
+		company_budget: [{ year: 2026, amount: "3123.45", amount_currency: "EUR" }],
+		customer_maintenancecontract: [{ customer_id: 1 }],
+		customer_maintenanceequipment: [
+			{ contract_id: 1, tariff: "12.35", tariff_currency: "EUR", times_per_year: 3 },
+		],
+		equipment_equipmentstate: [
+			{ equipment_id: 1, source: "", created, replace_months: 8 },
+			{ equipment_id: 1, source: "", created: "2025-03-30 22:30:00+00", replace_months: 11 },
+			{ equipment_id: 1, source: "checklist", created, replace_months: 0 },
+		],
 		equipment_building: [{ customer_id: 1, name: "Main" }],
 		equipment_location: [{ customer_id: 1, building_id: 1, name: "West" }],
 		equipment_equipment: [
@@ -360,6 +370,14 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 		inspect((db) => {
 			const get = (sql: string) => db.prepare(sql).get();
 			expect(
+				get("select amount from annual_budget where customer_id is null and year=2026")?.amount,
+			).toBe(312345);
+			expect(
+				get("select maintenance from annual_budget where customer_id is not null and year=2026")
+					?.maintenance,
+			).toBe(3705);
+			expect(get("select replace_on from equipment")?.replace_on).toBe("2026-02-28");
+			expect(
 				get(
 					"select name,building,title,d.description from equipment_location l join location_document d on d.location_id=l.id",
 				),
@@ -393,6 +411,7 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 			]);
 			expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
 			for (const [table, count] of Object.entries({
+				annual_budget: 2,
 				order_site: 1,
 				order_unit: 1,
 				order_colleague: 1,
@@ -475,6 +494,29 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 			).toEqual(png);
 			expect(get("select * from customer where organization_id='b'")?.name).toBe("Untouched");
 		});
+		// Simulate a cutover started before buildings and replacement overrides were added.
+		inspect((db) => {
+			for (const [table, column, source] of [
+				["equipment", "replace_on", "88/equipment/1"],
+				["equipment_location", "building", "88/equipment_location/1"],
+			]) {
+				const current = db
+					.prepare(
+						"select * from " +
+							table +
+							" where id=(select json_extract(locator,'$.id') from import_record where source=?)",
+					)
+					.get(source)!;
+				delete current[column];
+				const previous = createHash("sha256").update(JSON.stringify(current)).digest("hex");
+				db.prepare("update " + table + " set " + column + "=null where id=?").run(current.id);
+				db.prepare("update import_record set target_hash=?,source_hash='prior' where source=?").run(
+					previous,
+					source,
+				);
+			}
+		});
+		Object.assign(data.company_budget[0], { amount: "4100.99" });
 		Object.assign(data.order_order[0], { description: "Revised" });
 		Object.assign(data.inventory_purchaseorderentry[0], { amount: 5 });
 		Object.assign(data.inventory_stocklocationinventory[0], { amount: "3.15" });
@@ -483,6 +525,14 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 		inspect((db) => {
 			expect(db.prepare('select description from "order"').get()?.description).toBe("Revised");
 			expect(db.prepare("select stock from material").get()?.stock).toBe(10.15);
+			expect(db.prepare("select replace_on from equipment").get()?.replace_on).toBe("2026-02-28");
+			expect(
+				db.prepare("select building from equipment_location where building is not null").get()
+					?.building,
+			).toBe("Main");
+			expect(
+				db.prepare("select amount from annual_budget where customer_id is null").get()?.amount,
+			).toBe(410099);
 			expect(
 				db
 					.prepare(

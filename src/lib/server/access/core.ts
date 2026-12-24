@@ -34,6 +34,7 @@ import {
 } from "#lib/server/auth/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
+	annualBudget,
 	customer,
 	customerSite,
 	engineer,
@@ -153,6 +154,7 @@ export const coreRules = {
 	// who see its site. The office, which changes the unit, adds, renames and deletes them.
 	location_document: partOf("location", locationDocument, locationDocument.locationId),
 	equipment_document: partOf("equipment", equipmentDocument, equipmentDocument.equipmentId),
+	annual_budget: rows(annualBudget, annualBudget.id, { office: true }, { change: "manager" }),
 	company: tenantWide({ office: true }, { change: "manager" }),
 	module: tenantWide({ office: true }, { change: "manager" }),
 	simulation: tenantWide({ office: true }, { change: "manager" }),

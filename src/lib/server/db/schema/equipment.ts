@@ -94,6 +94,7 @@ export const equipment = tenantTable(
 		assetNumber: text("asset_number"),
 		description: text("description"),
 		producedOn: day("produced_on"),
+		replaceOn: day("replace_on"),
 		replacementMonths: integer("replacement_months"),
 		standardHours: text("standard_hours"),
 		/** In cents. */

@@ -1,3 +1,4 @@
+import { replacementDates } from "./budgets.ts";
 import type { Plan } from "./plan.ts";
 import {
 	flag,
@@ -84,6 +85,7 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 	const locations = new Map<string, Owner & { id: number }>();
 	const units = new Map<string, { customer: number; id: number }>();
 	const categories = new Map<string, number>();
+	const replaceOn = replacementDates(p);
 	const buildings = new Map<string, Owner & { name: string }>();
 	const names = new Set<string>();
 	function unique(site: number, name: string, key: string) {
@@ -157,6 +159,7 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 			status: "operational",
 			installed_at: installed,
 			warranty_until: installed,
+			replace_on: replaceOn(r.id),
 			produced_on: r.production_date ? day(r.production_date) : null,
 			replacement_months: r.default_replace_months ? scaled(r.default_replace_months) : null,
 			standard_hours: r.standard_hours || null,

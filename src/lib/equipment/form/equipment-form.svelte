@@ -200,6 +200,13 @@
 			min={0}
 			value={unit?.replacementMonths}
 		/>
+		<TextField
+			field={fields.replaceOn}
+			type="date"
+			label={m.equipment_replace_on()}
+			description={m.equipment_replace_on_hint()}
+			value={unit?.replaceOn?.toString()}
+		/>
 		<MoneyField field={fields.price} label={m.equipment_price()} cents={unit?.price} />
 		<TextField
 			field={fields.standardHours}

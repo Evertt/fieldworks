@@ -126,6 +126,10 @@ test("customer with access notes, portal access and the modules' site and custom
 			organizationId("shltr"),
 			site,
 		]);
+		await rows(
+			"insert into annual_budget(organization_id,customer_id,year,amount) values(?,?,2026,10000)",
+			[org, id],
+		);
 		await addDock(site);
 		await addEnergy(site);
 		await checkRemoval(org, customer, id, () => submit(deleteCustomer, { id: String(id) }));

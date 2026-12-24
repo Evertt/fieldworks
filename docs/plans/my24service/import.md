@@ -74,3 +74,9 @@ Keep the export for the full status text, individual receipt dates, internal des
 ### Building and room labels
 
 Export again to include `equipment_locationdocument` and its files. Each building becomes a scannable site location, even without rooms. Rooms retain the building name as a prefix and an editable field. Renaming a building does not rename its rooms. Check any suffixes added to distinguish duplicate names. Print new QR labels after cutover. Old deep links cannot authenticate against this app. Review plans before publication as everyone who can open the location can download them.
+
+### Yearly budgets
+
+Use a fresh export including `company_budget`, `customer_maintenancecontract`, `customer_maintenanceequipment` and `equipment_equipmentstate`. Each member budget sets one company limit for that calendar year, across all customers and internal branches. Years outside 2000–2100, negative budgets and currencies other than EUR block import.
+
+For each budget year the importer totals each customer's undated maintenance tariffs times visits per year, as in `company/models.py:107–126` and `customer/models.py:173–196`. These become **Other maintenance**. They never generate invoices. Reduce these estimates when entering billable contracts to avoid counting the same fee twice. Confirm partner charges manually because peer schemas are outside this export. The source's latest manual state by ID overrides the installation cycle. We add its replacement months to the assessment day in the manifest zone (`equipment/models.py:122–133,167–178`, `company/models.py:128–157`). Checklist scores do not change this date. Review units whose installation day was derived.
