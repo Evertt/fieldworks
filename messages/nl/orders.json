@@ -417,5 +417,11 @@
 	"orders_statistics_days_note": "De helft van de opdrachten was binnen zoveel dagen afgerond.",
 	"orders_statistics_customers": "Meeste opdrachten",
 	"orders_statistics_engineers": "Monteurs",
-	"orders_statistics_none": "In dit jaar zijn geen opdrachten gemaakt."
+	"orders_statistics_none": "In dit jaar zijn geen opdrachten gemaakt.",
+	"orders_chat_title": "Opdrachtchat",
+	"orders_chat_private": "Alleen kantoor en monteurs op deze opdracht kunnen dit gesprek lezen.",
+	"orders_chat_message": "Bericht",
+	"orders_chat_send": "Bericht versturen",
+	"orders_chat_field": "Monteur",
+	"orders_chat_office": "Kantoor"
 }

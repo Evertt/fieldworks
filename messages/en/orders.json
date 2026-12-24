@@ -417,5 +417,11 @@
 	"orders_statistics_days_note": "Half of the orders were done within this many days.",
 	"orders_statistics_customers": "Most orders",
 	"orders_statistics_engineers": "Engineers",
-	"orders_statistics_none": "No orders were made in this year."
+	"orders_statistics_none": "No orders were made in this year.",
+	"orders_chat_title": "Order chat",
+	"orders_chat_private": "Only the office and engineers on this order can read this conversation.",
+	"orders_chat_message": "Message",
+	"orders_chat_send": "Send message",
+	"orders_chat_field": "Engineer",
+	"orders_chat_office": "Office"
 }

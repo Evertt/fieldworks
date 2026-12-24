@@ -21,6 +21,7 @@
 		TimeCard,
 		TypeLabel,
 		WorkUnits,
+		OrderThread,
 	} from "#lib/orders/components.ts";
 	import {
 		mayAddPhotos,
@@ -146,6 +147,7 @@
 		<Card.Content><NotesList notes={data.notes} /></Card.Content>
 	</Card.Root>
 {/if}
+<OrderThread number={order.number} />
 <OrderDocuments number={order.number} office />
 <OrderPhotosCard
 	orderId={order.id}

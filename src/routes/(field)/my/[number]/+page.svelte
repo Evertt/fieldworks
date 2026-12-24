@@ -32,6 +32,7 @@
 		OrderDocuments,
 		JobDetails,
 		OrderPhotosCard,
+		OrderThread,
 		SignOff,
 		TimeCard,
 		TypeLabel,
@@ -303,6 +304,7 @@
 <OrderDocuments number={order.number} />
 <OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" />
 
+<OrderThread number={order.number} field />
 <NotesCard
 	owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
 	number={order.number}

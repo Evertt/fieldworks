@@ -26,6 +26,7 @@ import { currentTenant, isEngineer } from "#lib/server/auth/index.ts";
 import {
 	type Change,
 	changedAt,
+	isOrderMessage,
 	recordChangedAt,
 	type Revoked,
 	watchChanges,
@@ -167,26 +168,30 @@ export function feedFor(
 				if (audience === from.audience && (await isThem(from))) revoked.add(change);
 			}
 		}
-		return changes
-			.filter((change) =>
-				change.id
-					? heard.has(`${change.type}/${change.id}`) || revoked.has(change)
-					: typesHeard.has(change.type),
-			)
-			.map((change) => ({
-				type: change.type,
-				id: change.id ?? null,
-				action: revoked.has(change)
-					? ACCESS_REVOKED
-					: hearing.action === "full"
-						? (change.action ?? "updated")
-						: isGone(change.action)
-							? "deleted"
-							: "updated",
-				name: hearing.name ? (change.user?.name ?? "") : "",
-				mine: change.user?.id === user.id,
-				at: change.at,
-			}));
+		return (
+			changes
+				// Private conversations don't even cause a customer-side order refresh.
+				.filter((change) => audience !== "customer" || !isOrderMessage(change))
+				.filter((change) =>
+					change.id
+						? heard.has(`${change.type}/${change.id}`) || revoked.has(change)
+						: typesHeard.has(change.type),
+				)
+				.map((change) => ({
+					type: change.type,
+					id: change.id ?? null,
+					action: revoked.has(change)
+						? ACCESS_REVOKED
+						: hearing.action === "full"
+							? (change.action ?? "updated")
+							: isGone(change.action)
+								? "deleted"
+								: "updated",
+					name: hearing.name ? (change.user?.name ?? "") : "",
+					mine: change.user?.id === user.id,
+					at: change.at,
+				}))
+		);
 	};
 }
 

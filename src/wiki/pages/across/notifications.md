@@ -19,6 +19,8 @@ would drown in it. The bell picks them out. A dot on it counts what came in sinc
 it (up to "9+"), and the tray lists the newest fifty from the last thirty days, by day, each with
 an icon for its category and the log's own sentence.
 
+**Order chat** connects the office and the engineers currently assigned to the order. Open the order and send a message there. New messages appear first while the page is open. An engineer’s message rings the office bell. An office reply rings the assigned engineers’ bells. The sender gets no alert for their own message. A replacement engineer sees the conversation. The customer never sees it. The bell and activity log identify the order without copying the message text.
+
 **In the office** the bell tells a planner about:
 
 - **Reports.** A customer reported a breakdown in their portal and it waits for acceptance.
@@ -56,7 +58,7 @@ entries too, because nothing was stored when they happened.
    in the order that decides a category: the first rule that matches gives an entry its category.
 2. **A module adds its own** with `contribute(notificationRules, () => [...])` in its
    `server/index.ts`. Docks adds `docks.doorAlerts`, checklists `checklists.rejected`. The kernel
-   asks only modules a tenant has on, so a module that is off adds none. See <SourceLink path="src/lib/notifications/extensions.ts" line={102}>notificationRules</SourceLink>.
+   asks only modules a tenant has on, so a module that is off adds none. See <SourceLink path="src/lib/notifications/extensions.ts" line={108}>notificationRules</SourceLink>.
 3. **The query** keeps entries of the tenant, other people's (or the system's), newer than 30 days,
    and newer than `lastSeen` for the dot, then picks the category with one `case` over all the
    rules. See <SourceLink path="src/lib/server/notifications/notifications.ts" line={65}>rulesFor</SourceLink>.

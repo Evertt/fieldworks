@@ -27,7 +27,6 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { collect } from "#lib/server/extensions.ts";
 import {
 	customer,
 	engineer,
@@ -36,6 +35,7 @@ import {
 	orderRequest,
 	orderUnit,
 } from "#lib/server/db/schema.ts";
+import { collect } from "#lib/server/extensions.ts";
 
 import { orderByNumber } from "./lookup.ts";
 import { listedUnitsOf } from "./units.ts";
@@ -496,21 +496,25 @@ export interface Triage {
 }
 
 /**
- * Proposals made, by order and what they were made of: one call to the model per report, however
- * often its page opens (a demo's memory; a restart asks again).
+ * The model's judgements, by order and what they were made of: one call to it per report, however
+ * often its page opens (a demo's memory; a restart asks again). Who can come, and when, is worked out
+ * each time: others are planned, or call in sick, while the report waits.
  */
-const made = new Map<string, Promise<Triage>>();
+const judged = new Map<string, ReturnType<typeof claudeTriage>>();
+
+function judge(facts: Facts, ruled: OrderPriority) {
+	const key = `${facts.order.id}/${facts.order.description}/${getLocale()}`;
+	const known = judged.get(key);
+	if (known) return known;
+	const judgement = claudeTriage(facts, ruled);
+	judged.set(key, judgement);
+	judgement.catch(() => judged.delete(key));
+	return judgement;
+}
 
 /** The assistant's proposal for the tenant's order `number`, awaiting acceptance. */
 export async function triageReport(number: string, now = Temporal.Now.instant()): Promise<Triage> {
-	const facts = await triageFacts(number);
-	const key = `${facts.order.id}/${facts.order.description}/${getLocale()}`;
-	const cached = made.get(key);
-	if (cached) return cached;
-	const proposal = proposeFor(facts, now);
-	made.set(key, proposal);
-	proposal.catch(() => made.delete(key));
-	return proposal;
+	return proposeFor(await triageFacts(number), now);
 }
 
 async function proposeFor(facts: Facts, now: Temporal.Instant): Promise<Triage> {
@@ -520,7 +524,7 @@ async function proposeFor(facts: Facts, now: Temporal.Instant): Promise<Triage> 
 		orderPriorities.indexOf(rules.priority) >= orderPriorities.indexOf(facts.order.priority)
 			? rules.priority
 			: facts.order.priority;
-	const judgement = await claudeTriage(facts, ruled);
+	const judgement = await judge(facts, ruled);
 	const priority = judgement?.priority ?? ruled;
 	const deadline = respondBefore(facts.order.createdAt, priority);
 	return {

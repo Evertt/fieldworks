@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 
 import { currentDay, mondayOf } from "#lib/dates.ts";
 import { getAbsences } from "#lib/engineers/ui/availability.remote.ts";
+import { getTriage } from "#lib/orders/remotes.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
 import { absenceVersion } from "#modules/workforce/model.ts";
 import { planning } from "#modules/workforce/server/read.ts";
@@ -276,4 +277,36 @@ test("manager corrections to leave and sickness reach the engineer and the plann
 	expect((await personal()).team[0].days.map((d) => d.absence)).toEqual([
 		480, 480, 0, 0, 480, 0, 0,
 	]);
+});
+test("the assistant proposes nobody who's away", async () => {
+	const org = "org-north";
+	const number = "AWAY-1";
+	const order = await value<number>(
+		`insert into "order"(organization_id,number,customer_id,type,status,priority,description)
+		 select organization_id, ?, min(id), 'malfunction', 'requested', 'high', 'Door stuck' from customer
+		 where organization_id = ? returning id`,
+		[number, org],
+	);
+	await rows("insert into order_request(organization_id,order_id,reporter_name) values(?,?,'A')", [
+		org,
+		order,
+	]);
+	const proposal = async () => (await as(north.member, () => data(getTriage, number)))!.slot;
+	const first = (await proposal())!;
+	const away = (engineer: number) =>
+		value<number>(
+			`insert into workforce_absence(organization_id,engineer_id,start,"end",paid,state)
+			 values(?,?,?,?,1,'approved') returning id`,
+			[org, engineer, now.toString(), now.add({ days: 30 }).toString()],
+		);
+	await away(first.engineerId);
+	const next = await proposal();
+	expect(next?.engineerId).not.toBe(first.engineerId);
+	for (const { id } of await rows<{ id: number }>(
+		"select id from engineer where organization_id=?",
+		[org],
+	)) {
+		await away(id);
+	}
+	expect(await proposal()).toBeNull();
 });

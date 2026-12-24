@@ -147,7 +147,9 @@ test("a year's sales count the materials of orders completed in it, against thei
 	const [bought, unknown] = [await part("SOLD-1", 0), await part("SOLD-2", 0)];
 	const number = await draft(await supplier("Margins"), bought);
 	const { order } = await read(number);
-	await as(north.member, () => submit(orderPurchase, { id: String(order.id) }));
+	await as(north.member, () =>
+		submit(orderPurchase, { id: String(order.id), revision: "1", supplierRevision: "1" }),
+	);
 	const work = async (completed: string) => {
 		const id = await value<number>(
 			`insert into "order"(organization_id,number,customer_id,type,status,priority,description,labor_hours,completed_at)

@@ -213,6 +213,8 @@ export const activityActions = [
 	"departed",
 	"work_started",
 	"note_added",
+	"field_message",
+	"office_message",
 	"completed",
 	// Members and invitations.
 	"removed",

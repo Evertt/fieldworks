@@ -375,3 +375,19 @@ export const orderPurchase = tenantTable(
 		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
 	],
 );
+
+/** Order conversation, separate from work records and customer correspondence. */
+export const orderMessage = tenantTable(
+	"order_message",
+	{
+		orderId: integer("order_id").notNull(),
+		author: text("author").notNull(),
+		field: integer("field", { mode: "boolean" }).notNull(),
+		text: text("text").notNull(),
+		createdAt: createdAt(),
+	},
+	(t) => [
+		index("order_message_order").on(t.organizationId, t.orderId),
+		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
+	],
+);

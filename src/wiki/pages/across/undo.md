@@ -164,7 +164,7 @@ first, each in a transaction of its own. A step is only for the user who made it
 with the same modules on, and while they may still change that kind of record. The change's entry
 must still be the record's newest, leaving out what was undone. Then the operation's `undo` runs,
 the entry is marked with `undoneAt`, and an `undone` entry is logged. See <SourceLink path="src/lib/server/undo/undo.ts" line={63}>undoToken</SourceLink>
-and <SourceLink path="src/lib/server/activity/version.ts" line={159}>newestEntry</SourceLink>.
+and <SourceLink path="src/lib/server/activity/version.ts" line={165}>newestEntry</SourceLink>.
 
 **Orders.** Status, engineer and appointment go back together, through `restoreDecision()`. It mails
 nobody. See <SourceLink path="src/lib/orders/server/operations.ts" line={46}>orderStatus</SourceLink>

@@ -229,3 +229,7 @@ match, even if the last selected customer was deleted. `queue()` writes an `auto
 commit as the system: claimed first, then its status and alert in a transaction, then its mail. A
 `restoring` change (Undo) sets off none. A new way to change an order's status needs nothing, as
 long as it goes through `saveOrderParts()`.
+
+## Office and field conversation
+
+The order's internal conversation lives in `order_message`. Both sides use `orders/messages/thread.svelte`. Separate member and engineer gates select the audience. The service checks the access registry in the same transaction as the read or append. The order's log records direction only (`field_message` or `office_message`). Its feed refreshes the thread, the opposite audience's bell links back to the order, and neither action invalidates an open order form. Keep bodies out of the log, printed work, portal projections for customers, partner copies and exports.

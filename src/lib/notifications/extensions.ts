@@ -20,10 +20,16 @@ import { defineCollector } from "#lib/extensions/define.ts";
 export type NotificationAudience = "office" | "engineer" | "customer";
 
 /** What an office notification is about: its icon in the tray. */
-export const officeCategories = ["reports", "alerts", "field", "mine"] as const;
+export const officeCategories = ["reports", "alerts", "field", "messages", "mine"] as const;
 
 /** What an engineer's notification is about: its icon in the tray. */
-export const engineerCategories = ["assigned", "planned", "unassigned", "cancelled"] as const;
+export const engineerCategories = [
+	"messages",
+	"assigned",
+	"planned",
+	"unassigned",
+	"cancelled",
+] as const;
 
 /**
  * What a customer's contact's notification is about: their orders accepted or rejected, planned or

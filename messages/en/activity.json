@@ -161,5 +161,7 @@
 	"activity_subject_portal_contact": "portal access",
 	"activity_subject_order_time": "time",
 	"activity_field_colleagues": "also on the job",
-	"activity_subject_order_document": "Order document"
+	"activity_subject_order_document": "Order document",
+	"activity_action_field_message": "{user} sent the office a message about {subject}",
+	"activity_action_office_message": "{user} sent the engineers a message about {subject}"
 }

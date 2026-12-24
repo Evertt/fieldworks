@@ -52,6 +52,7 @@ import m0049 from './0049_invoice-mail-and-purchases.sql';
 import m0050 from './0050_purchasing.sql';
 import m0051 from './0051_field-exchange.sql';
 import m0052 from './0052_queued-notes.sql';
+import m0053 from './0053_order-chat.sql';
 
   export default {
     journal,
@@ -108,7 +109,8 @@ m0048,
 m0049,
 m0050,
 m0051,
-m0052
+m0052,
+m0053
     }
   }
   

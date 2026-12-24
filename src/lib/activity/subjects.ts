@@ -66,6 +66,8 @@ export const actionVerbs: Record<CoreActivityAction, Sentence> = {
 	departed: m.activity_action_departed,
 	work_started: m.activity_action_work_started,
 	note_added: m.activity_action_note_added,
+	field_message: m.activity_action_field_message,
+	office_message: m.activity_action_office_message,
 	completed: m.activity_action_completed,
 	removed: m.activity_action_removed,
 	sent: m.activity_action_sent,

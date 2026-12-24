@@ -14,6 +14,7 @@
 		OrderLinesCard,
 		PurchasesCard,
 		OrderPhotosCard,
+		OrderThread,
 		OrderTags,
 		ScheduleCard,
 		TimeCard,
@@ -86,6 +87,7 @@
 		<JobDetails {order} site={data.sites[0]} contact />
 		<OrderLinesCard {order} totals={data.totals} />
 		<UnitsCard {order} />
+		<OrderThread number={order.number} />
 		<OrderDocuments number={order.number} office />
 		<PurchasesCard number={order.number} />
 		<OrderPhotosCard
