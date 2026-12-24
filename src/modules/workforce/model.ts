@@ -2,18 +2,30 @@ import { minutesBetween, MAX_WORK_MINUTES } from "#lib/orders/index.ts";
 
 export const compare = (a: Temporal.PlainDate, b: Temporal.PlainDate) =>
 	Temporal.PlainDate.compare(a, b);
-export const defaults = { weekly: 2400, allowance: 0 };
-export type Period = {
+type StoredPeriod = {
 	start: Temporal.PlainDate;
 	end: Temporal.PlainDate | null;
 	typeId: number | null;
+	minutes: number | null;
 };
-export function lastAwayDay({ start, end, typeId }: Period) {
-	return end && typeId === null && !start.equals(end) ? end.subtract({ days: 1 }) : end;
+
+/** Decode the storage convention once. All interval comparisons use inclusive lastDay. */
+export function absence<T extends StoredPeriod>({ start, end, typeId, minutes, ...rest }: T) {
+	if (typeId === null)
+		return {
+			...rest,
+			kind: "sickness" as const,
+			start,
+			firstDayBack: end,
+			lastDay: end && !start.equals(end) ? end.subtract({ days: 1 }) : end,
+			typeId,
+			minutes: null,
+		};
+	if (!end) throw Error("Leave requires a last day");
+	return { ...rest, kind: "leave" as const, start, lastDay: end, typeId, minutes };
 }
-export function covers(row: Period, day: Temporal.PlainDate) {
-	const last = lastAwayDay(row);
-	return compare(row.start, day) <= 0 && (!last || compare(day, last) <= 0);
+export function covers(row: ReturnType<typeof absence>, day: Temporal.PlainDate) {
+	return compare(row.start, day) <= 0 && (!row.lastDay || compare(day, row.lastDay) <= 0);
 }
 export function duration(start: string | null, end: string | null, minutes: number) {
 	if (!start && !end) return minutes;
@@ -21,12 +33,8 @@ export function duration(start: string | null, end: string | null, minutes: numb
 	const elapsed = minutesBetween(start, end);
 	return elapsed <= MAX_WORK_MINUTES ? elapsed : 0;
 }
-export function weekdays(start: Temporal.PlainDate, end: Temporal.PlainDate) {
-	let count = 0;
-	for (let d = start; compare(d, end) <= 0; d = d.add({ days: 1 })) if (d.dayOfWeek <= 5) count++;
-	return count;
-}
 
-export function absenceVersion(row: Period & { minutes: number | null; state: string }) {
-	return [row.start, row.end, row.typeId, row.minutes, row.state].join("/");
+export function absenceVersion(row: ReturnType<typeof absence> & { state: string }) {
+	const end = row.kind === "leave" ? row.lastDay : row.firstDayBack;
+	return [row.start, end, row.typeId, row.minutes, row.state].join("/");
 }

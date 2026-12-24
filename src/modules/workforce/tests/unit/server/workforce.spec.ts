@@ -335,3 +335,52 @@ test("editing a timed entry keeps the signed correction until replaced by explic
 	expect(await minutes()).toBe(300);
 	expect(await value("select correction_minutes from workforce_time where id=?", [id])).toBe(0);
 });
+
+test("one stored total spans a weekend and New Year once on sheets and allowances", async () => {
+	const { team, options } = await mine();
+	const id = team[0].id;
+	const type = options.find((o) => o.leave && o.paid)!.id;
+	await rows(
+		`insert into workforce_absence(organization_id,engineer_id,type_id,start,"end",minutes,paid,state)
+	values('org-north',?,?,'2032-12-31','2033-01-03',600,1,'approved')`,
+		[id, type],
+	);
+	const personal = async (day: string) => (await as(erik, () => data(myWeek, day))).team[0];
+	const dec = await personal("2032-12-31"),
+		jan = await personal("2033-01-03");
+	expect(dec.days.map((d) => d.absence)).toEqual([0, 0, 0, 0, 480, 0, 0]);
+	expect(dec.used).toBe(480);
+	expect(jan.days[0].absence).toBe(120);
+	expect(jan.used).toBe(120);
+});
+
+test("pending imported sickness cannot be decided or withdrawn as leave", async () => {
+	const [{ id }] = (await mine()).team;
+	const key = String(
+		await value<number>(
+			`insert into workforce_absence(organization_id,engineer_id,start,paid,state)
+	values('org-north',?,'2020-03-02',1,'pending') returning id`,
+			[id],
+		),
+	);
+	expect(await as(erik, () => submit(withdrawLeave, { id: key }))).toHaveProperty("issues");
+	expect(
+		await as(north.owner, () => submit(decideLeave, { id: key, action: "accepted" })),
+	).toHaveProperty("issues");
+	await rows("delete from workforce_absence where id=?", [key]);
+});
+
+test("the gate selects the audience for a manager who is also an engineer", async () => {
+	const membership =
+		"where organization_id='org-north' and user_id=(select id from user where email=?)";
+	await rows("update member set role='admin,engineer' " + membership, [erik.email]);
+	try {
+		const personal = await mine();
+		const [worker] = personal.team;
+		expect(personal.team).toHaveLength(1);
+		expect(personal.absences.every(({ row }) => row.engineerId === worker.id)).toBe(true);
+		expect((await as(erik, () => data(getWeek, date))).team.length).toBeGreaterThan(1);
+	} finally {
+		await rows("update member set role='engineer' " + membership, [erik.email]);
+	}
+});

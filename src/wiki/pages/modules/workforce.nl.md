@@ -21,7 +21,7 @@ Kantoor kan elke naam uitklappen en de week of kalendermaand downloaden als CSV.
 
 Kies **Verlof aanvragen**, een verlofsoort en de eerste dag. Vul voor langer verlof ook de laatste
 dag in. Vul voor een deel van één dag minuten in. Een hele werkdag telt voor een vijfde van het
-weekcontract. Goedgekeurd betaald verlof gaat van je jaarsaldo af. Het weekend kost geen verlof.
+weekcontract. Goedgekeurd betaald verlof gaat van je jaarsaldo af. Het weekend kost geen verlof. Rond de jaarwisseling gaat elke werkdag van het saldo van het bijbehorende jaar af.
 
 Zolang je op goedkeuring wacht kun je de aanvraag zelf intrekken. Kantoor krijgt een melding. Alleen beheerders kunnen
 de aanvraag goedkeuren of afwijzen. Kijk bij de bel voor het besluit en op de pagina voor de reden.

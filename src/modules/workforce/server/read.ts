@@ -3,17 +3,14 @@ import { and, asc, desc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 import { currentDay, mondayOf } from "#lib/dates.ts";
 import { formatMinutes } from "#lib/i18n/index.ts";
 import { payableMinutes } from "#lib/orders/index.ts";
-import {
-	engineerOrders,
-	engineerSelf,
-	engineersOwn,
-	inTenant,
-	tenantJoin,
-} from "#lib/server/auth/index.ts";
+import { visibleOrNone } from "#lib/server/access/index.ts";
+import { viewerAs, type Viewer } from "#lib/server/access/viewer.ts";
+import { engineersOwn, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { engineer, order, orderTime } from "#lib/server/db/schema.ts";
 
-import { compare, lastAwayDay, covers, defaults, weekdays } from "../model.ts";
+import { dailyMinutes, defaults, leaveDays } from "../leave.ts";
+import { compare, absence, covers } from "../model.ts";
 import {
 	workforceAbsence as away,
 	workforceContract as contract,
@@ -48,70 +45,83 @@ export async function planning({
 			),
 		);
 	return rows
-		.map((row) => ({ ...row, end: lastAwayDay(row) }))
-		.filter((row) => !row.end || compare(row.end, start) >= 0)
+		.map((row) => absence(row))
+		.filter((row) => !row.lastDay || compare(row.lastDay, start) >= 0)
 		.map((row) => ({
 			engineerId: row.engineerId,
 			start: row.start,
-			end: row.end,
+			end: row.lastDay,
 			label:
-				row.typeId === null
+				row.kind === "sickness"
 					? m.workforce_sick()
-					: row.minutes
+					: row.minutes && row.start.equals(row.lastDay)
 						? m.workforce_partial({ time: formatMinutes(row.minutes) })
 						: m.workforce_leave(),
 		}));
 }
 const options = () => db.select().from(option).where(inTenant(option)).orderBy(asc(option.name));
-async function roster(year: number, own: boolean) {
-	const workers = await db
-		.select({
-			id: engineer.id,
-			name: engineer.name,
-			active: engineer.active,
-			weekly: contract.weekly,
-			allowance: contract.allowance,
-		})
-		.from(engineer)
-		.leftJoin(
-			contract,
-			and(inTenant(contract), eq(contract.engineerId, engineer.id), eq(contract.year, year)),
-		)
-		.where(own ? await engineerSelf() : inTenant(engineer))
-		.orderBy(asc(engineer.name));
-	return workers.map((row) => ({
-		...row,
-		weekly: row.weekly ?? defaults.weekly,
-		allowance: row.allowance ?? defaults.allowance,
-	}));
+type SheetViewer = Extract<Viewer, { audience: "office" | "engineer" }>;
+async function roster(viewer: SheetViewer, year: number) {
+	const [workers, terms] = await Promise.all([
+		db
+			.select({ id: engineer.id, name: engineer.name, active: engineer.active })
+			.from(engineer)
+			.where(and(inTenant(engineer), await visibleOrNone("engineer", "read", viewer)))
+			.orderBy(asc(engineer.name)),
+		db
+			.select()
+			.from(contract)
+			.where(and(inTenant(contract), await visibleOrNone("workforce_contract", "read", viewer))),
+	]);
+	const byWorker = Map.groupBy(terms, (row) => row.engineerId);
+	return workers.map((worker) => {
+		const years = new Map(byWorker.get(worker.id)?.map((term) => [term.year, term]));
+		const { weekly, allowance } = years.get(year) ?? defaults;
+		return {
+			worker: { ...worker, weekly, allowance },
+			weeklyIn: (y: number) => years.get(y)?.weekly ?? defaults.weekly,
+		};
+	});
 }
 export async function settings(year: number) {
-	return { options: await options(), workers: await roster(year, false) };
+	const workers = await roster(await viewerAs("office"), year);
+	return { options: await options(), workers: workers.map(({ worker }) => worker) };
 }
 
-/** Keep a former colleague's minutes on their sheet without disclosing the order after revocation. */
-export async function sheet(day: Temporal.PlainDate, own: boolean, monthly = false) {
-	const start = monthly ? day.with({ day: 1 }) : mondayOf(day),
-		end = monthly ? start.with({ day: start.daysInMonth }) : start.add({ days: 6 }),
-		year = day.year;
-	const first = day.with({ month: 1, day: 1 }),
-		last = day.with({ month: 12, day: 31 });
-	const [workers, choices, visits, other, absences] = await Promise.all([
-		roster(year, own),
+export function week(day: Temporal.PlainDate) {
+	const start = mondayOf(day);
+	return { start, end: start.add({ days: 6 }), year: day.year, kind: "week" as const };
+}
+export function month(day: Temporal.PlainDate) {
+	return {
+		start: day.with({ day: 1 }),
+		end: day.with({ day: day.daysInMonth }),
+		year: day.year,
+		kind: "month" as const,
+	};
+}
+export async function sheet(
+	viewer: SheetViewer,
+	{ start, end, year, kind }: ReturnType<typeof week | typeof month>,
+) {
+	const first = start.with({ year, month: 1, day: 1 }),
+		last = first.with({ month: 12, day: 31 });
+	// Historical visits remain the worker's. Only a currently readable order contributes a number.
+	const orders = await visibleOrNone("order", "read", viewer);
+	const [workers, choices, visits, other, records] = await Promise.all([
+		roster(viewer, year),
 		options(),
 		db
 			.select({
 				entry: orderTime,
-				number: own
-					? sql<string | null>`case when ${await engineerOrders()} then ${order.number} end`
-					: order.number,
+				number: sql<string | null>`case when ${orders} then ${order.number} end`,
 			})
 			.from(orderTime)
 			.innerJoin(...tenantJoin(order, orderTime.orderId))
 			.where(
 				and(
 					inTenant(orderTime),
-					own ? await engineersOwn(orderTime.engineerId) : undefined,
+					viewer.audience === "engineer" ? await engineersOwn(orderTime.engineerId) : undefined,
 					gte(orderTime.day, start),
 					lte(orderTime.day, end),
 				),
@@ -123,7 +133,7 @@ export async function sheet(day: Temporal.PlainDate, own: boolean, monthly = fal
 			.where(
 				and(
 					inTenant(time),
-					own ? await engineersOwn(time.engineerId) : undefined,
+					await visibleOrNone("workforce_time", "read", viewer),
 					gte(time.day, start),
 					lte(time.day, end),
 				),
@@ -137,7 +147,7 @@ export async function sheet(day: Temporal.PlainDate, own: boolean, monthly = fal
 			.where(
 				and(
 					inTenant(away),
-					own ? await engineersOwn(away.engineerId) : undefined,
+					await visibleOrNone("workforce_absence", "read", viewer),
 					or(
 						eq(away.state, "pending"),
 						isNull(away.end),
@@ -151,43 +161,28 @@ export async function sheet(day: Temporal.PlainDate, own: boolean, monthly = fal
 			.orderBy(desc(away.id)),
 	]);
 	const today = currentDay();
-	// A week either side of New Year can straddle two different contracts.
-	const adjacent =
-		start.year === end.year ? [] : await roster(start.year === year ? end.year : start.year, own);
-	const next = new Map(adjacent.map((worker) => [worker.id, worker.weekly]));
+	const absences = records.map(({ row, ...labels }) => ({ ...labels, row: absence(row) }));
+	const approvedByWorker = Map.groupBy(
+		absences.map((a) => a.row).filter((row) => row.state === "approved"),
+		(row) => row.engineerId,
+	);
 	const visitsByWorker = Map.groupBy(visits, (visit) => visit.entry.engineerId);
 	const otherByWorker = Map.groupBy(other, (entry) => entry.engineerId);
-	const team = workers.map((worker) => {
-		const approved = absences
-			.map((a) => a.row)
-			.filter((row) => row.engineerId === worker.id && row.state === "approved");
-		const daily = Math.round(worker.weekly / 5);
+	const team = workers.map(({ weeklyIn, worker }) => {
+		const approved = approvedByWorker.get(worker.id) ?? [];
+		const leave = new Map<string, number>();
 		let used = 0;
 		for (const row of approved) {
-			if (
-				!row.typeId ||
-				!row.paid ||
-				!row.end ||
-				compare(row.end, first) < 0 ||
-				compare(row.start, last) > 0
-			)
-				continue;
-			used +=
-				row.minutes ??
-				daily *
-					weekdays(
-						compare(row.start, first) < 0 ? first : row.start,
-						compare(row.end, last) > 0 ? last : row.end,
-					);
+			if (row.kind !== "leave") continue;
+			for (const { day, minutes } of leaveDays(row, weeklyIn)) {
+				const credit = row.paid ? minutes : 0;
+				leave.set(day.toString(), credit);
+				if (day.year === year) used += credit;
+			}
 		}
 		const days = Array.from({ length: start.until(end).days + 1 }, (_, i) => {
 			const date = start.add({ days: i });
-			const contracted =
-				date.dayOfWeek > 5
-					? 0
-					: date.year === year
-						? daily
-						: Math.round((next.get(worker.id) ?? defaults.weekly) / 5);
+			const contracted = date.dayOfWeek > 5 ? 0 : dailyMinutes(weeklyIn(date.year));
 			const orders = (visitsByWorker.get(worker.id) ?? [])
 				.filter(({ entry }) => entry.day.equals(date))
 				.map(({ entry, number }) => ({
@@ -204,15 +199,9 @@ export async function sheet(day: Temporal.PlainDate, own: boolean, monthly = fal
 			const work = items.reduce((n, e) => n + e.minutes, 0);
 			const travel = items.reduce((n, e) => n + e.travel, 0);
 			const distance = items.reduce((n, e) => n + e.distance, 0);
-			const leave = approved.find((a) => a.typeId && covers(a, date));
-			const sick = approved.some((a) => !a.typeId && covers(a, date)) && compare(date, today) <= 0;
-			const absence = leave
-				? leave.paid && contracted
-					? (leave.minutes ?? contracted)
-					: 0
-				: sick
-					? contracted
-					: 0;
+			const sick =
+				compare(date, today) <= 0 && approved.some((a) => a.kind === "sickness" && covers(a, date));
+			const absence = leave.get(date.toString()) ?? (sick ? contracted : 0);
 			return {
 				date,
 				contracted,
@@ -229,7 +218,7 @@ export async function sheet(day: Temporal.PlainDate, own: boolean, monthly = fal
 		const target = days.reduce((n, d) => n + d.contracted, 0);
 		return {
 			...worker,
-			weekly: monthly ? worker.weekly : target,
+			weekly: kind === "month" ? worker.weekly : target,
 			target,
 			days,
 			used,

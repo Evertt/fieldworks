@@ -25,7 +25,7 @@ The office can expand each name and download a week or calendar month as CSV. Ma
 
 Choose **Request leave**, a type and the first day. Add the last day for a longer break.
 For part of one day enter minutes. A whole weekday counts for one fifth of the weekly contract.
-Approved paid leave reduces the annual balance. Weekends use no leave.
+Approved paid leave reduces the annual balance. Weekends use no leave. For a break over New Year, each weekday counts against the balance for its own year.
 
 Withdraw a pending request yourself. The office gets a notification. Only managers can approve or reject
 the request. Check your bell for the decision and open the page for the reason.

@@ -265,8 +265,26 @@ function fixture() {
 		workforce_userleavehours: [
 			{
 				user_id: 1,
-				start_date: date,
-				end_date: date,
+				start_date: "2025-12-31",
+				end_date: "2026-01-01",
+				leave_type_id: 1,
+				duration: "34200",
+				end_date_is_whole_day: false,
+				end_date_hours: 2,
+				is_accepted: true,
+			},
+			{
+				user_id: 1,
+				start_date: "2025-04-11",
+				end_date: "2025-04-14",
+				leave_type_id: 1,
+				duration: "54000",
+				is_accepted: true,
+			},
+			{
+				user_id: 1,
+				start_date: "2025-03-31",
+				end_date: "2025-03-31",
 				leave_type_id: 1,
 				actual_duration: "7200",
 				is_accepted: true,
@@ -372,7 +390,12 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 		expect(run("--dry-run").log).toContain("inventory_purchaseorder#4 split draft");
 		data.inventory_purchaseorder.pop();
 		data.inventory_purchaseordermaterial.splice(3);
+		Object.assign(data.workforce_userleavehours[0], { end_date_hours: null });
+		expect(run("--dry-run").log).toContain("workforce_userleavehours#1 cannot allocate leave");
+		Object.assign(data.workforce_userleavehours[0], { end_date_hours: 2 });
 		const privateReport = check("--dry-run");
+		expect(privateReport).toContain('/2026/approved/1": 120');
+		expect(privateReport).toContain('/2025/approved/1": 1470');
 		expect(privateReport).toContain("Warehouse = inventory_stocklocation #1");
 		expect(privateReport).toContain("quotation 2 and its lines");
 		expect(privateReport).toContain("signature images retained");
@@ -473,7 +496,7 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 				location_document: 1,
 				equipment_category: 1,
 				workforce_option: 2,
-				workforce_absence: 2,
+				workforce_absence: 5,
 				workforce_time: 1,
 				partnership: 1,
 				partner_share: 1,
@@ -503,7 +526,18 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 				minutes: 50,
 				correction_minutes: -10,
 			});
-			expect(get("select * from workforce_absence where type_id is not null")?.minutes).toBe(120);
+			expect(
+				db
+					.prepare(
+						'select start,"end",minutes from workforce_absence where type_id is not null order by start',
+					)
+					.all(),
+			).toEqual([
+				{ start: "2025-03-31", end: "2025-03-31", minutes: 120 },
+				{ start: "2025-04-11", end: "2025-04-14", minutes: null },
+				{ start: "2025-12-31", end: "2025-12-31", minutes: null },
+				{ start: "2026-01-01", end: "2026-01-01", minutes: 120 },
+			]);
 			expect(get("select * from equipment")?.price).toBe(1001);
 			expect(get("select * from quotation")).toMatchObject({
 				state: "accepted",

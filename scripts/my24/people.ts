@@ -181,7 +181,7 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 	return { units, locations };
 }
 
-export type Worker = { id: number; name: string };
+export type Worker = { id: number; name: string; weekly?: number };
 export function people(p: Plan, ownerOf: OwnerOf) {
 	const { data, manifest } = p.source;
 	const workers = new Map<string, Worker>();
@@ -237,14 +237,17 @@ export function people(p: Plan, ownerOf: OwnerOf) {
 				active: field ? active : 0,
 				hired_at: day(r.date_joined.slice(0, 10)),
 			});
-			workers.set(r.id, { id, name });
+			const weekly = profile.contract_hours_week
+				? scaled(profile.contract_hours_week, 60)
+				: undefined;
+			workers.set(r.id, { id, name, weekly });
 			if (field) engineers.set(table + ":" + profile.id, { id, name });
 			else p.review.push(key + " inactive worker record for office hours");
-			if (profile.contract_hours_week)
+			if (weekly !== undefined)
 				p.put("workforce_contract", key, {
 					engineer_id: id,
 					year: manifest.year,
-					weekly: scaled(profile.contract_hours_week, 60),
+					weekly,
 					allowance: 0,
 				});
 		}

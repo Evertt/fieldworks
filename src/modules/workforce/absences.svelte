@@ -39,7 +39,9 @@
 				label: o.name + " · " + (o.paid ? m.workforce_paid() : m.workforce_unpaid()),
 			})),
 	);
-	const sick = $derived(sheet.absences.find((a) => !a.row.typeId && !a.row.end));
+	const sick = $derived(
+		sheet.absences.find((a) => a.row.kind === "sickness" && !a.row.firstDayBack),
+	);
 	const states = {
 		approved: m.workforce_approved,
 		pending: m.workforce_pending,
@@ -135,16 +137,16 @@
 						{/if}{type ?? m.workforce_sick()}</strong
 					>
 					<p>
-						{row.typeId && row.end && !row.start.equals(row.end)
-							? formatDate.range(row.start, row.end)
+						{row.kind === "leave" && !row.start.equals(row.lastDay)
+							? formatDate.range(row.start, row.lastDay)
 							: formatDate(row.start)}{#if row.minutes}
 							· {formatMinutes(row.minutes)}{/if}
 					</p>
 					<p class="text-muted-foreground">
-						{row.typeId
+						{row.kind === "leave"
 							? states[row.state]()
-							: row.end
-								? m.workforce_recovered({ day: formatDate(row.end) })
+							: row.firstDayBack
+								? m.workforce_recovered({ day: formatDate(row.firstDayBack) })
 								: m.workforce_open()}
 					</p>
 					{#if row.reason}<p class="wrap-anywhere">{row.reason}</p>{/if}
@@ -154,10 +156,10 @@
 							{sheet}
 							{row}
 							engineerId={row.engineerId}
-							sick={!row.typeId}
+							sick={row.kind === "sickness"}
 						/>{/key}
 				{/if}
-				{#if row.state === "pending"}
+				{#if row.kind === "leave" && row.state === "pending"}
 					{#if own}
 						<ConfirmDialog
 							form={withdrawLeave.for(String(row.id))}
@@ -171,7 +173,7 @@
 								>{/snippet}
 						</ConfirmDialog>
 					{:else if manage}
-						{#each ["accepted", "rejected"] as action}
+						{#each ["accepted", "rejected"] as action (action)}
 							{@const form = decideLeave.for(row.id + "-" + action)}
 							{@const title = action === "accepted" ? m.workforce_approve() : m.workforce_reject()}
 							<FormDialog
