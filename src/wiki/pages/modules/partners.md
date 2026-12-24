@@ -26,7 +26,7 @@ The partner gets the customer contact, job addresses, units and work description
 can accept, plan or reject the job with a reason. Follow their order number and progress on
 your own order. Withdrawal also recalls forwarded orders if nobody has set out yet.
 
-Until dispatch, changes to the description, priority and day follow the job. If the partner
+Until dispatch, changes to the description, priority and day follow the job. Both offices use Amsterdam time for this day. Moving the day keeps the partner’s start time and duration. If the partner
 changed the same field, both offices see a warning. Agree on the value and edit the copy to match.
 An accepted order can go to a third company. Each office shares with its immediate neighbour.
 

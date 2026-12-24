@@ -185,8 +185,9 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   fall back to the explicit site when there are no units. See `customerOrders()`.
 - **Job details** live on `order`. The form defaults the site to the first chosen unit.
   Contact fields fall back individually to the site then customer. Keep planning remarks, PO
-  and overrides out of customer queries and print. Moving a booking preserves its elapsed
-  duration. The document access rule checks sharing on both list and file requests.
+  and overrides out of customer queries and print. Use `appointment(day, time)` for the start and end, and `moveWindow(previous, start)`
+  for a move. It preserves elapsed duration and clears both ends for a null start. Partners exchange
+  calendar days in Europe/Amsterdam, including when reconstructing the receiving office's start. The document access rule checks sharing on both list and file requests.
 - **Showing it**: `<WorkUnits units href? showSite? />` (`#lib/orders/components.ts`) lays the
   units out in every shell, each a `<UnitRow>` (`#lib/equipment/components.ts`) linked to its page
   in the shell (`href`), the office's titled by `EquipmentLink` with its warranty below (snippets);

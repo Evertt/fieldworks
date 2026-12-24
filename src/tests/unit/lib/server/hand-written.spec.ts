@@ -266,3 +266,21 @@ describe("units by audience", () => {
 		).toEqual([]);
 	});
 });
+
+it("writes order appointments only in Orders, through appointment and moveWindow", () => {
+	const outside = appFiles.filter((file) => !file.startsWith("src/lib/orders/"));
+	// The installed field app's legacy logHours writes only laborHours.
+	const legacy = "src/routes/(field)/my/portal.remote.ts";
+	expect(outside.filter((file) => /\.(?:update|insert)\(order\)/.test(code(file)))).toEqual([
+		legacy,
+	]);
+	expect(code(legacy)).toContain("const after = { laborHours: input.laborHours }");
+	expect(code(legacy)).not.toMatch(/\.update\(order\)\.set\((?!after\))/);
+	expect(
+		appFiles.filter(
+			(file) =>
+				/^(src\/lib\/orders|src\/modules\/(schedule|partners|trips))\//.test(file) &&
+				/\.toZonedDateTime\(\s*\{[^}]*plainTime/.test(code(file)),
+		),
+	).toEqual(["src/lib/orders/appointment.ts"]);
+});

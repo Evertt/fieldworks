@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 
-import { getTimeZone } from "#lib/dates.ts";
 import { isDoneOrder } from "#lib/models.ts";
 import type { OrderSaving } from "#lib/orders/extensions.ts";
+import { appointment } from "#lib/orders/index.ts";
 import { reviseRequest, signedWork } from "#lib/orders/server/index.ts";
 import { inTenant } from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
@@ -14,7 +14,15 @@ import { partsUsed } from "../api/extensions.ts";
 import { beforeDispatch, closed, type Progress, type Result } from "../model.ts";
 import { connected, opposite, type Share } from "./bridge.ts";
 import { photosOf, queueCopies } from "./photos.ts";
-import { briefOf, type Job, jobById, outstanding, sharesOf, update } from "./records.ts";
+import {
+	partnerZone,
+	briefOf,
+	type Job,
+	jobById,
+	outstanding,
+	sharesOf,
+	update,
+} from "./records.ts";
 
 async function work(
 	tx: Transaction,
@@ -105,14 +113,12 @@ async function revise(tx: Transaction, row: Share, job: Job): Promise<void> {
 			conflicts.delete(key);
 			if (key === "day") {
 				// A date change keeps the local appointment time, including across daylight saving.
-				const timeZone = getTimeZone();
 				revision.scheduledFor = brief.day
-					? Temporal.PlainDate.from(brief.day)
-							.toZonedDateTime({
-								timeZone,
-								plainTime: copy.scheduledFor?.toZonedDateTimeISO(timeZone).toPlainTime() ?? "09:00",
-							})
-							.toInstant()
+					? appointment(
+							Temporal.PlainDate.from(brief.day),
+							copy.scheduledFor?.toZonedDateTimeISO(partnerZone).toPlainTime() ?? "09:00",
+							partnerZone,
+						)
 					: null;
 			} else if (key === "priority") revision.priority = brief.priority;
 			else revision.description = brief.description;
@@ -124,8 +130,7 @@ async function revise(tx: Transaction, row: Share, job: Job): Promise<void> {
 		};
 		await update(tx, other, patch);
 		if (Object.keys(revision).length) {
-			await reviseRequest(tx, copy.id, revision, partner.name);
-			const revised = { ...copy, ...revision };
+			const revised = await reviseRequest(tx, copy.id, revision, partner.name);
 			for (const next of (await sharesOf(tx, copy.id)).filter(outstanding))
 				if (next.status !== "completed") await revise(tx, next, revised);
 		}

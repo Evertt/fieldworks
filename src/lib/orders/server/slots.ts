@@ -1,7 +1,7 @@
 /** Availability for a dispatch proposal. Time windows are half-open in the planner's zone. */
 import { and, eq, gt, gte, lt, or } from "drizzle-orm";
 
-import { getTimeZone, startOfDay } from "#lib/dates.ts";
+import { startOfDay } from "#lib/dates.ts";
 import { absences } from "#lib/engineers/extensions.ts";
 import { engineerWorkStatuses } from "#lib/models.ts";
 import { inTenant, sameTenant } from "#lib/server/auth/index.ts";
@@ -9,6 +9,8 @@ import { db, type Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { order, orderColleague } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
+
+import { appointment } from "../appointment.ts";
 
 /** The working day's hours an engineer can be planned in. */
 const DAY_START = 8;
@@ -86,7 +88,7 @@ export async function bookings(
 				hour: Math.floor(minutes / 60),
 				minute: minutes % 60,
 			});
-			const at = day.toZonedDateTime({ timeZone: getTimeZone(), plainTime });
+			const at = appointment(day, plainTime);
 			if (at.epochMilliseconds <= now.epochMilliseconds) continue;
 			const end = at.add({ hours: JOB_HOURS }).epochMilliseconds;
 			if (jobs.some((job) => job.start < end && job.end > at.epochMilliseconds)) continue;

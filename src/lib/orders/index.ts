@@ -1,3 +1,4 @@
+export * from "./appointment.ts";
 export * from "./display.ts";
 export * from "./lifecycle.ts";
 export { mayAddPhotos } from "./photos.ts";

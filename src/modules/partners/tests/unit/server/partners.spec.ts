@@ -180,6 +180,39 @@ test("a second order reuses the same customer, site and serial and a rejection c
 	).toBe(1);
 });
 
+test("shared days use Amsterdam time and moving a local window preserves its duration across DST", async () => {
+	const job = await demo("quote");
+	const change = async (on: string, time: string, zone = "Europe/Amsterdam") => {
+		const input = await editForm(north.member, job.number, {
+			scheduledFor: on,
+			scheduledTime: time,
+			description: "Inspect " + zone,
+		});
+		await as(north.member, () => submit(updateOrder, input), { timeZone: zone });
+	};
+	await change("2027-03-26", "01:00");
+	const input = await editForm(shltr.member, job.copy, {
+		scheduledFor: "2027-03-26",
+		scheduledTime: "09:00",
+		scheduledUntil: "2027-03-26",
+		untilTime: "11:00",
+	});
+	await as(shltr.member, () => submit(updateOrder, input));
+	await change("2027-03-25", "20:00", "America/New_York");
+	expect((await read(job.number)).shares[0].day).toBe("2027-03-26");
+	await change("2027-03-29", "01:00");
+	expect(
+		await rows(
+			`select datetime(scheduled_for,'unixepoch') start, datetime(scheduled_until,'unixepoch') finish from "order" where id=?`,
+			[Number(input.id)],
+		),
+	).toEqual([{ start: "2027-03-29 07:00:00", finish: "2027-03-29 09:00:00" }]);
+	await change("", "");
+	expect(
+		await rows(`select scheduled_for,scheduled_until from "order" where id=?`, [Number(input.id)]),
+	).toEqual([{ scheduled_for: null, scheduled_until: null }]);
+});
+
 test("local edits survive a conflicting sender edit while independent fields follow", async () => {
 	const job = await demo("quote");
 	const local = await editForm(shltr.member, job.copy, { description: "Local work" });

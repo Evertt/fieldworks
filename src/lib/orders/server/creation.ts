@@ -50,6 +50,19 @@ export function checkWindow(start?: Temporal.Instant | null, end?: Temporal.Inst
 		throw new Refused({ path: ["scheduledUntil"], message: m.orders_window_invalid() });
 }
 
+/** Moving a start preserves elapsed time, even across a clock change. */
+export function moveWindow(
+	previous: Pick<typeof order.$inferSelect, "scheduledFor" | "scheduledUntil">,
+	scheduledFor: Temporal.Instant | null,
+) {
+	const scheduledUntil =
+		scheduledFor && previous.scheduledFor && previous.scheduledUntil
+			? scheduledFor.add(previous.scheduledFor.until(previous.scheduledUntil))
+			: null;
+	checkWindow(scheduledFor, scheduledUntil);
+	return { scheduledFor, scheduledUntil };
+}
+
 /** What's wrong with a draft's references, by field. */
 interface DraftProblem {
 	/** The draft's index in the batch. */

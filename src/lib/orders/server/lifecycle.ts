@@ -7,7 +7,6 @@ import { error } from "@sveltejs/kit";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
-import { getTimeZone } from "#lib/dates.ts";
 import { isDoneOrder, type ManualOrderStatus, type OrderStatus } from "#lib/models.ts";
 import { isOneOf } from "#lib/one-of.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
@@ -27,8 +26,10 @@ import { order, orderRequest, orderSignoff } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
+import { appointment } from "../appointment.ts";
 import type { OrderFormParts } from "../extensions.ts";
 import { can, orderTransitions, type TransitionRule } from "../lifecycle.ts";
+import { moveWindow } from "./creation.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import { assigneeProblem } from "./order-changes.ts";
 import { customerUpdate, type OrderMove, tellReporter } from "./reporter-mail.ts";
@@ -173,18 +174,12 @@ export async function transitionOrder(
 	}
 	const moved = { id: found.id, number: found.number };
 
-	const { status, columns } = await target(tx, transition, found.status);
+	const { status, columns } = await target(tx, transition, found);
 	if (found.status === status && (rule.same ?? "skip") === "skip") return moved;
 	const at = Temporal.Now.instant();
 	const completedAt = completion(rule.completedAt ?? "follows", status, found.completedAt, at);
-	// Moving the appointment on the board keeps its elapsed duration.
-	const windowEnd =
-		columns.scheduledFor && found.scheduledFor && found.scheduledUntil
-			? { scheduledUntil: columns.scheduledFor.add(found.scheduledFor.until(found.scheduledUntil)) }
-			: {};
 	const values = {
 		...columns,
-		...windowEnd,
 		status,
 		...(completedAt !== undefined && { completedAt }),
 	};
@@ -228,7 +223,7 @@ export async function transitionOrder(
  * The status `transition` moves an order with `from` to, and the other columns it sets with it;
  * refuses a plan's engineer that can't be assigned.
  */
-async function target(tx: Transaction, transition: SingleTransition, from: OrderStatus) {
+async function target(tx: Transaction, transition: SingleTransition, found: Order) {
 	switch (transition.verb) {
 		case "set":
 			return { status: transition.to, columns: {} };
@@ -244,11 +239,8 @@ async function target(tx: Transaction, transition: SingleTransition, from: Order
 				const problem = await assigneeProblem(engineerId, tx);
 				if (problem) throw new Refused({ message: problem, path: ["engineerId"] });
 			}
-			const scheduledFor = day
-				.toZonedDateTime({ timeZone: getTimeZone(), plainTime: time })
-				.toInstant();
-			const status = orderTransitions.plan.to(from, engineerId);
-			return { status, columns: { engineerId, scheduledFor } };
+			const status = orderTransitions.plan.to(found.status, engineerId);
+			return { status, columns: { engineerId, ...moveWindow(found, appointment(day, time)) } };
 		}
 		default: {
 			const unknown: never = transition;

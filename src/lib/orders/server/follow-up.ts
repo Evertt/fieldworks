@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
 
-import { getTimeZone } from "#lib/dates.ts";
 import type { OrderType } from "#lib/models.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import {
@@ -16,6 +15,7 @@ import { equipment, order, orderRequest, orderTypeSetting } from "#lib/server/db
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
+import { appointment } from "../appointment.ts";
 import { requestOrder } from "./acceptance.ts";
 import { createOrders } from "./creation.ts";
 import { requiredOrderTypes } from "./types.ts";
@@ -66,9 +66,7 @@ export function createFollowUp({
 		if (!day && !time) return requestOrder(tx, { ...draft, via: "field" });
 		if (!policy?.selfPlan || !day || !time) throw new Refused(m.orders_plan_denied());
 		const { engineerId } = await asWorker();
-		const scheduledFor = day
-			.toZonedDateTime({ timeZone: getTimeZone(), plainTime: time })
-			.toInstant();
+		const scheduledFor = appointment(day, time);
 		const [made] = await createOrders(tx, [
 			{ ...draft, engineerId, scheduledFor, status: "scheduled" },
 		]);

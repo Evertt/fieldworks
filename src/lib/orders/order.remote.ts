@@ -3,7 +3,6 @@ import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import * as v from "valibot";
 
-import { getTimeZone } from "#lib/dates.ts";
 import { hiddenInt, id } from "#lib/schema.ts";
 import { versionsOf } from "#lib/server/activity/version.ts";
 import {
@@ -33,6 +32,7 @@ import { byKey, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 
+import { appointment } from "./appointment.ts";
 import { orderFields } from "./form/order-schema.ts";
 import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
 import { checkWindow, createOrders } from "./server/creation.ts";
@@ -273,14 +273,9 @@ async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 
 		const values = {
 			...fields,
-			scheduledUntil:
-				scheduledUntil
-					?.toZonedDateTime({ timeZone: getTimeZone(), plainTime: untilTime ?? "00:00" })
-					.toInstant() ?? null,
+			scheduledUntil: scheduledUntil ? appointment(scheduledUntil, untilTime ?? "00:00") : null,
 			scheduledFor: fields.scheduledFor
-				? fields.scheduledFor
-						.toZonedDateTime({ timeZone: getTimeZone(), plainTime: scheduledTime ?? "00:00" })
-						.toInstant()
+				? appointment(fields.scheduledFor, scheduledTime ?? "00:00")
 				: null,
 			// Registered time decides the hours.
 			...(existing && (await hasTime(tx, existing.id)) && { laborHours: existing.laborHours }),

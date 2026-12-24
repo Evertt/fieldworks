@@ -4,6 +4,7 @@ import * as v from "valibot";
 import { dayOf, getTimeZone } from "#lib/dates.ts";
 import { absences } from "#lib/engineers/extensions.ts";
 import { engineerWorkStatuses } from "#lib/models.ts";
+import { appointment } from "#lib/orders/index.ts";
 import {
 	transitionOrder,
 	setOrderColleagues,
@@ -76,7 +77,7 @@ export const tripSchema = v.object({
 function at(day: Temporal.PlainDate | null, time: string | null) {
 	if (!day && !time) return null;
 	if (!day || !time) throw new Refused(m.trips_pair());
-	return day.toZonedDateTime({ timeZone: getTimeZone(), plainTime: time }).toInstant();
+	return appointment(day, time);
 }
 export async function create({
 	stops,
