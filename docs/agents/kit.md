@@ -293,6 +293,14 @@ else the record's deletion refreshes it into a 404 while the page goes (the unit
 taken off the viewer (the engineer's) leaves on `ACCESS_REVOKED` (`onRecordChange()`), which
 `refreshOnRecordChange()` skips, so nothing refreshes it into a 404 first.
 
+**What an action means to followers** is declared once, in `actionPolicy()`
+(`#lib/activity/policy.ts`): which of the record's streams it's in (`record`, or `thread` for an
+order's private messages), and whether it outdates an open edit form. Who hears of a change belongs
+to its stream: a burst tells the latest change of each, so one never replaces another's. An action
+without an entry is an ordinary change. A page follows one stream with
+`refreshOnRecordChange(() => ({ type, id, stream: "thread" }), …)`, or all of them without `stream`.
+No other code names such an action to treat it differently (`src/tests/unit/lib/activity/policy.spec.ts`).
+
 The only live queries left outside a shell's feed are those of a whole type for a module's own
 page (`watchSchedule`, `watchEnergy`, `watchDocks`); a portal page never uses `live()` directly.
 

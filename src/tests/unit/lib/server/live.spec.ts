@@ -8,7 +8,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import type { FeedAnswer } from "#lib/activity/index.ts";
-import { announceChange, type Change } from "#lib/server/changes.ts";
+import { announceChange, type Change, streamOf } from "#lib/server/changes.ts";
 import type { DurableRequest } from "#lib/server/db/durable.ts";
 import { FEED_WINDOW, live, liveFeed, readAt } from "#lib/server/live.ts";
 
@@ -160,6 +160,7 @@ describe("liveFeed(types, present)", () => {
 		id: change.id ?? null,
 		at: change.at,
 		action: change.action,
+		stream: streamOf(change),
 	});
 	const all = (changes: Change[]) => changes.map(shown);
 	/** An answer's records, as `type/id`. */
@@ -199,6 +200,18 @@ describe("liveFeed(types, present)", () => {
 		vi.setSystemTime(4_000_000 + 2 * FEED_WINDOW);
 		announceChange("org-feed", "engineer", { id: "1", action: "updated" });
 		expect(records(await answers.next())).toEqual(["engineer/1"]);
+	});
+
+	test("a message doesn't push an update to the same record out of the window, nor the reverse", async () => {
+		const answers = liveFeed(["order"], all);
+		await answers.next();
+		for (const action of ["updated", "office_message"]) {
+			announceChange("org-feed", "order", { id: "1", action });
+			await answers.next();
+		}
+		announceChange("org-feed", "order", { id: "1", action: "scheduled" });
+		const { value } = await answers.next();
+		expect(value?.changes.map(({ action }) => action)).toEqual(["office_message", "scheduled"]);
 	});
 
 	test("answers nothing for a burst `present` leaves nothing of", async () => {

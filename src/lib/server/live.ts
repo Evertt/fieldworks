@@ -15,7 +15,9 @@ import { getRequestEvent } from "$app/server";
 import {
 	ACCESS_REVOKED,
 	type ChangeType,
+	type ChangeStream,
 	type FeedAnswer,
+	hearsStream,
 	isGone,
 	type LoggedType,
 	type TenantChange,
@@ -26,9 +28,9 @@ import { currentTenant, isEngineer } from "#lib/server/auth/index.ts";
 import {
 	type Change,
 	changedAt,
-	isOrderMessage,
 	recordChangedAt,
 	type Revoked,
+	streamOf,
 	watchChanges,
 	watchEvery,
 	watchSubject,
@@ -72,10 +74,11 @@ export function live(
 /** How long a change stays in `liveFeed()`'s answers (ms). */
 export const FEED_WINDOW = 10_000;
 
-/** A change as a feed presents it: its record, and when it was made. */
+/** A change as a feed presents it: its record and stream, and when it was made. */
 interface FeedChange {
 	type: string;
 	id: string | null;
+	stream: ChangeStream;
 	at: number;
 }
 
@@ -93,14 +96,14 @@ export function liveFeed<T extends FeedChange>(
 ): AsyncGenerator<FeedAnswer<T>, void> {
 	const { organizationId } = currentTenant();
 	const since = Date.now();
-	/** The changes in the window, by record, oldest first. */
+	/** The changes in the window, by record and stream, oldest first. */
 	const recent = new Map<string, T>();
 	return answering(watchEvery(organizationId, types), async (batch) => {
 		const presented = batch ? await present(batch) : [];
 		if (batch && !presented.length) return skip;
 		const now = Date.now();
 		for (const change of presented) {
-			const key = `${change.type}/${change.id ?? ""}`;
+			const key = `${change.type}/${change.id ?? ""}/${change.stream}`;
 			recent.delete(key);
 			recent.set(key, change);
 		}
@@ -170,8 +173,8 @@ export function feedFor(
 		}
 		return (
 			changes
-				// Private conversations don't even cause a customer-side order refresh.
-				.filter((change) => audience !== "customer" || !isOrderMessage(change))
+				// What a stream keeps from an audience doesn't even make its pages refresh.
+				.filter((change) => hearsStream(audience, streamOf(change)))
 				.filter((change) =>
 					change.id
 						? heard.has(`${change.type}/${change.id}`) || revoked.has(change)
@@ -187,6 +190,7 @@ export function feedFor(
 							: isGone(change.action)
 								? "deleted"
 								: "updated",
+					stream: streamOf(change),
 					name: hearing.name ? (change.user?.name ?? "") : "",
 					mine: change.user?.id === user.id,
 					at: change.at,

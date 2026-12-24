@@ -15,7 +15,7 @@ import {
 } from "#lib/activity/index.ts";
 
 import { getRecordChangedAt } from "./activity.remote.ts";
-import { type ChangeListener, ChangeFeed, type Subject } from "./change-feed.ts";
+import { type ChangeListener, ChangeFeed, type Followed } from "./change-feed.ts";
 
 const [getChangeFeed, setChangeFeed] = createContext<ChangeFeed>();
 
@@ -41,13 +41,13 @@ export function provideChangeFeed(watch: () => { readonly current: TenantChanges
 }
 
 /**
- * Calls `listener` on each change to the record `subject` gives (none: no record yet), while the
- * component is mounted (see `ChangeFeed.subscribe()` for `readTime`). Call it while a component
+ * Calls `listener` on each change to the record `subject` gives (none: no record yet; with a
+ * `stream`, only those in it: `actionPolicy()`), while the component is mounted (see `ChangeFeed.subscribe()` for `readTime`). Call it while a component
  * initializes, inside a shell with a feed (every shell has one). `listener` runs
  * untracked.
  */
 export function onRecordChange(
-	subject: () => Subject | false | null | undefined,
+	subject: () => Followed | false | null | undefined,
 	listener: ChangeListener,
 	readTime?: () => number,
 ) {
@@ -67,7 +67,7 @@ export function onRecordChange(
  * `readAt()` on the server), also for a change made after the data was read.
  */
 export function refreshOnRecordChange(
-	subject: () => Subject | false | null | undefined,
+	subject: () => Followed | false | null | undefined,
 	refresh: () => unknown,
 	readTime?: () => number,
 ) {
