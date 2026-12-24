@@ -18,6 +18,7 @@ export const automationSubjects = {
 		restorable: true,
 		noun: m.automations_activity_status,
 		href: settings,
+		managersPage: true,
 		fields: {
 			name: { label: m.automations_status_name },
 			active: { label: m.automations_status_active, format: formatOnOff },
@@ -29,6 +30,7 @@ export const automationSubjects = {
 		restorable: true,
 		noun: m.automations_activity_automation,
 		href: settings,
+		managersPage: true,
 		fields: {
 			name: { label: m.automations_field_name },
 			enabled: { label: m.automations_field_enabled, format: formatOnOff },
