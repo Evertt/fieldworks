@@ -172,7 +172,7 @@ zijn eigen tenant (organisatie), met dezelfde modules aan, en zolang hij dat soo
 wijzigen. De logregel van de wijziging moet nog de nieuwste van het record zijn; wat ongedaan is
 gemaakt, telt daarbij niet mee. Dan draait de `undo` van de operation, krijgt de regel een
 `undoneAt`, en komt er een regel `undone` in het log. Zie <SourceLink path="src/lib/server/undo/undo.ts" line={63}>undoToken</SourceLink>
-en <SourceLink path="src/lib/server/activity/version.ts" line={174}>newestEntry</SourceLink>.
+en <SourceLink path="src/lib/server/activity/version.ts" line={168}>newestEntry</SourceLink>.
 
 **Opdrachten.** Status, monteur en afspraak gaan samen terug, via `restoreDecision()`. Dat mailt
 niemand. Zie <SourceLink path="src/lib/orders/server/operations.ts" line={46}>orderStatus</SourceLink>
