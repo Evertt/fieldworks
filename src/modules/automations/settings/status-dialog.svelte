@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
+	import type { HiddenInputs } from "#lib/components/form/dialogs.svelte.ts";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
@@ -35,7 +36,9 @@
 <FormDialog
 	{form}
 	title={status ? status.name : m.automations_status_new()}
-	hidden={{ id: status ? String(status.id) : undefined, version: shown.version }}
+	hidden={(status ? { id: String(status.id), version: shown.version } : {}) as HiddenInputs<
+		ReturnType<typeof editStatus.for>
+	>}
 	reset={!status}
 	done={m.automations_saved()}
 	class="sm:max-w-md"

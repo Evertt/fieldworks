@@ -4,6 +4,7 @@
 	engineers who service its equipment.
 -->
 <script lang="ts">
+	import type { HiddenInputs } from "#lib/components/form/dialogs.svelte.ts";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
@@ -40,7 +41,9 @@
 		: m.equipment_category_new_title()}
 	description={m.equipment_category_dialog_description()}
 	submitLabel={m.equipment_category_save()}
-	hidden={category ? { id: String(category.id), version: shown.version } : {}}
+	hidden={(category ? { id: String(category.id), version: shown.version } : {}) as HiddenInputs<
+		ReturnType<typeof updateEquipmentCategory.for>
+	>}
 	reset={!category}
 	done={m.equipment_category_saved()}
 	class="sm:max-w-md"

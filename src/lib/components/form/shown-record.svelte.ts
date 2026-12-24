@@ -14,8 +14,11 @@ export class ShownRecord<T> {
 	#latest: () => T;
 	#opened?: () => boolean;
 	#own = $state.raw<{ record: T; key: string }>();
+	/** The last opening's key: not state of its own, it only changes with `#held`. */
+	#key = "closed";
 	#snapshot() {
-		return { record: this.#latest(), key: crypto.randomUUID() };
+		this.#key = crypto.randomUUID();
+		return { record: this.#latest(), key: this.#key };
 	}
 	// An external opener owns its binding. Follow only open/close, never live refreshes.
 	#held = $derived(
@@ -36,9 +39,12 @@ export class ShownRecord<T> {
 		if (open !== this.open) this.#own = open ? this.#snapshot() : undefined;
 	}
 
-	/** Kit keeps cancelled input under the form key. Each opening gets a fresh instance. */
+	/**
+	 * Kit keeps cancelled input under the form key, so each opening gets a fresh instance. It stays
+	 * that one while the dialog closes: what was typed doesn't jump as it goes.
+	 */
 	get key() {
-		return this.#held?.key ?? "closed";
+		return this.#held?.key ?? this.#key;
 	}
 
 	/** Hidden version of the held row, zero for a new record. */

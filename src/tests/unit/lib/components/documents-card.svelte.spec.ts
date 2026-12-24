@@ -18,6 +18,7 @@ beforeEach(() => resetHistoryDialogs());
 
 const document = (id: number, title: string, place: string) => ({
 	id,
+	version: 3,
 	title,
 	place,
 	contentType: "application/pdf",
@@ -30,7 +31,7 @@ const documents = [document(1, "Manual", "Hall"), document(2, "Plan", "Roof")];
 /** The office's forms, and what each was sent. */
 function office() {
 	const sent = { add: vi.fn(), edit: vi.fn(), remove: vi.fn() };
-	const fields = ["id", "ownerId", "title", "place", "file"];
+	const fields = ["id", "version", "ownerId", "title", "place", "file"];
 	const add = fakeForm(fields, { onsubmit: sent.add });
 	const keys: string[] = [];
 	const edit = fakeForm(fields, { onsubmit: sent.edit });
@@ -86,7 +87,7 @@ test("edits, then deletes, each the document chosen, one dialog at a time", asyn
 	await expect.element(dialog.getByRole("textbox", { name: "Place" })).toHaveValue("Roof");
 	expect(page.getByRole("alertdialog").elements()).toHaveLength(0);
 	await dialog.getByRole("button", { name: "Save" }).click();
-	expect(data(sent.edit)).toEqual({ id: "2", title: "Plan", place: "Roof" });
+	expect(data(sent.edit)).toEqual({ id: "2", version: "3", title: "Plan", place: "Roof" });
 	await expect.element(dialog).not.toBeInTheDocument();
 
 	await page.getByRole("button", { name: "Edit Manual" }).click();

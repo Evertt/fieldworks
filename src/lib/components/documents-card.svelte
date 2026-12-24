@@ -200,7 +200,7 @@
 			<TextField
 				field={edit.fields.title}
 				label={m.equipment_documents_field_title()}
-				value={chosen.title}
+				value={chosen?.title}
 				autocomplete="off"
 			/>
 			{@render fields?.(edit.fields, chosen)}
@@ -211,7 +211,7 @@
 		bind:open={deleting}
 		form={office.remove}
 		hidden={chosenId}
-		title={m.equipment_documents_delete_title({ title: chosen.title ?? "" })}
+		title={m.equipment_documents_delete_title({ title: chosen?.title ?? "" })}
 		description={m.equipment_documents_delete_description()}
 		confirmLabel={m.common_delete()}
 		confirmIcon={Trash2Icon}
