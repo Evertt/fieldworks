@@ -10,6 +10,8 @@ summary: Wat er op de locatie van een opdracht is gedaan, op één plek gelezen,
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
+Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het kantoor beoordeelt de aanvraag, tenzij een beheerder bij het opdrachttype in de instellingen zelf inplannen toestaat. Kies bij afronding wie een link naar de ondertekende werkbon krijgt. Iedere ontvanger heeft toegang tot de opdracht in het klantportaal nodig. Het kantoor kan de link bij de handtekeningen opnieuw versturen.
+
 Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebruik die van het eerste apparaat. Vul alleen de afwijkende contactgegevens voor de opdracht in. Geef zowel de einddatum als de eindtijd op om de geplande periode te tonen.
 
 Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.

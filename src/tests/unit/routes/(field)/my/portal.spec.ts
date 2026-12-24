@@ -5,13 +5,17 @@
  * the forms of their own order. The server side of `src/tests/e2e/portal.test.ts`, which keeps the
  * job's story, a page's 404 and one tampered form.
  */
-import { beforeAll, describe, expect, test } from "vite-plus/test";
+import { vi, beforeAll, describe, expect, test } from "vite-plus/test";
 
 import { getCurrentUser } from "#lib/auth/session.remote.ts";
+import { resendSigned } from "#lib/orders/detail/resend.remote.ts";
+import { saveOrderType } from "#lib/orders/remotes.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { announceChange, type Change, watchEvery } from "#lib/server/changes.ts";
 import { db } from "#lib/server/db/index.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
+import type { Mail } from "#lib/server/mail/index.ts";
+import { followUp } from "#routes/(field)/my/follow-up.remote.ts";
 import { getMyUnit } from "#routes/(field)/my/places.remote.ts";
 import {
 	addNote,
@@ -510,4 +514,79 @@ describe("the portal's feed of changes", () => {
 			expect(second[0].revokedFrom).toBeUndefined();
 		});
 	});
+});
+
+const sent = vi.hoisted(() => [] as Mail[]);
+vi.mock("#lib/server/mail/index.ts", async (base) => ({
+	...(await base<object>()),
+	sendMail: async (mail: Mail) => {
+		sent.push(mail);
+	},
+}));
+test("only the engineer's own jobs and tenant units can supply a follow-up, and planning needs permission", async () => {
+	const input = {
+		kind: "order",
+		id: String(own.id),
+		description: "Replace pump",
+		type: "breakdown",
+	};
+	const plan = { ...input, day: "2027-01-05", time: "11:00" };
+	const send = (fields: Record<string, unknown>) => as(erik, () => submit(followUp, fields));
+	expect((await send({ ...input, id: String(southern.id) })).status).toBe(404);
+	expect(
+		(
+			await send({
+				...input,
+				kind: "unit",
+				id: String(await value("select id from equipment where organization_id = ?", [southId])),
+			})
+		).status,
+	).toBe(404);
+	expect((await send(plan)).status).toBe(400);
+	expect((await send(input)).status).toBe(200);
+	expect(
+		(
+			await as(north.owner, () =>
+				submit(saveOrderType, { type: "breakdown", names: { en: "", nl: "" }, selfPlan: true }),
+			)
+		).status,
+	).toBe(200);
+	expect((await send(plan)).status).toBe(200);
+	expect(
+		await rows(
+			'select status, engineer_id from "order" where description = ? and organization_id = ? order by id',
+			[input.description, northId],
+		),
+	).toEqual([
+		{ status: "awaiting_acceptance", engineer_id: null },
+		{ status: "scheduled", engineer_id: mine },
+	]);
+});
+test("signed links go separately, once per address, and can be requested again by the office", async () => {
+	const id = String(own.id);
+	const recipients = "extra@example.org, EXTRA@example.org";
+	expect(
+		(
+			await as(erik, () =>
+				submit(completeWork, {
+					id,
+					signerName: "Robin",
+					signature: drawn,
+					engineerSignature: drawn,
+					mailCustomer: true,
+					recipients,
+				}),
+			)
+		).status,
+	).toBe(200);
+	expect(sent.filter((mail) => mail.to === "extra@example.org")).toHaveLength(1);
+	expect(sent.find((mail) => mail.to === "extra@example.org")?.text).toContain(
+		"/portal/orders/" + own.number,
+	);
+	expect((await as(north.member, () => submit(resendSigned, { id, recipients }))).status).toBe(200);
+	expect(
+		(await as(north.member, () => submit(resendSigned, { id: String(southern.id), recipients })))
+			.status,
+	).toBe(404);
+	expect(sent.filter((mail) => mail.to === "extra@example.org")).toHaveLength(2);
 });

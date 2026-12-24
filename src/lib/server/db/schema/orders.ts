@@ -142,6 +142,7 @@ export const orderTypeSetting = tenantTable(
 		type: text("type", { enum: orderTypes }).notNull(),
 		/** By locale (`{ "nl": "Offerte-opname" }`); a language without a name has the standard one. */
 		names: text("names", { mode: "json" }).$type<Partial<Record<string, string>>>().notNull(),
+		selfPlan: integer("self_plan", { mode: "boolean" }).notNull().default(false),
 		hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
 	},
 	(table) => [primaryKey({ columns: [table.organizationId, table.type] })],

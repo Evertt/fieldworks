@@ -1,0 +1,1 @@
+ALTER TABLE `order_type_setting` ADD `self_plan` integer DEFAULT false NOT NULL;

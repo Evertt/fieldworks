@@ -18,6 +18,7 @@ export interface OrderTypeSetting {
 	/** Its own name for the type, by language; a language without one shows the standard label. */
 	names: Partial<Record<Locale, string>>;
 	/** Left out of the order form (but an order's own type), and so from what's offered. */
+	selfPlan?: boolean;
 	hidden: boolean;
 }
 

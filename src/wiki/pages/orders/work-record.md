@@ -14,6 +14,8 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
+From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets a link to the signed work order. Each recipient needs access to the order in the customer portal. The office can send the link again beside the signatures.
+
 Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
 
 The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.

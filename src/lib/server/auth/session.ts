@@ -92,6 +92,7 @@ export async function tenantOf(
 				type: orderTypeSetting.type,
 				names: orderTypeSetting.names,
 				hidden: orderTypeSetting.hidden,
+				selfPlan: orderTypeSetting.selfPlan,
 			})
 			.from(orderTypeSetting)
 			.where(eq(orderTypeSetting.organizationId, organizationId)),
@@ -103,7 +104,10 @@ export async function tenantOf(
 		roles,
 		modules,
 		orderTypes: Object.fromEntries(
-			typeSettings.map(({ type, names, hidden }) => [type, { names, hidden }]),
+			typeSettings.map(({ type, names, hidden, selfPlan }) => [
+				type,
+				{ names, hidden, ...(selfPlan && { selfPlan }) },
+			]),
 		),
 	};
 }

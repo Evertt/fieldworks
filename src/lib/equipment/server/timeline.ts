@@ -280,9 +280,11 @@ function logEntries(rows: readonly Row[], context: LogContext): TimelineEntry[] 
 							...base,
 							kind: "order.reported",
 							title:
-								found.via === "qr"
-									? m.equipment_timeline_reported_qr()
-									: m.equipment_timeline_reported_portal(),
+								found.via === "field"
+									? m.orders_from_field()
+									: found.via === "qr"
+										? m.equipment_timeline_reported_qr()
+										: m.equipment_timeline_reported_portal(),
 							detail: office ? withBy(found.description, by(row)) : found.description,
 							tone: "warning",
 							icon: "report",

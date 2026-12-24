@@ -11,6 +11,8 @@ import { everyLoggedType, orderSubject } from "#lib/activity/index.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
+	signedMail,
+	signedMailFields,
 	alongside,
 	engineerWork,
 	findEngineerOrder,
@@ -216,15 +218,17 @@ export const addNote = forEngineers.form(
  */
 export const completeWork = forEngineers.form(
 	v.object({
-		id: id(),
+		...signedMailFields,
 		signerName: text(m.portal_signer_required),
 		signature: signature(),
 		engineerSignature: signature(m.portal_engineer_signature_required),
 	}),
-	async ({ id, ...signoff }) => {
-		const { number } = await db.transaction((tx) =>
-			transitionOrder(tx, { verb: "complete", id, signoff }),
-		);
+	async ({ id, mailCustomer, recipients, ...signoff }) => {
+		const { number } = await db.transaction(async (tx) => {
+			const finished = await transitionOrder(tx, { verb: "complete", id, signoff });
+			if (mailCustomer || recipients.length) await signedMail(tx, id, mailCustomer, recipients);
+			return finished;
+		});
 		refreshMyOrder(number);
 	},
 );

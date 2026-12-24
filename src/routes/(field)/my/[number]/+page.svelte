@@ -40,6 +40,7 @@
 	import { fieldActions, orderPriorityDisplay, orderStatusDisplay } from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
 
+	import FollowUp from "../follow-up.svelte";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";
 	import type { PageProps } from "./$types";
@@ -250,11 +251,17 @@
 			<DetailItem label={m.portal_contact()} value={customer.contactName} />
 			<DetailItem label={m.portal_city()} value={customer.city} />
 		</dl>
-		<div class="grid grid-cols-2 gap-2">
+		<div class="grid grid-cols-3 gap-2">
 			<Button href={`tel:${customer.phone}`} variant="outline" size="lg" class="h-12">
 				<PhoneIcon data-icon="inline-start" />
 				{m.portal_call()}
 			</Button>
+			<Button
+				href={`sms:${customer.phone.replace(/[^+0-9]/g, "")}`}
+				variant="outline"
+				size="lg"
+				class="h-12">{m.orders_text_customer()}</Button
+			>
 			<Button href={`mailto:${customer.email}`} variant="outline" size="lg" class="h-12">
 				<MailIcon data-icon="inline-start" />
 				{m.portal_email()}
@@ -300,6 +307,7 @@
 				</Callout>
 			{/if}
 			<CompleteForm
+				email={customer.email}
 				orderId={order.id}
 				contactName={customer.contactName}
 				engineerName={me.name}
@@ -317,3 +325,5 @@
 		</Card.Content>
 	</Card.Root>
 {/if}
+
+<FollowUp kind="order" id={order.id} context={customer.name} />

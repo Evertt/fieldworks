@@ -15,3 +15,4 @@ export * from "./time.ts";
 export * from "./types.ts";
 export * from "./units.ts";
 export * from "./work-record.ts";
+export * from "./signed-mail.ts";

@@ -9,6 +9,7 @@
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import { toast } from "svelte-sonner";
 
+	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormField from "#lib/components/form/form-field.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
@@ -18,12 +19,18 @@
 	import SignaturePad from "./signature-pad.svelte";
 
 	let {
+		email,
 		orderId,
 		contactName,
 		engineerName,
 		partsChanged,
-	}: { orderId: number; contactName: string; engineerName: string; partsChanged: number } =
-		$props();
+	}: {
+		email: string;
+		orderId: number;
+		contactName: string;
+		engineerName: string;
+		partsChanged: number;
+	} = $props();
 
 	let signature = $state("");
 	let engineerSignature = $state("");
@@ -76,6 +83,16 @@
 		<Field.FieldError errors={fields.signature.issues()} />
 	</fieldset>
 	<Field.FieldError errors={refusal} />
+	<fieldset class="flex flex-col gap-3">
+		<legend class="mb-2 font-semibold">{m.orders_mail_copy()}</legend><Field.FieldGroup>
+			{#if email}<CheckboxField field={fields.mailCustomer} label={email} />{/if}
+			<TextField
+				field={fields.recipients}
+				label={m.orders_mail_extra()}
+				description={m.orders_mail_access()}
+			/>
+		</Field.FieldGroup>
+	</fieldset>
 	<SubmitButton
 		size="lg"
 		class="h-12 text-base"

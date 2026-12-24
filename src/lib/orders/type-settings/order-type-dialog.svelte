@@ -21,6 +21,7 @@
 		setting: {
 			type: OrderType;
 			names: Partial<Record<string, string>>;
+			selfPlan: boolean;
 			hidden: boolean;
 			requiredBy: string[];
 		};
@@ -60,6 +61,11 @@
 			description={setting.requiredBy.length
 				? m.orders_types_needed_by({ needs: setting.requiredBy.join(", ") })
 				: m.orders_types_field_hidden_description()}
+		/>
+		<CheckboxField
+			field={fields.selfPlan}
+			label={m.orders_self_plan()}
+			checked={setting.selfPlan}
 		/>
 	</Field.FieldGroup>
 </FormDialog>
