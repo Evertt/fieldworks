@@ -30,6 +30,7 @@ import {
 	changedAt,
 	recordChangedAt,
 	type Revoked,
+	startTime,
 	streamOf,
 	watchChanges,
 	watchEvery,
@@ -71,7 +72,7 @@ export function live(
 	return answering(changes, answer ?? answerWhen(organizationId, watched));
 }
 
-/** How long a change stays in `liveFeed()`'s answers (ms). */
+/** How long a change stays in `liveFeed()`'s answers, from when it was first told (ms). */
 export const FEED_WINDOW = 10_000;
 
 /** A change as a feed presents it: its record and stream, and when it was made. */
@@ -88,30 +89,34 @@ interface FeedChange {
  * after each burst, as `present` makes them of its changes (leaving out those the user mustn't
  * hear of: a burst with none left answers nothing). An answer repeats the changes of the last
  * `FEED_WINDOW` ms, so a client that reads only the latest answer (a live query's `current`) misses
- * none that came in quick succession; it tells them apart by when they were made.
+ * none that came in quick succession; it tells them apart by when they were made. So an answer's
+ * `now` is the time of the last change it took in, not the clock's: a change made while `present`
+ * was busy comes in the next answer, and is still news there.
  */
 export function liveFeed<T extends FeedChange>(
 	types: readonly ChangeType[],
 	present: (changes: Change[]) => T[] | Promise<T[]>,
 ): AsyncGenerator<FeedAnswer<T>, void> {
 	const { organizationId } = currentTenant();
-	const since = Date.now();
-	/** The changes in the window, by record and stream, oldest first. */
-	const recent = new Map<string, T>();
+	const since = startTime(organizationId);
+	let now = since;
+	/** The changes in the window and when they were told, by record and stream, oldest first. */
+	const recent = new Map<string, { change: T; told: number }>();
 	return answering(watchEvery(organizationId, types), async (batch) => {
 		const presented = batch ? await present(batch) : [];
 		if (batch && !presented.length) return skip;
-		const now = Date.now();
+		if (batch) now = batch[batch.length - 1].at;
+		const told = Date.now();
 		for (const change of presented) {
 			const key = `${change.type}/${change.id ?? ""}/${change.stream}`;
 			recent.delete(key);
-			recent.set(key, change);
+			recent.set(key, { change, told });
 		}
-		for (const [key, change] of recent) {
-			if (change.at >= now - FEED_WINDOW) break;
+		for (const [key, earlier] of recent) {
+			if (earlier.told >= told - FEED_WINDOW) break;
 			recent.delete(key);
 		}
-		return { since, now, changes: [...recent.values()] };
+		return { since, now, changes: [...recent.values()].map(({ change }) => change) };
 	});
 }
 

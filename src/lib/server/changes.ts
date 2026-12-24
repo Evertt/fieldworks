@@ -44,7 +44,7 @@ export interface Change {
 	 * later change to the record replaces this one in a batch (`watch()`).
 	 */
 	revokedFrom?: Revoked[];
-	/** When it was announced (epoch ms). */
+	/** When it was announced (epoch ms), later than every earlier change of the organization's. */
 	at: number;
 }
 
@@ -65,6 +65,27 @@ const lastChanged = new Map<string, number>();
  */
 const recordChanged = new Map<string, number>();
 
+/**
+ * The latest time given out in each organization (epoch ms). Changes are told apart by when they
+ * were made, so no two of an organization's have the same time, nor one a feed started at: one in
+ * the same millisecond gets the next.
+ */
+const latestTime = new Map<string, number>();
+
+/** When a feed of the organization's changes starts: later than those made, before those to come. */
+export function startTime(organizationId: string) {
+	const at = Math.max(Date.now(), latestTime.get(organizationId) ?? 0);
+	latestTime.set(organizationId, at);
+	return at;
+}
+
+/** The time of the organization's next change. */
+function nextTime(organizationId: string) {
+	const at = Math.max(Date.now(), (latestTime.get(organizationId) ?? 0) + 1);
+	latestTime.set(organizationId, at);
+	return at;
+}
+
 /** Which of its record's streams a change is in. */
 export const streamOf = (change: Pick<Change, "action">): ChangeStream =>
 	actionPolicy(change.action).stream;
@@ -78,7 +99,7 @@ export function announceChange(
 	type: ChangeType,
 	details: ChangeDetails = {},
 ) {
-	const change: Change = { ...details, type, at: Date.now() };
+	const change: Change = { ...details, type, at: nextTime(organizationId) };
 	lastChanged.set(`${organizationId}/${type}`, change.at);
 	if (details.id) {
 		recordChanged.set(`${organizationId}/${type}/${details.id}/${streamOf(change)}`, change.at);

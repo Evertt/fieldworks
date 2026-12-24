@@ -123,7 +123,13 @@ export class ChangeFeed {
 			const key = `${keyOf(change)}/${change.stream}`;
 			if (change.at > (this.#lastChanges.get(key)?.at ?? 0)) this.#lastChanges.set(key, change);
 		}
-		for (const subscribers of this.#subscribers.values()) {
+		// The followers of a record that ended come first: a page that leaves on it can keep what else
+		// it follows (the order's customer) from refreshing it into a 404.
+		const ended = new Set(answer.changes.filter(endsReading).map(keyOf));
+		const byEnded = [...this.#subscribers].toSorted(
+			([a], [b]) => Number(ended.has(b)) - Number(ended.has(a)),
+		);
+		for (const [, subscribers] of byEnded) {
 			for (const subscriber of subscribers) {
 				// Subscribed before the feed's first answer, without a read time: from now on.
 				subscriber.known ??= answer.since;
@@ -139,14 +145,18 @@ export class ChangeFeed {
 
 	/**
 	 * The latest change in each stream that `subject` follows, of those made after `from`, oldest
-	 * first; only the one that ended the viewer's reading, if any did (a refresh would be a 404).
+	 * first; only the one that ended the viewer's reading, if any did, whichever stream is followed
+	 * (a refresh would be a 404).
 	 */
 	#newsOf({ stream, ...record }: Followed, from: number) {
-		const news = (stream ? [stream] : changeStreams)
+		const news = changeStreams
 			.map((one) => this.#lastChanges.get(`${keyOf(record)}/${one}`))
 			.filter((change) => change !== undefined && change.at > from) as TenantChange[];
 		const end = news.find(endsReading);
-		return end ? [end] : news.toSorted((a, b) => a.at - b.at);
+		if (end) return [end];
+		return news
+			.filter((change) => !stream || change.stream === stream)
+			.toSorted((a, b) => a.at - b.at);
 	}
 
 	/** Tells `subscriber` of what it hasn't heard of yet, up to `answer`. */
