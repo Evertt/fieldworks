@@ -21,12 +21,15 @@
 	}: {
 		order: {
 			number: string;
+			version: number;
 			description: string;
 			engineerId: number | null;
 			scheduledFor: Temporal.Instant | null;
 		};
 	} = $props();
 
+	let open = $state(false);
+	let version = $state<number>();
 	const engineers = $derived(await getAssignableEngineers());
 	const form = $derived(planFromPhone.for(order.number));
 	const planned = $derived(order.scheduledFor?.toZonedDateTimeISO(getTimeZone()));
@@ -35,12 +38,19 @@
 </script>
 
 <FormDialog
+	bind:open={
+		() => open,
+		(value) => {
+			if (value) version = order.version;
+			open = value;
+		}
+	}
 	{form}
 	title={m.portal_planner_plan_order()}
 	description="{order.number}: {order.description}"
 	submitLabel={m.portal_planner_plan_order()}
 	submitIcon={CalendarPlusIcon}
-	hidden={{ number: order.number }}
+	hidden={{ number: order.number, version: String(version ?? order.version) }}
 	ondone={(answer, sentAt) =>
 		toastChange(m.portal_planner_planned({ number: order.number }), answer?.undo, {
 			sentAt,
