@@ -1,4 +1,4 @@
-import { and, eq, getTableName, sql } from "drizzle-orm";
+import { and, eq, getTableName, sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import {
@@ -36,16 +36,24 @@ const coreTargets: Record<NumberKind, NumberTarget> = {
  */
 export async function nextNumber(tx: Transaction, kind: NumberKind | NumberTarget) {
 	const { format, table, column } = typeof kind === "string" ? coreTargets[kind] : kind;
+	// Imported orders retain their original numbers. Count their trailing decimal
+	// sequence even when they have no ORD-year prefix, including while held for Undo.
+	const sequence = (value: SQLiteColumn | SQL) =>
+		kind === "order"
+			? sql<
+					number | null
+				>`max(cast(substr(${value}, length(rtrim(${value}, '0123456789')) + 1) as integer))`
+			: sql<number | null>`max(cast(substr(${value}, ${sequenceStart(format)}) as integer))`;
 	const [row] = await tx
 		.select({
-			last: sql<number | null>`max(cast(substr(${column}, ${sequenceStart(format)}) as integer))`,
+			last: sequence(column),
 		})
 		.from(table)
 		.where(inTenant(table));
 	const number = sql`json_extract(${deletionRow.values}, ${"$." + column.name})`;
 	const [kept] = await tx
 		.select({
-			last: sql<number | null>`max(cast(substr(${number}, ${sequenceStart(format)}) as integer))`,
+			last: sequence(number),
 		})
 		.from(deletionRow)
 		.where(and(inTenant(deletionRow), eq(deletionRow.tableName, getTableName(table))));

@@ -7,6 +7,7 @@
 	"include": [
 		"src",
 		"scripts/modules.ts",
+		"scripts/my24/**/*.ts",
 		"scripts/modules/**/*.ts",
 		"scripts/test-dates.ts",
 		"scripts/test-dates.spec.ts",
