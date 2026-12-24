@@ -563,7 +563,11 @@ test("only the engineer's own jobs and tenant units can supply a follow-up, and 
 	]);
 });
 test("signed links go separately, once per address, and can be requested again by the office", async () => {
-	const id = String(own.id);
+	const [job] = await rows<Order>(
+		'select id, number from "order" where engineer_id = ? and status = ? limit 1',
+		[mine, "in_progress"],
+	);
+	const id = String(job.id);
 	const recipients = "extra@example.org, EXTRA@example.org";
 	expect(
 		(
@@ -581,7 +585,7 @@ test("signed links go separately, once per address, and can be requested again b
 	).toBe(200);
 	expect(sent.filter((mail) => mail.to === "extra@example.org")).toHaveLength(1);
 	expect(sent.find((mail) => mail.to === "extra@example.org")?.text).toContain(
-		"/portal/orders/" + own.number,
+		"/portal/orders/" + job.number,
 	);
 	expect((await as(north.member, () => submit(resendSigned, { id, recipients }))).status).toBe(200);
 	expect(

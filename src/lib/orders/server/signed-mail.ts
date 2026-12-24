@@ -5,7 +5,7 @@ import * as v from "valibot";
 
 import { email, id, textMax } from "#lib/schema.ts";
 import { idInTenant, tenantJoin, sameTenant } from "#lib/server/auth/index.ts";
-import type { Transaction } from "#lib/server/db/index.ts";
+import { db, type Transaction } from "#lib/server/db/index.ts";
 import { customer, order, orderSignoff } from "#lib/server/db/schema.ts";
 import { afterCommit } from "#lib/server/db/serialize.ts";
 import { sendMail } from "#lib/server/mail/index.ts";
@@ -65,4 +65,8 @@ export async function signedMail(
 	const subject = m.orders_mail_subject();
 	const text = m.orders_mail_body() + "\n\n" + link.href;
 	for (const recipient of to) afterCommit(() => sendMail({ to: recipient, subject, text }));
+}
+
+export function resendWorkOrder(id: number, mailCustomer: boolean, recipients: string[]) {
+	return db.transaction((tx) => signedMail(tx, id, mailCustomer, recipients));
 }
