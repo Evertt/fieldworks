@@ -24,7 +24,7 @@
 	{form}
 	title={m.purchasing_receive_title({ number: purchase.order.number })}
 	submitLabel={m.purchasing_receive()}
-	hidden={{ id: String(purchase.order.id) }}
+	hidden={{ id: String(purchase.order.id), revision: String(purchase.order.revision) }}
 	done={m.purchasing_received_done()}
 	class="max-h-[90dvh] overflow-y-auto"
 	reset

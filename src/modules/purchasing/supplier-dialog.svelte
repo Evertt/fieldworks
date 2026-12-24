@@ -19,7 +19,10 @@
 	title={supplier
 		? m.purchasing_supplier_edit({ name: supplier.name })
 		: m.purchasing_supplier_new()}
-	hidden={{ id: supplier ? String(supplier.id) : "" }}
+	hidden={{
+		revision: supplier ? String(supplier.revision) : undefined,
+		id: supplier ? String(supplier.id) : "",
+	}}
 	done={m.purchasing_supplier_saved()}
 	reset={!supplier}
 	class="max-h-[90dvh] overflow-y-auto"

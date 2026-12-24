@@ -38,7 +38,7 @@
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
-				{#each suppliers as supplier (supplier.id)}
+				{#each suppliers as supplier (supplier.id + "-" + supplier.revision)}
 					<Table.Row data-supplier={supplier.name}>
 						<Table.Cell>
 							<span class="font-medium">{supplier.name}</span>

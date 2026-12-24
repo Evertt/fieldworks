@@ -24,7 +24,7 @@
 	};
 	const view = $derived.by(() => {
 		const show = page.url.searchParams.get("show") ?? "open";
-		return show in views ? show : "open";
+		return Object.hasOwn(views, show) ? show : "open";
 	});
 	const here = resolve("/(app)/(modules)/purchasing");
 	const statuses = $derived([...views[view].statuses]);

@@ -77,5 +77,8 @@
 	"purchasing_enum_purchase_status_draft": "Draft",
 	"purchasing_enum_purchase_status_ordered": "Ordered",
 	"purchasing_enum_purchase_status_received": "Received",
-	"purchasing_enum_purchase_status_cancelled": "Cancelled"
+	"purchasing_enum_purchase_status_cancelled": "Cancelled",
+	"purchasing_precision": "Use at most two decimal places.",
+	"purchasing_too_large": "This amount is too large to calculate accurately.",
+	"purchasing_supplier_message": "Remarks for the supplier (included in the email)"
 }
