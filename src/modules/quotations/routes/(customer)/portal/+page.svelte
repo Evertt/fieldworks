@@ -12,13 +12,11 @@
 	refreshOnActivity(() => getMyQuotations().refresh(), { types: ["quotation"] });
 </script>
 
-<div class="print:hidden">
-	<AppBar
-		title={m.quotations_title()}
-		back={{ href: resolve("/(customer)/portal/more"), label: m.client_tab_more() }}
-	/>
-	<p class="text-sm text-muted-foreground">{m.quotations_client()}</p>
-</div>
+<AppBar
+	title={m.quotations_title()}
+	back={{ href: resolve("/(customer)/portal/more"), label: m.client_tab_more() }}
+/>
+<p class="text-sm text-muted-foreground print:hidden">{m.quotations_client()}</p>
 {#each offers as offer (offer.id)}
 	<Sheet {offer}>
 		{#if offer.state === "sent" && !offer.expired}
