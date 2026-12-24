@@ -338,6 +338,15 @@ A hand-rolled `setTimeout` debounce or observer is refused (`src/tests/unit/rune
   and `<Diagram viewBox label>` with SVG coloured by the theme's variables. A line that starts
   with a component tag ends the Markdown paragraph before it: keep a tag on the line of the text
   it belongs to.
+- **An explained word** is `<Term id="gate" />`: dotted underlined, it opens a card that says what it
+  is and links to its pages, code and tables. The words are in `src/wiki/terms.ts` (every module is
+  one by its id). In a message, write `[[gate|the gate]]` and show it with `<TermText>`. A step-by-step
+  diagram is `<Sequence>` with its lanes and steps, a box in a diagram `<Box>` (`#wiki/parts/`).
+- **The data model's diagram** reads the tables from the schema's newest snapshot
+  (`virtual:wiki-app`, `scripts/wiki-app.ts`). A new table needs a part in
+  `src/wiki/widgets/data-model/data-model.ts` and a line in both languages (`wiki_table_<name>`,
+  `table-notes.ts`), and a new module a place in `widgets/module-links/module-links.ts` and a note in
+  `module-notes.ts`: `data-model.spec.ts`, `module-links.spec.ts` and the types say so.
 - **A widget** is a folder in `src/wiki/widgets/`: a `.ts` that reads what it shows from the app's
   own code (the transition table, the module graph, the themes), so it can't drift, with a spec
   in `src/tests/unit/wiki/widgets/`; and a `.svelte` that renders it with the kit's components,

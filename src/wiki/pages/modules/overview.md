@@ -11,6 +11,7 @@ covers: []
   import DocsPointer from "#wiki/parts/docs-pointer.svelte";
   import HowItWorks from "#wiki/parts/how-it-works.svelte";
   import SourceLink from "#wiki/parts/source-link.svelte";
+  import ModuleLinks from "#wiki/widgets/module-links/module-links.svelte";
   import ModuleMap from "#wiki/widgets/module-map/module-map.svelte";
   import TryIt from "#wiki/parts/try-it.svelte";
 </script>
@@ -44,6 +45,12 @@ Switch a module off below and see what goes with it. Modules drawn with a line t
 | [Partner programme](/wiki/modules/partner-programme)  | Partner programme        | A yearly bonus for partners, as cash or parts credit.                 |
 | [Parts shop](/wiki/modules/parts-shop)                | Parts shop               | Partners order parts in the portal and pay with parts credit.         |
 | [Schedule](/wiki/modules/schedule)                    | Schedule                 | Who does which order, and when: week, month and day.                  |
+| [Quotations](/wiki/modules/quotations)                | Quotations               | Offer work and prices, collect a signature, turn it into an order.    |
+| [Purchasing](/wiki/modules/purchasing)                | Purchasing               | Order materials from suppliers and take what comes into stock.        |
+| [Service charges](/wiki/modules/charges)              | Service charges          | Travel, distance, a call-out and extra work on an order.              |
+| [Trips](/wiki/modules/trips)                          | Trips                    | A series of visits, and the crew for it.                              |
+| [Hours and leave](/wiki/modules/workforce)            | Hours and leave          | Week hours, other work, leave and sickness.                           |
+| [Transport](/wiki/modules/transport)                  | Transport                | Transport and warehouse for a haulier.                                |
 
 ## Switching modules
 
@@ -72,6 +79,11 @@ A module's manifest can say two things about other modules.
 - **enhances**: it does more when the other is on, and works fine without it. Checklists enhance
   condition and the parts shop: with condition on, a unit's inspection status goes into its
   condition, and with the parts shop on, a rejected point suggests the part that fixes it.
+
+Every module and the ones it builds on. Pick one to read how it works, where it shows and what it
+plugs into:
+
+<ModuleLinks />
 
 Only `requires` decides what is on. If you switch off a module that another one only enhances, the
 other keeps working and simply stops showing the extra.

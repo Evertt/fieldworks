@@ -58,6 +58,18 @@ export const actorLabels: Record<OrderActor, () => string> = {
 	invoicing: m.wiki_actor_invoicing,
 };
 
+/** What each status means, which may name terms (`[[mail|mail]]`). */
+export const statusNotes: Record<OrderStatus, () => string> = {
+	awaiting_acceptance: m.wiki_term_st_wait_text,
+	quote: m.wiki_term_st_quote_text,
+	scheduled: m.wiki_term_st_planned_text,
+	on_the_way: m.wiki_term_st_way_text,
+	in_progress: m.wiki_term_st_busy_text,
+	completed: m.wiki_term_st_done_text,
+	invoiced: m.wiki_term_st_billed_text,
+	cancelled: m.wiki_term_st_off_text,
+};
+
 /**
  * The drawing's size, in its own units. Narrow and tall, so its text stays legible on a phone: the
  * lifecycle runs down a column, and cancelled stands beside it.

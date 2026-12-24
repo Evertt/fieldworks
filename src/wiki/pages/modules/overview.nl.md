@@ -7,6 +7,7 @@ summary: De optionele modules, hoe een tenant ze aan- en uitzet, en wat van wat 
   import DocsPointer from "#wiki/parts/docs-pointer.svelte";
   import HowItWorks from "#wiki/parts/how-it-works.svelte";
   import SourceLink from "#wiki/parts/source-link.svelte";
+  import ModuleLinks from "#wiki/widgets/module-links/module-links.svelte";
   import ModuleMap from "#wiki/widgets/module-map/module-map.svelte";
   import TryIt from "#wiki/parts/try-it.svelte";
 </script>
@@ -41,6 +42,12 @@ Zet hieronder een module uit en zie wat er meegaat. Modules met een lijn naar ee
 | [Partnerprogramma](/wiki/modules/partner-programme)      | Een jaarlijkse bonus voor partners, als cash of als Parts Credit.         |
 | [Onderdelen Shop](/wiki/modules/parts-shop)              | Partners bestellen onderdelen in het portaal en betalen met Parts Credit. |
 | [Planning](/wiki/modules/schedule)                       | Wie welke opdracht doet, en wanneer: per week, maand en dag.              |
+| [Offertes](/wiki/modules/quotations)                     | Werk en prijzen aanbieden, laten tekenen en er een opdracht van maken.    |
+| [Inkoop](/wiki/modules/purchasing)                       | Materialen bestellen bij leveranciers en de levering op voorraad zetten.  |
+| [Servicekosten](/wiki/modules/charges)                   | Reizen, afstand, voorrijden en meerwerk op een opdracht.                  |
+| [Ritten](/wiki/modules/trips)                            | Een reeks bezoeken, en de ploeg die erbij hoort.                          |
+| [Uren en verlof](/wiki/modules/workforce)                | Weekuren, ander werk, verlof en ziekte.                                   |
+| [Transport](/wiki/modules/transport)                     | Transport en magazijn voor een vervoerder.                                |
 
 ## Modules aan- en uitzetten
 
@@ -75,6 +82,11 @@ andere modules.
   verrijkt Onderdelenbeheer en Onderdelen Shop: met Onderdelenbeheer aan gaat de keuringsstatus
   van een apparaat mee in zijn conditie, en met Onderdelen Shop aan stelt een afgekeurd punt het
   onderdeel voor dat het oplost.
+
+Alle modules, met de modules waarop ze voortbouwen. Kies er een om te lezen hoe hij werkt, waar je hem
+ziet en waarop hij inhaakt:
+
+<ModuleLinks />
 
 Alleen `requires` bepaalt wat er aan staat. Zet je een module uit die een andere alleen verrijkt,
 dan blijft die andere gewoon werken en laat hij alleen het extraatje niet meer zien.

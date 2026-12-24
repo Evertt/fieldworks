@@ -3,7 +3,7 @@
 	The order lifecycle, drawn from `orderTransitions` (`lifecycle-graph.ts`): every status, and the
 	moves between them coloured by who makes them. Choosing a status lights up the moves that leave
 	it (`data-active`; the office's moves by hand, dashed, are drawn only then) and dims the rest,
-	and lists how an order leaves it and how it gets there, and who does each.
+	and says what it means, how an order leaves it and how it gets there, and who does each.
 -->
 <script lang="ts">
 	import { label } from "#lib/i18n/index.ts";
@@ -12,6 +12,7 @@
 	import { cn } from "#lib/utils.ts";
 	import Diagram from "#wiki/parts/diagram.svelte";
 	import InlineCode from "#wiki/parts/inline-code.svelte";
+	import TermText from "#wiki/parts/term-text.svelte";
 
 	import {
 		actorLabels,
@@ -22,6 +23,7 @@
 		lifecycleEdges,
 		nodeWidth,
 		statusLayout,
+		statusNotes,
 	} from "./lifecycle-graph.ts";
 
 	const id = $props.id();
@@ -175,6 +177,9 @@
 							>{chosen}</code
 						>
 					</p>
+					{#each statusNotes[chosen]().split("\n\n") as paragraph, index (index)}
+						<p class="mt-1.5 leading-relaxed"><TermText text={paragraph} /></p>
+					{/each}
 					{@render moveList(m.wiki_lifecycle_leaves(), moves.out, "to")}
 					{@render moveList(m.wiki_lifecycle_arrives(), moves.in, "from")}
 				{:else}
