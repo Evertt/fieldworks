@@ -54,7 +54,7 @@
 	description={data.customer.name}
 	hidden={{ customer: data.customer.code, dockId: dock && String(dock.id) }}
 	done={(result) => result?.code && m.docks_saved({ code: result.code })}
-	class="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+	class="sm:max-w-lg"
 >
 	{#snippet trigger(props)}
 		{#if dock}

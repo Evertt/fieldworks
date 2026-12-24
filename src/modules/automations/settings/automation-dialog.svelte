@@ -66,7 +66,7 @@
 	hidden={automation ? { id: String(automation.id) } : {}}
 	reset={!automation}
 	done={m.automations_saved()}
-	class="max-h-[90svh] overflow-y-auto sm:max-w-2xl"
+	class="sm:max-w-2xl"
 	bind:open
 >
 	<Field.FieldGroup>

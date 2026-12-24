@@ -406,8 +406,6 @@
 	"orders_statistics": "Statistieken",
 	"orders_statistics_description": "De opdrachten die in een jaar zijn gemaakt, naar wat ervan is geworden.",
 	"orders_statistics_per_month": "Opdrachten per maand",
-	"orders_statistics_year_before": "Het jaar ervoor",
-	"orders_statistics_year_after": "Het jaar erna",
 	"orders_statistics_all_types": "Alle soorten",
 	"orders_statistics_month": "Maand",
 	"orders_statistics_per_type": "Per soort",

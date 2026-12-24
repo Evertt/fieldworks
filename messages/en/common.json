@@ -393,5 +393,7 @@
 	"common_nav_assistant": "Planning assistant",
 	"common_month_before": "The month before",
 	"common_month_after": "The month after",
+	"common_year_before": "The year before",
+	"common_year_after": "The year after",
 	"common_day_count": "{day}: {count} planned"
 }

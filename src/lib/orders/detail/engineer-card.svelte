@@ -106,7 +106,6 @@
 						: m.orders_no_engineer()}
 					hidden={{ id: String(orderId), version: String(version) }}
 					done={m.orders_colleagues_saved()}
-					class="max-h-[90dvh] overflow-y-auto"
 				>
 					{#snippet trigger(props)}
 						<Button {...props} variant="outline" size="sm" class="self-start">

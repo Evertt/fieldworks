@@ -406,8 +406,6 @@
 	"orders_statistics": "Statistics",
 	"orders_statistics_description": "The orders made in a year, by what became of them.",
 	"orders_statistics_per_month": "Orders per month",
-	"orders_statistics_year_before": "The year before",
-	"orders_statistics_year_after": "The year after",
 	"orders_statistics_all_types": "All types",
 	"orders_statistics_month": "Month",
 	"orders_statistics_per_type": "Per type",

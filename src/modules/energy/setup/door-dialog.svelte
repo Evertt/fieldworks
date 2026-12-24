@@ -52,7 +52,7 @@
 	description={m.energy_setup_door_description()}
 	hidden={{ energySiteId: String(siteId), doorId: door && String(door.id) }}
 	done={(result) => m.energy_setup_saved({ name: result?.code ?? "" })}
-	class="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+	class="sm:max-w-lg"
 >
 	{#snippet trigger(props)}
 		{#if door}

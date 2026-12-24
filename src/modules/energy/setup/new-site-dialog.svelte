@@ -43,7 +43,7 @@
 	title={m.energy_setup_add_site()}
 	submitLabel={m.energy_setup_add_site()}
 	description={site ? `${site.customer} · ${site.name}` : m.energy_setup_add_site_description()}
-	class="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
+	class="sm:max-w-xl"
 >
 	{#snippet trigger(props)}
 		<Button {...props} variant="outline" size="sm" data-energy-add-site={site?.id ?? true}>

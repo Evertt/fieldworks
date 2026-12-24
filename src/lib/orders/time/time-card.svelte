@@ -141,7 +141,7 @@
 			}}
 			done={m.orders_time_saved()}
 			reset
-			class="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+			class="sm:max-w-lg"
 			bind:open
 		>
 			<Field.FieldGroup class="grid grid-cols-2 gap-4">

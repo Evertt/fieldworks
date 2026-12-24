@@ -69,7 +69,7 @@
 	hidden={{ serialNumber: unit.serialNumber, id: editing ? String(editing.id) : "" }}
 	reset={!editing}
 	done={m.condition_component_saved_toast()}
-	class="max-h-[90svh] overflow-y-auto sm:max-w-lg"
+	class="sm:max-w-lg"
 	bind:open
 >
 	<Field.FieldGroup>

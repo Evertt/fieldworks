@@ -64,7 +64,7 @@
 	submitLabel={m.customers_site_save()}
 	hidden={site ? { id: String(site.id) } : { customerId: String(customer.id) }}
 	done={m.customers_site_saved()}
-	class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+	class="sm:max-w-2xl"
 	bind:open
 >
 	<Field.FieldGroup class="grid gap-6 md:grid-cols-2">

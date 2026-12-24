@@ -31,7 +31,7 @@
 	ondone={() => {
 		rows = [counter++];
 	}}
-	class="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
+	class="sm:max-w-xl"
 >
 	{#snippet trigger(props)}<Button {...props} disabled={!orders.length}
 			><PlusIcon />{m.trips_new()}</Button

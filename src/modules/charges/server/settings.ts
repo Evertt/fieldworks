@@ -8,6 +8,5 @@ import { chargeSettings } from "./schema.ts";
 const rate = () => v.pipe(cents(), wholeIn({ max: 1000000, tooHigh: m.charges_limit }));
 export const { getSettings, saveSettings } = defineTenantSettings("charges", chargeSettings, {
 	subject: "charge_settings",
-	settingsOnly: true,
 	schema: v.object({ travel: rate(), distance: rate(), callOut: rate(), extra: rate() }),
 });

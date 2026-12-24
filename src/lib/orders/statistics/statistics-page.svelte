@@ -6,16 +6,15 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
-	import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
-	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import FilterChips from "#lib/components/filter-chips.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
+	import YearNav from "#lib/components/year-nav.svelte";
+	import { askedYear } from "#lib/components/year-nav.ts";
 	import { currentDay } from "#lib/dates.ts";
 	import { formatNumber, label } from "#lib/i18n/index.ts";
 	import { orderTypes } from "#lib/models.ts";
-	import { yearBounds } from "#lib/schema.ts";
 
 	import { getOrderTypes } from "../type-settings/type-settings.remote.ts";
 	import { offeredOrderTypes } from "../types.ts";
@@ -24,11 +23,7 @@
 	import { getOrderStatistics } from "./statistics.remote.ts";
 
 	const thisYear = currentDay().year;
-	const year = $derived.by(() => {
-		const asked = Number(page.url.searchParams.get("year") ?? thisYear);
-		const known = Number.isInteger(asked) && asked >= yearBounds.min && asked <= thisYear;
-		return known ? asked : thisYear;
-	});
+	const year = $derived(askedYear(page.url.searchParams));
 	const type = $derived(
 		orderTypes.find((each) => each === page.url.searchParams.get("type")) ?? null,
 	);
@@ -56,27 +51,7 @@
 	]}
 >
 	{#snippet actions()}
-		<Button
-			href={year > yearBounds.min ? to({ year: year - 1 }) : undefined}
-			disabled={year <= yearBounds.min}
-			variant="outline"
-			size="icon"
-			aria-label={m.orders_statistics_year_before()}
-			data-sveltekit-replacestate
-		>
-			<ChevronLeftIcon />
-		</Button>
-		<span class="px-2 text-lg font-semibold tabular-nums" data-year>{year}</span>
-		<Button
-			href={year < thisYear ? to({ year: year + 1 }) : undefined}
-			disabled={year >= thisYear}
-			variant="outline"
-			size="icon"
-			aria-label={m.orders_statistics_year_after()}
-			data-sveltekit-replacestate
-		>
-			<ChevronRightIcon />
-		</Button>
+		<YearNav {year} max={thisYear} href={(other) => to({ year: other })} />
 	{/snippet}
 </PageHeader>
 

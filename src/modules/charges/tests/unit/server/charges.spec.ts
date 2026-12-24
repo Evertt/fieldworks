@@ -59,3 +59,19 @@ test("service rates are manager-only, isolated, zero by default and seeded for S
 		expect((await read()).total).toBe(before.total),
 	);
 });
+
+test("a save that waited for another's logs what it changed of that one", async () => {
+	const saved = (travel: number) =>
+		as(shltr.owner, () => submit(saveCharges, { travel, distance: 0, callOut: 0, extra: 0 }));
+	await saved(10);
+	await Promise.all([saved(20), saved(10)]);
+	const log = await rows<{ changes: string }>(
+		"select changes from activity where organization_id=? and subject_type='charge_settings' order by id desc limit 2",
+		[organizationId("shltr")],
+	);
+	// Each entry starts where the one before it ended.
+	expect(log.map(({ changes }) => (JSON.parse(changes) as { travel: unknown }).travel)).toEqual([
+		[2000, 1000],
+		[1000, 2000],
+	]);
+});

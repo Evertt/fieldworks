@@ -393,5 +393,7 @@
 	"common_nav_assistant": "Planningsassistent",
 	"common_month_before": "De maand ervoor",
 	"common_month_after": "De maand erna",
+	"common_year_before": "Het jaar ervoor",
+	"common_year_after": "Het jaar erna",
 	"common_day_count": "{day}: {count} gepland"
 }

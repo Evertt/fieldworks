@@ -9,6 +9,8 @@
 	toasts why and it stays open. `updates` says which queries the submission refreshes, instead of
 	all of the page's.
 
+	One taller than the screen scrolls.
+
 	Open it with its `trigger`, or from outside with `bind:open`. The open dialog has a history
 	entry of its own (`historyDialog()`), so going back closes it; pass `history` when the opener
 	keeps that entry itself (to open it for a record, say).
@@ -17,6 +19,8 @@
 	import type { RemoteQueryUpdate } from "$app/server";
 	import type { Component, Snippet } from "svelte";
 	import type { HTMLInputAttributes } from "svelte/elements";
+
+	import { cn } from "#lib/utils.ts";
 
 	import type { HistoryDialog } from "../history-dialog.svelte.ts";
 	import {
@@ -103,7 +107,7 @@
 			{/snippet}
 		</Dialog.Trigger>
 	{/if}
-	<Dialog.Content class={className}>
+	<Dialog.Content class={cn("max-h-[90dvh] overflow-y-auto", className)}>
 		<Dialog.Header>
 			<Dialog.Title>{title}</Dialog.Title>
 			{#if description}

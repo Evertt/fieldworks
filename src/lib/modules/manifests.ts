@@ -118,6 +118,12 @@ export interface ModulePages {
 export const modulePages: Record<ModuleId, ModulePages> = generatedModulePages;
 
 /**
+ * Where a module's settings page leads once they're saved or left alone: its section, or for a
+ * module without one the organization's settings. A route id, for `resolve()`.
+ */
+export const settingsReturn = (id: ModuleId) => modulePages[id].home ?? "/(app)/settings";
+
+/**
  * The modules with integration endpoints (`routes/(api)/`, for systems outside the app): their
  * settings pages keep the tokens those post with (`<IntegrationTokensCard>`).
  */

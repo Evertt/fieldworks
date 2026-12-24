@@ -43,7 +43,6 @@
 	hidden={{ engineerId: String(engineerId), day: day.toString() }}
 	done={m.schedule_arranged()}
 	reset
-	class="max-h-[90dvh] overflow-y-auto"
 >
 	{#snippet trigger(props)}<Button {...props} variant="outline" size="sm" class="w-full min-w-0"
 			>{m.schedule_arrange()}</Button
