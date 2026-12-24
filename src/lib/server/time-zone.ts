@@ -28,3 +28,8 @@ export const handleTimeZone: Handle = ({ event, resolve }) => {
 		}),
 	);
 };
+
+/** A cron's day and transactional mail must not depend on the caller's browser cookie. */
+export function inServerZone<T>(work: () => T): T {
+	return requestTimeZone.run(runtimeTimeZone, work);
+}

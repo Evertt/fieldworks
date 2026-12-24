@@ -23,6 +23,7 @@ import { afterCommit } from "#lib/server/db/serialize.ts";
 import { sendMail } from "#lib/server/mail/index.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { inServerZone } from "#lib/server/time-zone.ts";
 
 import { CATCH_UP_DAYS } from "../model.ts";
 import { mailsFor } from "./mail.ts";
@@ -131,9 +132,11 @@ function carryOut(runs: readonly number[]) {
 	const { user: _user, ...tenant } = currentTenant();
 	const from = origin();
 	afterCommit(async () => {
-		await asSystem(tenant, async () => {
-			for (const run of runs) await perform(run, from);
-		});
+		await inServerZone(() =>
+			asSystem(tenant, async () => {
+				for (const run of runs) await perform(run, from);
+			}),
+		);
 	});
 }
 
