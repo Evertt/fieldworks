@@ -37,6 +37,7 @@ import {
 	type Visit,
 } from "../time/time.ts";
 import { findEngineerOrder } from "./field.ts";
+import { refusedWhole, saveOrderParts } from "./hooks.ts";
 
 /** Whether any time is registered on the order: its hours are then the entries' sum. */
 export const hasTime = async (runner: Runner, orderId: number) =>
@@ -90,7 +91,8 @@ const timeSubjects = (
 });
 
 /** Sets the order's hours to what its entries add up to. */
-async function addUp(tx: Transaction, orderId: number) {
+async function addUp(tx: Transaction, found: Awaited<ReturnType<typeof orderToTime>>) {
+	const orderId = found.id;
 	const entries = await tx
 		.select()
 		.from(orderTime)
@@ -99,6 +101,10 @@ async function addUp(tx: Transaction, orderId: number) {
 		.update(order)
 		.set({ laborHours: Math.max(0, hoursOf(timeTotals(entries).payable)) })
 		.where(idInTenant(order, orderId));
+	if (found.status === "completed")
+		await saveOrderParts({ tx, order: found, from: found.status, status: found.status }).catch(
+			refusedWhole,
+		);
 }
 
 /** How long the work took, by its times; `kept` for an entry that never had any. */
@@ -185,7 +191,7 @@ export const saveTime = (input: TimeInput) =>
 				...timeSubjects({ id, ...values }, found),
 			});
 		}
-		await addUp(tx, found.id);
+		await addUp(tx, found);
 		return found.number;
 	});
 
@@ -195,7 +201,7 @@ export const removeTime = (id: number) =>
 		const entry = await entryToChange(tx, id);
 		const found = await orderToTime(tx, entry.orderId);
 		await deleteAndLog(orderTime, { tx, ...timeSubjects(entry, found) });
-		await addUp(tx, found.id);
+		await addUp(tx, found);
 		return found.number;
 	});
 

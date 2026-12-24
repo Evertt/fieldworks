@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 
 import { acceptReportedOrder, rejectReportedOrder } from "#lib/orders/detail/acceptance.remote.ts";
 import { updateOrder } from "#lib/orders/order.remote.ts";
+import { saveOrderTime, deleteOrderTime } from "#lib/orders/remotes.ts";
 import { createOrders, transitionOrder } from "#lib/orders/server/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import {
@@ -279,6 +280,19 @@ test("accept, plan, travel and return signed work without completing the origina
 		note: "For North",
 		result: { signoff: { signerName: "Noor", engineerSignature: "engineer" } },
 	});
+	const time = { orderId: String(id), day: "2026-12-24", workStart: "08:00", workEnd: "10:00" };
+	expect(await as(shltr.engineer, () => submit(saveOrderTime, time))).toMatchObject({
+		status: 200,
+	});
+	expect((await read(job.number)).shares[0].result).toMatchObject({
+		hours: 2,
+		signoff: { signerName: "Noor" },
+	});
+	const entryId = String(await value("select id from order_time where order_id=?", [id]));
+	await as(shltr.member, () => submit(saveOrderTime, { ...time, entryId, correctionMinutes: -15 }));
+	expect((await read(job.number)).shares[0].result?.hours).toBe(1.75);
+	await as(shltr.member, () => submit(deleteOrderTime, { id: entryId }));
+	expect((await read(job.number)).shares[0].result?.hours).toBe(0);
 	expect(await as(north.member, () => call(finishOrder, job.id))).toMatchObject({ status: 200 });
 	expect((await read(job.number)).open).toBe(false);
 });
