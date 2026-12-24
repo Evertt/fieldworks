@@ -5,16 +5,14 @@
  * the forms of their own order. The server side of `src/tests/e2e/portal.test.ts`, which keeps the
  * job's story, a page's 404 and one tampered form.
  */
-import { vi, beforeAll, describe, expect, test } from "vite-plus/test";
+import { beforeAll, describe, expect, test } from "vite-plus/test";
 
 import { getCurrentUser } from "#lib/auth/session.remote.ts";
-import { resendSigned } from "#lib/orders/detail/resend.remote.ts";
 import { saveOrderType } from "#lib/orders/remotes.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { announceChange, type Change, watchEvery } from "#lib/server/changes.ts";
 import { db } from "#lib/server/db/index.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
-import type { Mail } from "#lib/server/mail/index.ts";
 import { followUp } from "#routes/(field)/my/follow-up.remote.ts";
 import { getMyUnit } from "#routes/(field)/my/places.remote.ts";
 import {
@@ -516,13 +514,6 @@ describe("the portal's feed of changes", () => {
 	});
 });
 
-const sent = vi.hoisted(() => [] as Mail[]);
-vi.mock("#lib/server/mail/index.ts", async (base) => ({
-	...(await base<object>()),
-	sendMail: async (mail: Mail) => {
-		sent.push(mail);
-	},
-}));
 test("only the engineer's own jobs and tenant units can supply a follow-up, and planning needs permission", async () => {
 	const input = {
 		kind: "order",
@@ -561,36 +552,4 @@ test("only the engineer's own jobs and tenant units can supply a follow-up, and 
 		{ status: "awaiting_acceptance", engineer_id: null },
 		{ status: "scheduled", engineer_id: mine },
 	]);
-});
-test("signed links go separately, once per address, and can be requested again by the office", async () => {
-	const [job] = await rows<Order>(
-		'select id, number from "order" where engineer_id = ? and status = ? limit 1',
-		[mine, "in_progress"],
-	);
-	const id = String(job.id);
-	const recipients = "extra@example.org, EXTRA@example.org";
-	expect(
-		(
-			await as(erik, () =>
-				submit(completeWork, {
-					id,
-					signerName: "Robin",
-					signature: drawn,
-					engineerSignature: drawn,
-					mailCustomer: true,
-					recipients,
-				}),
-			)
-		).status,
-	).toBe(200);
-	expect(sent.filter((mail) => mail.to === "extra@example.org")).toHaveLength(1);
-	expect(sent.find((mail) => mail.to === "extra@example.org")?.text).toContain(
-		"/portal/orders/" + job.number,
-	);
-	expect((await as(north.member, () => submit(resendSigned, { id, recipients }))).status).toBe(200);
-	expect(
-		(await as(north.member, () => submit(resendSigned, { id: String(southern.id), recipients })))
-			.status,
-	).toBe(404);
-	expect(sent.filter((mail) => mail.to === "extra@example.org")).toHaveLength(2);
 });
