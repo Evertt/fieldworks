@@ -14,7 +14,10 @@ import * as locations from "#lib/equipment/locations/documents.remote.ts";
 import { locationDocuments, unitDocuments } from "#lib/equipment/server/documents.ts";
 import * as orders from "#lib/orders/documents/documents.remote.ts";
 import { orderDocuments } from "#lib/orders/server/documents.ts";
+import { locationDocument } from "#lib/server/db/schema.ts";
 import { demoPdf } from "#lib/server/db/seed/documents.ts";
+import { defineDocuments } from "#lib/server/files/documents.ts";
+import { locationDocumentPrefix } from "#lib/server/files/keys.ts";
 import { GET as unitFile } from "#routes/documents/[id]/+server.ts";
 import { GET as locationFile } from "#routes/documents/location/[id]/+server.ts";
 import { GET as orderFile } from "#routes/documents/order/[id]/+server.ts";
@@ -48,6 +51,25 @@ const tenant = organizationId("shltr");
 const pdf = () => new File([demoPdf(["Plan"])], "plan.pdf", { type: "application/pdf" });
 
 type Form = Parameters<typeof submit>[0];
+
+/** Registrations the types refuse; never run. */
+export function refused() {
+	const kind = {
+		type: "location_document",
+		table: locationDocument,
+		prefix: locationDocumentPrefix,
+	} as const;
+	const parent = { type: "location", find: () => Promise.reject(new Error("never run")) } as const;
+	// @ts-expect-error a text column is no parent's id
+	defineDocuments({ ...kind, parent: { ...parent, key: "description" }, fields: [] });
+	// @ts-expect-error the size is a number, but no parent's id
+	defineDocuments({ ...kind, parent: { ...parent, key: "size" }, fields: [] });
+	// @ts-expect-error where the file is stored is nothing the office says
+	defineDocuments({ ...kind, parent: { ...parent, key: "locationId" }, fields: ["objectKey"] });
+	// @ts-expect-error nor is its parent
+	defineDocuments({ ...kind, parent: { ...parent, key: "locationId" }, fields: ["locationId"] });
+	defineDocuments({ ...kind, parent: { ...parent, key: "locationId" }, fields: ["description"] });
+}
 
 const kinds = [
 	{

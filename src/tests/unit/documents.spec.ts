@@ -5,7 +5,7 @@
  * daily sweep, or whose files the mobile app doesn't know, where a link to one would do nothing.
  */
 import { globSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { describe, expect, test } from "vite-plus/test";
 
@@ -28,6 +28,17 @@ const kindsIn = (source: string) =>
 	[...source.matchAll(/export const (\w+) = defineDocuments\(\{[\s\S]*?\btable: (\w+),/g)].map(
 		([, name, table]) => ({ name, table }),
 	);
+
+/** The kind that the route `file` serves, if that's all it does. */
+function servedBy(file: string, source: string) {
+	if (!file.endsWith("/[id]/+server.ts")) return undefined;
+	const exported = [...source.matchAll(/^export\b.*$/gm)].map(([line]) => line);
+	const [, name] =
+		/^export const GET: RequestHandler = \(\{ params \}\) => (\w+)\.serve\(params\.id!\);$/.exec(
+			exported.length === 1 ? exported[0] : "",
+		) ?? [];
+	return name;
+}
 
 const sources = files("src/**/*.ts").map((file) => ({ file, source: read(file) }));
 const tables = sources
@@ -55,16 +66,41 @@ describe("on the server", () => {
 		).toEqual([]);
 	});
 
-	test("each kind is served by a route and swept by the daily run", () => {
-		const routes = files("src/routes/documents/**/+server.ts").map(read).join("\n");
+	test("every file under /documents/, which the guard in hooks.server.ts lets through, only serves a kind", () => {
+		const served = files("src/routes/documents/**/*.*").map((file) => ({
+			file,
+			kind: servedBy(file, read(file)),
+		}));
+		expect(
+			served.filter(({ kind }) => !kind).map(({ file }) => file),
+			"only a +server.ts with GET = ({ params }) => <kind>.serve(params.id!)",
+		).toEqual([]);
+		expect(served.map(({ kind }) => String(kind)).toSorted()).toEqual(
+			kinds.map(({ name }) => name).toSorted(),
+		);
+	});
+
+	test("each kind is swept by the daily run", () => {
 		const daily = read("src/lib/server/jobs/daily.ts");
+		for (const { name } of kinds) expect(daily).toContain(`${name}.sweep(`);
+	});
+
+	test("each kind's forms take documentSchemas(), on a <DocumentsCard> beside them", () => {
 		for (const { name } of kinds) {
-			expect(routes, `a route in src/routes/documents/`).toContain(`${name}.serve(`);
-			expect(daily, "src/lib/server/jobs/daily.ts").toContain(`${name}.sweep(`);
+			const remotes = sources.filter(
+				({ file, source }) => file.endsWith(".remote.ts") && source.includes(`${name}.add(`),
+			);
+			expect(remotes, `the remote file of ${name}`).toHaveLength(1);
+			const [{ file, source }] = remotes;
+			expect(source, file).toContain("documentSchemas(");
+			const cards = files(`${dirname(file)}/*.svelte`).filter((card) =>
+				read(card).includes("<DocumentsCard"),
+			);
+			expect(cards, `the card of ${name}`).toHaveLength(1);
 		}
 	});
 
-	test("their forms take documentSchemas()", () => {
+	test("no other form has a document's title or file", () => {
 		const own = sources.filter(
 			({ file, source }) =>
 				file.endsWith(".remote.ts") &&
@@ -118,6 +154,16 @@ describe("in the mobile app", () => {
 			expect(isFile(path), path).toBe(false);
 		}
 	});
+});
+
+test("finds what a route serves, and nothing in one that does more", () => {
+	const get = "export const GET: RequestHandler = ({ params }) => unitDocuments.serve(params.id!);";
+	expect(servedBy("src/routes/documents/[id]/+server.ts", get)).toBe("unitDocuments");
+	expect(servedBy("src/routes/documents/[id]/+page.svelte", get)).toBeUndefined();
+	const post = `${get}\nexport const POST: RequestHandler = () => new Response();`;
+	expect(servedBy("src/routes/documents/x/[id]/+server.ts", post)).toBeUndefined();
+	const own = "export const GET: RequestHandler = ({ params }) => fileOf(params.id!);";
+	expect(servedBy("src/routes/documents/export/[id]/+server.ts", own)).toBeUndefined();
 });
 
 test("finds a table of documents and its kind", () => {

@@ -99,6 +99,13 @@ describe("a unit's documents", () => {
 		await card.getByRole("button", { name: "Edit Toegangsplan" }).click();
 		await app.page.getByRole("menuitem", { name: "Edit" }).click();
 		const dialog = app.page.getByRole("dialog");
+		// A cancelled edit doesn't come back.
+		await dialog.getByLabel("Title").fill("Afgebroken");
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await dialog.waitFor({ state: "detached" });
+		await card.getByRole("button", { name: "Edit Toegangsplan" }).click();
+		await app.page.getByRole("menuitem", { name: "Edit" }).click();
+		await expect.poll(() => dialog.getByLabel("Title").inputValue()).toBe("Toegangsplan");
 		await dialog.getByLabel("Title").fill("Toegangsplan intern");
 		await dialog.getByRole("checkbox", { name: "Also for the customer" }).click();
 		await app.submit(dialog.getByRole("button", { name: "Save" }));
