@@ -75,6 +75,7 @@ export type OrderDecision = {
 	completedAt: string | null;
 	engineerId: number | null;
 	scheduledFor: string | null;
+	scheduledUntil?: string | null;
 };
 
 /** Captures the decision or refuses a status the office cannot put back by hand. */
@@ -87,6 +88,7 @@ export function decisionOf(found: Order): OrderDecision {
 		completedAt: completedAt?.toString() ?? null,
 		engineerId,
 		scheduledFor: scheduledFor?.toString() ?? null,
+		scheduledUntil: found.scheduledUntil?.toString() ?? null,
 	};
 }
 
@@ -94,7 +96,7 @@ async function writeDecision(
 	tx: Transaction,
 	found: Order,
 	values: Pick<Order, "status"> &
-		Partial<Pick<Order, "completedAt" | "engineerId" | "scheduledFor">>,
+		Partial<Pick<Order, "completedAt" | "engineerId" | "scheduledFor" | "scheduledUntil">>,
 	mode: "transition" | "restore",
 ) {
 	await tx.update(order).set(values).where(idInTenant(order, found.id));
@@ -126,6 +128,7 @@ export async function restoreDecision(
 			status: to.status,
 			engineerId: to.engineerId,
 			completedAt: to.completedAt === null ? null : Temporal.Instant.from(to.completedAt),
+			scheduledUntil: to.scheduledUntil ? Temporal.Instant.from(to.scheduledUntil) : null,
 			scheduledFor: to.scheduledFor === null ? null : Temporal.Instant.from(to.scheduledFor),
 		},
 		"restore",
@@ -164,7 +167,17 @@ export async function transitionOrder(
 	if (found.status === status && (rule.same ?? "skip") === "skip") return moved;
 	const at = Temporal.Now.instant();
 	const completedAt = completion(rule.completedAt ?? "follows", status, found.completedAt, at);
-	const values = { ...columns, status, ...(completedAt !== undefined && { completedAt }) };
+	// Moving the appointment on the board keeps its elapsed duration.
+	const windowEnd =
+		columns.scheduledFor && found.scheduledFor && found.scheduledUntil
+			? { scheduledUntil: columns.scheduledFor.add(found.scheduledFor.until(found.scheduledUntil)) }
+			: {};
+	const values = {
+		...columns,
+		...windowEnd,
+		status,
+		...(completedAt !== undefined && { completedAt }),
+	};
 	await writeDecision(tx, found, values, "transition");
 	if (transition.verb === "accept") await decide(tx, found.id, null);
 	if (transition.verb === "reject") await decide(tx, found.id, transition.reason);

@@ -447,6 +447,24 @@ describe("the customer portal's checklists", () => {
 		});
 	});
 
+	test("print the customer reference and remarks without disclosing internal details", async () => {
+		const [done] = await contactsChecklists("completed");
+		await rows(
+			`update "order" set customer_reference='REF-23',customer_remarks='Clear driveway',purchase_number='Private PO',planning_remarks='Internal',contact_email='dispatch@example.org',scheduled_until=scheduled_for+3600 where id=(select order_id from checklist where id=?)`,
+			[done.id],
+		);
+		const printed = await as(shltr.customer, () => data(getClientWorkOrder, done.number));
+		expect(printed.order).toMatchObject({
+			customerReference: "REF-23",
+			customerRemarks: "Clear driveway",
+		});
+		expect(printed.order.scheduledFor!.until(printed.order.scheduledUntil!).total("minutes")).toBe(
+			60,
+		);
+		for (const key of ["purchaseNumber", "contactEmail", "planningRemarks", "externalId"])
+			expect(printed.order).not.toHaveProperty(key);
+	});
+
 	test("print the engineer's full name on the work order, as signed, but of the office not who", async () => {
 		const [done] = await contactsChecklists("completed");
 		const [jan] = await rows<{ id: string; name: string }>(

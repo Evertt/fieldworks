@@ -58,6 +58,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 			unique (customer_id, id),
 			foreign key (organization_id, customer_id) references customer (organization_id, id)
 		);
+		create table order_site (organization_id text, order_id integer, site_id integer, customer_id integer);
 		create table equipment (
 			id integer primary key, organization_id text not null, customer_id integer not null,
 			site_id integer not null,
@@ -105,6 +106,7 @@ beforeEach(async () => {
 	locals.tenant = tenant("north");
 	logged.mockClear();
 	registry.modules = [];
+	await db.run(sql`delete from order_site`);
 	await db.run(sql`delete from equipment`);
 	await db.run(sql`delete from customer_site`);
 	await db.run(sql`insert into customer_site (id, organization_id, customer_id, name, city, country)
@@ -195,6 +197,10 @@ describe("removeSite", () => {
 		});
 	});
 
+	test("keeps a site on an order without equipment", async () => {
+		await db.run(sql`insert into order_site values ('north',42,11,1)`);
+		expect(await failure(() => removeSite(11))).toEqual(["This site is still linked to an order."]);
+	});
 	test("refuses a site with equipment at it", async () => {
 		expect(await failure(() => removeSite(10))).toEqual([
 			"This site still has 1 equipment unit. Move it to another site first.",

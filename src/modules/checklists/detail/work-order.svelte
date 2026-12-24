@@ -53,6 +53,15 @@
 			<p class="text-muted-foreground">{order.description}</p>
 		</div>
 		<dl class="grid grid-cols-2 gap-x-6 gap-y-1">
+			{#if order.customerReference}<dt class="text-muted-foreground">
+					{m.orders_customer_reference()}
+				</dt>
+				<dd>{order.customerReference}</dd>{/if}
+			{#if order.scheduledFor}<dt class="text-muted-foreground">{m.orders_column_scheduled()}</dt>
+				<dd>
+					{formatDateTime(order.scheduledFor)}{#if order.scheduledUntil}
+						– {formatDateTime(order.scheduledUntil)}{/if}
+				</dd>{/if}
 			<dt class="text-muted-foreground">{m.checklists_print_type()}</dt>
 			<dd>{label("orderType", order.type)}</dd>
 			<dt class="text-muted-foreground">{m.checklists_print_status()}</dt>
@@ -78,7 +87,7 @@
 			<p class="font-medium">{order.customer.name}</p>
 			<p>{order.customer.contactName}</p>
 		</div>
-		<!-- Without units, a site is known only when the customer has just one. -->
+
 		{#if data.sites.length}
 			<div class="flex flex-col gap-0.5">
 				<h2 class="text-xs font-medium text-muted-foreground uppercase">
@@ -93,6 +102,10 @@
 		{/if}
 	</section>
 
+	{#if order.customerRemarks}<section>
+			<h2 class="text-sm font-semibold">{m.orders_customer_remarks()}</h2>
+			<p class="whitespace-pre-line">{order.customerRemarks}</p>
+		</section>{/if}
 	{#if data.units.length}
 		<section class="flex flex-col gap-2">
 			<h2 class="text-base font-semibold">

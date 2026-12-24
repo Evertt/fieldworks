@@ -67,6 +67,8 @@ beforeAll(async () => {
 			type: "inspection",
 			status: "quote",
 			priority: "normal",
+			customerReference: "buyer-82348",
+			purchaseNumber: "office-23819",
 			description: "Yearly inspection of the doors (test order)",
 			scheduledFor: "",
 			scheduledTime: "",
@@ -81,6 +83,16 @@ beforeAll(async () => {
 });
 
 describe("an order about several units", () => {
+	test("finds both references and saves the first unit’s site", async () => {
+		for (const q of ["BUYER-82348", "office-23819"])
+			expect((await listed({ q })).rows.map((row) => row.number)).toEqual([number]);
+		expect(
+			await value(
+				'select s.site_id from order_site s join "order" o on o.id=s.order_id where o.organization_id=? and o.number=?',
+				[northId, number],
+			),
+		).toBe(await value("select site_id from equipment where id=?", [units[0].id]));
+	});
 	test("is listed with its first unit and how many it has", async () => {
 		const { rows: found } = await listed({ q: number });
 		expect(found).toHaveLength(1);

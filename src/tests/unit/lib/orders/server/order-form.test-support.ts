@@ -37,6 +37,7 @@ export async function editForm(
 	changes: Record<string, unknown> = {},
 ) {
 	const { order } = await as(actor, () => data(getOrder, number));
+	const until = order.scheduledUntil?.toZonedDateTimeISO(getTimeZone());
 	const scheduled = order.scheduledFor?.toZonedDateTimeISO(getTimeZone());
 	const lines = await rows<{ material_id: number; quantity: number }>(
 		`select material_id, quantity from order_line where order_id = ? order by id`,
@@ -49,6 +50,16 @@ export async function editForm(
 		customerId: String(order.customerId),
 		equipmentIds: order.units.map((unit) => String(unit.id)),
 		engineerId: order.engineerId ? String(order.engineerId) : "",
+		siteId: order.siteId ? String(order.siteId) : "",
+		scheduledUntil: until?.toPlainDate().toString() ?? "",
+		untilTime: until?.toPlainTime().toString({ smallestUnit: "minute" }) ?? "",
+		contactName: order.contactName ?? "",
+		contactPhone: order.contactPhone ?? "",
+		contactEmail: order.contactEmail ?? "",
+		customerReference: order.customerReference ?? "",
+		purchaseNumber: order.purchaseNumber ?? "",
+		planningRemarks: order.planningRemarks ?? "",
+		customerRemarks: order.customerRemarks ?? "",
 		type: order.type,
 		status: order.status,
 		priority: order.priority,

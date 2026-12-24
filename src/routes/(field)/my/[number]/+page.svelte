@@ -22,8 +22,15 @@
 	import { SiteCard } from "#lib/customers/components.ts";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
-	import { formatTime } from "#lib/i18n/index.ts";
-	import { OrderPhotosCard, SignOff, TypeLabel, WorkUnits } from "#lib/orders/components.ts";
+	import { formatDateTime, formatTime } from "#lib/i18n/index.ts";
+	import {
+		OrderDocuments,
+		JobDetails,
+		OrderPhotosCard,
+		SignOff,
+		TypeLabel,
+		WorkUnits,
+	} from "#lib/orders/components.ts";
 	import { fieldActions, orderPriorityDisplay, orderStatusDisplay } from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
 
@@ -98,7 +105,10 @@
 		<h1 class="text-2xl font-semibold tracking-tight">{customer.name}</h1>
 		<p class="text-muted-foreground">
 			{#if order.scheduledFor}
-				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}
+				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(
+					order.scheduledFor,
+				)}{#if order.scheduledUntil}
+					– {formatDateTime(order.scheduledUntil)}{/if}
 			{:else}
 				{m.portal_no_time()}
 			{/if}
@@ -172,6 +182,7 @@
 	</Card.Content>
 </Card.Root>
 
+<JobDetails {order} site={data.sites[0]} />
 {#each data.sites as site (site.id)}
 	<SiteCard {site} title={m.portal_site()} />
 {/each}
@@ -219,6 +230,7 @@
 	props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
 />
 
+<OrderDocuments number={order.number} />
 <OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" />
 
 <NotesCard orderId={order.id} notes={data.notes} canAdd={actions.note} />

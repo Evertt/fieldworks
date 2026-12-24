@@ -24,6 +24,7 @@ import {
 	engineer,
 	equipment,
 	order,
+	orderSite,
 	orderUnit,
 } from "#lib/server/db/schema.ts";
 
@@ -65,7 +66,7 @@ export async function engineerSelf(): Promise<SQL> {
 /**
  * For a query on `customerSite`: the sites of the signed-in engineer's orders, which is where they
  * see what's needed on a site (contacts, access notes). A site with a unit on one of their orders,
- * or, for an order without units, its customer's only site: the sites the work record finds
+ * its chosen work site or, for an order without units, its customer's only site. See
  * (`readWorkRecord()`). The units and locations stay the tenant's for every engineer (the QR pages).
  */
 export async function engineerSites(): Promise<SQL> {
@@ -81,13 +82,18 @@ export async function engineerSites(): Promise<SQL> {
 	const [, unitOfLink] = tenantJoin(equipment, orderUnit.equipmentId);
 	const otherSite = alias(customerSite, "other_site");
 	const withUnit = sql`exists (select 1 from ${orderUnit} inner join ${order} on ${eq(orderUnit.orderId, order.id)} inner join ${equipment} on ${unitOfLink} where ${and(eq(equipment.siteId, customerSite.id), inThisTenant(orderUnit), mine)})`;
-	const withoutUnits = sql`exists (select 1 from ${order} where ${and(
+	const linked = sql`exists (select 1 from ${order} where ${and(
 		mine,
 		eq(order.customerId, customerSite.customerId),
-		sql`not exists (select 1 from ${orderUnit} where ${and(eq(orderUnit.orderId, order.id), inThisTenant(orderUnit))})`,
-		sql`not exists (select 1 from ${customerSite} ${sql.identifier("other_site")} where ${and(eq(otherSite.customerId, customerSite.customerId), ne(otherSite.id, customerSite.id), inThisTenant(otherSite))})`,
+		or(
+			sql`exists (select 1 from ${orderSite} where ${and(eq(orderSite.orderId, order.id), eq(orderSite.siteId, customerSite.id), inThisTenant(orderSite))})`,
+			and(
+				sql`not exists (select 1 from ${orderUnit} where ${and(eq(orderUnit.orderId, order.id), inThisTenant(orderUnit))})`,
+				sql`not exists (select 1 from ${customerSite} ${sql.identifier("other_site")} where ${and(eq(otherSite.customerId, customerSite.customerId), ne(otherSite.id, customerSite.id), inThisTenant(otherSite))})`,
+			),
+		),
 	)})`;
-	return and(inTenant(customerSite), or(withUnit, withoutUnits))!;
+	return and(inTenant(customerSite), or(withUnit, linked))!;
 }
 
 /** Whether `id` is the signed-in engineer's own id (for who an order was taken from). */

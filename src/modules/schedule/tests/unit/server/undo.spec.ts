@@ -147,8 +147,12 @@ test("a move to another engineer and time comes back, keeping its stock", async 
 		scheduledFor: at("2026-11-02", "13:30"),
 	};
 	const { id } = await fixture(was);
+	await rows('update "order" set scheduled_until = scheduled_for + 5400 where id = ?', [id]);
 	const before = await tenantDump(org);
 	const moved = await move(id, erik, "2026-11-05", "08:15");
+	expect(await value('select scheduled_until from "order" where id=?', [id])).toBe(
+		at("2026-11-05", "09:45"),
+	);
 	expect(await stored(id)).toEqual({
 		status: "scheduled",
 		engineerId: erik,

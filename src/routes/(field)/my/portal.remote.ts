@@ -78,6 +78,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	const scope = await engineerWork({ number });
 	const [found, record] = await Promise.all([
 		db.query.order.findFirst({
+			columns: { externalId: false },
 			where: scope.where,
 			with: {
 				customer: {

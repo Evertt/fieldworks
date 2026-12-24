@@ -356,6 +356,14 @@ describe("deleting an order", () => {
 			"insert into order_request(organization_id,order_id,reporter_name) values(?,?,'Reporter')",
 			[org, id],
 		);
+		await rows(
+			"insert into order_site(organization_id,order_id,customer_id,site_id) select organization_id,?,customer_id,site_id from equipment where id=?",
+			[id, units[0].id],
+		);
+		await rows(
+			"insert into order_document(organization_id,order_id,title,customer_visible,object_key,content_type,size,filename) values(?,?,'Plan',1,?,'application/pdf',8,'plan.pdf')",
+			[org, id, `${org}/order-documents/${id}.pdf`],
+		);
 		return { ...made, checklist };
 	}
 
@@ -376,6 +384,8 @@ describe("deleting an order", () => {
 				"order_line",
 				"order_note",
 				"order_photo",
+				"order_site",
+				"order_document",
 				"order_signoff",
 				"order_request",
 				"checklist",

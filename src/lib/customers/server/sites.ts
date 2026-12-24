@@ -10,7 +10,7 @@ import { customerSubject } from "#lib/activity/index.ts";
 import { recordActivity, type LoggedSubjects } from "#lib/server/activity/index.ts";
 import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { customer, customerSite, equipment } from "#lib/server/db/schema.ts";
+import { customer, customerSite, equipment, orderSite } from "#lib/server/db/schema.ts";
 import { vote } from "#lib/server/extensions.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -109,6 +109,12 @@ export function removeSite(id: number) {
 			.from(customerSite)
 			.where(and(eq(customerSite.customerId, owner.id), inTenant(customerSite)));
 		if (units.n) throw new Refused(m.customers_site_delete_refused({ count: units.n }));
+		const [linked] = await tx
+			.select({ id: orderSite.orderId })
+			.from(orderSite)
+			.where(and(eq(orderSite.siteId, id), inTenant(orderSite)))
+			.limit(1);
+		if (linked) throw new Refused(m.customers_site_order_blocked());
 		if (sites.n <= 1) throw new Refused(m.customers_site_delete_last());
 		const refusals = await vote(removingSite, { tx, site: { id, customerId: owner.id } });
 		if (refusals.length) throw new Refused(...refusals);

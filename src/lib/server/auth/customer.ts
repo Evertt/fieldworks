@@ -6,14 +6,13 @@
  * answers, so another customer's record (or another tenant's) is a 404, also by a tampered id.
  *
  * An order is at a site through its units: one a site-limited contact sees has at least one unit
- * at one of their sites (an order without units has no site, so only contacts of all sites see
- * it), and of its units they see only those at their sites.
+ * at one of their sites or, without units, an explicit work site they see, and of its units they see only those at their sites.
  */
-import { and, eq, type SQL, sql } from "drizzle-orm";
+import { and, eq, or, type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { inList } from "#lib/server/db/parameters.ts";
-import { customerSite, equipment, order, orderUnit } from "#lib/server/db/schema.ts";
+import { customerSite, equipment, order, orderSite, orderUnit } from "#lib/server/db/schema.ts";
 
 import { type CustomerAccess, inTenant, tenantJoin } from "./session.ts";
 
@@ -48,7 +47,7 @@ export const seesSite = (access: CustomerAccess, siteId: number) =>
 
 /**
  * For a query on `order`: the contact's customer's orders they see, those with a unit at one of
- * their sites if they're limited to some.
+ * their sites or an explicit site in scope for a visit without units.
  */
 export function customerOrders(access: CustomerAccess): SQL {
 	const own = ofCustomer(access, order);
@@ -56,10 +55,16 @@ export function customerOrders(access: CustomerAccess): SQL {
 	const [, unitOfLink] = tenantJoin(equipment, orderUnit.equipmentId);
 	return and(
 		own,
-		sql`exists (select 1 from ${orderUnit} inner join ${equipment} on ${unitOfLink} where ${and(
-			eq(orderUnit.orderId, order.id),
-			inTenant(orderUnit),
-			inList(equipment.siteId, access.siteIds),
-		)})`,
+		or(
+			and(
+				sql`not exists (select 1 from ${orderUnit} where ${and(eq(orderUnit.orderId, order.id), inTenant(orderUnit))})`,
+				sql`exists (select 1 from ${orderSite} where ${and(eq(orderSite.orderId, order.id), inTenant(orderSite), inList(orderSite.siteId, access.siteIds))})`,
+			),
+			sql`exists (select 1 from ${orderUnit} inner join ${equipment} on ${unitOfLink} where ${and(
+				eq(orderUnit.orderId, order.id),
+				inTenant(orderUnit),
+				inList(equipment.siteId, access.siteIds),
+			)})`,
+		),
 	)!;
 }
