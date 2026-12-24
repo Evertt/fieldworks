@@ -80,3 +80,9 @@ test("with MAIL_OUTBOX, mail is appended to that file, even if SMTP_URL is set",
 	]);
 	expect(smtp.sendMail).not.toHaveBeenCalled();
 });
+
+test("a required transport refuses console delivery", async () => {
+	await expect(sendMail(mail, { requireTransport: true })).rejects.toThrow(
+		"Mail transport unavailable",
+	);
+});

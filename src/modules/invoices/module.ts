@@ -9,6 +9,7 @@ export default defineModule({
 	label: m.invoices_module_name,
 	description: m.invoices_module_description,
 	icon: ReceiptTextIcon,
+	portal: { label: m.invoices_title, icon: ReceiptTextIcon },
 	subjects: invoicesSubjects,
 	actions: invoicesActions,
 });

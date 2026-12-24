@@ -400,6 +400,13 @@
       "when": 1798077107374,
       "tag": "0056_company-details",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1798077336119,
+      "tag": "0057_invoice-mail-and-purchases",
+      "breakpoints": true
     }
   ]
 }

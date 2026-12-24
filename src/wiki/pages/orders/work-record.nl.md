@@ -47,6 +47,10 @@ De apparaten staan in elke shell (elke omgeving) op dezelfde manier: een rij per
 categorie en locatie, met een link naar zijn pagina in die shell, met de naam van de vestiging erbij als
 de apparaten van de opdracht op meer dan één vestiging staan.
 
+## Inkoopkosten
+
+Kantoor kan inkopen toevoegen, wijzigen en verwijderen op de opdrachtpagina. Vul de leverancier, referentie en kosten exclusief btw in. De kaart toont de totale kosten alleen aan kantoor. Inkopen blijven buiten afdrukken, klantfacturen en beide portalen.
+
 ## De controle van de werkbon
 
 Zodra een opdracht klaar is, toont zijn pagina op kantoor de **AI-controle werkbon**, nog voor er

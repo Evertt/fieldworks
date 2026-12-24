@@ -368,5 +368,12 @@
 	"invoices_paid_by_credit_notes": "Credited in full, with {number}",
 	"invoices_pdf_credit_continued": "{organization} · Credit note {number} (continued)",
 	"invoices_pdf_credit_heading": "CREDIT NOTE",
-	"invoices_void_has_credit_notes": "{number} has credit notes ({credits}): void them first"
+	"invoices_void_has_credit_notes": "{number} has credit notes ({credits}): void them first",
+	"invoices_email_action": "Email invoice",
+	"invoices_email_confirm": "Send the invoice link to {address}? They need an active customer portal account for all sites at that address.",
+	"invoices_email_done": "Invoice link sent",
+	"invoices_email_unavailable": "Check that the invoice has been issued and the billing email has active portal access to all sites.",
+	"invoices_email_failed": "Could not send the invoice. Check mail settings and try again.",
+	"invoices_email_body": "{company} has sent you invoice {number}. Sign in to the customer portal to view or print it.",
+	"invoices_email_empty": "No invoices have been shared with you."
 }

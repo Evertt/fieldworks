@@ -344,6 +344,13 @@
       "when": 1798077110745,
       "tag": "0048_company-details",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1798077336815,
+      "tag": "0049_invoice-mail-and-purchases",
+      "breakpoints": true
     }
   ]
 }

@@ -105,6 +105,10 @@ beforeAll(async () => {
 		"insert into checklist_result(organization_id,checklist_id,text,position) values(?,?,'Test',0)",
 		[org, checklist],
 	);
+	await rows(
+		"insert into order_purchase(organization_id,order_id,supplier,reference,amount) values(?,?,'Parts','P-1',199)",
+		[org, work],
+	);
 	await rows("insert into order_note(organization_id,order_id,text) values(?,?,'Test')", [
 		org,
 		work,

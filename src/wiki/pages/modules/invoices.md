@@ -17,6 +17,10 @@ covers: [module:invoices]
 Invoices turns completed work into bills. In the app the module is called **Invoicing**. It is the
 module that others build on: the partner programme requires it, and contracts offer it their fees.
 
+## Email an invoice
+
+Issue the invoice first. Choose **Email invoice** on an issued or paid invoice to send a link to the customer's email. The address must belong to an active portal contact with access to all sites. Sending requires a configured mail transport. The customer signs in to read or print the invoice. Forwarding the link grants no access. Voiding the invoice or changing the billing email removes access through that link.
+
 ## What it adds
 
 - **Invoices.** A draft invoice is made for a customer from what can be billed: their completed

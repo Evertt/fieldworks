@@ -38,6 +38,8 @@ export const invoice = tenantTable(
 		paidOn: day("paid_on"),
 		voidedAt: moment("voided_at"),
 		notes: text("notes"),
+		/** Only this signed-in billing contact sees the published invoice. */
+		emailedTo: text("emailed_to"),
 		createdAt: createdAt(),
 	},
 	(table) => [
