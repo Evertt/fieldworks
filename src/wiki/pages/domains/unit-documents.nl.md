@@ -75,7 +75,7 @@ CE-verklaring bij de Sectionaaldeur D-07 bij Riedel, een handleiding, een certif
 tekening bij andere. Hun bestanden gaan naar de lokale opslag; op Cloudflare bereikt de seed de
 bucket niet, dus daar staan ze in de lijst maar openen ze pas als ze opnieuw zijn geüpload.
 
-- <SourceLink path="src/lib/server/files/documents.ts" line={133}><code>defineDocuments()</code></SourceLink>
+- <SourceLink path="src/lib/server/files/documents.ts" line={134}><code>defineDocuments()</code></SourceLink>
   en <SourceLink path="src/lib/equipment/server/documents.ts" line={19}><code>unitDocuments</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={133}><code>sweepFiles()</code></SourceLink>
   en <SourceLink path="src/lib/server/files/stored.ts" line={172}><code>serveStoredFile()</code></SourceLink>

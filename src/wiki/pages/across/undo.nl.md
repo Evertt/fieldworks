@@ -185,7 +185,7 @@ van de modules. Bij het terugdraaien komen de rijen terug met de id's die ze had
 bleven staan, verwijzen er weer naar, tenzij ze intussen een andere verwijzing hebben. Een opdracht
 geeft zijn voorraad terug vóór de kopie, dus zijn eerdere voorraadmutaties blijven los van hem. Een
 verwijdering die met `defineRemoval()` is gemaakt, krijgt dit vanzelf. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
-en <SourceLink path="src/lib/server/records.ts" line={269}>defineRemoval</SourceLink>.
+en <SourceLink path="src/lib/server/records.ts" line={207}>defineRemoval</SourceLink>.
 
 **Terugzetten.** Bij de verwijdering legt `deletion` de operation en de eindtijd `keptUntil` vast.
 De pagina gebruikt `forManagers`. Zowel <SourceLink path="src/lib/server/undo/restore.ts" line={138}>restoreDeletion</SourceLink>
