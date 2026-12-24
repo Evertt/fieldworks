@@ -48,7 +48,7 @@ export type PurchaseInput = v.InferOutput<typeof purchaseFields>;
 export const receiptFields = v.object({
 	id: id(),
 	revision: hiddenInt(),
-	locationId: optionalId(),
+	locationId: v.optional(optionalId(), ""),
 	lines: v.pipe(
 		v.array(
 			v.object({

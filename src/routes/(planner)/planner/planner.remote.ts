@@ -153,7 +153,7 @@ export const planFromPhone = forMembers.form(
 export const orderFromPhone = forMembers.form(
 	v.object({
 		id: id(),
-		equipmentId: optionalId(),
+		equipmentId: v.optional(optionalId(), ""),
 		type: v.picklist(orderTypes),
 		priority: v.picklist(orderPriorities),
 		description: v.pipe(text(m.orders_description_required), textMax(2000)),

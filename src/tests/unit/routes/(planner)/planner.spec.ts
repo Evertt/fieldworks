@@ -13,7 +13,6 @@ async function fields() {
 	const id = await value<number>("select min(id) from customer where organization_id='org-north'");
 	return {
 		id: String(id),
-		equipmentId: "",
 		description: "Phone visit",
 		type: "repair",
 		priority: "normal",

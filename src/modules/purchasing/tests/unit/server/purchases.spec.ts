@@ -96,7 +96,6 @@ test("what's ordered comes into stock in parts, and the order is then received",
 			submit(receiveGoods, {
 				id: String(order.id),
 				revision: String(lines[0].received ? 3 : 2),
-				locationId: "",
 				lines: [{ lineId: String(lines[0].id), quantity }],
 			}),
 		);
