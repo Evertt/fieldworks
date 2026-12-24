@@ -73,5 +73,17 @@
 	"workforce_no_types": "Ask a manager to add a leave type in settings.",
 	"workforce_open": "Ongoing",
 	"workforce_sick_hint": "Report today as your first day off sick. You can report your return here.",
-	"workforce_settings": "Manage projects, leave types and contracts"
+	"workforce_settings": "Manage projects, leave types and contracts",
+	"workforce_month": "Month",
+	"workforce_week": "Week",
+	"workforce_prev_month": "Previous month",
+	"workforce_next_month": "Next month",
+	"workforce_this_month": "This month",
+	"workforce_record_leave": "Record leave",
+	"workforce_record_sick": "Record sickness",
+	"workforce_correct": "Correct absence",
+	"workforce_back": "First day back (optional)",
+	"workforce_bad_sick": "Use dates up to today. Recovery cannot be before the first sick day.",
+	"workforce_same_day": "Sickness and recovery on the same day count as one sick day.",
+	"workforce_approved_hint": "Saving records approved leave."
 }

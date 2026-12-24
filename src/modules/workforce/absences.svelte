@@ -7,6 +7,8 @@
 	import { currentDay, mondayOf } from "#lib/dates.ts";
 	import { formatDate, formatMinutes } from "#lib/i18n/index.ts";
 
+	import AbsenceEditor from "./absence-editor.svelte";
+	import { absenceVersion } from "./model.ts";
 	import type { Sheet } from "./week.ts";
 	import {
 		requestLeave,
@@ -15,7 +17,11 @@
 		reportSick,
 		recover,
 	} from "./workforce.remote.ts";
-	let { sheet, own = false }: { sheet: Sheet; own?: boolean } = $props();
+	let {
+		sheet,
+		own = false,
+		manage = false,
+	}: { sheet: Sheet; own?: boolean; manage?: boolean } = $props();
 	const today = currentDay();
 	const suggested = $derived(
 		sheet.start.equals(mondayOf(today))
@@ -143,6 +149,14 @@
 					</p>
 					{#if row.reason}<p class="wrap-anywhere">{row.reason}</p>{/if}
 				</div>
+				{#if manage && (row.state === "approved" || row.state === "pending")}
+					{#key absenceVersion(row)}<AbsenceEditor
+							{sheet}
+							{row}
+							engineerId={row.engineerId}
+							sick={!row.typeId}
+						/>{/key}
+				{/if}
 				{#if row.state === "pending"}
 					{#if own}
 						<ConfirmDialog
@@ -156,7 +170,7 @@
 									>{m.workforce_withdraw()}</Button
 								>{/snippet}
 						</ConfirmDialog>
-					{:else}
+					{:else if manage}
 						{#each ["accepted", "rejected"] as action}
 							{@const form = decideLeave.for(row.id + "-" + action)}
 							{@const title = action === "accepted" ? m.workforce_approve() : m.workforce_reject()}

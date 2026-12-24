@@ -19,7 +19,7 @@ For training or workshop duties choose **Log other work**. Enter minutes or a st
 Add travel separately. You can correct or delete your own entries.
 
 The week starts on Monday. Work, travel and paid absence count towards your contract hours.
-The office can expand each name and download the week as CSV. Durations in the file are minutes.
+The office can expand each name and download a week or calendar month as CSV. Managers can log and correct other work, leave and illness. Saving leave here approves it. Durations in the file are minutes.
 
 ## Time away
 
@@ -27,7 +27,7 @@ Choose **Request leave**, a type and the first day. Add the last day for a longe
 For part of one day enter minutes. A whole weekday counts for one fifth of the weekly contract.
 Approved paid leave reduces the annual balance. Weekends use no leave.
 
-Withdraw a pending request yourself. The office gets a notification and can approve or reject
+Withdraw a pending request yourself. The office gets a notification. Only managers can approve or reject
 the request. Check your bell for the decision and open the page for the reason.
 Choose **Report sick** on the first day and **Back today** on the day you return.
 The [schedule](/wiki/modules/schedule) flags absences and warns before planning a visit.
@@ -44,6 +44,6 @@ and zero hours of annual leave.
 
 The personal sheet reads your visits from `order_time`. After reassignment your time remains
 visible even if the order number is hidden. Sickness counts through today, up to the day before
-recovery. Leave takes precedence on overlapping days.
+recovery. If both dates are the same, that day counts as sick. Leave takes precedence on overlapping days.
 
 <DocsPointer doc="docs/agents/modules.md" section="Workforce" />

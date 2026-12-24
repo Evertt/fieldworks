@@ -36,7 +36,7 @@ export function csv(sheet: Sheet) {
 			sum("distance"),
 			sum("absence"),
 			worker.total,
-			worker.weekly,
+			worker.target,
 			worker.difference,
 		];
 	});

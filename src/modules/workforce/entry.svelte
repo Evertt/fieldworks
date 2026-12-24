@@ -6,15 +6,22 @@
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import type { Entry, Sheet } from "./week.ts";
-	import { registerTime, deleteTime } from "./workforce.remote.ts";
+	import { registerTime, manageTime, deleteTime } from "./workforce.remote.ts";
 	let {
 		entry,
+		engineerId,
 		day,
 		options,
-	}: { entry?: Entry; day: Temporal.PlainDate; options: Sheet["options"] } = $props();
-	const form = $derived(registerTime.for(String(entry?.id ?? "add")));
+	}: { engineerId?: number; entry?: Entry; day: Temporal.PlainDate; options: Sheet["options"] } =
+		$props();
+	const form = $derived(
+		engineerId
+			? manageTime.for(engineerId + "-" + (entry?.id ?? "add"))
+			: registerTime.for(String(entry?.id ?? "add")),
+	);
 	const fields = $derived(form.fields);
 	const key = $derived({
+		engineerId: engineerId ? String(engineerId) : undefined,
 		id: entry ? String(entry.id) : "",
 		revision: entry ? String(entry.revision) : undefined,
 	});
@@ -75,7 +82,7 @@
 		/>
 	</Field.FieldGroup>
 </FormDialog>
-{#if entry}
+{#if entry && !engineerId}
 	<ConfirmDialog
 		form={deleteTime.for(String(entry.id))}
 		hidden={key}

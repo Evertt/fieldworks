@@ -35,10 +35,18 @@ test("an engineer logs time on the phone and sees the office decision", async ()
 	await dialog.getByLabel("Reason").fill("Cover arranged");
 	await app.submit(dialog.getByRole("button", { name: "Approve", exact: true }));
 	await row.getByText("Cover arranged").waitFor();
+	await page.getByRole("link", { name: "Month", exact: true }).click();
+	await page.getByRole("link", { name: "Week", exact: true }).waitFor();
 	const download = page.waitForEvent("download");
 	await page.getByRole("link", { name: "Download CSV" }).click();
-	expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+	expect((await download).suggestedFilename()).toBe("workforce-2027-06-01.csv");
 	const worker = await value<number>("select engineer_id from workforce_absence where id=?", [id]);
+	await page.locator('[data-worker="' + worker + '"] summary').click();
+	await button("Log other work").click();
+	await dialog.getByLabel("Duration (minutes)").fill("45");
+	await dialog.getByLabel("Description").fill("Safety checks");
+	await app.submit(dialog.getByRole("button", { name: "Save", exact: true }));
+	await page.getByText("Safety checks").waitFor();
 	await app.go("/schedule?week=2027-06-07");
 	await page
 		.getByRole("button", { name: /^Schedule ORD-/ })

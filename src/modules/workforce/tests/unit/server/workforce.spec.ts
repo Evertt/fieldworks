@@ -3,10 +3,14 @@ import { expect, test } from "vite-plus/test";
 import { currentDay, mondayOf } from "#lib/dates.ts";
 import { getAbsences } from "#lib/engineers/ui/availability.remote.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
+import { absenceVersion } from "#modules/workforce/model.ts";
 import { planning } from "#modules/workforce/server/read.ts";
 import { csv } from "#modules/workforce/week.ts";
 import {
 	getWeek,
+	getMonth,
+	manageTime,
+	manageAbsence,
 	myWeek,
 	getSettings,
 	keepContract,
@@ -137,11 +141,12 @@ test("the office decides once, both bells ring, approved leave changes balance a
 		true,
 	);
 	const accept = { id: key, action: "accepted", reason: "Fine" };
+	expect(await as(north.member, () => submit(decideLeave, accept))).toMatchObject({ status: 403 });
 	expect(await as(shltr.owner, () => submit(decideLeave, accept))).toMatchObject({ status: 404 });
 	expect(await as(shltr.engineer, () => submit(withdrawLeave, { id: key }))).toMatchObject({
 		status: 404,
 	});
-	expect(await as(north.member, () => submit(decideLeave, accept))).toMatchObject({ status: 200 });
+	expect(await as(north.owner, () => submit(decideLeave, accept))).toMatchObject({ status: 200 });
 	expect(await as(erik, () => submit(withdrawLeave, { id: key }))).toHaveProperty("issues");
 	expect(
 		(await as(erik, () => data(getMyNotifications))).entries.some(
@@ -170,8 +175,8 @@ test("withdrawal, rejection reason and automatic approval", async () => {
 	expect(await as(erik, () => submit(withdrawLeave, { id: first }))).toMatchObject({ status: 200 });
 	await as(erik, () => submit(requestLeave, request));
 	const refusal = { id: String((await mine()).absences[0].row.id), action: "rejected" };
-	expect(await as(north.member, () => submit(decideLeave, refusal))).toHaveProperty("issues");
-	await as(north.member, () => submit(decideLeave, { ...refusal, reason: "Cover needed" }));
+	expect(await as(north.owner, () => submit(decideLeave, refusal))).toHaveProperty("issues");
+	await as(north.owner, () => submit(decideLeave, { ...refusal, reason: "Cover needed" }));
 	expect((await mine()).absences[0].row.reason).toBe("Cover needed");
 	expect(
 		await as(north.owner, () => submit(keepOption, { name: "Personal", kind: "leave" })),
@@ -180,7 +185,7 @@ test("withdrawal, rejection reason and automatic approval", async () => {
 	await as(erik, () => submit(requestLeave, { start, typeId: String(auto.id) }));
 	expect((await mine()).absences[0].row).toMatchObject({ paid: false, state: "approved" });
 });
-test("only the reporting engineer can close an illness, return day is available", async () => {
+test("the reporting engineer closes an illness without erasing a same-day absence", async () => {
 	expect(await as(erik, () => submit(reportSick, {}))).toMatchObject({ status: 200 });
 	expect(await as(erik, () => submit(reportSick, {}))).toHaveProperty("issues");
 	const sheet = await mine();
@@ -192,7 +197,7 @@ test("only the reporting engineer can close an illness, return day is available"
 		(await as(north.member, () => planning({ start: now, end: now }))).filter(
 			(a) => a.engineerId === sheet.team[0].id,
 		),
-	).toHaveLength(0);
+	).toHaveLength(1);
 });
 
 test("a New Year week uses the contract in force on each weekday, CSV escapes formula-like names", async () => {
@@ -212,4 +217,63 @@ test("a New Year week uses the contract in force on each weekday, CSV escapes fo
 	expect(worker.weekly).toBe(2040);
 	worker.name = '=1+1,"after"';
 	expect(csv(report)).toContain(`"'=1+1,""after"""`);
+});
+
+test("managers register and correct team time without crossing tenants or losing a revision", async () => {
+	const engineerId = String((await mine()).team[0].id);
+	const input = { engineerId, day: "2032-02-02", minutes: 60 };
+	expect(await as(north.member, () => submit(manageTime, input))).toMatchObject({ status: 403 });
+	expect(await as(shltr.owner, () => submit(manageTime, input))).toMatchObject({ status: 404 });
+	expect(await as(north.owner, () => submit(manageTime, input))).toMatchObject({ status: 200 });
+	const month = () => as(north.member, () => data(getMonth, "2032-02-18"));
+	const team = async () => (await month()).team.find((w) => String(w.id) === engineerId)!;
+	const worker = await team();
+	expect(worker.days).toHaveLength(29);
+	expect(worker.target).toBe(20 * 480);
+	const saved = worker.days[1].entries[0];
+	const change = { ...input, minutes: 120, id: String(saved.id), revision: String(saved.revision) };
+	expect(await as(north.owner, () => submit(manageTime, change))).toMatchObject({ status: 200 });
+	expect(await as(north.owner, () => submit(manageTime, change))).toHaveProperty("issues");
+	expect((await team()).total).toBe(120);
+	expect(csv(await month())).toContain("2032-02-29");
+	expect(csv(await month())).not.toContain("2032-03-01");
+	expect(
+		await value(
+			"select count(*) from activity where subject_type='workforce_time' and subject_id=?",
+			[change.id],
+		),
+	).toBe(2);
+});
+test("manager corrections to leave and sickness reach the engineer and the planner", async () => {
+	const sheet = await mine();
+	const engineerId = String(sheet.team[0].id);
+	const start = "2020-06-08";
+	const sick = { engineerId, start, end: start };
+	expect(await as(shltr.owner, () => submit(manageAbsence, sick))).toMatchObject({ status: 404 });
+	expect(await as(north.member, () => submit(manageAbsence, sick))).toMatchObject({ status: 403 });
+	const save = (input: Record<string, string>) =>
+		as(north.owner, () => submit(manageAbsence, input));
+	const personal = () => as(erik, () => data(myWeek, start));
+	expect(await save(sick)).toMatchObject({ status: 200 });
+	expect((await personal()).team[0].days[0].absence).toBe(480);
+	const correction = async () => {
+		const { row } = (await personal()).absences[0];
+		return { id: String(row.id), previous: absenceVersion(row) };
+	};
+	const extend = { ...sick, ...(await correction()), end: "2020-06-10" };
+	expect(await save(extend)).toMatchObject({ status: 200 });
+	expect(await save(extend)).toHaveProperty("issues");
+	expect((await personal()).team[0].days.map((d) => d.absence)).toEqual([480, 480, 0, 0, 0, 0, 0]);
+	const leave = {
+		engineerId,
+		typeId: String(sheet.options.find((o) => o.leave && o.paid && o.approval)!.id),
+		start: "2020-06-11",
+	};
+	expect(await save(leave)).toMatchObject({ status: 200 });
+	expect(await save({ ...leave, ...(await correction()), start: "2020-06-12" })).toMatchObject({
+		status: 200,
+	});
+	expect((await personal()).team[0].days.map((d) => d.absence)).toEqual([
+		480, 480, 0, 0, 480, 0, 0,
+	]);
 });
