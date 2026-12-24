@@ -1,12 +1,12 @@
-import { and, asc, count, eq, sql } from "drizzle-orm";
-import type * as v from "valibot";
-
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 /**
  * The shop's products and categories as the office manages them: which of the tenant's materials
  * are in the shop, with their category, description, unit, flags and the checklist points they fix;
  * and the categories, in their order. Every change is logged.
  */
+import { and, asc, count, eq, sql } from "drizzle-orm";
+import type * as v from "valibot";
+
+import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { editVersion, refuseIfChanged, outdated } from "#lib/server/activity/version.ts";
 import { currentTenant, idInTenant, inTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";

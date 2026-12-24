@@ -1,7 +1,3 @@
-import { getTableColumns, and, asc, count, eq, sql } from "drizzle-orm";
-
-import { unitBySerial } from "#lib/equipment/server/index.ts";
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 /**
  * The tenant's checklist templates, which managers keep (`templates.remote.ts`): a template's
  * details, the equipment categories it's for, retiring and restoring it, each in a transaction that
@@ -9,6 +5,10 @@ import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
  * category has at most one template; a retired template has none, and isn't changed until it's
  * restored. Its points are in `points.ts`.
  */
+import { getTableColumns, and, asc, count, eq, sql } from "drizzle-orm";
+
+import { unitBySerial } from "#lib/equipment/server/index.ts";
+import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { editVersion } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,

@@ -1,6 +1,6 @@
+/** Whom the tenant buys from. */
 import { and, asc, eq, sql } from "drizzle-orm";
 
-/** Whom the tenant buys from. */
 import { editVersion } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";

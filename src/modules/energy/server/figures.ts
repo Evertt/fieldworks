@@ -1,6 +1,3 @@
-import { and, asc, eq, getTableName, type SQL, sql } from "drizzle-orm";
-
-import { earlier, fromMomentSeconds, later, momentSeconds } from "#lib/dates.ts";
 /**
  * A site's figures over a period and the one before it, from its readings and door events, in
  * SQL aggregates where they can be (a period's sums and peaks per zone, kWh per zone per hour) and
@@ -10,6 +7,9 @@ import { earlier, fromMomentSeconds, later, momentSeconds } from "#lib/dates.ts"
  * portal) take as many statements as one site's: each reads its zones' readings by a seek per zone,
  * between its own site's moments.
  */
+import { and, asc, eq, getTableName, type SQL, sql } from "drizzle-orm";
+
+import { earlier, fromMomentSeconds, later, momentSeconds } from "#lib/dates.ts";
 import { editVersion } from "#lib/server/activity/version.ts";
 import { inTenant, idInTenant, tenantJoin, sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";

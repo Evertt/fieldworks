@@ -1,11 +1,3 @@
-import { error, invalid } from "@sveltejs/kit";
-import { and, asc, eq, sql } from "drizzle-orm";
-import * as v from "valibot";
-
-import { isManager } from "#lib/auth/roles.ts";
-import { hiddenInt, id, recordId, text, textMax } from "#lib/schema.ts";
-import { changeable, keyOf, mayChange, visible } from "#lib/server/access/index.ts";
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 /**
  * Saved views of the data tables (see `views.ts`): a member's own views of a table, and the views
  * owners and admins shared with the organization. A view is changed by its creator, or, if it's
@@ -17,6 +9,14 @@ import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
  * would show in the organization's log), much like a column setting. Creating a shared view,
  * sharing and unsharing one, changing and deleting one are logged.
  */
+import { error, invalid } from "@sveltejs/kit";
+import { and, asc, eq, sql } from "drizzle-orm";
+import * as v from "valibot";
+
+import { isManager } from "#lib/auth/roles.ts";
+import { hiddenInt, id, recordId, text, textMax } from "#lib/schema.ts";
+import { changeable, keyOf, mayChange, visible } from "#lib/server/access/index.ts";
+import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { editVersion, refuseIfChanged } from "#lib/server/activity/version.ts";
 import { currentTenant, idInTenant } from "#lib/server/auth/index.ts";
 import { user } from "#lib/server/db/auth.schema.ts";

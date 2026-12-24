@@ -1,10 +1,10 @@
-import { and, asc, eq, isNull, or, type SQL, sql } from "drizzle-orm";
-
 /**
  * Where the tenant's stock is: the warehouse, and the places it keeps besides it
  * (`stock_location`, an engineer's van). A material's stock at a place is the sum of its movements
  * there; the warehouse has the rest of `material.stock`.
  */
+import { and, asc, eq, isNull, or, type SQL, sql } from "drizzle-orm";
+
 import { editVersion } from "#lib/server/activity/version.ts";
 import {
 	engineersOwn,

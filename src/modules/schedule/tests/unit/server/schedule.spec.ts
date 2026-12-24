@@ -1,3 +1,12 @@
+/**
+ * The schedule's remote functions on the seeded demo database: the week's board (the tenant's
+ * engineers, the week's orders but cancelled ones, the backlog of open orders without a date, most
+ * urgent first) and the month's six weeks, also for South once it has the module (South's records
+ * only); the schedule dialog and a drag and drop move, which plan through core's
+ * `transitionOrder()` (its rules are `src/tests/unit/lib/orders/server/lifecycle.spec.ts`'s), with
+ * their refusals: North's order by its id, North's or an inactive engineer, an order that isn't
+ * open. The server side of `schedule.test.ts` and `schedule.tenancy.test.ts`, which keep the board.
+ */
 import type { InStatement } from "@libsql/client";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
@@ -14,15 +23,6 @@ import {
 	watchSchedule,
 } from "#modules/schedule/schedule.remote.ts";
 import { snapshot } from "#unit/lib/orders/server/order-form.test-support.ts";
-/**
- * The schedule's remote functions on the seeded demo database: the week's board (the tenant's
- * engineers, the week's orders but cancelled ones, the backlog of open orders without a date, most
- * urgent first) and the month's six weeks, also for South once it has the module (South's records
- * only); the schedule dialog and a drag and drop move, which plan through core's
- * `transitionOrder()` (its rules are `src/tests/unit/lib/orders/server/lifecycle.spec.ts`'s), with
- * their refusals: North's order by its id, North's or an inactive engineer, an order that isn't
- * open. The server side of `schedule.test.ts` and `schedule.tenancy.test.ts`, which keep the board.
- */
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {

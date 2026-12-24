@@ -1,4 +1,3 @@
-import type { RemoteForm, RemoteFormInput } from "$app/server";
 /**
  * A module's settings of a tenant: one row per organization (`organizationId` its primary key),
  * made with the defaults the first time it's read. `defineTenantSettings()` is the one way to keep
@@ -21,6 +20,7 @@ import type { RemoteForm, RemoteFormInput } from "$app/server";
  * back to the module's section (`settingsReturn()`). The daily run of automatic orders keeps its last run in them too
  * (`dailyOrderRun()`, `#lib/server/jobs/orders.ts`).
  */
+import type { RemoteForm, RemoteFormInput } from "$app/server";
 import { redirect } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";

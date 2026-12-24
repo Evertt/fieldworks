@@ -1,3 +1,7 @@
+/**
+ * Stock per place, on the seeded demo database: moving some into a van, an engineer taking it from
+ * there on a job, counting a place, and who may do what.
+ */
 import { expect, test } from "vite-plus/test";
 
 import { countStock, relocateStock } from "#modules/materials/detail/stock.remote.ts";
@@ -8,10 +12,6 @@ import {
 	saveFieldMaterials,
 } from "#modules/materials/portal/field-materials.remote.ts";
 import { getPlaceSettings, storePlace } from "#modules/materials/settings/places.remote.ts";
-/**
- * Stock per place, on the seeded demo database: moving some into a van, an engineer taking it from
- * there on a job, counting a place, and who may do what.
- */
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,

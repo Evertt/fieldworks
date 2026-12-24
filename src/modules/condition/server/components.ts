@@ -1,9 +1,3 @@
-import { and, asc, eq, sql } from "drizzle-orm";
-
-import { equipmentSubject } from "#lib/activity/index.ts";
-import { unitBySerial } from "#lib/equipment/server/index.ts";
-import { type MoveDirection } from "#lib/schema.ts";
-import { recordActivity } from "#lib/server/activity/index.ts";
 /**
  * A unit's components ("onderdelen"): added, changed, removed and put in order by an office member
  * on the unit's page, each numbered (`OC-0001`), with its article (a material, with the materials
@@ -13,6 +7,12 @@ import { recordActivity } from "#lib/server/activity/index.ts";
  * unit. Another tenant's unit or component is a 404, also by a tampered id; an article or a point
  * that isn't the tenant's (or the unit's) is refused.
  */
+import { and, asc, eq, sql } from "drizzle-orm";
+
+import { equipmentSubject } from "#lib/activity/index.ts";
+import { unitBySerial } from "#lib/equipment/server/index.ts";
+import { type MoveDirection } from "#lib/schema.ts";
+import { recordActivity } from "#lib/server/activity/index.ts";
 import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import { currentTenant, idInTenant, inTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction, type Runner } from "#lib/server/db/index.ts";

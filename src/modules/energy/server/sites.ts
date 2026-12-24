@@ -1,7 +1,3 @@
-import { getTableColumns, and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
-
-import { customerByCode } from "#lib/customers/server/index.ts";
-import { type Subject } from "#lib/server/activity/index.ts";
 /**
  * Setting a site's energy monitoring up in the office (managers, `../setup/`): an energy site for
  * one of a customer's sites (its contract, solar panels, tariff, CO₂ factor and time zone); its
@@ -15,6 +11,10 @@ import { type Subject } from "#lib/server/activity/index.ts";
  * Every change is logged in its transaction, against the energy site (`siteSubject()`, also the
  * parent of its zones', consumers', doors', alerts' and thresholds' entries).
  */
+import { getTableColumns, and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
+
+import { customerByCode } from "#lib/customers/server/index.ts";
+import { type Subject } from "#lib/server/activity/index.ts";
 import { editVersion } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";

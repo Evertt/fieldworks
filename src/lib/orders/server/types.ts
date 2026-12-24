@@ -1,14 +1,14 @@
+/**
+ * The tenant's order type settings on the server (see `#lib/orders/types.ts`): which types
+ * something needs offered, the settings as they work for the request's tenant, the labels the
+ * server renders, and saving a manager's change, logged.
+ */
 import { and, eq } from "drizzle-orm";
 
 import { type OrderType, orderTypes } from "#lib/models.ts";
 import { type AppModule, modules } from "#lib/modules/manifests.ts";
 import { locales } from "#lib/paraglide/runtime.js";
 import { recordActivity } from "#lib/server/activity/index.ts";
-/**
- * The tenant's order type settings on the server (see `#lib/orders/types.ts`): which types
- * something needs offered, the settings as they work for the request's tenant, the labels the
- * server renders, and saving a manager's change, logged.
- */
 import { versionsOf, refuseIfChanged } from "#lib/server/activity/version.ts";
 import { currentTenant, inTenant, loadedTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner } from "#lib/server/db/index.ts";

@@ -1,3 +1,9 @@
+/**
+ * The tenant's dock positions: the sites that have them, a customer's (for its page's card, with
+ * what a manager picks from to add one), saving and deleting one, and a unit's dock (for its
+ * page). A dock's door, leveller and location must be at its site; its code is unique in the
+ * tenant (the Salvo feed names docks by it).
+ */
 import { and, asc, count, desc, eq, gte, isNull, ne, or } from "drizzle-orm";
 
 import { customerSubject } from "#lib/activity/index.ts";
@@ -5,12 +11,6 @@ import { customerByCode } from "#lib/customers/server/index.ts";
 import { getTimeZone } from "#lib/dates.ts";
 import { unitBySerial } from "#lib/equipment/server/index.ts";
 import { openOrderStatuses } from "#lib/models.ts";
-/**
- * The tenant's dock positions: the sites that have them, a customer's (for its page's card, with
- * what a manager picks from to add one), saving and deleting one, and a unit's dock (for its
- * page). A dock's door, leveller and location must be at its site; its code is unique in the
- * tenant (the Salvo feed names docks by it).
- */
 import { editVersion } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,

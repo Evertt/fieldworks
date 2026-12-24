@@ -1,12 +1,12 @@
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
-import * as v from "valibot";
-
-import { id } from "#lib/schema.ts";
 /**
  * The locations at the tenant's customers' sites: a customer's (on their sites card), one with its
  * units and their orders (its page), and adding, renaming and deleting them (see
  * `server/locations.ts`). The changes refresh the customer's locations.
  */
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import * as v from "valibot";
+
+import { id } from "#lib/schema.ts";
 import { editVersion, versionsOf } from "#lib/server/activity/version.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";

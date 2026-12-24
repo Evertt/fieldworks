@@ -1,3 +1,11 @@
+/**
+ * A material's remote functions on the seeded demo database: its page (the orders that use it and
+ * its stock history), creating, editing and deleting it (a unique name in any case, the next SKU,
+ * the opening balance, the unit kept while orders count in it or the history has part pieces),
+ * receiving and counting stock (whole pieces only, a count that changes nothing refused), what's
+ * logged, and South never seeing or changing North's materials, also by their ids. The server side
+ * of `materials.test.ts`, which keeps the pages, the dialogs and one tampered form.
+ */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
 import { countStock, receiveStock } from "#modules/materials/detail/stock.remote.ts";
@@ -8,14 +16,6 @@ import {
 	getMaterial,
 	updateMaterial,
 } from "#modules/materials/material.remote.ts";
-/**
- * A material's remote functions on the seeded demo database: its page (the orders that use it and
- * its stock history), creating, editing and deleting it (a unique name in any case, the next SKU,
- * the opening balance, the unit kept while orders count in it or the history has part pieces),
- * receiving and counting stock (whole pieces only, a count that changes nothing refused), what's
- * logged, and South never seeing or changing North's materials, also by their ids. The server side
- * of `materials.test.ts`, which keeps the pages, the dialogs and one tampered form.
- */
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,

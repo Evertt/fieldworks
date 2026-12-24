@@ -1,14 +1,14 @@
+/**
+ * A unit's components, for their card on the unit's page: each with its article, the points that
+ * check it, its latest condition and its status; and adding, changing, removing and ordering them.
+ * Every office member may, as they may record conditions.
+ */
 import { and, asc, eq } from "drizzle-orm";
 import * as v from "valibot";
 
 import { unitTitle } from "#lib/equipment/index.ts";
 import { unitBySerial } from "#lib/equipment/server/index.ts";
 import { moveSchema } from "#lib/schema.ts";
-/**
- * A unit's components, for their card on the unit's page: each with its article, the points that
- * check it, its latest condition and its status; and adding, changing, removing and ordering them.
- * Every office member may, as they may record conditions.
- */
 import { editVersion } from "#lib/server/activity/version.ts";
 import { currentTenant, inTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";

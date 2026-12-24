@@ -5,6 +5,7 @@ import TruckIcon from "@lucide/svelte/icons/truck";
 
 // Only types from `#lib/activity/subjects.ts`: it imports the modules, and so this file, in turn.
 import type { Sentence, SubjectType } from "#lib/activity/index.ts";
+import { formatCents, formatNumber } from "#lib/i18n/index.ts";
 
 import { purchasingLabels } from "./labels.ts";
 
@@ -25,6 +26,15 @@ export const purchasingSubjects = {
 			},
 			reference: { label: m.purchasing_reference },
 			remarks: { label: m.purchasing_remarks },
+			// Only the lines that changed, as they were and are.
+			lines: {
+				label: m.purchasing_material,
+				set: true,
+				format: (value) => {
+					const line = value as { name: string; quantity: number; unitCost: number };
+					return `${line.name} · ${formatNumber(line.quantity)} × ${formatCents(line.unitCost)}`;
+				},
+			},
 		},
 	},
 	supplier: {

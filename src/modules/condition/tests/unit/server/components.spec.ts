@@ -1,3 +1,13 @@
+/**
+ * A unit's components on the seeded demo database, as its card on the unit's page uses them, in
+ * SHLTR's office: listed in their order with their articles, points, latest conditions and
+ * statuses (the unit's taking its worst in); added (numbered next, last, with its article's shop
+ * points unless told otherwise), changed, given a condition as a correction, moved and removed,
+ * each logged against the unit; the article a rejected point that checks one suggests; the customer
+ * portal's home; and North never reading or changing another tenant's units or components, nor
+ * giving its own another tenant's article or points. The server side of
+ * `condition.components.test.ts` and `condition.tenancy.test.ts`, which keep the cards and dialogs.
+ */
 import { describe, expect, test } from "vite-plus/test";
 
 import { getClientAttention } from "#modules/condition/client/client-condition.remote.ts";
@@ -10,16 +20,6 @@ import {
 } from "#modules/condition/components.remote.ts";
 import { getUnitCondition, recordCondition } from "#modules/condition/condition.remote.ts";
 import { componentArticles } from "#modules/condition/server/components.ts";
-/**
- * A unit's components on the seeded demo database, as its card on the unit's page uses them, in
- * SHLTR's office: listed in their order with their articles, points, latest conditions and
- * statuses (the unit's taking its worst in); added (numbered next, last, with its article's shop
- * points unless told otherwise), changed, given a condition as a correction, moved and removed,
- * each logged against the unit; the article a rejected point that checks one suggests; the customer
- * portal's home; and North never reading or changing another tenant's units or components, nor
- * giving its own another tenant's article or points. The server side of
- * `condition.components.test.ts` and `condition.tenancy.test.ts`, which keep the cards and dialogs.
- */
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,

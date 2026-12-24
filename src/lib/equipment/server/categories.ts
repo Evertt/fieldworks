@@ -1,13 +1,13 @@
-import { and, asc, count, eq, sql } from "drizzle-orm";
-
-import type { MoveDirection } from "#lib/schema.ts";
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 /**
  * The tenant's equipment categories, which managers keep on the settings page
  * (`categories.remote.ts`): adding, renaming, a specialty, their order and deleting, each in a
  * transaction that also logs it (`recordActivity`). Names are unique within the tenant, whatever
  * their case; a category that units have can't be deleted.
  */
+import { and, asc, count, eq, sql } from "drizzle-orm";
+
+import type { MoveDirection } from "#lib/schema.ts";
+import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { editVersion } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";

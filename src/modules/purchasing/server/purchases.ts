@@ -1,12 +1,12 @@
+/**
+ * Purchase orders: a draft is written, ordered at the supplier (by mail if they want), and what
+ * comes is taken into stock, in one go or in parts. Only a draft's contents change.
+ */
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 
 import { lineAmount } from "#lib/amounts.ts";
 import { startOfDay } from "#lib/dates.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-/**
- * Purchase orders: a draft is written, ordered at the supplier (by mail if they want), and what
- * comes is taken into stock, in one go or in parts. Only a draft's contents change.
- */
 import { editVersion, refuseIfChanged } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
@@ -222,15 +222,16 @@ export const savePurchase = ({ id, version, lines, ...fields }: PurchaseInput) =
 		const ids = [...new Set(lines.map((line) => line.materialId))];
 		if (ids.length !== lines.length) throw new Refused(m.purchasing_material_twice());
 		const known = await tx
-			.select({ id: material.id, unit: material.unit })
+			.select({ id: material.id, name: material.name, unit: material.unit })
 			.from(material)
 			.where(idsInTenant(material, ids));
 		if (known.length !== ids.length) orNotFound(undefined, m.materials_not_found());
 
-		for (const line of lines) {
-			const unit = known.find((item) => item.id === line.materialId)!.unit;
-			if (!fitsUnit(line.quantity, unit)) throw new Refused(m.materials_whole_pieces());
-		}
+		const logged = lines.map(({ materialId, quantity, unitCost }) => {
+			const { name, unit } = known.find((item) => item.id === materialId)!;
+			if (!fitsUnit(quantity, unit)) throw new Refused(m.materials_whole_pieces());
+			return { name, quantity, unitCost };
+		});
 		const before = id ? await find(tx, id, "draft") : undefined;
 
 		const number =
@@ -242,8 +243,8 @@ export const savePurchase = ({ id, version, lines, ...fields }: PurchaseInput) =
 			}));
 		// A change of quantity alone must outdate the next editor too.
 		const previous = before
-			? (await linesIn(tx, before.id)).map(({ materialId, quantity, unitCost }) => ({
-					materialId,
+			? (await linesIn(tx, before.id)).map(({ name, quantity, unitCost }) => ({
+					name,
 					quantity,
 					unitCost,
 				}))
@@ -254,7 +255,7 @@ export const savePurchase = ({ id, version, lines, ...fields }: PurchaseInput) =
 			type: "purchase_order",
 			label: number,
 			before: before && { ...before, lines: previous },
-			after: { ...fields, lines },
+			after: { ...fields, lines: logged },
 		});
 		if (before) {
 			await tx

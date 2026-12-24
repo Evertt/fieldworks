@@ -1,3 +1,7 @@
+/**
+ * The records' documents (a unit's manuals, a location's plans, an order's attachments): what the
+ * server takes for one (`readDocument()`), and `defineDocuments()`, the one way to keep them.
+ */
 import { and, asc, eq } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
@@ -12,10 +16,6 @@ import {
 import { numberFormatter } from "#lib/i18n/format.ts";
 import { changeOrNotFound, visible, visibleOrNone } from "#lib/server/access/index.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
-/**
- * The records' documents (a unit's manuals, a location's plans, an order's attachments): what the
- * server takes for one (`readDocument()`), and `defineDocuments()`, the one way to keep them.
- */
 import { editVersion } from "#lib/server/activity/version.ts";
 import { currentTenant, idInTenant, inTenant, type TenantTable } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";

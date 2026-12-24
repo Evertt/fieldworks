@@ -1,8 +1,8 @@
+/** An order made in a few fields, for a customer who calls (the planner's pages for a phone). */
 import type { OrderPriority, OrderType } from "#lib/models.ts";
 import { db } from "#lib/server/db/index.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-/** An order made in a few fields, for a customer who calls (the planner's pages for a phone). */
 import { appointment } from "../appointment.ts";
 import { offeredOrderTypes } from "../types.ts";
 import { createOrders } from "./creation.ts";

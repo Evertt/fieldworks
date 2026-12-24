@@ -1,3 +1,10 @@
+/**
+ * A site's alerts and thresholds on the seeded demo database: a batch over a zone's threshold
+ * raises an alert, which becomes a survey order at the site's customer (a door's, a repair of its
+ * unit), or is resolved, each once and logged; a manager changes a zone's thresholds (logged; off,
+ * nothing is raised), which a planner may not. The server side of `energy.alerts.test.ts`, which
+ * keeps the live page and its buttons.
+ */
 import { describe, expect, test } from "vite-plus/test";
 
 import {
@@ -6,13 +13,6 @@ import {
 	resolveEnergyAlert,
 } from "#modules/energy/alerts.remote.ts";
 import { getEnergyThresholds, saveEnergyThreshold } from "#modules/energy/thresholds.remote.ts";
-/**
- * A site's alerts and thresholds on the seeded demo database: a batch over a zone's threshold
- * raises an alert, which becomes a survey order at the site's customer (a door's, a repair of its
- * unit), or is resolved, each once and logged; a manager changes a zone's thresholds (logged; off,
- * nothing is raised), which a planner may not. The server side of `energy.alerts.test.ts`, which
- * keeps the live page and its buttons.
- */
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import { as, call, data, rows, shltr, submit, value } from "#unit/lib/server/harness/index.ts";
 

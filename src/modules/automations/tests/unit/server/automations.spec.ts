@@ -1,3 +1,7 @@
+/**
+ * The tenant's own statuses and its automations on the seeded database: who gives a status, what an
+ * order's step, a status and a date set off, and that South reaches none of North's.
+ */
 import { beforeEach, expect, test, vi } from "vite-plus/test";
 
 import { requestExternalOrder, createOrders, transitionOrder } from "#lib/orders/server/index.ts";
@@ -21,10 +25,6 @@ import {
 	editStatus,
 	getAutomationSettings,
 } from "#modules/automations/settings/settings.remote.ts";
-/**
- * The tenant's own statuses and its automations on the seeded database: who gives a status, what an
- * order's step, a status and a date set off, and that South reaches none of North's.
- */
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,

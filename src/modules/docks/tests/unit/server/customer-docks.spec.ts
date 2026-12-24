@@ -1,3 +1,10 @@
+/**
+ * The docks card on a customer's page (`docks.remote.ts`) on the seeded demo database: Weggemans'
+ * docks, and a manager adding, editing and deleting one (logged against the customer), refused a
+ * code another dock has, a unit or location at another site, another customer's dock and a
+ * planner; and the dock of a door, for the energy module's door card. The server side of
+ * `docks.test.ts`, and of the dock on `energy.setup.test.ts`' door card, which keep the cards.
+ */
 import { describe, expect, test } from "vite-plus/test";
 
 import {
@@ -6,13 +13,6 @@ import {
 	getDoorDock,
 	saveCustomerDock,
 } from "#modules/docks/docks.remote.ts";
-/**
- * The docks card on a customer's page (`docks.remote.ts`) on the seeded demo database: Weggemans'
- * docks, and a manager adding, editing and deleting one (logged against the customer), refused a
- * code another dock has, a unit or location at another site, another customer's dock and a
- * planner; and the dock of a door, for the energy module's door card. The server side of
- * `docks.test.ts`, and of the dock on `energy.setup.test.ts`' door card, which keep the cards.
- */
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,

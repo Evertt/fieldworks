@@ -1,7 +1,7 @@
+/** The tenant's automations, which managers keep on the settings page, and what they last did. */
 import { and, asc, desc, eq, getTableColumns } from "drizzle-orm";
 
 import { type Subject } from "#lib/server/activity/index.ts";
-/** The tenant's automations, which managers keep on the settings page, and what they last did. */
 import { editVersion } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
