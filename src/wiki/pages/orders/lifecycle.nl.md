@@ -116,9 +116,9 @@ een eigen update van `order.status`. Een opdracht aanmaken (`createOrders()`), v
 toewijzen houden hun eigen controles; dat zijn geen statusovergangen.
 
 - <SourceLink path="src/lib/orders/lifecycle.ts" line={69}><code>orderTransitions</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={136}><code>transitionOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={257}><code>beginOrderChange()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={108}><code>restoreDecision()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={139}><code>transitionOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={270}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={110}><code>restoreDecision()</code></SourceLink>
 - <SourceLink path="src/lib/models.ts">de statussets</SourceLink> (<code>openOrderStatuses</code>,
   <code>doneOrderStatuses</code>, …)
 

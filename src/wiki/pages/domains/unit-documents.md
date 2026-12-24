@@ -74,14 +74,14 @@ Sectionaaldeur D-07 at Riedel, a manual, a certificate and a drawing on others. 
 the local store; on Cloudflare the seed doesn't reach the bucket, so they are listed there but open
 only once uploaded again.
 
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={100}><code>addUnitDocument()</code></SourceLink>
-  and <SourceLink path="src/lib/equipment/server/documents.ts" line={173}><code>removeUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={232}><code>serveUnitDocument()</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/documents.ts" line={210}><code>sweepUnitDocuments()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/documents.ts" line={52}><code>addUnitDocument()</code></SourceLink>
+  and <SourceLink path="src/lib/equipment/server/documents.ts" line={121}><code>removeUnitDocument()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/documents.ts" line={157}><code>serveUnitDocument()</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/documents.ts" line={153}><code>sweepUnitDocuments()</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={133}><code>sweepFiles()</code></SourceLink>
   and <SourceLink path="src/lib/server/files/stored.ts" line={172}><code>serveStoredFile()</code></SourceLink>
-- <SourceLink path="src/lib/server/access/core.ts" line={132}><code>equipment_document</code></SourceLink>
+- <SourceLink path="src/lib/server/access/core.ts" line={140}><code>equipment_document</code></SourceLink>
 - <SourceLink path="src/lib/equipment/documents/documents.remote.ts" line={33}><code>getUnitDocuments</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={144} symbol="equipmentDocument"><code>equipment_document</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={157} symbol="equipmentDocument"><code>equipment_document</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Photos" />

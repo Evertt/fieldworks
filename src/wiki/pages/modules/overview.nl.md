@@ -104,7 +104,7 @@ module (functies op de server die een pagina direct aanroept) worden gemaakt met
 - <SourceLink path="src/lib/modules/graph.ts" line={28}>effectiveModules()</SourceLink> en <SourceLink path="src/lib/modules/graph.ts" line={99}>changeModules()</SourceLink>: wat er aan
   staat, en wat een wijziging mag.
 - <SourceLink path="src/lib/modules/define.ts" line={16}>defineModule()</SourceLink>: het manifest.
-- <SourceLink path="src/lib/server/auth/session.ts" line={269}>requireModule()</SourceLink>: de
+- <SourceLink path="src/lib/server/auth/session.ts" line={276}>requireModule()</SourceLink>: de
   poort voor de pagina's en gegevens van een module.
 - <SourceLink path="scripts/modules.ts">scripts/modules.ts</SourceLink>: de generator.
 
