@@ -6,7 +6,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
-import type { OrderSaving } from "#lib/orders/extensions.ts";
+import type { OrderMutation } from "#lib/orders/extensions.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { currentTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
@@ -44,9 +44,11 @@ export async function classificationOf(
  * removes the row of an order back at the defaults, and logs a change against the order. Nothing
  * when the form had no part of ours, or for other changes (an order's deletion takes its row).
  */
-export async function saveClassification({ tx, order, status, form }: OrderSaving) {
-	const part = form?.partnerProgramme;
-	if (!part || !status) return undefined;
+export async function saveClassification(change: OrderMutation) {
+	if (!("form" in change)) return undefined;
+	const { tx, order } = change;
+	const part = change.form.partnerProgramme;
+	if (!part) return undefined;
 	const after: Classification = {
 		category: part.category || null,
 		eligibility: part.eligibility || null,

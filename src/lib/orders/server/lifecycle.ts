@@ -99,11 +99,11 @@ async function writeDecision(
 	found: Order,
 	values: Pick<Order, "status"> &
 		Partial<Pick<Order, "completedAt" | "engineerId" | "scheduledFor" | "scheduledUntil">>,
-	mode: "transition" | "restore",
+	kind: "decision" | "undo",
 ) {
 	await tx.update(order).set(values).where(idInTenant(order, found.id));
 	if (
-		mode === "transition" ||
+		kind === "decision" ||
 		found.status !== values.status ||
 		replanned(found.scheduledFor, values.scheduledFor ?? null) ||
 		(found.scheduledFor && values.scheduledFor === null)
@@ -111,9 +111,9 @@ async function writeDecision(
 		await saveOrderParts({
 			tx,
 			order: found,
-			from: found.status,
+			kind,
+			before: { status: found.status },
 			status: values.status,
-			...(mode === "restore" && { restoring: true }),
 		}).catch(refusedWhole);
 }
 
@@ -142,7 +142,7 @@ export async function restoreDecision(
 			scheduledUntil: to.scheduledUntil ? Temporal.Instant.from(to.scheduledUntil) : null,
 			scheduledFor: to.scheduledFor === null ? null : Temporal.Instant.from(to.scheduledFor),
 		},
-		"restore",
+		"undo",
 	);
 }
 
@@ -187,7 +187,7 @@ export async function transitionOrder(
 	if (transition.verb === "accept") await decide(tx, found.id, null);
 	if (transition.verb === "reject") await decide(tx, found.id, transition.reason);
 	if (transition.verb === "complete") await signOff(tx, found.id, transition.signoff, at);
-	await writeDecision(tx, found, values, "transition");
+	await writeDecision(tx, found, values, "decision");
 	await recordActivity(tx, {
 		action: rule.action,
 		subject: orderSubject(found),
@@ -291,15 +291,16 @@ export async function beginOrderChange(
 		before,
 		columns,
 		async finish(saved, { form, before: beforeExtra, after }) {
-			const from = before?.status ?? null;
-			await saveOrderParts({
-				tx,
-				order: saved,
-				from,
-				status: to,
-				form,
-				previousCustomerId: before?.customerId,
-			});
+			const common = { tx, order: saved, status: to, form };
+			await saveOrderParts(
+				before
+					? {
+							...common,
+							kind: "edit",
+							before: { status: before.status, customerId: before.customerId },
+						}
+					: { ...common, kind: "create" },
+			);
 			if (!before) return;
 			await recordActivity(tx, {
 				action: "updated",
@@ -340,16 +341,20 @@ async function moveInvoiced(tx: Transaction, transition: InvoicingTransition) {
 		.where(and(where, isNull(order.completedAt)));
 	for (const moved of moving) {
 		// One of several orders: the refusal says which.
-		await saveOrderParts({ tx, order: moved, from: moved.status, status }).catch(
-			(thrown: unknown) => {
-				if (thrown instanceof Refused) {
-					throw new Refused(
-						m.orders_move_refused_for({ number: moved.number, reason: thrown.message }),
-					);
-				}
-				throw thrown;
-			},
-		);
+		await saveOrderParts({
+			tx,
+			order: moved,
+			kind: "decision",
+			before: { status: moved.status },
+			status,
+		}).catch((thrown: unknown) => {
+			if (thrown instanceof Refused) {
+				throw new Refused(
+					m.orders_move_refused_for({ number: moved.number, reason: thrown.message }),
+				);
+			}
+			throw thrown;
+		});
 		await recordActivity(tx, {
 			action: rule.action,
 			subject: orderSubject(moved),

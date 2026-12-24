@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { isDoneOrder } from "#lib/models.ts";
-import type { OrderSaving } from "#lib/orders/extensions.ts";
+import type { OrderMutation, OrderHours } from "#lib/orders/extensions.ts";
 import { appointment } from "#lib/orders/index.ts";
 import { reviseRequest, signedWork } from "#lib/orders/server/index.ts";
 import { inTenant } from "#lib/server/auth/index.ts";
@@ -139,13 +139,31 @@ async function revise(tx: Transaction, row: Share, job: Job): Promise<void> {
 	await update(tx, row, patch);
 }
 
-export async function sync({ tx, order, status, from, previousCustomerId }: OrderSaving) {
-	if (from === null) return undefined;
+export async function syncHours({ tx, orderId, hours }: OrderHours) {
+	for (const row of await sharesOf(tx, orderId)) {
+		if (
+			!row.incoming ||
+			row.status !== "completed" ||
+			!row.result ||
+			row.result.hours === hours ||
+			!(await connected(tx, row))
+		)
+			continue;
+		const result = { ...row.result, hours };
+		await update(tx, row, { result });
+		await opposite(tx, row, (other) => update(tx, other, { result }));
+	}
+	return undefined;
+}
+
+export async function sync(change: OrderMutation) {
+	if (change.kind === "create") return undefined;
+	const { tx, order } = change;
 	const rows = await sharesOf(tx, order.id);
 	if (!rows.length) return undefined;
-	if (!status) throw new Refused(m.partnerships_protected());
+	if (change.kind === "delete") throw new Refused(m.partnerships_protected());
 	const job = await jobById(tx, order.id);
-	if (previousCustomerId !== undefined && previousCustomerId !== job.customerId)
+	if (change.kind === "edit" && change.before.customerId !== job.customerId)
 		throw new Refused(m.partnerships_customer_fixed());
 	for (const row of rows) {
 		if (closed(row.status)) continue;

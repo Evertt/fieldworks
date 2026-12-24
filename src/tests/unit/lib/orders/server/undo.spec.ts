@@ -13,6 +13,7 @@ import { getOrders } from "#lib/orders/list/order-list.remote.ts";
 import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
 import { ordersList } from "#lib/orders/list/orders-list.ts";
 import { deleteOrder, getOrder } from "#lib/orders/order.remote.ts";
+import { saveOrderTime } from "#lib/orders/remotes.ts";
 import { transitionOrder } from "#lib/orders/server/lifecycle.ts";
 import * as mail from "#lib/orders/server/reporter-mail.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -195,6 +196,40 @@ test("a shortage refuses the whole undo with the materials message", async () =>
 	});
 	expect(await statusOf(id)).toBe("cancelled");
 	expect(await tenantDump(org)).toEqual(before);
+});
+
+test("editing completed hours does not take stock missed while materials was off", async () => {
+	const { id } = await withoutModule("north", "materials", () => fixture("completed"));
+	expect(await held(id)).toBe(0);
+	expect(
+		await as(north.member, () =>
+			submit(saveOrderTime, {
+				orderId: String(id),
+				day: "2026-12-24",
+				workStart: "08:00",
+				workEnd: "10:00",
+			}),
+		),
+	).toMatchObject({ status: 200 });
+	expect(await held(id)).toBe(0);
+});
+
+test("putting back a decision never queues the returning status automation", async () => {
+	const { id } = await fixture("scheduled");
+	const automation = await value<number>(
+		`insert into automation(organization_id,name,enabled,trigger,order_status,to_customer,to_engineers,to_reporter,alert) values(?,'Undo guard',1,'order','scheduled',0,0,0,1) returning id`,
+		[org],
+	);
+	try {
+		const result = await change(id, "cancelled");
+		expect(await back(result.undo!.token)).toMatchObject({ status: 200 });
+		expect(await statusOf(id)).toBe("scheduled");
+		expect(
+			await value("select count(*) from automation_run where automation_id=?", [automation]),
+		).toBe(0);
+	} finally {
+		await rows("delete from automation where id=?", [automation]);
+	}
 });
 
 test("after materials comes back on, undo takes what the restored status needs", async () => {

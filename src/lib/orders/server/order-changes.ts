@@ -34,7 +34,7 @@ export async function dropOrder(tx: Transaction, id: number) {
 		m.orders_not_found_plain(),
 	);
 	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "deleted"));
-	await saveOrderParts({ tx, order: found, from: found.status, status: null }).catch(refusedWhole);
+	await saveOrderParts({ tx, order: found, kind: "delete" }).catch(refusedWhole);
 	const colleagueIds = (await colleaguesOf([id], tx)).map((one) => one.id);
 	const rows = await captureRows(tx, order, found.id);
 	await tx.delete(order).where(idInTenant(order, found.id));

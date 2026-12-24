@@ -38,7 +38,7 @@ import {
 	type Visit,
 } from "../time/time.ts";
 import { findEngineerOrder } from "./field.ts";
-import { refusedWhole, saveOrderParts } from "./hooks.ts";
+import { refusedWhole, orderHoursChanged } from "./hooks.ts";
 
 /** Whether any time is registered on the order: its hours are then the entries' sum. */
 export const hasTime = async (runner: Runner, orderId: number) =>
@@ -98,14 +98,10 @@ async function addUp(tx: Transaction, found: Awaited<ReturnType<typeof orderToTi
 		.select()
 		.from(orderTime)
 		.where(and(eq(orderTime.orderId, orderId), inTenant(orderTime)));
-	await tx
-		.update(order)
-		.set({ laborHours: Math.max(0, hoursOf(timeTotals(entries).payable)) })
-		.where(idInTenant(order, orderId));
+	const hours = Math.max(0, hoursOf(timeTotals(entries).payable));
+	await tx.update(order).set({ laborHours: hours }).where(idInTenant(order, orderId));
 	if (found.status === "completed")
-		await saveOrderParts({ tx, order: found, from: found.status, status: found.status }).catch(
-			refusedWhole,
-		);
+		await orderHoursChanged({ tx, orderId, hours }).catch(refusedWhole);
 }
 
 /** How long the work took, by its times; `kept` for an entry that never had any. */

@@ -44,6 +44,6 @@ Wijzigt de uitvoerder na afronding de geboekte uren, dan ziet de afzender het ni
 Elk bedrijf bewaart een eigen `partner_share` bij de opdracht. Een gedeelde sleutel koppelt
 de twee. De ontvanger onthoudt per afzender de klant en de vestiging. Staat een serienummer
 al bij een andere vestiging, dan stopt de overdracht. De hook `orders.saving` werkt beide
-kanten in één transactie bij.
+kanten in één transactie bij. Na afronding werkt `orders.hoursChanged` alleen de uren bij.
 
 <DocsPointer doc="docs/agents/tenancy.md" section="Partner companies" />

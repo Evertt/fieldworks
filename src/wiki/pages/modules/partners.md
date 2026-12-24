@@ -43,6 +43,6 @@ If the partner corrects registered time after completion, the sender sees the re
 
 Each company keeps a local `partner_share` beside its order. A paired key connects the two.
 The recipient remembers the customer and site per sender. A serial number already at a different
-site stops the transfer. The `orders.saving` hook updates both sides in one transaction.
+site stops the transfer. The `orders.saving` hook updates both sides in one transaction. After completion, `orders.hoursChanged` updates just the hours.
 
 <DocsPointer doc="docs/agents/tenancy.md" section="Partner companies" />

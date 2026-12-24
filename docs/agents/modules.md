@@ -12,7 +12,7 @@ Read before you add or change a module (`src/modules/<id>/`), an extension point
   server logic through hooks; all only take part for tenants that have the module.
   A hook is an extension point its owner declares (`#lib/extensions/define.ts`): core's in
   `src/lib/<domain>/extensions.ts` (`orders.costs`, `orders.adjustPrices`, `orders.tag`,
-  `orders.committed`, `orders.created`, `orders.saving`, `orders.units` in `src/lib/orders/extensions.ts`,
+  `orders.committed`, `orders.created`, `orders.hoursChanged`, `orders.saving`, `orders.units` in `src/lib/orders/extensions.ts`,
   `customers.removingSite` in `src/lib/customers/extensions.ts`), a module's in its
   `api/extensions.ts`
   (`invoices.billableItems`). A module contributes in its `server/index.ts`:
@@ -39,7 +39,9 @@ true })`, whose contributors answer at once, without awaiting: for an owner that
   Anything that shows or adds up order totals prices them with `priceOrders()`
   (`src/lib/orders/server/pricing.ts`): labour, the costs the modules add (`orders.costs`, e.g.
   materials, with what they're made of when asked for `items`) and their adjustments.
-  Status changes, form saves, deletion and restoration of an order all go through
+  A completed order's recalculated hours go only to `orders.hoursChanged` via
+  `orderHoursChanged()`. For a status transition ask `statusChange(change)`. Undo and row
+  restoration never start automations. Status changes, form saves, deletion and restoration all go through
   `saveOrderParts()` (`orders.saving`), which throws a `Refused` with the problems of a module
   that refuses (e.g. a shortage of stock; its problems are `{ message, path? }`, the path from the
   form's root, `#lib/server/refused.ts`): the form shows them on its fields, a change without the
@@ -150,7 +152,7 @@ bulk: bulkRows<OrderBulkRow>() })` declares the slots `orders.detail.main` and
   its schema (`formSlotContribution()` in `contributions.gen.ts`); `<ExtensionSlot>` takes the
   form's `modules` fields as `fields` and hands each module its part. The handler refuses a part
   of a module the tenant doesn't have (`refuseOffParts()`, `src/lib/server/forms.ts`), and the save
-  hook gets the parts parsed and typed (`OrderSaving.form`); whether a module's part is required
+  hook gets the parts parsed and typed (`OrderMutation` with `kind` of `create` or `edit`, in `form`); whether a module's part is required
   is the module's call there (materials takes an absent part as no lines). What the schema can't
   check (a material of the tenant's, stock) the save hook refuses.
 
