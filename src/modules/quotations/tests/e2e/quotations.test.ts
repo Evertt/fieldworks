@@ -23,7 +23,7 @@ test("the office sends a new offer and the customer signs it with an extra", asy
 	);
 	const card = page.locator("[data-offer]").filter({ hasText: "Extra site inspection" });
 	await card.getByRole("button", { name: "Send quotation" }).click();
-	await app.submit(dialog.getByRole("button", { name: "Send quotation" }));
+	await app.submit(page.getByRole("alertdialog").getByRole("button", { name: "Send quotation" }));
 	await card.getByText("Sent", { exact: true }).waitFor();
 	await app.signIn(users.northCustomer);
 	await app.go("/quotations/portal");

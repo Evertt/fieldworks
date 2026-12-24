@@ -49,7 +49,7 @@
 	hidden={{ previous: offer ? String(offer.id) : "" }}
 	description={offer && offer.state !== "draft" ? m.quotations_revision_hint() : undefined}
 	done={m.quotations_saved()}
-	class="sm:max-w-2xl"
+	class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
 	ondone={() => {
 		if (!offer) lines = [row()];
 	}}
