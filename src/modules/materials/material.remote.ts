@@ -6,6 +6,7 @@ import { getTimeZone } from "#lib/dates.ts";
 import { isOpenOrder } from "#lib/models.ts";
 import { id } from "#lib/schema.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+import { lineAmountSql } from "#lib/server/amounts.ts";
 import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { customer, order, user } from "#lib/server/db/schema.ts";
@@ -20,7 +21,6 @@ import { materialLabels } from "./labels.ts";
 import { getMaterials, getMaterialFacets } from "./list/material-list.remote.ts";
 import { fitsUnit, type MaterialUnit, materialNumberFormat, roundQuantity } from "./model.ts";
 import { form, query } from "./remote-functions.ts";
-import { lineTotalSql } from "./server/costs.ts";
 import { findMaterial, nameRefusal, ordersUsing, removeMaterial } from "./server/materials.ts";
 import { atLocation, places, stockByPlace } from "./server/places.ts";
 import {
@@ -64,7 +64,9 @@ export const getMaterial = query(v.string(), async (sku) => {
 			quantity: sql<number>`sum(${orderLine.quantity})`.mapWith(Number),
 			// Every line of a material on one order is quoted at the same price.
 			unitPrice: sql<number>`max(${orderLine.unitPrice})`.mapWith(Number),
-			amount: sql<number>`sum(${lineTotalSql()})`.mapWith(Number),
+			amount: sql<number>`sum(${lineAmountSql(orderLine.quantity, orderLine.unitPrice)})`.mapWith(
+				Number,
+			),
 		})
 		.from(orderLine)
 		.innerJoin(...tenantJoin(order, orderLine.orderId))

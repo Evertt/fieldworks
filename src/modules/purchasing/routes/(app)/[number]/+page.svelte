@@ -3,6 +3,7 @@
 	import type { RouteParams } from "$app/types";
 	import PrinterIcon from "@lucide/svelte/icons/printer";
 
+	import { lineAmount } from "#lib/amounts.ts";
 	import { Letterhead } from "#lib/company/components.ts";
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
@@ -13,7 +14,6 @@
 	import { formatCents, formatDate } from "#lib/i18n/index.ts";
 	import { formatQuantity } from "#modules/materials/api/quantity.ts";
 	import { purchaseStatusDisplay } from "#modules/purchasing/display.ts";
-	import { lineCost as cost } from "#modules/purchasing/model.ts";
 	import PurchaseDialog from "#modules/purchasing/purchase-dialog.svelte";
 	import {
 		callOffPurchase,
@@ -27,7 +27,9 @@
 	const purchase = $derived(await getPurchase(params.number));
 	const order = $derived(purchase.order);
 	const supplier = $derived(purchase.supplier);
-	const total = $derived(purchase.lines.reduce((sum, line) => sum + cost(line), 0));
+	const total = $derived(
+		purchase.lines.reduce((sum, line) => sum + lineAmount(line.quantity, line.unitCost), 0),
+	);
 
 	const place = $derived(orderPurchase.for(String(order.id)));
 </script>
@@ -135,7 +137,9 @@
 							<Table.Cell class="text-right tabular-nums print:hidden">
 								{formatQuantity(line.received, line.unit)}
 							</Table.Cell>
-							<Table.Cell class="text-right tabular-nums">{formatCents(cost(line))}</Table.Cell>
+							<Table.Cell class="text-right tabular-nums"
+								>{formatCents(lineAmount(line.quantity, line.unitCost))}</Table.Cell
+							>
 						</Table.Row>
 					{/each}
 				</Table.Body>

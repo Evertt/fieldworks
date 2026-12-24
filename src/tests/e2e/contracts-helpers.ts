@@ -54,7 +54,7 @@ export const pricedOrders = (organizationId: string, where = "1", args: (string 
 		`with ${covered} select o.number, o.status, o.labor_hours, e.hourly_rate, c.number as contract,
 		 c.level, u.serial_number as equipment, cu.code as customer,
 		 (select count(*) from order_unit x where x.order_id = o.id) as units,
-		 (select coalesce(sum(round(l.quantity * l.unit_price)), 0) from order_line l where l.order_id = o.id) as materials
+		 (select coalesce(sum(round(round(l.quantity * 100) * l.unit_price / 100)), 0) from order_line l where l.order_id = o.id) as materials
 		 from "order" o join customer cu on cu.id = o.customer_id
 		 left join engineer e on e.id = o.engineer_id
 		 left join order_unit ou on ou.order_id = o.id and ou.position = 0

@@ -26,7 +26,7 @@ const pricedOrder = async () =>
 	(
 		await rows<{ id: number; number: string; labor: number; materials: number }>(
 			`select o.id, o.number, round(o.labor_hours * e.hourly_rate) as labor,
-				(select sum(round(l.quantity * l.unit_price)) from order_line l where l.order_id = o.id)
+				(select sum(round(round(l.quantity * 100) * l.unit_price / 100)) from order_line l where l.order_id = o.id)
 				as materials
 			 from "order" o join engineer e on e.id = o.engineer_id
 			 where o.organization_id = ? and o.status = 'completed'

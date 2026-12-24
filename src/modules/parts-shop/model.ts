@@ -8,6 +8,7 @@
  * shipped to delivered, or is cancelled before it's shipped: its credit and stock come back.
  * Amounts in cents.
  */
+import { lineAmount } from "#lib/amounts.ts";
 import type { NumberFormat } from "#lib/numbering.ts";
 import { isOneOf } from "#lib/one-of.ts";
 
@@ -117,9 +118,6 @@ export interface CartLine {
 	productId: number;
 	quantity: number;
 }
-
-/** A line's amount: quantity × price, in cents. */
-export const lineAmount = (quantity: number, price: number) => quantity * price;
 
 /** A cart's total, excluding VAT (the products' prices are), in cents. Unknown products count 0. */
 export function cartTotal(lines: readonly CartLine[], products: readonly CatalogueProduct[]) {

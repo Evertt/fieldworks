@@ -18,6 +18,7 @@
 	import { IsMounted, PersistedState } from "runed";
 	import { onMount } from "svelte";
 
+	import { lineAmount } from "#lib/amounts.ts";
 	import AppBar from "#lib/client/app-bar.svelte";
 	import Callout from "#lib/components/callout.svelte";
 	import FilterChips from "#lib/components/filter-chips.svelte";
@@ -25,7 +26,7 @@
 	import Checkout from "#modules/parts-shop/client/checkout.svelte";
 	import { getClientShop } from "#modules/parts-shop/client/client-shop.remote.ts";
 	import ProductCard from "#modules/parts-shop/client/product-card.svelte";
-	import { isOrderable, lineAmount } from "#modules/parts-shop/model.ts";
+	import { isOrderable } from "#modules/parts-shop/model.ts";
 
 	// The props the route passes; this page needs none of them.
 	const _props: { params: RouteParams<"/(customer)/(modules)/parts-shop/portal"> } = $props();

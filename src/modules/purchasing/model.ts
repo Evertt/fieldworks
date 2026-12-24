@@ -10,8 +10,3 @@ export const purchaseNumbering: NumberFormat = { prefix: "PO-", digits: 5, yearl
 /** What's still to come of a line; nothing once more came than was ordered. */
 export const outstanding = (line: { quantity: number; received: number }) =>
 	Math.max(0, Math.round((line.quantity - line.received) * 100) / 100);
-
-/** Integer hundredths keep half-cent ties consistent with listPurchases in SQLite. */
-export function lineCost(line: { quantity: number; unitCost: number }) {
-	return Math.floor((Math.round(line.quantity * 100) * line.unitCost + 50) / 100);
-}

@@ -8,6 +8,7 @@
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
+	import { lineAmount } from "#lib/amounts.ts";
 	import { partSnapshot } from "#lib/components/form/form-snapshot.ts";
 	import { lineItems, withoutValue } from "#lib/components/form/line-items.svelte.ts";
 	import type { FormPartFields } from "#lib/extensions/define.ts";
@@ -15,7 +16,7 @@
 
 	import type part from "../form-parts/orders.form.ts";
 	import { materialLabels } from "../labels.ts";
-	import { lineTotal, quantityStep } from "../model.ts";
+	import { quantityStep } from "../model.ts";
 	import type { getMaterialOptions, getOrderLines, getPlaceOptions } from "./order-lines.remote.ts";
 
 	let {
@@ -63,7 +64,10 @@
 	const unitPrice = (materialId: string) =>
 		quotedPrices.get(materialId) ?? materialsById.get(materialId)?.unitPrice ?? 0;
 	const materialsTotal = $derived(
-		lines.rows.reduce((sum, line) => sum + lineTotal(line.quantity, unitPrice(line.materialId)), 0),
+		lines.rows.reduce(
+			(sum, line) => sum + lineAmount(line.quantity, unitPrice(line.materialId)),
+			0,
+		),
 	);
 </script>
 
@@ -162,7 +166,7 @@
 								</InputGroup.Root>
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">
-								{formatCents(lineTotal(line.quantity, unitPrice(line.materialId)))}
+								{formatCents(lineAmount(line.quantity, unitPrice(line.materialId)))}
 							</Table.Cell>
 							<Table.Cell>
 								<Button

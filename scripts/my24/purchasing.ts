@@ -1,5 +1,6 @@
 import { Temporal } from "temporal-polyfill";
 
+import { lineAmount } from "../../src/lib/amounts.ts";
 import type { materials } from "./materials.ts";
 import type { Plan } from "./plan.ts";
 import { day, group, instant, lookup, money, required, scaled } from "./source.ts";
@@ -113,7 +114,8 @@ export function purchasing(p: Plan, catalog: ReturnType<typeof materials>["catal
 			if (!quantity || came > quantity || line.remarks)
 				p.review.push("purchase line " + line.id + " check quantity or archived remarks");
 			const cost = lookup(costs, line.material_id, "purchase cost");
-			if (!Number.isSafeInteger(quantity * cost)) throw Error("line cost exceeds precision");
+			if (!Number.isSafeInteger(lineAmount(quantity, cost) * 100))
+				throw Error("line cost exceeds precision");
 			return {
 				key: line.id,
 				material_id: lookup(catalog, line.material_id, "material").id,

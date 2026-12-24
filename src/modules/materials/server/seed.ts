@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 
+import { lineAmount } from "#lib/amounts.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
 import { engineer } from "#lib/server/db/schema.ts";
 import { addDays, now } from "#lib/server/db/seed/clock.ts";
@@ -56,7 +57,7 @@ export default defineSeed<MaterialsSeed>({
 			(totals, line) =>
 				totals.set(
 					line.orderId,
-					(totals.get(line.orderId) ?? 0) + Math.round(line.quantity * line.unitPrice),
+					(totals.get(line.orderId) ?? 0) + lineAmount(line.quantity, line.unitPrice),
 				),
 			new Map<number, number>(),
 		);

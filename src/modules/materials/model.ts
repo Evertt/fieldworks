@@ -3,6 +3,7 @@
  * kinds of stock movement, and how materials are numbered. Isomorphic, so the seed script can use
  * it too.
  */
+import { isHundredths } from "#lib/amounts.ts";
 import type { OrderStatus } from "#lib/models.ts";
 import type { NumberFormat } from "#lib/numbering.ts";
 import { isOneOf } from "#lib/one-of.ts";
@@ -15,10 +16,8 @@ export type MaterialUnit = (typeof materialUnits)[number];
 export const quantityStep = (unit: MaterialUnit) => (unit === "pcs" ? 1 : 0.01);
 
 /** Whether `quantity` is a multiple of the unit's step, e.g. no half pieces. */
-export const fitsUnit = (quantity: number, unit: MaterialUnit) => {
-	const steps = quantity / quantityStep(unit);
-	return Math.abs(steps - Math.round(steps)) < 1e-9;
-};
+export const fitsUnit = (quantity: number, unit: MaterialUnit) =>
+	unit === "pcs" ? Number.isInteger(quantity) : isHundredths(quantity);
 
 /** @labels stockLevel */
 export const stockLevels = ["out", "low", "in_stock"] as const;
@@ -41,9 +40,6 @@ export const lowStockThreshold = (unit: MaterialUnit) => lowStockThresholds[unit
 /** Out of stock at nothing (or less), low below the unit's threshold, else in stock. */
 export const stockLevel = (stock: number, unit: MaterialUnit): StockLevel =>
 	stock <= 0 ? "out" : stock < lowStockThreshold(unit) ? "low" : "in_stock";
-
-/** The amount of an order line in cents: quantity × unit price, rounded to the cent. */
-export const lineTotal = (quantity: number, unitPrice: number) => Math.round(quantity * unitPrice);
 
 /** A quantity to two decimals (the finest any unit is counted in), without floating-point noise. */
 export const roundQuantity = (quantity: number) => Math.round(quantity * 100) / 100 || 0;

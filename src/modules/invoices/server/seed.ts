@@ -1,5 +1,6 @@
 import { en, Faker, nl } from "@faker-js/faker";
 
+import { lineAmount } from "#lib/amounts.ts";
 import { formatCode } from "#lib/numbering.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
 import { addDays, DAY, HOUR, now, today } from "#lib/server/db/seed/clock.ts";
@@ -42,7 +43,7 @@ function generateInvoices(data: InvoicedData, seed: number, collect: SeedCollect
 		const costs = collect.costs(o);
 		const costsTotal = costs.reduce((sum, cost) => sum + cost.amount, 0);
 		const rate = o.engineerId ? engineers.get(o.engineerId)!.hourlyRate : 8500;
-		const labor = Math.round(o.laborHours * rate);
+		const labor = lineAmount(o.laborHours, rate);
 		const adjustments = collect.adjustPrices(o, { costs: costsTotal, labor });
 		const total = Math.max(
 			0,

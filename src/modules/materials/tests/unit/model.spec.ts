@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { orderStatuses } from "#lib/models.ts";
-import { fitsUnit, holdsStock, lineTotal, quantityStep } from "#modules/materials/model.ts";
+import { fitsUnit, holdsStock, quantityStep } from "#modules/materials/model.ts";
 
 test("orders hold stock from scheduled on, but not before they're accepted, as a quote or once cancelled", () => {
 	expect(orderStatuses.filter((status) => !holdsStock(status))).toEqual([
@@ -27,11 +27,5 @@ describe("quantities", () => {
 		expect(fitsUnit(2.55, unit)).toBe(true);
 		expect(fitsUnit(0.07, unit)).toBe(true);
 		expect(fitsUnit(2.125, unit)).toBe(false);
-	});
-
-	test("a line's amount is rounded to the cent", () => {
-		expect(lineTotal(3, 1250)).toBe(3750);
-		expect(lineTotal(2.5, 1999)).toBe(4998);
-		expect(lineTotal(0.33, 100)).toBe(33);
 	});
 });

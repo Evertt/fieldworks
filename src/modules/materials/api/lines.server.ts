@@ -15,6 +15,7 @@ import {
 	type OrderStatus,
 } from "#lib/models.ts";
 import { orderCommitted, orderByNumber } from "#lib/orders/server/index.ts";
+import { lineAmountSql } from "#lib/server/amounts.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -107,7 +108,7 @@ export const materialTurnover = (from: Temporal.Instant, until: Temporal.Instant
 		.select({
 			materialId: orderLine.materialId,
 			used: sql<number>`round(sum(${orderLine.quantity}),2)`.mapWith(Number),
-			turnover: sql<number>`sum(round(${orderLine.quantity} * ${orderLine.unitPrice}))`.mapWith(
+			turnover: sql<number>`sum(${lineAmountSql(orderLine.quantity, orderLine.unitPrice)})`.mapWith(
 				Number,
 			),
 			orders: sql<number>`count(distinct ${orderLine.orderId})`.mapWith(Number),

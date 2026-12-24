@@ -8,6 +8,7 @@
  */
 import * as v from "valibot";
 
+import { isHundredths } from "#lib/amounts.ts";
 import { isDay } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/format.ts";
 
@@ -211,6 +212,10 @@ export const numberIn = ({
 		v.maxValue(max, tooHigh),
 	);
 
+/** Like `numberIn()`, how much of something: to two decimals, as `lineAmount()` counts it. */
+export const quantity = (bounds: Bounds = {}) =>
+	v.pipe(numberIn(bounds), v.check(isHundredths, m.validation_two_decimals));
+
 /** Like `numberIn()`, a whole number; `fraction` is said for one that isn't. */
 export const wholeIn = ({
 	fraction,
@@ -230,4 +235,4 @@ export const year = () => wholeIn(yearBounds);
 
 /** The hours of labour on an order. */
 export const laborHours = () =>
-	v.pipe(v.number(m.validation_hours_required), v.minValue(0, m.validation_not_negative));
+	quantity({ message: m.validation_hours_required, tooLow: m.validation_not_negative });

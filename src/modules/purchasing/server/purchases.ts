@@ -4,8 +4,10 @@
  */
 import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
 
+import { lineAmount } from "#lib/amounts.ts";
 import { startOfDay } from "#lib/dates.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { lineAmountSql } from "#lib/server/amounts.ts";
 import {
 	currentTenant,
 	idInTenant,
@@ -53,7 +55,7 @@ export const listPurchases = (statuses: readonly PurchaseStatus[]) =>
 			expectedOn: purchaseOrder.expectedOn,
 			reference: purchaseOrder.reference,
 			supplier: supplier.name,
-			total: sql<number>`coalesce(sum(cast((cast(round(${purchaseLine.quantity} * 100) as integer) * ${purchaseLine.unitCost} + 50) / 100 as integer)), 0)`,
+			total: sql<number>`coalesce(sum(${lineAmountSql(purchaseLine.quantity, purchaseLine.unitCost)}), 0)`,
 			lines: sql<number>`count(${purchaseLine.id})`,
 			open: sql<number>`count(case when ${purchaseLine.received} < ${purchaseLine.quantity} then 1 end)`,
 		})
@@ -198,9 +200,7 @@ export async function materialSales(year: number) {
 			const each = known.get(materialId);
 			if (!each) return [];
 			const margin =
-				each.unitCost === null
-					? null
-					: sales.turnover - Math.round((Math.round(sales.used * 100) * each.unitCost) / 100);
+				each.unitCost === null ? null : sales.turnover - lineAmount(sales.used, each.unitCost);
 			return [{ ...each, ...sales, margin }];
 		})
 		.toSorted((a, b) => b.turnover - a.turnover || a.name.localeCompare(b.name));
@@ -235,11 +235,10 @@ export const savePurchase = ({ id, revision, lines, ...fields }: PurchaseInput) 
 		if (known.length !== ids.length) orNotFound(undefined, m.materials_not_found());
 
 		for (const line of lines) {
-			if (!Number.isSafeInteger(Math.round(line.quantity * 100) * line.unitCost + 50))
+			if (!Number.isSafeInteger(lineAmount(line.quantity, line.unitCost) * 100))
 				throw new Refused(m.purchasing_too_large());
 			const unit = known.find((item) => item.id === line.materialId)!.unit;
-			if (!fitsUnit(line.quantity, unit) || roundQuantity(line.quantity) !== line.quantity)
-				throw new Refused(unit === "pcs" ? m.materials_whole_pieces() : m.purchasing_precision());
+			if (!fitsUnit(line.quantity, unit)) throw new Refused(m.materials_whole_pieces());
 		}
 		const before = id ? await find(tx, id, "draft") : undefined;
 		if (before && revision !== before.revision) throw new Refused(m.common_save_changed());
@@ -358,7 +357,6 @@ export const receivePurchase = ({ id, revision, locationId, lines }: ReceiptInpu
 				ordered.find((one) => one.id === lineId),
 				m.purchasing_not_found(),
 			);
-			if (roundQuantity(quantity) !== quantity) throw new Refused(m.purchasing_precision());
 			line.received = roundQuantity(line.received + quantity);
 			await tx
 				.update(purchaseLine)

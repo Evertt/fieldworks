@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test";
 
+import { lineAmount } from "#lib/amounts.ts";
 /** Buying materials on the seeded demo database: a draft, ordering it, taking it in, and tenancy. */
-import { lineCost } from "#modules/purchasing/model.ts";
 import {
 	callOffPurchase,
 	getMaterialSales,
@@ -353,7 +353,7 @@ test("only usable quantities are ordered and the list rounds half cents like the
 	const [first] = await as(north.member, () => data(getPurchases, ["draft"]));
 	expect(first.total).toBe(15);
 	const { order, lines } = await read(first.number);
-	expect(lineCost(lines[0])).toBe(first.total);
+	expect(lineAmount(lines[0].quantity, lines[0].unitCost)).toBe(first.total);
 	const key = String(order.id);
 	await as(north.member, () =>
 		submit(orderPurchase, { id: key, revision: "1", supplierRevision: "1" }),

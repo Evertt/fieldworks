@@ -9,15 +9,13 @@ import {
 	optionalDate,
 	optionalId,
 	optionalText,
+	quantity,
 	text,
 	textMax,
 } from "#lib/schema.ts";
 
 /** The most lines a purchase order has. */
 export const MAX_LINES = 50;
-
-const quantity = () =>
-	numberIn({ above: true, max: 1_000_000, message: m.purchasing_quantity_invalid });
 
 export const purchaseFields = v.object({
 	/** The draft it changes; a new one without. */
@@ -31,7 +29,7 @@ export const purchaseFields = v.object({
 		v.array(
 			v.object({
 				materialId: id(),
-				quantity: quantity(),
+				quantity: quantity({ above: true, max: 1_000_000, message: m.purchasing_quantity_invalid }),
 				unitCost: v.pipe(
 					numberIn({}),
 					v.check((value) => Math.round(value * 100) / 100 === value, m.purchasing_precision),
@@ -53,7 +51,7 @@ export const receiptFields = v.object({
 		v.array(
 			v.object({
 				lineId: id(),
-				quantity: numberIn({ min: 0, max: 1_000_000, message: m.purchasing_quantity_invalid }),
+				quantity: quantity({ max: 1_000_000, message: m.purchasing_quantity_invalid }),
 			}),
 		),
 		v.maxLength(MAX_LINES),

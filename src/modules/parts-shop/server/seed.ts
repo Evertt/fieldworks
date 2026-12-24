@@ -9,6 +9,7 @@
  */
 import { and, eq, sql } from "drizzle-orm";
 
+import { lineAmount } from "#lib/amounts.ts";
 import { DAY } from "#lib/server/db/seed/clock.ts";
 import { defineSeed } from "#lib/server/db/seed/module-seed.ts";
 import { toMoment } from "#lib/server/db/seed/temporal.ts";
@@ -202,7 +203,7 @@ export default defineSeed<ShopSeed>({
 				...line,
 				unitPrice: bySku.get(line.sku)!.unitPrice,
 			}));
-			const total = lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
+			const total = lines.reduce((sum, line) => sum + lineAmount(line.quantity, line.unitPrice), 0);
 			// The spend is this order's: what it comes to, and its note as the shop writes it.
 			spend.amount = total;
 			spend.note = `Bestelling ${spend.order}`;
