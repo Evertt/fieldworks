@@ -778,6 +778,7 @@ export function updateShltrEquipmentStatus(
 	units: { id: number; status: ShltrUnit["status"] }[],
 	fixedStatus: Map<number, ShltrUnit["status"]>,
 	orders: ReturnType<typeof generateShltrOrders>,
+	named: ReadonlySet<number>,
 ) {
 	const open = new Set<number>();
 	for (const o of orders) {
@@ -793,7 +794,12 @@ export function updateShltrEquipmentStatus(
 	for (const unit of units) {
 		const fixed = fixedStatus.get(unit.id);
 		if (fixed) unit.status = fixed;
-		else if (unit.status === "operational" && !open.has(unit.id) && faker.datatype.boolean(0.02))
+		else if (
+			unit.status === "operational" &&
+			!open.has(unit.id) &&
+			faker.datatype.boolean(0.02) &&
+			!named.has(unit.id)
+		)
 			unit.status = "decommissioned";
 	}
 }
