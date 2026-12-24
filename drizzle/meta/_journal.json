@@ -393,6 +393,13 @@
       "when": 1798078149480,
       "tag": "0055_partner-photo-selection",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1798078442705,
+      "tag": "0056_schedule-stops",
+      "breakpoints": true
     }
   ]
 }

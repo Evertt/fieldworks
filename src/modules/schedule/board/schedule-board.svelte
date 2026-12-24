@@ -74,6 +74,7 @@
 		groupByCell(
 			schedule.orders,
 			engineers.map((engineer) => engineer.id),
+			schedule.stops,
 		),
 	);
 	const names = $derived(new Map(schedule.engineers.map((e) => [e.id, e.name])));
@@ -184,6 +185,7 @@
 			onschedule={openDialog}
 		/>
 		<DayList
+			{cells}
 			absences={schedule.absences}
 			{days}
 			{today}

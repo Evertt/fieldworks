@@ -98,5 +98,7 @@
 	"portal_planner_later": "Laat de dag leeg om later te plannen.",
 	"portal_planner_customer_hint": "Naam, code of plaats",
 	"portal_planner_no_customers": "Geen klanten gevonden.",
-	"portal_planner_orders": "Opdrachten"
+	"portal_planner_orders": "Opdrachten",
+	"portal_navigate_next": "Navigeer naar de volgende stop · {name}",
+	"portal_stop": "Stop {position}"
 }

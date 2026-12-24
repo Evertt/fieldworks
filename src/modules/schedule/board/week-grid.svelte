@@ -12,7 +12,9 @@
 	import type { createBoardDrag } from "./board-drag.svelte.ts";
 	import { type BoardRow, cellKey, formatDay, load, type ScheduleOrder } from "./board.ts";
 	import { absentOn, type Schedule } from "./board.ts";
+	import { visits } from "./board.ts";
 	import OrderCard from "./order-card.svelte";
+	import Sequence from "./sequence.svelte";
 	let {
 		absences,
 		days,
@@ -106,7 +108,7 @@
 			{#each days as day, i (day.toString())}
 				{@const key = cellKey(row.id, day)}
 				{@const orders = cells.get(key) ?? []}
-				{@const level = load(orders.length)}
+				{@const level = load(orders.length)}{@const stops = visits(orders)}
 				<div
 					role="group"
 					aria-label={m.schedule_cell({ name: row.name, day: formatLongDay(day) })}
@@ -142,6 +144,9 @@
 							{m.common_count_orders({ count: orders.length })}
 						</Badge>
 					{/if}
+					{#if stops.length > 1 && typeof row.id === "number"}
+						<Sequence orders={stops} engineerId={row.id} name={row.name} {day} />
+					{/if}
 					{#each orders as order (order.id)}
 						<!-- In a colleague's row it names its engineer, whose card is the one to drag. -->
 						{@const lead =
@@ -149,6 +154,9 @@
 								? order.engineerId
 								: null}
 						<OrderCard
+							position={stops.length > 1 && typeof row.id === "number"
+								? stops.indexOf(order) + 1
+								: 0}
 							{order}
 							engineer={lead ? rows.find((each) => each.id === lead)?.name : undefined}
 							pending={drag.isMoving(order)}

@@ -52,11 +52,11 @@ Schedule requires and enhances nothing, and no other module depends on it.
 
 <TryIt as="planner" />
 
+With two or more open visits in an engineer’s day, choose **Stop order**. Move visits up or down and save. Appointment times stay the same. A colleague can follow a different sequence. **My work** numbers the remaining visits and offers directions to today’s first stop when it has an address.
+
 <HowItWorks />
 
-The schedule is the one module **without tables of its own**: it is a view of the orders, and
-changes them only through a core service. It owns its route, its components and its messages, and
-nothing else: no `server/` folder, no hooks and no slots.
+The `schedule_stop` table records positions by day and engineer. Each order controls its own access. The app reads only the engineer’s own positions through `portal.visitSequence`.
 
 The board's data comes from two queries in `schedule.remote.ts`. `getSchedule` returns the engineers,
 the orders scheduled in the Monday-to-Sunday week and the backlog; `getScheduleMonth` returns the
@@ -76,7 +76,7 @@ client's own: it applies the move optimistically and takes it back on an error
 (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/schedule">the module's folder</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={110}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={172}>moveOrder()</SourceLink>: the
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={111}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={177}>moveOrder()</SourceLink>: the
   data and the change.
 - <SourceLink path="src/lib/orders/server/operations.ts" line={94}>orderPlan</SourceLink>: the operation, with its undo.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:

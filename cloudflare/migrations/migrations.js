@@ -47,6 +47,7 @@ import m0044 from './0044_field-orders-quotations.sql';
 import m0045 from './0045_import-records.sql';
 import m0046 from './0046_purchasing.sql';
 import m0047 from './0047_partner-photo-selection.sql';
+import m0048 from './0048_schedule-stops.sql';
 
   export default {
     journal,
@@ -98,7 +99,8 @@ m0043,
 m0044,
 m0045,
 m0046,
-m0047
+m0047,
+m0048
     }
   }
   

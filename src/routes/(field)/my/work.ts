@@ -36,10 +36,9 @@ export interface DayGroup<T> {
  * Open orders by the day they're planned for (in the user's time zone), today's first, soonest
  * first. What's left of earlier days comes right after today; orders without a date come last.
  */
-export function groupByDay<T extends { scheduledFor: Temporal.Instant | null }>(
-	orders: T[],
-	today = currentDay(),
-): DayGroup<T>[] {
+export function groupByDay<
+	T extends { position?: number | null; scheduledFor: Temporal.Instant | null },
+>(orders: T[], today = currentDay()): DayGroup<T>[] {
 	const days = new Map<string, T[]>();
 	const left: T[] = [];
 	const undated: T[] = [];
@@ -66,7 +65,14 @@ export function groupByDay<T extends { scheduledFor: Temporal.Instant | null }>(
 		.sort(([a], [b]) => (a < b ? -1 : 1))
 		.map(([text, dayOrders]) => {
 			const day = Temporal.PlainDate.from(text);
-			return { day, label: dayLabel(day, today), orders: dayOrders };
+			return {
+				day,
+				label: dayLabel(day, today),
+				orders: dayOrders.sort(
+					(a, b) =>
+						(a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER),
+				),
+			};
 		});
 	if (left.length) {
 		const after = groups[0]?.day?.equals(today) ? 1 : 0;

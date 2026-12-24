@@ -7,7 +7,7 @@
 <script lang="ts">
 	import CalendarClockIcon from "@lucide/svelte/icons/calendar-clock";
 
-	import { formatDate, formatTime } from "#lib/i18n/index.ts";
+	import { formatDate, formatTime, formatNumber } from "#lib/i18n/index.ts";
 	import { isOpenOrder, type OrderPriority } from "#lib/models.ts";
 	import { OrderLink } from "#lib/orders/components.ts";
 	import {
@@ -29,8 +29,10 @@
 		ondragstart,
 		ondragend,
 		onschedule,
+		position,
 	}: {
 		order: Order;
+		position?: number;
 		/** The engineer's name, where the card isn't in the engineer's row. */
 		engineer?: string;
 		/** Whether a move of this order is on its way to the server. */
@@ -72,7 +74,9 @@
 	aria-label={order.number}
 >
 	<div class="flex items-center gap-1">
-		<span class="text-muted-foreground tabular-nums">
+		{#if position}<Badge>{formatNumber(position)}</Badge>{/if}<span
+			class="text-muted-foreground tabular-nums"
+		>
 			{order.scheduledFor
 				? formatTime(order.scheduledFor)
 				: m.schedule_since({ date: formatDate(order.createdAt) })}
