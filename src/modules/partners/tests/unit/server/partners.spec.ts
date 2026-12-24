@@ -1,0 +1,304 @@
+import { expect, test } from "vite-plus/test";
+
+import { acceptReportedOrder, rejectReportedOrder } from "#lib/orders/detail/acceptance.remote.ts";
+import { updateOrder } from "#lib/orders/order.remote.ts";
+import { createOrders, transitionOrder } from "#lib/orders/server/index.ts";
+import { db } from "#lib/server/db/index.ts";
+import {
+	decidePartner,
+	finishOrder,
+	getCompanies,
+	getShares,
+	partnerNote,
+	requestPartner,
+	sendOrder,
+	withdrawOrder,
+} from "#modules/partners/partners.remote.ts";
+import { sharedPhoto } from "#modules/partners/server/card.ts";
+import { editForm, orderId } from "#unit/lib/orders/server/order-form.test-support.ts";
+import {
+	as,
+	call,
+	data,
+	north,
+	rows,
+	shltr,
+	south,
+	submit,
+	value,
+	withoutModule,
+} from "#unit/lib/server/harness/index.ts";
+
+const company = (org: string, peer: string) =>
+	value<number>("select max(id) from partnership where organization_id=? and peer=?", [
+		"org-" + org,
+		"org-" + peer,
+	]);
+const demo = async (state: string) =>
+	(
+		await rows<{ id: number; number: string; orderId: number; copy: string }>(
+			`select s.id,o.number,o.id orderId,s.number copy from partner_share s join "order" o on o.id=s.order_id where s.incoming=0 and s.key=?`,
+			["demo-" + state],
+		)
+	)[0];
+const read = (number: string) => as(north.member, () => data(getShares, number));
+const accept = (id: number) =>
+	as(shltr.member, () =>
+		submit(acceptReportedOrder, { id: String(id), engineerId: "", day: "", time: "" }),
+	);
+
+test("only managers invite by exact code and only the recipient can accept", async () => {
+	expect((await as(north.member, () => call(getCompanies))).status).toBe(403);
+	for (const code of ["nor", "north", "sout%", "amex"])
+		expect((await as(north.owner, () => submit(requestPartner, { code }))).status).toBe(400);
+	expect((await as(north.owner, () => submit(requestPartner, { code: "south" }))).status).toBe(200);
+	const sender = String(await company("north", "south"));
+	const target = String(await company("south", "north"));
+	expect((await as(south.owner, () => submit(requestPartner, { code: "north" }))).status).toBe(400);
+	expect(
+		(await as(north.owner, () => submit(decidePartner, { id: sender, action: "accept" }))).status,
+	).toBe(400);
+	expect(
+		(await as(south.owner, () => submit(decidePartner, { id: target, action: "reject" }))).status,
+	).toBe(200);
+	expect(await value("select state from partnership where id=?", [sender])).toBe("rejected");
+	await as(north.owner, () => submit(requestPartner, { code: "south" }));
+	const next = String(await company("north", "south"));
+	expect(
+		(await as(south.owner, () => submit(decidePartner, { id: target, action: "accept" }))).status,
+	).toBe(400);
+	expect(
+		(await as(north.owner, () => submit(decidePartner, { id: next, action: "withdraw" }))).status,
+	).toBe(200);
+});
+
+test("South cannot read North's card, photos or change either party's records", async () => {
+	const job = await demo("completed");
+	const partnerId = String(await company("north", "shltr"));
+	await as(south.owner, async () => {
+		expect((await call(getShares, job.number)).status).toBe(404);
+		expect((await submit(sendOrder, { orderId: String(job.orderId), partnerId })).status).toBe(404);
+		expect((await submit(decidePartner, { id: partnerId, action: "end" })).status).toBe(404);
+		expect((await submit(withdrawOrder, { id: String(job.id) })).status).toBe(404);
+		expect((await submit(partnerNote, { id: String(job.id), note: "bad" })).status).toBe(404);
+		expect((await call(finishOrder, job.id)).status).toBe(404);
+		await expect(sharedPhoto(job.id, 0)).rejects.toMatchObject({ status: 404 });
+	});
+	await withoutModule("north", "partners", async () =>
+		expect((await as(north.owner, () => call(getShares, job.number))).status).toBe(404),
+	);
+	expect((await as(north.customer, () => call(getShares, job.number))).status).toBe(403);
+});
+
+test("a disabled peer cannot receive new work or block a local edit", async () => {
+	const job = await demo("rejected");
+	const partnerId = String(await company("north", "shltr"));
+	await withoutModule("shltr", "partners", async () => {
+		expect(
+			(await as(north.member, () => submit(sendOrder, { partnerId, orderId: String(job.orderId) })))
+				.status,
+		).toBe(400);
+		const active = await demo("in_progress");
+		const input = await editForm(north.member, active.number, { description: "Local change" });
+		await as(north.member, () => submit(updateOrder, input));
+		expect((await editForm(north.member, active.number)).description).toBe("Local change");
+	});
+});
+
+test("sharing never redirects the work to a different customer on edit", async () => {
+	const job = await demo("scheduled");
+	const customerId = String(
+		await value("select min(id) from customer where organization_id='org-north'"),
+	);
+	const input = await editForm(north.member, job.number, {
+		customerId,
+		description: "Private for another customer",
+	});
+	expect((await as(north.member, () => submit(updateOrder, input))).status).toBe(400);
+	expect((await editForm(shltr.member, job.copy)).description).not.toContain("Private");
+});
+
+test("a second order reuses the same customer, site and serial and a rejection comes back", async () => {
+	const [unit] = await rows<{ id: number; owner: number; serial: string }>(
+		"select id,customer_id owner,serial_number serial from equipment where organization_id='org-north' limit 1",
+	);
+	const partnerId = String(await company("north", "shltr"));
+	for (let i = 0; i < 2; i++) {
+		const [job] = await as(north.member, () =>
+			db.transaction((tx) =>
+				createOrders(tx, [
+					{
+						customerId: unit.owner,
+						units: [unit.id],
+						type: "repair",
+						description: "Inspect drive",
+					},
+				]),
+			),
+		);
+		const send = () =>
+			as(north.member, () =>
+				submit(sendOrder, { orderId: String(job.id), partnerId, message: "Front door" }),
+			);
+		expect(await send()).toMatchObject({ status: 200 });
+		expect((await send()).status).toBe(400);
+		const [row] = (await read(job.number)).shares;
+		expect(row.status).toBe("awaiting_acceptance");
+		const id = String(await orderId(row.number, "org-shltr"));
+		expect(
+			(await as(shltr.member, () => submit(rejectReportedOrder, { id, reason: "No capacity" })))
+				.status,
+		).toBe(200);
+		expect((await read(job.number)).shares[0]).toMatchObject({
+			status: "rejected",
+			reason: "No capacity",
+		});
+	}
+	expect(
+		await value(
+			"select count(*) from partner_customer where organization_id='org-shltr' and source=?",
+			[unit.owner],
+		),
+	).toBe(1);
+	expect(
+		await value(
+			"select count(*) from equipment where organization_id='org-shltr' and serial_number=?",
+			[unit.serial],
+		),
+	).toBe(1);
+});
+
+test("local edits survive a conflicting sender edit while independent fields follow", async () => {
+	const job = await demo("quote");
+	const local = await editForm(shltr.member, job.copy, { description: "Local work" });
+	await as(shltr.member, () => submit(updateOrder, local));
+	const sender = await editForm(north.member, job.number, {
+		priority: "high",
+		description: "Different work",
+		scheduledFor: "2027-03-08",
+		scheduledTime: "10:00",
+	});
+	await as(north.member, () => submit(updateOrder, sender));
+	const copy = await editForm(shltr.member, job.copy);
+	expect(copy).toMatchObject({
+		description: "Local work",
+		priority: "high",
+		scheduledFor: "2027-03-08",
+	});
+	expect((await read(job.number)).shares[0].conflicts).toEqual(["description"]);
+	expect(await as(north.member, () => submit(withdrawOrder, { id: String(job.id) }))).toMatchObject(
+		{ status: 200 },
+	);
+	expect((await editForm(shltr.member, job.copy)).status).toBe("cancelled");
+	expect((await read(job.number)).shares[0].status).toBe("withdrawn");
+});
+
+test("a received order can travel on but not back to any ancestor", async () => {
+	const id = String(await company("south", "shltr"));
+	expect(
+		await as(south.owner, () => submit(decidePartner, { id, action: "accept" })),
+	).toMatchObject({ status: 200 });
+	const job = await demo("scheduled");
+	const copyId = String(await orderId(job.copy, "org-shltr"));
+	const forward = async (peer: string) => {
+		const partnerId = String(await company("shltr", peer));
+		return as(shltr.member, () => submit(sendOrder, { orderId: copyId, partnerId }));
+	};
+	expect((await forward("north")).status).toBe(400);
+	expect(await forward("south")).toMatchObject({ status: 200 });
+	const received = await value<number>(
+		"select order_id from partner_share where organization_id='org-south' and incoming=1",
+	);
+	await as(south.member, () =>
+		db.transaction((tx) => transitionOrder(tx, { verb: "accept", id: received })),
+	);
+	await as(north.owner, () => submit(requestPartner, { code: "south" }));
+	const back = String(await company("south", "north"));
+	await as(south.owner, () => submit(decidePartner, { id: back, action: "accept" }));
+	expect(
+		(
+			await as(south.member, () =>
+				submit(sendOrder, { orderId: String(received), partnerId: back }),
+			)
+		).status,
+	).toBe(400);
+	expect(await as(north.member, () => submit(withdrawOrder, { id: String(job.id) }))).toMatchObject(
+		{ status: 200 },
+	);
+	expect(await value('select status from "order" where id=?', [received])).toBe("cancelled");
+});
+
+test("accept, plan, travel and return signed work without completing the original", async () => {
+	const job = await demo("awaiting_acceptance");
+	const id = await orderId(job.copy, "org-shltr");
+	expect(await accept(id)).toMatchObject({ status: 200 });
+	expect((await read(job.number)).shares[0].status).toBe("quote");
+	const engineerId = await value<number>(
+		"select id from engineer where organization_id='org-shltr' and user_id is not null order by id limit 1",
+	);
+	await as(shltr.member, () =>
+		db.transaction((tx) =>
+			transitionOrder(tx, {
+				verb: "plan",
+				id,
+				engineerId,
+				day: Temporal.PlainDate.from("2027-04-04"),
+				time: "09:00",
+			}),
+		),
+	);
+	expect((await read(job.number)).shares[0]).toMatchObject({
+		status: "scheduled",
+		day: "2027-04-04",
+	});
+	const share = String(await value("select id from partner_share where order_id=?", [id]));
+	await as(shltr.member, () => submit(partnerNote, { id: share, note: "For North" }));
+	expect((await read(job.number)).shares[0].note).toBeNull();
+	for (const verb of ["depart", "start"] as const) {
+		await as(shltr.engineer, () => db.transaction((tx) => transitionOrder(tx, { verb, id })));
+		expect((await read(job.number)).shares[0].status).toBe(
+			verb === "depart" ? "on_the_way" : "in_progress",
+		);
+		expect(
+			(await as(north.member, () => submit(withdrawOrder, { id: String(job.id) }))).status,
+		).toBe(400);
+	}
+	await as(shltr.engineer, () =>
+		db.transaction((tx) =>
+			transitionOrder(tx, {
+				verb: "complete",
+				id,
+				signoff: { signerName: "Noor", signature: "customer", engineerSignature: "engineer" },
+			}),
+		),
+	);
+	const card = await read(job.number);
+	expect(card.open).toBe(true);
+	expect(card.shares[0]).toMatchObject({
+		status: "completed",
+		note: "For North",
+		result: { signoff: { signerName: "Noor", engineerSignature: "engineer" } },
+	});
+	expect(await as(north.member, () => call(finishOrder, job.id))).toMatchObject({ status: 200 });
+	expect((await read(job.number)).open).toBe(false);
+});
+
+test("ending withdraws undecided orders but retains finished work", async () => {
+	const job = await demo("rejected");
+	const partnerId = String(await company("north", "shltr"));
+	expect(
+		await as(north.member, () => submit(sendOrder, { orderId: String(job.orderId), partnerId })),
+	).toMatchObject({ status: 200 });
+	const id = String(await company("shltr", "north"));
+	expect(await as(shltr.owner, () => submit(decidePartner, { id, action: "end" }))).toMatchObject({
+		status: 200,
+	});
+	expect((await read(job.number)).shares.some((row) => row.status === "withdrawn")).toBe(true);
+	const done = await demo("completed");
+	expect((await read(done.number)).shares[0].result).toMatchObject({ hours: 2.5, photos: 1 });
+	expect(
+		await value(
+			"select count(*) from activity where organization_id='org-north' and note like '%SHLTR%'",
+		),
+	).toBeGreaterThan(0);
+});

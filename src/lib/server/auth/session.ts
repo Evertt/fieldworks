@@ -79,14 +79,15 @@ export async function enabledModules(runner: Runner, organizationId: string) {
 export async function tenantOf(
 	organizationId: string,
 	{ roles }: { roles: string[] },
+	runner: Runner = db,
 ): Promise<Tenant | undefined> {
 	const [[found], modules, typeSettings] = await Promise.all([
-		db
+		runner
 			.select({ name: organization.name, slug: organization.slug })
 			.from(organization)
 			.where(eq(organization.id, organizationId)),
-		enabledModules(db, organizationId),
-		db
+		enabledModules(runner, organizationId),
+		runner
 			.select({
 				type: orderTypeSetting.type,
 				names: orderTypeSetting.names,

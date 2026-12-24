@@ -103,7 +103,7 @@ const salvoModules: readonly string[] = [
 
 /**
  * The demo organizations. North has all the modules (also the ones added later in
- * `src/modules`) but SHLTR's own (`shltrOnly`); South only invoicing and materials, so the other
+ * `src/modules`) but SHLTR's own (`shltrOnly`); South invoicing, materials and partners, so the other
  * modules' tests (contracts, the schedule) have a tenant without them. Materials were core until
  * they became a module, and both kept them; their tests switch them off for South to see a tenant
  * without them. SHLTR, the client's business (`shltr/`), has them all, and equipment categories of
@@ -124,7 +124,7 @@ const tenants = [
 	{
 		...demoOrganizations.south,
 		slug: "south",
-		modules: ["invoices", "materials"] as string[],
+		modules: ["invoices", "materials", "partners"] as string[],
 		seed: 20261006,
 		categories: seedCategories,
 		generate: fieldworksTenant({ customers: 30, engineers: 10, orders: 320 }, 20261006),
@@ -458,7 +458,15 @@ await db.transaction(async (tx) => {
 		const having = seeded
 			.filter((tenant) => tenant.modules.includes(id))
 			.map((tenant) => ({ ...tenant, data: tenant.data[id] }));
-		await seed.run({ tx, faker, tenants: having, ids, count, log });
+		await seed.run({
+			tx,
+			faker,
+			tenants: having,
+			ids,
+			count,
+			log,
+			store: (file) => demoFiles.push(file),
+		});
 	}
 	log(completions);
 	logged.sort((a, b) => Temporal.Instant.compare(a.createdAt!, b.createdAt!));

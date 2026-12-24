@@ -27,7 +27,7 @@ import {
 	orderNamed,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
 	customer,
@@ -198,8 +198,8 @@ const notesOf = (orderIds: number[]) =>
 		.orderBy(asc(orderNote.createdAt), asc(orderNote.id));
 
 /** The orders' sign-offs, with who in the office took each. */
-const signoffsOf = (orderIds: number[]) =>
-	db
+const signoffsOf = (orderIds: number[], runner: Transaction | typeof db = db) =>
+	runner
 		.select({
 			orderId: orderSignoff.orderId,
 			signerName: orderSignoff.signerName,
@@ -320,4 +320,12 @@ export async function readWorkRecords<A extends Audience>(
 			return [one.number, record as WorkRecord<A>];
 		}),
 	);
+}
+
+/** Public part of a sign-off, for a snapshot taken in the completion transaction. */
+export async function signedWork(tx: Transaction, orderId: number) {
+	const [signed] = await signoffsOf([orderId], tx);
+	if (!signed) return null;
+	const { orderId: _, collectedBy: _collector, ...work } = signed;
+	return work;
 }

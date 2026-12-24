@@ -1,6 +1,6 @@
 ---
 title: Overzicht van de modules
-summary: De elf optionele modules, hoe een tenant ze aan- en uitzet, en wat van wat afhangt.
+summary: De optionele modules, hoe een tenant ze aan- en uitzet, en wat van wat afhangt.
 ---
 
 <script>
@@ -15,7 +15,7 @@ Fieldworks heeft een kern: opdrachten, klanten, apparatuur en monteurs, met daar
 kantoorapp, het monteursportaal en het klantportaal. Al het andere is een **module**, een functie
 die een tenant (een organisatie in de app) aan of uit kan zetten. Een tenant die nooit onderhoud
 plant, heeft geen onderhoudspagina's, geen onderhoudskolommen en geen onderhoudstaken. Bij SHLTR,
-de demo-tenant, staan ze alle elf aan.
+de demo-tenant, staan alle onderstaande modules aan.
 
 ## De kaart
 
@@ -24,7 +24,7 @@ Zet hieronder een module uit en zie wat er meegaat. Modules met een lijn naar ee
 
 <ModuleMap />
 
-## De elf
+## Modules voor buitendienstwerk
 
 | Module                                              | Waar het voor is                                                          |
 | --------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -36,6 +36,7 @@ Zet hieronder een module uit en zie wat er meegaat. Modules met een lijn naar ee
 | [Facturatie](/wiki/modules/invoices)                | Facturen en creditnota's voor afgeronde opdrachten en vergoedingen.       |
 | [Onderhoudsplannen](/wiki/modules/maintenance)      | Bezoeken op een vast interval, die opdrachten worden.                     |
 | [Materialen](/wiki/modules/materials)               | Onderdelen en verbruiksartikelen, hun prijzen en voorraad.                |
+| [Partnerbedrijven](/wiki/modules/partners)          | Opdrachten delen met een ander bedrijf en het werk volgen.                |
 | [Partnerprogramma](/wiki/modules/partner-programme) | Een jaarlijkse bonus voor partners, als cash of als Parts Credit.         |
 | [Onderdelen Shop](/wiki/modules/parts-shop)         | Partners bestellen onderdelen in het portaal en betalen met Parts Credit. |
 | [Planning](/wiki/modules/schedule)                  | Wie welke opdracht doet, en wanneer: per week, maand en dag.              |
@@ -104,7 +105,7 @@ module (functies op de server die een pagina direct aanroept) worden gemaakt met
 - <SourceLink path="src/lib/modules/graph.ts" line={28}>effectiveModules()</SourceLink> en <SourceLink path="src/lib/modules/graph.ts" line={99}>changeModules()</SourceLink>: wat er aan
   staat, en wat een wijziging mag.
 - <SourceLink path="src/lib/modules/define.ts" line={16}>defineModule()</SourceLink>: het manifest.
-- <SourceLink path="src/lib/server/auth/session.ts" line={276}>requireModule()</SourceLink>: de
+- <SourceLink path="src/lib/server/auth/session.ts" line={277}>requireModule()</SourceLink>: de
   poort voor de pagina's en gegevens van een module.
 - <SourceLink path="scripts/modules.ts">scripts/modules.ts</SourceLink>: de generator.
 

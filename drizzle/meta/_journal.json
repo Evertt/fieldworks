@@ -330,6 +330,13 @@
       "when": 1798070483952,
       "tag": "0046_add-order-colleagues",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798070803841,
+      "tag": "0047_add-partners",
+      "breakpoints": true
     }
   ]
 }

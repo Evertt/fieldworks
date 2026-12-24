@@ -86,3 +86,30 @@ export async function assignOrder(tx: Transaction, id: number, engineerId: numbe
 	await recordActivity(tx, { action: "updated", subject, before: found, after: { engineerId } });
 	return found;
 }
+
+/** Apply an external requester's revisions before dispatch. Never change the assignment or status. */
+export async function reviseRequest(
+	tx: Transaction,
+	id: number,
+	revision: Partial<Pick<typeof order.$inferSelect, "description" | "priority" | "scheduledFor">>,
+	note: string,
+) {
+	const found = orNotFound(
+		await tx.query.order.findFirst({ where: idInTenant(order, id) }),
+		m.orders_not_found_plain(),
+	);
+	if (
+		!isAwaitingAcceptance(found.status) &&
+		found.status !== "quote" &&
+		found.status !== "scheduled"
+	)
+		throw new Refused(notEditable(found.number, "changed"));
+	await tx.update(order).set(revision).where(idInTenant(order, id));
+	await recordActivity(tx, {
+		action: "updated",
+		subject: orderSubject(found),
+		before: found,
+		after: revision,
+		note,
+	});
+}

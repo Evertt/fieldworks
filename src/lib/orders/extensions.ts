@@ -159,6 +159,8 @@ export const committed = defineEvent<OrderChange>("orders.committed");
  * (with `form`), changing its status (in bulk, on the schedule, in the portal) or deleting it.
  */
 export interface OrderSaving {
+	/** The customer before a form edit, for parts bound to that customer. */
+	previousCustomerId?: number;
 	/** The transaction core changes the order in: a module saves its part in it too. */
 	tx: Transaction;
 	order: { id: number; number: string };

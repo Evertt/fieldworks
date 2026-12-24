@@ -48,7 +48,7 @@ export const storyMoment = (time: string, day = storyDay()) =>
 		.toInstant();
 
 /** A small PNG of one colour, `width` × `height`: a stand-in for a photo the engineer took. */
-function solidPng(width: number, height: number, [r, g, b]: [number, number, number]) {
+export function solidPng(width: number, height: number, [r, g, b]: [number, number, number]) {
 	const chunk = (type: string, data: Buffer) => {
 		const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
 		const length = Buffer.alloc(4);

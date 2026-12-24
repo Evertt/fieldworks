@@ -28,11 +28,10 @@ the server agree. Core's status sets stay in `src/lib/models.ts` (`openOrderStat
 
 A status command goes through `transitionOrder(tx, { verb, … })`
 (`src/lib/orders/server/lifecycle.ts`), in the caller's transaction. It finds the order in the
-verb's scope (the tenant's; for the engineer's verbs, their own), checks the row, makes one update,
+verb's scope (the tenant's; for the engineer's verbs, their own), checks the row, writes the decision or sign-off, makes one update,
 asks the modules (`saveOrderParts()`, every move: invoicing's too, for each order; they get the
 status it moves `from` and the one it moves to, so a rule about becoming done, like checklists',
-leaves an invoice's issuing and voiding alone), makes the verb's
-own writes (the order request's decision, the sign-off), and logs one entry. Refusals are thrown: a
+leaves an invoice's issuing and voiding alone), and logs one entry. Refusals are thrown: a
 404, or `invalid()` with the row's message, a module's (an `OrderRefused`'s message, after the
 order's number for invoicing's, which moves several), or, for the planner, the engineer's problem
 at the field `engineerId`. A command turns them into a 400 itself, as the
@@ -54,7 +53,7 @@ creation is logged by `createOrders()`).
 
 Undo uses `restoreDecision()` in the same file to put back the status, completion time, engineer
 and appointment. It checks that the status can still be set and the returning engineer can be
-assigned. A status change runs `saveOrderParts()` again. The engine logs the undo.
+assigned. A status or appointment change runs `saveOrderParts()` again. The engine logs the undo.
 For a deleted order, Undo and Recently deleted both use `orderDelete` in `server/operations.ts`.
 With Materials on, deletion releases stock before the rows are copied. After `restoreRows()`,
 `saveOrderParts()` takes stock at today's level. A shortage rolls back the restore.

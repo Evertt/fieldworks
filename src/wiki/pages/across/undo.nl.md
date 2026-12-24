@@ -176,7 +176,7 @@ en <SourceLink path="src/lib/server/activity/version.ts" line={156}>newestEntry<
 
 **Opdrachten.** Status, monteur en afspraak gaan samen terug, via `restoreDecision()`. Dat mailt
 niemand. Zie <SourceLink path="src/lib/orders/server/operations.ts" line={45}>orderStatus</SourceLink>
-en <SourceLink path="src/lib/orders/server/lifecycle.ts" line={108}>restoreDecision</SourceLink>.
+en <SourceLink path="src/lib/orders/server/lifecycle.ts" line={114}>restoreDecision</SourceLink>.
 
 **Verwijderen is echt verwijderen.** De rijen gaan meteen weg, dus geen enkele query hoeft verborgen
 rijen over te slaan. Vlak daarvoor, in dezelfde transactie, volgt `captureRows()` de foreign keys,
