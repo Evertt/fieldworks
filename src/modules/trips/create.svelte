@@ -3,6 +3,7 @@
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
+	import { lineItems } from "#lib/components/form/line-items.svelte.ts";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
@@ -17,8 +18,7 @@
 			label: [o.at && formatDateTime(o.at), o.number, o.name].join(" · "),
 		})),
 	);
-	let counter = 1;
-	let rows = $state([0]);
+	const stops = lineItems(() => [{ orderId: "" }]);
 	const fields = form.fields;
 </script>
 
@@ -28,9 +28,7 @@
 	description={m.trips_hint()}
 	done={m.trips_saved()}
 	reset
-	ondone={() => {
-		rows = [counter++];
-	}}
+	ondone={() => stops.restart()}
 	class="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
 >
 	{#snippet trigger(props)}<Button {...props} disabled={!orders.length}
@@ -39,29 +37,31 @@
 	<Field.FieldGroup>
 		<TextField field={fields.description} label={m.trips_description()} />
 		<NumberField field={fields.required} label={m.trips_people()} min={1} max={100} value={1} />
-		{#each rows as key, i (key)}
+		{#each stops.rows as stop, i (stop.key)}
 			<div class="flex items-end gap-2">
 				<SelectField
 					class="min-w-0 flex-1"
 					field={fields.stops[i].orderId}
 					{options}
+					value={stop.orderId}
+					onvalue={(value) => (stop.orderId = value)}
 					label={m.trips_stop({ n: formatNumber(i + 1) })}
 					placeholder={m.trips_pick()}
 				/>
-				{#if rows.length > 1}<Button
+				{#if stops.rows.length > 1}<Button
 						type="button"
 						variant="outline"
 						size="icon"
 						aria-label={m.trips_remove({ n: formatNumber(i + 1) })}
-						onclick={() => rows.splice(i, 1)}><Trash2Icon /></Button
+						onclick={() => stops.remove(i)}><Trash2Icon /></Button
 					>{/if}
 			</div>
 		{/each}
 		<Button
 			type="button"
 			variant="outline"
-			disabled={rows.length >= 50}
-			onclick={() => rows.push(counter++)}><PlusIcon />{m.trips_add()}</Button
+			disabled={stops.rows.length >= 50}
+			onclick={() => stops.add({ orderId: "" })}><PlusIcon />{m.trips_add()}</Button
 		>
 		<details>
 			<summary class="cursor-pointer text-sm font-medium">{m.trips_override()}</summary>

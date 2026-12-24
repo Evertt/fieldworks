@@ -16,12 +16,14 @@
 	import type { RemoteFormField } from "$app/server";
 
 	import FormField from "./form-field.svelte";
+	import { withoutValue } from "./line-items.svelte.ts";
 
 	let {
 		field,
 		label,
 		options,
 		value,
+		onvalue,
 		placeholder,
 		onchange,
 		...rest
@@ -31,6 +33,8 @@
 		options: SelectOption[];
 		/** The initial value, e.g. of the record being edited. */
 		value?: string | null;
+		/** Keeps what's chosen, for a row of `lineItems()`: `value` is then the row's, not the field's. */
+		onvalue?: (value: string) => void;
 		placeholder?: string;
 		onchange?: (value: string) => void;
 		description?: string;
@@ -42,30 +46,45 @@
 	);
 </script>
 
+{#snippet choices()}
+	{#if placeholder !== undefined}
+		<NativeSelect.Option value="">{placeholder}</NativeSelect.Option>
+	{/if}
+	{#each groups as [group, groupOptions] (group)}
+		{#if group}
+			<NativeSelect.OptGroup label={group}>
+				{#each groupOptions as option (option.value)}
+					<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
+				{/each}
+			</NativeSelect.OptGroup>
+		{:else}
+			{#each groupOptions as option (option.value)}
+				<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
+			{/each}
+		{/if}
+	{/each}
+{/snippet}
+
 <FormField {label} issues={field.issues()} description={rest.description} class={rest.class}>
 	{#snippet children({ id })}
-		<NativeSelect.Root
-			{id}
-			class="w-full"
-			{...field.as("select", value ?? "")}
-			onchange={(event) => onchange?.(event.currentTarget.value)}
-		>
-			{#if placeholder !== undefined}
-				<NativeSelect.Option value="">{placeholder}</NativeSelect.Option>
-			{/if}
-			{#each groups as [group, groupOptions] (group)}
-				{#if group}
-					<NativeSelect.OptGroup label={group}>
-						{#each groupOptions as option (option.value)}
-							<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
-						{/each}
-					</NativeSelect.OptGroup>
-				{:else}
-					{#each groupOptions as option (option.value)}
-						<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
-					{/each}
-				{/if}
-			{/each}
-		</NativeSelect.Root>
+		{#if onvalue}
+			<NativeSelect.Root
+				{id}
+				class="w-full"
+				{...withoutValue(field.as("select"))}
+				bind:value={() => value ?? "", onvalue}
+			>
+				{@render choices()}
+			</NativeSelect.Root>
+		{:else}
+			<NativeSelect.Root
+				{id}
+				class="w-full"
+				{...field.as("select", value ?? "")}
+				onchange={(event) => onchange?.(event.currentTarget.value)}
+			>
+				{@render choices()}
+			</NativeSelect.Root>
+		{/if}
 	{/snippet}
 </FormField>

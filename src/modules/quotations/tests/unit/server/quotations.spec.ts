@@ -7,7 +7,7 @@ import {
 	getQuotationList,
 	getQuotation,
 	getMyQuotations,
-	getQuotations,
+	getQuotationChoices,
 	saveQuotation,
 	sendQuotation,
 	decideQuotation,
@@ -46,7 +46,7 @@ const line = {
 	materialId: "",
 };
 const make = async () => {
-	const { clients, catalog } = await as(north.member, () => data(getQuotations));
+	const { clients, catalog } = await as(north.member, () => data(getQuotationChoices));
 	const customerId = String(
 		await value("select min(id) from customer where organization_id='org-north'"),
 	);
@@ -94,11 +94,16 @@ test("a replacement closes the old link and a signed version creates one priced 
 	const input = await make();
 	const save = (previous = "") =>
 		as(north.member, () => submit(saveQuotation, { ...input, previous }));
-	const office = () => as(north.member, () => data(getQuotations));
+	const newest = async () => {
+		const number = await value<string>(
+			"select number from quotation where organization_id='org-north' order by id desc limit 1",
+		);
+		return (await as(north.member, () => data(getQuotation, number))).items[0];
+	};
 	const portal = () => as(north.customer, () => data(getMyQuotations));
 	const send = (id: number) => as(north.member, () => submit(sendQuotation, { id: String(id) }));
 	expect((await save()).status).toBe(200);
-	const first = (await office()).items[0];
+	const first = await newest();
 	expect((await portal()).some((o) => o.id === first.id)).toBe(false);
 	expect((await send(first.id)).status).toBe(200);
 	expect(mail).toHaveBeenCalledWith(
@@ -110,7 +115,7 @@ test("a replacement closes the old link and a signed version creates one priced 
 		first.number,
 	);
 	expect((await save(String(first.id))).status).toBe(200);
-	const second = (await office()).items[0];
+	const second = await newest();
 	expect(second).toMatchObject({ number: first.number, version: 2 });
 	expect((await as(north.customer, () => submit(decideQuotation, sign(first.id)))).status).toBe(
 		400,
@@ -122,7 +127,7 @@ test("a replacement closes the old link and a signed version creates one priced 
 	const decide = () => as(north.customer, () => submit(decideQuotation, sign(second.id)));
 	expect((await decide()).status).toBe(200);
 	expect((await decide()).status).toBe(400);
-	const accepted = (await office()).items[0];
+	const accepted = await newest();
 	// The demo owner manages this customer. Keep the existing bell for the rest of the office.
 	const decisions = (await as(north.owner, () => notificationTray("office"))).entries.filter(
 		(e) =>
@@ -159,7 +164,7 @@ test("a replacement closes the old link and a signed version creates one priced 
 });
 test("isolation, invalid expiry, refusal and no order on decline", async () => {
 	const input = await make();
-	expect((await as(south.member, () => call(getQuotations))).status).toBe(404);
+	expect((await as(south.member, () => call(getQuotationChoices))).status).toBe(404);
 	expect(
 		(
 			await as(north.member, () =>

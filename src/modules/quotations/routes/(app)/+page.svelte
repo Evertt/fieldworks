@@ -15,7 +15,7 @@
 
 <div class="print:hidden">
 	<PageHeader title={m.quotations_title()} description={m.quotations_intro()}>
-		{#snippet actions()}<Edit {data} />{/snippet}
+		{#snippet actions()}<Edit />{/snippet}
 	</PageHeader>
 </div>
 <QuotationsTable items={data.items} />

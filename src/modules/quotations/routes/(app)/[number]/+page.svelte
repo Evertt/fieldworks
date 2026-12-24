@@ -35,7 +35,7 @@
 							hidden={{ id: String(offer.id) }}
 							title={label}
 							description={m.quotations_send_to({
-								address: data.clients.find((c) => c.id === offer.customerId)?.email ?? "",
+								address: offer.email ?? "",
 							})}
 							confirmLabel={label}
 							done={(ok) => (ok ? m.quotations_mailed() : m.quotations_check_mail())}
@@ -43,9 +43,9 @@
 							{#snippet trigger(props)}<Button {...props}>{label}</Button>{/snippet}
 						</ConfirmDialog>
 					{/if}
-					<Edit {data} {offer} />
+					<Edit {offer} />
 				{:else if offer.state === "rejected"}
-					<Edit {data} {offer} />
+					<Edit {offer} />
 				{:else if offer.orderNumber}
 					<OrderLink number={offer.orderNumber} />
 				{/if}

@@ -10,12 +10,15 @@
 		field,
 		label,
 		checked = false,
+		onvalue,
 		description,
 	}: {
 		field: RemoteFormField<boolean>;
 		label: string;
 		/** The initial state, e.g. of the record being edited. */
 		checked?: boolean;
+		/** Keeps the choice, for a row of `lineItems()`: `checked` is then the row's, not the field's. */
+		onvalue?: (checked: boolean) => void;
 		description?: string;
 	} = $props();
 
@@ -26,7 +29,7 @@
 	const issues = $derived(field.issues());
 	// Starts from the field's value: `checked`, or what was submitted if the form came back invalid.
 	// The checkbox's hidden input submits it under the field's name.
-	let isChecked = $derived(attributes.checked);
+	let isChecked = $derived(onvalue ? checked : attributes.checked);
 </script>
 
 <Field.Field orientation="horizontal" data-invalid={issues?.length ? true : undefined}>
@@ -34,7 +37,13 @@
 		{id}
 		name={attributes.name}
 		aria-invalid={attributes["aria-invalid"]}
-		bind:checked={isChecked}
+		bind:checked={
+			() => isChecked,
+			(value) => {
+				if (onvalue) onvalue(value);
+				else isChecked = value;
+			}
+		}
 	/>
 	<Field.FieldContent>
 		<Field.FieldLabel for={id}>{label}</Field.FieldLabel>

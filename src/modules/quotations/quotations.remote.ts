@@ -4,8 +4,18 @@ import { id, recordId } from "#lib/schema.ts";
 
 import { decision, draft } from "./fields.ts";
 import { form, query, portal } from "./remote-functions.ts";
-import { customerOffers, save, publish, decide, office, list, offers } from "./server/offers.ts";
-export const getQuotations = query(async () => office());
+import {
+	choices,
+	customerOffers,
+	decide,
+	list,
+	office,
+	offers,
+	publish,
+	save,
+} from "./server/offers.ts";
+/** What the editor chooses from: the customers and the catalogue. */
+export const getQuotationChoices = query(choices);
 export const getQuotationList = query(list);
 export const getQuotation = query(v.pipe(v.string(), v.nonEmpty()), async (number) =>
 	office(number),

@@ -74,8 +74,9 @@ export async function customerOffers() {
 
 export async function offers(orderId?: number, number?: string) {
 	const rows = await db
-		.select({ offer: q, orderNumber: order.number })
+		.select({ offer: q, orderNumber: order.number, email: customer.email })
 		.from(q)
+		.innerJoin(...tenantJoin(customer, q.customerId))
 		.leftJoin(...tenantJoin(order, q.orderId))
 		.where(
 			and(
@@ -85,17 +86,20 @@ export async function offers(orderId?: number, number?: string) {
 			),
 		)
 		.orderBy(desc(q.id));
-	return rows.map(({ offer, orderNumber }) => ({
+	return rows.map(({ offer, orderNumber, email }) => ({
 		...offer,
+		/** Where the customer gets it. */
+		email,
 		orderNumber,
 		company: currentTenant().name,
 		expired: expired(offer),
 	}));
 }
-async function options() {
+/** What a quotation is made of: the tenant's customers and its catalogue. */
+export async function choices() {
 	const [clients, catalog] = await Promise.all([
 		db
-			.select({ id: customer.id, name: customer.name, email: customer.email })
+			.select({ id: customer.id, name: customer.name })
 			.from(customer)
 			.where(inTenant(customer))
 			.orderBy(asc(customer.name)),
@@ -112,30 +116,27 @@ async function options() {
 	]);
 	return { clients, catalog };
 }
-export async function office(number?: string) {
-	const [items, choices] = await Promise.all([offers(undefined, number), options()]);
-	if (number !== undefined) orNotFound(items, missing());
-	return { ...choices, items };
+export async function office(number: string) {
+	const items = await offers(undefined, number);
+	orNotFound(items, missing());
+	return { items };
 }
 export async function list() {
-	const [rows, choices] = await Promise.all([
-		db
-			.select({
-				id: q.id,
-				number: q.number,
-				title: q.title,
-				state: q.state,
-				expires: q.expires,
-				lines: q.lines,
-				selected: q.selected,
-				discount: q.discount,
-				customer: { name: customer.name, code: customer.code },
-			})
-			.from(q)
-			.innerJoin(...tenantJoin(customer, q.customerId))
-			.where(and(inTenant(q), ne(q.state, "replaced"))),
-		options(),
-	]);
+	const rows = await db
+		.select({
+			id: q.id,
+			number: q.number,
+			title: q.title,
+			state: q.state,
+			expires: q.expires,
+			lines: q.lines,
+			selected: q.selected,
+			discount: q.discount,
+			customer: { name: customer.name, code: customer.code },
+		})
+		.from(q)
+		.innerJoin(...tenantJoin(customer, q.customerId))
+		.where(and(inTenant(q), ne(q.state, "replaced")));
 	const items = rows.flatMap(({ lines, selected, discount, state, ...row }) =>
 		state === "replaced"
 			? []
@@ -147,7 +148,7 @@ export async function list() {
 					},
 				],
 	);
-	return { ...choices, items };
+	return { items };
 }
 async function find(tx: Transaction, id: number) {
 	return orNotFound(await tx.select().from(q).where(idInTenant(q, id)), missing());

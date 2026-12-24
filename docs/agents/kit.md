@@ -91,8 +91,9 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
   (`errorMessage()`) or the fallback, and answer whether it went through. A try/catch toast of its
   own is refused (`src/tests/unit/command-toasts.spec.ts`).
 - **A form's rows that can be added and removed** are `lineItems(() => initial)`
-  (`#lib/components/form/line-items.svelte.ts`: keyed `rows`, `add`, `remove`). Their inputs take
-  the field's attributes with `withoutValue(field.as(…))` and the value from the row
+  (`#lib/components/form/line-items.svelte.ts`: keyed `rows`, `add`, `remove`, `restart`). Their
+  field components take the row's value and give it back with `onvalue`; a bare input takes the
+  field's attributes with `withoutValue(field.as(…))` and binds the row's value
   (`src/tests/unit/line-items.spec.ts`).
 - **A schema** takes its fields from `#lib/schema.ts`:
   - a number in bounds: `numberIn({ min, max, above, message })` or `wholeIn()`;
