@@ -46,21 +46,15 @@ const when = v.pipe(
 	),
 );
 
-/** One of `options`, or `null` (the empty option) for all of them. */
-const only = <const T extends readonly string[]>(options: T) =>
-	v.pipe(
-		v.union([v.literal(""), v.picklist(options)], m.validation_choose_one),
-		v.transform((value) => value || null),
-	);
-
 const automationFields = {
 	name: v.pipe(text(), textMax(80)),
 	enabled: checkbox(),
 	when,
 	days: v.optional(numberIn({ max: MAX_DAYS, message: m.automations_days_invalid }), 0),
 	direction: v.optional(v.picklist(["before", "after"]), "after"),
-	onlyType: only(orderTypes),
-	onlyPriority: only(orderPriorities),
+	onlyTypes: v.optional(v.array(v.picklist(orderTypes)), []),
+	onlyPriorities: v.optional(v.array(v.picklist(orderPriorities)), []),
+	customerIds: v.optional(v.array(id()), []),
 	toCustomer: checkbox(),
 	toReporter: checkbox(),
 	toEngineers: checkbox(),

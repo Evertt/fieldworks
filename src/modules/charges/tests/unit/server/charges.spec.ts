@@ -1,0 +1,61 @@
+import { expect, test } from "vite-plus/test";
+
+import { getOrder } from "#lib/orders/remotes.ts";
+import { getCharges, saveCharges } from "#modules/charges/settings.remote.ts";
+import {
+	as,
+	call,
+	data,
+	north,
+	south,
+	shltr,
+	rows,
+	value,
+	submit,
+	organizationId,
+	withoutModule,
+} from "#unit/lib/server/harness/index.ts";
+
+test("service rates are manager-only, isolated, zero by default and seeded for SHLTR", async () => {
+	const rates = { travel: 60.01, distance: 0.45, extra: 18, callOut: 25 };
+	expect(await as(north.member, () => submit(saveCharges, rates))).toMatchObject({ status: 403 });
+	expect((await as(south.owner, () => call(getCharges, undefined))).status).toBe(404);
+	expect(await as(shltr.owner, () => data(getCharges, undefined))).toMatchObject({
+		travel: 5200,
+		distance: 45,
+		callOut: 3500,
+		extra: 2000,
+	});
+	expect(await as(north.member, () => data(getCharges, undefined))).toMatchObject({
+		travel: 0,
+		distance: 0,
+		callOut: 0,
+		extra: 0,
+	});
+	const org = organizationId("north");
+	const number = "CHARGE-TEST";
+	const id = await value<number>(
+		`insert into "order"(organization_id,number,customer_id,type,status,priority,description) select ?,?,id,'repair','quote','normal','Test' from customer where organization_id=? limit 1 returning id`,
+		[org, number, org],
+	);
+	const read = async () => (await as(north.member, () => data(getOrder, number))).totals;
+	const before = await read();
+	expect(await as(north.owner, () => submit(saveCharges, rates))).toMatchObject({
+		status: 303,
+		location: "/settings",
+	});
+	expect((await read()).total).toBe(before.total);
+	await rows(
+		"insert into order_time(organization_id,order_id,worker_name,day,travel_to_minutes,travel_back_minutes,distance_to,distance_back,extra_minutes) values(?,?,'One','2026-02-01',10,5,8,2,10),(?,?,'Two','2026-02-01',5,10,3,7,5)",
+		[org, id, org, id],
+	);
+	const priced = await read();
+	expect(
+		priced.costs.find((c) => c.label === "Service charges")?.items?.map((i) => i.amount),
+	).toEqual([3001, 900, 2500, 450]);
+	expect(priced.total - before.total).toBe(6851);
+	expect((await as(shltr.owner, () => data(getCharges, undefined))).travel).toBe(5200);
+	await withoutModule("north", "charges", async () =>
+		expect((await read()).total).toBe(before.total),
+	);
+});

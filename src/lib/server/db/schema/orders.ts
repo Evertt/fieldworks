@@ -356,3 +356,19 @@ export const orderDocument = tenantTable(
 		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
 	],
 );
+
+/** What the office paid a supplier. Never a billable line. */
+export const orderPurchase = tenantTable(
+	"order_purchase",
+	{
+		orderId: integer("order_id").notNull(),
+		reference: text("reference").notNull(),
+		supplier: text("supplier").notNull(),
+		amount: integer("amount").notNull(),
+		createdAt: createdAt(),
+	},
+	(t) => [
+		index("order_purchase_order").on(t.organizationId, t.orderId),
+		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
+	],
+);

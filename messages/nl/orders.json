@@ -390,5 +390,15 @@
 	"orders_mail_subject": "Ondertekende werkbon",
 	"orders_mail_body": "Log in om de ondertekende werkbon te bekijken.",
 	"orders_mail_choose": "Kies ten minste één ontvanger.",
-	"orders_mail_done": "E-mail aangevraagd"
+	"orders_mail_done": "E-mail aangevraagd",
+	"orders_purchase_title": "Inkoopkosten",
+	"orders_purchase_note": "Alleen voor kantoor. Deze bedragen veranderen de klantprijs niet.",
+	"orders_purchase_supplier": "Leverancier",
+	"orders_purchase_reference": "Inkoopreferentie",
+	"orders_purchase_amount": "Kosten exclusief btw",
+	"orders_purchase_add": "Inkoop toevoegen",
+	"orders_purchase_edit": "Inkoop wijzigen",
+	"orders_purchase_remove": "Inkoop {reference} verwijderen?",
+	"orders_purchase_missing": "Inkoop niet gevonden",
+	"orders_purchase_limit": "Vul een bedrag onder 100 miljoen euro in."
 }

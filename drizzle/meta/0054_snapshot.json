@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "55f876a5-333c-4d63-afa0-1b5d87cfc3d8",
+  "id": "3f8cbd2a-215d-4443-af31-1f3605ca192d",
   "prevId": "50c497ed-06c1-426e-8199-0c7ed6b4817b",
   "tables": {
     "account": {
@@ -5753,6 +5753,69 @@
         "progress_status_organization_id_organization_id_fk": {
           "name": "progress_status_organization_id_organization_id_fk",
           "tableFrom": "progress_status",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "charge_settings": {
+      "name": "charge_settings",
+      "columns": {
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "travel": {
+          "name": "travel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "distance": {
+          "name": "distance",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "call_out": {
+          "name": "call_out",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "extra": {
+          "name": "extra",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "charge_settings_organization_id_organization_id_fk": {
+          "name": "charge_settings_organization_id_organization_id_fk",
+          "tableFrom": "charge_settings",
           "tableTo": "organization",
           "columnsFrom": [
             "organization_id"
@@ -13134,480 +13197,6 @@
           "name": "shop_product_checkpoint_organization_id_product_id_template_item_id_pk"
         }
       },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "material_supplier": {
-      "name": "material_supplier",
-      "columns": {
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "material_id": {
-          "name": "material_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "supplier_id": {
-          "name": "supplier_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "unit_cost": {
-          "name": "unit_cost",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "material_supplier_supplier": {
-          "name": "material_supplier_supplier",
-          "columns": [
-            "organization_id",
-            "supplier_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "material_supplier_organization_id_organization_id_fk": {
-          "name": "material_supplier_organization_id_organization_id_fk",
-          "tableFrom": "material_supplier",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "material_supplier_organization_id_material_id_material_organization_id_id_fk": {
-          "name": "material_supplier_organization_id_material_id_material_organization_id_id_fk",
-          "tableFrom": "material_supplier",
-          "tableTo": "material",
-          "columnsFrom": [
-            "organization_id",
-            "material_id"
-          ],
-          "columnsTo": [
-            "organization_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "material_supplier_organization_id_supplier_id_supplier_organization_id_id_fk": {
-          "name": "material_supplier_organization_id_supplier_id_supplier_organization_id_id_fk",
-          "tableFrom": "material_supplier",
-          "tableTo": "supplier",
-          "columnsFrom": [
-            "organization_id",
-            "supplier_id"
-          ],
-          "columnsTo": [
-            "organization_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "material_supplier_organization_id_material_id_pk": {
-          "columns": [
-            "organization_id",
-            "material_id"
-          ],
-          "name": "material_supplier_organization_id_material_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "purchase_line": {
-      "name": "purchase_line",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "purchase_order_id": {
-          "name": "purchase_order_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "material_id": {
-          "name": "material_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "received": {
-          "name": "received",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "unit_cost": {
-          "name": "unit_cost",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "purchase_line_order": {
-          "name": "purchase_line_order",
-          "columns": [
-            "organization_id",
-            "purchase_order_id"
-          ],
-          "isUnique": false
-        },
-        "purchase_line_material": {
-          "name": "purchase_line_material",
-          "columns": [
-            "organization_id",
-            "material_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "purchase_line_organization_id_organization_id_fk": {
-          "name": "purchase_line_organization_id_organization_id_fk",
-          "tableFrom": "purchase_line",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "purchase_line_organization_id_purchase_order_id_purchase_order_organization_id_id_fk": {
-          "name": "purchase_line_organization_id_purchase_order_id_purchase_order_organization_id_id_fk",
-          "tableFrom": "purchase_line",
-          "tableTo": "purchase_order",
-          "columnsFrom": [
-            "organization_id",
-            "purchase_order_id"
-          ],
-          "columnsTo": [
-            "organization_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "purchase_line_organization_id_material_id_material_organization_id_id_fk": {
-          "name": "purchase_line_organization_id_material_id_material_organization_id_id_fk",
-          "tableFrom": "purchase_line",
-          "tableTo": "material",
-          "columnsFrom": [
-            "organization_id",
-            "material_id"
-          ],
-          "columnsTo": [
-            "organization_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "purchase_order": {
-      "name": "purchase_order",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "number": {
-          "name": "number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "supplier_id": {
-          "name": "supplier_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "expected_on": {
-          "name": "expected_on",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "remarks": {
-          "name": "remarks",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ordered_at": {
-          "name": "ordered_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch())"
-        }
-      },
-      "indexes": {
-        "purchase_order_organization_id": {
-          "name": "purchase_order_organization_id",
-          "columns": [
-            "organization_id",
-            "id"
-          ],
-          "isUnique": true
-        },
-        "purchase_order_number": {
-          "name": "purchase_order_number",
-          "columns": [
-            "organization_id",
-            "number"
-          ],
-          "isUnique": true
-        },
-        "purchase_order_status": {
-          "name": "purchase_order_status",
-          "columns": [
-            "organization_id",
-            "status"
-          ],
-          "isUnique": false
-        },
-        "purchase_order_supplier": {
-          "name": "purchase_order_supplier",
-          "columns": [
-            "organization_id",
-            "supplier_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "purchase_order_organization_id_organization_id_fk": {
-          "name": "purchase_order_organization_id_organization_id_fk",
-          "tableFrom": "purchase_order",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "purchase_order_organization_id_supplier_id_supplier_organization_id_id_fk": {
-          "name": "purchase_order_organization_id_supplier_id_supplier_organization_id_id_fk",
-          "tableFrom": "purchase_order",
-          "tableTo": "supplier",
-          "columnsFrom": [
-            "organization_id",
-            "supplier_id"
-          ],
-          "columnsTo": [
-            "organization_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "supplier": {
-      "name": "supplier",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "contact_name": {
-          "name": "contact_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "phone": {
-          "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "postal_code": {
-          "name": "postal_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "city": {
-          "name": "city",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "remarks": {
-          "name": "remarks",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "supplier_organization_id": {
-          "name": "supplier_organization_id",
-          "columns": [
-            "organization_id",
-            "id"
-          ],
-          "isUnique": true
-        },
-        "supplier_name": {
-          "name": "supplier_name",
-          "columns": [
-            "organization_id",
-            "name"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "supplier_organization_id_organization_id_fk": {
-          "name": "supplier_organization_id_organization_id_fk",
-          "tableFrom": "supplier",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
     },

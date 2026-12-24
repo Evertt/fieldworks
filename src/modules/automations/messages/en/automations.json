@@ -78,9 +78,8 @@
 	"automations_field_direction": "Before or after",
 	"automations_before": "Before that date",
 	"automations_after": "After that date",
-	"automations_field_type": "Only this type",
-	"automations_field_priority": "Only this priority",
-	"automations_all": "All",
+	"automations_field_type": "Order types",
+	"automations_field_priority": "Priorities",
 	"automations_mail": "Send a mail",
 	"automations_to_customer": "customer",
 	"automations_to_reporter": "who reported it",
@@ -128,5 +127,8 @@
 	],
 	"automations_order_done": "This order is done, so its status stays.",
 	"automations_interrupted": "Delivery not confirmed. Check before resending.",
-	"automations_disabled_run": "Automation disabled before delivery."
+	"automations_disabled_run": "Automation disabled before delivery.",
+	"automations_customers": "Customers",
+	"automations_filters": "Choose any number in each group. Empty groups allow all. An order must match every group you use.",
+	"automations_no_customers": "All selected customers were removed. The rule matches no orders. Saving without customers will allow all customers."
 }

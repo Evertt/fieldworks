@@ -1,10 +1,15 @@
 import { orderTypes, type OrderStatus } from "../../src/lib/models.ts";
+import { conditions } from "./conditions.ts";
 import { address, country, type OwnerOf, type Worker } from "./people.ts";
 import type { Plan } from "./plan.ts";
 import { day, flag, group, instant, local, lookup, required, scaled, type Row } from "./source.ts";
 import { activity } from "./time.ts";
 
-function statuses(p: Plan) {
+function statuses(p: Plan, ownerOf: OwnerOf) {
+	const customers = new Map<string, number>();
+	p.each("customer_customer", (r) => {
+		if (r.customer_id) customers.set(r.customer_id, ownerOf({ customer_id: r.id }).customer);
+	});
 	const codes = new Map<string, { id: number; roles: string[]; end: number; start: number }>();
 	const partners = new Set(p.source.data.partner_partner.map((r) => r.id));
 	const roles = group(p.source.data.statuscode_statuscoderole, "statuscode_id");
@@ -33,12 +38,18 @@ function statuses(p: Plan) {
 			throw Error("unknown action partner");
 		if (r.num_days || r.num_days_model_field)
 			p.review.push("action " + r.id + " date window needs rebuilding before activation");
-		if (r.json_conditions && r.json_conditions !== "{}")
-			p.review.push("action " + r.id + " source conditions omitted");
+		const filters = conditions(r, customers);
+		if (!filters)
+			p.review.push(
+				"action " + r.id + " unsupported expression. No customers match until rebuilt.",
+			);
 		const mail = r.type === "email";
 		const assigned = r.type === "email_assigned";
 		const direct = mail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.address);
-		p.put("automation", r.id, {
+		const rule = p.id("automation", r.id, {
+			only_types: JSON.stringify([...(filters?.types ?? [])]),
+			only_priorities: JSON.stringify([...(filters?.priorities ?? [])]),
+			limit_customers: Number(!filters || filters.ids.size > 0),
 			name: [r.sequence, r.name || r.type].join(" · "),
 			enabled: 0,
 			trigger: "status",
@@ -51,6 +62,12 @@ function statuses(p: Plan) {
 			body: r.template || r.description || null,
 			alert: Number(!assigned && !direct),
 		});
+		if (filters)
+			for (const customer of filters.ids)
+				p.put("automation_customer", r.id + ":" + customer, {
+					automation_id: rule,
+					customer_id: customer,
+				});
 		p.review.push(
 			"action " +
 				r.id +
@@ -76,7 +93,7 @@ export function orders(
 	peers: Map<string, { peer: string; id: number }>,
 ) {
 	const { data, manifest } = p.source;
-	const codes = statuses(p);
+	const codes = statuses(p, ownerOf);
 	const history = group(data.order_status, "order_id");
 	const assigned = group(data.mobile_assignedorder, "order_id");
 	const assignments = new Map(data.mobile_assignedorder.map((r) => [r.id, r]));

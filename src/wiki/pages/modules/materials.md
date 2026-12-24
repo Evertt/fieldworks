@@ -85,7 +85,7 @@ saved. For modules that require materials (the parts shop), `api/stock.server.ts
 - <SourceLink path="src/modules/materials/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/materials">the module's folder</SourceLink>.
 - <SourceLink path="src/modules/materials/model.ts" line={64}>holdsStock()</SourceLink>: which statuses
   hold stock.
-- <SourceLink path="src/modules/materials/server/stock.ts" line={217}>moveOrderStock()</SourceLink>:
+- <SourceLink path="src/modules/materials/server/stock.ts" line={218}>moveOrderStock()</SourceLink>:
   the ledger follows the order.
 - <SourceLink path="src/modules/materials/form-parts/orders.form.ts">orders.form.ts</SourceLink>: the
   form's part.

@@ -105,6 +105,29 @@ test("an engineer takes from their own van what was moved into it, and puts it b
 	expect(await use(1, other)).toHaveProperty("issues");
 	expect(await stockOf("VAN-1")).toMatchObject({ total: 7, warehouse: 6, "Erik's van": 1 });
 
+	// A reassigned van can keep or return this line, never supply more via a split.
+	await as(north.owner, () =>
+		submit(storePlace, {
+			id: String(van),
+			name: "Erik's van",
+			engineerId: String(colleague),
+			active: true,
+		}),
+	);
+	expect(await use(3, van)).not.toHaveProperty("issues");
+	expect(await use(4, van)).toHaveProperty("issues");
+	expect(
+		await as(north.engineer, () =>
+			submit(saveFieldMaterials, {
+				id: String(order),
+				lines: [2, 2].map((quantity) => ({
+					materialId: String(id),
+					quantity,
+					locationId: String(van),
+				})),
+			}),
+		),
+	).toHaveProperty("issues");
 	// From the warehouse after all: the van gets its own back.
 	await use(3, "");
 	expect(await stockOf("VAN-1")).toMatchObject({ total: 7, warehouse: 3, "Erik's van": 4 });

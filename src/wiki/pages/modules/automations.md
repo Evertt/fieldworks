@@ -31,7 +31,7 @@ An automation starts at one of three moments:
 - the order gets one of your statuses
 - a number of days before or after its planned date, the date it was made, or its completion
 
-You can limit it to a type of order or a priority. It then mails the customer, who reported it, the
+Choose one or more order types, priorities and customers. An empty group allows all. For example, selecting repair and maintenance plus urgent limits the rule to urgent repairs and urgent maintenance. It then mails the customer, who reported it, the
 engineers or another address, gives the order a status, or alerts the office. A mail's text can name
 the order's details, such as `{{order}}` and `{{date}}`: the form lists them all.
 

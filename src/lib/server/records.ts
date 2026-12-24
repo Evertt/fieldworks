@@ -69,6 +69,8 @@ export function byKey<Row, Key>(
  * record's condition (`where`) and answers its rows.
  */
 interface Lookup<Default extends SelectedFields> {
+	/** For upserts where absence is expected. */
+	where: (key: string) => SQL;
 	(key: string): Promise<SelectResultFields<Default>>;
 	<F extends SelectedFields>(
 		key: string,
@@ -97,18 +99,22 @@ export function lookupBy<Default extends SelectedFields>(
 	defaults: Default,
 	notFound: (key: string) => string,
 ): Lookup<Default> {
-	return (async (
-		value: string,
-		shape: SelectedFields | ((where: SQL) => PromiseLike<unknown[]>) = defaults,
-		runner: Runner = db,
-	) => {
-		const where = and(eq(key, value), inTenant(table))!;
-		const [row] =
-			typeof shape === "function"
-				? await shape(where)
-				: await runner.select(shape).from(table).where(where);
-		return orNotFound(row, notFound(value));
-	}) as Lookup<Default>;
+	const condition = (value: string) => and(eq(key, value), inTenant(table))!;
+	return Object.assign(
+		async (
+			value: string,
+			shape: SelectedFields | ((where: SQL) => PromiseLike<unknown[]>) = defaults,
+			runner: Runner = db,
+		) => {
+			const where = condition(value);
+			const [row] =
+				typeof shape === "function"
+					? await shape(where)
+					: await runner.select(shape).from(table).where(where);
+			return orNotFound(row, notFound(value));
+		},
+		{ where: condition },
+	) as Lookup<Default>;
 }
 
 /** A deletion: the record (`subject`, by its id) and how it's logged and refused. */

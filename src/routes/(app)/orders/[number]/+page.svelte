@@ -12,6 +12,7 @@
 		OrderDocuments,
 		JobDetails,
 		OrderLinesCard,
+		PurchasesCard,
 		OrderPhotosCard,
 		OrderTags,
 		ScheduleCard,
@@ -86,6 +87,7 @@
 		<OrderLinesCard {order} totals={data.totals} />
 		<UnitsCard {order} />
 		<OrderDocuments number={order.number} office />
+		<PurchasesCard number={order.number} />
 		<OrderPhotosCard
 			orderId={order.id}
 			photos={data.photos}

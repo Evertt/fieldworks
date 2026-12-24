@@ -44,7 +44,7 @@
 	form={countStock}
 	title={m.materials_count_title({ name: material.name })}
 	description={m.materials_count_description({
-		quantity: formatQuantity(material.stock, material.unit),
+		quantity: formatQuantity(recorded, material.unit),
 	})}
 	submitLabel={m.materials_count_submit()}
 	hidden={{ id: String(material.id) }}
@@ -64,7 +64,7 @@
 			label={m.materials_count_counted({
 				unit: materialLabels.label("materialUnitSymbol", material.unit),
 			})}
-			value={material.warehouse}
+			value={recorded}
 			min={0}
 			step={quantityStep(material.unit)}
 			description={difference

@@ -57,8 +57,8 @@ export async function stockAt(
 }
 
 /** The tenant's places besides the warehouse, by name, with whose they are. */
-export const places = (where?: SQL) =>
-	db
+export const places = (where?: SQL, runner: Runner = db) =>
+	runner
 		.select({
 			id: stockLocation.id,
 			name: stockLocation.name,
@@ -72,12 +72,13 @@ export const places = (where?: SQL) =>
 		.orderBy(asc(stockLocation.name));
 
 /** The places the signed-in engineer takes from besides the warehouse: their van, and shared ones. */
-export const theirPlaces = async () =>
+export const theirPlaces = async (runner: Runner = db) =>
 	places(
 		and(
 			eq(stockLocation.active, true),
 			or(isNull(stockLocation.engineerId), await engineersOwn(stockLocation.engineerId)),
 		),
+		runner,
 	);
 
 /** The tenant's place `id`, or a 404. */

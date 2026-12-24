@@ -49,6 +49,10 @@ named in full.
 The units are shown the same way in every shell: a row per unit with its category and location,
 linked to its page in that shell, naming its site when the order's units are at more than one.
 
+## Purchase costs
+
+The office can add, edit and delete purchases on the order page. Enter the supplier, reference and cost before VAT. The card totals the costs for office use only. Purchases stay off printouts, customer invoices and both portals.
+
 ## The work order check
 
 Once an order is done, its page in the office shows the **AI work order check** before it's

@@ -8,6 +8,7 @@
 <script lang="ts">
 	import XIcon from "@lucide/svelte/icons/x";
 
+	import { Letterhead } from "#lib/company/components.ts";
 	import { formatCents, formatNumber } from "#lib/i18n/index.ts";
 	import { OrderLink } from "#lib/orders/components.ts";
 
@@ -45,6 +46,7 @@
 	<Card.Header class="gap-6 sm:grid-cols-[1fr_auto]">
 		<div class="flex flex-col gap-1">
 			<p class="text-lg font-semibold">{doc.organization}</p>
+			<Letterhead />
 			<p class="text-sm text-muted-foreground">{view.title}</p>
 		</div>
 		<dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-sm sm:justify-self-end">

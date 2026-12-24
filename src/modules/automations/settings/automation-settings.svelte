@@ -17,7 +17,7 @@
 	import StatusDialog from "./status-dialog.svelte";
 	import StatusRow from "./status-row.svelte";
 
-	const { statuses, automations, runs } = $derived(await getAutomationSettings());
+	const { statuses, automations, runs, customers } = $derived(await getAutomationSettings());
 
 	let addingStatus = $state(false);
 	let addingAutomation = $state(false);
@@ -81,7 +81,7 @@
 				</Table.Header>
 				<Table.Body>
 					{#each automations as automation (automation.id)}
-						<AutomationRow {automation} {statuses} />
+						<AutomationRow {customers} {automation} {statuses} />
 					{/each}
 				</Table.Body>
 			</Table.Root>
@@ -113,4 +113,4 @@
 {/if}
 
 <StatusDialog bind:open={addingStatus} />
-<AutomationDialog {statuses} bind:open={addingAutomation} />
+<AutomationDialog {customers} {statuses} bind:open={addingAutomation} />

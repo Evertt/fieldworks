@@ -72,8 +72,9 @@ const runs = (name: string) =>
 const form = (fields: Record<string, unknown>) => ({
 	enabled: true,
 	when: "order:completed",
-	onlyType: "",
-	onlyPriority: "",
+	onlyTypes: [],
+	onlyPriorities: [],
+	customerIds: [],
 	address: "",
 	subject: "",
 	body: "",
@@ -164,7 +165,9 @@ test("an order's step sets off its automations: made, moved, not put back", asyn
 	await add({
 		name: "Planned",
 		when: "order:scheduled",
-		onlyPriority: "urgent",
+		onlyPriorities: ["urgent", "high"],
+		onlyTypes: ["repair", "survey"],
+		customerIds: [String((await orderIn("scheduled")).customerId)],
 		setStatusId: await statusId("Wacht op onderdelen"),
 	});
 	const { customerId } = await orderIn("scheduled");
@@ -338,4 +341,42 @@ test("a partner copy can raise an office alert without mailing the sender's cust
 	);
 	expect(sent).toHaveLength(0);
 	expect(await runs("Incoming")).toMatchObject([{ state: "failed" }]);
+});
+
+test("every filter group must match, even on a newly created order", async () => {
+	const ids = await rows<{ id: number }>(
+		"select id from customer where organization_id='org-north' order by id limit 3",
+	);
+	const foreign = await value<number>(
+		"select id from customer where organization_id='org-south' limit 1",
+	);
+	const name = "Selected";
+	const fields = {
+		name,
+		when: "order:quote",
+		alert: true,
+		onlyTypes: ["repair", "survey"],
+		onlyPriorities: ["urgent", "normal"],
+		customerIds: ids.slice(0, 2).map((c) => String(c.id)),
+	};
+	expect(
+		(
+			await as(north.owner, () =>
+				submit(addAutomation, form({ ...fields, customerIds: [String(foreign)] })),
+			)
+		).status,
+	).toBe(404);
+	await add(fields);
+	const created = await as(north.member, () =>
+		db.transaction((tx) =>
+			createOrders(tx, [
+				{ customerId: ids[0].id, type: "repair", priority: "urgent", description: "A" },
+				{ customerId: ids[1].id, type: "survey", priority: "normal", description: "B" },
+				{ customerId: ids[0].id, type: "repair", priority: "low", description: "C" },
+				{ customerId: ids[1].id, type: "maintenance", priority: "normal", description: "D" },
+				{ customerId: ids[2].id, type: "repair", priority: "urgent", description: "E" },
+			]),
+		),
+	);
+	expect((await runs(name)).map((r) => r.order_id)).toEqual(created.slice(0, 2).map((o) => o.id));
 });

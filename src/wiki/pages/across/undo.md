@@ -176,7 +176,7 @@ whatever is about to go or to lose a reference, in the modules' tables too. Undo
 again with the ids they had, and links the records that stayed to them again, unless they have
 another link by now. An order gives its stock back before the copy is made, so its earlier stock
 movements stay without it. A removal made with `defineRemoval()` gets this by itself. See <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
-and <SourceLink path="src/lib/server/records.ts" line={202}>defineRemoval</SourceLink>.
+and <SourceLink path="src/lib/server/records.ts" line={208}>defineRemoval</SourceLink>.
 
 **Restoring.** At deletion time `deletion` records the operation and its deadline `keptUntil`.
 The page uses `forManagers`. Both <SourceLink path="src/lib/server/undo/restore.ts" line={138}>restoreDeletion</SourceLink>

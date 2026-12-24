@@ -327,8 +327,36 @@
     {
       "idx": 46,
       "version": "6",
-      "when": 1798077539373,
-      "tag": "0046_purchasing",
+      "when": 1798076120968,
+      "tag": "0046_service-charges",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798076537850,
+      "tag": "0047_automation-filters",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1798077110745,
+      "tag": "0048_company-details",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1798077336815,
+      "tag": "0049_invoice-mail-and-purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1798078136819,
+      "tag": "0050_purchasing",
       "breakpoints": true
     }
   ]

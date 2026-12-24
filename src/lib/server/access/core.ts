@@ -45,6 +45,7 @@ import {
 	invitation,
 	member,
 	order,
+	orderPurchase,
 	orderDocument,
 	orderPhoto,
 	orderTime,
@@ -120,6 +121,7 @@ export const coreRules = {
 		},
 		{ change: { office: true, engineer: () => engineerOrders() } },
 	),
+	order_purchase: rows(orderPurchase, orderPurchase.id, { office: true }),
 	order_document: partOf(
 		"order",
 		orderDocument,
@@ -149,6 +151,7 @@ export const coreRules = {
 	// Whoever reads the unit reads its documents: the office, every engineer, the customer's contacts
 	// who see its site. The office, which changes the unit, adds, renames and deletes them.
 	equipment_document: partOf("equipment", equipmentDocument, equipmentDocument.equipmentId),
+	company: tenantWide({ office: true }, { change: "manager" }),
 	module: tenantWide({ office: true }, { change: "manager" }),
 	simulation: tenantWide({ office: true }, { change: "manager" }),
 	member: rows(member, member.id, { office: "manager" }),

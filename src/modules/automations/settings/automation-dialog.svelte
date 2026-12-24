@@ -9,7 +9,7 @@
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
-	import { label, labelOptions } from "#lib/i18n/index.ts";
+	import { label } from "#lib/i18n/index.ts";
 	import { orderPriorities, orderStatuses, orderTypes } from "#lib/models.ts";
 
 	import { automationLabels } from "../labels.ts";
@@ -22,11 +22,13 @@
 
 	let {
 		automation,
+		customers,
 		statuses,
 		open = $bindable(false),
 	}: {
 		/** The automation to edit; a new one if not given. */
 		automation?: Settings["automations"][number];
+		customers: Settings["customers"];
 		statuses: Settings["statuses"];
 		open?: boolean;
 	} = $props();
@@ -103,22 +105,58 @@
 				/>
 			</div>
 		{/if}
+		<Field.FieldDescription>{m.automations_filters()}</Field.FieldDescription>
 		<div class="grid gap-4 sm:grid-cols-2">
-			<SelectField
-				field={fields.onlyType}
-				label={m.automations_field_type()}
-				placeholder={m.automations_all()}
-				value={automation?.onlyType}
-				options={labelOptions("orderType", orderTypes)}
-			/>
-			<SelectField
-				field={fields.onlyPriority}
-				label={m.automations_field_priority()}
-				placeholder={m.automations_all()}
-				value={automation?.onlyPriority}
-				options={labelOptions("orderPriority", orderPriorities)}
-			/>
+			<Field.FieldSet>
+				<Field.FieldLegend>{m.automations_field_type()}</Field.FieldLegend>
+				{#each orderTypes as type (type)}
+					<label class="flex items-center gap-2 text-sm"
+						><input
+							{...fields.onlyTypes.as(
+								"checkbox",
+								type,
+								automation?.onlyTypes.includes(type) ?? false,
+							)}
+						/>{label("orderType", type)}</label
+					>
+				{/each}
+			</Field.FieldSet>
+			<Field.FieldSet>
+				<Field.FieldLegend>{m.automations_field_priority()}</Field.FieldLegend>
+				{#each orderPriorities as priority (priority)}
+					<label class="flex items-center gap-2 text-sm"
+						><input
+							{...fields.onlyPriorities.as(
+								"checkbox",
+								priority,
+								automation?.onlyPriorities.includes(priority) ?? false,
+							)}
+						/>{label("orderPriority", priority)}</label
+					>
+				{/each}
+			</Field.FieldSet>
 		</div>
+		<details open={automation?.limitCustomers}>
+			<summary class="cursor-pointer text-sm font-medium">{m.automations_customers()}</summary>
+			{#if automation?.limitCustomers && !automation.customerIds.length}<p
+					class="text-sm text-destructive"
+				>
+					{m.automations_no_customers()}
+				</p>{/if}
+			<div class="mt-2 grid max-h-48 gap-2 overflow-auto">
+				{#each customers as customer (customer.id)}
+					<label class="flex items-center gap-2 text-sm"
+						><input
+							{...fields.customerIds.as(
+								"checkbox",
+								String(customer.id),
+								automation?.customerIds.includes(customer.id) ?? false,
+							)}
+						/>{customer.name} · {customer.code}</label
+					>
+				{/each}
+			</div>
+		</details>
 	</Field.FieldGroup>
 
 	<Field.FieldSet>

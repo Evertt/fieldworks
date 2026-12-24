@@ -19,6 +19,7 @@
 	import { issueInvoice, markPaid, voidInvoice } from "#modules/invoices/invoice-status.remote.ts";
 	import { canChange, isEditable } from "#modules/invoices/invoice.ts";
 	import { getInvoice } from "#modules/invoices/invoices.remote.ts";
+	import { sendInvoice } from "#modules/invoices/mail.remote.ts";
 
 	let { params }: { params: RouteParams<"/(app)/(modules)/invoices/[number]"> } = $props();
 
@@ -51,6 +52,17 @@
 			<FileDownIcon data-icon="inline-start" />
 			{m.invoices_download_pdf()}
 		</Button>
+		{#if invoice.status === "sent" || invoice.status === "paid"}
+			<ConfirmButton
+				form={sendInvoice}
+				id={String(invoice.id)}
+				icon={SendIcon}
+				label={m.invoices_email_action()}
+				title={m.invoices_email_action()}
+				description={m.invoices_email_confirm({ address: invoice.customer.email })}
+				done={m.invoices_email_done()}
+			/>
+		{/if}
 		{#if canChange(invoice.status, "void")}
 			<ConfirmButton
 				form={voidInvoice}

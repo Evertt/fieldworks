@@ -91,6 +91,20 @@ const credit: BillingDocument & { kind: "creditNote" } = {
 };
 
 describe("an invoice's PDF", () => {
+	test("prints the company address and tax details", async () => {
+		const texts = await textOf(
+			await documentPdf(document, {
+				address: "Example 1",
+				email: null,
+				website: null,
+				phone: null,
+				registration: null,
+				vatNumber: "NL123",
+				logo: null,
+			}),
+		);
+		expect(texts).toEqual(expect.arrayContaining(["Example 1", "VAT NL123"]));
+	});
 	test("is headed as an invoice, with what to pay", async () => {
 		const bytes = await documentPdf(document);
 		const texts = await textOf(bytes);

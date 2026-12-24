@@ -78,9 +78,8 @@
 	"automations_field_direction": "Ervoor of erna",
 	"automations_before": "Voor die datum",
 	"automations_after": "Na die datum",
-	"automations_field_type": "Alleen dit type",
-	"automations_field_priority": "Alleen deze prioriteit",
-	"automations_all": "Alle",
+	"automations_field_type": "Opdrachttypen",
+	"automations_field_priority": "Prioriteiten",
 	"automations_mail": "Stuur een mail",
 	"automations_to_customer": "klant",
 	"automations_to_reporter": "de melder",
@@ -128,5 +127,8 @@
 	],
 	"automations_order_done": "Deze opdracht is klaar, dus de status blijft staan.",
 	"automations_interrupted": "Verzending niet bevestigd. Controleer dit voor je opnieuw verstuurt.",
-	"automations_disabled_run": "Automatisering uitgeschakeld voor verzending."
+	"automations_disabled_run": "Automatisering uitgeschakeld voor verzending.",
+	"automations_customers": "Klanten",
+	"automations_filters": "Kies per groep zoveel opties als je wilt. Een lege groep laat alles toe. De opdracht moet bij elke ingevulde groep passen.",
+	"automations_no_customers": "Alle gekozen klanten zijn verwijderd. De regel geldt nu nergens voor. Sla je op zonder klanten te kiezen, dan geldt de regel voor alle klanten."
 }

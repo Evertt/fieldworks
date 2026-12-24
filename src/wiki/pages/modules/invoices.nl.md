@@ -14,6 +14,10 @@ Facturatie (in de code de module invoices) maakt van afgerond werk een factuur. 
 module waarop andere bouwen: Partnerprogramma heeft hem nodig, en Servicecontracten biedt hem
 zijn vergoedingen aan.
 
+## Een factuur mailen
+
+Breng de factuur eerst uit. Kies **Factuur mailen** bij een uitgebrachte of betaalde factuur om de klant een link te sturen. Het e-mailadres moet horen bij een actief portaalcontact met toegang tot alle locaties. Stel vooraf de mailserver in. De klant logt in om de factuur te lezen of af te drukken. De link doorsturen geeft geen toegang. Bij het intrekken van de factuur of het wijzigen van het factuuradres vervalt de toegang via de link.
+
 ## Wat de module toevoegt
 
 - **Facturen.** Een conceptfactuur wordt voor een klant gemaakt uit wat er te factureren is: de

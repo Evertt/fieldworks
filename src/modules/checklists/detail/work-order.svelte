@@ -6,6 +6,7 @@
 	styles).
 -->
 <script lang="ts">
+	import { Letterhead } from "#lib/company/components.ts";
 	import { siteAddressLine } from "#lib/customers/index.ts";
 	import { unitLine, unitTitle } from "#lib/equipment/index.ts";
 	import { formatDate, formatDateTime, formatNumber, label } from "#lib/i18n/index.ts";
@@ -48,6 +49,7 @@
 	<header class="flex flex-wrap items-start justify-between gap-4 border-b pb-4">
 		<div class="flex flex-col gap-1">
 			<span class="text-xs text-muted-foreground uppercase">{data.organization}</span>
+			<Letterhead />
 			<svelte:element this={heading} class="text-2xl font-semibold tracking-tight">
 				{m.checklists_work_order()}
 				{order.number}

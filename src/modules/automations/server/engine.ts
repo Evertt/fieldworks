@@ -7,7 +7,7 @@
  */
 import { ORIGIN } from "$app/env/private";
 import { getRequestEvent } from "$app/server";
-import { and, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, lt, or, sql } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
 import { dayOf, startOfDay } from "#lib/dates.ts";
@@ -15,7 +15,13 @@ import type { DailyReport, DailyRun } from "#lib/jobs/extensions.ts";
 import { isDoneOrder, openOrderStatuses, type OrderStatus } from "#lib/models.ts";
 import { findEngineerOrder } from "#lib/orders/server/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { asSystem, currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
+import {
+	asSystem,
+	currentTenant,
+	idInTenant,
+	inTenant,
+	sameTenant,
+} from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { order } from "#lib/server/db/schema.ts";
@@ -28,7 +34,7 @@ import { inServerZone } from "#lib/server/time-zone.ts";
 import { CATCH_UP_DAYS } from "../model.ts";
 import { mailsFor } from "./mail.ts";
 import { giveStatus } from "./progress.ts";
-import { automation, automationRun } from "./schema.ts";
+import { automation, automationCustomer, automationRun } from "./schema.ts";
 
 type Occasion = { key: string; note?: string | null } & (
 	| { trigger: "order"; status: OrderStatus }
@@ -38,19 +44,31 @@ type Occasion = { key: string; note?: string | null } & (
 /** The web address its mails link to, read while the request runs. */
 const origin = () => ORIGIN || getRequestEvent().url.origin;
 
+/** The same intersection for event and calendar triggers. Both tables are in the outer query. */
+function matches(tx: Transaction | typeof db) {
+	const customer = tx
+		.select({ id: automationCustomer.id })
+		.from(automationCustomer)
+		.where(
+			and(
+				sameTenant(automationCustomer, automation),
+				eq(automationCustomer.automationId, automation.id),
+				eq(automationCustomer.customerId, order.customerId),
+			),
+		);
+	return and(
+		sql`(json_array_length(${automation.onlyTypes})=0 or ${order.type} in (select value from json_each(${automation.onlyTypes})))`,
+		sql`(json_array_length(${automation.onlyPriorities})=0 or ${order.priority} in (select value from json_each(${automation.onlyPriorities})))`,
+		or(eq(automation.limitCustomers, false), sql`exists ${customer}`),
+	);
+}
+
 /** Queues the automations `occasion` sets off for an order, in `tx`, and has them carried out. */
 export async function queue(tx: Transaction, orderId: number, occasion: Occasion) {
-	const about = tx
-		.select({ type: order.type })
-		.from(order)
-		.where(and(idInTenant(order, orderId), eq(order.type, automation.onlyType)));
-	const urgent = tx
-		.select({ priority: order.priority })
-		.from(order)
-		.where(and(idInTenant(order, orderId), eq(order.priority, automation.onlyPriority)));
 	const waiting = await tx
 		.select({ id: automation.id })
 		.from(automation)
+		.innerJoin(order, and(sameTenant(order, automation), eq(order.id, orderId)))
 		.where(
 			and(
 				inTenant(automation),
@@ -59,8 +77,7 @@ export async function queue(tx: Transaction, orderId: number, occasion: Occasion
 				occasion.trigger === "order"
 					? eq(automation.orderStatus, occasion.status)
 					: eq(automation.statusId, occasion.statusId),
-				or(isNull(automation.onlyType), sql`exists ${about}`),
-				or(isNull(automation.onlyPriority), sql`exists ${urgent}`),
+				matches(tx),
 			),
 		);
 	if (!waiting.length) return;
@@ -221,6 +238,14 @@ export async function runDates({ today }: DailyRun): Promise<DailyReport> {
 		const due = await db
 			.select({ id: order.id, at: field })
 			.from(order)
+			.innerJoin(
+				automation,
+				and(
+					sameTenant(order, automation),
+					eq(automation.id, rule.id),
+					eq(automation.enabled, true),
+				),
+			)
 			.where(
 				and(
 					inTenant(order),
@@ -229,8 +254,7 @@ export async function runDates({ today }: DailyRun): Promise<DailyReport> {
 					rule.dateField === "completedAt"
 						? undefined
 						: inList(order.status, [...openOrderStatuses]),
-					rule.onlyType ? eq(order.type, rule.onlyType) : undefined,
-					rule.onlyPriority ? eq(order.priority, rule.onlyPriority) : undefined,
+					matches(db),
 				),
 			);
 		for (const { id, at } of due) {

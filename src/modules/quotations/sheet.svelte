@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, type Snippet } from "svelte";
 
+	import { Letterhead } from "#lib/company/components.ts";
 	import PrintSheet from "#lib/components/print-sheet.svelte";
 	import {
 		formatDate,
@@ -48,6 +49,7 @@
 		<header class="flex flex-wrap items-start justify-between gap-3">
 			<div>
 				<p class="text-sm text-muted-foreground">{offer.company} · {m.quotations_offer()}</p>
+				<Letterhead />
 				<h2 class="text-xl font-semibold">
 					{offer.number} · {m.quotations_revision({ n: formatNumber(offer.version) })}
 				</h2>

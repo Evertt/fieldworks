@@ -305,6 +305,15 @@ export const coreSubjectTypes = {
 			laborHours: { format: hours },
 		},
 	},
+	order_purchase: {
+		noun: m.orders_purchase_title,
+		onParentPage: true,
+		fields: {
+			reference: { label: m.orders_purchase_reference },
+			supplier: { label: m.orders_purchase_supplier },
+			amount: { label: m.orders_purchase_amount, format: money },
+		},
+	},
 	order_document: {
 		noun: m.activity_subject_order_document,
 		onParentPage: true,
@@ -354,6 +363,7 @@ export const coreSubjectTypes = {
 			kind: { label: m.activity_field_kind, format: labelled("equipmentDocumentKind") },
 		},
 	},
+	company: { noun: m.settings_company_title, href: () => resolve("/(app)/settings") },
 	/** An optional module (`#lib/modules/manifests.ts`), by its id; shown by its name. */
 	module: {
 		noun: m.activity_subject_module,

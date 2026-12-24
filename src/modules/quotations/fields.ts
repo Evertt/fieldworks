@@ -29,7 +29,7 @@ export const draft = v.object({
 				description: v.pipe(text(), textMax(200)),
 				materialId: optionalId(),
 				quantity: numberIn({ above: true, max: 10000, message: m.quotations_invalid }),
-				unitPrice: v.pipe(cents(), wholeIn({ max: 100000000, message: m.quotations_invalid })),
+				unitPrice: v.pipe(cents(), wholeIn({ max: 100000000, tooHigh: m.quotations_invalid })),
 				vat: percentage(),
 				optional: v.optional(v.boolean(), false),
 			}),

@@ -11,8 +11,17 @@
 import { and, eq, or, type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
+import type { Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { customerSite, equipment, order, orderSite, orderUnit } from "#lib/server/db/schema.ts";
+import {
+	user,
+	portalContact,
+	customerSite,
+	equipment,
+	order,
+	orderSite,
+	orderUnit,
+} from "#lib/server/db/schema.ts";
 
 import { type CustomerAccess, inTenant, tenantJoin } from "./session.ts";
 
@@ -67,4 +76,22 @@ export function customerOrders(access: CustomerAccess): SQL {
 			)})`,
 		),
 	)!;
+}
+
+/** The address belongs to a signed-in account invited for every site of this customer. */
+export async function fullPortalRecipient(runner: Runner, customerId: number, address: string) {
+	const [linked] = await runner
+		.select({ id: portalContact.id })
+		.from(portalContact)
+		.innerJoin(user, eq(user.id, portalContact.userId))
+		.where(
+			and(
+				inTenant(portalContact),
+				eq(portalContact.customerId, customerId),
+				eq(portalContact.email, address),
+				eq(portalContact.allSites, true),
+				eq(sql`lower(${user.email})`, address),
+			),
+		);
+	return !!linked;
 }
