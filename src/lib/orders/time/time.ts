@@ -6,7 +6,15 @@
  */
 import * as v from "valibot";
 
-import { date, id, omittableText, optionalId, optionalTime, wholeIn } from "#lib/schema.ts";
+import {
+	date,
+	hiddenInt,
+	id,
+	omittableText,
+	optionalId,
+	optionalTime,
+	wholeIn,
+} from "#lib/schema.ts";
 
 /** The durations of an entry, in whole minutes. */
 interface Durations {
@@ -59,6 +67,7 @@ const kilometres = () => v.optional(wholeIn({ max: 5000, message: m.orders_time_
 /** The form's fields. The office's alone: `engineerId` and `correctionMinutes`. */
 export const timeSchema = v.object({
 	orderId: id(),
+	version: v.optional(hiddenInt()),
 	/** The entry to change; a new one without it. */
 	entryId: v.optional(optionalId(), ""),
 	engineerId: v.optional(optionalId(), ""),
@@ -104,7 +113,7 @@ function roundedTime(moment: Temporal.Instant, timeZone: string) {
  */
 export function suggestEntry(
 	visit: Visit,
-	entries: readonly { day: Temporal.PlainDate; workEnd: string | null }[],
+	entries: readonly { day: Temporal.PlainDate; workEnd: string | null; changeable?: boolean }[],
 	now: Temporal.Instant,
 	timeZone: string,
 ) {
@@ -112,7 +121,7 @@ export function suggestEntry(
 	const done = visit.completedAt;
 	const until = done ?? now;
 	const day = dayIn(until);
-	const today = entries.filter((entry) => entry.day.equals(day));
+	const today = entries.filter((entry) => entry.changeable !== false && entry.day.equals(day));
 	const started = visit.startedAt && dayIn(visit.startedAt).equals(day) ? visit.startedAt : null;
 	if (today.length) {
 		const last = today

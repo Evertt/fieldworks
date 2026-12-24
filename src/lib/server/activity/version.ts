@@ -19,17 +19,23 @@ import { modules } from "#lib/modules/manifests.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { currentUser, idsInTenant, inTenant } from "#lib/server/auth/index.ts";
 import type { Runner, Transaction } from "#lib/server/db/index.ts";
-import { notInList } from "#lib/server/db/parameters.ts";
-import { activity, customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
+import {
+	activity,
+	customer,
+	engineer,
+	equipment,
+	order,
+	orderTime,
+} from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { stillStands } from "./standing.ts";
 
 /** A record whose edit form checks its version, by its activity subject type. */
-export type Versioned = "order" | "customer" | "engineer" | "equipment";
+export type Versioned = "order" | "customer" | "engineer" | "equipment" | "order_time";
 
 /** The records' tables, whose ids the log has as text. */
-const tables = { order, customer, engineer, equipment };
+const tables = { order_time: orderTime, order, customer, engineer, equipment };
 
 /** The entries about a record of `type` itself that count, whichever record it is. */
 const countsItself = (type: string) =>
@@ -41,10 +47,7 @@ const countsItself = (type: string) =>
 /** The entries about a part of a record of `type` that count: none unless its parts do. */
 const countsAsPart = (type: string) =>
 	type === "order"
-		? and(
-				eq(activity.parentType, type),
-				notInList(activity.subjectType, ["order_photo", "order_time"]),
-			)
+		? and(eq(activity.parentType, type), ne(activity.subjectType, "order_photo"))
 		: undefined;
 
 /**

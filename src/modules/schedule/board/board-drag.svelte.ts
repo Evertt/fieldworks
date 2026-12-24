@@ -18,6 +18,7 @@ import { applyMove, DEFAULT_TIME, formatDay, type RowId, type ScheduleOrder } fr
 export function createBoardDrag(options: {
 	week: () => string;
 	names: () => Map<number, string>;
+	warn?: (order: ScheduleOrder, id: number, day: Temporal.PlainDate) => boolean;
 	settled?: () => void;
 }) {
 	let dragging = $state.raw<ScheduleOrder>();
@@ -34,6 +35,7 @@ export function createBoardDrag(options: {
 			dayOf(order.scheduledFor).equals(day)
 		)
 			return;
+		if (engineerId && options.warn?.(order, engineerId, day)) return;
 		// Moves keep the time of day; orders from the backlog start at the default time.
 		const timeZone = getTimeZone();
 		const time =

@@ -5,7 +5,7 @@ import { hoursOf, minutesBetween, suggestEntry, timeTotals } from "#lib/orders/t
 const at = (time: string) => Temporal.Instant.from(`2026-12-24T${time}:00+01:00`);
 const suggest = (
 	visit: { departedAt?: string; startedAt?: string; completedAt?: string },
-	entries: { day: Temporal.PlainDate; workEnd: string | null }[] = [],
+	entries: { day: Temporal.PlainDate; workEnd: string | null; changeable?: boolean }[] = [],
 ) =>
 	suggestEntry(
 		{
@@ -62,6 +62,11 @@ describe("a new entry", () => {
 		});
 	});
 
+	test("another engineer's entry does not move the start of my visit", () => {
+		expect(
+			suggest({ startedAt: "08:00" }, [{ day, workEnd: "10:00", changeable: false }]),
+		).toMatchObject({ workStart: "08:00", workEnd: "12:00" });
+	});
 	test("is empty for a job started another day", () => {
 		expect(
 			suggestEntry(

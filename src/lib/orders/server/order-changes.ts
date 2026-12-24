@@ -14,6 +14,7 @@ import { Refused } from "#lib/server/refused.ts";
 import { captureRows } from "#lib/server/undo/rows.ts";
 
 import { acceptFirst, notEditable } from "../lifecycle.ts";
+import { colleaguesOf } from "./colleagues.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 
 /**
@@ -33,17 +34,20 @@ export async function dropOrder(tx: Transaction, id: number) {
 	);
 	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "deleted"));
 	await saveOrderParts({ tx, order: found, from: found.status, status: null }).catch(refusedWhole);
+	const colleagueIds = (await colleaguesOf([id], tx)).map((one) => one.id);
 	const rows = await captureRows(tx, order, found.id);
 	await tx.delete(order).where(idInTenant(order, found.id));
 	const subject = orderSubject(found);
 	await recordActivity(tx, {
 		action: "deleted",
 		subject,
-		// The engineer it had, as a change to none: their notifications read it.
-		...(found.engineerId !== null && {
-			before: { engineerId: found.engineerId },
-			after: { engineerId: null },
-		}),
+		// The bell and live feeds need everyone losing access, also on an unassigned order.
+		...(found.engineerId !== null || colleagueIds.length > 0
+			? {
+					before: { engineerId: found.engineerId, ...(colleagueIds.length && { colleagueIds }) },
+					after: { engineerId: null, ...(colleagueIds.length && { colleagueIds: [] }) },
+				}
+			: {}),
 	});
 	return { subject, rows };
 }

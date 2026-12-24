@@ -19,8 +19,8 @@
 	} from "./notifications.remote.ts";
 
 	const unread = getMyUnreadNotifications();
-	// Its notifications are about orders (`engineerActivity()`).
-	refreshOnActivity(() => unread.refresh(), { types: ["order"] });
+	// Modules also notify engineers about records they may read.
+	refreshOnActivity(() => unread.refresh());
 
 	/** The tray, read afresh. */
 	async function load() {

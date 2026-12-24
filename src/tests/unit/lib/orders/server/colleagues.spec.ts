@@ -96,3 +96,21 @@ test("taken off it, it's a 404 again", async () => {
 	expect(JSON.parse(await log())).toEqual({ colleagueIds: [[me], []] });
 	expect(await as(erik, () => call(getMyOrder, theirs.number))).toMatchObject({ status: 404 });
 });
+
+test("a stale picker cannot undo an addition and an unassigned order still allows removal", async () => {
+	const { order } = await as(north.member, () => data(getOrder, theirs.number));
+	await setTo(theirs.id, [me]);
+	expect(
+		await as(north.member, () =>
+			submit(setOrderColleagues, {
+				id: String(theirs.id),
+				version: String(order.version),
+				engineerIds: [],
+			}),
+		),
+	).toHaveProperty("issues");
+	await rows('update "order" set engineer_id=null where id=?', [theirs.id]);
+	expect(await setTo(theirs.id, [theirs.engineer_id])).toHaveProperty("issues");
+	expect(await setTo(theirs.id, [])).toMatchObject({ status: 200 });
+	expect(await as(erik, () => call(getMyOrder, theirs.number))).toMatchObject({ status: 404 });
+});

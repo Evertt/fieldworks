@@ -76,7 +76,7 @@ overgeslagen, en gaan de andere wel terug.
 
 - **Iemand heeft het record intussen gewijzigd**, ook als dat een ander veld was: "Sindsdien
   gewijzigd door Anouk de Vries". Dat kun je ook zelf zijn. Maak dan eerst je nieuwere wijziging
-  ongedaan; daarna pas de oudere. Bij een opdracht telt een wijziging van de regels of de checklists
+  ongedaan; daarna pas de oudere. Bij een opdracht telt een wijziging van de uren, regels of checklists
   ook mee, maar een notitie of een foto niet.
 - **Er ontbreekt iets wat nodig is**: de monteur is niet meer actief, of de voorraad die de opdracht
   had, is ergens anders gebruikt.
@@ -172,7 +172,7 @@ zijn eigen tenant (organisatie), met dezelfde modules aan, en zolang hij dat soo
 wijzigen. De logregel van de wijziging moet nog de nieuwste van het record zijn; wat ongedaan is
 gemaakt, telt daarbij niet mee. Dan draait de `undo` van de operation, krijgt de regel een
 `undoneAt`, en komt er een regel `undone` in het log. Zie <SourceLink path="src/lib/server/undo/undo.ts" line={63}>undoToken</SourceLink>
-en <SourceLink path="src/lib/server/activity/version.ts" line={156}>newestEntry</SourceLink>.
+en <SourceLink path="src/lib/server/activity/version.ts" line={159}>newestEntry</SourceLink>.
 
 **Opdrachten.** Status, monteur en afspraak gaan samen terug, via `restoreDecision()`. Dat mailt
 niemand. Zie <SourceLink path="src/lib/orders/server/operations.ts" line={45}>orderStatus</SourceLink>

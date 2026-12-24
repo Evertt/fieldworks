@@ -7,7 +7,7 @@ import { invalid } from "@sveltejs/kit";
 import { and, asc, desc, isNotNull } from "drizzle-orm";
 import * as v from "valibot";
 
-import { orderSubject } from "#lib/activity/index.ts";
+import { everyLoggedType, orderSubject } from "#lib/activity/index.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
@@ -120,7 +120,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
  * `liveFeed()` for its answers.
  */
 export const watchFieldChanges = forEngineers.query.live(() =>
-	liveFeed(["order", "customer", "site", "equipment"], feedFor()),
+	liveFeed(everyLoggedType(), feedFor()),
 );
 
 /**

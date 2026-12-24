@@ -48,6 +48,8 @@ export type NotificationCategory = OfficeCategory | EngineerCategory | CustomerC
  * `engineerActivity()` (`#lib/server/auth/engineer.ts`, where the engineer's id is read).
  */
 export interface EngineerActivity {
+	/** An entry on a record belonging to this engineer. */
+	ownPart: SQL;
 	/** An entry whose changes give the order to the engineer (`engineerId` becomes theirs). */
 	assigned: SQL;
 	/** An entry whose changes take the order off the engineer (`engineerId` was theirs). */

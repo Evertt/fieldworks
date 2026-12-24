@@ -44,6 +44,8 @@ lifecycle: a quote that gets an engineer becomes Scheduled, and an order in anot
 keeps its status. Whatever scheduling triggers elsewhere, such as materials stock being set aside,
 happens here too.
 
+With [Hours and leave](/wiki/modules/workforce) enabled, the board shows sickness and approved leave. Dropping a job onto an absent engineer opens the planning dialog so you can review the assignment.
+
 ### Works with
 
 Schedule requires and enhances nothing, and no other module depends on it.
@@ -74,7 +76,7 @@ client's own: it applies the move optimistically and takes it back on an error
 (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/schedule">the module's folder</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={108}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={169}>moveOrder()</SourceLink>: the
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={110}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={172}>moveOrder()</SourceLink>: the
   data and the change.
 - <SourceLink path="src/lib/orders/server/operations.ts" line={94}>orderPlan</SourceLink>: the operation, with its undo.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:

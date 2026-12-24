@@ -15,3 +15,6 @@ import { defineSlot } from "#lib/extensions/define.ts";
 export const order = defineSlot<{ number: string; id: number; changed: () => void }>(
 	"portal.order",
 );
+
+/** Links to the engineer's own tools above the list of visits. */
+export const home = defineSlot<Record<string, never>>("portal.home");

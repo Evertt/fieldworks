@@ -13,6 +13,7 @@ import { isEditableOrder, isAwaitingAcceptance } from "#lib/models.ts";
 import { visible, visibleOrNone } from "#lib/server/access/index.ts";
 import { audienceOf } from "#lib/server/access/viewer.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import {
 	asWorker,
 	currentTenant,
@@ -37,6 +38,7 @@ import {
 	type Visit,
 } from "../time/time.ts";
 import { findEngineerOrder } from "./field.ts";
+import { refusedWhole, saveOrderParts } from "./hooks.ts";
 
 /** Whether any time is registered on the order: its hours are then the entries' sum. */
 export const hasTime = async (runner: Runner, orderId: number) =>
@@ -90,7 +92,8 @@ const timeSubjects = (
 });
 
 /** Sets the order's hours to what its entries add up to. */
-async function addUp(tx: Transaction, orderId: number) {
+async function addUp(tx: Transaction, found: Awaited<ReturnType<typeof orderToTime>>) {
+	const orderId = found.id;
 	const entries = await tx
 		.select()
 		.from(orderTime)
@@ -99,6 +102,10 @@ async function addUp(tx: Transaction, orderId: number) {
 		.update(order)
 		.set({ laborHours: Math.max(0, hoursOf(timeTotals(entries).payable)) })
 		.where(idInTenant(order, orderId));
+	if (found.status === "completed")
+		await saveOrderParts({ tx, order: found, from: found.status, status: found.status }).catch(
+			refusedWhole,
+		);
 }
 
 /** How long the work took, by its times; `kept` for an entry that never had any. */
@@ -137,9 +144,17 @@ export const saveTime = (input: TimeInput) =>
 		const { organizationId, user } = currentTenant();
 		const found = await orderToTime(tx, input.orderId);
 		const before = input.entryId ? await entryToChange(tx, input.entryId, found.id) : undefined;
+		if (before && input.version !== undefined)
+			await refuseIfChanged(tx, { type: "order_time", id: before.id }, input.version);
 		const office = audienceOf() === "office";
 		const correctionMinutes = office ? input.correctionMinutes : (before?.correctionMinutes ?? 0);
-		const { orderId: _order, entryId: _entry, engineerId: chosen, ...fields } = input;
+		const {
+			version: _version,
+			orderId: _order,
+			entryId: _entry,
+			engineerId: chosen,
+			...fields
+		} = input;
 		// Whose it is only changes when the office says so.
 		const worker =
 			before && (!office || !chosen || chosen === before.engineerId)
@@ -185,17 +200,18 @@ export const saveTime = (input: TimeInput) =>
 				...timeSubjects({ id, ...values }, found),
 			});
 		}
-		await addUp(tx, found.id);
+		await addUp(tx, found);
 		return found.number;
 	});
 
 /** Deletes an entry. Answers the order's number. */
-export const removeTime = (id: number) =>
+export const removeTime = (id: number, version?: number) =>
 	db.transaction(async (tx) => {
 		const entry = await entryToChange(tx, id);
 		const found = await orderToTime(tx, entry.orderId);
+		if (version !== undefined) await refuseIfChanged(tx, { type: "order_time", id }, version);
 		await deleteAndLog(orderTime, { tx, ...timeSubjects(entry, found) });
-		await addUp(tx, found.id);
+		await addUp(tx, found);
 		return found.number;
 	});
 
@@ -209,6 +225,7 @@ export async function timeOf(orderIds: number[]) {
 		.select({
 			orderId: orderTime.orderId,
 			id: orderTime.id,
+			version: sql<number>`(select coalesce(max(${activity.id}),0) from ${activity} where ${inTenant(activity)} and ${activity.subjectType}='order_time' and ${activity.subjectId}=cast(${orderTime.id} as text))`,
 			engineerId: orderTime.engineerId,
 			worker: sql<string>`coalesce(${engineer.name}, ${orderTime.workerName})`,
 			day: orderTime.day,

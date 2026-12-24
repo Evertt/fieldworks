@@ -123,7 +123,12 @@ test("the fixture covers every contributor to saving orders and their units", ()
 			.filter((mod) => mod.contributions.some((c) => c.point === hook))
 			.map((mod) => mod.id)
 			.sort();
-	expect(contributors(saving)).toEqual(["checklists", "materials", "partner-programme"]);
+	expect(contributors(saving)).toEqual([
+		"checklists",
+		"materials",
+		"partner-programme",
+		"partners",
+	]);
 	expect(contributors(units)).toEqual(["checklists"]);
 });
 
@@ -306,6 +311,32 @@ test("restoring a status leaves the same inactive engineer in place", async () =
 describe("deleting an order", () => {
 	const remove = (id: number) => as(north.member, () => submit(deleteOrder, { id: String(id) }));
 	const removeAll = (ids: number[]) => as(north.member, () => data(bulkDeleteOrders, { ids }));
+	test("deletion revokes colleagues too and undo restores their time and access", async () => {
+		const { id, number } = await fixture("in_progress", null);
+		await rows("delete from checklist where order_id=?", [id]);
+		await rows("insert into order_colleague(organization_id,order_id,engineer_id) values(?,?,?)", [
+			org,
+			id,
+			erik,
+		]);
+		await rows(
+			"insert into order_time(organization_id,order_id,engineer_id,worker_name,day,work_minutes) values(?,?,?,'Erik','2026-12-24',45)",
+			[org, id, erik],
+		);
+		const result = await removeAll([id]);
+		expect(result).toMatchObject({ done: 1, skipped: [] });
+		const changes = await value<string>(
+			"select changes from activity where subject_type='order' and subject_id=? and action='deleted'",
+			[String(id)],
+		);
+		expect(JSON.parse(changes)).toEqual({ colleagueIds: [[erik], []] });
+		expect(await as(north.engineer, () => call(getMyOrder, number))).toMatchObject({ status: 404 });
+		expect(await back(result.undo!.token)).toMatchObject({ status: 200 });
+		expect((await as(north.engineer, () => data(getMyOrder, number))).time).toMatchObject([
+			{ workMinutes: 45, changeable: true },
+		]);
+	});
+
 	const exists = async (id: number) =>
 		(await value<number>('select count(*) from "order" where id=?', [id])) === 1;
 	const kept = () => value<number>("select count(*) from deletion where organization_id=?", [org]);

@@ -288,6 +288,13 @@
       "when": 1798072348833,
       "tag": "0040_add-automations",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1798072949196,
+      "tag": "0041_add-workforce",
+      "breakpoints": true
     }
   ]
 }

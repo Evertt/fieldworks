@@ -46,7 +46,15 @@ async function report(tx: Transaction, row: Share, job: Job) {
 			? "completed"
 			: job.status;
 	const conflicts = row.conflicts.filter((key) => brief[key] !== row.brief[key]);
-	const result = isDoneOrder(job.status) ? (row.result ?? (await work(tx, job))) : null;
+	// Preserve the signed evidence while the office finalizes the hours.
+	const snapshot = row.result;
+	const result = !isDoneOrder(job.status)
+		? null
+		: !snapshot
+			? await work(tx, job)
+			: snapshot.hours === job.laborHours
+				? snapshot
+				: { ...snapshot, hours: job.laborHours };
 	if (
 		status === row.status &&
 		day === row.day &&

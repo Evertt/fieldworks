@@ -14,6 +14,7 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
+	import { AvailabilityWarning } from "#lib/engineers/components.ts";
 	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
 	import { isAwaitingAcceptance, type OrderStatus, type ReportFault } from "#lib/models.ts";
 
@@ -137,6 +138,10 @@
 				<TextField field={accept.fields.day} label={m.orders_accept_day()} type="date" />
 				<TextField field={accept.fields.time} label={m.orders_accept_time()} type="time" />
 			</div>
+			<AvailabilityWarning
+				engineerId={accept.fields.engineerId.value()}
+				day={accept.fields.day.value()}
+			/>
 		</div>
 	</FormDialog>
 

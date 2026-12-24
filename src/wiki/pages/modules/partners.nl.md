@@ -35,6 +35,8 @@ Na afronding ziet de afzender de uren, het bericht, de handtekeningen en de opdr
 Voeg alleen foto’s toe die de afzender mag zien. Die controleert het resultaat en kiest
 **Onze opdracht afronden**.
 
+Wijzigt de uitvoerder na afronding de geboekte uren, dan ziet de afzender het nieuwe totaal. De handtekeningen en foto’s van de oplevering blijven staan.
+
 <HowItWorks />
 
 ## Hoe de koppeling werkt

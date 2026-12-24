@@ -13,6 +13,7 @@
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { getTimeZone } from "#lib/dates.ts";
+	import { AvailabilityWarning } from "#lib/engineers/components.ts";
 	import { fittingFirst, engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import type { FormPartsFields } from "#lib/extensions/form-parts.ts";
 	import { labelOptions } from "#lib/i18n/index.ts";
@@ -161,6 +162,10 @@
 				value={scheduled?.toPlainTime().toString({ smallestUnit: "minute" }) ?? ""}
 			/>
 		</div>
+		<AvailabilityWarning
+			engineerId={fields.engineerId.value() ?? String(order?.engineerId ?? "")}
+			day={fields.scheduledFor.value() ?? scheduled?.toPlainDate().toString()}
+		/>
 		<NumberField
 			field={fields.laborHours}
 			label={m.orders_field_labor()}

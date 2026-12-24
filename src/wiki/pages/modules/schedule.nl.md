@@ -42,6 +42,8 @@ levenscyclus van de opdracht: een opdracht met de status Nieuw die een monteur k
 Ingepland, en een opdracht met een andere open status houdt zijn status. Wat inplannen elders in
 gang zet, zoals voorraad van materialen die apart wordt gezet, gebeurt hier ook.
 
+Met [Uren en verlof](/wiki/modules/workforce) zie je ook ziekte en goedgekeurd verlof. Sleep je een opdracht naar een afwezige monteur, dan opent eerst het venster om de planning te beoordelen.
+
 ### Werkt samen met
 
 Planning heeft niets nodig en verrijkt niets, en geen andere module hangt ervan af.
@@ -75,7 +77,7 @@ slepen is van de client zelf: die voert de verplaatsing optimistisch uit en draa
 fout (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/schedule">de map van de module</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={108}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={169}>moveOrder()</SourceLink>: de
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={110}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={172}>moveOrder()</SourceLink>: de
   gegevens en de wijziging.
 - <SourceLink path="src/lib/orders/server/operations.ts" line={94}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:

@@ -61,7 +61,7 @@ logregels, omdat er niets werd opgeslagen toen die gebeurden.
 2. **Een module voegt zijn eigen toe** met `contribute(notificationRules, () => [...])` in zijn
    `server/index.ts`. Docks voegt `docks.doorAlerts` toe, Werkbonnen `checklists.rejected`. De
    kernel (het deel dat de modules aanroept) vraagt het alleen aan modules die een tenant (een
-   organisatie in de app) aan heeft staan, dus een module die uit staat, voegt er geen toe. Zie <SourceLink path="src/lib/notifications/extensions.ts" line={97}>notificationRules</SourceLink>.
+   organisatie in de app) aan heeft staan, dus een module die uit staat, voegt er geen toe. Zie <SourceLink path="src/lib/notifications/extensions.ts" line={99}>notificationRules</SourceLink>.
 3. **De query** houdt de logregels van de tenant over, die van anderen (of van het systeem), nieuwer
    dan 30 dagen, en voor de stip nieuwer dan `lastSeen`, en kiest dan de categorie met één `case`
    over alle regels. Zie <SourceLink path="src/lib/server/notifications/notifications.ts" line={59}>rulesFor</SourceLink>.
