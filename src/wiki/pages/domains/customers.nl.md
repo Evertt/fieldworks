@@ -22,6 +22,14 @@ De pagina van een klant toont de kerncijfers (open opdrachten, omzet, hoeveel ap
 nodig hebben, het jaar waarin hij klant werd), het contact, de vestigingen, de apparaten, en wat er
 de laatste tijd is veranderd.
 
+## Jaarbegroting
+
+Kies **Jaarbegroting** bij **Klanten** voor het hele bedrijf of open de begroting van één klant op de klantpagina. Kies een jaar. Het kantoor ziet de verwachte kosten exclusief btw en hoeveel budget er over is of tekortkomt. Alleen beheerders wijzigen het budget. Een leeg bedrag laat de limiet open. Een budget van nul telt wel als limiet. Klantbudgetten staan los van de bedrijfslimiet.
+
+- Elke contractmaand telt mee in het jaar waarin die begint. Vul bij **Overig onderhoud** alleen kosten buiten de contracten in. De bedrijfsbegroting telt het overige onderhoud van alle klanten mee.
+- Afgerond werk telt mee op de einddatum en gepland of lopend werk op de geplande begindatum. De berekening gebruikt de huidige opdrachtprijs na contractdekking. Offertes en geannuleerde opdrachten tellen niet mee.
+- Vervanging volgt de installatiedatum en de termijn in maanden. Geef bij het apparaat een geplande vervangingsdatum op om de reeks te vervangen door één datum. Controleer ontbrekende prijzen en termijnen voordat je op de uitkomst vertrouwt. Afgeschreven apparaten die definitief buiten gebruik zijn tellen niet mee.
+
 ## Vestigingen
 
 Een bedrijf heeft zelden maar één adres. Een klant heeft een of meer **vestigingen**, zoals "Ede" of
@@ -104,7 +112,7 @@ mag lezen of wijzigen) beslist de rest. Zie [wat elke rol in welke shell kan](/w
 van zijn opdrachten, zien de contactvoorkeuren en toegangsinstructies (de kolommen `onSite`); een
 klantcontact ziet alleen het adres.
 
-- <SourceLink path="src/lib/server/db/schema/customers.ts" line={8}><code>customer</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/customers.ts" line={43} symbol="customerSite"><code>customer_site</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/customers.ts" line={9}><code>customer</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/customers.ts" line={44} symbol="customerSite"><code>customer_site</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/portal.ts" line={16} symbol="portalContact"><code>portal_contact</code></SourceLink>
 - <SourceLink path="src/lib/customers/server/customers.ts" line={13}><code>removeCustomer</code></SourceLink>
 - <SourceLink path="src/lib/customers/detail/portal-access.remote.ts" line={119}><code>invitePortalContact</code></SourceLink>

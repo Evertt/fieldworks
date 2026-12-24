@@ -26,8 +26,8 @@ test("it needs a name, and neither may be long", () => {
 		issues: ["Enter the location's name"],
 	});
 	expect(
-		parse(locationSchema, { id: "9", name: "A".repeat(81), description: "B".repeat(201) }),
-	).toEqual({ issues: ["Use at most 80 characters", "Use at most 200 characters"] });
+		parse(locationSchema, { id: "9", name: "A".repeat(256), description: "B".repeat(201) }),
+	).toEqual({ issues: ["Use at most 255 characters", "Use at most 200 characters"] });
 });
 
 test("a QR code holds the app's /q/ URL of its token", () => {

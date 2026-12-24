@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 
-	import { UnitRow } from "#lib/equipment/components.ts";
+	import { LocationDocuments, UnitRow } from "#lib/equipment/components.ts";
 
 	import PlaceCard from "../../place-card.svelte";
 	import { getMyLocation } from "../../places.remote.ts";
@@ -52,3 +52,5 @@
 </Card.Root>
 
 <PlaceCard site={data.location.site} />
+
+<LocationDocuments locationId={data.location.id} />

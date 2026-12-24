@@ -59,6 +59,8 @@ export const equipmentLocation = tenantTable(
 	{
 		/** The customer's site it's at (and so the customer's). */
 		siteId: integer("site_id").notNull(),
+		/** Optional building prefix of the unique display name used on labels and in searches. */
+		building: text("building"),
 		name: text("name").notNull(),
 		/** What helps to find it, e.g. "Achter de kantine, tweede deur links". */
 		description: text("description"),
@@ -92,6 +94,7 @@ export const equipment = tenantTable(
 		assetNumber: text("asset_number"),
 		description: text("description"),
 		producedOn: day("produced_on"),
+		replaceOn: day("replace_on"),
 		replacementMonths: integer("replacement_months"),
 		standardHours: text("standard_hours"),
 		/** In cents. */
@@ -178,5 +181,26 @@ export const equipmentDocument = tenantTable(
 		),
 		index("equipment_document_user").on(table.userId),
 		tenantRef(table, table.equipmentId, equipment, { onDelete: "cascade" }),
+	],
+);
+
+/** Site instructions and plans, read wherever the location is visible. */
+export const locationDocument = tenantTable(
+	"location_document",
+	{
+		locationId: integer("location_id").notNull(),
+		title: text("title").notNull(),
+		description: text("description"),
+		objectKey: text("object_key").notNull(),
+		contentType: text("content_type").notNull(),
+		size: integer("size").notNull(),
+		filename: text("filename").notNull(),
+		userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+		createdAt: createdAt(),
+	},
+	(table) => [
+		index("location_document_organization_location").on(table.organizationId, table.locationId),
+		index("location_document_user").on(table.userId),
+		tenantRef(table, table.locationId, equipmentLocation, { onDelete: "cascade" }),
 	],
 );

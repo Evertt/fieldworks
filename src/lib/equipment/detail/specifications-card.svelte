@@ -55,6 +55,10 @@
 					label={m.equipment_produced_on()}
 					value={formatDate(unit.producedOn)}
 				/>{/if}
+			{#if unit.replaceOn}<DetailItem
+					label={m.equipment_replace_on()}
+					value={formatDate(unit.replaceOn)}
+				/>{/if}
 			{#if unit.replacementMonths != null}<DetailItem
 					label={m.equipment_replacement_months()}
 					value={formatNumber(unit.replacementMonths)}

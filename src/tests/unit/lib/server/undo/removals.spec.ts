@@ -126,6 +126,10 @@ test("customer with access notes, portal access and the modules' site and custom
 			organizationId("shltr"),
 			site,
 		]);
+		await rows(
+			"insert into annual_budget(organization_id,customer_id,year,amount) values(?,?,2026,10000)",
+			[org, id],
+		);
 		await addDock(site);
 		await addEnergy(site);
 		await checkRemoval(org, customer, id, () => submit(deleteCustomer, { id: String(id) }));
@@ -135,6 +139,10 @@ async function addDock(site: number) {
 	const location = await value<number>(
 		"insert into equipment_location(organization_id,site_id,name,position) values(?,?,'Gate',0) returning id",
 		[org, site],
+	);
+	await rows(
+		"insert into location_document(organization_id,location_id,title,object_key,content_type,size,filename) values(?,?,'Floor',?,'application/pdf',3,'plan.pdf')",
+		[org, location, org + "/location-documents/plan.pdf"],
 	);
 	const dock = await value<number>(
 		"insert into dock_position(organization_id,site_id,code,location_id,location_organization_id) values(?,?,'UNDO',?,?) returning id",
@@ -202,6 +210,10 @@ test("engineer with driver certificate", () =>
 		);
 		await rows(
 			'insert into order_colleague(organization_id,order_id,engineer_id) select organization_id,id,? from "order" where organization_id=? limit 1',
+			[id, org],
+		);
+		await rows(
+			`insert into schedule_stop(organization_id,engineer_id,order_id,day,position) select organization_id,?,id,'2026-03-10',1 from "order" where organization_id=? limit 1`,
 			[id, org],
 		);
 		await checkRemoval(org, engineer, id, () => submit(deleteEngineer, { id: String(id) }));

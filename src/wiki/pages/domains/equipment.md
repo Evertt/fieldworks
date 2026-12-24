@@ -30,6 +30,8 @@ A **unit** is one machine installed at a customer's site: a door, a dock levelle
 A **location** is a named place at a site: "Expeditie noord", "Dock 03", "Kantoor 1e", with a hint
 how to find it. Locations let the site's units be found by where they are.
 
+Enter an optional building when you edit a location. Labels and the list then show **Hall A / Dock 03**, for example. Choose the location on a unit or filter the list by location. Office staff can add drawings and instructions on the location page. Anyone who can open that location can read them. Customers see only sites they have access to and can choose a unit to report a breakdown after scanning.
+
 A unit without orders can be deleted. You can [undo](/wiki/across/undo) that within 30 seconds, and
 the unit returns with its documents and the same QR code. A new status given to units from the list
 can be undone too, and so can deleting a category, which is possible only while no unit has it.
@@ -56,11 +58,11 @@ customer's contacts in theirs (see [Manuals and documents](/wiki/domains/unit-do
 Every unit and every location has a QR code of its own, printed on a label and stuck on. What it
 does depends on who scans it:
 
-| Who scans                | It leads to                                                                                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **An engineer**          | the unit (or the place) in the engineer portal, with their open orders for it                                                                                  |
-| **A customer's contact** | the unit's page in the customer portal, with **Report a breakdown** as its main button (or, for a place, **Report a breakdown** with its units to choose from) |
-| **The office**           | the unit's or the place's page in the office app                                                                                                               |
+| Who scans                | It leads to                                                                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **An engineer**          | the unit (or the place) in the engineer portal, with their open orders for it                                                                                    |
+| **A customer's contact** | the unit's page in the customer portal, with **Report a breakdown** as its main button (or, for a place, its documents and **Report a breakdown** for its units) |
+| **The office**           | the unit's or the place's page in the office app                                                                                                                 |
 
 The code works only for people who belong: someone signed out is sent to the login page and back
 to the same code; someone from another company, or a customer scanning another customer's unit, gets
@@ -100,7 +102,7 @@ place that reads across tenants on purpose, because the code doesn't say whose i
    whether they may read that unit or location (their customer's, at a site they see), else 404.
 3. If the code is of another of the user's organizations, that becomes their current one.
 4. `qrDestination(target, viewer)` picks the page for the viewer's shell: `/my/equipment/<serial>`
-   or `/my/locations/<id>`, `/portal/equipment/<serial>?via=qr` or `/portal/report?location=<id>&via=qr`, or
+   or `/my/locations/<id>`, `/portal/equipment/<serial>?via=qr` or `/portal/locations/<id>?via=qr`, or
    `/equipment/<serial>` or `/equipment/locations/<id>`.
 
 Both portals list `/q/[token]` among the routes they own (`shells.ts`), so the page guard doesn't
@@ -112,8 +114,8 @@ the engineer the site's contact and access details, the customer's contact only 
 The scopes (`officeUnits()`, `engineerUnits()`, `customerUnits(access)`) take their rows from the
 access registry. See [The work record](/wiki/orders/work-record).
 
-- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={87}><code>equipment</code></SourceLink>, <SourceLink path="src/lib/server/db/schema/equipment.ts" line={57} symbol="equipmentLocation"><code>equipment_location</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/qr.ts" line={63}><code>resolveQrCode()</code></SourceLink> and <SourceLink path="src/lib/equipment/server/qr.ts" line={85}><code>qrDestination()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={89}><code>equipment</code></SourceLink>, <SourceLink path="src/lib/server/db/schema/equipment.ts" line={57} symbol="equipmentLocation"><code>equipment_location</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/qr.ts" line={63}><code>resolveQrCode()</code></SourceLink> and <SourceLink path="src/lib/equipment/server/qr.ts" line={84}><code>qrDestination()</code></SourceLink>
 - <SourceLink path="src/routes/q/[token]/+server.ts" line={17} symbol="GET">the <code>/q/[token]</code> route</SourceLink>
 - <SourceLink path="src/lib/equipment/labels/labels.remote.ts" line={18}><code>getLabelSheet</code></SourceLink>
 - <SourceLink path="src/lib/equipment/detail/service-history.remote.ts" line={18}><code>getServiceHistory</code></SourceLink>

@@ -264,8 +264,9 @@ describe("in South", () => {
 			description: "Back door",
 			kind: "technical",
 		};
-		const stored = await save({ ...fields, producedOn: "2019-02-13" });
+		const stored = await save({ ...fields, replaceOn: "2031-07-14", producedOn: "2019-02-13" });
 		expect(stored).toMatchObject({ ...fields, price: 1995 });
+		expect(stored.replaceOn?.toString()).toBe("2031-07-14");
 		expect(stored.producedOn?.toString()).toBe("2019-02-13");
 		expect(await save({})).toMatchObject({
 			price: null,

@@ -8,6 +8,7 @@ import {
 	type DocumentType,
 } from "../../src/lib/documents.ts";
 import {
+	locationDocumentPrefix,
 	documentPrefix,
 	orderDocumentPrefix,
 	photoPrefix,
@@ -37,7 +38,7 @@ function read(path: string) {
 }
 export function files(
 	p: Plan,
-	units: ReturnType<typeof equipment>,
+	{ units, locations }: ReturnType<typeof equipment>,
 	{ jobs, assignment }: ReturnType<typeof orders>,
 	publish: boolean,
 ) {
@@ -56,7 +57,8 @@ export function files(
 		title: string,
 		id: number,
 		at: number,
-		kind: "order" | "unit" | "mobile",
+		kind: "order" | "unit" | "mobile" | "location",
+		description?: string,
 	) {
 		if (!file) {
 			p.skipped.push(key + " empty file field");
@@ -67,7 +69,14 @@ export function files(
 		const photo = kind === "mobile" && type.startsWith("image/") && publish;
 		if (kind === "mobile" && !photo && type.startsWith("image/"))
 			p.review.push(key + " image retained as a private document");
-		const prefix = kind === "unit" ? documentPrefix : photo ? photoPrefix : orderDocumentPrefix;
+		const prefix =
+			kind === "location"
+				? locationDocumentPrefix
+				: kind === "unit"
+					? documentPrefix
+					: photo
+						? photoPrefix
+						: orderDocumentPrefix;
 		const object_key = prefix(p.org) + hash(key + ":" + digest) + "." + documentTypes[type];
 		p.files.set(object_key, { path, digest });
 		const stored = { object_key, content_type: type, size: bytes.length, created_at: at };
@@ -83,12 +92,30 @@ export function files(
 			filename,
 			title: (title || filename).slice(0, MAX_DOCUMENT_TITLE),
 		};
-		if (kind === "unit") {
+		if (kind === "location") {
+			p.put("location_document", key, {
+				...document,
+				description: description || null,
+				location_id: id,
+			});
+			p.review.push(key + " location documents are visible to location readers");
+		} else if (kind === "unit") {
 			p.put("equipment_document", key, { ...document, equipment_id: id, kind: "other" });
 			p.review.push(key + " equipment documents are visible to unit readers");
 		} else p.put("order_document", key, { ...document, order_id: id, customer_visible: 0 });
 	}
 	const job = (id: string) => lookup(jobs, id, "order");
+	p.each("equipment_locationdocument", (r) =>
+		attach(
+			"location:" + r.id,
+			r.file,
+			r.name,
+			lookup(locations, r.location_id, "location").id,
+			instant(r.created),
+			"location",
+			r.description,
+		),
+	);
 	p.each("equipment_equipmentdocument", (r) =>
 		attach(
 			"equipment:" + r.id,

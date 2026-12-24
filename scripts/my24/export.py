@@ -21,6 +21,7 @@ intervals = {"work_correction", "extra_work", "duration"}
 args.folder.mkdir(mode=0o700, exist_ok=False)
 
 media_fields = {
+    "equipment_locationdocument": ["file"],
     "equipment_equipmentdocument": ["file"],
     "order_order": ["workorder_location"],
     "order_orderdocument": ["file"],

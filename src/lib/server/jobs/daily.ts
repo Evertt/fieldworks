@@ -21,7 +21,7 @@ import { timingSafeEqual } from "node:crypto";
 import { OPS_TOKEN } from "$app/env/private";
 
 import { currentDay } from "#lib/dates.ts";
-import { sweepUnitDocuments } from "#lib/equipment/server/index.ts";
+import { sweepUnitDocuments, sweepLocationDocuments } from "#lib/equipment/server/index.ts";
 import { daily, type DailyReport, fileSweeps } from "#lib/jobs/extensions.ts";
 import { sweepOrderDocuments, sweepOrderPhotos } from "#lib/orders/server/index.ts";
 import { asSystem, tenantOf } from "#lib/server/auth/index.ts";
@@ -72,6 +72,7 @@ const sweeps = {
 	"undo.deletions": () => db.transaction((tx) => deleteOldDeletions(tx, Temporal.Now.instant())),
 	"orders.documents_swept": () => sweepOrderDocuments(),
 	"orders.photos_swept": () => sweepOrderPhotos(),
+	"locations.documents_swept": () => sweepLocationDocuments(),
 	"equipment.documents_swept": () => sweepUnitDocuments(),
 };
 

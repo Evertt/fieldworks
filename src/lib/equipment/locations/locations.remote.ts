@@ -45,6 +45,7 @@ export const getCustomerLocations = forMembers.query(v.string(), async (code) =>
 			siteId: equipmentLocation.siteId,
 			name: equipmentLocation.name,
 			description: equipmentLocation.description,
+			building: equipmentLocation.building,
 			unitCount: sql<number>`coalesce(${units.n}, 0)`,
 		})
 		.from(equipmentLocation)

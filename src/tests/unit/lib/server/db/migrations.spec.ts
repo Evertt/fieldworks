@@ -821,6 +821,7 @@ test("0015_equipment-locations makes the units' places locations, keeping all th
 			"standard_hours",
 			"price",
 			"kind",
+			"replace_on",
 		],
 	});
 	client.close();

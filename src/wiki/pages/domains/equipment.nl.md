@@ -28,6 +28,8 @@ Een **locatie** is een plek met een naam op een vestiging: "Expeditie noord", "D
 1e", met een aanwijzing hoe je hem vindt. Met locaties vind je de apparaten van een vestiging terug op de
 plek waar ze staan.
 
+Vul bij de locatie eventueel een gebouw in. Op het etiket en in de lijst staat dan bijvoorbeeld **Hal A / Dock 03**. Kies de locatie bij het apparaat of filter de lijst op locatie. Het kantoor kan op de locatiepagina tekeningen en instructies toevoegen. Iedereen die de locatie mag openen kan ze lezen. Een klant ziet alleen de eigen vestigingen en kan na het scannen een apparaat kiezen om een storing te melden.
+
 Een apparaat zonder opdrachten kun je verwijderen. Dat kun je binnen 30 seconden
 [ongedaan maken](/wiki/across/undo), en dan komt het apparaat terug met zijn documenten en dezelfde
 QR-code. Ook een nieuwe status die je apparaten vanuit de lijst geeft, kun je ongedaan maken, en het
@@ -58,11 +60,11 @@ portaal, en de klantcontacten in het hunne (zie
 Elk apparaat en elke locatie heeft een eigen QR-code, op een label gedrukt en erop geplakt. Wat de
 code doet, hangt af van wie hem scant:
 
-| Wie scant            | Waar hij naartoe leidt                                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Een monteur**      | het apparaat (of de plek) in het monteursportaal, met zijn open opdrachten ervoor                                                                                   |
-| **Een klantcontact** | de pagina van het apparaat in het klantportaal, met **Storing melden** als hoofdknop (of, voor een plek, **Storing melden** met de apparaten daar om uit te kiezen) |
-| **Het kantoor**      | de pagina van het apparaat of de plek in de kantoorapp                                                                                                              |
+| Wie scant            | Waar hij naartoe leidt                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Een monteur**      | het apparaat (of de plek) in het monteursportaal, met zijn open opdrachten ervoor                                                                                    |
+| **Een klantcontact** | de pagina van het apparaat in het klantportaal, met **Storing melden** als hoofdknop (of, voor een plek, de documenten en **Storing melden** voor de apparaten daar) |
+| **Het kantoor**      | de pagina van het apparaat of de plek in de kantoorapp                                                                                                               |
 
 De code werkt alleen voor wie erbij hoort: wie niet is ingelogd, gaat naar de inlogpagina en daarna
 terug naar dezelfde code; iemand van een ander bedrijf, of een klant die het apparaat van een andere
@@ -107,7 +109,7 @@ opzet over tenants heen leest, omdat de code niet zegt van wie hij is.
 3. Hoort de code bij een andere organisatie van de gebruiker, dan wordt dat zijn huidige.
 4. `qrDestination(target, viewer)` kiest de pagina voor de shell (de omgeving) van de kijker:
    `/my/equipment/<serial>` of `/my/locations/<id>`, `/portal/equipment/<serial>?via=qr` of
-   `/portal/report?location=<id>&via=qr`, of `/equipment/<serial>` of `/equipment/locations/<id>`.
+   `/portal/locations/<id>?via=qr`, of `/equipment/<serial>` of `/equipment/locations/<id>`.
 
 Beide portalen noemen `/q/[token]` bij de routes die van hen zijn (`shells.ts`), zodat de guard van
 de pagina's een scanner er niet van wegstuurt.
@@ -119,8 +121,8 @@ alleen het adres van de vestiging. De scopes (`officeUnits()`, `engineerUnits()`
 `customerUnits(access)`) halen hun rijen uit het access registry. Zie
 [wat er van het werk aan een opdracht wordt bijgehouden](/wiki/orders/work-record).
 
-- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={87}><code>equipment</code></SourceLink>, <SourceLink path="src/lib/server/db/schema/equipment.ts" line={57} symbol="equipmentLocation"><code>equipment_location</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/qr.ts" line={63}><code>resolveQrCode()</code></SourceLink> en <SourceLink path="src/lib/equipment/server/qr.ts" line={85}><code>qrDestination()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={89}><code>equipment</code></SourceLink>, <SourceLink path="src/lib/server/db/schema/equipment.ts" line={57} symbol="equipmentLocation"><code>equipment_location</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/qr.ts" line={63}><code>resolveQrCode()</code></SourceLink> en <SourceLink path="src/lib/equipment/server/qr.ts" line={84}><code>qrDestination()</code></SourceLink>
 - <SourceLink path="src/routes/q/[token]/+server.ts" line={17} symbol="GET">de route <code>/q/[token]</code></SourceLink>
 - <SourceLink path="src/lib/equipment/labels/labels.remote.ts" line={18}><code>getLabelSheet</code></SourceLink>
 - <SourceLink path="src/lib/equipment/detail/service-history.remote.ts" line={18}><code>getServiceHistory</code></SourceLink>

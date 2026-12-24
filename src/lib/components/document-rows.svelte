@@ -55,6 +55,9 @@
 					<span class="truncate text-sm font-medium" data-document-title>
 						{document.title}
 					</span>
+					{#if document.description}<span class="text-sm break-words whitespace-pre-wrap"
+							>{document.description}</span
+						>{/if}
 					<span class="truncate text-xs text-muted-foreground" data-document-meta>
 						{[
 							documentFormat(document.contentType),

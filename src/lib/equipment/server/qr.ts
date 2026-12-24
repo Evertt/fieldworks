@@ -47,7 +47,7 @@ export async function findQrTarget(token: string): Promise<QrTarget | undefined>
 /**
  * Who scans a code, as it decides where it leads: the shell they work in (`shellOf()`), the
  * office, a field engineer's portal, or the customer portal, where it opens the unit's page (with
- * "report a breakdown" as its main button) or "report a breakdown" at the location.
+ * "report a breakdown" as its main button) or the location's page.
  */
 export type QrViewer = ShellName;
 
@@ -78,8 +78,7 @@ export async function resolveQrCode(
 /**
  * The page a code leads `viewer` to: the office's page of the unit or location, the engineer
  * portal's, with the engineer's open orders for it, or the customer portal's: the unit's page (what
- * it is, its state, "report a breakdown"), or "report a breakdown" with the location's units to
- * choose from. The customer's carry `via=qr`, which the report form keeps with a report made from
+ * it is, its state, "report a breakdown"), or the location with its units and documents. The customer's carry `via=qr`, which the report form keeps with a report made from
  * there (`order_request.via`), so the unit's timeline can say it came in through the QR code.
  */
 export function qrDestination(target: QrTarget, viewer: QrViewer): string {
@@ -88,6 +87,6 @@ export function qrDestination(target: QrTarget, viewer: QrViewer): string {
 		if (viewer === "customer") return `/portal/equipment/${serial}?via=qr`;
 		return viewer === "engineer" ? `/my/equipment/${serial}` : `/equipment/${serial}`;
 	}
-	if (viewer === "customer") return `/portal/report?location=${target.id}&via=qr`;
+	if (viewer === "customer") return `/portal/locations/${target.id}?via=qr`;
 	return viewer === "engineer" ? `/my/locations/${target.id}` : `/equipment/locations/${target.id}`;
 }

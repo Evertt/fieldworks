@@ -238,6 +238,7 @@ export const coreSubjectTypes = {
 			siteId: { ref: "site" },
 			locationId: { ref: "location" },
 			installedAt: { format: day },
+			replaceOn: { format: day, label: m.equipment_replace_on },
 			producedOn: { format: day, label: m.equipment_produced_on },
 			kind: { format: labelled("equipmentKind"), label: m.equipment_kind },
 			price: { format: money, label: m.equipment_price },
@@ -248,6 +249,7 @@ export const coreSubjectTypes = {
 	 * A location at one of a customer's sites (`equipment_location`), by its name, logged with the
 	 * site's customer as its parent.
 	 */
+	location_document: { noun: m.equipment_location_document, onParentPage: true },
 	location: {
 		noun: m.activity_subject_location,
 		href: ({ id }) => resolve("/(app)/equipment/locations/[id]", { id }),
@@ -363,6 +365,13 @@ export const coreSubjectTypes = {
 		fields: {
 			title: { label: m.activity_field_title },
 			kind: { label: m.activity_field_kind, format: labelled("equipmentDocumentKind") },
+		},
+	},
+	annual_budget: {
+		noun: m.customers_budget_title,
+		fields: {
+			amount: { label: m.customers_budget_limit, format: money },
+			maintenance: { label: m.customers_budget_extra, format: money },
 		},
 	},
 	company: { noun: m.settings_company_title, href: () => resolve("/(app)/settings") },

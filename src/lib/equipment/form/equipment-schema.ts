@@ -32,6 +32,7 @@ export const equipmentFields = {
 	standardHours: omittableText(255),
 	kind: v.optional(optionalChoice(equipmentKinds), ""),
 	producedOn: v.optional(optionalDate(), ""),
+	replaceOn: v.optional(optionalDate(), ""),
 	price: optionalNumber(cents()),
 	replacementMonths: optionalNumber(wholeIn({ max: 1200 })),
 	manufacturer: text(m.equipment_manufacturer_required),

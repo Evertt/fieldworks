@@ -10,10 +10,10 @@ import { numberFormatter } from "#lib/i18n/format.ts";
 import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { equipmentDocument, orderDocument } from "#lib/server/db/schema.ts";
+import { locationDocument, equipmentDocument, orderDocument } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { documentPrefix, orderDocumentPrefix } from "./keys.ts";
+import { locationDocumentPrefix, documentPrefix, orderDocumentPrefix } from "./keys.ts";
 import { documentStore } from "./photos.ts";
 import { serveStoredFile, sweepFiles } from "./stored.ts";
 import { sniffType } from "./types.ts";
@@ -60,6 +60,7 @@ export async function readDocument(
 }
 
 const documents = {
+	location_document: { table: locationDocument, prefix: locationDocumentPrefix },
 	equipment_document: { table: equipmentDocument, prefix: documentPrefix },
 	order_document: { table: orderDocument, prefix: orderDocumentPrefix },
 };
@@ -106,6 +107,6 @@ export async function serveDocument(type: Kind, id: string) {
 		documentStore(),
 	);
 	// Sharing can be withdrawn while the file remains in the store.
-	if (type === "order_document") response.headers.set("cache-control", "private, no-store");
+	if (type !== "equipment_document") response.headers.set("cache-control", "private, no-store");
 	return response;
 }
