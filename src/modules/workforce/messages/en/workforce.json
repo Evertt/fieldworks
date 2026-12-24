@@ -67,6 +67,7 @@
 	"workforce_work": "Work",
 	"workforce_credit": "Paid absence",
 	"workforce_empty": "No absences or requests.",
+	"workforce_hint_planner": "Total includes work and travel, not absence. Managers see the details of leave and sickness.",
 	"workforce_hint": "Total includes work, travel and paid absence. A full weekday counts for one fifth of the weekly contract.",
 	"workforce_mode": "Enter minutes or a start and finish time.",
 	"workforce_year": "Year",

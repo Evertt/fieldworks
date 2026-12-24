@@ -8,12 +8,16 @@ import type { Transaction } from "#lib/server/db/index.ts";
  */
 export const points = defineRecordPoints("engineers", { detail: slotProps<{ id: number }>() });
 
-/** A day or part-day to flag on a planner's board. Never includes private notes. */
+/**
+ * A day or part-day to flag on a planner's board. Never includes private notes, and why someone is
+ * away only for a viewer who may read it.
+ */
 export interface Absence {
 	engineerId: number;
 	start: Temporal.PlainDate;
 	end: Temporal.PlainDate | null;
-	label: string;
+	/** Why, in a word or two; `null` when the viewer may only know that they are away. */
+	label: string | null;
 }
 export const absences = defineCollector<
 	{ tx?: Transaction; start: Temporal.PlainDate; end: Temporal.PlainDate },

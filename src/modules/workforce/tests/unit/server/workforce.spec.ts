@@ -140,10 +140,10 @@ test("the office decides once, both bells ring, approved leave changes balance a
 		"select max(id) from activity where subject_type='workforce_absence' and subject_id=?",
 		[key],
 	);
-	const tray = await as(north.member, () => notificationTray("office"));
-	expect(tray.entries.some((e) => e.subject.type === "workforce_absence" && e.id === logged)).toBe(
-		true,
-	);
+	const rings = async (who: typeof north.owner) =>
+		(await as(who, () => notificationTray("office"))).entries.some((e) => e.id === logged);
+	expect(await rings(north.owner)).toBe(true);
+	expect(await rings(north.member)).toBe(false);
 	const accept = { id: key, action: "accepted", reason: "Fine" };
 	expect(await as(north.member, () => submit(decideLeave, accept))).toMatchObject({ status: 403 });
 	expect(await as(shltr.owner, () => submit(decideLeave, accept))).toMatchObject({ status: 404 });
@@ -166,9 +166,66 @@ test("the office decides once, both bells ring, approved leave changes balance a
 		difference: -1740,
 	});
 	expect(await as(south.owner, () => data(getAbsences, start.toString()))).toEqual([]);
-	expect(await as(north.member, () => data(getAbsences, start.toString()))).toContainEqual(
-		expect.objectContaining({ engineerId: id }),
+	const reasons = async (who: typeof north.owner) =>
+		(await as(who, () => data(getAbsences, start.toString()))).filter((a) => a.engineerId === id);
+	expect(await reasons(north.owner)).toEqual([
+		expect.objectContaining({ label: expect.stringContaining("Leave") }),
+	]);
+	expect(await reasons(north.member)).toEqual([{ engineerId: id, start, end: start, label: null }]);
+});
+
+test("a planner learns that someone is away, never why, since when or until when", async () => {
+	const [{ id }] = (await mine()).team;
+	const monday = Temporal.PlainDate.from("2034-02-06");
+	const day = monday.toString();
+	const typeId = await value<number>(
+		"select id from workforce_option where organization_id='org-north' and leave=1 limit 1",
 	);
+	// Leave, and an illness that goes on: a planner can't tell the two apart.
+	const absent = (type: number | null, from: string, until: string | null) =>
+		value<number>(
+			`insert into workforce_absence(organization_id,engineer_id,type_id,start,"end",paid,state)
+			 values('org-north',?,?,?,?,1,'approved') returning id`,
+			[id, type, from, until],
+		);
+	const leave = await absent(typeId, "2034-01-30", "2034-02-07");
+	const sick = await absent(null, "2034-02-07", null);
+	try {
+		const planned = await as(north.member, () =>
+			planning({ start: monday, end: monday.add({ days: 2 }) }),
+		);
+		expect(planned.filter((a) => a.engineerId === id)).toEqual(
+			[0, 1, 2].map((n) => {
+				const date = monday.add({ days: n });
+				return { engineerId: id, start: date, end: date, label: null };
+			}),
+		);
+
+		const sheetOf = async (who: typeof north.owner) => {
+			const sheet = await as(who, () => data(getWeek, day));
+			return { sheet, worker: sheet.team.find((w) => w.id === id)! };
+		};
+		const planner = await sheetOf(north.member);
+		expect(planner.sheet).toMatchObject({ details: false, absences: [] });
+		expect(planner.worker).toMatchObject({ used: 0, total: 0 });
+		expect(planner.worker.days.every((d) => d.away && d.absence === 0)).toBe(true);
+		expect(csv(planner.sheet)).not.toContain("Paid absence");
+		const manager = await sheetOf(north.owner);
+		expect(manager.sheet.details).toBe(true);
+		expect(manager.sheet.absences.map((a) => a.row.id)).toEqual(
+			expect.arrayContaining([leave, sick]),
+		);
+		expect(manager.worker.days[0]).toMatchObject({ away: false });
+		expect(manager.worker.days[0].absence).toBeGreaterThan(0);
+		expect(csv(manager.sheet)).toContain("Paid absence");
+
+		// Nor from the record's own history, though a manager reads it.
+		const history = { type: "workforce_absence" as const, id: String(leave) };
+		expect((await as(north.member, () => call(getSubjectActivity, history))).status).toBe(404);
+		expect((await as(north.owner, () => call(getSubjectActivity, history))).status).toBe(200);
+	} finally {
+		await rows("delete from workforce_absence where id in (?,?)", [leave, sick]);
+	}
 });
 test("withdrawal, rejection reason and automatic approval", async () => {
 	const { options } = await mine();

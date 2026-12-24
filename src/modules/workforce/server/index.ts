@@ -41,7 +41,9 @@ export default defineServerModule("workforce", [
 		workforce_absence: rows(
 			away,
 			away.id,
-			{ office: true, engineer: ownLeave },
+			// Why someone is away is between them and the managers. A planner reads only that they are
+			// (`planning()`), on every page and in the log and the bell.
+			{ office: "manager", engineer: ownLeave },
 			{ change: { office: "manager", engineer: ownLeave } },
 		),
 	})),

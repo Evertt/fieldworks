@@ -23,10 +23,13 @@ Kies **Verlof aanvragen**, een verlofsoort en de eerste dag. Vul voor langer ver
 dag in. Vul voor een deel van één dag minuten in. Een hele werkdag telt voor een vijfde van het
 weekcontract. Goedgekeurd betaald verlof gaat van je jaarsaldo af. Het weekend kost geen verlof. Rond de jaarwisseling gaat elke werkdag van het saldo van het bijbehorende jaar af.
 
-Zolang je op goedkeuring wacht kun je de aanvraag zelf intrekken. Kantoor krijgt een melding. Alleen beheerders kunnen
+Zolang je op goedkeuring wacht kun je de aanvraag zelf intrekken. Beheerders krijgen een melding. Alleen zij kunnen
 de aanvraag goedkeuren of afwijzen. Kijk bij de bel voor het besluit en op de pagina voor de reden.
 Kies **Ziek melden** op je eerste ziektedag en **Vandaag weer beter** zodra je weer aan het werk gaat.
 De [planning](/wiki/modules/schedule) toont afwezigheid en waarschuwt bij het plannen van een bezoek.
+
+Alleen jij en de beheerders zien waarom je afwezig bent, hoelang en hoeveel verlof je nog hebt.
+Anderen op kantoor zien dat je op een dag afwezig bent, en verder niets.
 
 ## Instellingen
 

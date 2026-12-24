@@ -44,7 +44,7 @@ lifecycle: a quote that gets an engineer becomes Scheduled, and an order in anot
 keeps its status. Whatever scheduling triggers elsewhere, such as materials stock being set aside,
 happens here too.
 
-With [Hours and leave](/wiki/modules/workforce) enabled, the board shows sickness and approved leave. Dropping a job onto an absent engineer opens the planning dialog so you can review the assignment.
+With [Hours and leave](/wiki/modules/workforce) enabled, the board shows who is away. Managers also see whether it is sickness or leave. Dropping a job onto an absent engineer opens the planning dialog so you can review the assignment.
 
 ### Works with
 

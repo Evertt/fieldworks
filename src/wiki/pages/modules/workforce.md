@@ -27,10 +27,13 @@ Choose **Request leave**, a type and the first day. Add the last day for a longe
 For part of one day enter minutes. A whole weekday counts for one fifth of the weekly contract.
 Approved paid leave reduces the annual balance. Weekends use no leave. For a break over New Year, each weekday counts against the balance for its own year.
 
-Withdraw a pending request yourself. The office gets a notification. Only managers can approve or reject
+Withdraw a pending request yourself. Managers get a notification. Only they can approve or reject
 the request. Check your bell for the decision and open the page for the reason.
 Choose **Report sick** on the first day and **Back today** on the day you return.
 The [schedule](/wiki/modules/schedule) flags absences and warns before planning a visit.
+
+Only you and the managers see why you are away, for how long and what is left of your leave.
+Other people in the office see that you are away on a day, and nothing more.
 
 ## Settings
 

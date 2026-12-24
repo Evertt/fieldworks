@@ -56,6 +56,7 @@
 			{#if day.travel || day.distance}<p class="text-muted-foreground">
 					{m.orders_time_travel()} · {formatMinutes(day.travel)} · {formatKilometres(day.distance)}
 				</p>{/if}
+			{#if day.away}<p>{m.engineers_away()}</p>{/if}
 			{#if day.absence}<p>{m.workforce_credit()} · {formatMinutes(day.absence)}</p>{/if}
 		</section>
 	{/each}

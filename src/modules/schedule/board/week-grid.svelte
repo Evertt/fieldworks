@@ -130,7 +130,7 @@
 					ondrop={row.droppable ? (event) => drag.drop(event, row.id, day) : undefined}
 				>
 					{#each absentOn(absences, day).filter((a) => a.engineerId === row.id) as item}<strong
-							class="text-xs text-destructive">{item.label}</strong
+							class="text-xs text-destructive">{item.label ?? m.engineers_away()}</strong
 						>{/each}
 					{#if orders.length && row.id !== "unassigned"}
 						<Badge

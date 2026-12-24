@@ -8,6 +8,6 @@
 
 {#each rows.filter((row) => String(row.engineerId) === engineerId) as row}
 	<p role="alert" class="font-medium text-destructive">
-		{m.engineers_away_warning({ reason: row.label })}
+		{row.label ? m.engineers_away_warning({ reason: row.label }) : m.engineers_away_notice()}
 	</p>
 {/each}

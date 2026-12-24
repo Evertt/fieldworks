@@ -1,9 +1,10 @@
 import { and, asc, desc, eq, getTableColumns, gte, isNull, lte, or, sql } from "drizzle-orm";
 
 import { currentDay, mondayOf } from "#lib/dates.ts";
+import { absentOn } from "#lib/engineers/index.ts";
 import { formatMinutes } from "#lib/i18n/index.ts";
 import { payableMinutes } from "#lib/orders/index.ts";
-import { visibleOrNone } from "#lib/server/access/index.ts";
+import { visible, visibleOrNone } from "#lib/server/access/index.ts";
 import { viewerAs, type Viewer } from "#lib/server/access/viewer.ts";
 import { editVersion } from "#lib/server/activity/version.ts";
 import { engineersOwn, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
@@ -19,6 +20,10 @@ import {
 	workforceOption as option,
 } from "./schema.ts";
 
+/**
+ * Who is away in the range, and why where the viewer may read that. Where they may not, it is one
+ * answer per engineer and day: neither the kind nor when it began or ends can be told from it.
+ */
 export async function planning({
 	tx,
 	start,
@@ -35,6 +40,7 @@ export async function planning({
 			end: away.end,
 			typeId: away.typeId,
 			minutes: away.minutes,
+			readable: sql`${await visibleOrNone("workforce_absence")}`.mapWith(Boolean),
 		})
 		.from(away)
 		.where(
@@ -45,10 +51,16 @@ export async function planning({
 				or(isNull(away.end), gte(away.end, start)),
 			),
 		);
-	return rows
+	const current = rows
 		.map((row) => absence(row))
-		.filter((row) => !row.lastDay || compare(row.lastDay, start) >= 0)
-		.map((row) => ({
+		.filter((row) => !row.lastDay || compare(row.lastDay, start) >= 0);
+	const [known, withheld] = [
+		current.filter((row) => row.readable),
+		current.filter((row) => !row.readable),
+	];
+	const range = Array.from({ length: start.until(end).days + 1 }, (_, i) => start.add({ days: i }));
+	return [
+		...known.map((row) => ({
 			engineerId: row.engineerId,
 			start: row.start,
 			end: row.lastDay,
@@ -58,7 +70,13 @@ export async function planning({
 					: row.minutes && row.start.equals(row.lastDay)
 						? m.workforce_partial({ time: formatMinutes(row.minutes) })
 						: m.workforce_leave(),
-		}));
+		})),
+		...range.flatMap((day) =>
+			[...new Set(withheld.filter((row) => covers(row, day)).map((row) => row.engineerId))].map(
+				(engineerId) => ({ engineerId, start: day, end: day, label: null }),
+			),
+		),
+	];
 }
 const options = () =>
 	db
@@ -117,6 +135,9 @@ export async function sheet(
 		last = first.with({ month: 12, day: 31 });
 	// Historical visits remain the worker's. Only a currently readable order contributes a number.
 	const orders = await visibleOrNone("order", "read", viewer);
+	// A planner sees that someone is away, not why, nor what it does to their balance or total.
+	const details = !!(await visible("workforce_absence", "read", viewer));
+	const planned = details ? [] : await planning({ start, end });
 	const [workers, choices, visits, other, records] = await Promise.all([
 		roster(viewer, year),
 		options(),
@@ -228,6 +249,8 @@ export async function sheet(
 				travel,
 				distance,
 				absence,
+				/** Away, for a viewer who may not read the absence itself. */
+				away: absentOn(planned, date).some((a) => a.engineerId === worker.id),
 				total: work + travel + absence,
 			};
 		});
@@ -243,5 +266,5 @@ export async function sheet(
 			difference: total - target,
 		};
 	});
-	return { team, start, year, options: choices, absences };
+	return { team, start, year, options: choices, absences, details };
 }

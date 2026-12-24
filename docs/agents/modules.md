@@ -581,7 +581,9 @@ Only it and `engineerAvailability()` (`#lib/orders/server`) collect `engineers.a
 `engineers.reservations` (guarded by `hand-written.spec.ts`). Trips contributes the entire active
 crew window including depot legs and gaps. Pass the accepting transaction for all checks.
 The absence collector takes a range or a proposed date. Give it
-inclusive dates and a short label only. Logging against the engineer as parent refreshes the board.
+inclusive dates and a short label only, `null` for a viewer who may not read the absence: managers
+and the person themselves read why, a planner only that someone is away (`planning()` answers them
+per day, and `sheet()` leaves out balances and paid absence: `details`). Logging against the engineer as parent refreshes the board.
 Workforce reads visits directly from `order_time`, filtered by worker even after reassignment.
 Only a currently readable order contributes its number to a personal sheet. The yearly contract
 stores minutes, as do the non-order entries. Managers alone decide leave and maintain other workers' entries. Their leave entries are approved on save. The monthly target sums the same weekday minutes as the weekly sheet.

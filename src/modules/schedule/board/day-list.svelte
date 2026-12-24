@@ -50,7 +50,7 @@
 				</span>
 			</h2>
 			{#each absentOn(absences, day) as item}<p class="text-sm text-destructive">
-					{names.get(item.engineerId)} · {item.label}
+					{names.get(item.engineerId)} · {item.label ?? m.engineers_away()}
 				</p>{/each}
 			{#each names as [id, name] (id)}
 				{@const stops = visits(cells.get(cellKey(id, day)) ?? [])}

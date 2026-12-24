@@ -106,5 +106,7 @@
 	"engineers_bulk_already_inactive": "{name} is inactive already",
 	"engineers_status_of": "Change status of {name}",
 	"engineers_status_change_failed": "Couldn't change whether {name} is active.",
+	"engineers_away": "Away",
+	"engineers_away_notice": "This engineer is away",
 	"engineers_away_warning": "This engineer is away · {reason}"
 }

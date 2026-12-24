@@ -33,7 +33,10 @@
 	});
 </script>
 
-<PageHeader title={m.workforce_title()} description={m.workforce_hint()}>
+<PageHeader
+	title={m.workforce_title()}
+	description={sheet.details ? m.workforce_hint() : m.workforce_hint_planner()}
+>
 	{#snippet actions()}
 		{#if manage}<Button variant="outline" href={resolve("/(app)/(modules)/workforce/settings")}
 				>{m.workforce_settings()}</Button
@@ -44,7 +47,12 @@
 		>
 	{/snippet}
 </PageHeader>
-<div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,1fr)]">
+<div
+	class={[
+		"grid items-start gap-5",
+		sheet.details && "xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,1fr)]",
+	]}
+>
 	<Card.Root
 		><Card.Header
 			><Card.Title>{monthly ? m.workforce_month() : m.workforce_office()}</Card.Title>
@@ -71,12 +79,12 @@
 						></summary
 					>
 					<div class="rounded-md bg-muted/40 p-3">
-						<p class="font-medium">
-							{m.workforce_balance({
-								year: String(sheet.year),
-								time: formatMinutes(worker.allowance - worker.used),
-							})}
-						</p>
+						{#if sheet.details}<p class="font-medium">
+								{m.workforce_balance({
+									year: String(sheet.year),
+									time: formatMinutes(worker.allowance - worker.used),
+								})}
+							</p>{/if}
 						{#if manage}<div class="my-2 flex flex-wrap items-center gap-2">
 								<Entry
 									engineerId={worker.id}
@@ -94,5 +102,5 @@
 			{/each}
 		</Card.Content></Card.Root
 	>
-	<Absences {manage} {sheet} />
+	{#if sheet.details}<Absences {manage} {sheet} />{/if}
 </div>

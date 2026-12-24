@@ -67,6 +67,7 @@
 	"workforce_work": "Werk",
 	"workforce_credit": "Betaalde afwezigheid",
 	"workforce_empty": "Geen afwezigheid of aanvragen.",
+	"workforce_hint_planner": "Het totaal omvat werk en reistijd, geen afwezigheid. Beheerders zien de details van verlof en ziekte.",
 	"workforce_hint": "Het totaal omvat werk, reistijd en betaalde afwezigheid. Een hele werkdag telt voor een vijfde van het weekcontract.",
 	"workforce_mode": "Vul minuten of een begin- en eindtijd in.",
 	"workforce_year": "Jaar",
