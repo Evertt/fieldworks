@@ -71,6 +71,48 @@ describe("a unit's documents", () => {
 		expect(response.headers()["content-disposition"]).toContain("inline");
 	});
 
+	test("an order's work the same: shared with the customer, edited, deleted", async () => {
+		const number = await value<string>(
+			`select number from "order" where organization_id = ? order by id limit 1`,
+			[shltr.id],
+		);
+		const shared = () =>
+			rows<{ title: string; customer_visible: number }>(
+				`select title, customer_visible from order_document where title like 'Toegangsplan%'`,
+			);
+		await app.go(`/orders/${number}`);
+		const card = app.page.locator("[data-documents-card]");
+		const form = card.locator("[data-add-document]");
+		await form.getByLabel("Title").fill("Toegangsplan");
+		await form.getByRole("checkbox", { name: "Also for the customer" }).click();
+		await form.locator("input[type=file]").setInputFiles({
+			name: "toegang.pdf",
+			mimeType: "application/pdf",
+			buffer: Buffer.from(demoPdf(["Toegangsplan"])),
+		});
+		await app.submit(form.getByRole("button", { name: "Upload" }));
+		await app.toast("Document added");
+		expect(await shared()).toEqual([{ title: "Toegangsplan", customer_visible: 1 }]);
+		// The next one isn't shared unless the office says so again.
+		await expect.poll(() => form.getByRole("checkbox").getAttribute("aria-checked")).toBe("false");
+
+		await card.getByRole("button", { name: "Edit Toegangsplan" }).click();
+		await app.page.getByRole("menuitem", { name: "Edit" }).click();
+		const dialog = app.page.getByRole("dialog");
+		await dialog.getByLabel("Title").fill("Toegangsplan intern");
+		await dialog.getByRole("checkbox", { name: "Also for the customer" }).click();
+		await app.submit(dialog.getByRole("button", { name: "Save" }));
+		await app.toast("Document saved");
+		expect(await shared()).toEqual([{ title: "Toegangsplan intern", customer_visible: 0 }]);
+
+		await card.getByRole("button", { name: "Edit Toegangsplan intern" }).click();
+		await app.page.getByRole("menuitem", { name: "Delete" }).click();
+		const question = app.page.getByRole("alertdialog");
+		await app.submit(question.getByRole("button", { name: "Delete" }));
+		await app.toast("Document deleted");
+		expect(await shared()).toEqual([]);
+	});
+
 	test("its engineer opens it on the unit in the engineer portal", async () => {
 		const { page } = await signedInPage(app, users.shltrEngineer);
 		try {
