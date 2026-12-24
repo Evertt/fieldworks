@@ -90,5 +90,7 @@
 	"purchasing_sales_after": "The year after",
 	"purchasing_precision": "Use at most two decimal places.",
 	"purchasing_too_large": "This amount is too large to calculate accurately.",
-	"purchasing_supplier_message": "Remarks for the supplier (included in the email)"
+	"purchasing_supplier_message": "Remarks for the supplier (included in the email)",
+	"purchasing_print": "Print or save as PDF",
+	"purchasing_order": "Purchase order"
 }

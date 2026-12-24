@@ -5,13 +5,14 @@ import { and, eq } from "drizzle-orm";
 import * as v from "valibot";
 
 import { invitationState, isCustomerContact, parseRoles, shellOf } from "#lib/auth/index.ts";
-import { formatNumber } from "#lib/i18n/index.ts";
 import { recordActivityAfter } from "#lib/server/activity/index.ts";
 import { auth, currentUser } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { invitation, member, organization, portalContact, user } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { forAnyone, forUsers } from "#lib/server/remote-functions.ts";
+
+import { newPassword } from "../../new-password.ts";
 
 /**
  * An invitation, looked up by its id from the emailed link. Anyone with the link may open it, so
@@ -130,8 +131,6 @@ export const acceptInvitation = forUsers.form(v.object({ id: v.string() }), asyn
 	redirect(303, startPage(found));
 });
 
-const MIN_PASSWORD = 8;
-
 /**
  * Creates an account for exactly the invited email address (sign-up is otherwise disabled), signs
  * in with it and accepts the invitation. Opening the emailed link proves the address.
@@ -141,15 +140,7 @@ export const createAccount = forAnyone.form(
 		id: v.string(),
 		name: v.pipe(v.string(), v.trim(), v.nonEmpty(m.auth_invite_name_required)),
 		// The leading underscores keep the passwords out of the page after a failed submission.
-		_password: v.pipe(
-			v.string(),
-			v.minLength(MIN_PASSWORD, (issue) =>
-				m.auth_invite_password_min({ min: formatNumber(issue.requirement) }),
-			),
-			v.maxLength(128, (issue) =>
-				m.auth_invite_password_max({ max: formatNumber(issue.requirement) }),
-			),
-		),
+		_password: newPassword(),
 		_confirm: v.string(),
 	}),
 	async ({ id, name, _password, _confirm }, issue) => {

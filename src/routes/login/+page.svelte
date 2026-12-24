@@ -3,6 +3,7 @@
 	The sign-in page, outside the app shell. Signed-in visitors never see it: the hook sends them on.
 -->
 <script lang="ts">
+	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 
 	import { demoRoleLabels, demoRoles } from "../demo-roles.ts";
@@ -45,6 +46,11 @@
 						<Field.FieldLabel for={passwordId}>{m.auth_password()}</Field.FieldLabel>
 						<Input id={passwordId} autocomplete="current-password" {..._password.as("password")} />
 						<Field.FieldError errors={_password.issues()} />
+						<a
+							href={resolve("/password")}
+							class="self-end text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+							>{m.auth_reset_title()}</a
+						>
 					</Field.Field>
 					<Field.Field>
 						<Button type="submit" disabled={!!login.pending}>

@@ -14,7 +14,7 @@ import {
 	orderSignoff,
 	orderPhoto,
 } from "../schema.ts";
-import { now, addDays } from "./clock.ts";
+import { addDays, HOUR, now, today } from "./clock.ts";
 import type { SeedTransaction } from "./module-seed.ts";
 import { generateShltrSignoffs } from "./shltr/signoffs.ts";
 import { toMoment } from "./temporal.ts";
@@ -72,6 +72,8 @@ export async function demoJobs(tx: SeedTransaction, organizationId: string, name
 			const planned =
 				status !== "quote" && status !== "awaiting_acceptance" && status !== "cancelled";
 			const done = status === "completed";
+			// One after the other through the working day, whatever hour the seed runs at.
+			const slot = new Date(today.getTime() + (8 + (sequence % 5) * 2) * HOUR);
 			const [job] = await tx
 				.insert(order)
 				.values({
@@ -83,7 +85,7 @@ export async function demoJobs(tx: SeedTransaction, organizationId: string, name
 					status,
 					priority: "normal",
 					createdAt: toMoment(addDays(now, -3)),
-					scheduledFor: planned ? toMoment(addDays(now, done ? -1 : 0)) : null,
+					scheduledFor: planned ? toMoment(addDays(slot, done ? -1 : 0)) : null,
 					engineerId: planned ? fitter.id : null,
 					laborHours: done ? 2.5 : 0,
 					completedAt: done ? toMoment(now) : null,

@@ -27,12 +27,12 @@
 <ExtensionSlot point={home} props={{}} />
 
 {#each days as group (group.day?.toString() ?? group.label)}
+	{@const next = group.orders.find((order) => order.id === work.next?.id)}
 	<section class="flex flex-col gap-3" aria-label={group.label}>
 		<h2 class="text-sm font-medium text-muted-foreground">
 			{group.label}
 			<span class="tabular-nums">· {formatNumber(group.orders.length)}</span>
 		</h2>
-		{@const next = group.orders.find((order) => order.id === work.next?.id)}
 		{#if work.next?.url && next}
 			<Button href={work.next.url} target="_blank" rel="noopener" variant="outline" size="lg"
 				>{m.portal_navigate_next({ name: next.customer.name })}</Button

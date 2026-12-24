@@ -110,6 +110,12 @@ only, only those sites'. They don't see the engineers' notes; of an engineer the
 name. The role is `customer`; an owner or admin invites a contact from the customer's page,
 under Portal access.
 
+## Your account
+
+Everyone has **Your account** in their menu, whatever their role: their name, and their password. Changing
+it signs you out everywhere else. **Forgot your password?** on the sign-in page mails a link to choose
+a new one, which works once, for an hour.
+
 ## And a fourth place: /ops
 
 Developers have a small area at `/ops` for reading the bug reports people record, and for
@@ -158,7 +164,7 @@ customer's contact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={152}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={154}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">the cards above</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">the phone frame</SourceLink> and
   <SourceLink path="src/lib/themes/touch.css">the tap sizes</SourceLink>

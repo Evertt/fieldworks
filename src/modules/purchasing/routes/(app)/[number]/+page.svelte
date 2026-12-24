@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import type { RouteParams } from "$app/types";
+	import PrinterIcon from "@lucide/svelte/icons/printer";
 
+	import { Letterhead } from "#lib/company/components.ts";
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
@@ -35,6 +37,7 @@
 	subtitle={supplier.name}
 	list={{ label: m.purchasing_title(), href: resolve("/(app)/(modules)/purchasing") }}
 	subject={{ type: "purchase_order", id: order.id }}
+	printMain
 >
 	{#snippet badges()}
 		<EnumBadge display={purchaseStatusDisplay} value={order.status} />
@@ -80,16 +83,36 @@
 					{/snippet}
 				</ConfirmDialog>
 			{/if}
-		{/key}{/snippet}
+		{/key}
+		<Button variant="outline" onclick={() => window.print()}>
+			<PrinterIcon data-icon="inline-start" />
+			{m.purchasing_print()}
+		</Button>
+	{/snippet}
 
 	{#snippet main()}
+		<header class="hidden gap-4 print:grid">
+			<Letterhead />
+			<h2 class="text-xl font-semibold">{m.purchasing_order()} {order.number}</h2>
+			<dl class="grid grid-cols-2 gap-4">
+				<DetailItem label={m.purchasing_supplier()} value={supplier.name} />
+				<DetailItem
+					label={m.purchasing_expected()}
+					value={order.expectedOn && formatDate(order.expectedOn)}
+				/>
+				<DetailItem label={m.purchasing_reference()} value={order.reference} />
+				<DetailItem label={m.purchasing_remarks()} value={order.remarks} />
+			</dl>
+		</header>
 		<Card.Root class="py-0">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
 						<Table.Head>{m.purchasing_material()}</Table.Head>
 						<Table.Head class="text-right">{m.purchasing_ordered_quantity()}</Table.Head>
-						<Table.Head class="text-right">{m.purchasing_received_quantity()}</Table.Head>
+						<Table.Head class="text-right print:hidden"
+							>{m.purchasing_received_quantity()}</Table.Head
+						>
 						<Table.Head class="text-right">{m.purchasing_cost()}</Table.Head>
 					</Table.Row>
 				</Table.Header>
@@ -109,7 +132,7 @@
 							<Table.Cell class="text-right tabular-nums">
 								{formatQuantity(line.quantity, line.unit)}
 							</Table.Cell>
-							<Table.Cell class="text-right tabular-nums">
+							<Table.Cell class="text-right tabular-nums print:hidden">
 								{formatQuantity(line.received, line.unit)}
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">{formatCents(cost(line))}</Table.Cell>
@@ -118,7 +141,9 @@
 				</Table.Body>
 				<Table.Footer>
 					<Table.Row>
-						<Table.Cell colspan={3}>{m.purchasing_total()}</Table.Cell>
+						<Table.Cell>{m.purchasing_total()}</Table.Cell>
+						<Table.Cell />
+						<Table.Cell class="print:hidden" />
 						<Table.Cell class="text-right tabular-nums">{formatCents(total)}</Table.Cell>
 					</Table.Row>
 				</Table.Footer>
@@ -130,7 +155,7 @@
 		<Card.Root>
 			<Card.Header><Card.Title>{m.purchasing_supplier()}</Card.Title></Card.Header>
 			<Card.Content>
-				<dl class="grid grid-cols-2 gap-4">
+				<dl class="grid gap-4">
 					<DetailItem label={m.purchasing_supplier_name()} value={supplier.name} />
 					<DetailItem label={m.purchasing_contact()} value={supplier.contactName} />
 					<DetailItem

@@ -114,6 +114,12 @@ een paar vestigingen heeft uitgenodigd, alleen die van die vestigingen. De notit
 ziet hij niet; van een monteur ziet hij de voornaam. De rol is `customer`; een eigenaar of
 beheerder nodigt een klantcontact uit vanaf de pagina van de klant, onder Portaaltoegang.
 
+## Je account
+
+Iedereen heeft **Je account** in het menu, welke rol je ook hebt: je naam en je wachtwoord. Wijzig je
+dat, dan word je overal elders uitgelogd. **Wachtwoord vergeten?** op de inlogpagina mailt een link om
+een nieuw wachtwoord te kiezen, die één keer werkt, een uur lang.
+
 ## En een vierde plek: /ops
 
 Ontwikkelaars hebben een klein gedeelte op `/ops` om de meldingen te lezen die mensen via Probleem melden vastleggen,
@@ -169,7 +175,7 @@ klantcontact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> en <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">de rollen</SourceLink>, met <code>isFieldEngineer()</code> en
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={152}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={154}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">de kaarten hierboven</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">het telefoonkader</SourceLink> en
   <SourceLink path="src/lib/themes/touch.css">de tikmaten</SourceLink>

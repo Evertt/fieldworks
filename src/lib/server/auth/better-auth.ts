@@ -5,13 +5,13 @@ import { betterAuth } from "better-auth/minimal";
 import { organization } from "better-auth/plugins/organization";
 import { adminAc, memberAc, ownerAc } from "better-auth/plugins/organization/access";
 import { sveltekitCookies } from "better-auth/svelte-kit";
-import { sql } from "drizzle-orm";
+import { and, eq, gt, like, sql } from "drizzle-orm";
 
 import { INVITATION_EXPIRES_IN } from "#lib/auth/index.ts";
 import type { MemberRole } from "#lib/auth/index.ts";
 import * as authSchema from "#lib/server/db/auth.schema.ts";
 import { db } from "#lib/server/db/index.ts";
-import { invitationMail, sendMail } from "#lib/server/mail/index.ts";
+import { invitationMail, passwordMail, sendMail } from "#lib/server/mail/index.ts";
 
 /**
  * The organization a user works in when they sign in: the first one they joined, or none yet (e.g.
@@ -25,6 +25,25 @@ async function initialOrganizationId(userId: string) {
 	return row?.id ?? null;
 }
 
+/** How many links to a new password someone is mailed in an hour, however often they're asked for. */
+const RESET_MAILS = 3;
+
+/** Whether the links still open for this user, the one just made included, are too many to mail. */
+async function askedTooOften(userId: string) {
+	const { verification } = authSchema;
+	const open = await db
+		.select({ id: verification.id })
+		.from(verification)
+		.where(
+			and(
+				eq(verification.value, userId),
+				like(verification.identifier, "reset-password:%"),
+				gt(verification.expiresAt, new Date()),
+			),
+		);
+	return open.length > RESET_MAILS;
+}
+
 export const auth = betterAuth({
 	baseURL: ORIGIN,
 	secret: BETTER_AUTH_SECRET,
@@ -36,7 +55,18 @@ export const auth = betterAuth({
 	advanced: { database: { validateSchema: false } },
 	// Accounts are created by the seed, `pnpm run org:create` and accepting an invitation
 	// (`/invite/[id]`), not by sign-up.
-	emailAndPassword: { enabled: true, disableSignUp: true },
+	emailAndPassword: {
+		enabled: true,
+		disableSignUp: true,
+		// "Forgot your password" (`/password`).
+		sendResetPassword: async ({ user, token }) => {
+			if (await askedTooOften(user.id)) return;
+			const url = new URL("/password", ORIGIN || getRequestEvent().url.origin);
+			url.searchParams.set("token", token);
+			await sendMail(passwordMail({ to: user.email, name: user.name, url: url.href }));
+		},
+		revokeSessionsOnPasswordReset: true,
+	},
 	databaseHooks: {
 		session: {
 			create: {

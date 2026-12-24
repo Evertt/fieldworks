@@ -11,7 +11,9 @@
 	is one phone-sized column on any screen, and the buttons are where the engineer found them.
 -->
 <script lang="ts">
+	import { resolve } from "$app/paths";
 	import ArrowRightLeftIcon from "@lucide/svelte/icons/arrow-right-left";
+	import CircleUserIcon from "@lucide/svelte/icons/circle-user";
 	import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
 
 	import BugReportMenuItem from "#lib/bug-reports/bug-report-menu-item.svelte";
@@ -72,6 +74,11 @@
 			<ViewAs current={viewAs.current} inMenu />
 		{/if}
 		<DropdownMenu.Separator />
+		<DropdownMenu.Item>
+			{#snippet child({ props })}
+				<a {...props} href={resolve("/account")}><CircleUserIcon /> {m.auth_account()}</a>
+			{/snippet}
+		</DropdownMenu.Item>
 		<SignOutButton menuItem />
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

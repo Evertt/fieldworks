@@ -90,5 +90,7 @@
 	"purchasing_sales_after": "Het jaar erna",
 	"purchasing_precision": "Gebruik maximaal twee decimalen.",
 	"purchasing_too_large": "Dit bedrag is te groot om nauwkeurig te berekenen.",
-	"purchasing_supplier_message": "Opmerkingen voor de leverancier (in de e-mail)"
+	"purchasing_supplier_message": "Opmerkingen voor de leverancier (in de e-mail)",
+	"purchasing_print": "Printen of als pdf opslaan",
+	"purchasing_order": "Inkooporder"
 }

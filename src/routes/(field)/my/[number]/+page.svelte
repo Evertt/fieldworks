@@ -5,6 +5,7 @@
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import ClockIcon from "@lucide/svelte/icons/clock";
 	import MailIcon from "@lucide/svelte/icons/mail";
+	import MessageSquareIcon from "@lucide/svelte/icons/message-square";
 	import NavigationIcon from "@lucide/svelte/icons/navigation";
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 	import PlayIcon from "@lucide/svelte/icons/play";
@@ -272,8 +273,11 @@
 				href={`sms:${contact.phone.replace(/[^+0-9]/g, "")}`}
 				variant="outline"
 				size="lg"
-				class="h-12">{m.orders_text_customer()}</Button
+				class="h-12"
 			>
+				<MessageSquareIcon data-icon="inline-start" />
+				{m.orders_text_customer()}
+			</Button>
 			<Button href={`mailto:${contact.email}`} variant="outline" size="lg" class="h-12">
 				<MailIcon data-icon="inline-start" />
 				{m.portal_email()}

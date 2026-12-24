@@ -17,10 +17,8 @@ voor die groep, met genoeg van elk om weer ruim voorraad te hebben. Pas hem aan 
 ## Bestel het
 
 Een inkooporder begint als concept: een leverancier, wanneer je het verwacht, en materialen met een
-aantal en wat ze kosten. **Bestellen** maakt hem definitief. Zet het vinkje aan om hem ook naar de
-leverancier te mailen. Fieldworks onthoudt wat elk materiaal kostte en waar je het kocht.
-
-Boek hele stuks en gebruik voor andere eenheden maximaal twee decimalen. De opmerkingen op de inkooporder gaan mee in de e-mail. Als iemand de order, de leverancier of de ontvangst intussen heeft gewijzigd, open dan de nieuwste versie.
+aantal en wat ze kosten. **Bestellen** maakt hem definitief, en **Printen of als pdf opslaan** zet hem op je briefpapier. Zet het vinkje aan om hem ook naar de
+leverancier te mailen. Fieldworks onthoudt wat elk materiaal kostte en waar je het kocht. Boek hele stuks en gebruik voor andere eenheden maximaal twee decimalen. De opmerkingen op de inkooporder gaan mee in de e-mail. Als iemand de order, de leverancier of de ontvangst intussen heeft gewijzigd, open dan de nieuwste versie.
 
 ## Goederen ontvangen
 

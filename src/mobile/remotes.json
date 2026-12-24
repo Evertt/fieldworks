@@ -194,9 +194,14 @@
 	"src/routes/(planner)/planner/planner.remote.ts#orderFromPhone",
 	"src/routes/(planner)/planner/planner.remote.ts#planFromPhone",
 	"src/routes/(planner)/planner/planner.remote.ts#searchOrders",
+	"src/routes/account/account.remote.ts#changePassword",
+	"src/routes/account/account.remote.ts#getAccount",
+	"src/routes/account/account.remote.ts#renameAccount",
 	"src/routes/demo.remote.ts#demoSignIn",
 	"src/routes/demo.remote.ts#demoSignInEnabled",
 	"src/routes/demo.remote.ts#getViewAs",
 	"src/routes/demo.remote.ts#viewAs",
-	"src/routes/login/login.remote.ts#login"
+	"src/routes/login/login.remote.ts#login",
+	"src/routes/password/password.remote.ts#askForPassword",
+	"src/routes/password/password.remote.ts#choosePassword"
 ]

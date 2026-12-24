@@ -21,7 +21,7 @@ enough of each to be well stocked again. Change it as you like before you save i
 ## Order it
 
 A purchase order starts as a draft: a supplier, when you expect it, and materials with a quantity and
-what they cost. Enter whole pieces and up to two decimals for other units. The email includes the remarks on the order. **Order** makes it final. Tick the box to mail it to the supplier as well. Fieldworks
+what they cost. Enter whole pieces and up to two decimals for other units. The email includes the remarks on the order. **Order** makes it final, and **Print or save as PDF** puts it on your letterhead. Tick the box to mail it to the supplier as well. Fieldworks
 remembers what each material cost and where you bought it, for the next time.
 
 ## Take in what comes
