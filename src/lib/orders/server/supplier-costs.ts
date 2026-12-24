@@ -4,7 +4,7 @@ import { orderSubject } from "#lib/activity/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { order, orderPurchase } from "#lib/server/db/schema.ts";
+import { order, supplierCost } from "#lib/server/db/schema.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 
 import { orderByNumber } from "./lookup.ts";
@@ -14,20 +14,20 @@ const subject = (row: { id: number; reference: string }) => ({
 	id: row.id,
 	label: row.reference,
 });
-const purchase = async (tx: Transaction, key: number) =>
+const costOf = async (tx: Transaction, key: number) =>
 	orNotFound(
-		await tx.query.orderPurchase.findFirst({ where: idInTenant(orderPurchase, key) }),
-		m.orders_purchase_missing(),
+		await tx.query.supplierCost.findFirst({ where: idInTenant(supplierCost, key) }),
+		m.orders_supplier_cost_missing(),
 	);
 
-export async function purchases(number: string) {
+export async function supplierCosts(number: string) {
 	const { id } = await orderByNumber(number);
-	const purchases = await db
+	const costs = await db
 		.select()
-		.from(orderPurchase)
-		.where(and(inTenant(orderPurchase), eq(orderPurchase.orderId, id)))
-		.orderBy(orderPurchase.id);
-	return { id, purchases, total: purchases.reduce((sum, row) => sum + row.amount, 0) };
+		.from(supplierCost)
+		.where(and(inTenant(supplierCost), eq(supplierCost.orderId, id)))
+		.orderBy(supplierCost.id);
+	return { id, costs, total: costs.reduce((sum, row) => sum + row.amount, 0) };
 }
 
 export async function save({
@@ -46,20 +46,20 @@ export async function save({
 		const owner = await orderByNumber(number, (where) =>
 			tx.query.order.findMany({ columns: { id: true, number: true }, where }),
 		);
-		const before = id ? await purchase(tx, id) : undefined;
+		const before = id ? await costOf(tx, id) : undefined;
 		const [after] = before
 			? await tx
-					.update(orderPurchase)
+					.update(supplierCost)
 					.set(data)
-					.where(and(idInTenant(orderPurchase, before.id), eq(orderPurchase.orderId, owner.id)))
+					.where(and(idInTenant(supplierCost, before.id), eq(supplierCost.orderId, owner.id)))
 					.returning()
 			: await tx
-					.insert(orderPurchase)
+					.insert(supplierCost)
 					.values({ ...data, orderId: owner.id, organizationId })
 					.returning();
 		await recordActivity(tx, {
 			action: before ? "updated" : "created",
-			subject: subject(orNotFound(after, m.orders_purchase_missing())),
+			subject: subject(orNotFound(after, m.orders_supplier_cost_missing())),
 			parent: orderSubject(owner),
 			before,
 			after,
@@ -68,14 +68,14 @@ export async function save({
 }
 export async function remove(id: number) {
 	await db.transaction(async (tx) => {
-		const row = await purchase(tx, id);
+		const row = await costOf(tx, id);
 		const owner = orNotFound(
 			await tx.query.order.findFirst({
 				columns: { id: true, number: true },
 				where: idInTenant(order, row.orderId),
 			}),
-			m.orders_purchase_missing(),
+			m.orders_supplier_cost_missing(),
 		);
-		await deleteAndLog(orderPurchase, { tx, subject: subject(row), parent: orderSubject(owner) });
+		await deleteAndLog(supplierCost, { tx, subject: subject(row), parent: orderSubject(owner) });
 	});
 }
