@@ -11,6 +11,8 @@ test("a forgotten password is replaced by the mailed link, and changed on the ac
 	const { page } = app;
 	await app.go("/login");
 	await page.getByRole("link", { name: "Forgot your password?" }).click();
+	// Not before: the sign-in page has an "Email" too.
+	await page.waitForURL(`${baseURL}/password`);
 	await page.getByLabel("Email").fill(users.planner);
 	await page.getByRole("button", { name: "Mail me a link" }).click();
 	await page.getByText("Check your mail").waitFor();

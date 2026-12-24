@@ -372,7 +372,9 @@ describe("saving an order that changed since its form was opened", () => {
 			.poll(async () => {
 				if (new URL(page.url()).pathname !== path) await page.goBack();
 				await quiet(page);
-				return new URL(page.url()).pathname;
+				// On a slow machine the redirect comes after the address changed back, before the form.
+				const form = await description(page).count();
+				return form ? new URL(page.url()).pathname : undefined;
 			})
 			.toBe(path);
 	};
