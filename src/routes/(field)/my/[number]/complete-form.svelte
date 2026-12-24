@@ -11,12 +11,12 @@
 
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormField from "#lib/components/form/form-field.svelte";
+	import SignaturePad from "#lib/components/form/signature-pad.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { completeWork } from "../portal.remote.ts";
-	import SignaturePad from "./signature-pad.svelte";
 
 	let {
 		email,

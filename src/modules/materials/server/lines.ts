@@ -160,6 +160,7 @@ export async function saveLines(
 	order: { id: number; number: string },
 	status: OrderStatus,
 	lines: LineInput[],
+	initialPrices?: ReadonlyMap<number, number>,
 ) {
 	const { organizationId } = requireTenant();
 	const before = await linesOf(tx, order.id);
@@ -188,7 +189,11 @@ export async function saveLines(
 				orderId: order.id,
 				materialId: line.materialId,
 				quantity: line.quantity,
-				unitPrice: quoted.get(line.materialId) ?? prices.get(line.materialId) ?? 0,
+				unitPrice:
+					quoted.get(line.materialId) ??
+					initialPrices?.get(line.materialId) ??
+					prices.get(line.materialId) ??
+					0,
 			})),
 		);
 	}
