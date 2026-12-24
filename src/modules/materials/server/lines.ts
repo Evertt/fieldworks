@@ -125,7 +125,10 @@ export async function recordOrderLines(
 		lines.filter((line) => was.get(line.materialId) === is.get(line.materialId));
 	const [had, has] = [rest(before), rest(after)];
 	const moved = Array.from({ length: Math.max(had.length, has.length) }, (_, i) => i).find(
-		(i) => had[i]?.materialId !== has[i]?.materialId || had[i]?.quantity !== has[i]?.quantity,
+		(i) =>
+			had[i]?.materialId !== has[i]?.materialId ||
+			had[i]?.quantity !== has[i]?.quantity ||
+			(had[i]?.locationId ?? null) !== (has[i]?.locationId ?? null),
 	);
 	const arranged = moved === undefined ? [] : [...had, ...has].map((line) => line.materialId);
 	const named = [...new Set([...changed, ...arranged])];
@@ -153,7 +156,8 @@ export async function recordOrderLines(
 	if (moved !== undefined) {
 		const { materialId: id } = has[moved] ?? had[moved];
 		const listed = (lines: readonly LineInput[]) =>
-			lines.map(({ materialId, quantity }) => ({
+			lines.map(({ materialId, quantity, locationId }) => ({
+				...(locationId ? { locationId } : {}),
 				// Two materials may have the same name.
 				id: materialId,
 				material: nameOf(materialId),
@@ -272,7 +276,11 @@ export async function saveOrderMaterials({
 		}
 	} catch (error) {
 		if (!(error instanceof OrderStockShortage)) throw error;
-		const line = submitted?.findLastIndex((each) => each.materialId === error.materialId) ?? -1;
+		const line =
+			submitted?.findLastIndex(
+				(each) =>
+					each.materialId === error.materialId && (each.locationId ?? null) === error.locationId,
+			) ?? -1;
 		const path = line >= 0 ? [...formPath, "lines", line, "quantity"] : undefined;
 		return [{ path, message: error.message }];
 	}

@@ -14,7 +14,7 @@ import { forEngineers } from "../remote-functions.ts";
 import { checkLines, ofLine, saveLines } from "../server/lines.ts";
 import { stockByPlace, theirPlaces } from "../server/places.ts";
 import { lineLocation, material, orderLine, stockLocation } from "../server/schema.ts";
-import { OrderStockShortage } from "../server/stock.ts";
+import { stockChanges, OrderStockShortage } from "../server/stock.ts";
 
 /**
  * The materials used on one of the engineer's orders (by its number), and whether they can change
@@ -76,30 +76,37 @@ export const getMyPlaces = forEngineers.query(async () => {
 export const saveFieldMaterials = forEngineers.form(
 	v.object({ id: id(), lines: orderLines() }),
 	async (input, issue) => {
-		const problems = await checkLines(input.lines);
-		const own = new Set((await theirPlaces()).map(({ id }) => id));
-		if (problems.length) {
-			invalid(...problems.map((p) => issue.lines[p.line][p.field](p.message)));
-		}
 		await db
 			.transaction(async (tx) => {
 				const found = await findEngineerOrder(tx, { id: input.id }, "work");
+				const problems = await checkLines(input.lines, tx);
+				if (problems.length)
+					invalid(...problems.map((p) => issue.lines[p.line][p.field](p.message)));
+				const own = new Set((await theirPlaces(tx)).map((p) => p.id));
 				// A colleague's van stays on the line they took from it, but it's not theirs to take from.
 				const had = await tx
-					.select({ id: lineLocation.locationId })
+					.select({
+						locationId: lineLocation.locationId,
+						materialId: orderLine.materialId,
+						quantity: orderLine.quantity,
+					})
 					.from(orderLine)
 					.innerJoin(lineLocation, ofLine())
 					.where(and(eq(orderLine.orderId, found.id), inTenant(orderLine)));
-				const allowed = new Set([...own, ...had.map(({ id }) => id)]);
-				const line = input.lines.findIndex(
-					(each) => each.locationId && !allowed.has(each.locationId),
-				);
-				if (line >= 0) invalid(issue.lines[line].locationId(m.materials_place_not_found()));
+				for (const change of stockChanges(had, input.lines)) {
+					if (change.quantity <= 0 || !change.locationId || own.has(change.locationId)) continue;
+					const line = input.lines.findLastIndex(
+						(l) => l.materialId === change.materialId && l.locationId === change.locationId,
+					);
+					invalid(issue.lines[line].locationId(m.materials_place_not_found()));
+				}
 				await saveLines(tx, found, found.status, input.lines);
 			})
 			.catch((error) => {
 				if (!(error instanceof OrderStockShortage)) throw error;
-				const line = input.lines.findLastIndex((line) => line.materialId === error.materialId);
+				const line = input.lines.findLastIndex(
+					(line) => line.materialId === error.materialId && line.locationId === error.locationId,
+				);
 				invalid(issue.lines[line].quantity(error.message));
 			});
 	},

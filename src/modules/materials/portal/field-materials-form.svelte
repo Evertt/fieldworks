@@ -94,7 +94,7 @@
 					</NativeSelect.Option>
 				{/each}
 			</NativeSelect.Root>
-			{#if places.length}
+			{#if places.length || line.locationId}
 				<NativeSelect.Root
 					class="h-11 w-full"
 					aria-label={m.materials_place_from()}
@@ -105,7 +105,7 @@
 					<NativeSelect.Option value="">{m.materials_warehouse()}</NativeSelect.Option>
 					{#each placesFor(line.locationId) as place (place.id)}
 						<NativeSelect.Option value={String(place.id)}>
-							{place.name}{unit
+							{place.name}{unit && "stock" in place
 								? ` (${formatQuantity(inPlace(String(place.id), line.materialId), unit)})`
 								: ""}
 						</NativeSelect.Option>

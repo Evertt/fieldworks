@@ -177,6 +177,7 @@ export class OrderStockShortage extends Refused {
 		readonly materialId: number,
 		/** The stock, plus what the order already held of it. */
 		readonly available: number,
+		readonly locationId: number | null,
 		material: { name: string; unit: MaterialUnit },
 	) {
 		super(shortage(available, material));
@@ -252,6 +253,7 @@ export async function moveOrderStock(
 			throw new OrderStockShortage(
 				materialId,
 				roundQuantity(error.material.stock + taken),
+				locationId,
 				error.material,
 			);
 		}
