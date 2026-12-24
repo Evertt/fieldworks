@@ -75,7 +75,7 @@
 			field={fields.type}
 			label={m.orders_field_type()}
 			options={labelOptions("orderType", offeredOrderTypes(settings))}
-			value="breakdown"
+			value={offeredOrderTypes(settings)[0]}
 		/>
 		<SelectField
 			field={fields.priority}

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { orderSubject } from "#lib/activity/index.ts";
 import { getTimeZone } from "#lib/dates.ts";
 import type { ManualOrderStatus } from "#lib/models.ts";
+import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { refuseIfReferenced } from "#lib/server/db/errors.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
@@ -92,13 +93,14 @@ function planned(
  * read back, as another engineer can also schedule a quote or take the seconds off the appointment.
  */
 export const orderPlan = defineOperation<
-	{ id: number; engineerId: number | null; day: string; time: string },
+	{ id: number; engineerId: number | null; day: string; time: string; version?: number },
 	OrderDecision
 >({
 	name: "orders.plan",
 	type: "order",
-	async apply(tx, { id, day, ...to }) {
+	async apply(tx, { id, day, version, ...to }) {
 		const found = await findOrder(tx, id);
+		if (version !== undefined) await refuseIfChanged(tx, { type: "order", id }, version);
 		const plan = { ...to, day: Temporal.PlainDate.from(day) };
 		if (planned(found, plan)) return;
 		await transitionOrder(tx, { verb: "plan", id, ...plan });
