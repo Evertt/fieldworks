@@ -1,0 +1,387 @@
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
+import { test, expect } from "vite-plus/test";
+
+import { instant, local, scaled, minutes, elapsed, type Table } from "./source.ts";
+import tables from "./tables.json" with { type: "json" };
+const created = "2025-03-30 04:00:00.900+00";
+const date = "2025-03-30";
+const png = Buffer.from(
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+KDvqeAAAAABJRU5ErkJggg==",
+	"base64",
+);
+
+function fixture() {
+	return {
+		customer_customer: [
+			{
+				name: "Sample Works",
+				customer_id: "ACC-12",
+				external_identifier: "AB",
+				standard_hours_hour: 1,
+				standard_hours_minute: 20,
+				address: "Sample 4",
+				country_code: "nl",
+				created,
+			},
+		],
+		company_branch: [],
+		auth_user: Array.from({ length: 6 }, (_, i) => ({
+			email: "person" + i + "@example.invalid",
+			first_name: "Person " + i,
+			date_joined: created,
+			is_active: true,
+		})),
+		user_engineer: [{ user_id: 1, contract_hours_week: "37.50" }],
+		user_studentuser: [{ user_id: 2 }],
+		user_planninguser: [{ user_id: 3 }],
+		user_employeeuser: [{ user_id: 4 }],
+		user_salesuser: [{ user_id: 5 }],
+		user_customeruser: [{ user_id: 6, customer_id: 1 }],
+		partner_partner: [{ partner_id: 9, peer_name: "Synthetic Partner" }],
+		equipment_building: [{ customer_id: 1, name: "Main" }],
+		equipment_location: [{ customer_id: 1, building_id: 1, name: "West" }],
+		equipment_equipment: [
+			{
+				customer_id: 1,
+				location_id: 1,
+				serialnumber: "UNIT-11",
+				name: "Door",
+				brand: "Sample",
+				type: "technical",
+				price: "10.01",
+				price_currency: "EUR",
+				installation_date: date,
+			},
+		],
+		inventory_material: [{ identifier: "WIRE", name: "Wire", unit: "m", price_selling: "19.95" }],
+		inventory_stocklocationinventory: [
+			{ material_id: 1, location_id: 1, amount: "3" },
+			{ material_id: 1, location_id: 2, amount: "7" },
+		],
+		statuscode_statuscode: [{ statuscode: "Done", code_type: "order", end_order: true }],
+		statuscode_statuscoderole: [{ statuscode_id: 1, settings_key: "order_accepted_status" }],
+		statuscode_action: [
+			{
+				name: "Inform",
+				type: "email",
+				address: "alerts@example.invalid",
+				statuscode_id: 1,
+				template: "Ready",
+			},
+		],
+		order_order: [
+			{
+				order_id: "JOB-105",
+				customer_relation_id: 1,
+				external_identifier: "source-1",
+				order_type: "repair",
+				description: "Service",
+				order_contact: "Caretaker",
+				planning_remarks: "Private",
+				customer_remarks: "Welcome",
+				customer_reference: "REF",
+				purchase_number: "PO",
+				start_date: date,
+				start_time: "01:30:00",
+				end_date: date,
+				end_time: "03:30:00",
+				created,
+				org_member_id: 9,
+				org_order_pk: 107,
+			},
+		],
+		order_orderline: [
+			{
+				order_id: 1,
+				equipment_id: 1,
+				product: "Cable",
+				material_relation_id: 1,
+				amount: "2",
+				price_selling: "2.15",
+				mutation_simple_id: 77,
+			},
+			{ order_id: 1, product: "Free line", remarks: "Special" },
+		],
+		order_status: [
+			{ order_id: 1, statuscode_id: null, status: "Old text", created },
+			{ order_id: 1, statuscode_id: 1, status: "Done by worker", created },
+		],
+		mobile_assignedorder: [
+			{ order_id: 1, engineer_id: 1, ended: created },
+			{ order_id: 1, student_user_id: 1, ended: created },
+		],
+		mobile_assignedorderactivity: [
+			{
+				assigned_order_id: 1,
+				user_id: 1,
+				activity_date: date,
+				work_start: "23:00:00",
+				work_end: "01:00:00",
+				travel_to: "00:15:00",
+				work_correction: "-300.000000",
+				extra_work: "1200",
+				created,
+			},
+		],
+		mobile_assignedordermaterial: [
+			{ assigned_order_id: 1, material_id: 1, amount: "1.25" },
+			{ assigned_order_id: 1, material_id: 1, amount: "2.00", mutation_simple_id: 77 },
+		],
+		mobile_assignedorderworkorder: [
+			{
+				assigned_order_id: 1,
+				signature_customer: "sign.png",
+				signature_user: "sign.png",
+				signature_name_customer: "Sample",
+				signature_name_user: "Worker",
+			},
+		],
+		mobile_assignedorderdocument: [{ assigned_order_id: 1, document: "sign.png", created }],
+		order_orderdocument: [{ order_id: 1, file: "form.pdf", created }],
+		equipment_equipmentdocument: [{ equipment_id: 1, file: "form.pdf", created }],
+		workforce_project: [{ name: "Bench" }],
+		workforce_leavetype: [{ name: "Holiday", counts_as_leave: true }],
+		workforce_userworkhours: [
+			{ user_id: 3, project_id: 1, start_date: date, work_start: "10:00", work_end: "11:00" },
+		],
+		workforce_userleavehours: [
+			{
+				user_id: 1,
+				start_date: date,
+				end_date: date,
+				leave_type_id: 1,
+				actual_duration: "7200",
+				is_accepted: true,
+			},
+		],
+		workforce_usersickleave: [{ user_id: 1, start_date: "2025-04-04", created_is_confirmed: true }],
+	} satisfies Record<Table, object[]>;
+}
+
+test("decimals, minutes, overnight shifts and Amsterdam DST are exact", () => {
+	expect(scaled("98765432.10", 100)).toBe(9876543210);
+	expect(() => scaled("0.001", 100)).toThrow();
+	expect(minutes("-360.000000")).toBe(-6);
+	expect(() => minutes("60.001")).toThrow();
+	expect(elapsed("23:45", "00:13")).toBe(28);
+	expect(instant(created)).toBe(1743307200);
+	expect(() => local(date, "02:30", "Europe/Amsterdam")).toThrow();
+	expect(() => local("2025-10-26", "02:30", "Europe/Amsterdam")).toThrow();
+});
+
+test("rehearses, imports and reconciles a tenant on a migrated libSQL file", async () => {
+	const root = mkdtempSync(join(import.meta.dirname, ".fixture-"));
+	try {
+		const file = join(root, "target.db"),
+			media = join(root, "media");
+		const client = createClient({ url: "file:" + file });
+		try {
+			await migrate(drizzle(client), { migrationsFolder: "drizzle" });
+			await client.executeMultiple(`insert into organization(id,slug,name,created_at) values ('a','north','North',1),('b','south','South',1);
+ insert into user(id,email,name,created_at,updated_at) values ('u','owner@example.invalid','Owner',1,1);
+ insert into member(id,user_id,organization_id,role,created_at) values ('m','u','a','owner',1),('n','u','b','owner',1);
+ insert into customer(organization_id,code,name,email,phone,contact_name,city,country,segment) values ('b','ACC-12','Untouched','','','','','','small_business');`);
+		} finally {
+			client.close();
+		}
+		const files = join(root, "files");
+		mkdirSync(files);
+		writeFileSync(join(files, "sign.png"), png);
+		writeFileSync(join(files, "form.pdf"), "%PDF-1.6\n%%EOF");
+		const data: Record<Table, object[]> = fixture();
+		let publish = false;
+		let verified = false;
+		const run = (...args: string[]) => {
+			const counts: Record<string, number> = {};
+			for (const t of Object.keys(tables) as Table[]) {
+				counts[t] = data[t].length;
+				writeFileSync(
+					join(root, t + ".ndjson"),
+					data[t].map((r, i) => JSON.stringify({ id: i + 1, ...r })).join("\n"),
+				);
+			}
+			writeFileSync(
+				join(root, "manifest.json"),
+				JSON.stringify({
+					version: 1,
+					schema: "synthetic",
+					member: "88",
+					year: 2025,
+					signedAt:
+						verified && data.mobile_assignedorderworkorder.length
+							? { "1": "2025-03-30T03:59:00Z" }
+							: {},
+					zone: "Europe/Amsterdam",
+					counts,
+				}),
+			);
+			const result = spawnSync(
+				process.execPath,
+				[
+					"scripts/my24/cli.ts",
+					root,
+					"--database",
+					file,
+					"--media",
+					media,
+					...(publish ? ["--publish-photos"] : []),
+					"--organization",
+					"north",
+					...args,
+				],
+				{ encoding: "utf8" },
+			);
+			return { code: result.status, log: result.stdout + result.stderr };
+		};
+		const check = (...args: string[]) => {
+			const result = run(...args);
+			expect(result.code, result.log).toBe(0);
+			return result.log;
+		};
+		const digest = () => createHash("sha256").update(readFileSync(file)).digest("hex");
+		const before = digest();
+		const doc = data.order_orderdocument[0];
+		data.order_orderdocument[0] = { file: "../target.db", created, order_id: 1 };
+		expect(run().log).toContain("unsafe media path");
+		data.order_orderdocument[0] = doc;
+		const privateReport = check("--dry-run");
+		expect(privateReport).toContain("signature images retained");
+		expect(privateReport).toContain("image retained as a private document");
+		verified = true;
+		publish = true;
+		expect(digest()).toEqual(before);
+		expect(existsSync(media)).toBe(false);
+		data.order_orderline.push({ order_id: 1, equipment_id: 55 });
+		expect(run().log).toContain("unresolved unit");
+		data.order_orderline.pop();
+		expect(existsSync(media)).toBe(false);
+		expect(digest()).toEqual(before);
+		check();
+		const imported = digest();
+		check();
+		expect(digest()).toEqual(imported);
+		const inspect = (fn: (db: DatabaseSync) => void) => {
+			const db = new DatabaseSync(file);
+			try {
+				fn(db);
+			} finally {
+				db.close();
+			}
+		};
+		inspect((db) => {
+			const get = (sql: string) => db.prepare(sql).get();
+			expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
+			for (const [table, count] of Object.entries({
+				order_site: 1,
+				order_unit: 1,
+				order_colleague: 1,
+				order_line: 2,
+				order_note: 2,
+				order_document: 1,
+				order_photo: 1,
+				order_signoff: 1,
+				order_time: 1,
+				order_progress: 2,
+				progress_status: 2,
+				automation: 1,
+				automation_run: 0,
+				activity: 0,
+				invitation: 6,
+				portal_contact: 1,
+				equipment_document: 1,
+				equipment_location: 1,
+				equipment_category: 1,
+				workforce_option: 2,
+				workforce_absence: 2,
+				workforce_time: 1,
+				partnership: 1,
+				partner_share: 1,
+				account: 0,
+			}))
+				expect(get(`select count(*) as n from "${table}"`)?.n, table).toBe(count);
+			expect(get('select *,scheduled_until-scheduled_for as span from "order"')).toMatchObject({
+				number: "JOB-105",
+				status: "completed",
+				labor_hours: 2.25,
+				span: 3600,
+				purchase_number: "PO",
+				customer_reference: "REF",
+				contact_name: "Caretaker",
+				planning_remarks: "Private",
+				customer_remarks: "Welcome",
+			});
+			expect(get("select * from order_time")).toMatchObject({
+				work_minutes: 120,
+				travel_to_minutes: 15,
+				correction_minutes: -5,
+				extra_minutes: 20,
+			});
+			expect(get("select * from workforce_contract")?.weekly).toBe(2250);
+			expect(get("select * from workforce_time")?.minutes).toBe(60);
+			expect(get("select * from workforce_absence where type_id is not null")?.minutes).toBe(120);
+			expect(get("select * from equipment")?.price).toBe(1001);
+			expect(get("select * from material")).toMatchObject({ stock: 10, unit_price: 1995 });
+			expect(get("select sum(quantity) as n from stock_movement")?.n).toBe(10);
+			expect(get("select * from automation")?.enabled).toBe(0);
+			expect(get("select * from order_signoff")?.signed_at).toBe(1743307140);
+			expect(get("select * from order_signoff")?.signature).toBe(
+				"data:image/png;base64," + png.toString("base64"),
+			);
+			expect(db.prepare("select note from order_progress order by id").all()).toEqual([
+				{ note: "Old text" },
+				{ note: "Done by worker" },
+			]);
+			expect(
+				readFileSync(join(media, String(get("select * from order_photo")?.object_key))),
+			).toEqual(png);
+			expect(get("select * from customer where organization_id='b'")?.name).toBe("Untouched");
+		});
+		Object.assign(data.order_order[0], { description: "Revised" });
+		Object.assign(data.inventory_stocklocationinventory[0], { amount: "3.15" });
+		Object.assign(data.order_status[1], { status: "Revised history" });
+		check();
+		inspect((db) => {
+			expect(db.prepare('select description from "order"').get()?.description).toBe("Revised");
+			expect(db.prepare("select stock from material").get()?.stock).toBe(10.15);
+			expect(db.prepare("select sum(quantity) as n from stock_movement").get()?.n).toBeCloseTo(
+				10.15,
+			);
+			expect(db.prepare("select note from order_progress order by id desc").get()?.note).toBe(
+				"Revised history",
+			);
+			db.exec(`update "order" set description='Protected'`);
+		});
+		Object.assign(data.order_order[0], { description: "Clobber" });
+		expect(run().log).toContain("local edit");
+		inspect((db) =>
+			expect(db.prepare('select description from "order"').get()?.description).toBe("Protected"),
+		);
+
+		for (const table of Object.keys(tables) as Table[]) data[table] = [];
+		data.company_branch = [{ name: "Branch", country_code: "nl", created }];
+		data.auth_user = [{ date_joined: created, email: "branch@example.invalid", is_active: true }];
+		data.user_employeeuser = [{ user_id: 1, branch_id: 1 }];
+		data.workforce_project = Array.from({ length: 135 }, (_, i) => ({ name: "Project " + i }));
+		check("--organization", "south");
+		inspect((db) => expect(db.prepare("pragma foreign_key_check").all()).toEqual([]));
+		inspect((db) =>
+			expect(
+				db
+					.prepare(
+						"select customer.code from customer join portal_contact on customer.id=portal_contact.customer_id where customer.organization_id='b'",
+					)
+					.get()?.code,
+			).toBe("BR-1"),
+		);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+}, 60000);
