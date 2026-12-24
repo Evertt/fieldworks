@@ -570,8 +570,10 @@ slot options (order, roles), `settings.cards`, and a save hook for other records
 
 ## Workforce
 
-The engineer home page renders the `portal.home` slot. A tool there links to its page under
-`routes/(field)/my/`, which the mobile build includes through the generated field route group.
+An engineer's page of a module is `routes/(field)/my/+page.svelte`, with the manifest's
+`field: { label, icon }`: a tab at the foot of the engineer portal, for the tenants that have the
+module (the generator asks a module for both or neither). A tab is narrow, so its label is a word.
+The page is one the mobile build includes through the generated field route group.
 Use `moduleRemote(id, "engineer")` for all of its reads and writes. The engineer feed passes
 changes through the access registry. A notification rule can match `engineer.ownPart` for
 a subject logged with that engineer as parent.

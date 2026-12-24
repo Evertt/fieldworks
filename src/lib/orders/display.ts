@@ -67,7 +67,8 @@ const statusDetails: Record<OrderStatus, StatusDisplay> = {
 
 const priorityDetails: Record<OrderPriority, BadgeDisplay> = {
 	low: { icon: ArrowDownIcon, tone: "neutral" },
-	normal: { icon: ArrowRightIcon, tone: "info" },
+	// On almost every order: quiet, so that high and urgent stand out.
+	normal: { icon: ArrowRightIcon, tone: "ghost" },
 	high: { icon: ArrowUpIcon, tone: "warning" },
 	urgent: { icon: TriangleAlertIcon, tone: "danger" },
 };

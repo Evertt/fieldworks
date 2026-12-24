@@ -15,16 +15,16 @@ covers: []
 </script>
 
 A planner lands on the dashboard after signing in. It opens with a greeting for the time of day
-and a row of tiles:
+and a row of tiles, each a link to the records it counts:
 
 - **Open orders**: quotes, scheduled and in-progress orders, how many have no engineer yet, and
   how many orders were made in the last seven days against the seven before.
-- **Awaiting acceptance**: orders customers reported in their portal. The tile is a link to the
-  orders list, filtered to those.
+- **Awaiting acceptance**: orders customers reported in their portal, to accept or
+  reject.
 - **Urgent**: open orders with the priority "urgent".
 - **Revenue**: the completed work of the last thirty days, priced like everywhere else, against the
   thirty days before.
-- **Equipment needing attention**: units that need service or are out of service, of all units.
+- **Service due or out of service**: units that need service or are out of service, of all units.
 
 Below the tiles are cards: the next six scheduled orders with customer, units, engineer and
 priority, a chart of units by status, revenue per month, orders made per week by status, and the

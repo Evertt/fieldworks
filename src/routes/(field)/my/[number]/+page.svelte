@@ -22,7 +22,7 @@
 	import { SiteCard } from "#lib/customers/components.ts";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
-	import { formatTime } from "#lib/i18n/index.ts";
+	import { formatMinutes, formatTime } from "#lib/i18n/index.ts";
 	import {
 		OrderDocuments,
 		JobDetails,
@@ -238,7 +238,7 @@
 	empty={order.laborHours ? loggedHours : undefined}
 />
 {#snippet loggedHours()}
-	<p class="text-lg tabular-nums">{m.common_count_hours_short({ count: order.laborHours })}</p>
+	<p class="text-lg tabular-nums">{formatMinutes(Math.round(order.laborHours * 60))}</p>
 {/snippet}
 
 <ExtensionSlot

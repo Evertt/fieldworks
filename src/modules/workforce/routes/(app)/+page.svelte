@@ -61,7 +61,9 @@
 					>{monthly ? m.workforce_week() : m.workforce_month()}</Button
 				></Card.Action
 			>
-			<WeekNav {monthly} start={sheet.start} {base} /></Card.Header
+			<div class="col-span-full pt-2">
+				<WeekNav {monthly} start={sheet.start} {base} />
+			</div></Card.Header
 		>
 		<Card.Content class="divide-y text-sm tabular-nums">
 			<div class="grid grid-cols-[2fr_1fr_1fr_1fr] gap-2 pb-2 text-muted-foreground">

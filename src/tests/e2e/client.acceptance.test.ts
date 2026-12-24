@@ -56,12 +56,12 @@ describe("orders awaiting acceptance", () => {
 		expect(count).toBeGreaterThanOrEqual(3);
 		await app.go("/");
 		await expect.poll(() => badge().innerText()).toBe(String(count));
-		const stat = app.page.locator("[data-awaiting-link]");
+		const stat = app.page.getByRole("link", { name: "Awaiting acceptance" });
 		expect(await stat.innerText()).toContain(String(count));
 	});
 
 	test("the dashboard's stat opens the orders list on them", async () => {
-		await app.page.locator("[data-awaiting-link]").click();
+		await app.page.getByRole("link", { name: "Awaiting acceptance" }).click();
 		await app.page.waitForURL((url) => url.searchParams.get("status") === "awaiting_acceptance");
 		await app.tableSettled();
 		expect(await app.rowCount()).toBe((await awaiting()).length);

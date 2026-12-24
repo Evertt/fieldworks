@@ -45,8 +45,8 @@
 			}
 		}
 	/>
-	<Field.FieldContent>
-		<Field.FieldLabel for={id}>{label}</Field.FieldLabel>
+	<Field.FieldContent class="min-w-0">
+		<Field.FieldLabel for={id} class="min-w-0 wrap-anywhere">{label}</Field.FieldLabel>
 		{#if description}
 			<Field.FieldDescription>{description}</Field.FieldDescription>
 		{/if}

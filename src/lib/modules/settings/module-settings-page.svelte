@@ -15,6 +15,7 @@
 	import { canManage } from "#lib/auth/can-manage.ts";
 	import ManagersOnly from "#lib/auth/managers-only.svelte";
 	import type { DialogForm } from "#lib/components/form/dialogs.svelte.ts";
+	import { toFirstProblem } from "#lib/components/form/first-problem.svelte.ts";
 	import FormActions from "#lib/components/form/form-actions.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
@@ -65,6 +66,7 @@
 		{...form.enhance(async ({ submit }) => {
 			if (await submitted(submit)) toast.success(m.common_settings_saved());
 		})}
+		{@attach toFirstProblem(() => form.pending)}
 		class="flex max-w-2xl flex-col gap-6"
 	>
 		<Card.Root>

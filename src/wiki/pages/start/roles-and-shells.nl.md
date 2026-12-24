@@ -51,7 +51,8 @@ Voor monteurs in het veld, op de telefoon: een app, met knoppen, rijen en velden
 duim nodig heeft. Op het scherm van een bureau staat het in een telefoon, zoals de monteur het ziet.
 Het begint op `/my`: de opdrachten die voor de monteur zijn ingepland, per dag, en de recente. Een opdracht opent met wat de monteur op locatie nodig
 heeft: de klus, de apparaten, de vestiging met de toegangsinstructies, en de contactpersoon van de
-klant, met knoppen om te bellen en te mailen.
+klant, met knoppen om te bellen en te mailen. Onderaan het scherm staan de tabs **Mijn werk**, de
+pagina's van de modules die de organisatie heeft (**Ritten**, **Uren**) en **Scannen**.
 
 Bij een ingeplande opdracht tikt de monteur op **Ik ben onderweg** als hij vertrekt; de klant leest
 dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), registreert hij zijn tijd, voegt hij notities en foto's toe en rondt hij de klus
@@ -59,7 +60,7 @@ af: de klant tekent op het scherm, en de monteur ook. Wie de QR-code van een app
 scant, opent die in dit portaal, met de open opdrachten van de monteur ervoor, een apparaat ook
 met zijn handleidingen en documenten om ter plekke te openen en zijn tijdlijn (zie
 [De tijdlijn van een apparaat](/wiki/domains/unit-timeline)): met de camera van de telefoon, of met
-de scanknop in de kop van het portaal, die de code in de app leest.
+de tab **Scannen**, die de code in de app leest.
 
 Een monteur ziet alleen de opdrachten die aan hem zijn toegewezen. De rol is `engineer`, en een
 eigenaar of beheerder koppelt het account aan de gegevens van een monteur, op de pagina van die

@@ -69,7 +69,7 @@ to the same code; someone from another company, or a customer scanning another c
 a "not found", as if there were no such code.
 
 **Scanning in the portals.** A phone's camera app reads the code, and so do the portals
-themselves: the customer portal's Scan tab and the scan button in the engineer portal's header
+themselves: the Scan tab of the customer portal and of the engineer portal
 open the camera full screen. They open only this app's codes; another code, they say, isn't one of
 ours, and they never go to another site. Without a camera, or with the camera refused, they offer
 to type the serial number printed under the code, which opens that unit.

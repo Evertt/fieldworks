@@ -57,16 +57,20 @@ test("module ids are unique", () => {
 	expect(new Set(ids).size).toBe(ids.length);
 });
 
-test.each(modules)("the $id module's pages are pages, and its portal entry has one", ({ id }) => {
-	const pages = Object.values(modulePages[id]);
-	for (const route of pages) {
-		expect(existsSync(new URL(`../../../../routes${route}/+page.svelte`, import.meta.url))).toBe(
-			true,
-		);
-	}
-	const manifest: AppModule = modules.find((module) => module.id === id)!;
-	expect(Boolean(manifest.portal)).toBe(Boolean(modulePages[id].portal));
-});
+test.each(modules)(
+	"the $id module's pages are pages, and its portal entries have one",
+	({ id }) => {
+		const pages = Object.values(modulePages[id]);
+		for (const route of pages) {
+			expect(existsSync(new URL(`../../../../routes${route}/+page.svelte`, import.meta.url))).toBe(
+				true,
+			);
+		}
+		const manifest: AppModule = modules.find((module) => module.id === id)!;
+		expect(Boolean(manifest.portal)).toBe(Boolean(modulePages[id].portal));
+		expect(Boolean(manifest.field)).toBe(Boolean(modulePages[id].field));
+	},
+);
 
 test("the modules' contributions are in registry order", () => {
 	const ids: readonly string[] = moduleIds;

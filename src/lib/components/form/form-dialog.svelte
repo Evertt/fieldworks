@@ -31,6 +31,7 @@
 		type FormResult,
 		type HiddenInputs,
 	} from "./dialogs.svelte.ts";
+	import { toFirstProblem } from "./first-problem.svelte.ts";
 	import SubmitButton from "./submit-button.svelte";
 	import { submitted } from "./submitted.ts";
 
@@ -125,6 +126,7 @@
 				if (reset) element.reset();
 				await finish(dialog(), result, finished, sentAt);
 			})}
+			{@attach toFirstProblem(() => form.pending)}
 			class="flex flex-col gap-6"
 		>
 			{#each hiddenFields as [name, value] (name)}

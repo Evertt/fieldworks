@@ -9,7 +9,7 @@ Zet **Planning** en **Ritten** aan. Geef bij **Nieuwe rit** aan hoeveel mensen j
 
 ## Meerijden
 
-Open **Ritten** boven je werk en kies **Ik ben beschikbaar**. Je kunt je aanmelding intrekken tot kantoor je inplant. Via de bel hoor je wanneer je bent ingedeeld. Open een stop om de opdracht te bekijken of navigeer naar het volgende bezoek. Je ziet alleen de stops waar je nog aan werkt.
+Open de tab **Ritten** in de app en kies **Ik ben beschikbaar**. Je kunt je aanmelding intrekken tot kantoor je inplant. Via de bel hoor je wanneer je bent ingedeeld. Open een stop om de opdracht te bekijken of navigeer naar het volgende bezoek. Je ziet alleen de stops waar je nog aan werkt.
 
 ## Mensen inplannen
 

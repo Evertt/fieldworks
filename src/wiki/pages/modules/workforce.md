@@ -14,7 +14,7 @@ covers: [module:workforce]
 
 ## Your week
 
-Open **Hours and leave** above your jobs in the app. Register visits on the order itself.
+Open the **Hours** tab in the app. Register visits on the order itself.
 For training or workshop duties choose **Log other work**. Enter minutes or a start and finish.
 Add travel separately. Editing a timed entry keeps its imported correction. Switching to minutes replaces the corrected total. You can correct or delete your own entries.
 

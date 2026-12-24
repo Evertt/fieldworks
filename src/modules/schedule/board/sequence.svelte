@@ -44,8 +44,11 @@
 	done={m.schedule_arranged()}
 	reset
 >
-	{#snippet trigger(props)}<Button {...props} variant="outline" size="sm" class="w-full min-w-0"
-			>{m.schedule_arrange()}</Button
+	{#snippet trigger(props)}<Button
+			{...props}
+			variant="ghost"
+			size="xs"
+			class="me-auto text-muted-foreground">{m.schedule_arrange()}</Button
 		>{/snippet}
 	{#each list as job, i (job.id)}
 		<input {...form.fields.stops[i].before.as("hidden", String(initial[i].id))} />

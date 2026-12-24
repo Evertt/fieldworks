@@ -33,7 +33,16 @@ export type Labels<T extends string> = Record<T, () => string>;
 export interface BadgeDisplay {
 	icon?: Component;
 	/** `BadgeTone`'s, or a plain variant (written out: the linter can't read a `.svelte` file's types). */
-	tone: "success" | "warning" | "info" | "danger" | "neutral" | "default" | "secondary" | "outline";
+	tone:
+		| "success"
+		| "warning"
+		| "info"
+		| "danger"
+		| "neutral"
+		| "default"
+		| "secondary"
+		| "outline"
+		| "ghost";
 }
 
 /**

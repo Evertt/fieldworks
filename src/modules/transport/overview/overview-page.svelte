@@ -108,6 +108,15 @@
 						</li>
 					{/each}
 				</ul>
+				{#if !overview.trips.length}
+					<Empty.Root>
+						<Empty.Header>
+							<Empty.Media variant="icon"><RouteIcon /></Empty.Media>
+							<Empty.Title>{m.transport_no_trips()}</Empty.Title>
+							<Empty.Description>{m.transport_no_trips_text()}</Empty.Description>
+						</Empty.Header>
+					</Empty.Root>
+				{/if}
 			</Card.Content>
 		</Card.Root>
 
@@ -136,6 +145,8 @@
 									<Badge variant="neutral">{m.transport_vehicle_free()}</Badge>
 								{/if}
 							</li>
+						{:else}
+							<li class="text-muted-foreground">{m.transport_no_vehicles()}</li>
 						{/each}
 					</ul>
 				</Card.Content>
@@ -158,6 +169,8 @@
 								<div class="h-full rounded-full bg-primary" style:width="{share * 100}%"></div>
 							</div>
 						</div>
+					{:else}
+						<p class="text-sm text-muted-foreground">{m.transport_no_zones()}</p>
 					{/each}
 				</Card.Content>
 			</Card.Root>

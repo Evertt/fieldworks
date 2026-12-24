@@ -21,6 +21,7 @@
 	import { toast } from "svelte-sonner";
 
 	import { isFirstPage, useReload } from "./edited-record.svelte.ts";
+	import { toFirstProblem } from "./first-problem.svelte.ts";
 	import FormActions from "./form-actions.svelte";
 	import { formSnapshot } from "./form-snapshot.ts";
 	import type { EditedRecord, RecordFormLike } from "./record-form.ts";
@@ -82,6 +83,16 @@
 	const outdated = $derived(answered ? form.fields.version?.issues() : undefined);
 
 	const checked = $derived(preflight ? form.preflight(preflight) : form);
+
+	// How many fields were refused, for the bar at the foot. Only once this form was sent: a remote
+	// form keeps its issues after the page is left.
+	let sent = $state(isFirstPage());
+	const problems = $derived(
+		sent
+			? new Set((form.fields.allIssues() ?? []).map(({ path }) => path.join(".")).filter(Boolean))
+					.size
+			: 0,
+	);
 </script>
 
 <form
@@ -97,6 +108,8 @@
 		if (!accepted) return;
 		toast.success(done);
 	})}
+	{@attach toFirstProblem(() => form.pending)}
+	onsubmitcapture={() => (sent = true)}
 	inert={reload?.loading}
 	class="flex flex-col gap-6"
 >
@@ -128,5 +141,5 @@
 			{/if}
 		</div>
 	{/if}
-	<FormActions pending={form.pending} {submitLabel} {cancelHref} />
+	<FormActions pending={form.pending} {submitLabel} {cancelHref} {problems} />
 </form>

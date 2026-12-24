@@ -1,6 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"portal_title": "Mijn werk",
+	"portal_tabs": "Monteursportaal",
 	"portal_order_page_title": "{number} · Mijn werk",
 	"portal_today": "Vandaag",
 	"portal_tomorrow": "Morgen",

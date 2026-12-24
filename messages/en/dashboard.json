@@ -20,7 +20,7 @@
 			}
 		}
 	],
-	"dashboard_attention": "Equipment needing attention",
+	"dashboard_attention": "Service due or out of service",
 	"dashboard_attention_of": [
 		{
 			"declarations": [

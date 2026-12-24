@@ -10,6 +10,7 @@
 	import { toast } from "svelte-sonner";
 
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
+	import { toFirstProblem } from "#lib/components/form/first-problem.svelte.ts";
 	import FormField from "#lib/components/form/form-field.svelte";
 	import SignaturePad from "#lib/components/form/signature-pad.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
@@ -48,6 +49,7 @@
 		if (instance.result === false) toast.warning(m.portal_job_completed_no_mail());
 		else toast.success(m.portal_job_completed());
 	})}
+	{@attach toFirstProblem(() => completeWork.pending)}
 	class="flex flex-col gap-6"
 >
 	<input {...fields.id.as("hidden", String(orderId))} />

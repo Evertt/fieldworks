@@ -1,6 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"workforce_title": "Uren en verlof",
+	"workforce_tab": "Uren",
 	"workforce_description": "Weekstaten, verlofaanvragen en ziekmeldingen.",
 	"workforce_option": "Project of verlofsoort",
 	"workforce_contract": "Contracturen",

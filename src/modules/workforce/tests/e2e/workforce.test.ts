@@ -8,7 +8,7 @@ test("an engineer logs time on the phone and sees the office decision", async ()
 	const button = (name: string) => page.getByRole("button", { name, exact: true });
 	const dialog = page.getByRole("dialog");
 	await app.go("/my");
-	await page.getByRole("link", { name: "Hours and leave" }).click();
+	await page.getByRole("link", { name: "Hours", exact: true }).click();
 	await button("Log other work").click();
 	await dialog.getByLabel("Duration (minutes)").fill("75");
 	await dialog.getByLabel("Description").fill("Workshop calibration");

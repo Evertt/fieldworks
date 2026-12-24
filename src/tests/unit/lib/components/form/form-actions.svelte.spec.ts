@@ -30,3 +30,10 @@ test("the submit button is disabled with a spinner while a submission is pending
 	await expect.element(submit).toBeDisabled();
 	await expect.element(submit.getByRole("status", { name: "Loading" })).toBeInTheDocument();
 });
+
+test("says how many fields were refused", async () => {
+	const { rerender } = await render(FormActions, { problems: 1 });
+	await expect.element(page.getByText("1 field needs attention")).toBeVisible();
+	await rerender({ problems: 3 });
+	await expect.element(page.getByText("3 fields need attention")).toBeVisible();
+});

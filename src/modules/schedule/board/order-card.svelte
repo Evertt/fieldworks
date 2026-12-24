@@ -44,6 +44,7 @@
 
 	const open = $derived(isOpenOrder(order.status));
 	const priority = $derived(orderPriorityDisplay[order.priority]);
+	const status = $derived(orderStatusDisplay[order.status]);
 	const type = $derived(orderTypeDisplay[order.type]);
 	// Its first unit and how many more, e.g. "Deur 07 +14".
 	const units = $derived(unitsSummary(order.unit, order.unitCount));
@@ -60,9 +61,10 @@
 
 <div
 	class={cn(
-		"flex flex-col gap-0.5 rounded-md border border-l-4 bg-card p-1.5 text-xs shadow-xs",
+		"group/card @container relative flex min-w-0 flex-col gap-0.5 rounded-md border border-l-4 p-1.5 text-xs",
 		edge[order.priority],
-		!open && "opacity-60",
+		// What's done lies back, but stays readable.
+		open ? "bg-card shadow-xs" : "bg-muted",
 		open && ondragstart && "cursor-grab active:cursor-grabbing",
 		pending && "animate-pulse",
 	)}
@@ -75,13 +77,13 @@
 >
 	<div class="flex items-center gap-1">
 		{#if position}<Badge>{formatNumber(position)}</Badge>{/if}<span
-			class="text-muted-foreground tabular-nums"
+			class="truncate text-muted-foreground tabular-nums"
 		>
 			{order.scheduledFor
 				? formatTime(order.scheduledFor)
 				: m.schedule_since({ date: formatDate(order.createdAt) })}
 		</span>
-		<span title={m.schedule_priority({ priority: priority.label })}>
+		<span class="shrink-0" title={m.schedule_priority({ priority: priority.label })}>
 			<priority.icon
 				class={cn("size-3", order.priority === "urgent" && "text-destructive")}
 				aria-hidden="true"
@@ -89,13 +91,22 @@
 			<span class="sr-only">{m.schedule_priority({ priority: priority.label })}</span>
 		</span>
 		{#if !open}
-			<span class="text-muted-foreground">{orderStatusDisplay[order.status].label}</span>
+			<!-- Its icon, and in words where the card has room for them. -->
+			<span class="flex shrink-0 items-center gap-1 text-muted-foreground" title={status.label}>
+				<status.icon class="size-3" aria-hidden="true" />
+				<span class="sr-only @[11rem]:not-sr-only">{status.label}</span>
+			</span>
 		{/if}
 		{#if open && onschedule}
 			<Button
 				variant="ghost"
 				size="icon-xs"
-				class="-my-1 ms-auto"
+				class={cn(
+					"-my-1 ms-auto shrink-0",
+					// In a narrow column it shows over the card when it's pointed at or focused.
+					"pointer-fine:@max-[11rem]:absolute pointer-fine:@max-[11rem]:end-0.5 pointer-fine:@max-[11rem]:top-1.5 pointer-fine:@max-[11rem]:bg-card pointer-fine:@max-[11rem]:opacity-0",
+					"group-hover/card:opacity-100! focus-visible:opacity-100!",
+				)}
 				aria-label={m.schedule_order({ number: order.number })}
 				title={m.schedule_order_ellipsis()}
 				onclick={onschedule}
@@ -127,6 +138,8 @@
 	{/if}
 	<span class="flex items-center gap-1 truncate text-muted-foreground">
 		<type.icon class="size-3 shrink-0" />
-		{type.label}{#if engineer}&ensp;·&ensp;{engineer}{/if}
+		<span class="truncate"
+			>{type.label}{#if engineer}&ensp;·&ensp;{engineer}{/if}</span
+		>
 	</span>
 </div>

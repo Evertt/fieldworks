@@ -10,7 +10,7 @@ summary: Bekijk je week, boek ander werk en laat kantoor weten wanneer je afwezi
 
 ## Je week
 
-Open **Uren en verlof** boven je opdrachten in de app. Boek bezoeken op de opdracht zelf.
+Open de tab **Uren** in de app. Boek bezoeken op de opdracht zelf.
 Kies voor scholing of werk in de werkplaats **Overig werk boeken**. Vul minuten of een begin-
 en eindtijd in. Geef de reistijd apart op. Bij het wijzigen van de tijden blijft de geïmporteerde correctie behouden. Vul je in plaats daarvan minuten in, dan vervang je het gecorrigeerde totaal. Je kunt je eigen boekingen wijzigen of verwijderen.
 

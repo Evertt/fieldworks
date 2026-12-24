@@ -41,8 +41,8 @@ export function renderRegistries(modules: ModuleFolder[]): Record<string, string
 			"",
 			`/**`,
 			` * Each module's pages that the core links to, found where its \`routes/\` has them (see`,
-			` * \`modulePages()\` in \`scripts/modules/routes.ts\`): its section, its settings and its page in`,
-			` * the customer portal.`,
+			` * \`modulePages()\` in \`scripts/modules/routes.ts\`): its section, its settings and its pages in`,
+			` * the customer portal and the engineer portal.`,
 			` */`,
 			`export const generatedModulePages = ${
 				modules.length
@@ -55,7 +55,7 @@ export function renderRegistries(modules: ModuleFolder[]): Record<string, string
 							})
 							.join("\n")}\n}`
 					: "{}"
-			} as const satisfies Record<string, { home?: RouteId; settings?: RouteId; portal?: RouteId }>;`,
+			} as const satisfies Record<string, { home?: RouteId; settings?: RouteId; portal?: RouteId; field?: RouteId }>;`,
 			"",
 			`/** The modules with integration endpoints (\`routes/(api)/\`), whose settings keep their tokens. */`,
 			`export const generatedIntegrationModules = ${list(
