@@ -25,7 +25,6 @@
 	}}
 	done={m.purchasing_supplier_saved()}
 	reset={!supplier}
-	class="max-h-[90dvh] overflow-y-auto"
 >
 	{#snippet trigger(props)}
 		<Button

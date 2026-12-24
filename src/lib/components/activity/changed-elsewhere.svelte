@@ -41,7 +41,8 @@
 	const change = $derived(shown?.record === record ? shown.change : undefined);
 	const at = $derived(change && Temporal.Instant.fromEpochMilliseconds(change.at));
 	onRecordChange(
-		() => ({ type, id }),
+		// Not a message about it: that changes nothing the page or its form holds.
+		() => ({ type, id, stream: "record" }),
 		// Only what the feed tells: a change it can't tell (`null`) has no one to name.
 		(latest) => {
 			if (latest && !latest.mine) shown = { record: `${latest.type}/${latest.id}`, change: latest };

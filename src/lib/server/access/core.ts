@@ -47,7 +47,7 @@ import {
 	invitation,
 	member,
 	order,
-	orderPurchase,
+	supplierCost,
 	orderDocument,
 	orderPhoto,
 	orderTime,
@@ -123,7 +123,7 @@ export const coreRules = {
 		},
 		{ change: { office: true, engineer: () => engineerOrders() } },
 	),
-	order_purchase: rows(orderPurchase, orderPurchase.id, { office: true }),
+	order_purchase: rows(supplierCost, supplierCost.id, { office: true }),
 	order_document: partOf(
 		"order",
 		orderDocument,

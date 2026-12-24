@@ -35,7 +35,6 @@
 	description={m.workforce_mode()}
 	done={m.workforce_saved()}
 	reset
-	class="max-h-[90dvh] overflow-y-auto"
 >
 	{#snippet trigger(props)}<Button
 			{...props}

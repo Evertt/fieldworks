@@ -6,7 +6,7 @@
 import { and, asc, count, desc, eq, isNull, lt, ne, or, type SQL } from "drizzle-orm";
 import * as v from "valibot";
 
-import { dayOf, monthGrid, startOfDay } from "#lib/dates.ts";
+import { startOfDay } from "#lib/dates.ts";
 import { engineerWorkStatuses, orderPriorities, orderTypes } from "#lib/models.ts";
 import { getOrder } from "#lib/orders/remotes.ts";
 import {
@@ -14,6 +14,7 @@ import {
 	orderByNumber,
 	orderCommitted,
 	orderPlan,
+	plannedPerDay,
 	quickOrder,
 } from "#lib/orders/server/index.ts";
 import {
@@ -120,17 +121,7 @@ export const getPlannerDay = forMembers.query(date(), async (day) => {
 });
 
 /** How many orders are planned on each day of `day`'s month, and of the weeks it starts and ends in. */
-export const getPlannerMonth = forMembers.query(date(), async (day) => {
-	const { range } = monthGrid(day);
-	const planned = await db
-		.select({ at: order.scheduledFor })
-		.from(order)
-		.where(
-			and(inTenant(order), inDays(order.scheduledFor, [range]), ne(order.status, "cancelled")),
-		);
-	const byDay = Map.groupBy(planned, ({ at }) => dayOf(at!).toString());
-	return [...byDay].map(([on, { length }]) => ({ on, count: length }));
-});
+export const getPlannerMonth = forMembers.query(date(), plannedPerDay);
 
 /** The orders whose number, customer or description has each word of `term`, the newest first. */
 export const searchOrders = forMembers.query(v.pipe(v.string(), v.maxLength(100)), async (term) =>

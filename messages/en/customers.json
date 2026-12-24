@@ -278,6 +278,7 @@
 	"customers_standard_minutes": "Standard time (minutes)",
 	"customers_products_without_tax": "Products without VAT",
 	"customers_service_details": "Service details",
+	"customers_information_only": "The standard time, maintenance notes and VAT agreement are for information only. They don't change prices, VAT on invoices or planning.",
 	"customers_site_order_blocked": "This site is still linked to an order.",
 	"customers_budget_title": "Yearly budget",
 	"customers_budget_limit": "Spending limit",

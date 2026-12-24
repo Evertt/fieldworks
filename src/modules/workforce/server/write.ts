@@ -390,6 +390,9 @@ function changeAbsence(
 			action,
 			subject: subject(row, name),
 			parent: { type: "engineer", id: row.engineerId, label: name },
+			before: row,
+			// The reason is the entry's note.
+			after: "end" in patch ? patch : { state: patch.state },
 			note: "reason" in patch ? (patch.reason ?? undefined) : undefined,
 		});
 	});

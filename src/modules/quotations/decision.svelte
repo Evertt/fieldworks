@@ -43,7 +43,6 @@
 	}}>{action}</Button
 >
 <FormDialog
-	class="max-h-[90dvh] overflow-y-auto"
 	{form}
 	bind:open
 	title={action}

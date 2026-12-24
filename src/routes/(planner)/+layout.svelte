@@ -1,9 +1,8 @@
 <!--
 	@component
-	The planner's shell for a phone: what the mobile app opens for an office member. A slim header,
-	one column, and a tab bar for its three places: what's to do, today's work and the customers. On a
-	desk's screen it's shown in a phone (`../phone-frame.svelte`); the office app is there for real
-	work at a desk.
+	The planner's shell for a phone (`../phone-shell.svelte`): what the mobile app opens for an office
+	member, with a tab bar for what's to do, today's work, searching and the customers. The office app
+	is there for real work at a desk.
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
@@ -20,11 +19,8 @@
 	import { provideUndo } from "#lib/components/undo/undo-toast.ts";
 
 	import { undo } from "../(app)/undo.remote.ts";
-	import BrandMark from "../brand-mark.svelte";
 	import { getViewAs } from "../demo.remote.ts";
-	import HeaderMenu from "../header-menu.svelte";
-	import NavigationSkeleton from "../navigation-skeleton.svelte";
-	import PhoneFrame from "../phone-frame.svelte";
+	import PhoneShell from "../phone-shell.svelte";
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
 	import NotificationBell from "./notification-bell.svelte";
@@ -67,42 +63,20 @@
 	);
 </script>
 
-<PhoneFrame caption={m.portal_planner_caption()}>
-	<div class="planner-shell flex min-h-svh flex-col bg-background">
-		<header
-			class="sticky top-0 z-10 shrink-0 border-b bg-background/95 pt-(--safe-area-top) backdrop-blur"
-		>
-			<div class="flex min-h-14 items-center gap-1 pr-2 pl-4">
-				<a href={home} class="flex min-h-11 min-w-0 flex-1 items-center gap-2">
-					<BrandMark icon={CalendarIcon} />
-					<span class="flex min-w-0 flex-col leading-tight">
-						<span class="truncate text-[0.9375rem] font-semibold">{me.name}</span>
-						<span class="truncate text-[0.8125rem] text-muted-foreground">{me.organization}</span>
-					</span>
-				</a>
-				<div class="flex shrink-0 items-center">
-					<NotificationBell />
-					<HeaderMenu
-						name={me.name}
-						organization={me.organization}
-						{viewAs}
-						other={me.engineer
-							? { label: m.portal_title(), href: resolve("/(field)/my") }
-							: undefined}
-					/>
-				</div>
-			</div>
-		</header>
-		<main class="relative mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 pb-8">
-			{@render children()}
-			<NavigationSkeleton group="/(planner)" class="flex flex-col gap-4 p-4">
-				{#snippet skeleton()}
-					<Skeleton class="h-8 w-48" />
-					<Skeleton class="h-32" />
-					<Skeleton class="h-32" />
-				{/snippet}
-			</NavigationSkeleton>
-		</main>
+<PhoneShell
+	group="/(planner)"
+	caption={m.portal_planner_caption()}
+	{home}
+	icon={CalendarIcon}
+	{me}
+	{viewAs}
+	other={me.engineer ? { label: m.portal_title(), href: resolve("/(field)/my") } : undefined}
+	{children}
+>
+	{#snippet actions()}
+		<NotificationBell />
+	{/snippet}
+	{#snippet foot()}
 		<nav
 			class="sticky bottom-0 z-20 border-t bg-card/95 pb-(--safe-area-bottom) backdrop-blur"
 			aria-label={m.portal_planner_title()}
@@ -129,14 +103,5 @@
 				{/each}
 			</ul>
 		</nav>
-	</div>
-</PhoneFrame>
-
-<style>
-	/* In the phone (`phone-frame.svelte`), as high as its screen rather than the window. */
-	@media screen and (min-width: 1024px) and (pointer: fine) {
-		.planner-shell {
-			min-height: 100%;
-		}
-	}
-</style>
+	{/snippet}
+</PhoneShell>

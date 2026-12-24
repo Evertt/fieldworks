@@ -82,8 +82,6 @@
 	"purchasing_sales_stock": "Nu op voorraad",
 	"purchasing_sales_unknown": "Van materialen die je hier nog niet hebt besteld is de marge niet bekend.",
 	"purchasing_sales_none": "In dit jaar zijn geen materialen gebruikt.",
-	"purchasing_sales_before": "Het jaar ervoor",
-	"purchasing_sales_after": "Het jaar erna",
 	"purchasing_precision": "Gebruik maximaal twee decimalen.",
 	"purchasing_too_large": "Dit bedrag is te groot om nauwkeurig te berekenen.",
 	"purchasing_supplier_message": "Opmerkingen voor de leverancier (in de e-mail)",

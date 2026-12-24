@@ -7,6 +7,8 @@ import { and, desc, eq, or, sql } from "drizzle-orm";
 
 import {
 	type Change,
+	type CoreReferenceType,
+	coreReferenceTypes,
 	describeChanges,
 	isGone,
 	type Names,
@@ -16,6 +18,7 @@ import {
 	type SubjectType,
 	subjectTypes,
 } from "#lib/activity/index.ts";
+import { isOneOf } from "#lib/one-of.ts";
 import { currentTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -63,7 +66,10 @@ export interface ActivityEntry {
 
 type Row = typeof activity.$inferSelect;
 
-/** The names of the records that `ids` (by type) refer to, in the current tenant. */
+/**
+ * The names of the core's records that `ids` (by type) refer to, in the current tenant. A module's
+ * are known by their latest label in the log (`present()`).
+ */
 export async function lookUpNames(ids: Map<ReferenceType, Set<string>>): Promise<Names> {
 	const numbers = (type: ReferenceType) =>
 		[...(ids.get(type) ?? [])].map(Number).filter(Number.isSafeInteger);
@@ -107,11 +113,14 @@ export async function lookUpNames(ids: Map<ReferenceType, Set<string>>): Promise
 				.select({ id: equipmentLocation.id, name: equipmentLocation.name })
 				.from(equipmentLocation)
 				.where(and(inList(equipmentLocation.id, list), inTenant(equipmentLocation))),
-	} satisfies Record<ReferenceType, (list: number[]) => Promise<{ id: number; name: string }[]>>;
+	} satisfies Record<
+		CoreReferenceType,
+		(list: number[]) => Promise<{ id: number; name: string }[]>
+	>;
 
 	const names: Names = {};
 	await Promise.all(
-		(Object.keys(lookups) as ReferenceType[]).map(async (type) => {
+		(Object.keys(lookups) as CoreReferenceType[]).map(async (type) => {
 			const list = numbers(type);
 			if (!list.length) return;
 			const found = await lookups[type](list);
@@ -199,7 +208,17 @@ export async function present(rows: Row[]): Promise<ActivityEntry[]> {
 		if (row.parentType && row.parentId) add(row.parentType, row.parentId);
 		referencedIds(row.changes, types[row.subjectType], refs);
 	}
+	const ofModules = [...refs].filter(([type]) => !isOneOf(coreReferenceTypes, type));
+	for (const [type, ids] of ofModules) for (const id of ids) add(type, id);
 	const [states, names] = await Promise.all([subjectStates(keys), lookUpNames(refs)]);
+	for (const [type, ids] of ofModules) {
+		names[type] = Object.fromEntries(
+			[...ids].flatMap((id) => {
+				const state = states.get(`${type}:${id}`);
+				return state ? [[id, state.label]] : [];
+			}),
+		);
+	}
 
 	const link = (type: string, id: string, label: string) =>
 		linkOf(types, states, { type, id, label });

@@ -33,6 +33,21 @@ test("no query sends canManage: the page asks canManage() from #lib/auth/can-man
 	expect(found).toEqual([]);
 });
 
+test("a page of settings for managers alone says so with <ManagersOnly> (a module's: managersOnly)", () => {
+	const found = readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })
+		.map((file) => `src/${file}`)
+		.filter(
+			(file) =>
+				file.endsWith(".svelte") &&
+				/\bm\.common_settings_managers\(/.test(readFileSync(join(root, file), "utf8")),
+		);
+	expect(found.toSorted()).toEqual([
+		"src/lib/auth/managers-only.svelte",
+		// Above what's set (`details`), which the others do read.
+		"src/lib/modules/settings/module-settings-page.svelte",
+	]);
+});
+
 test("finds canManage in the server's code, as a field or a name", () => {
 	expect(canManageLines("return {\n\tcanManage: isManager(roles),\n};")).toEqual([2]);
 	expect(canManageLines("const canManage = isManager(roles);\nreturn { canManage };")).toEqual([

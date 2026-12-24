@@ -55,7 +55,7 @@
 	description={m.shop_product_description()}
 	hidden={{ materialId: String(material.materialId) }}
 	done={m.shop_product_saved({ sku: material.sku })}
-	class="max-h-[90svh] overflow-y-auto sm:max-w-lg"
+	class="sm:max-w-lg"
 	bind:open
 >
 	<Field.FieldGroup>

@@ -360,8 +360,11 @@ export const orderDocument = tenantTable(
 	],
 );
 
-/** What the office paid a supplier. Never a billable line. */
-export const orderPurchase = tenantTable(
+/**
+ * What the office paid a supplier for the order, as free text. Never a billable line, nor a purchase
+ * order (a module's), whatever the table's name suggests.
+ */
+export const supplierCost = tenantTable(
 	"order_purchase",
 	{
 		orderId: integer("order_id").notNull(),

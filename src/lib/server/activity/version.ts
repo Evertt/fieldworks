@@ -14,12 +14,12 @@
  */
 import { and, desc, eq, gt, max, ne, or, type SQL, sql } from "drizzle-orm";
 
-import { fieldLabel, subjectNoun, subjectTypes } from "#lib/activity/index.ts";
+import { actionsWithoutEdit, fieldLabel, subjectNoun, subjectTypes } from "#lib/activity/index.ts";
 import { readableTypes, rowOf, visibleOrNone } from "#lib/server/access/index.ts";
 import { audienceOf } from "#lib/server/access/viewer.ts";
 import { currentTenant, currentUser, inTenant } from "#lib/server/auth/index.ts";
 import type { Runner, Transaction } from "#lib/server/db/index.ts";
-import { inList } from "#lib/server/db/parameters.ts";
+import { inList, notInList } from "#lib/server/db/parameters.ts";
 import { activity } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -37,18 +37,12 @@ export type Versioned =
 	| "order_time"
 	| "quotation";
 
-/** The entries about a record of `type` itself that count, whichever record it is. */
+/**
+ * The entries about a record of `type` itself that count, whichever record it is: those of an
+ * action that edits it (`actionPolicy()`).
+ */
 const countsItself = (type: string) =>
-	and(
-		eq(activity.subjectType, type),
-		type === "order"
-			? and(
-					ne(activity.action, "note_added"),
-					ne(activity.action, "field_message"),
-					ne(activity.action, "office_message"),
-				)
-			: undefined,
-	);
+	and(eq(activity.subjectType, type), notInList(activity.action, actionsWithoutEdit));
 
 /** The entries about a part of a record of `type` that count: none unless its parts do. */
 const countsAsPart = (type: string) =>

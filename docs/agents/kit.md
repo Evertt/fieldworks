@@ -32,21 +32,29 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`, `.list.columns`
 - **A dialog** is `FormDialog` (a form with fields) or `ConfirmDialog` (a question), from
   `#lib/components/form/`. A `DeleteDialog` with a `title` always asks, even with `undoable`.
   Omit the title only with `undoable` to delete immediately (orders and units).
-  Dialogs handle submission, toasts and refusals. Each has a history entry so back closes it. `Dialog.Root` and
+  Dialogs handle submission, toasts and refusals, and one taller than the screen scrolls: give a
+  `FormDialog` a width at most. Each has a history entry so back closes it. `Dialog.Root` and
   `AlertDialog.Root` live only in `src/lib/components/` (`src/tests/unit/dialogs.spec.ts`).
 - **A single choice among a few options** is `FilterChips` (chips, each with an `href` when the
   choice is kept in the URL) or `SegmentedNav` (a page's views), from `#lib/components/`. A
   hand-made row of buttons or links is refused (`src/tests/unit/choice-controls.spec.ts` refuses
   `aria-pressed` and tabs).
+- **A page's year** is a `<YearNav>` (`#lib/components/year-nav.svelte`): with `href` for one kept in
+  the URL, read back with `askedYear()`, or with `bind:year`. A month is a `<MonthCalendar>`, whose
+  counts are the server's `plannedPerDay(day)` (`#lib/orders/server`).
 - **A shell's chrome** is shared, never copied (`src/routes/`). The parts are:
   - `<BrandMark>` for the icon tile before its name;
   - `<AppearanceSwitchers>` for the language, theme and mode;
   - `<SignOutButton>`, using the one `signOut` in `#lib/auth/session.remote.ts`;
   - `<NavSidebar>` for a sidebar's navigation;
+  - `<PhoneShell>` for the engineer's and the planner's phone pages (header, column, tab bar);
   - `getCurrentUser` (in `#lib/auth/session.remote.ts`) for who's signed in;
   - `useTenantOrderTypes()` for a layout to name the order types.
 
   `src/tests/unit/shell-chrome.spec.ts` checks these.
+
+  Their pages share `<PhoneHeading>` (the way back, number, title, an order's badges), `<JobCard>` and
+  `<ContactButtons>`, beside it in `src/routes/`; `<SiteCard directions>` offers the way to a site.
 
 - **Where a role lands**, and which pages are its shell's, is `shellOf(roles)`
   (`#lib/auth/shells.ts`: `{ name, home, owns(routeId) }`, which the guard in `hooks.server.ts`
@@ -152,7 +160,8 @@ A full reload during creation doesn't restore a draft already being sent (see `f
 
 An office page hides manager-only controls with `await canManage()` (`#lib/auth/can-manage.ts`,
 from `getCurrentTenant()`'s roles); a query never sends a `canManage` flag (`can-manage.spec.ts`).
-It only hides controls: the gate (`forManagers`) still refuses everyone else. Portals don't use it,
+A page of settings only managers see is a `<ManagersOnly>` (`#lib/auth/managers-only.svelte`), or
+`managersOnly` on a `<ModuleSettingsPage>`. It only hides controls: the gate (`forManagers`) still refuses everyone else. Portals don't use it,
 because `getCurrentTenant()` sends anyone outside the office to their own home.
 
 **Who may read or change a record** is `#lib/server/access` (the barrel, for pages and core). The
@@ -301,6 +310,14 @@ also does skips the record's own changes (`skip`), which its `refreshOnRecordCha
 else the record's deletion refreshes it into a 404 while the page goes (the unit timeline). A page of an order that can be
 taken off the viewer (the engineer's) leaves on `ACCESS_REVOKED` (`onRecordChange()`), which
 `refreshOnRecordChange()` skips, so nothing refreshes it into a 404 first.
+
+**What an action means to followers** is declared once, in `actionPolicy()`
+(`#lib/activity/policy.ts`): which of the record's streams it's in (`record`, or `thread` for an
+order's private messages), and whether it outdates an open edit form. Who hears of a change belongs
+to its stream: a burst tells the latest change of each, so one never replaces another's. An action
+without an entry is an ordinary change. A page follows one stream with
+`refreshOnRecordChange(() => ({ type, id, stream: "thread" }), …)`, or all of them without `stream`.
+No other code names such an action to treat it differently (`src/tests/unit/lib/activity/policy.spec.ts`).
 
 The only live queries left outside a shell's feed are those of a whole type for a module's own
 page (`watchSchedule`, `watchEnergy`, `watchDocks`); a portal page never uses `live()` directly.

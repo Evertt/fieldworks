@@ -116,8 +116,9 @@ export async function close(id: number) {
 	await db.transaction(async (tx) => {
 		const row = await get(tx, id);
 		if (row.closed) throw new Refused(m.common_save_changed());
-		await tx.update(trip).set({ closed: true }).where(idInTenant(trip, id));
-		await recordActivity(tx, { action: "cancelled", subject: subject(row) });
+		const after = { closed: true };
+		await tx.update(trip).set(after).where(idInTenant(trip, id));
+		await recordActivity(tx, { action: "cancelled", subject: subject(row), before: row, after });
 	});
 }
 
@@ -244,11 +245,14 @@ export async function accept(id: number) {
 		}
 		for (const [date, ids] of days)
 			await sequenceTrip(tx, engineerId, Temporal.PlainDate.from(date), ids);
-		await tx.update(tripOffer).set({ accepted: true }).where(idInTenant(tripOffer, id));
+		const after = { accepted: true };
+		await tx.update(tripOffer).set(after).where(idInTenant(tripOffer, id));
 		await recordActivity(tx, {
 			action: "accepted",
 			subject: offerSubject(id, row.description),
 			parent: parent(engineerId, name),
+			before: entry,
+			after,
 		});
 		return jobs.map((j) => j.number);
 	});

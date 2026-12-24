@@ -1,3 +1,4 @@
+import { resolve } from "$app/paths";
 import FilePenIcon from "@lucide/svelte/icons/file-pen";
 
 import { defineModule } from "#lib/modules/define.ts";
@@ -13,6 +14,7 @@ export default defineModule({
 	subjects: {
 		quotation: {
 			noun: m.quotations_offer,
+			href: ({ label }) => resolve("/(app)/(modules)/quotations/[number]", { number: label }),
 			// Named when a save or a sending is refused because they changed.
 			fields: {
 				title: { label: m.activity_field_title },

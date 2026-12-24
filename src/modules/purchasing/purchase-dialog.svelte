@@ -56,7 +56,7 @@
 		if (number) onsaved?.(number);
 	}}
 	reset={!purchase}
-	class="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
+	class="sm:max-w-xl"
 >
 	{#snippet trigger(props)}<Button {...props} {variant}>{label}</Button>{/snippet}
 	<ErrorBoundary name="purchase-choices">

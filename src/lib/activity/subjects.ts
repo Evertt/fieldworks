@@ -312,13 +312,14 @@ export const coreSubjectTypes = {
 			laborHours: { format: hours },
 		},
 	},
+	/** What the office paid a supplier for an order; the log and the table keep its first name. */
 	order_purchase: {
-		noun: m.orders_purchase_title,
+		noun: m.orders_supplier_cost_title,
 		onParentPage: true,
 		fields: {
-			reference: { label: m.orders_purchase_reference },
-			supplier: { label: m.orders_purchase_supplier },
-			amount: { label: m.orders_purchase_amount, format: money },
+			reference: { label: m.orders_supplier_cost_reference },
+			supplier: { label: m.orders_supplier_cost_supplier },
+			amount: { label: m.orders_supplier_cost_amount, format: money },
 		},
 	},
 	order_document: {

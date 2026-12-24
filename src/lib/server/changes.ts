@@ -9,6 +9,13 @@
  * on a server with several instances it would need a broker between them.
  */
 import type { ChangeType, LoggedType } from "#lib/activity/index.ts";
+import {
+	actionPolicy,
+	type ChangeStream,
+	changeStreams,
+	hearsStream,
+} from "#lib/activity/policy.ts";
+import type { Audience } from "#lib/server/access/viewer.ts";
 
 /**
  * Someone of an audience whose access to a record a change revoked: the engineer's id. Only the
@@ -53,10 +60,14 @@ const listeners = new Map<string, Set<Listener>>();
 const lastChanged = new Map<string, number>();
 
 /**
- * When each record last changed (epoch ms), by `<organization>/<type>/<id>`: one number per record
- * changed since the server (or the organization's Durable Object) started.
+ * When each record last changed (epoch ms), by `<organization>/<type>/<id>/<stream>`: one number per
+ * record (and stream) changed since the server (or the organization's Durable Object) started.
  */
 const recordChanged = new Map<string, number>();
+
+/** Which of its record's streams a change is in. */
+export const streamOf = (change: Pick<Change, "action">): ChangeStream =>
+	actionPolicy(change.action).stream;
 
 /**
  * Tells the organization's live queries that a record of `type` (an activity subject's) changed;
@@ -69,7 +80,9 @@ export function announceChange(
 ) {
 	const change: Change = { ...details, type, at: Date.now() };
 	lastChanged.set(`${organizationId}/${type}`, change.at);
-	if (details.id) recordChanged.set(`${organizationId}/${type}/${details.id}`, change.at);
+	if (details.id) {
+		recordChanged.set(`${organizationId}/${type}/${details.id}/${streamOf(change)}`, change.at);
+	}
 	for (const listener of listeners.get(organizationId) ?? []) listener(change);
 }
 
@@ -77,9 +90,22 @@ export function announceChange(
 export const changedAt = (organizationId: string, types: readonly ChangeType[]) =>
 	Math.max(0, ...types.map((type) => lastChanged.get(`${organizationId}/${type}`) ?? 0));
 
-/** When the organization's record (or one of its parts) last changed here, or 0. */
-export const recordChangedAt = (organizationId: string, record: { type: LoggedType; id: string }) =>
-	recordChanged.get(`${organizationId}/${record.type}/${record.id}`) ?? 0;
+/**
+ * When the organization's record (or one of its parts) last changed here, as far as `audience` is
+ * told (everything, by default), or 0.
+ */
+export const recordChangedAt = (
+	organizationId: string,
+	record: { type: LoggedType; id: string },
+	audience: Audience = "system",
+) =>
+	Math.max(
+		...changeStreams.map((stream) =>
+			hearsStream(audience, stream)
+				? (recordChanged.get(`${organizationId}/${record.type}/${record.id}/${stream}`) ?? 0)
+				: 0,
+		),
+	);
 
 /**
  * Yields whenever records of `types` change in the organization (the latest change), watching from
@@ -110,21 +136,17 @@ export const watchSubject = (organizationId: string, subject: { type: LoggedType
 		),
 	);
 
-export const isOrderMessage = (change: Change) =>
-	change.type === "order" &&
-	(change.action === "office_message" || change.action === "field_message");
-
 /**
  * Like `watchChanges()`, losing none of the records: yields the changes of `types` announced since
- * it last yielded, the latest of each record (and of each type, for those announced without one).
+ * it last yielded, the latest of each record's streams (and of each type, for those announced without
+ * a record), so a change some may not hear of never replaces one they may.
  * For the one live query a tab shares (`liveFeed()`).
  */
 export const watchEvery = (organizationId: string, types: readonly ChangeType[]) =>
 	watch(
 		organizationId,
 		(change) => types.includes(change.type),
-		// Keep private chat separate so it cannot replace a customer-visible order update.
-		(change) => JSON.stringify([change.type, change.id, isOrderMessage(change)]),
+		(change) => JSON.stringify([change.type, change.id, streamOf(change)]),
 		true,
 	);
 

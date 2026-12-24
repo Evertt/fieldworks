@@ -165,6 +165,8 @@ await db.transaction(async (tx) => {
   (`src/lib/activity/subjects.ts`), or, for a module's records, in the `subjects` of its manifest
   (`src/modules/<id>/module.ts`, written `satisfies Record<string, SubjectType>` so its type names
   stay in the `LoggedType` union; its verbs are its `actions`).
+  A field that holds a record's id names its type with `ref`: a core type, or a module's own subject
+  type, whose records read by their latest label in the log.
   Its detail page shows `<ActivityCard type="…" id={…} />` (`#lib/components/activity/`).
 - Log deletions too: a subject links to its page until its deletion (or removal) is logged.
 - Changes made outside the app's transactions (better-auth's member and invitation endpoints) log

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
 	announceChange,
 	changedAt,
+	recordChangedAt,
 	watchChanges,
 	watchEvery,
 	watchSubject,
@@ -139,12 +140,36 @@ describe("watchEvery", () => {
 		changes.stop();
 	});
 
+	it("keeps an update and a message about the same record apart, whichever came first", async () => {
+		for (const [organization, actions] of [
+			["org-s", ["updated", "office_message", "field_message"]],
+			["org-t", ["office_message", "field_message", "updated"]],
+		] as const) {
+			const changes = watchEvery(organization, ["order"]);
+			for (const action of actions) announceChange(organization, "order", { id: "1", action });
+			const { value } = await changes.next();
+			expect(value?.map(({ action }) => action).toSorted()).toEqual(["field_message", "updated"]);
+			changes.stop();
+		}
+	});
+
 	it("ends when stopped, also while waiting", async () => {
 		const changes = watchEvery("org-o", ["order"]);
 		const waiting = changes.next();
 		changes.stop();
 		expect(await waiting).toEqual({ value: undefined, done: true });
 	});
+});
+
+it("recordChangedAt leaves out the changes an audience isn't told of", () => {
+	const record = { type: "order", id: "1" } as const;
+	announceChange("org-u", "order", { id: "1", action: "office_message" });
+	expect(recordChangedAt("org-u", record, "customer")).toBe(0);
+	for (const audience of ["office", "engineer", undefined] as const) {
+		expect(recordChangedAt("org-u", record, audience)).toBeGreaterThan(0);
+	}
+	announceChange("org-u", "order", { id: "1", action: "updated" });
+	expect(recordChangedAt("org-u", record, "customer")).toBeGreaterThan(0);
 });
 
 it("changedAt answers when a type last changed, 0 if never", () => {

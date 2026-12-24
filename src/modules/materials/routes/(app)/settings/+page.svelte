@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { RouteParams } from "$app/types";
 
-	import { canManage } from "#lib/auth/can-manage.ts";
 	import ModuleSettingsPage from "#lib/modules/settings/module-settings-page.svelte";
 	import PlaceSettings from "#modules/materials/settings/place-settings.svelte";
 
@@ -13,6 +12,7 @@
 	module="materials"
 	title={m.materials_module_name()}
 	description={m.materials_module_description()}
+	managersOnly
 >
-	{#if await canManage()}<PlaceSettings />{:else}<p>{m.common_settings_managers()}</p>{/if}
+	<PlaceSettings />
 </ModuleSettingsPage>

@@ -17,7 +17,7 @@ import { modules } from "#lib/modules/manifests.ts";
  * `unit` is a unit of equipment by what it's called and its serial number ("Deur 07 (H1234567)"),
  * where an `equipment` reference shows its serial number alone.
  */
-const referenceTypes = [
+export const coreReferenceTypes = [
 	"customer",
 	"engineer",
 	"equipment",
@@ -26,10 +26,16 @@ const referenceTypes = [
 	"location",
 	"category",
 ] as const;
-export type ReferenceType = (typeof referenceTypes)[number];
+export type CoreReferenceType = (typeof coreReferenceTypes)[number];
+
+/**
+ * What a field can refer to: one of these, or a module's own subject type (a leave type), whose
+ * records are shown by their latest label in the log (`#3` for one the log never named).
+ */
+export type ReferenceType = CoreReferenceType | (string & {});
 
 /** The names of referenced records by type and id, e.g. `{ engineer: { "3": "Jan de Vries" } }`. */
-export type Names = Partial<Record<ReferenceType, Record<string, string>>>;
+export type Names = Partial<Record<string, Record<string, string>>>;
 
 /**
  * The labels of the core's fields, by field name, whatever the subject (an optional module's are on

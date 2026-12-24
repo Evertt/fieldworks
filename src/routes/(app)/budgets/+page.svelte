@@ -8,11 +8,11 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import MoneyField from "#lib/components/form/money-field.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
+	import YearNav from "#lib/components/year-nav.svelte";
 	import { getBudget, saveBudget } from "#lib/customers/remotes.ts";
 	import { currentDay } from "#lib/dates.ts";
 	import { EquipmentLink } from "#lib/equipment/components.ts";
 	import { formatCents, formatNumber } from "#lib/i18n/index.ts";
-	import { yearBounds } from "#lib/schema.ts";
 
 	let year = $state(currentDay().year);
 	const scope = $derived({ year, code: page.url.searchParams.get("customer") });
@@ -39,13 +39,7 @@
 	]}
 >
 	{#snippet actions()}
-		<Button variant="outline" disabled={year <= yearBounds.min} onclick={() => year--}
-			>{year - 1}</Button
-		>
-		<strong>{year}</strong>
-		<Button variant="outline" disabled={year >= yearBounds.max} onclick={() => year++}
-			>{year + 1}</Button
-		>
+		<YearNav bind:year />
 		{#if await canManage()}
 			{#key form}
 				<FormDialog

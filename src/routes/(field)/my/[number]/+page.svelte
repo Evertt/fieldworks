@@ -1,12 +1,8 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
-	import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import ClockIcon from "@lucide/svelte/icons/clock";
-	import MailIcon from "@lucide/svelte/icons/mail";
-	import MessageSquareIcon from "@lucide/svelte/icons/message-square";
-	import NavigationIcon from "@lucide/svelte/icons/navigation";
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 	import PlayIcon from "@lucide/svelte/icons/play";
 	import TruckIcon from "@lucide/svelte/icons/truck";
@@ -21,11 +17,9 @@
 	} from "#lib/components/activity/change-feed.svelte.ts";
 	import Callout from "#lib/components/callout.svelte";
 	import DetailItem from "#lib/components/detail-item.svelte";
-	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import { SiteCard } from "#lib/customers/components.ts";
-	import { directionsTo } from "#lib/customers/index.ts";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatTime } from "#lib/i18n/index.ts";
@@ -36,17 +30,13 @@
 		OrderThread,
 		SignOff,
 		TimeCard,
-		TypeLabel,
-		WorkUnits,
 	} from "#lib/orders/components.ts";
-	import {
-		fieldActions,
-		orderPriorityDisplay,
-		orderStatusDisplay,
-		plannedUntil,
-	} from "#lib/orders/index.ts";
+	import { fieldActions, plannedUntil } from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
 
+	import ContactButtons from "../../../contact-buttons.svelte";
+	import JobCard from "../../../job-card.svelte";
+	import PhoneHeading from "../../../phone-heading.svelte";
 	import FollowUp from "../follow-up.svelte";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";
@@ -114,31 +104,23 @@
 	<title>{m.portal_order_page_title({ number: order.number })}</title>
 </svelte:head>
 
-<div class="flex flex-col gap-3">
-	<Button href={resolve("/(field)/my")} variant="ghost" size="sm" class="-ml-2 self-start">
-		<ArrowLeftIcon data-icon="inline-start" />
-		{m.portal_title()}
-	</Button>
-	<div class="flex flex-col gap-1">
-		<span class="text-sm text-muted-foreground tabular-nums">{order.number}</span>
-		<h1 class="text-2xl font-semibold tracking-tight">{customer.name}</h1>
-		<p class="text-muted-foreground">
-			{#if order.scheduledFor}
-				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}{plannedUntil(
-					order.scheduledFor,
-					order.scheduledUntil,
-				)}
-			{:else}
-				{m.portal_no_time()}
-			{/if}
-		</p>
-	</div>
-	<div class="flex flex-wrap items-center gap-2">
-		<EnumBadge display={orderStatusDisplay} value={order.status} />
-		<EnumBadge display={orderPriorityDisplay} value={order.priority} />
-		<TypeLabel type={order.type} />
-	</div>
-</div>
+<PhoneHeading
+	back={{ href: resolve("/(field)/my"), label: m.portal_title() }}
+	above={order.number}
+	title={customer.name}
+	{order}
+>
+	<p class="text-muted-foreground">
+		{#if order.scheduledFor}
+			{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}{plannedUntil(
+				order.scheduledFor,
+				order.scheduledUntil,
+			)}
+		{:else}
+			{m.portal_no_time()}
+		{/if}
+	</p>
+</PhoneHeading>
 
 <!-- A scheduled job: on the way first (the customer reads it), or started at once; one on the way is
 	started. -->
@@ -190,24 +172,16 @@
 	</form>
 {/if}
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title>{m.portal_job()}</Card.Title>
-	</Card.Header>
-	<Card.Content class="flex flex-col gap-4">
-		<p class="whitespace-pre-line">{order.description}</p>
-		{#if order.units.length}
-			<WorkUnits
-				units={order.units}
-				href={(unit) => resolve("/(field)/my/equipment/[serial]", { serial: unit.serialNumber })}
-			/>
-		{:else}
-			<dl class="grid grid-cols-2 gap-4">
-				<DetailItem label={m.portal_equipment()} value={m.portal_new_installation()} />
-			</dl>
-		{/if}
-	</Card.Content>
-</Card.Root>
+<JobCard
+	{order}
+	href={(unit) => resolve("/(field)/my/equipment/[serial]", { serial: unit.serialNumber })}
+>
+	{#snippet empty()}
+		<dl class="grid grid-cols-2 gap-4">
+			<DetailItem label={m.portal_equipment()} value={m.portal_new_installation()} />
+		</dl>
+	{/snippet}
+</JobCard>
 
 {#if data.colleagues.length}
 	<Card.Root data-colleagues>
@@ -234,24 +208,7 @@
 
 <JobDetails {order} />
 {#each data.sites as site (site.id)}
-	{@const directions = directionsTo(site)}
-	<SiteCard {site} title={m.portal_site()}>
-		{#snippet actions()}
-			{#if directions}
-				<Button
-					href={directions}
-					target="_blank"
-					rel="noopener"
-					variant="outline"
-					size="lg"
-					class="h-12"
-				>
-					<NavigationIcon data-icon="inline-start" />
-					{m.portal_navigate()}
-				</Button>
-			{/if}
-		{/snippet}
-	</SiteCard>
+	<SiteCard {site} title={m.portal_site()} directions />
 {/each}
 
 <Card.Root>
@@ -264,25 +221,7 @@
 			<DetailItem label={m.portal_contact()} value={contact.name} />
 			<DetailItem label={m.portal_city()} value={customer.city} />
 		</dl>
-		<div class="grid grid-cols-3 gap-2">
-			<Button href={`tel:${contact.phone}`} variant="outline" size="lg" class="h-12">
-				<PhoneIcon data-icon="inline-start" />
-				{m.portal_call()}
-			</Button>
-			<Button
-				href={`sms:${contact.phone.replace(/[^+0-9]/g, "")}`}
-				variant="outline"
-				size="lg"
-				class="h-12"
-			>
-				<MessageSquareIcon data-icon="inline-start" />
-				{m.orders_text_customer()}
-			</Button>
-			<Button href={`mailto:${contact.email}`} variant="outline" size="lg" class="h-12">
-				<MailIcon data-icon="inline-start" />
-				{m.portal_email()}
-			</Button>
-		</div>
+		<ContactButtons phone={contact.phone} email={contact.email} text />
 		<p class="text-sm text-muted-foreground tabular-nums">{contact.phone}</p>
 	</Card.Content>
 </Card.Root>

@@ -2,7 +2,7 @@
 	import { resolve } from "$app/paths";
 	import { toast } from "svelte-sonner";
 
-	import { canManage } from "#lib/auth/can-manage.ts";
+	import ManagersOnly from "#lib/auth/managers-only.svelte";
 	import { getCompany, saveCompany } from "#lib/company/remotes.ts";
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormActions from "#lib/components/form/form-actions.svelte";
@@ -16,7 +16,7 @@
 </script>
 
 <PageHeader title={m.settings_company_title()} description={m.settings_company_description()} />
-{#if await canManage()}
+<ManagersOnly>
 	{#key version}
 		<form
 			class="flex max-w-2xl flex-col gap-6"
@@ -93,4 +93,4 @@
 			/>
 		</form>
 	{/key}
-{:else}<p>{m.common_settings_managers()}</p>{/if}
+</ManagersOnly>

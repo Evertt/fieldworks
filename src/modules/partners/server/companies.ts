@@ -21,13 +21,7 @@ export async function companies() {
 			.orderBy(desc(partnership.id)),
 	};
 }
-function log(tx: Transaction, row: Partner, state: Partnership) {
-	return recordActivity(tx, {
-		subject: { type: "partnership", id: row.id, label: row.name },
-		action: state === "sent" || state === "received" ? "created" : "updated",
-		note: partnerLabels.label("partnership", state),
-	});
-}
+const subject = (row: Partner) => ({ type: "partnership" as const, id: row.id, label: row.name });
 async function add(
 	tx: Transaction,
 	peer: string,
@@ -44,7 +38,11 @@ async function add(
 		.insert(partnership)
 		.values({ organizationId: currentTenant().organizationId, peer, name, key, state })
 		.returning();
-	await log(tx, row, state);
+	await recordActivity(tx, {
+		action: "created",
+		subject: subject(row),
+		note: partnerLabels.label("partnership", state),
+	});
 }
 export function request(code: string) {
 	return db.transaction(async (tx) => {
@@ -55,7 +53,12 @@ export function request(code: string) {
 }
 async function setState(tx: Transaction, row: Partner, state: Partnership) {
 	await tx.update(partnership).set({ state }).where(idInTenant(partnership, row.id));
-	await log(tx, row, state);
+	await recordActivity(tx, {
+		action: "updated",
+		subject: subject(row),
+		before: row,
+		after: { state },
+	});
 }
 export function decide(id: number, action: Decision) {
 	return db.transaction(async (tx) => {

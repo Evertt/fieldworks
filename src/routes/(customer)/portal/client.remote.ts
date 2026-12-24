@@ -12,7 +12,6 @@ import * as v from "valibot";
 
 import { everyLoggedType } from "#lib/activity/index.ts";
 import { siteColumns } from "#lib/customers/server/index.ts";
-import { dayOf, monthGrid } from "#lib/dates.ts";
 import {
 	customerUnits,
 	readLocation,
@@ -33,6 +32,7 @@ import {
 	customerWork,
 	listedUnitsOf,
 	photosOf,
+	plannedPerDay,
 	readWorkRecord,
 	reportOrder,
 } from "#lib/orders/server/index.ts";
@@ -135,21 +135,16 @@ export const getPortalOrders = forCustomers.query(async () => {
 export const getPortalCalendar = forCustomers.query(date(), async (day) => {
 	const access = await currentCustomer();
 	const on = day.toString();
-	const active = ne(order.status, "cancelled");
-	const dates = await db
-		.select({ at: order.scheduledFor })
-		.from(order)
-		.where(
-			and(await visibleOrNone("order"), active, inDays(order.scheduledFor, [monthGrid(day).range])),
-		);
-	const byDay = Map.groupBy(dates, ({ at }) => dayOf(at!).toString());
-	const visits = await ordersWhere(
-		access,
-		and(active, inDays(order.scheduledFor, [{ from: on, to: on }])),
-		-1,
-	);
+	const [counts, visits] = await Promise.all([
+		plannedPerDay(day),
+		ordersWhere(
+			access,
+			and(ne(order.status, "cancelled"), inDays(order.scheduledFor, [{ from: on, to: on }])),
+			-1,
+		),
+	]);
 	return {
-		counts: [...byDay].map(([on, { length }]) => ({ on, count: length })),
+		counts,
 		visits: visits.sort((a, b) => Temporal.Instant.compare(a.scheduledFor!, b.scheduledFor!)),
 	};
 });

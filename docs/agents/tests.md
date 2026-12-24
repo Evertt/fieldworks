@@ -139,7 +139,9 @@ on the demo data, and calls remote functions without HTTP. A spec that imports i
   global setup does (about 3 s), and each file gets a copy of its own (milliseconds) as the app's
   `db`. A file may change it; no other file sees that. Check with `rows(sql, args)` and
   `value(sql, args)`, as in e2e, and `organizationId("north")` for the ids. A spec that makes a small
-  database of its own (`vi.mock("#lib/server/db/index.ts")`) still can, in `server-isolated`.
+  database of its own (`vi.mock("#lib/server/db/index.ts")`) still can, in `server-isolated`; one
+  around the order services takes `openOrderFixture(seed)`
+  (`src/tests/unit/lib/orders/server/order-fixture.test-support.ts`).
 - **Who**: `as(actor, work)` runs `work` in a request of `actor`: `north`, `south` or `shltr`'s
   `owner`, `admin`, `member` (a planner), `engineer` or `customer` (a customer's contact), or
   `demoAccount(email)` for another demo user. They're `demo.ts`'s people; for a role the seed has no

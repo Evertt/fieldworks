@@ -319,6 +319,13 @@ it("writes order appointments only in Orders, through appointment and moveWindow
 	).toEqual(["src/lib/orders/appointment.ts"]);
 });
 
+it("counts a month's planned orders with plannedPerDay()", () => {
+	expect(
+		offenders(/\bmonthGrid\(/, ["src/lib/dates.ts", "src/lib/orders/server/planned-days.ts"]),
+		"use plannedPerDay(day) from #lib/orders/server",
+	).toEqual([]);
+});
+
 it("collects absences and reservations only in absencesBetween and engineerAvailability", () => {
 	expect(
 		offenders(/\bcollect\(\s*(?:absences|reservations)\b/, [

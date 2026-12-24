@@ -12,7 +12,7 @@
 		OrderDocuments,
 		JobDetails,
 		OrderLinesCard,
-		PurchasesCard,
+		SupplierCostsCard,
 		OrderPhotosCard,
 		OrderThread,
 		OrderTags,
@@ -89,7 +89,7 @@
 		<UnitsCard {order} />
 		<OrderThread number={order.number} />
 		<OrderDocuments number={order.number} office />
-		<PurchasesCard number={order.number} />
+		<SupplierCostsCard number={order.number} />
 		<OrderPhotosCard
 			orderId={order.id}
 			photos={data.photos}

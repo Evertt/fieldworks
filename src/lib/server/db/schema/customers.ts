@@ -19,6 +19,7 @@ export const customer = tenantTable(
 		mobile: text("mobile"),
 		remarks: text("remarks"),
 		externalId: text("external_id"),
+		// These three are for information only: no price, VAT or planning reads them.
 		maintenanceContract: text("maintenance_contract"),
 		standardMinutes: integer("standard_minutes"),
 		productsWithoutTax: integer("products_without_tax", { mode: "boolean" })

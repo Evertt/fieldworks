@@ -4,6 +4,7 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
+	import YearNav from "#lib/components/year-nav.svelte";
 	import { currentDay } from "#lib/dates.ts";
 	import { formatMinutes } from "#lib/i18n/index.ts";
 
@@ -84,14 +85,7 @@
 <Card.Root>
 	<Card.Header><Card.Title>{m.workforce_contract()}</Card.Title></Card.Header>
 	<Card.Content>
-		<div class="flex items-center gap-3">
-			<Button variant="outline" disabled={year <= 2000} onclick={() => year--}>{year - 1}</Button
-			><strong>{year}</strong><Button
-				variant="outline"
-				disabled={year >= 2100}
-				onclick={() => year++}>{year + 1}</Button
-			>
-		</div>
+		<YearNav bind:year />
 		{#each data.workers as worker (worker.id + "-" + year)}
 			{@const form = keepContract.for(worker.id + "-" + year)}
 			<div class="flex flex-wrap items-center gap-3 border-b py-3">

@@ -85,5 +85,10 @@
 	"workforce_back": "Eerste dag terug (optioneel)",
 	"workforce_bad_sick": "Kies datums tot en met vandaag. De betermelding mag niet voor de eerste ziektedag vallen.",
 	"workforce_same_day": "Ziek en beter op dezelfde dag telt als één ziektedag.",
-	"workforce_approved_hint": "Bij opslaan is het verlof goedgekeurd."
+	"workforce_approved_hint": "Bij opslaan is het verlof goedgekeurd.",
+	"workforce_log_allowance": "Betaald verlof per jaar",
+	"workforce_log_travel": "Reistijd",
+	"workforce_log_correction": "Correctie",
+	"workforce_log_end": "Laatste dag, of eerste werkdag na ziekte",
+	"workforce_log_part": "Deel van de dag"
 }

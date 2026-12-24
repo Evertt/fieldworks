@@ -85,5 +85,8 @@
 					><span class="whitespace-pre-line">{customer.remarks}</span></DetailItem
 				>{/if}
 		</dl>
+		{#if customer.standardMinutes != null || customer.productsWithoutTax || customer.maintenanceContract}
+			<p class="mt-4 text-sm text-muted-foreground">{m.customers_information_only()}</p>
+		{/if}
 	</Card.Content>
 </Card.Root>

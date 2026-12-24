@@ -6,23 +6,27 @@
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { formatCents } from "#lib/i18n/index.ts";
 
-	import { savePurchase, getPurchases, deletePurchase } from "./purchases.remote.ts";
+	import {
+		saveSupplierCost,
+		getSupplierCosts,
+		deleteSupplierCost,
+	} from "./supplier-costs.remote.ts";
 	let { number }: { number: string } = $props();
-	const data = $derived(await getPurchases(number));
-	type Purchase = Awaited<ReturnType<typeof getPurchases>>["purchases"][number];
+	const data = $derived(await getSupplierCosts(number));
+	type SupplierCost = Awaited<ReturnType<typeof getSupplierCosts>>["costs"][number];
 	refreshOnRecordChange(
 		() => ({ type: "order", id: data.id }),
-		() => getPurchases(number).refresh(),
+		() => getSupplierCosts(number).refresh(),
 	);
 </script>
 
-{#snippet dialog(row?: Purchase)}
-	{@const form = savePurchase.for(row ? String(row.id) : "add-" + number)}
-	{@const title = row ? m.orders_purchase_edit() : m.orders_purchase_add()}
+{#snippet dialog(row?: SupplierCost)}
+	{@const form = saveSupplierCost.for(row ? String(row.id) : "add-" + number)}
+	{@const title = row ? m.orders_supplier_cost_edit() : m.orders_supplier_cost_add()}
 	<FormDialog
 		{form}
 		{title}
-		description={m.orders_purchase_note()}
+		description={m.orders_supplier_cost_note()}
 		hidden={{ number, id: row ? String(row.id) : "" }}
 		reset
 	>
@@ -32,17 +36,17 @@
 		<Field.FieldGroup>
 			<TextField
 				field={form.fields.reference}
-				label={m.orders_purchase_reference()}
+				label={m.orders_supplier_cost_reference()}
 				value={row?.reference}
 			/>
 			<TextField
 				field={form.fields.supplier}
-				label={m.orders_purchase_supplier()}
+				label={m.orders_supplier_cost_supplier()}
 				value={row?.supplier}
 			/>
 			<MoneyField
 				field={form.fields.amount}
-				label={m.orders_purchase_amount()}
+				label={m.orders_supplier_cost_amount()}
 				cents={row?.amount}
 			/>
 		</Field.FieldGroup>
@@ -50,20 +54,20 @@
 {/snippet}
 <Card.Root class="print:hidden">
 	<Card.Header
-		><Card.Title>{m.orders_purchase_title()} · {formatCents(data.total)}</Card.Title>
-		<Card.Description>{m.orders_purchase_note()}</Card.Description></Card.Header
+		><Card.Title>{m.orders_supplier_cost_title()} · {formatCents(data.total)}</Card.Title>
+		<Card.Description>{m.orders_supplier_cost_note()}</Card.Description></Card.Header
 	>
 	<Card.Content class="space-y-3">
-		{#each data.purchases as item (item.id)}
+		{#each data.costs as item (item.id)}
 			<div class="flex flex-wrap items-center gap-2 text-sm">
 				<span class="mr-auto">{item.reference} · {item.supplier}</span><strong
 					>{formatCents(item.amount)}</strong
 				>
 				{@render dialog(item)}
 				<DeleteDialog
-					form={deletePurchase.for(String(item.id))}
+					form={deleteSupplierCost.for(String(item.id))}
 					id={String(item.id)}
-					title={m.orders_purchase_remove({ reference: item.reference })}
+					title={m.orders_supplier_cost_remove({ reference: item.reference })}
 					description={item.supplier}
 				/>
 			</div>

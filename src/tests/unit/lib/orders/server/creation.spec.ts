@@ -1,7 +1,5 @@
-import { rmSync } from "node:fs";
-
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import { createOrders, type OrderDraft } from "#lib/orders/server/creation.ts";
 import { setOrderUnits } from "#lib/orders/server/units.ts";
@@ -31,54 +29,14 @@ vi.mock("#lib/orders/server/hooks.ts", () => ({
 	saveUnitParts: (change: unknown) => unitParts(change),
 }));
 
-// A temporary database with the tables the service touches. Not an in-memory one: libsql gives a
-// transaction a connection of its own, which wouldn't see it.
-const folder = await vi.hoisted(async () => {
-	const [fs, os, path] = await Promise.all([
-		import("node:fs"),
-		import("node:os"),
-		import("node:path"),
-	]);
-	return fs.mkdtempSync(path.join(os.tmpdir(), "creation-spec-"));
-});
 vi.mock("#lib/server/db/index.ts", async () => {
-	const path = await import("node:path");
-	const { createClient } = await import("@libsql/client");
-	const { drizzle } = await import("drizzle-orm/libsql");
-	const schema = await import("#lib/server/db/schema.ts");
-	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
-	await client.executeMultiple(`
-		create table deletion_row (organization_id text, table_name text, "values" text);
-		create table customer (id integer primary key, organization_id text not null);
-		create table engineer (id integer primary key, organization_id text not null);
-		create table equipment (
-			id integer primary key, organization_id text not null, customer_id integer not null
-		);
-		create table "order" (
-			id integer primary key, organization_id text not null, number text not null,
-			customer_id integer not null, engineer_id integer,
-			type text not null, status text not null, priority text not null,
-			description text not null, scheduled_for integer, scheduled_until integer, customer_reference text, purchase_number text,
-            contact_name text, contact_phone text, contact_email text, planning_remarks text, customer_remarks text, external_id text, completed_at integer,
-			labor_hours real not null default 0, created_at integer not null default (unixepoch())
-		);
-		create table order_unit (
-			organization_id text not null, order_id integer not null, customer_id integer not null,
-			equipment_id integer not null, position integer not null,
-			primary key (order_id, equipment_id)
-		);
-		create unique index order_unit_order_position on order_unit (order_id, position);
+	const { openOrderFixture } = await import("./order-fixture.test-support.ts");
+	return openOrderFixture(`
 		insert into customer values (1, 'north'), (2, 'north'), (3, 'south');
-		insert into engineer values (1, 'north'), (2, 'south');
+		insert into engineer (id, organization_id, name) values (1, 'north', 'Eli'), (2, 'south', 'Sam');
 		insert into equipment values (10, 'north', 1), (11, 'north', 2), (12, 'south', 3),
 			(13, 'north', 1), (14, 'north', 1);
 	`);
-	return { db: drizzle(client, { schema }) };
-});
-
-afterAll(() => {
-	db.$client.close();
-	rmSync(folder, { recursive: true, force: true });
 });
 
 const tenant = (organizationId: string): Tenant => ({

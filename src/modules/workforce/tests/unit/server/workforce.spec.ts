@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
+import { getSubjectActivity } from "#lib/components/activity/activity.remote.ts";
 import { currentDay, mondayOf } from "#lib/dates.ts";
 import { getAbsences } from "#lib/engineers/ui/availability.remote.ts";
 import { getTriage } from "#lib/orders/remotes.ts";
@@ -383,4 +384,28 @@ test("the gate selects the audience for a manager who is also an engineer", asyn
 	} finally {
 		await rows("update member set role='engineer' " + membership, [erik.email]);
 	}
+});
+
+test("the log names what changed: hours as a duration, a project by its name", async () => {
+	const engineerId = String((await mine()).team[0].id);
+	await as(north.owner, () => submit(keepOption, { name: "Stocktaking", kind: "project" }));
+	const project = await value("select id from workforce_option where name='Stocktaking'");
+	const input = { engineerId, day: "2033-02-02", minutes: 60 };
+	const saved = (more: object = {}) =>
+		as(north.owner, () => submit(manageTime, { ...input, ...more }));
+	expect(await saved()).toMatchObject({ status: 200 });
+	const id = String(await value("select max(id) from workforce_time"));
+	const change = { id, revision: "1", minutes: 90, projectId: String(project) };
+	expect(await saved(change)).toMatchObject({ status: 200 });
+	const [entry] = await as(north.member, () =>
+		data(getSubjectActivity, { type: "workforce_time", id }),
+	);
+	expect(entry.changes).toHaveLength(2);
+	expect(entry.changes).toEqual(
+		expect.arrayContaining([
+			{ field: "Project", before: "—", after: "Stocktaking" },
+			expect.objectContaining({ field: "Work", after: expect.stringContaining("30") }),
+		]),
+	);
+	expect(entry.subject.target).not.toBeNull();
 });

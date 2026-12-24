@@ -85,5 +85,10 @@
 	"workforce_back": "First day back (optional)",
 	"workforce_bad_sick": "Use dates up to today. Recovery cannot be before the first sick day.",
 	"workforce_same_day": "Sickness and recovery on the same day count as one sick day.",
-	"workforce_approved_hint": "Saving records approved leave."
+	"workforce_approved_hint": "Saving records approved leave.",
+	"workforce_log_allowance": "Paid leave per year",
+	"workforce_log_travel": "Travel",
+	"workforce_log_correction": "Correction",
+	"workforce_log_end": "Last day, or first day back after sickness",
+	"workforce_log_part": "Part of the day"
 }

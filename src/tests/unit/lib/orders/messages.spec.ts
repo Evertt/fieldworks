@@ -64,8 +64,14 @@ test("order conversation rings the other side and never logs message text", asyn
 		const { value } = await mixed.next();
 		if (!value) throw Error("Missing changes");
 		expect(await as(north.customer, () => feedFor()(value))).toMatchObject([
-			{ type: "order", id: String(id), action: "updated" },
+			{ type: "order", id: String(id), action: "updated", stream: "record" },
 		]);
+		for (const who of [north.engineer, north.owner]) {
+			expect((await as(who, () => feedFor()(value))).map(({ stream }) => stream)).toEqual([
+				"record",
+				"thread",
+			]);
+		}
 	} finally {
 		mixed.stop();
 	}

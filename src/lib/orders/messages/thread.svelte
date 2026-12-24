@@ -19,7 +19,7 @@
 	const thread = $derived(await read());
 	const form = $derived((field ? postFieldMessage : postOfficeMessage).for(number));
 	refreshOnRecordChange(
-		() => ({ type: "order", id: thread.orderId }),
+		() => ({ type: "order", id: thread.orderId, stream: "thread" }),
 		() => read().refresh(),
 	);
 </script>
