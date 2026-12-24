@@ -11,6 +11,7 @@ import { demoPdf } from "#lib/server/db/seed/documents.ts";
 import { getPortalOrder } from "#routes/(customer)/portal/client.remote.ts";
 import { getMyOrder } from "#routes/(field)/my/portal.remote.ts";
 import { GET } from "#routes/documents/order/[id]/+server.ts";
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,
@@ -185,7 +186,12 @@ test("only the office can share and withdraw a document, including by direct URL
 	expect(await get(shltr.engineer)).toBe(200);
 	expect(await list(shltr.customer)).toEqual([]);
 	await expect(get(shltr.customer)).rejects.toMatchObject({ status: 404 });
-	const share = { id: key, title, customerVisible: true };
+	const share = {
+		version: await versionOf(shltr.member, "order_document", Number(key)),
+		id: key,
+		title,
+		customerVisible: true,
+	};
 	expect(await as(shltr.engineer, () => submit(editDocument, share))).toMatchObject({
 		status: 403,
 	});
@@ -193,7 +199,13 @@ test("only the office can share and withdraw a document, including by direct URL
 	expect(await list(shltr.customer)).toHaveLength(1);
 	expect(await get(shltr.customer)).toBe(200);
 	await expect(get(south.owner)).rejects.toMatchObject({ status: 404 });
-	await as(shltr.member, () => submit(editDocument, { id: key, title }));
+	await as(shltr.member, async () =>
+		submit(editDocument, {
+			version: await versionOf(shltr.member, "order_document", Number(key)),
+			id: key,
+			title,
+		}),
+	);
 	await expect(get(shltr.customer)).rejects.toMatchObject({ status: 404 });
 	await as(shltr.member, () => submit(deleteDocument, { id: key }));
 	expect(await list(shltr.member)).toEqual([]);

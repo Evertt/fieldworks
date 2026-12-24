@@ -6,6 +6,7 @@
  *   with core's message: `unitBySerial()`
  *   (`#lib/equipment/server/index.ts`), `customerByCode()` (`#lib/customers/server/index.ts`) and
  *   `orderByNumber()` (`#lib/orders/server/index.ts`).
+ * - `saveAndLog()` saves a tenant record and logs its changes.
  * - `deleteAndLog()` deletes a record and logs it; `defineRemoval()` makes a section's
  *   `removeX(id)`: find it or 404, refuse while something still needs it, delete and log, keeping
  *   its rows aside for Undo.
@@ -16,7 +17,7 @@
  * Refusals are thrown as a `Refused` (`./refused.ts`).
  */
 import { error } from "@sveltejs/kit";
-import { and, eq, ne, type SQL, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, ne, type SQL, sql } from "drizzle-orm";
 import type { SelectResultFields } from "drizzle-orm/query-builders/select.types";
 import type { SelectedFields, SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
@@ -24,7 +25,8 @@ import { moved } from "#lib/ordering.ts";
 import type { MoveDirection } from "#lib/schema.ts";
 
 import { type LoggedSubjects, recordActivity, type Subject } from "./activity/index.ts";
-import { idInTenant, inTenant, type TenantTable } from "./auth/session.ts";
+import { refuseIfChanged } from "./activity/version.ts";
+import { currentTenant, idInTenant, inTenant, type TenantTable } from "./auth/session.ts";
 import { refuseIfReferenced } from "./db/errors.ts";
 import { db, type Runner, type Transaction } from "./db/index.ts";
 import { Refused } from "./refused.ts";
@@ -117,6 +119,68 @@ export function lookupBy<Default extends SelectedFields>(
 	) as Lookup<Default>;
 }
 
+/**
+ * Save in the caller's transaction. Pass the tenant row read in that transaction for an
+ * update and the version the editor saw (zero before the first entry). An import reads
+ * and applies its changes together, without an intervening edit form.
+ */
+export async function saveAndLog<T extends SQLiteTable & { organizationId: SQLiteColumn }>(
+	tx: Transaction,
+	table: T,
+	{
+		before,
+		values,
+		type,
+		label,
+		parent,
+		version,
+		note,
+		after = values,
+		key,
+	}: {
+		before?: object | null;
+		values: Partial<T["$inferInsert"]>;
+		type: Subject["type"];
+		label: string;
+		parent?: Subject | null;
+		version: number | undefined | "import";
+		note?: string;
+		/** When the form also replaces child rows, include those in the comparison. */
+		after?: object;
+		/** A record keyed by its owner instead of an auto-incrementing id. */
+		key?: { column: SQLiteColumn; id: number };
+	},
+): Promise<number> {
+	const target: SQLiteTable & { organizationId: SQLiteColumn } = table;
+	const column = key?.column ?? getTableColumns(target).id;
+	const write = async () => {
+		if (!before)
+			return tx
+				.insert(target)
+				.values({ ...values, organizationId: currentTenant().organizationId })
+				.returning({ id: column });
+		const id = key?.id ?? ("id" in before ? before.id : undefined);
+		if (typeof id !== "number") throw new Error("Missing record id");
+		if (version !== "import") await refuseIfChanged(tx, { type, id }, version ?? 0);
+		return tx
+			.update(target)
+			.set(values)
+			.where(and(inTenant(table), eq(column, id)))
+			.returning({ id: column });
+	};
+	const [saved] = await write();
+	const id = Number(saved.id);
+	await recordActivity(tx, {
+		action: before ? "updated" : "created",
+		subject: { type, id, label },
+		parent,
+		before,
+		after,
+		note,
+	});
+	return id;
+}
+
 /** A deletion: the record (`subject`, by its id) and how it's logged and refused. */
 interface Deleting extends LoggedSubjects {
 	/** The transaction it's part of; otherwise it makes its own. */
@@ -135,9 +199,6 @@ interface Deleting extends LoggedSubjects {
  * `await deleteAndLog(equipmentLocation, { tx, ...subjects(location, owner) })`. The checks before
  * it differ per section (counts of orders, a material in use), so they stay with the caller, or in
  * `defineRemoval()`'s `blockers`.
- *
- * Deleting is the one change that always looks the same. An update varies (`ignore`, a `note`, a
- * check in between) and spells out which fields are compared, so it's written out where it's made.
  */
 export function deleteAndLog(
 	table: SQLiteTable & TenantTable,

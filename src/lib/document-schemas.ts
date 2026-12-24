@@ -6,7 +6,7 @@
 import * as v from "valibot";
 
 import { MAX_DOCUMENT_TITLE } from "./documents.ts";
-import { id, text, textMax } from "./schema.ts";
+import { hiddenInt, id, text, textMax } from "./schema.ts";
 
 export function documentSchemas<
 	const Parent extends v.ObjectEntries,
@@ -20,7 +20,7 @@ export function documentSchemas<
 			...fields,
 			file: v.file(m.equipment_documents_file_required),
 		}),
-		edit: v.object({ id: id(), title, ...fields }),
+		edit: v.object({ version: v.optional(hiddenInt()), id: id(), title, ...fields }),
 		remove: v.object({ id: id() }),
 	};
 }

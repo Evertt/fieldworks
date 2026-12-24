@@ -1,7 +1,3 @@
-/**
- * The records' documents (a unit's manuals, a location's plans, an order's attachments): what the
- * server takes for one (`readDocument()`), and `defineDocuments()`, the one way to keep them.
- */
 import { and, asc, eq } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
@@ -16,10 +12,15 @@ import {
 import { numberFormatter } from "#lib/i18n/format.ts";
 import { changeOrNotFound, visible, visibleOrNone } from "#lib/server/access/index.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+/**
+ * The records' documents (a unit's manuals, a location's plans, an order's attachments): what the
+ * server takes for one (`readDocument()`), and `defineDocuments()`, the one way to keep them.
+ */
+import { editVersion } from "#lib/server/activity/version.ts";
 import { currentTenant, idInTenant, inTenant, type TenantTable } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog, deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { documentStore } from "./photos.ts";
@@ -92,7 +93,7 @@ type ParentColumn<Row> = {
 /** A kind of document: whose it is, and what it says besides its title. */
 interface DocumentKind<T extends DocumentTable, Parent, Field> {
 	/** Its type in the activity log and the access registry, which has it as a part of its parent's. */
-	type: LoggedType;
+	type: Exclude<LoggedType, "order" | "company">;
 	table: T;
 	/** The kind's own folder in the store (`./keys.ts`), which its sweep goes through. */
 	prefix: (organizationId: string) => string;
@@ -186,19 +187,16 @@ export function defineDocuments<
 		},
 
 		/** Changes what the document `id` says, logged when something changed. */
-		async update(id: number, said: Fields) {
+		async update(id: number, { version, ...said }: Fields & { version?: number }) {
 			await db.transaction(async (tx) => {
 				const { found, parent: owner } = await toChange(tx, id);
-				await tx
-					.update(table as DocumentTable)
-					.set(said)
-					.where(idInTenant(table, id));
-				await recordActivity(tx, {
-					action: "updated",
-					subject: { type, id, label: said.title },
-					parent: owner,
+				await saveAndLog(tx, table as DocumentTable, {
 					before: found,
-					after: said,
+					values: said,
+					type,
+					label: said.title,
+					parent: owner,
+					version,
 				});
 			});
 		},
@@ -222,6 +220,7 @@ export function defineDocuments<
 			const rows = await db
 				.select({
 					id: table.id,
+					version: editVersion(type, table.id),
 					title: table.title,
 					contentType: table.contentType,
 					size: table.size,

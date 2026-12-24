@@ -16,6 +16,7 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { getTimeZone } from "#lib/dates.ts";
 	import { formatDate } from "#lib/i18n/index.ts";
@@ -50,11 +51,11 @@
 	type Start = Partial<Omit<TimeEntry, "day">> & { day: Temporal.PlainDate };
 
 	let start = $state.raw<Start | null>(null);
-	let open = $state(false);
+	const shown = new ShownRecord(() => start);
 	let removing = $state.raw<TimeEntry | null>(null);
 	let removeOpen = $state(false);
 
-	const form = $derived(saveOrderTime.for(start?.id ? `time-${start.id}` : `order-${order.id}`));
+	const form = $derived(saveOrderTime.for(shown.key));
 	const fields = $derived(form.fields);
 
 	function add() {
@@ -62,12 +63,12 @@
 			engineerId: order.engineerId,
 			...suggestEntry(visit, entries, Temporal.Now.instant(), getTimeZone()),
 		};
-		open = true;
+		shown.open = true;
 	}
 
 	function change(entry: TimeEntry) {
 		start = entry;
-		open = true;
+		shown.open = true;
 	}
 
 	/** Zero reads as nothing entered. */
@@ -135,14 +136,14 @@
 			{form}
 			title={start.id ? m.orders_time_edit_title() : m.orders_time_add()}
 			hidden={{
-				version: start.id ? String(start.version) : undefined,
+				version: start.id ? shown.version : undefined,
 				orderId: String(order.id),
 				entryId: start.id ? String(start.id) : undefined,
 			}}
 			done={m.orders_time_saved()}
 			reset
 			class="sm:max-w-lg"
-			bind:open
+			bind:open={shown.open}
 		>
 			<Field.FieldGroup class="grid grid-cols-2 gap-4">
 				{#if engineers}

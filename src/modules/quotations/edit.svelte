@@ -22,10 +22,8 @@
 	const title = $derived(
 		!offer ? m.quotations_new() : offer.state === "draft" ? m.common_edit() : m.quotations_revise(),
 	);
-	// A form of its own per version: what was typed on an older one never goes in as a newer.
-	const form = $derived(saveQuotation.for(offer ? `${offer.id}-${offer.logVersion}` : "new"));
-	// As text, so the rows start over with each version, not with every refresh.
-	const saved = $derived(JSON.stringify({ version: offer?.logVersion, lines: offer?.lines ?? [] }));
+	const form = $derived(saveQuotation.for(shown.key));
+	const saved = $derived(JSON.stringify({ opening: shown.key, lines: offer?.lines ?? [] }));
 	const lines = $derived.by(() => {
 		const { lines: from } = JSON.parse(saved) as { lines: Line[] };
 		return lineItems(() => (from.length ? from.map(lineRow) : [newLineRow()]));
