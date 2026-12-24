@@ -42,13 +42,19 @@ interface SettingsOptions<Table extends SettingsTable, Schema> {
 	defaults?: () => Partial<Table["$inferInsert"]>;
 	/** The settings page's form: the columns a manager changes. */
 	schema: Schema;
+	/** Settings-only modules have no section to return to. */
+	settingsOnly?: boolean;
 }
 
 /** The tenant's settings of `moduleId`, kept in `table` (see above). */
 export function defineTenantSettings<
 	Table extends SettingsTable,
 	Schema extends GenericSchema<RemoteFormInput, Partial<Table["$inferInsert"]>>,
->(moduleId: ModuleId, table: Table, { subject, defaults, schema }: SettingsOptions<Table, Schema>) {
+>(
+	moduleId: ModuleId,
+	table: Table,
+	{ subject, defaults, schema, settingsOnly }: SettingsOptions<Table, Schema>,
+) {
 	type Settings = Table["$inferSelect"];
 	const settingsTable = table as SettingsTable;
 	const ofTenant = () => eq(table.organizationId, currentTenant().organizationId);
@@ -99,7 +105,7 @@ export function defineTenantSettings<
 			});
 			void getSettings().refresh();
 			// A module's section is at its id (its `routes/(app)/+page.svelte`).
-			redirect(303, `/${moduleId}`);
+			redirect(303, settingsOnly ? "/settings" : `/${moduleId}`);
 		},
 	) as unknown as RemoteForm<InferInput<Schema>, never>;
 

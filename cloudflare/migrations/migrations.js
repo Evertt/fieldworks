@@ -45,6 +45,7 @@ import m0042 from './0042_order-details-and-documents.sql';
 import m0043 from './0043_add-stock-locations.sql';
 import m0044 from './0044_field-orders-quotations.sql';
 import m0045 from './0045_import-records.sql';
+import m0046 from './0046_service-charges.sql';
 
   export default {
     journal,
@@ -94,7 +95,8 @@ m0041,
 m0042,
 m0043,
 m0044,
-m0045
+m0045,
+m0046
     }
   }
   

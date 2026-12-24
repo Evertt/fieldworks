@@ -92,7 +92,7 @@ transactie van de aanroeper.
 - <SourceLink path="src/modules/materials/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/materials">de map van de module</SourceLink>.
 - <SourceLink path="src/modules/materials/model.ts" line={64}>holdsStock()</SourceLink>: welke statussen
   voorraad vasthouden.
-- <SourceLink path="src/modules/materials/server/stock.ts" line={217}>moveOrderStock()</SourceLink>:
+- <SourceLink path="src/modules/materials/server/stock.ts" line={218}>moveOrderStock()</SourceLink>:
   het voorraadboek volgt de opdracht.
 - <SourceLink path="src/modules/materials/form-parts/orders.form.ts">orders.form.ts</SourceLink>: het
   deel van het formulier.

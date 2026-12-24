@@ -364,6 +364,28 @@ await db.transaction(async (tx) => {
 		await insertRows(tx, schema.orderNote, rows.orderNotes);
 		// SHLTR's units' manuals and declarations; their files once the transaction has committed.
 		if (data.profile === "shltr") {
+			// A visit with both legs of travel, keeping the order's seeded labour total.
+			const job = rows.orders.find(
+				(o) => o.status === "in_progress" && o.engineerId && o.laborHours >= 0.25,
+			);
+			const worker = rows.engineers.find((e) => e.id === job?.engineerId);
+			if (job && worker) {
+				const entry = {
+					organizationId,
+					orderId: job.id,
+					engineerId: worker.id,
+					workerName: worker.name,
+					day: toDay(now),
+					workMinutes: Math.round(job.laborHours * 60) - 15,
+					extraMinutes: 15,
+					travelToMinutes: 25,
+					travelBackMinutes: 20,
+					distanceTo: 21,
+					distanceBack: 21,
+				};
+				await tx.insert(schema.orderTime).values(entry);
+				count("orderTime", [entry]);
+			}
 			const unitIds = new Map(
 				data.equipments.flatMap((e) => (e.name ? [[e.name, rowId.equipment(e.id)] as const] : [])),
 			);

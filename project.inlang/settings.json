@@ -23,6 +23,7 @@
 			"./messages/{locale}/bugs.json",
 			"./messages/{locale}/wiki.json",
 			"./src/modules/automations/messages/{locale}/automations.json",
+			"./src/modules/charges/messages/{locale}/charges.json",
 			"./src/modules/checklists/messages/{locale}/checklists.json",
 			"./src/modules/condition/messages/{locale}/condition.json",
 			"./src/modules/contracts/messages/{locale}/contracts.json",
