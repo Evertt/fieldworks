@@ -21,7 +21,7 @@ enough of each to be well stocked again. Change it as you like before you save i
 ## Order it
 
 A purchase order starts as a draft: a supplier, when you expect it, and materials with a quantity and
-what they cost. **Order** makes it final. Tick the box to mail it to the supplier as well. Fieldworks
+what they cost. Enter whole pieces and up to two decimals for other units. The email includes the remarks on the order. **Order** makes it final. Tick the box to mail it to the supplier as well. Fieldworks
 remembers what each material cost and where you bought it, for the next time.
 
 ## Take in what comes
@@ -29,6 +29,8 @@ remembers what each material cost and where you bought it, for the next time.
 **Receive goods** asks how much of each material came, and where it goes: the warehouse, or a van.
 It goes straight into stock, with the purchase order's number in the material's history. A delivery
 in parts is fine: the order stays open until everything is there, or until you cancel the rest.
+
+A stale draft, supplier record or receipt is refused. Reopen the latest version before trying again.
 
 Suppliers are under **Suppliers** on the same page. Only the office sees purchasing: engineers and
 customers never see what things cost you.

@@ -54,7 +54,7 @@
 	);
 	function pick(value: string, index: number) {
 		const cost = choices.materials.find(({ id }) => String(id) === value)?.unitCost;
-		if (cost) fields.lines[index].unitCost.set(cost / 100);
+		fields.lines[index].unitCost.set((cost ?? 0) / 100);
 	}
 </script>
 
@@ -83,7 +83,10 @@
 	title={purchase
 		? m.purchasing_supplier_edit({ name: purchase.order.number })
 		: m.purchasing_new()}
-	hidden={{ id: purchase ? String(purchase.order.id) : "" }}
+	hidden={{
+		revision: purchase ? String(purchase.order.revision) : undefined,
+		id: purchase ? String(purchase.order.id) : "",
+	}}
 	done={m.purchasing_saved()}
 	ondone={(number) => {
 		if (number) onsaved?.(number);
@@ -150,7 +153,7 @@
 		{/if}
 		<TextField
 			field={fields.remarks}
-			label={m.purchasing_remarks()}
+			label={m.purchasing_supplier_message()}
 			value={purchase?.order.remarks}
 			multiline
 		/>

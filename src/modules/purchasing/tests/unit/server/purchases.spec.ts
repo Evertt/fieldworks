@@ -1,6 +1,7 @@
-/** Buying materials on the seeded demo database: a draft, ordering it, taking it in, and tenancy. */
 import { expect, test } from "vite-plus/test";
 
+/** Buying materials on the seeded demo database: a draft, ordering it, taking it in, and tenancy. */
+import { lineCost } from "#modules/purchasing/model.ts";
 import {
 	callOffPurchase,
 	getPurchase,
@@ -82,11 +83,18 @@ test("what's ordered comes into stock in parts, and the order is then received",
 	expect(order.status).toBe("draft");
 	expect(lines).toMatchObject([{ quantity: 5, received: 0, unitCost: 250 }]);
 
-	await as(north.member, () => submit(orderPurchase, { id: String(order.id) }));
+	await as(north.member, () =>
+		submit(orderPurchase, {
+			revision: String(order.revision),
+			supplierRevision: "1",
+			id: String(order.id),
+		}),
+	);
 	const receive = (quantity: number) =>
 		as(north.member, () =>
 			submit(receiveGoods, {
 				id: String(order.id),
+				revision: String(lines[0].received ? 3 : 2),
 				locationId: "",
 				lines: [{ lineId: String(lines[0].id), quantity }],
 			}),
@@ -123,8 +131,14 @@ test("a material that runs low is offered until it's ordered, at who sold it las
 	const number = await draft(from, material);
 	expect(await low()).toBeUndefined();
 	const { order } = await read(number);
-	await as(north.member, () => submit(orderPurchase, { id: String(order.id) }));
-	await as(north.member, () => submit(callOffPurchase, { id: String(order.id) }));
+	await as(north.member, () =>
+		submit(orderPurchase, {
+			revision: String(order.revision),
+			supplierRevision: "1",
+			id: String(order.id),
+		}),
+	);
+	await as(north.member, () => submit(callOffPurchase, { revision: "2", id: String(order.id) }));
 	expect((await read(number)).order.status).toBe("cancelled");
 	expect(await low()).toMatchObject({ supplierId: from, unitCost: 250 });
 });
@@ -144,10 +158,17 @@ test("half a piece doesn't come in, and neither does anything of a refused deliv
 		[from],
 	);
 	const { order, lines } = await read(number);
-	await as(north.member, () => submit(orderPurchase, { id: String(order.id) }));
+	await as(north.member, () =>
+		submit(orderPurchase, {
+			revision: String(order.revision),
+			supplierRevision: "1",
+			id: String(order.id),
+		}),
+	);
 	const refused = await as(north.member, () =>
 		submit(receiveGoods, {
 			id: String(order.id),
+			revision: "2",
 			locationId: "",
 			lines: lines.map(({ id }, i) => ({ lineId: String(id), quantity: i ? 0.5 : 4 })),
 		}),
@@ -160,7 +181,12 @@ test("ordering by mail needs the supplier's address", async () => {
 	const number = await draft(await supplier("No Mail"), await part("BUY-5", 0));
 	const { order } = await read(number);
 	const refused = await as(north.member, () =>
-		submit(orderPurchase, { id: String(order.id), mail: true }),
+		submit(orderPurchase, {
+			revision: String(order.revision),
+			supplierRevision: "1",
+			id: String(order.id),
+			mail: true,
+		}),
 	);
 	expect(refused).toHaveProperty("issues");
 	expect((await read(number)).order.status).toBe("draft");
@@ -178,7 +204,13 @@ test("another organization neither sees nor changes it, nor buys with its record
 	expect(choices.suppliers.some(({ id }) => id === from)).toBe(false);
 
 	expect(
-		await as(shltr.owner, () => submit(orderPurchase, { id: String(order.id) })),
+		await as(shltr.owner, () =>
+			submit(orderPurchase, {
+				revision: String(order.revision),
+				supplierRevision: "1",
+				id: String(order.id),
+			}),
+		),
 	).toMatchObject({ status: 404 });
 	expect(
 		await as(shltr.owner, () =>
@@ -199,4 +231,104 @@ test("engineers, and an organization without the module, get none of it", async 
 			status: 404,
 		});
 	});
+});
+
+test("duplicate lines and competing partial receipts never double the stock", async () => {
+	const material = await part("BUY-RACE", 0);
+	const number = await draft(await supplier("Race"), material);
+	const { order, lines } = await read(number);
+	const id = String(order.id);
+	await as(north.member, () => submit(orderPurchase, { id, revision: "1", supplierRevision: "1" }));
+	const line = { lineId: String(lines[0].id), quantity: 1 };
+	const receive = (items = [line]) =>
+		as(north.member, () =>
+			submit(receiveGoods, { id, revision: "2", locationId: "", lines: items }),
+		);
+	expect(await receive([line, line])).toHaveProperty("issues");
+	expect(await stock(material)).toBe(0);
+	const attempts = await Promise.all([receive(), receive()]);
+	expect(attempts.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 400]);
+	expect(await stock(material)).toBe(1);
+	expect((await read(number)).lines[0].received).toBe(1);
+	expect(
+		await as(north.member, () => submit(callOffPurchase, { id, revision: "2" })),
+	).toHaveProperty("issues");
+});
+test("draft edits, supplier changes and placing an order are checked against what was reviewed", async () => {
+	const material = await part("BUY-STALE", 0);
+	const supplierId = String(await supplier("First", "test@example.org"));
+	const number = await draft(Number(supplierId), material);
+	const { order } = await read(number);
+	const id = String(order.id);
+	const edit = () =>
+		as(north.member, () =>
+			submit(storePurchase, {
+				...empty,
+				id,
+				supplierId,
+				revision: "1",
+				lines: [{ materialId: String(material), quantity: 3, unitCost: 1 }],
+			}),
+		);
+	expect((await edit()).status).toBe(200);
+	expect(await edit()).toHaveProperty("issues");
+	expect(
+		await as(north.member, () =>
+			submit(orderPurchase, { id, revision: "1", supplierRevision: "1" }),
+		),
+	).toHaveProperty("issues");
+	const change = () =>
+		as(north.member, () =>
+			submit(storeSupplier, {
+				...noDetails,
+				id: supplierId,
+				revision: "1",
+				name: "First",
+				email: "new@example.org",
+			}),
+		);
+	expect((await change()).status).toBe(200);
+	expect(await change()).toHaveProperty("issues");
+	expect(
+		await as(north.member, () =>
+			submit(orderPurchase, { id, revision: "2", supplierRevision: "1", mail: true }),
+		),
+	).toHaveProperty("issues");
+	expect((await read(number)).order.status).toBe("draft");
+});
+test("only usable quantities are ordered and the list rounds half cents like the detail", async () => {
+	const id = await part("BUY-CENTS", 0);
+	const from = await supplier("Rounding");
+	const save = (quantity: number, unitCost = 0.5) =>
+		as(north.member, () =>
+			submit(storePurchase, {
+				...empty,
+				supplierId: String(from),
+				lines: [{ materialId: String(id), quantity, unitCost }],
+			}),
+		);
+	expect(await save(0.5)).toHaveProperty("issues");
+	await rows("update material set unit='m' where id=?", [id]);
+	expect(await save(0.001)).toHaveProperty("issues");
+	expect(await save(0.29, 1.005)).toHaveProperty("issues");
+	expect((await save(0.29)).status).toBe(200);
+	const [first] = await as(north.member, () => data(getPurchases, ["draft"]));
+	expect(first.total).toBe(15);
+	const { order, lines } = await read(first.number);
+	expect(lineCost(lines[0])).toBe(first.total);
+	const key = String(order.id);
+	await as(north.member, () =>
+		submit(orderPurchase, { id: key, revision: "1", supplierRevision: "1" }),
+	);
+	expect(
+		await as(north.member, () =>
+			submit(receiveGoods, {
+				id: key,
+				revision: "2",
+				locationId: "",
+				lines: [{ lineId: String(lines[0].id), quantity: 0.005 }],
+			}),
+		),
+	).toHaveProperty("issues");
+	expect(await stock(id)).toBe(0);
 });

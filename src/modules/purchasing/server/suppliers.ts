@@ -15,6 +15,7 @@ export const suppliers = () =>
 	db
 		.select({
 			id: supplier.id,
+			revision: supplier.revision,
 			name: supplier.name,
 			contactName: supplier.contactName,
 			email: supplier.email,
@@ -35,7 +36,7 @@ export const suppliers = () =>
 		.orderBy(asc(supplier.name));
 
 /** Adds a supplier, or changes the tenant's supplier `id`. */
-export const saveSupplier = ({ id, email, ...input }: SupplierInput) =>
+export const saveSupplier = ({ id, revision, email, ...input }: SupplierInput) =>
 	db.transaction(async (tx) => {
 		const { organizationId } = currentTenant();
 		const values = { ...input, email: email || null };
@@ -51,7 +52,11 @@ export const saveSupplier = ({ id, email, ...input }: SupplierInput) =>
 				await tx.select().from(supplier).where(idInTenant(supplier, id)),
 				m.purchasing_supplier_not_found(),
 			);
-			await tx.update(supplier).set(values).where(idInTenant(supplier, id));
+			if (revision !== before.revision) throw new Refused(m.common_save_changed());
+			await tx
+				.update(supplier)
+				.set({ ...values, revision: revision + 1 })
+				.where(idInTenant(supplier, id));
 			await recordActivity(tx, {
 				action: "updated",
 				subject: { type: "supplier", id, label: input.name },

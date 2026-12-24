@@ -11,6 +11,7 @@
 	import { formatCents, formatDate } from "#lib/i18n/index.ts";
 	import { formatQuantity } from "#modules/materials/api/quantity.ts";
 	import { purchaseStatusDisplay } from "#modules/purchasing/display.ts";
+	import { lineCost as cost } from "#modules/purchasing/model.ts";
 	import PurchaseDialog from "#modules/purchasing/purchase-dialog.svelte";
 	import {
 		callOffPurchase,
@@ -24,8 +25,6 @@
 	const purchase = $derived(await getPurchase(params.number));
 	const order = $derived(purchase.order);
 	const supplier = $derived(purchase.supplier);
-	const cost = (line: { quantity: number; unitCost: number }) =>
-		Math.round(line.quantity * line.unitCost);
 	const total = $derived(purchase.lines.reduce((sum, line) => sum + cost(line), 0));
 
 	const place = $derived(orderPurchase.for(String(order.id)));
@@ -40,44 +39,48 @@
 	{#snippet badges()}
 		<EnumBadge display={purchaseStatusDisplay} value={order.status} />
 	{/snippet}
-	{#snippet actions()}
-		{#if order.status === "draft"}
-			<FormDialog
-				form={place}
-				title={m.purchasing_place_title({ number: order.number })}
-				description={m.purchasing_place_description()}
-				submitLabel={m.purchasing_place()}
-				hidden={{ id: String(order.id) }}
-				done={(sent) => (sent ? m.purchasing_placed() : m.purchasing_placed_no_mail())}
-			>
-				{#snippet trigger(props)}<Button {...props}>{m.purchasing_place()}</Button>{/snippet}
-				{#if supplier.email}
-					<CheckboxField
-						field={place.fields.mail}
-						label={m.purchasing_place_mail({ email: supplier.email })}
-					/>
-				{/if}
-			</FormDialog>
-			<PurchaseDialog {purchase} label={m.purchasing_edit()} variant="outline" />
-		{:else if order.status === "ordered"}
-			<ReceiveDialog {purchase} />
-		{/if}
-		{#if order.status === "draft" || order.status === "ordered"}
-			<ConfirmDialog
-				form={callOffPurchase.for(String(order.id))}
-				hidden={{ id: String(order.id) }}
-				title={m.purchasing_call_off_title({ number: order.number })}
-				description={m.purchasing_call_off_description()}
-				confirmLabel={m.purchasing_call_off()}
-				done={m.purchasing_called_off()}
-				destructive
-			>
-				{#snippet trigger(props)}
-					<Button {...props} variant="outline">{m.purchasing_call_off()}</Button>
-				{/snippet}
-			</ConfirmDialog>
-		{/if}
-	{/snippet}
+	{#snippet actions()}{#key order.revision + "-" + supplier.revision}
+			{#if order.status === "draft"}
+				<FormDialog
+					form={place}
+					title={m.purchasing_place_title({ number: order.number })}
+					description={m.purchasing_place_description()}
+					submitLabel={m.purchasing_place()}
+					hidden={{
+						id: String(order.id),
+						revision: String(order.revision),
+						supplierRevision: String(supplier.revision),
+					}}
+					done={(sent) => (sent ? m.purchasing_placed() : m.purchasing_placed_no_mail())}
+				>
+					{#snippet trigger(props)}<Button {...props}>{m.purchasing_place()}</Button>{/snippet}
+					{#if supplier.email}
+						<CheckboxField
+							field={place.fields.mail}
+							label={m.purchasing_place_mail({ email: supplier.email })}
+						/>
+					{/if}
+				</FormDialog>
+				<PurchaseDialog {purchase} label={m.purchasing_edit()} variant="outline" />
+			{:else if order.status === "ordered"}
+				<ReceiveDialog {purchase} />
+			{/if}
+			{#if order.status === "draft" || order.status === "ordered"}
+				<ConfirmDialog
+					form={callOffPurchase.for(String(order.id))}
+					hidden={{ id: String(order.id), revision: String(order.revision) }}
+					title={m.purchasing_call_off_title({ number: order.number })}
+					description={m.purchasing_call_off_description()}
+					confirmLabel={m.purchasing_call_off()}
+					done={m.purchasing_called_off()}
+					destructive
+				>
+					{#snippet trigger(props)}
+						<Button {...props} variant="outline">{m.purchasing_call_off()}</Button>
+					{/snippet}
+				</ConfirmDialog>
+			{/if}
+		{/key}{/snippet}
 
 	{#snippet main()}
 		<Card.Root class="py-0">
