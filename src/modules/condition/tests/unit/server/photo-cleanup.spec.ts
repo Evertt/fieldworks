@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, test, vi } from "vite-plus/test";
 
 import { deleteEquipment } from "#lib/equipment/equipment.remote.ts";
-import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
+import { unitDocuments } from "#lib/equipment/server/documents.ts";
 import { sweepOrderPhotos } from "#lib/orders/server/photos.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { idInTenant } from "#lib/server/auth/index.ts";
@@ -335,7 +335,7 @@ describe("a deletion that can be undone", () => {
 			const sweep = async () => {
 				await sweepConditionPhotos({ now }, store);
 				await sweepOrderPhotos(now, store);
-				await sweepUnitDocuments(now, store);
+				await unitDocuments.sweep(now, store);
 			};
 			const spy = vi.spyOn(photos, "photoStore").mockReturnValue(store);
 			try {
