@@ -161,7 +161,7 @@ ids, path or keys from the browser. The path prevents sending back to an ancesto
 
 Each office reads its own snapshot. Send only the work brief, customer contact, job addresses
 and unit identifiers and specifications. Return progress and, at completion, hours, the explicit
-sender note, public signatures and photo positions. Never return the peer's internal notes,
+sender note, public signatures, material quantities and selected photos. Never return the peer's internal notes,
 prices, user ids or storage keys. Check both share rows and the exact photo on its order before
-reading the store outside the transaction. Ending the link withdraws pending requests. Accepted
+copying selected photos after commit to the sender’s own partner-photos prefix. A missing copy can retry on read using the paired snapshots. Existing local copies need no peer access. Ending the link withdraws pending requests. Accepted
 jobs keep their existing share until the work is finished.

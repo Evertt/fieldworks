@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 
 import { acceptReportedOrder, rejectReportedOrder } from "#lib/orders/detail/acceptance.remote.ts";
 import { updateOrder } from "#lib/orders/order.remote.ts";
@@ -10,6 +10,7 @@ import {
 	finishOrder,
 	getCompanies,
 	getShares,
+	selectPartnerPhoto,
 	partnerNote,
 	requestPartner,
 	sendOrder,
@@ -30,6 +31,16 @@ import {
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
 
+const files = vi.hoisted(() => new Map<string, Uint8Array>());
+vi.mock("#lib/server/files/photos.ts", async (base) => ({
+	...(await base<object>()),
+	photoStore: () => ({
+		get: async (key: string) => files.get(key) ?? null,
+		put: async (key: string, bytes: Uint8Array) => {
+			files.set(key, bytes);
+		},
+	}),
+}));
 const company = (org: string, peer: string) =>
 	value<number>("select max(id) from partnership where organization_id=? and peer=?", [
 		"org-" + org,
@@ -264,6 +275,28 @@ test("accept, plan, travel and return signed work without completing the origina
 			(await as(north.member, () => submit(withdrawOrder, { id: String(job.id) }))).status,
 		).toBe(400);
 	}
+	const addPhoto = (key: string) =>
+		value<number>(
+			"insert into order_photo(organization_id,order_id,position,object_key,content_type,size) values('org-shltr',?,1,?,'image/png',3) returning id",
+			[id, key],
+		);
+	const selected = await addPhoto("org-shltr/orders/test");
+	const extra = await addPhoto("org-shltr/orders/internal");
+	files.set("org-shltr/orders/test", new Uint8Array([1, 2, 3]));
+	const choice = { id: share, photoId: String(selected), action: "share" };
+	expect(await as(north.member, () => submit(selectPartnerPhoto, choice))).toMatchObject({
+		status: 404,
+	});
+	expect(await as(shltr.member, () => submit(selectPartnerPhoto, choice))).toMatchObject({
+		status: 200,
+	});
+	expect(
+		await as(shltr.member, () => submit(selectPartnerPhoto, { ...choice, photoId: "99999999" })),
+	).toMatchObject({ status: 404 });
+	await rows(
+		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) select organization_id,?,id,1,12345 from material where organization_id='org-shltr' and stock>10 limit 1",
+		[id],
+	);
 	await as(shltr.engineer, () =>
 		db.transaction((tx) =>
 			transitionOrder(tx, {
@@ -275,6 +308,27 @@ test("accept, plan, travel and return signed work without completing the origina
 	);
 	const card = await read(job.number);
 	expect(card.open).toBe(true);
+	const result = card.shares[0].result!;
+	expect(result.parts).toHaveLength(1);
+	expect(Object.keys(result.parts[0]).sort((a, b) => a.localeCompare(b))).toEqual([
+		"name",
+		"quantity",
+		"sku",
+		"unit",
+	]);
+	expect(result.photos).toBe(1);
+	expect(files.has("org-north/partner-photos/demo-awaiting_acceptance/" + selected)).toBe(true);
+	files.delete("org-shltr/orders/test");
+	const response = await as(north.member, () => sharedPhoto(job.id, 0));
+	expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([1, 2, 3]);
+	await expect(as(north.member, () => sharedPhoto(job.id, 1))).rejects.toMatchObject({
+		status: 404,
+	});
+	files.set("org-shltr/orders/internal", new Uint8Array([4, 5, 6]));
+	expect(
+		await as(shltr.member, () => submit(selectPartnerPhoto, { ...choice, photoId: String(extra) })),
+	).toMatchObject({ status: 200 });
+	expect((await read(job.number)).shares[0].result?.photos).toBe(2);
 	expect(card.shares[0]).toMatchObject({
 		status: "completed",
 		note: "For North",
@@ -315,4 +369,39 @@ test("ending withdraws undecided orders but retains finished work", async () => 
 			"select count(*) from activity where organization_id='org-north' and note like '%SHLTR%'",
 		),
 	).toBeGreaterThan(0);
+});
+
+test("parallel assignments have independent scopes and block premature one-click completion", async () => {
+	await as(north.owner, () => submit(requestPartner, { code: "south" }));
+	const invitation = await company("south", "north");
+	await as(south.owner, () => submit(decidePartner, { id: String(invitation), action: "accept" }));
+	const declined = await demo("rejected");
+	const partnerId = String(await company("north", "south"));
+	expect(
+		await as(north.member, () =>
+			submit(sendOrder, { orderId: String(declined.orderId), partnerId }),
+		),
+	).toMatchObject({ status: 200 });
+	const pending = await demo("quote");
+	expect(
+		await as(north.member, () =>
+			submit(sendOrder, { orderId: String(pending.orderId), partnerId }),
+		),
+	).toMatchObject({ status: 200 });
+	expect((await read(pending.number)).partners).toEqual([]);
+	const job = await demo("completed");
+	const send = {
+		orderId: String(job.orderId),
+		partnerId: String(await company("north", "south")),
+		message: "Inspect wiring",
+	};
+	expect(await as(north.member, () => submit(sendOrder, send))).toMatchObject({ status: 200 });
+	expect(await as(north.member, () => submit(sendOrder, send))).toHaveProperty("issues");
+	const card = await read(job.number);
+	expect(card.shares).toHaveLength(2);
+	expect(card.canFinish).toBe(false);
+	expect((await as(north.member, () => call(finishOrder, job.id))).status).toBe(400);
+	const added = card.shares.find((s) => s.message === "Inspect wiring")!;
+	await as(north.member, () => submit(withdrawOrder, { id: String(added.id) }));
+	expect((await read(job.number)).canFinish).toBe(true);
 });

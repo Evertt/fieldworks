@@ -42,7 +42,15 @@ export const beforeDispatch = (status: Progress) =>
 	status === "awaiting_acceptance" || status === "quote" || status === "scheduled";
 export const closed = (status: Progress) =>
 	status === "withdrawn" || status === "rejected" || status === "cancelled";
+export interface UsedPart {
+	name: string;
+	sku: string;
+	quantity: number;
+	unit: string;
+}
 export interface Result {
+	parts?: UsedPart[];
+	photoTypes?: Record<number, string>;
 	hours: number;
 	photos: number[];
 	signoff: {

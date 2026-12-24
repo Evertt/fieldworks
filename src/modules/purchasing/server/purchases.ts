@@ -22,7 +22,7 @@ import { nextNumber } from "#lib/server/numbering.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { materialTurnover } from "#modules/materials/api/lines.server.ts";
-import { formatQuantity } from "#modules/materials/api/quantity.ts";
+import { formatQuantity, fitsUnit, roundQuantity } from "#modules/materials/api/quantity.ts";
 import {
 	deliveryPlaces,
 	receiveDelivery,
@@ -53,7 +53,7 @@ export const listPurchases = (statuses: readonly PurchaseStatus[]) =>
 			expectedOn: purchaseOrder.expectedOn,
 			reference: purchaseOrder.reference,
 			supplier: supplier.name,
-			total: sql<number>`coalesce(sum(round(${purchaseLine.quantity} * ${purchaseLine.unitCost})), 0)`,
+			total: sql<number>`coalesce(sum(cast((cast(round(${purchaseLine.quantity} * 100) as integer) * ${purchaseLine.unitCost} + 50) / 100 as integer)), 0)`,
 			lines: sql<number>`count(${purchaseLine.id})`,
 			open: sql<number>`count(case when ${purchaseLine.received} < ${purchaseLine.quantity} then 1 end)`,
 		})
@@ -207,7 +207,7 @@ async function find(tx: Transaction, id: number, status: PurchaseStatus) {
 }
 
 /** Writes a draft, or changes one. Answers its number. */
-export const savePurchase = ({ id, lines, ...fields }: PurchaseInput) =>
+export const savePurchase = ({ id, revision, lines, ...fields }: PurchaseInput) =>
 	db.transaction(async (tx) => {
 		const { organizationId } = currentTenant();
 		orNotFound(
@@ -220,12 +220,20 @@ export const savePurchase = ({ id, lines, ...fields }: PurchaseInput) =>
 		const ids = [...new Set(lines.map((line) => line.materialId))];
 		if (ids.length !== lines.length) throw new Refused(m.purchasing_material_twice());
 		const known = await tx
-			.select({ id: material.id })
+			.select({ id: material.id, unit: material.unit })
 			.from(material)
 			.where(idsInTenant(material, ids));
 		if (known.length !== ids.length) orNotFound(undefined, m.materials_not_found());
 
+		for (const line of lines) {
+			if (!Number.isSafeInteger(Math.round(line.quantity * 100) * line.unitCost + 50))
+				throw new Refused(m.purchasing_too_large());
+			const unit = known.find((item) => item.id === line.materialId)!.unit;
+			if (!fitsUnit(line.quantity, unit) || roundQuantity(line.quantity) !== line.quantity)
+				throw new Refused(unit === "pcs" ? m.materials_whole_pieces() : m.purchasing_precision());
+		}
 		const before = id ? await find(tx, id, "draft") : undefined;
+		if (before && revision !== before.revision) throw new Refused(m.common_save_changed());
 		const number =
 			before?.number ??
 			(await nextNumber(tx, {
@@ -236,7 +244,7 @@ export const savePurchase = ({ id, lines, ...fields }: PurchaseInput) =>
 		const [saved] = before
 			? await tx
 					.update(purchaseOrder)
-					.set(fields)
+					.set({ ...fields, revision: before.revision + 1 })
 					.where(idInTenant(purchaseOrder, before.id))
 					.returning()
 			: await tx
@@ -266,20 +274,27 @@ export const savePurchase = ({ id, lines, ...fields }: PurchaseInput) =>
  * it by mail once it's saved. Remembers where its materials were bought, and for how much. Answers
  * whether the mail went out (true without one).
  */
-export async function placePurchase(id: number, mail: boolean) {
+export async function placePurchase(
+	id: number,
+	revision: number,
+	supplierRevision: number,
+	mail: boolean,
+) {
 	let delivered = true;
 	await db.transaction(async (tx) => {
 		const { organizationId, name } = currentTenant();
 		const found = await find(tx, id, "draft");
+		if (found.revision !== revision) throw new Refused(m.common_save_changed());
 		const lines = await linesIn(tx, id);
 		const [from] = await tx
-			.select({ email: supplier.email })
+			.select({ email: supplier.email, revision: supplier.revision })
 			.from(supplier)
 			.where(idInTenant(supplier, found.supplierId));
+		if (from.revision !== supplierRevision) throw new Refused(m.common_save_changed());
 		if (mail && !from.email) throw new Refused(m.purchasing_no_email());
 		await tx
 			.update(purchaseOrder)
-			.set({ status: "ordered", orderedAt: Temporal.Now.instant() })
+			.set({ status: "ordered", revision: revision + 1, orderedAt: Temporal.Now.instant() })
 			.where(idInTenant(purchaseOrder, id));
 		for (const { materialId, unitCost } of lines) {
 			const bought = { supplierId: found.supplierId, unitCost };
@@ -320,9 +335,12 @@ export async function placePurchase(id: number, mail: boolean) {
 }
 
 /** Takes what came of an order into stock. The order is received once nothing is to come. */
-export const receivePurchase = ({ id, locationId, lines }: ReceiptInput) =>
+export const receivePurchase = ({ id, revision, locationId, lines }: ReceiptInput) =>
 	db.transaction(async (tx) => {
 		const found = await find(tx, id, "ordered");
+		if (found.revision !== revision) throw new Refused(m.common_save_changed());
+		if (new Set(lines.map((line) => line.lineId)).size !== lines.length)
+			throw new Refused(m.purchasing_material_twice());
 		const ordered = await linesIn(tx, id);
 		const came = lines.filter((line) => line.quantity > 0);
 		if (!came.length) throw new Refused(m.purchasing_nothing_came());
@@ -331,7 +349,8 @@ export const receivePurchase = ({ id, locationId, lines }: ReceiptInput) =>
 				ordered.find((one) => one.id === lineId),
 				m.purchasing_not_found(),
 			);
-			line.received = Math.round((line.received + quantity) * 100) / 100;
+			if (roundQuantity(quantity) !== quantity) throw new Refused(m.purchasing_precision());
+			line.received = roundQuantity(line.received + quantity);
 			await tx
 				.update(purchaseLine)
 				.set({ received: line.received })
@@ -344,12 +363,10 @@ export const receivePurchase = ({ id, locationId, lines }: ReceiptInput) =>
 			});
 		}
 		const complete = ordered.every((line) => outstanding(line) === 0);
-		if (complete) {
-			await tx
-				.update(purchaseOrder)
-				.set({ status: "received" })
-				.where(idInTenant(purchaseOrder, id));
-		}
+		await tx
+			.update(purchaseOrder)
+			.set({ revision: revision + 1, status: complete ? "received" : "ordered" })
+			.where(idInTenant(purchaseOrder, id));
 		await recordActivity(tx, {
 			action: "purchase_received",
 			subject: subject(found),
@@ -358,19 +375,23 @@ export const receivePurchase = ({ id, locationId, lines }: ReceiptInput) =>
 	});
 
 /** Calls off an order: a draft, or what's still to come of one that was ordered. */
-export const cancelPurchase = (id: number) =>
+export const cancelPurchase = (id: number, revision: number) =>
 	db.transaction(async (tx) => {
 		const found = orNotFound(
 			await tx.select().from(purchaseOrder).where(idInTenant(purchaseOrder, id)),
 			m.purchasing_not_found(),
 		);
+		if (found.revision !== revision) throw new Refused(m.common_save_changed());
 		if (found.status !== "draft" && found.status !== "ordered") {
 			throw new Refused(m.purchasing_changed({ number: found.number }));
 		}
 		// What came already stays in stock: such an order ends as received.
 		const some = (await linesIn(tx, id)).some((line) => line.received > 0);
 		const status = some ? "received" : "cancelled";
-		await tx.update(purchaseOrder).set({ status }).where(idInTenant(purchaseOrder, id));
+		await tx
+			.update(purchaseOrder)
+			.set({ status, revision: revision + 1 })
+			.where(idInTenant(purchaseOrder, id));
 		await recordActivity(tx, {
 			action: "updated",
 			subject: subject(found),

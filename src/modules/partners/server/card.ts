@@ -2,15 +2,14 @@ import { and, eq } from "drizzle-orm";
 
 import { isOpenOrder } from "#lib/models.ts";
 import { orderByNumber } from "#lib/orders/server/index.ts";
-import { idInTenant, inTenant, requireModule, tenantJoin } from "#lib/server/auth/index.ts";
+import { inTenant, requireModule, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { order, orderPhoto } from "#lib/server/db/schema.ts";
-import { photoStore } from "#lib/server/files/photos.ts";
-import { serveStoredFile } from "#lib/server/files/stored.ts";
+import { order } from "#lib/server/db/schema.ts";
 import { readAt } from "#lib/server/live.ts";
 
 import { closed } from "../model.ts";
-import { opposite, type Share } from "./bridge.ts";
+import { type Share } from "./bridge.ts";
+import { photosOf, returnedPhoto } from "./photos.ts";
 import { outstanding, shareById } from "./records.ts";
 import { partnership, partnerShare } from "./schema.ts";
 
@@ -32,6 +31,7 @@ function present(
 		proposal: incoming ? brief : null,
 		result: result && {
 			hours: result.hours,
+			parts: result.parts ?? [],
 			photos: result.photos.length,
 			signoff: result.signoff && {
 				...result.signoff,
@@ -50,20 +50,30 @@ export async function card(number: string) {
 		.where(and(inTenant(partnerShare), eq(partnerShare.orderId, job.id)));
 	const incoming = rows.find(({ share }) => share.incoming)?.share;
 	const open = isOpenOrder(job.status);
-	const available =
-		open && !rows.some(({ share }) => outstanding(share)) && !(incoming && closed(incoming.status));
+	const available = open && !(incoming && closed(incoming.status));
 	const partners = available
 		? await db
 				.select({ id: partnership.id, name: partnership.name, peer: partnership.peer })
 				.from(partnership)
 				.where(and(inTenant(partnership), eq(partnership.state, "active")))
 		: [];
+	const selected = new Set(incoming?.result?.photos ?? incoming?.selectedPhotos);
+	const photos =
+		incoming && !closed(incoming.status)
+			? (await photosOf(db, job.id)).map(({ id }) => ({ id, selected: selected.has(id) }))
+			: [];
 	return {
+		photos,
+		canFinish: open && !rows.some(({ share }) => outstanding(share) && !share.result),
 		readAt: at,
 		open,
 		shares: rows.map(({ share, name }) => present(share, name)),
 		partners: partners
-			.filter((row) => !incoming?.path.includes(row.peer))
+			.filter(
+				(row) =>
+					!incoming?.path.includes(row.peer) &&
+					!rows.some(({ share }) => outstanding(share) && share.path.at(-1) === row.peer),
+			)
 			.map(({ id, name }) => ({ value: String(id), label: name })),
 	};
 }
@@ -72,21 +82,5 @@ export async function card(number: string) {
 export async function sharedPhoto(id: number, position: number) {
 	requireModule("partners");
 	const row = await shareById(db, id);
-	return serveStoredFile(
-		{ type: "order", id: String(row.orderId) },
-		async () => {
-			const photo = row.result?.photos[position];
-			if (row.incoming || !photo) return undefined;
-			return opposite(db, row, async (other) => {
-				if (!other.incoming || other.result?.photos[position] !== photo) return undefined;
-				return (
-					await db
-						.select({ objectKey: orderPhoto.objectKey, contentType: orderPhoto.contentType })
-						.from(orderPhoto)
-						.where(and(idInTenant(orderPhoto, photo), eq(orderPhoto.orderId, other.orderId)))
-				)[0];
-			});
-		},
-		photoStore(),
-	);
+	return returnedPhoto(row, position);
 }

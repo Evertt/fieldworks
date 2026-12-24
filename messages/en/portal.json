@@ -98,5 +98,7 @@
 	"portal_planner_later": "Leave the day empty to plan it later.",
 	"portal_planner_customer_hint": "Name, code or city",
 	"portal_planner_no_customers": "No customers found.",
-	"portal_planner_orders": "Orders"
+	"portal_planner_orders": "Orders",
+	"portal_navigate_next": "Navigate to next stop · {name}",
+	"portal_stop": "Stop {position}"
 }

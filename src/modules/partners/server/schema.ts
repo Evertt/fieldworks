@@ -37,6 +37,7 @@ export const partnerShare = tenantTable(
 		brief: text("brief", { mode: "json" }).$type<Brief>().notNull(),
 		conflicts: text("conflicts", { mode: "json" }).$type<(keyof Brief)[]>().notNull(),
 		note: text("note"),
+		selectedPhotos: text("selected_photos", { mode: "json" }).$type<number[]>(),
 		result: text("result", { mode: "json" }).$type<Result>(),
 	},
 	(t) => [

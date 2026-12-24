@@ -19,6 +19,7 @@
 		finishOrder,
 		withdrawOrder,
 		partnerNote,
+		selectPartnerPhoto,
 	} from "../../partners.remote.ts";
 
 	let { id, number }: { id: number; number: string } = $props();
@@ -118,6 +119,46 @@
 					</div>
 				{/if}
 				{#if row.incoming && !closed(row.status)}
+					{#if data.photos.length}
+						<p class="text-muted-foreground">{m.partnerships_photos_help()}</p>
+						<div class="flex flex-wrap gap-3">
+							{#each data.photos as photo, i (photo.id)}
+								{@const url = resolve("/photos/[id]", { id: String(photo.id) })}
+								<div class="grid justify-items-start gap-1">
+									<a href={url} target="_blank" rel="noreferrer"
+										><img
+											src={url}
+											class="size-24 rounded-md object-cover"
+											alt={m.partnerships_photo({ number: formatNumber(i + 1) })}
+										/></a
+									>
+									{#if row.result && photo.selected}
+										<span>{m.partnerships_shared()}</span>
+									{:else}
+										{@const action = photo.selected
+											? m.partnerships_unselect()
+											: m.partnerships_share_photo()}
+										<ConfirmDialog
+											form={selectPartnerPhoto.for(String(photo.id))}
+											hidden={{
+												id: String(row.id),
+												photoId: String(photo.id),
+												action: photo.selected ? "remove" : "share",
+											}}
+											title={action}
+											description={m.partnerships_photos_help()}
+											confirmLabel={action}
+											done={m.partnerships_done()}
+										>
+											{#snippet trigger(props)}<Button {...props} size="sm" variant="outline"
+													>{action}</Button
+												>{/snippet}
+										</ConfirmDialog>
+									{/if}
+								</div>
+							{/each}
+						</div>
+					{/if}
 					{@const note = partnerNote.for(String(row.id))}
 					<p class="text-muted-foreground">{m.partnerships_note_help()}</p>
 					{#if row.note}<p class="whitespace-pre-line">{row.note}</p>{/if}
@@ -162,6 +203,17 @@
 				{:else if !row.incoming && row.result}
 					<p>{m.partnerships_hours({ hours: formatNumber(row.result.hours) })}</p>
 					{#if row.note}<p class="whitespace-pre-line">{row.note}</p>{/if}
+					{#if row.result.parts.length}
+						<div>
+							<p class="font-medium">{m.partnerships_parts()}</p>
+							{#each row.result.parts as part, i (i)}
+								<p>
+									{formatNumber(part.quantity)}
+									{part.unit === "pcs" ? m.partnerships_pieces() : part.unit} · {part.name} ({part.sku})
+								</p>
+							{/each}
+						</div>
+					{/if}
 					{#if row.result.signoff}<SignOff signoff={row.result.signoff} />{/if}
 					<div class="flex flex-wrap gap-2">
 						{#each Array(row.result.photos) as _, i (i)}
@@ -178,8 +230,9 @@
 							>
 						{/each}
 					</div>
-					{#if data.open}<Button class="justify-self-start" onclick={() => ran(finishOrder(row.id))}
-							>{m.partnerships_complete()}</Button
+					{#if data.canFinish}<Button
+							class="justify-self-start"
+							onclick={() => ran(finishOrder(row.id))}>{m.partnerships_complete()}</Button
 						>{/if}
 				{/if}
 			</Card.Content>

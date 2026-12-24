@@ -17,8 +17,8 @@
 	const day = $derived(isDay(asked) ? Temporal.PlainDate.from(asked) : currentDay());
 	const orders = $derived(await getPlannerDay(day.toString()));
 	const teams = $derived(
-		[...Map.groupBy(orders, (order) => order.engineer)].toSorted(([a], [b]) =>
-			(a ?? "").localeCompare(b ?? ""),
+		[...Map.groupBy(orders, (order) => order.engineerId)].toSorted(([, a], [, b]) =>
+			(a[0].engineer ?? "").localeCompare(b[0].engineer ?? ""),
 		),
 	);
 
@@ -60,7 +60,7 @@
 
 {#each teams as [engineer, theirs] (engineer)}
 	<OrderCards
-		title={engineer ?? m.portal_planner_nobody()}
+		title={theirs[0].engineer ?? m.portal_planner_nobody()}
 		orders={theirs}
 		when={(order) => order.scheduledFor && formatTime(order.scheduledFor)}
 	/>

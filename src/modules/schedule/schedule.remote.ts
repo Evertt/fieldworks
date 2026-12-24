@@ -25,6 +25,7 @@ import { byPriorityThenAge } from "./board/board.ts";
 import { monthRange } from "./calendar/calendar.ts";
 import { moveFields, scheduleFields } from "./form/schedule-schema.ts";
 import { command, form, query } from "./remote-functions.ts";
+import { arrange, positions } from "./server/stops.ts";
 
 /** What a card on the board shows of an order. */
 const cardColumns = {
@@ -97,7 +98,7 @@ const scheduledIn = (days: { from: string; to: string }) =>
 				ne(order.status, "cancelled"),
 			),
 		)
-		.orderBy(asc(order.scheduledFor));
+		.orderBy(asc(order.scheduledFor), asc(order.id));
 
 /** The records the board shows: a change to any of them outdates it. */
 const boardTypes = ["order", "engineer", "customer"] as const;
@@ -125,6 +126,10 @@ export const getSchedule = query(date(m.schedule_week_required), async (day) => 
 			.then(forBoard),
 	]);
 	return {
+		stops: await positions(
+			db,
+			orders.map((job) => job.id),
+		),
 		start,
 		engineers: team,
 		absences: (await collect(absences, { start, end: start.add({ days: 6 }) })).flat(),
@@ -174,3 +179,15 @@ export const moveOrder = command(v.object(moveFields), async (input) => {
 	await refreshRequested(getSchedule);
 	return result;
 });
+
+export const arrangeVisits = form(
+	v.object({
+		engineerId: id(),
+		day: date(),
+		stops: v.pipe(v.array(v.object({ before: id(), after: id() })), v.minLength(2)),
+	}),
+	async ({ engineerId, day, stops }) => {
+		await arrange(engineerId, day, stops);
+		await refreshRequested(getSchedule);
+	},
+);

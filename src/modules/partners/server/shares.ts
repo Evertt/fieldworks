@@ -21,7 +21,7 @@ export function send(orderId: number, partnerId: number, message: string | null)
 		if (
 			!isOpenOrder(job.status) ||
 			partner.state !== "active" ||
-			rows.some(outstanding) ||
+			rows.some((row) => outstanding(row) && row.path.at(-1) === partner.peer) ||
 			(incoming && closed(incoming.status))
 		)
 			throw new Refused(m.partnerships_invalid());
@@ -115,7 +115,12 @@ export function withdraw(id: number) {
 export function complete(id: number) {
 	return db.transaction(async (tx) => {
 		const row = await shareById(tx, id);
-		if (row.incoming || !row.result || !isOpenOrder((await jobById(tx, row.orderId)).status))
+		if (
+			(await sharesOf(tx, row.orderId)).some((other) => outstanding(other) && !other.result) ||
+			row.incoming ||
+			!row.result ||
+			!isOpenOrder((await jobById(tx, row.orderId)).status)
+		)
 			throw new Refused(m.partnerships_invalid());
 		await transitionOrder(tx, { verb: "set", id: row.orderId, to: "completed" });
 	});

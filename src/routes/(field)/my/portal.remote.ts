@@ -8,6 +8,8 @@ import { and, asc, desc, isNotNull } from "drizzle-orm";
 import * as v from "valibot";
 
 import { everyLoggedType, orderSubject } from "#lib/activity/index.ts";
+import { directionsTo } from "#lib/customers/index.ts";
+import { currentDay, dayOf } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
@@ -23,6 +25,7 @@ import {
 	transitionOrder,
 	visitOf,
 } from "#lib/orders/server/index.ts";
+import { visitSequence } from "#lib/portal/extensions.ts";
 import { id, laborHours, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
@@ -35,10 +38,11 @@ import {
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, order, orderNote } from "#lib/server/db/schema.ts";
+import { collect } from "#lib/server/extensions.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
-import { signature } from "./work.ts";
+import { groupByDay, signature } from "./work.ts";
 
 /** The columns of an order in the lists. */
 const listColumns = {
@@ -62,7 +66,7 @@ export const getMyWork = forEngineers.query(async () => {
 			.from(order)
 			.innerJoin(...tenantJoin(customer, order.customerId))
 			.where(and(mine, inList(order.status, engineerWorkStatuses)))
-			.orderBy(asc(order.scheduledFor)),
+			.orderBy(asc(order.scheduledFor), asc(order.id)),
 		db
 			.select(listColumns)
 			.from(order)
@@ -71,7 +75,33 @@ export const getMyWork = forEngineers.query(async () => {
 			.orderBy(desc(order.completedAt))
 			.limit(10),
 	]);
-	return { open, recent };
+	const ranks = new Map(
+		(
+			await collect(
+				visitSequence,
+				open.map((job) => job.id),
+			)
+		)
+			.flat()
+			.map((stop) => [stop.orderId, stop]),
+	);
+	const visits = open.map((job) => {
+		const stop = ranks.get(job.id);
+		return {
+			...job,
+			position:
+				stop && job.scheduledFor && dayOf(job.scheduledFor).equals(stop.day) ? stop.position : null,
+		};
+	});
+	const today = currentDay();
+	const next = groupByDay(visits, today).find((group) => group.day?.equals(today))?.orders[0];
+	const record = next ? await readWorkRecord(await engineerWork({ id: next.id })) : null;
+	const site = record?.sites[0];
+	return {
+		open: visits,
+		recent,
+		next: next && site ? { id: next.id, url: directionsTo(site) } : null,
+	};
 });
 
 /**

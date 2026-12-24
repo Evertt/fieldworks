@@ -12,6 +12,7 @@ import { getOrder } from "#lib/orders/remotes.ts";
 import { orderByNumber, orderCommitted, orderPlan, quickOrder } from "#lib/orders/server/index.ts";
 import {
 	customerCode,
+	hiddenInt,
 	date,
 	id,
 	optionalDate,
@@ -42,6 +43,7 @@ const listColumns = {
 	createdAt: order.createdAt,
 	customer: { name: customer.name, city: customer.city },
 	engineer: engineer.name,
+	engineerId: engineer.id,
 };
 
 async function orders(where: SQL | undefined, by: SQL = asc(order.scheduledFor)) {
@@ -88,11 +90,19 @@ export const getPlannerWork = forMembers.query(date(), async (today) => {
 /** The orders planned on `day`, by time, but the cancelled ones. */
 export const getPlannerDay = forMembers.query(date(), async (day) => {
 	const on = day.toString();
-	return (
-		await orders(
-			and(inDays(order.scheduledFor, [{ from: on, to: on }]), ne(order.status, "cancelled")),
+	return db
+		.select(listColumns)
+		.from(order)
+		.innerJoin(...tenantJoin(customer, order.customerId))
+		.leftJoin(...tenantJoin(engineer, order.engineerId))
+		.where(
+			and(
+				inTenant(order),
+				inDays(order.scheduledFor, [{ from: on, to: on }]),
+				ne(order.status, "cancelled"),
+			),
 		)
-	).list;
+		.orderBy(asc(order.scheduledFor), asc(order.id));
 });
 
 /** The orders whose number, customer or description has each word of `term`, the newest first. */
@@ -123,7 +133,13 @@ export const getCustomerWork = forMembers.query(
 
 /** Plans an order: who does it, on which day and at what time. Answers its Undo. */
 export const planFromPhone = forMembers.form(
-	v.object({ number: v.string(), engineerId: optionalId(), day: date(), time: time() }),
+	v.object({
+		number: v.string(),
+		version: v.optional(hiddenInt()),
+		engineerId: optionalId(),
+		day: date(),
+		time: time(),
+	}),
 	async ({ number, day, ...to }) => {
 		const { id: orderId } = await orderByNumber(number);
 		const ran = await runOperation(orderPlan, { ...to, id: orderId, day: day.toString() });

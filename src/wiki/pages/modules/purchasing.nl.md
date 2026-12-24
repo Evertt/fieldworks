@@ -20,7 +20,9 @@ Een inkooporder begint als concept: een leverancier, wanneer je het verwacht, en
 aantal en wat ze kosten. **Bestellen** maakt hem definitief. Zet het vinkje aan om hem ook naar de
 leverancier te mailen. Fieldworks onthoudt wat elk materiaal kostte en waar je het kocht.
 
-## Neem op wat binnenkomt
+Boek hele stuks en gebruik voor andere eenheden maximaal twee decimalen. De opmerkingen op de inkooporder gaan mee in de e-mail. Als iemand de order, de leverancier of de ontvangst intussen heeft gewijzigd, open dan de nieuwste versie.
+
+## Goederen ontvangen
 
 **Goederen ontvangen** vraagt hoeveel er van elk materiaal binnen is, en waar het heen gaat: het
 magazijn, of een bus. Het staat meteen op voorraad, met het nummer van de inkooporder in de

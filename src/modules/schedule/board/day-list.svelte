@@ -8,13 +8,16 @@
 
 	import type { ScheduleOrder } from "./board.ts";
 	import { absentOn, type Schedule } from "./board.ts";
+	import { cellKey, visits } from "./board.ts";
 	import OrderCard from "./order-card.svelte";
+	import Sequence from "./sequence.svelte";
 	let {
 		absences,
 		days,
 		today,
 		ordersOn,
 		names,
+		cells,
 		onschedule,
 	}: {
 		absences: Schedule["absences"];
@@ -25,6 +28,7 @@
 		ordersOn: (day: Temporal.PlainDate) => ScheduleOrder[];
 		/** The engineers' names by id, shown on the cards. */
 		names: Map<number, string>;
+		cells: Map<string, ScheduleOrder[]>;
 		onschedule: (order: ScheduleOrder) => void;
 	} = $props();
 </script>
@@ -48,6 +52,13 @@
 			{#each absentOn(absences, day) as item}<p class="text-sm text-destructive">
 					{names.get(item.engineerId)} · {item.label}
 				</p>{/each}
+			{#each names as [id, name] (id)}
+				{@const stops = visits(cells.get(cellKey(id, day)) ?? [])}
+				{#if stops.length > 1}<div class="flex items-center justify-between gap-2">
+						<span class="text-sm">{name}</span>
+						<div><Sequence orders={stops} engineerId={id} {name} {day} /></div>
+					</div>{/if}
+			{/each}
 			{#each orders as order (order.id)}
 				<OrderCard
 					{order}

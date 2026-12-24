@@ -41,7 +41,7 @@ above except the settings.
 On a phone there's a smaller set of pages for them, at `/planner`: **To do** (reports to accept, orders
 to plan, and what's left of earlier days), **Day** (who does what), **Search** and **Customers**. An
 order opens to accept or plan it and to call the engineer or the customer, and a customer's page makes
-a new order in a few fields.
+a new order in a few fields. Day shows the whole day, even for a team with more than 50 visits. Reopen the planning dialog if someone changed the order while it was open.
 
 ## The mobile app
 

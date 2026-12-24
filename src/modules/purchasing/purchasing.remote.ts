@@ -1,7 +1,7 @@
 /** Purchase orders and suppliers: any office member's, like the stock they fill. */
 import * as v from "valibot";
 
-import { id, yearBounds } from "#lib/schema.ts";
+import { hiddenInt, id, yearBounds } from "#lib/schema.ts";
 
 import { purchaseFields, receiptFields, supplierFields } from "./fields.ts";
 import { purchaseStatuses } from "./model.ts";
@@ -31,9 +31,18 @@ export const getSuppliers = query(suppliers);
 
 export const storePurchase = form(purchaseFields, async (input) => savePurchase(input));
 export const orderPurchase = form(
-	v.object({ id: id(), mail: v.optional(v.boolean(), false) }),
-	async ({ id, mail }) => placePurchase(id, mail),
+	v.object({
+		id: id(),
+		revision: hiddenInt(),
+		supplierRevision: hiddenInt(),
+		mail: v.optional(v.boolean(), false),
+	}),
+	async ({ id, revision, supplierRevision, mail }) =>
+		placePurchase(id, revision, supplierRevision, mail),
 );
 export const receiveGoods = form(receiptFields, async (input) => receivePurchase(input));
-export const callOffPurchase = form(v.object({ id: id() }), async ({ id }) => cancelPurchase(id));
+export const callOffPurchase = form(
+	v.object({ id: id(), revision: hiddenInt() }),
+	async ({ id, revision }) => cancelPurchase(id, revision),
+);
 export const storeSupplier = form(supplierFields, async (input) => saveSupplier(input));

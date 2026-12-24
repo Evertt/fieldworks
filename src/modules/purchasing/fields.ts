@@ -2,6 +2,7 @@ import * as v from "valibot";
 
 import {
 	cents,
+	hiddenInt,
 	email,
 	id,
 	numberIn,
@@ -21,12 +22,23 @@ const quantity = () =>
 export const purchaseFields = v.object({
 	/** The draft it changes; a new one without. */
 	id: optionalId(),
+	revision: v.optional(hiddenInt()),
 	supplierId: id(m.purchasing_supplier_required),
 	expectedOn: optionalDate(),
 	reference: optionalText(120),
 	remarks: optionalText(2000),
 	lines: v.pipe(
-		v.array(v.object({ materialId: id(), quantity: quantity(), unitCost: cents() })),
+		v.array(
+			v.object({
+				materialId: id(),
+				quantity: quantity(),
+				unitCost: v.pipe(
+					numberIn({}),
+					v.check((value) => Math.round(value * 100) / 100 === value, m.purchasing_precision),
+					cents(),
+				),
+			}),
+		),
 		v.minLength(1, m.purchasing_lines_required),
 		v.maxLength(MAX_LINES),
 	),
@@ -35,18 +47,23 @@ export type PurchaseInput = v.InferOutput<typeof purchaseFields>;
 
 export const receiptFields = v.object({
 	id: id(),
+	revision: hiddenInt(),
 	locationId: optionalId(),
-	lines: v.array(
-		v.object({
-			lineId: id(),
-			quantity: numberIn({ min: 0, max: 1_000_000, message: m.purchasing_quantity_invalid }),
-		}),
+	lines: v.pipe(
+		v.array(
+			v.object({
+				lineId: id(),
+				quantity: numberIn({ min: 0, max: 1_000_000, message: m.purchasing_quantity_invalid }),
+			}),
+		),
+		v.maxLength(MAX_LINES),
 	),
 });
 export type ReceiptInput = v.InferOutput<typeof receiptFields>;
 
 export const supplierFields = v.object({
 	id: optionalId(),
+	revision: v.optional(hiddenInt()),
 	name: v.pipe(text(), textMax(200)),
 	contactName: optionalText(200),
 	email: v.union([v.literal(""), email()]),

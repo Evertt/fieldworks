@@ -23,7 +23,7 @@
 	"partnerships_end_help": "Pending orders will be withdrawn. Accepted work continues and finished work stays available.",
 	"partnerships_done": "Saved",
 	"partnerships_send": "Send to partner",
-	"partnerships_share_help": "The partner receives the customer’s contact details, work addresses, units, description, priority and planned day.",
+	"partnerships_share_help": "The partner receives the customer’s contact details, work addresses, units, description, priority and planned day. Use the message to specify this company’s part of the work.",
 	"partnerships_message": "Message (optional)",
 	"partnerships_partner": "Partner",
 	"partnerships_from": "From {name} · {number}",
@@ -34,7 +34,7 @@
 	"partnerships_complete": "Complete our order",
 	"partnerships_conflict": "Changes kept separate for {fields}. Agree on the values with your partner.",
 	"partnerships_note": "Note for the sender",
-	"partnerships_note_help": "The sender sees this note, hours, signatures and order photos on completion. Internal notes stay private.",
+	"partnerships_note_help": "The sender sees this note, hours, signatures, materials used and selected photos on completion. Internal notes stay private.",
 	"partnerships_hours": "Hours worked · {hours}",
 	"partnerships_photo": "Work photo {number}",
 	"partnerships_loop": "A company can only occur once in an order chain.",
@@ -48,5 +48,11 @@
 	"partnerships_received": "Received from {name}",
 	"partnerships_requested_day": "Requested day",
 	"partnerships_empty": "No partnership requests yet.",
-	"partnerships_confirm": "{action} · {name}?"
+	"partnerships_confirm": "{action} · {name}?",
+	"partnerships_parts": "Materials used by the partner",
+	"partnerships_share_photo": "Share photo",
+	"partnerships_unselect": "Remove from selection",
+	"partnerships_shared": "Shared",
+	"partnerships_photos_help": "Selected photos are copied to the sender on completion. Photos shared after completion are copied immediately and cannot be recalled.",
+	"partnerships_pieces": "pcs"
 }

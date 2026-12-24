@@ -32,11 +32,19 @@
 			{group.label}
 			<span class="tabular-nums">· {formatNumber(group.orders.length)}</span>
 		</h2>
-		{#each group.orders as order (order.id)}
+		{#if work.next?.url && group.orders[0]?.id === work.next.id}
+			<Button href={work.next.url} target="_blank" rel="noopener" variant="outline" size="lg"
+				>{m.portal_navigate_next({ name: group.orders[0].customer.name })}</Button
+			>
+		{/if}
+		{#each group.orders as order, i (order.id)}
 			<WorkCard
 				{order}
 				href={resolve("/(field)/my/[number]", { number: order.number })}
-				when={order.scheduledFor && plannedTime(order.scheduledFor)}
+				when={order.scheduledFor &&
+					(group.day && group.orders.length > 1
+						? m.portal_stop({ position: formatNumber(i + 1) }) + " · "
+						: "") + plannedTime(order.scheduledFor)}
 			/>
 		{/each}
 	</section>

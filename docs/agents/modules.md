@@ -431,8 +431,9 @@ started from there (an order through `createOrders()`, `server/start.ts`) and fi
 office for the engineer (`Filler` in `server/field.ts`, the draft's autosave shared with the portal
 in `detail/checklist-draft.svelte.ts`), with the components the condition module tells it of
 (`checklists.components`, `checklists.componentScores`, `checklists.componentSearch`).
-The schedule is the one without tables of its own: a view of the
-orders, which changes them through a core service and owns only its route, components and messages.
+Schedule changes assignments through core. Its own `schedule_stop` table orders a day's visits
+per engineer. The `portal.visitSequence` collector reads positions through engineer scope. Reordering
+rechecks the whole day in the transaction, including colleagues, and keeps appointment times intact.
 Maintenance (plans per unit, turned into orders) was the first built from scratch: look there for a
 module's own server-side list with a bulk action (`list/due-list.ts`, `server/list-sql.ts`), a column
 in a core list (`columns/`, `server/columns/`), a contribution to another module's slot
