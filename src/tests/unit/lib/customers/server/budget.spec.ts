@@ -105,9 +105,18 @@ test("one customer, local calendar, contract months and current net order prices
 	});
 	const utc = await as(north.member, () => data(getBudget, scope), { timeZone: "UTC" });
 	expect(utc).toMatchObject({ completed: 25500, planned: 0 });
-	expect((await as(north.admin, () => submit(saveBudget, { ...input, amount: 300 }))).status).toBe(
-		200,
-	);
+	expect(
+		(
+			await as(north.admin, () =>
+				submit(saveBudget, { ...input, version: String(forecast.version), amount: 300 }),
+			)
+		).status,
+	).toBe(200);
+	expect(
+		await as(north.admin, () =>
+			submit(saveBudget, { ...input, version: String(forecast.version) }),
+		),
+	).toMatchObject({ status: 400, issues: [{ path: ["version"] }] });
 	expect((await as(north.member, () => data(getBudget, scope))).remaining).toBe(1995);
 	expect(
 		await value(
@@ -122,9 +131,17 @@ test("one independent company limit per tenant and year, zero differs from unset
 	const scope = { year: 2037, code: null };
 	const input = { year: "2037", customerId: "", amount: 0, maintenance: 0 };
 	for (const amount of [50, 0])
-		expect((await as(north.owner, () => submit(saveBudget, { ...input, amount }))).status).toBe(
-			200,
-		);
+		expect(
+			(
+				await as(north.owner, async () =>
+					submit(saveBudget, {
+						...input,
+						version: String((await data(getBudget, scope)).version),
+						amount,
+					}),
+				)
+			).status,
+		).toBe(200);
 	expect((await as(north.member, () => data(getBudget, scope))).amount).toBe(0);
 	expect((await as(south.owner, () => data(getBudget, scope))).amount).toBeNull();
 	expect(

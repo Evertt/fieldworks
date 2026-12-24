@@ -1,4 +1,5 @@
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
 import { currentTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner } from "#lib/server/db/index.ts";
 import { companyDetails } from "#lib/server/db/schema.ts";
@@ -42,14 +43,25 @@ async function image(file: File) {
 	}
 }
 
+export async function companyForEdit() {
+	const { organizationId } = currentTenant();
+	const versions = await versionsOf(db, "company", [organizationId]);
+	return { ...(await letterhead()), version: versions.get(organizationId)! };
+}
 export async function updateCompany({
+	version,
 	logo,
 	remove,
 	...fields
-}: Omit<Awaited<ReturnType<typeof letterhead>>, "logo"> & { logo?: File; remove: boolean }) {
+}: Omit<Awaited<ReturnType<typeof letterhead>>, "logo"> & {
+	version?: number;
+	logo?: File;
+	remove: boolean;
+}) {
 	const { organizationId, name } = currentTenant();
 	const upload = logo?.size ? await image(logo) : undefined;
 	await db.transaction(async (tx) => {
+		await refuseIfChanged(tx, { type: "company", id: organizationId }, version ?? 0);
 		const before = await letterhead(tx);
 		const after = { ...fields, logo: upload ?? (remove ? null : before.logo) };
 		await tx

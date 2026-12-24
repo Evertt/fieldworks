@@ -37,8 +37,8 @@ export const addStatus = forManagers.form(newStatusSchema, async (input) => {
 	await createStatus(input);
 	refresh();
 });
-export const editStatus = forManagers.form(statusSchema, async ({ id, ...input }) => {
-	await updateStatus(id, input);
+export const editStatus = forManagers.form(statusSchema, async ({ id, version, ...input }) => {
+	await updateStatus(id, input, version);
 	refresh();
 });
 export const reorderStatus = forManagers.form(moveSchema, async ({ id, direction }) => {
@@ -55,10 +55,13 @@ export const addAutomation = forManagers.form(newAutomationSchema, async (input)
 	await createAutomation(input);
 	refresh();
 });
-export const editAutomation = forManagers.form(automationSchema, async ({ id, ...input }) => {
-	await updateAutomation(id, input);
-	refresh();
-});
+export const editAutomation = forManagers.form(
+	automationSchema,
+	async ({ id, version, ...input }) => {
+		await updateAutomation(id, input, version);
+		refresh();
+	},
+);
 export const deleteAutomation = forManagers.form(v.object({ id: id() }), async ({ id }) => {
 	const result = await removeAutomation(id);
 	refresh();

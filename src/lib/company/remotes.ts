@@ -1,1 +1,1 @@
-export { getCompany, saveCompany } from "./company.remote.ts";
+export { editCompany, getCompany, saveCompany } from "./company.remote.ts";

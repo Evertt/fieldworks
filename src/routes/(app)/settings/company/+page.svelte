@@ -1,16 +1,18 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import { untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import ManagersOnly from "#lib/auth/managers-only.svelte";
-	import { getCompany, saveCompany } from "#lib/company/remotes.ts";
+	import { editCompany, saveCompany } from "#lib/company/remotes.ts";
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormActions from "#lib/components/form/form-actions.svelte";
 	import FormField from "#lib/components/form/form-field.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
-	const details = $derived(await getCompany());
+	const latest = $derived(await editCompany());
+	let details = $state.raw(untrack(() => latest));
 	const fields = saveCompany.fields;
 	let version = $state(0);
 </script>
@@ -23,12 +25,15 @@
 			enctype="multipart/form-data"
 			{...saveCompany.enhance(async ({ submit }) => {
 				if (await submitted(submit)) {
+					details = await editCompany();
 					version++;
 					toast.success(m.common_settings_saved());
 				}
 			})}
 		>
-			<Card.Root
+			<input {...fields.version.as("hidden", String(details.version))} /><Field.FieldError
+				errors={fields.version.issues()}
+			/><Card.Root
 				><Card.Content>
 					<Field.FieldGroup>
 						<TextField

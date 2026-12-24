@@ -1,6 +1,6 @@
 import * as v from "valibot";
 
-import { wholeIn, cents, id, optionalId, text, textMax } from "#lib/schema.ts";
+import { hiddenInt, wholeIn, cents, id, optionalId, text, textMax } from "#lib/schema.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 
 import { supplierCosts, save, remove } from "../server/supplier-costs.ts";
@@ -8,6 +8,7 @@ export const getSupplierCosts = forMembers.query(v.string(), supplierCosts);
 export const saveSupplierCost = forMembers.form(
 	v.object({
 		number: text(),
+		version: v.optional(hiddenInt()),
 		id: optionalId(),
 		reference: v.pipe(text(), textMax(100)),
 		supplier: v.pipe(text(), textMax(200)),

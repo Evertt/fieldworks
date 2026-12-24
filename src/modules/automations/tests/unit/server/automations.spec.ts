@@ -1,7 +1,3 @@
-/**
- * The tenant's own statuses and its automations on the seeded database: who gives a status, what an
- * order's step, a status and a date set off, and that South reaches none of North's.
- */
 import { beforeEach, expect, test, vi } from "vite-plus/test";
 
 import { requestExternalOrder, createOrders, transitionOrder } from "#lib/orders/server/index.ts";
@@ -25,6 +21,11 @@ import {
 	editStatus,
 	getAutomationSettings,
 } from "#modules/automations/settings/settings.remote.ts";
+/**
+ * The tenant's own statuses and its automations on the seeded database: who gives a status, what an
+ * order's step, a status and a date set off, and that South reaches none of North's.
+ */
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	asSystem,
@@ -278,6 +279,19 @@ test("managers keep the statuses; one in use stays", async () => {
 	await as(north.owner, async () => {
 		expect((await submit(addStatus, status)).status).toBe(400);
 		expect((await submit(addStatus, { ...status, name: "Garantie" })).status).toBe(200);
+		const row = (await data(getAutomationSettings)).statuses.find((r) => r.name === "Garantie")!;
+		const change = {
+			id: String(row.id),
+			version: String(row.version),
+			name: row.name,
+			tone: "info",
+			active: false,
+		};
+		expect(await submit(editStatus, change)).toMatchObject({ status: 200 });
+		expect(await submit(editStatus, { ...change, active: true })).toMatchObject({
+			status: 400,
+			issues: [{ path: ["version"] }],
+		});
 		expect((await submit(deleteStatus, { id: await statusId("Garantie") })).status).toBe(200);
 		expect((await submit(deleteStatus, { id: await statusId("Wacht op onderdelen") })).status).toBe(
 			400,
@@ -461,16 +475,22 @@ test.each(["address", "customer", "priority", "legacy", "unchanged"])(
 		expect(await runs(name)).toMatchObject([{ state: "queued" }]);
 		if (change === "address") {
 			const id = await value<number>("select id from automation where name=?", [name]);
+			const version = await versionOf(north.owner, "automation", id);
 			expect(
 				(
 					await as(north.owner, () =>
 						submit(
 							editAutomation,
-							form({ ...fields, id: String(id), address: "other@mail.example" }),
+							form({ ...fields, version, id: String(id), address: "other@mail.example" }),
 						),
 					)
 				).status,
 			).toBe(200);
+			expect(
+				await as(north.owner, () =>
+					submit(editAutomation, form({ ...fields, version, id: String(id) })),
+				),
+			).toMatchObject({ status: 400, issues: [{ path: ["version"] }] });
 		}
 		if (change === "customer")
 			await rows(

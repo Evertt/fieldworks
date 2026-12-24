@@ -7,6 +7,7 @@
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { automationLabels } from "../labels.ts";
@@ -14,7 +15,7 @@
 	import { addStatus, editStatus, type getAutomationSettings } from "./settings.remote.ts";
 
 	let {
-		status,
+		status: latest,
 		open = $bindable(false),
 	}: {
 		/** The status to edit; a new one if not given. */
@@ -22,14 +23,19 @@
 		open?: boolean;
 	} = $props();
 
-	const form = $derived(status ? editStatus.for(String(status.id)) : addStatus);
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
+	);
+	const status = $derived(shown.record);
+	const form = $derived(status ? editStatus.for(shown.key) : addStatus.for(shown.key));
 	const fields = $derived(form.fields);
 </script>
 
 <FormDialog
 	{form}
 	title={status ? status.name : m.automations_status_new()}
-	hidden={status ? { id: String(status.id) } : {}}
+	hidden={{ id: status ? String(status.id) : undefined, version: shown.version }}
 	reset={!status}
 	done={m.automations_saved()}
 	class="sm:max-w-md"
