@@ -1,0 +1,39 @@
+---
+title: Inkoop
+summary: Bestel materialen bij leveranciers en neem op wat binnenkomt.
+---
+
+<script>
+  import HowItWorks from "#wiki/parts/how-it-works.svelte";
+  import DocsPointer from "#wiki/parts/docs-pointer.svelte";
+</script>
+
+## Zie wat bijna op is
+
+**Inkoop** begint met de materialen die bijna of helemaal op zijn en nog niet op een lopende
+inkooporder staan, per leverancier waar je ze het laatst kocht. **Bestellen bij …** begint een order
+voor die groep, met genoeg van elk om weer ruim voorraad te hebben. Pas hem aan voor je hem opslaat.
+
+## Bestel het
+
+Een inkooporder begint als concept: een leverancier, wanneer je het verwacht, en materialen met een
+aantal en wat ze kosten. **Bestellen** maakt hem definitief. Zet het vinkje aan om hem ook naar de
+leverancier te mailen. Fieldworks onthoudt wat elk materiaal kostte en waar je het kocht.
+
+## Neem op wat binnenkomt
+
+**Goederen ontvangen** vraagt hoeveel er van elk materiaal binnen is, en waar het heen gaat: het
+magazijn, of een bus. Het staat meteen op voorraad, met het nummer van de inkooporder in de
+geschiedenis van het materiaal. Een levering in delen kan ook: de order blijft open tot alles er is,
+of tot je de rest annuleert.
+
+Leveranciers staan onder **Leveranciers** op dezelfde pagina. Alleen kantoor ziet de inkoop: monteurs
+en klanten zien nooit wat iets jou kost.
+
+<HowItWorks />
+
+Een levering loopt via `receiveDelivery()` van de materialenmodule, dus de voorraadgeschiedenis en
+het logboek lezen als wanneer je voorraad met de hand ontvangt. Bestellen vult `material_supplier`:
+waar een materiaal het laatst is gekocht, waarop de lijst van wat bijna op is groepeert.
+
+<DocsPointer doc="docs/agents/modules.md" section="Purchasing" />

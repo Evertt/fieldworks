@@ -82,8 +82,6 @@ const infrastructure: Record<string, string> = {
 		'`engineerActivity()` is scoped to the orders it is handed (`visible("order")`: it can\'t import the registry)',
 	"src/modules/checklists/server/notifications.ts":
 		"a notification rule: it picks entries of a fixed type for the bell",
-	"src/modules/quotations/server/index.ts":
-		"a notification rule: it picks entries of a fixed type for the bell",
 	"src/modules/condition/server/history.ts":
 		"the unit history reads entries of three fixed types, of orders its caller read",
 	"src/modules/docks/docks.remote.ts":

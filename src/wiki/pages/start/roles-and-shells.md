@@ -38,6 +38,16 @@ organization. It starts at `/`, the dashboard, and has the whole company in it:
 Roles in the office: `owner` and `admin` (the managers) and `member`. A member does everything
 above except the settings.
 
+On a phone there's a smaller set of pages for them, at `/planner`: **To do** (reports to accept, orders
+to plan, and what's left of earlier days), **Day** (who does what), **Search** and **Customers**. An
+order opens to accept or plan it and to call the engineer or the customer, and a customer's page makes
+a new order in a few fields.
+
+## The mobile app
+
+One iPhone app has the pages for a phone: who signs in decides whether it opens the engineer portal,
+the customer portal or the planner's pages.
+
 ## The engineer portal
 
 For field engineers, on a phone: a phone app, with buttons, rows and fields as large as a thumb

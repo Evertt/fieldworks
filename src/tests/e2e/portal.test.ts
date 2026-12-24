@@ -224,7 +224,7 @@ describe("the engineer portal", () => {
 		await dialog.getByLabel("Travel there (minutes)").fill("20");
 		await dialog.getByRole("button", { name: "Save" }).click();
 		await app.toast("Time saved");
-		await page.locator("[data-time-total]").getByText("2 hr 45 min").waitFor();
+		await page.locator("[data-time-total]").getByText("2 hrs 45 mins").waitFor();
 		expect((await orderByNumber(job.number)).labor_hours).toBe(2.75);
 	});
 

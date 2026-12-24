@@ -1,0 +1,34 @@
+/** Purchase orders and suppliers: any office member's, like the stock they fill. */
+import * as v from "valibot";
+
+import { id } from "#lib/schema.ts";
+
+import { purchaseFields, receiptFields, supplierFields } from "./fields.ts";
+import { purchaseStatuses } from "./model.ts";
+import { form, query } from "./remote-functions.ts";
+import {
+	cancelPurchase,
+	listPurchases,
+	placePurchase,
+	purchaseChoices,
+	readPurchase,
+	receivePurchase,
+	savePurchase,
+	toReorder,
+} from "./server/purchases.ts";
+import { saveSupplier, suppliers } from "./server/suppliers.ts";
+
+export const getPurchases = query(v.array(v.picklist(purchaseStatuses)), listPurchases);
+export const getPurchase = query(v.string(), readPurchase);
+export const getPurchaseChoices = query(purchaseChoices);
+export const getToReorder = query(toReorder);
+export const getSuppliers = query(suppliers);
+
+export const storePurchase = form(purchaseFields, async (input) => savePurchase(input));
+export const orderPurchase = form(
+	v.object({ id: id(), mail: v.optional(v.boolean(), false) }),
+	async ({ id, mail }) => placePurchase(id, mail),
+);
+export const receiveGoods = form(receiptFields, async (input) => receivePurchase(input));
+export const callOffPurchase = form(v.object({ id: id() }), async ({ id }) => cancelPurchase(id));
+export const storeSupplier = form(supplierFields, async (input) => saveSupplier(input));

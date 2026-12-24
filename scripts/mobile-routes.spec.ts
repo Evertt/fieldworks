@@ -22,7 +22,7 @@ test("refuses an address that isn't an origin, or that would send the session un
 test("links both portals, signing in and the app's own routes, and no others", () => {
 	const root = mkdtempSync(join(tmpdir(), "mobile-routes-"));
 	try {
-		for (const folder of ["login", "(field)", "(app)", "(customer)"]) {
+		for (const folder of ["login", "(field)", "(app)", "(customer)", "(planner)"]) {
 			mkdirSync(join(root, "src/routes", folder), { recursive: true });
 		}
 		for (const file of ["+layout.svelte", "+error.svelte"]) {
@@ -34,7 +34,15 @@ test("links both portals, signing in and the app's own routes, and no others", (
 		linkMobileRoutes(root);
 		const target = join(root, linkMobileRoutes(root));
 		expect(readdirSync(target).sort()).toEqual(
-			["(customer)", "(field)", "+error.svelte", "+layout.svelte", "login", "q"].sort(),
+			[
+				"(customer)",
+				"(field)",
+				"(planner)",
+				"+error.svelte",
+				"+layout.svelte",
+				"login",
+				"q",
+			].sort(),
 		);
 		expect(readdirSync(target).every((name) => existsSync(join(target, name)))).toBe(true);
 	} finally {

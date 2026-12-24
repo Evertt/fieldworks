@@ -580,6 +580,15 @@ stores minutes, as do the non-order entries. Illness ends on the first day back.
 the last day off. The paid flag is fixed on each request so later edits to the type cannot
 reclassify earlier requests. A contract edit recalculates that year's whole-day entitlement.
 
+## Purchasing
+
+`purchasing` requires materials. A purchase order is a `draft` until `placePurchase()`; only a
+draft's contents change. `receivePurchase()` adds what came to each line's `received` and to the stock
+through materials' `receiveDelivery()`, and the order is `received` once nothing is outstanding.
+Cancelling an order of which something came ends it as `received`. `toReorder()` lists materials
+that are low or out and on no open purchase order, by `material_supplier`, which ordering fills. The
+mail to the supplier goes out after the commit; a failed one is said to the user, not retried.
+
 ## Quotations
 
 `quotations` requires materials. Each version has its own id, with one number per offer.

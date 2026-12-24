@@ -3,16 +3,16 @@
 Read before you change `src-tauri/`, `src/mobile/`, or what the engineer and customer portals ask of the server
 outside their remote functions.
 
-A test app (Tauri 2) of the engineer portal and the customer portal: who signs in decides which one
-opens (`getAppHome`), and an office member without a portal is told to use the browser. Its pages are
-in the app itself: a static build of `src/routes/(field)`, `src/routes/(customer)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
+A test app (Tauri 2) of the engineer portal, the customer portal and the planner's pages for a phone
+(`src/routes/(planner)`): who signs in decides which one opens (`getAppHome`). Its pages are
+in the app itself: a static build of `src/routes/(field)`, `src/routes/(customer)`, `src/routes/(planner)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
 hosted site in a webview. The data is the server's, through the same remote functions.
 
 ## How it works
 
 - **Routes**: `scripts/mobile-routes.ts` links the bundled ones into `.svelte-kit/mobile-routes`,
-  with the app's own from `src/mobile/routes` (`/`, `/q/[token]`). A page elsewhere is a 404 in the
-  app. Vite resolves the links, so remote functions keep their ids (a hash of the file's path).
+  with the app's own from `src/mobile/routes` (`/`, `/q/[token]`, and redirects of the office's order and customer pages, which shared cards link
+  to, to the planner's). A page elsewhere is a 404 in the app. Vite resolves the links, so remote functions keep their ids (a hash of the file's path).
 - **Hooks**: a mobile build has its own (`src/mobile/hooks.{client,server}.ts`). The server's run
   only while building, to render the one empty page.
 - **Requests**: SvelteKit calls `/_app/remote/…` on the page's origin, and its server refuses a call

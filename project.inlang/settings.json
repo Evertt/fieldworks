@@ -34,6 +34,7 @@
 			"./src/modules/partner-programme/messages/{locale}/partners.json",
 			"./src/modules/partners/messages/{locale}/partnerships.json",
 			"./src/modules/parts-shop/messages/{locale}/shop.json",
+			"./src/modules/purchasing/messages/{locale}/purchasing.json",
 			"./src/modules/quotations/messages/{locale}/quotations.json",
 			"./src/modules/schedule/messages/{locale}/schedule.json",
 			"./src/modules/transport/messages/{locale}/transport.json",

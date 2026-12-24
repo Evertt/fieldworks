@@ -35,6 +35,16 @@ organisatie beheren. Hij begint op `/`, het dashboard, en het hele bedrijf zit e
 De rollen op kantoor: `owner` en `admin` (eigenaar en beheerder: de managers) en `member`
 (medewerker). Een medewerker doet alles hierboven, behalve de instellingen.
 
+Op de telefoon is er voor hen een kleinere set pagina's, op `/planner`: **Te doen** (meldingen om te
+accepteren, opdrachten om te plannen, en wat er van eerdere dagen over is), **Dag** (wie doet wat),
+**Zoeken** en **Klanten**. Een opdracht opent om hem te accepteren of te plannen en om de monteur of
+de klant te bellen, en op de pagina van een klant maak je in een paar velden een nieuwe opdracht.
+
+## De mobiele app
+
+Eén iPhone-app heeft de pagina's voor de telefoon: wie zich aanmeldt bepaalt of hij het
+monteursportaal, het klantportaal of de pagina's van de planner opent.
+
 ## Het monteursportaal
 
 Voor monteurs in het veld, op de telefoon: een app, met knoppen, rijen en velden zo groot als een

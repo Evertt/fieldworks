@@ -38,7 +38,14 @@ describe("the module map", () => {
 	test("the drawing of what requires what puts each module below what it requires, boxes apart", () => {
 		const { positions, height } = requiresLayout();
 		expect([...positions.keys()].sort()).toEqual(
-			["invoices", "materials", "partner-programme", "parts-shop", "quotations"].sort(),
+			[
+				"invoices",
+				"materials",
+				"partner-programme",
+				"parts-shop",
+				"purchasing",
+				"quotations",
+			].sort(),
 		);
 		for (const { from, to } of moduleEdges().filter((edge) => edge.kind === "requires")) {
 			expect(positions.get(from)!.y).toBeGreaterThan(positions.get(to)!.y);
