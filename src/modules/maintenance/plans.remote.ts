@@ -1,13 +1,14 @@
-/**
- * A unit's maintenance plans and their changes, for the card on a unit's page, and the plans of a
- * contract's covered units, for the card on a contract's page (contracts pass the unit ids in the
- * slot's props; they're checked to be the tenant's here).
- */
 import { and, asc } from "drizzle-orm";
 import * as v from "valibot";
 
 import { unitBySerial } from "#lib/equipment/server/index.ts";
 import { id, recordId } from "#lib/schema.ts";
+/**
+ * A unit's maintenance plans and their changes, for the card on a unit's page, and the plans of a
+ * contract's covered units, for the card on a contract's page (contracts pass the unit ids in the
+ * slot's props; they're checked to be the tenant's here).
+ */
+import { editVersion } from "#lib/server/activity/version.ts";
 import { idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { equipment, order } from "#lib/server/db/schema.ts";
@@ -25,6 +26,7 @@ import { maintenancePlan } from "./server/schema.ts";
 
 /** The fields of a plan the cards show, with its last order's number. */
 const planColumns = {
+	version: editVersion("maintenancePlan", maintenancePlan.id),
 	id: maintenancePlan.id,
 	equipmentId: maintenancePlan.equipmentId,
 	orderType: maintenancePlan.orderType,
@@ -83,8 +85,8 @@ export const createPlan = form(newPlanSchema, async ({ equipmentId, ...input }) 
 	void getUnitPlans(serialNumber).refresh();
 });
 
-export const updatePlan = form(planSchema, async ({ id, ...input }) => {
-	const serialNumber = await update(id, input);
+export const updatePlan = form(planSchema, async ({ id, version, ...input }) => {
+	const serialNumber = await update(id, input, version);
 	void getUnitPlans(serialNumber).refresh();
 });
 

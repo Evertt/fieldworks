@@ -49,8 +49,8 @@ export const addTemplate = forManagers.form(newTemplateSchema, async (input) => 
 	redirect(303, `/checklists/settings/${templateId}`);
 });
 
-export const saveTemplate = forManagers.form(templateSchema, ({ id, ...input }) =>
-	updateTemplate(id, input),
+export const saveTemplate = forManagers.form(templateSchema, ({ id, version, ...input }) =>
+	updateTemplate(id, input, version),
 );
 
 export const saveTemplateCategories = forManagers.form(
@@ -64,8 +64,8 @@ export const restore = forManagers.form(templateIdSchema, ({ id }) => restoreTem
 
 export const createPoint = forManagers.form(newPointSchema, (input) => addPoint(input));
 
-export const savePoint = forManagers.form(pointSchema, ({ id, ...input }) =>
-	updatePoint(id, input),
+export const savePoint = forManagers.form(pointSchema, ({ id, version, ...input }) =>
+	updatePoint(id, input, version),
 );
 
 export const shiftPoint = forManagers.form(moveSchema, ({ id, direction }) =>

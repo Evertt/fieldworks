@@ -1,7 +1,7 @@
 /** The forms of the checklist templates: a template's details, its categories, and its points. */
 import * as v from "valibot";
 
-import { id, text, textMax, moveDirection, wholeIn } from "#lib/schema.ts";
+import { hiddenInt, id, text, textMax, moveDirection, wholeIn } from "#lib/schema.ts";
 
 import { textLimits, validityLimits } from "../model.ts";
 
@@ -22,7 +22,11 @@ const templateFields = {
 
 export const newTemplateSchema = v.object(templateFields);
 
-export const templateSchema = v.object({ id: id(), ...templateFields });
+export const templateSchema = v.object({
+	id: id(),
+	version: v.optional(hiddenInt()),
+	...templateFields,
+});
 
 export type TemplateInput = v.InferOutput<typeof newTemplateSchema>;
 
@@ -44,7 +48,7 @@ const pointFields = {
 
 export const newPointSchema = v.object({ templateId: id(), ...pointFields });
 
-export const pointSchema = v.object({ id: id(), ...pointFields });
+export const pointSchema = v.object({ id: id(), version: v.optional(hiddenInt()), ...pointFields });
 
 export type PointInput = v.InferOutput<typeof newPointSchema>;
 

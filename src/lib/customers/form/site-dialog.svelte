@@ -6,6 +6,7 @@
 <script lang="ts">
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { labelOptions } from "#lib/i18n/index.ts";
 	import {
@@ -22,7 +23,7 @@
 
 	let {
 		customer,
-		site,
+		site: latest,
 		countries,
 		open = $bindable(false),
 	}: {
@@ -30,6 +31,7 @@
 		customer: { id: number; city: string; country: string };
 		/** The site to edit; a new one if not given. */
 		site?: {
+			version?: number;
 			id: number;
 			name: string;
 			address: string;
@@ -51,9 +53,12 @@
 		open?: boolean;
 	} = $props();
 
-	const form = $derived(
-		site ? updateCustomerSite.for(String(site.id)) : addCustomerSite.for(`customer-${customer.id}`),
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
 	);
+	const site = $derived(shown.record);
+	const form = $derived(site ? updateCustomerSite.for(shown.key) : addCustomerSite.for(shown.key));
 	const fields = $derived(form.fields);
 </script>
 
@@ -62,7 +67,9 @@
 	title={site ? m.customers_site_edit_title({ name: site.name }) : m.customers_site_new_title()}
 	description={m.customers_site_dialog_description()}
 	submitLabel={m.customers_site_save()}
-	hidden={site ? { id: String(site.id) } : { customerId: String(customer.id) }}
+	hidden={site
+		? { id: String(site.id), version: shown.version }
+		: { customerId: String(customer.id) }}
 	done={m.customers_site_saved()}
 	class="sm:max-w-2xl"
 	bind:open

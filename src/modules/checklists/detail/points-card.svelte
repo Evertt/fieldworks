@@ -12,7 +12,7 @@
 
 	import PointDialog from "../form/point-dialog.svelte";
 	import { groupPoints } from "../model.ts";
-	import { createPoint, shiftGroup } from "../templates.remote.ts";
+	import { shiftGroup } from "../templates.remote.ts";
 	import PointRow from "./point-row.svelte";
 
 	type Point = { id: number; group: string; text: string; position: number };
@@ -34,8 +34,6 @@
 
 	let dialog = $state<{ open: boolean; point?: Point; group?: string }>({ open: false });
 	function add(group?: string) {
-		// Afresh, also after a dialog that was closed half filled in.
-		createPoint.fields.set({ templateId: String(templateId), group: group ?? "", text: "" });
 		dialog = { open: true, group };
 	}
 	const edit = (point: Point) => (dialog = { open: true, point });
@@ -140,14 +138,11 @@
 </Card.Root>
 
 {#if canChange}
-	<!-- Keyed by the point, so the form starts from the one being edited. -->
-	{#key dialog.point?.id}
-		<PointDialog
-			{templateId}
-			groups={groups.map((g) => g.group)}
-			point={dialog.point}
-			group={dialog.group}
-			bind:open={dialog.open}
-		/>
-	{/key}
+	<PointDialog
+		{templateId}
+		groups={groups.map((g) => g.group)}
+		point={dialog.point}
+		group={dialog.group}
+		bind:open={dialog.open}
+	/>
 {/if}

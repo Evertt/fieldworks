@@ -4,25 +4,35 @@
 -->
 <script lang="ts">
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { addLocation, editLocation } from "./locations.remote.ts";
 
 	let {
 		siteId,
-		location,
+		location: latest,
 		open = $bindable(false),
 	}: {
 		/** The site a new location is for. */
 		siteId: number;
 		/** The location to edit; a new one if not given. */
-		location?: { id: number; name: string; building?: string | null; description: string | null };
+		location?: {
+			version?: number;
+			id: number;
+			name: string;
+			building?: string | null;
+			description: string | null;
+		};
 		open?: boolean;
 	} = $props();
 
-	const form = $derived(
-		location ? editLocation.for(String(location.id)) : addLocation.for(`site-${siteId}`),
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
 	);
+	const location = $derived(shown.record);
+	const form = $derived(location ? editLocation.for(shown.key) : addLocation.for(shown.key));
 	const fields = $derived(form.fields);
 </script>
 
@@ -33,7 +43,9 @@
 		: m.equipment_location_new_title()}
 	description={m.equipment_location_dialog_description()}
 	submitLabel={m.equipment_location_save()}
-	hidden={location ? { id: String(location.id) } : { siteId: String(siteId) }}
+	hidden={location
+		? { id: String(location.id), version: shown.version }
+		: { siteId: String(siteId) }}
 	reset={!location}
 	done={m.equipment_location_saved()}
 	class="sm:max-w-lg"

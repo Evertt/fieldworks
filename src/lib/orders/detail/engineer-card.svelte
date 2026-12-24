@@ -10,6 +10,7 @@
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import { EngineerLink } from "#lib/engineers/components.ts";
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { formatCents } from "#lib/i18n/index.ts";
@@ -34,7 +35,8 @@
 		choices?: readonly { id: number; name: string }[];
 	} = $props();
 
-	const form = $derived(setOrderColleagues.for(String(orderId)));
+	const shown = new ShownRecord(() => ({ version, orderId, engineer, colleagues, options }));
+	const form = $derived(setOrderColleagues.for(shown.key));
 	// Those on it who left the company can still be taken off.
 	const options = $derived([
 		...(choices ?? []).filter((one) => one.id !== engineer?.id),
@@ -97,41 +99,40 @@
 			</div>
 		{/if}
 		{#if choices && (engineer || colleagues.length)}
-			{#key version}
-				<FormDialog
-					{form}
-					title={m.orders_colleagues()}
-					description={engineer
-						? m.orders_colleagues_description({ name: engineer.name })
-						: m.orders_no_engineer()}
-					hidden={{ id: String(orderId), version: String(version) }}
-					done={m.orders_colleagues_saved()}
-				>
-					{#snippet trigger(props)}
-						<Button {...props} variant="outline" size="sm" class="self-start">
-							<UsersIcon data-icon="inline-start" />
-							{m.orders_colleagues_choose()}
-						</Button>
-					{/snippet}
-					<fieldset class="flex flex-col gap-2">
-						<legend class="sr-only">{m.orders_colleagues()}</legend>
-						{#each engineer ? options : colleagues as option (option.id)}
-							<label class="flex items-center gap-2 text-sm">
-								<input
-									{...form.fields.engineerIds.as(
-										"checkbox",
-										String(option.id),
-										colleagues.some((one) => one.id === option.id),
-									)}
-									class="size-4 accent-primary"
-								/>
-								{option.name}
-							</label>
-						{/each}
-						<Field.FieldError errors={form.fields.engineerIds.issues()} />
-					</fieldset>
-				</FormDialog>
-			{/key}
+			<FormDialog
+				bind:open={shown.open}
+				{form}
+				title={m.orders_colleagues()}
+				description={shown.record.engineer
+					? m.orders_colleagues_description({ name: shown.record.engineer.name })
+					: m.orders_no_engineer()}
+				hidden={{ id: String(shown.record.orderId), version: shown.version }}
+				done={m.orders_colleagues_saved()}
+			>
+				{#snippet trigger(props)}
+					<Button {...props} variant="outline" size="sm" class="self-start">
+						<UsersIcon data-icon="inline-start" />
+						{m.orders_colleagues_choose()}
+					</Button>
+				{/snippet}
+				<fieldset class="flex flex-col gap-2">
+					<legend class="sr-only">{m.orders_colleagues()}</legend>
+					{#each shown.record.engineer ? shown.record.options : shown.record.colleagues as option (option.id)}
+						<label class="flex items-center gap-2 text-sm">
+							<input
+								{...form.fields.engineerIds.as(
+									"checkbox",
+									String(option.id),
+									shown.record.colleagues.some((one) => one.id === option.id),
+								)}
+								class="size-4 accent-primary"
+							/>
+							{option.name}
+						</label>
+					{/each}
+					<Field.FieldError errors={form.fields.engineerIds.issues()} />
+				</fieldset>
+			</FormDialog>
 		{/if}
 	</Card.Content>
 </Card.Root>

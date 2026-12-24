@@ -7,12 +7,12 @@
 import { and, count, eq } from "drizzle-orm";
 
 import { customerSubject } from "#lib/activity/index.ts";
-import { recordActivity, type LoggedSubjects } from "#lib/server/activity/index.ts";
+import { type LoggedSubjects } from "#lib/server/activity/index.ts";
 import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { customer, customerSite, equipment, orderSite } from "#lib/server/db/schema.ts";
 import { vote } from "#lib/server/extensions.ts";
-import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog, deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { removingSite } from "../extensions.ts";
@@ -55,8 +55,7 @@ async function findSite(tx: Transaction, id: number) {
 
 /**
  * Adds a site to the tenant's customer `customerId`, in `tx`; returns its id. Not logged: it's a
- * new customer's first site, part of their creation (which `createCustomer` logs), or `createSite`
- * logs it.
+ * new customer's first site, part of their creation (which `createCustomer` logs), or an import.
  */
 export async function addSite(tx: Transaction, customerId: number, input: SiteInput) {
 	const { organizationId } = currentTenant();
@@ -71,22 +70,28 @@ export async function addSite(tx: Transaction, customerId: number, input: SiteIn
 export function createSite(customerId: number, input: SiteInput) {
 	return db.transaction(async (tx) => {
 		const owner = await findCustomer(tx, customerId);
-		const id = await addSite(tx, owner.id, input);
-		await recordActivity(tx, { action: "created", ...subjects({ id, name: input.name }, owner) });
+		await saveAndLog(tx, customerSite, {
+			values: { ...input, customerId: owner.id },
+			type: "site",
+			version: undefined,
+			label: input.name,
+			parent: customerSubject(owner),
+		});
 		return owner.code;
 	});
 }
 
 /** Changes the tenant's site `id`; returns its customer's code. */
-export function updateSite(id: number, input: SiteInput) {
+export function updateSite(id: number, input: SiteInput, version?: number) {
 	return db.transaction(async (tx) => {
 		const { site, owner } = await findSite(tx, id);
-		await tx.update(customerSite).set(input).where(idInTenant(customerSite, id));
-		await recordActivity(tx, {
-			action: "updated",
-			...subjects({ id, name: input.name }, owner),
+		await saveAndLog(tx, customerSite, {
 			before: site,
-			after: input,
+			version,
+			values: input,
+			type: "site",
+			label: input.name,
+			parent: customerSubject(owner),
 		});
 		return owner.code;
 	});

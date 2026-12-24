@@ -175,7 +175,7 @@ export async function saveAndLog<T extends SQLiteTable & { organizationId: SQLit
 		subject: { type, id, label },
 		parent,
 		before,
-		after,
+		after: before ? after : undefined,
 		note,
 	});
 	return id;

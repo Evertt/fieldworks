@@ -1,6 +1,6 @@
 import * as v from "valibot";
 
-import { date, id, text, wholeIn } from "#lib/schema.ts";
+import { hiddenInt, date, id, text, wholeIn } from "#lib/schema.ts";
 
 import { intervalLimits, planOrderTypes } from "../model.ts";
 
@@ -21,7 +21,7 @@ const planFields = {
 export const newPlanSchema = v.object({ equipmentId: id(), ...planFields });
 
 /** A plan's new fields (by its id, a hidden field). */
-export const planSchema = v.object({ id: id(), ...planFields });
+export const planSchema = v.object({ id: id(), version: v.optional(hiddenInt()), ...planFields });
 
 /**
  * One plan for each of the contract's covered units without one (`equipmentIds`, checked on the
