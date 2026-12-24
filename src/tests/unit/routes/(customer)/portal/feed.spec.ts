@@ -61,6 +61,7 @@ describe("the customer portal's feed of changes", () => {
 			action: "updated",
 			name: "",
 			mine: false,
+			stream: "record",
 			at: 1,
 		});
 	});
@@ -72,7 +73,7 @@ describe("the customer portal's feed of changes", () => {
 			feedFor()([change("order", own, "scheduled"), change("order", null)]),
 		);
 		expect(told).toEqual([
-			{ type: "order", id: own, action: "updated", name: "", mine: false, at: 1 },
+			{ type: "order", id: own, action: "updated", name: "", mine: false, stream: "record", at: 1 },
 		]);
 	});
 

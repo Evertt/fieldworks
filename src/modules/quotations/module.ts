@@ -2,6 +2,9 @@ import { resolve } from "$app/paths";
 import FilePenIcon from "@lucide/svelte/icons/file-pen";
 
 import { defineModule } from "#lib/modules/define.ts";
+
+import { loggedLine } from "./logged-line.ts";
+
 export default defineModule({
 	id: "quotations",
 	label: m.quotations_title,
@@ -20,7 +23,8 @@ export default defineModule({
 				title: { label: m.activity_field_title },
 				expires: { label: m.quotations_expires },
 				discount: { label: m.quotations_adjust },
-				lines: { label: m.quotations_lines },
+				// Only the lines that changed, as they were and are.
+				lines: { label: m.quotations_lines, format: loggedLine, set: true },
 				state: { label: m.quotations_state },
 			},
 		},

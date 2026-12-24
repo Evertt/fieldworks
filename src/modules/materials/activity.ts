@@ -40,6 +40,7 @@ export const materialSubjects = {
 	stock_location: {
 		noun: m.materials_activity_subject_place,
 		href: () => resolve("/(app)/(modules)/materials/settings"),
+		managersPage: true,
 		fields: {
 			name: { label: m.materials_place_name },
 			active: { label: m.materials_place_active, format: formatOnOff },

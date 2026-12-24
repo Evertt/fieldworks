@@ -10,6 +10,7 @@ export const partnerSubjects = {
 	partnership: {
 		noun: m.partnerships_company,
 		href: () => resolve("/(app)/(modules)/partners/settings"),
+		managersPage: true,
 		fields: {
 			state: {
 				label: m.activity_field_status,

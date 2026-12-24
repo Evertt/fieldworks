@@ -117,8 +117,9 @@ export interface FieldFormat {
 	/** The field holds the id (or ids) of a record of this type: shows its name. */
 	ref?: ReferenceType;
 	/**
-	 * The field holds a list of ids (with `ref`): a change shows the records added and removed by
-	 * name ("added Deur 07, Deur 08; removed Deur 03"), or that they were put in another order.
+	 * The field holds a list of ids (with `ref`) or of values (with `format`): a change shows those
+	 * added and removed ("added Deur 07, Deur 08; removed Deur 03"), or that they were put in another
+	 * order.
 	 */
 	set?: boolean;
 }
@@ -135,6 +136,8 @@ export interface SubjectType {
 	label?: (subject: { id: string; label: string }) => string;
 	/** The subject's page, if it has one, from its id and latest label (see `subjectHref()`). */
 	href?: (subject: { id: string; label: string }) => string;
+	/** Its page shows its records to managers alone: the others get no link. */
+	managersPage?: true;
 	/**
 	 * It has no page of its own: it's on its parent's (a unit's component, on the unit's page), which
 	 * its link goes to, by the parent's latest label.

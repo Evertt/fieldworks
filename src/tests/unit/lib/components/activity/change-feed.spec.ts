@@ -115,10 +115,26 @@ describe("a record's streams", () => {
 		});
 	});
 
-	test("the end of the record is all that's told of it", () => {
+	test("the end of the record is all that's told of it, whichever stream is followed", () => {
 		for (const action of ["deleted", "access_revoked"]) {
-			expect(heardOf([message(110), change(111, { action })]).both).toEqual([action]);
+			const end = [action];
+			expect(heardOf([message(110), change(111, { action })])).toEqual({
+				record: end,
+				thread: end,
+				both: end,
+			});
 		}
+	});
+
+	test("the end of a record is told before the other records' changes", () => {
+		const { feed } = setUp();
+		feed.receive(answer(100, 100));
+		const heard: string[] = [];
+		feed.subscribe({ type: "customer", id: 3 }, () => heard.push("customer"));
+		feed.subscribe(order, (told) => heard.push(told!.action));
+		const customer = change(110, { type: "customer", id: "3" });
+		feed.receive(answer(100, 111, [customer, change(111, { action: "access_revoked" })]));
+		expect(heard).toEqual(["access_revoked", "customer"]);
 	});
 });
 

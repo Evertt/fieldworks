@@ -89,6 +89,7 @@
 	"workforce_log_allowance": "Paid leave per year",
 	"workforce_log_travel": "Travel",
 	"workforce_log_correction": "Correction",
+	"workforce_log_absence": "absence",
 	"workforce_log_end": "Last day, or first day back after sickness",
 	"workforce_log_part": "Part of the day"
 }

@@ -23,6 +23,7 @@ export const workforceSubjects = {
 	workforce_option: {
 		noun: m.workforce_option,
 		href: settings,
+		managersPage: true,
 		fields: {
 			paid: { label: m.workforce_paid },
 			approval: { label: m.workforce_approval },
@@ -32,6 +33,7 @@ export const workforceSubjects = {
 	workforce_contract: {
 		noun: m.workforce_contract,
 		href: settings,
+		managersPage: true,
 		fields: {
 			weekly: { label: m.workforce_weekly, format: duration },
 			allowance: { label: m.workforce_log_allowance, format: duration },
@@ -54,7 +56,7 @@ export const workforceSubjects = {
 		},
 	},
 	workforce_absence: {
-		noun: m.workforce_away,
+		noun: m.workforce_log_absence,
 		href: week,
 		fields: {
 			engineerId: { ref: "engineer" },

@@ -72,7 +72,9 @@
 	);
 	refreshOnRecordChange(
 		() => ({ type: "customer", id: order.customerId }),
-		() => getMyOrder(params.number).refresh(),
+		() => {
+			if (!revoked) void getMyOrder(params.number).refresh();
+		},
 	);
 	// Its units and sites, as the work record found them (a unit added to the order is an order change).
 	const followed = $derived(

@@ -11,10 +11,13 @@ import type { ChangeType } from "./subjects.ts";
 export interface FeedAnswer<T> {
 	/** When this stream started watching (epoch ms, the server's clock): it has every change since. */
 	since: number;
-	/** When it answered: the changes up to then are in this answer or an earlier one. */
+	/**
+	 * The time of the last change it took in (`since` before any): the changes up to then are in this
+	 * answer or an earlier one, the later ones in the next.
+	 */
 	now: number;
 	/**
-	 * The changes of the last `FEED_WINDOW` ms (`#lib/server/live.ts`), the latest of each record's
+	 * The changes told in the last `FEED_WINDOW` ms (`#lib/server/live.ts`), the latest of each record's
 	 * streams, oldest first.
 	 */
 	changes: T[];

@@ -311,7 +311,9 @@ feed tells, of those `types` if given, one refresh for a burst). A part of a rec
 also does skips the record's own changes (`skip`), which its `refreshOnRecordChange()` follows:
 else the record's deletion refreshes it into a 404 while the page goes (the unit timeline). A page of an order that can be
 taken off the viewer (the engineer's) leaves on `ACCESS_REVOKED` (`onRecordChange()`), which
-`refreshOnRecordChange()` skips, so nothing refreshes it into a 404 first.
+`refreshOnRecordChange()` skips, so nothing refreshes it into a 404 first. Followers of every stream
+hear a record's end, before any other record's changes; what else the page follows (the order's
+customer) checks that it hasn't left.
 
 **What an action means to followers** is declared once, in `actionPolicy()`
 (`#lib/activity/policy.ts`): which of the record's streams it's in (`record`, or `thread` for an

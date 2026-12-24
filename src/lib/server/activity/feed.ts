@@ -18,6 +18,7 @@ import {
 	type SubjectType,
 	subjectTypes,
 } from "#lib/activity/index.ts";
+import { isManager } from "#lib/auth/roles.ts";
 import { isOneOf } from "#lib/one-of.ts";
 import { currentTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -43,7 +44,7 @@ export interface SubjectLink {
 	label: string;
 	/**
 	 * What its page is found by (`subjectHref()` makes the link, in the browser: `resolve()` can't
-	 * run in a query), or `null` if it has no page or no longer exists.
+	 * run in a query), or `null` if it has no page they can open or no longer exists.
 	 */
 	target: { id: string; label: string } | null;
 	/** The type whose page `target` is, if not its own: its parent's (`SubjectType.onParentPage`). */
@@ -177,11 +178,12 @@ function linkOf(
 ): SubjectLink {
 	const known: SubjectType | undefined = types[type];
 	const state = states.get(`${type}:${id}`);
+	const opens = known?.href && (!known.managersPage || isManager(currentTenant().roles));
 	return {
 		type,
 		noun: subjectNoun(type, known),
 		label: known?.label?.({ id, label }) ?? label,
-		target: known?.href && !state?.deleted ? { id, label: state?.label ?? label } : null,
+		target: opens && !state?.deleted ? { id, label: state?.label ?? label } : null,
 	};
 }
 

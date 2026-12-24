@@ -95,6 +95,11 @@ test("only managers invite by exact code and only the recipient can accept", asy
 			subject: { target: { id } },
 		});
 	}
+	// The settings show the partners to managers alone: a planner's entry has no link there.
+	const [entry] = await as(north.member, () =>
+		data(getSubjectActivity, { type: "partnership", id: next }),
+	);
+	expect(entry.subject).toMatchObject({ type: "partnership", target: null });
 });
 
 test("South cannot read North's card, photos or change either party's records", async () => {

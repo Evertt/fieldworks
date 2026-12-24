@@ -7,6 +7,7 @@ import { expect, test } from "vite-plus/test";
 
 import {
 	coreReferenceTypes,
+	describeChanges,
 	everyLoggedType,
 	type SubjectType,
 	subjectTypes,
@@ -28,4 +29,28 @@ test("a field refers to a core record or to another logged type", () => {
 		),
 	);
 	expect(unknown).toEqual([]);
+});
+
+test("a quotation's new price shows, also after a long description", () => {
+	const line = {
+		kind: "labour",
+		description: "Replace the motor and its brackets. ".repeat(4),
+		materialId: null,
+		quantity: 2,
+		unitPrice: 5000,
+		vat: 21,
+		optional: false,
+	};
+	const same = { ...line, description: "Call-out" };
+	const [change] = describeChanges(
+		{
+			lines: [
+				[same, line],
+				[same, { ...line, unitPrice: 6000 }],
+			],
+		},
+		subjectTypes(["quotations"]).quotation,
+	);
+	expect(change.summary).toMatch(/^added Replace the motor.*60\.00.*; removed Replace.*50\.00/);
+	expect(change.summary).not.toContain("Call-out");
 });
