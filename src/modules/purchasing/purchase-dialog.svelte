@@ -15,7 +15,7 @@
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { formatNumber } from "#lib/i18n/index.ts";
 
-	import { MAX_LINES } from "./fields.ts";
+	import { MAX_LINES } from "./model.ts";
 	import { getPurchaseChoices, type getPurchase, storePurchase } from "./purchasing.remote.ts";
 
 	type Purchase = Awaited<ReturnType<typeof getPurchase>>;

@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test";
 
 /** Buying materials on the seeded demo database: a draft, ordering it, taking it in, and tenancy. */
-import { lineCost } from "#modules/purchasing/model.ts";
+import { lineCost, receiptBatches } from "#modules/purchasing/model.ts";
 import {
 	callOffPurchase,
 	getMaterialSales,
@@ -369,4 +369,44 @@ test("only usable quantities are ordered and the list rounds half cents like the
 		),
 	).toHaveProperty("issues");
 	expect(await stock(id)).toBe(0);
+});
+
+test("51 outstanding lines can be received in either batch with fresh revisions and matching stock", async () => {
+	const number = await draft(await supplier("Bulk"), await part("BULK-0", 0), 1);
+	const { order } = await read(number);
+	await rows("update purchase_order set status='ordered' where id=?", [order.id]);
+	for (let i = 1; i <= 50; i++) {
+		const material = await part("BULK-" + i, 0);
+		await rows(
+			"insert into purchase_line(organization_id,purchase_order_id,material_id,quantity,unit_cost) values(?,?,?,1,100)",
+			[org, order.id, material],
+		);
+	}
+	for (const size of [1, 50]) {
+		const current = await read(number);
+		const batch = receiptBatches(current.lines).at(-1)!;
+		expect(batch).toHaveLength(size);
+		expect(
+			await as(north.member, () =>
+				submit(receiveGoods, {
+					id: String(order.id),
+					revision: String(current.order.revision),
+					lines: batch.map((line) => ({ lineId: String(line.id), quantity: 1 })),
+				}),
+			),
+		).toMatchObject({ status: 200 });
+	}
+	expect((await read(number)).order.status).toBe("received");
+	expect(
+		await value(
+			"select count(*) from material where organization_id=? and sku like 'BULK-%' and stock=1",
+			[org],
+		),
+	).toBe(51);
+	expect(
+		await value(
+			"select sum(quantity) from stock_movement where organization_id=? and kind='receipt' and note=?",
+			[org, number],
+		),
+	).toBe(51);
 });

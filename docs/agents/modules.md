@@ -587,6 +587,8 @@ reclassify earlier requests. A contract edit recalculates that year's whole-day 
 `purchasing` requires materials. A purchase order is a `draft` until `placePurchase()`; only a
 draft's contents change. `receivePurchase()` adds what came to each line's `received` and to the stock
 through materials' `receiveDelivery()`, and the order is `received` once nothing is outstanding.
+Use `MAX_LINES` from the purchasing model for drafts and each receipt. `receiptBatches()` groups
+outstanding lines again after each receipt. Import rehearsal refuses oversized drafts.
 Cancelling an order of which something came ends it as `received`. `toReorder()` lists materials
 that are low or out and on no open purchase order, by `material_supplier`, which ordering fills. The
 mail to the supplier goes out after the commit; a failed one is said to the user, not retried.

@@ -362,6 +362,16 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 		data.order_orderdocument[0] = { file: "../target.db", created, order_id: 1 };
 		expect(run().log).toContain("unsafe media path");
 		data.order_orderdocument[0] = doc;
+		data.inventory_purchaseorder.push({ supplier_id: 1, purchase_order_id: "P4", created });
+		for (let n = 0; n < 51; n++)
+			data.inventory_purchaseordermaterial.push({
+				purchase_order_id: 4,
+				material_id: 1,
+				amount: 1,
+			});
+		expect(run("--dry-run").log).toContain("inventory_purchaseorder#4 split draft");
+		data.inventory_purchaseorder.pop();
+		data.inventory_purchaseordermaterial.splice(3);
 		const privateReport = check("--dry-run");
 		expect(privateReport).toContain("Warehouse = inventory_stocklocation #1");
 		expect(privateReport).toContain("quotation 2 and its lines");

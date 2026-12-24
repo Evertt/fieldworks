@@ -11,49 +11,52 @@
 	import { PlaceField } from "#modules/materials/api/components.ts";
 	import { formatQuantity } from "#modules/materials/api/quantity.ts";
 
-	import { outstanding } from "./model.ts";
+	import { outstanding, receiptBatches } from "./model.ts";
 	import { type getPurchase, receiveGoods } from "./purchasing.remote.ts";
 
 	let { purchase }: { purchase: Awaited<ReturnType<typeof getPurchase>> } = $props();
 
-	const form = $derived(receiveGoods.for(String(purchase.order.id)));
-	const lines = $derived(purchase.lines.filter((line) => outstanding(line) > 0));
+	const batches = $derived(receiptBatches(purchase.lines));
 </script>
 
-<FormDialog
-	{form}
-	title={m.purchasing_receive_title({ number: purchase.order.number })}
-	submitLabel={m.purchasing_receive()}
-	hidden={{ id: String(purchase.order.id), revision: String(purchase.order.revision) }}
-	done={m.purchasing_received_done()}
-	class="max-h-[90dvh] overflow-y-auto"
-	reset
->
-	{#snippet trigger(props)}
-		<Button {...props}>
-			<PackageCheckIcon data-icon="inline-start" />
-			{m.purchasing_receive()}
-		</Button>
-	{/snippet}
-	<Field.FieldGroup>
-		<PlaceField
-			field={form.fields.locationId}
-			label={m.purchasing_receive_place()}
-			places={purchase.places}
-		/>
-		{#each lines as line, index (line.id)}
-			{@const fields = form.fields.lines[index]}
-			<input {...fields.lineId.as("hidden", String(line.id))} />
-			<NumberField
-				field={fields.quantity}
-				label={m.purchasing_receive_line({
-					material: line.name,
-					quantity: formatQuantity(outstanding(line), line.unit),
-				})}
-				value={outstanding(line)}
-				min={0}
-				step={0.01}
+{#each batches as lines, batch (purchase.order.revision + "-" + batch)}
+	{@const form = receiveGoods.for([purchase.order.id, purchase.order.revision, batch].join("-"))}
+	<FormDialog
+		{form}
+		title={m.purchasing_receive_title({ number: purchase.order.number })}
+		submitLabel={m.purchasing_receive()}
+		hidden={{ id: String(purchase.order.id), revision: String(purchase.order.revision) }}
+		done={m.purchasing_received_done()}
+		class="max-h-[90dvh] overflow-y-auto"
+		reset
+	>
+		{#snippet trigger(props)}
+			<Button {...props}>
+				<PackageCheckIcon data-icon="inline-start" />
+				{m.purchasing_receive()}{#if batches.length > 1}
+					({batch + 1}/{batches.length}){/if}
+			</Button>
+		{/snippet}
+		<Field.FieldGroup>
+			<PlaceField
+				field={form.fields.locationId}
+				label={m.purchasing_receive_place()}
+				places={purchase.places}
 			/>
-		{/each}
-	</Field.FieldGroup>
-</FormDialog>
+			{#each lines as line, index (line.id)}
+				{@const fields = form.fields.lines[index]}
+				<input {...fields.lineId.as("hidden", String(line.id))} />
+				<NumberField
+					field={fields.quantity}
+					label={m.purchasing_receive_line({
+						material: line.name,
+						quantity: formatQuantity(outstanding(line), line.unit),
+					})}
+					value={outstanding(line)}
+					min={0}
+					step={0.01}
+				/>
+			{/each}
+		</Field.FieldGroup>
+	</FormDialog>
+{/each}
