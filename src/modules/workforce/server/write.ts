@@ -1,4 +1,4 @@
-import { and, eq, isNull, isNotNull, or, gte, lte } from "drizzle-orm";
+import { and, eq, ne, isNull, isNotNull, or, gte, lte } from "drizzle-orm";
 import * as v from "valibot";
 
 import { currentDay } from "#lib/dates.ts";
@@ -30,7 +30,7 @@ import { engineer } from "#lib/server/db/schema.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { compare, duration, weekdays, defaults } from "../model.ts";
+import { absenceVersion, compare, covers, duration, weekdays, defaults } from "../model.ts";
 import {
 	workforceAbsence as away,
 	workforceTime as time,
@@ -131,20 +131,36 @@ export const timeSchema = v.object({
 	distance: bounded(5000),
 	description: omittableText(500),
 });
-async function ownEntry(tx: Transaction, id: number, revision?: number) {
+async function workerFor(tx: Transaction, id?: number) {
+	if (id === undefined) return asWorker();
+	const worker = orNotFound(
+		await tx.query.engineer.findFirst({ where: idInTenant(engineer, id) }),
+		missing(),
+	);
+	return { engineerId: worker.id, workerName: worker.name };
+}
+async function ownEntry(tx: Transaction, id: number, revision?: number, workerId?: number) {
 	const row = orNotFound(
 		await tx.query.workforceTime.findFirst({
-			where: and(idInTenant(time, id), await engineersOwn(time.engineerId)),
+			where: and(
+				idInTenant(time, id),
+				workerId === undefined
+					? await engineersOwn(time.engineerId)
+					: eq(time.engineerId, workerId),
+			),
 		}),
 		missing(),
 	);
 	if (row.revision !== revision) throw new Refused(m.common_save_changed());
 	return row;
 }
-export const saveTime = ({ id, revision, ...input }: v.InferOutput<typeof timeSchema>) =>
+export const saveTime = (
+	{ id, revision, ...input }: v.InferOutput<typeof timeSchema>,
+	workerId?: number,
+) =>
 	db.transaction(async (tx) => {
-		const { engineerId, workerName } = await asWorker();
-		const before = id ? await ownEntry(tx, id, revision) : undefined;
+		const { engineerId, workerName } = await workerFor(tx, workerId);
+		const before = id ? await ownEntry(tx, id, revision, workerId) : undefined;
 		if (input.projectId) await activeOption(tx, input.projectId, false, before?.projectId);
 		const minutes = duration(input.start, input.end, input.minutes);
 		if (!minutes || minutes + input.travel > 1440) throw new Refused(m.workforce_bad_time());
@@ -190,14 +206,46 @@ const subject = (row: typeof away.$inferSelect, name: string) => ({
 	id: row.id,
 	label: name + " · " + formatDate(row.start),
 });
-export const request = (input: v.InferOutput<typeof leaveSchema> | null) =>
+export const absenceSchema = v.object({
+	...leaveSchema.entries,
+	typeId: optional(),
+	engineerId: id(),
+	id: optional(),
+	previous: omittableText(200),
+});
+export const request = (
+	input: v.InferOutput<typeof leaveSchema> | null,
+	manager?: v.InferOutput<typeof absenceSchema>,
+) =>
 	db.transaction(async (tx) => {
-		const { engineerId, workerName } = await asWorker();
-		const type = input ? await activeOption(tx, input.typeId, true) : null;
-		const start = input?.start ?? currentDay(),
-			end = input ? (input.end ?? start) : null;
+		const { engineerId, workerName } = await workerFor(tx, manager?.engineerId);
+		const before = manager?.id
+			? orNotFound(
+					await tx.query.workforceAbsence.findFirst({
+						where: and(idInTenant(away, manager.id), eq(away.engineerId, engineerId)),
+					}),
+					missing(),
+				)
+			: undefined;
+		if (
+			before &&
+			(manager?.previous !== absenceVersion(before) ||
+				!["pending", "approved"].includes(before.state) ||
+				Boolean(input) !== Boolean(before.typeId))
+		)
+			throw new Refused(m.common_save_changed());
+		const type = input ? await activeOption(tx, input.typeId, true, before?.typeId) : null;
+		const start = input?.start ?? manager?.start ?? currentDay(),
+			end = input ? (input.end ?? start) : (manager?.end ?? null);
 		const minutes = input?.minutes || null;
-		if (end) {
+		if (
+			!input &&
+			(compare(start, currentDay()) > 0 ||
+				(end && (compare(end, start) < 0 || compare(end, currentDay()) > 0)) ||
+				manager?.minutes)
+		)
+			throw new Refused(m.workforce_bad_sick());
+		if (input && end) {
 			if (compare(start, end) > 0 || start.until(end).days > 366 || !weekdays(start, end))
 				throw new Refused(m.workforce_bad_dates());
 			const terms = await tx.query.workforceContract.findFirst({
@@ -210,36 +258,40 @@ export const request = (input: v.InferOutput<typeof leaveSchema> | null) =>
 			if (minutes && (!start.equals(end) || minutes > Math.round((terms ?? defaults).weekly / 5)))
 				throw new Refused(m.workforce_partial_help());
 		}
-		const overlap = await tx.query.workforceAbsence.findFirst({
-			where: and(
-				inTenant(away),
-				eq(away.engineerId, engineerId),
-				end
-					? and(
-							lte(away.start, end),
-							gte(away.end, start),
-							isNotNull(away.typeId),
-							or(eq(away.state, "pending"), eq(away.state, "approved")),
-						)
-					: isNull(away.end),
-			),
-		});
-		if (overlap) throw new Refused(m.workforce_overlap());
-		const [row] = await tx
-			.insert(away)
-			.values({
-				organizationId: tenant(),
-				engineerId,
-				typeId: type?.id ?? null,
-				start,
-				end,
-				minutes,
-				paid: type?.paid ?? true,
-				state: type?.approval ? "pending" : "approved",
-			})
-			.returning();
+		const other = await tx
+			.select()
+			.from(away)
+			.where(
+				and(
+					inTenant(away),
+					eq(away.engineerId, engineerId),
+					before ? ne(away.id, before.id) : undefined,
+					or(eq(away.state, "pending"), eq(away.state, "approved")),
+					input ? isNotNull(away.typeId) : isNull(away.typeId),
+					end ? lte(away.start, end) : undefined,
+					or(isNull(away.end), gte(away.end, start)),
+				),
+			);
+		const period = { start, end, typeId: type?.id ?? null };
+		if (other.some((row) => covers(row, start) || covers(period, row.start)))
+			throw new Refused(m.workforce_overlap());
+		const values = {
+			...period,
+			engineerId,
+			minutes,
+			paid: before?.typeId === type?.id ? (before?.paid ?? true) : (type?.paid ?? true),
+			state: manager || !type?.approval ? ("approved" as const) : ("pending" as const),
+		};
+		const [row] = before
+			? await tx.update(away).set(values).where(idInTenant(away, before.id)).returning()
+			: await tx
+					.insert(away)
+					.values({ ...values, organizationId: tenant() })
+					.returning();
 		await recordActivity(tx, {
-			action: "created",
+			action: before ? "updated" : "created",
+			before,
+			after: values,
 			subject: subject(row, workerName),
 			parent: { type: "engineer", id: engineerId, label: workerName },
 			note: type?.name ?? m.workforce_sick(),

@@ -52,5 +52,7 @@
 	"quotations_client": "Bekijk offertes, kies extra werk en teken namens je bedrijf.",
 	"quotations_included": "Inbegrepen",
 	"quotations_exclude": "Niet gekozen",
-	"quotations_adjust": "Korting"
+	"quotations_adjust": "Korting",
+	"quotations_state": "Status",
+	"quotations_search": "Offertes zoeken"
 }

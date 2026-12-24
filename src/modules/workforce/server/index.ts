@@ -36,13 +36,13 @@ export default defineServerModule("workforce", [
 			time,
 			time.id,
 			{ office: true, engineer: ownTime },
-			{ change: { engineer: ownTime } },
+			{ change: { office: "manager", engineer: ownTime } },
 		),
 		workforce_absence: rows(
 			away,
 			away.id,
 			{ office: true, engineer: ownLeave },
-			{ change: { office: true, engineer: ownLeave } },
+			{ change: { office: "manager", engineer: ownLeave } },
 		),
 	})),
 	contribute(notificationRules, () => [
@@ -57,7 +57,10 @@ export default defineServerModule("workforce", [
 			audience: "engineer",
 			category: "planned",
 			where: ({ engineer }) =>
-				and(entryAbout("workforce_absence", ["accepted", "rejected"]), engineer!.ownPart)!,
+				and(
+					entryAbout("workforce_absence", ["accepted", "rejected", "updated"]),
+					engineer!.ownPart,
+				)!,
 		},
 	]),
 ]);

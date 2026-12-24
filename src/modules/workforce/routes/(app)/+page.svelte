@@ -7,15 +7,20 @@
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { formatMinutes } from "#lib/i18n/index.ts";
+	import AbsenceEditor from "#modules/workforce/absence-editor.svelte";
 	import Absences from "#modules/workforce/absences.svelte";
 	import Days from "#modules/workforce/days.svelte";
+	import Entry from "#modules/workforce/entry.svelte";
 	import WeekNav from "#modules/workforce/week-nav.svelte";
 	import { selectedDay, csv } from "#modules/workforce/week.ts";
-	import { getWeek } from "#modules/workforce/workforce.remote.ts";
+	import { getMonth, getWeek } from "#modules/workforce/workforce.remote.ts";
 	const _props: { params: RouteParams<"/(app)/(modules)/workforce"> } = $props();
 	const day = $derived(selectedDay(page.url.searchParams.get("day")).toString());
-	const sheet = $derived(await getWeek(day));
-	refreshOnActivity(() => getWeek(day).refresh(), {
+	const monthly = $derived(page.url.searchParams.get("period") === "month");
+	const base = resolve("/(app)/(modules)/workforce");
+	const query = $derived(monthly ? getMonth(day) : getWeek(day));
+	const [sheet, manage] = $derived(await Promise.all([query, canManage()]));
+	refreshOnActivity(() => query.refresh(), {
 		types: [
 			"order",
 			"order_time",
@@ -30,9 +35,8 @@
 
 <PageHeader title={m.workforce_title()} description={m.workforce_hint()}>
 	{#snippet actions()}
-		{#if await canManage()}<Button
-				variant="outline"
-				href={resolve("/(app)/(modules)/workforce/settings")}>{m.workforce_settings()}</Button
+		{#if manage}<Button variant="outline" href={resolve("/(app)/(modules)/workforce/settings")}
+				>{m.workforce_settings()}</Button
 			>{/if}
 		<Button
 			href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv(sheet))}
@@ -43,8 +47,13 @@
 <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,1fr)]">
 	<Card.Root
 		><Card.Header
-			><Card.Title>{m.workforce_office()}</Card.Title>
-			<WeekNav start={sheet.start} base={resolve("/(app)/(modules)/workforce")} /></Card.Header
+			><Card.Title>{monthly ? m.workforce_month() : m.workforce_office()}</Card.Title>
+			<Card.Action
+				><Button variant="outline" href={base + "?day=" + day + (monthly ? "" : "&period=month")}
+					>{monthly ? m.workforce_week() : m.workforce_month()}</Button
+				></Card.Action
+			>
+			<WeekNav {monthly} start={sheet.start} {base} /></Card.Header
 		>
 		<Card.Content class="divide-y text-sm tabular-nums">
 			<div class="grid grid-cols-[2fr_1fr_1fr_1fr] gap-2 pb-2 text-muted-foreground">
@@ -53,11 +62,11 @@
 				><span>{m.workforce_diff()}</span>
 			</div>
 			{#each sheet.team as worker (worker.id)}
-				<details>
+				<details data-worker={worker.id}>
 					<summary class="grid cursor-pointer grid-cols-[2fr_1fr_1fr_1fr] gap-2 py-3 hover:bg-muted"
 						><span class="font-medium">› {worker.name}</span><strong
 							>{formatMinutes(worker.total)}</strong
-						><span>{formatMinutes(worker.weekly)}</span><span
+						><span>{formatMinutes(worker.target)}</span><span
 							>{formatMinutes(worker.difference)}</span
 						></summary
 					>
@@ -68,11 +77,22 @@
 								time: formatMinutes(worker.allowance - worker.used),
 							})}
 						</p>
-						<Days {worker} options={sheet.options} />
+						{#if manage}<div class="my-2 flex flex-wrap items-center gap-2">
+								<Entry
+									engineerId={worker.id}
+									day={selectedDay(day)}
+									options={sheet.options}
+								/><AbsenceEditor {sheet} engineerId={worker.id} /><AbsenceEditor
+									{sheet}
+									engineerId={worker.id}
+									sick
+								/>
+							</div>{/if}
+						<Days {manage} {worker} options={sheet.options} />
 					</div>
 				</details>
 			{/each}
 		</Card.Content></Card.Root
 	>
-	<Absences {sheet} />
+	<Absences {manage} {sheet} />
 </div>

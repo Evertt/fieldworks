@@ -52,5 +52,7 @@
 	"quotations_client": "Review offers, choose optional work and sign for your company.",
 	"quotations_included": "Included",
 	"quotations_exclude": "Not selected",
-	"quotations_adjust": "Discount"
+	"quotations_adjust": "Discount",
+	"quotations_state": "State",
+	"quotations_search": "Search quotations"
 }

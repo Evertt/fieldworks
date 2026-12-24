@@ -21,6 +21,13 @@ test("the office sends a new offer and the customer signs it with an extra", asy
 	expect(await app.submit(dialog.getByRole("button", { name: "Save", exact: true }))).not.toContain(
 		"issues",
 	);
+	await page.getByText("Extra site inspection", { exact: true }).waitFor();
+	const number = await value<string>(
+		"select number from quotation where organization_id=? and title=?",
+		[organizations.north.id, "Extra site inspection"],
+	);
+	await app.go("/quotations?state=draft");
+	await page.getByRole("link", { name: number, exact: true }).click();
 	const card = page.locator("[data-offer]").filter({ hasText: "Extra site inspection" });
 	await card.getByRole("button", { name: "Send quotation" }).click();
 	await app.submit(page.getByRole("alertdialog").getByRole("button", { name: "Send quotation" }));
@@ -53,6 +60,7 @@ test("another office cannot see the offer or send a draft by swapping its id", a
 	const { page } = app;
 	await app.signIn(users.shltrPlanner);
 	await app.go("/quotations");
+	await page.getByRole("link", { name: /^Q-.*00002$/ }).click();
 	const send = page.getByRole("button", { name: "Send quotation", exact: true });
 	await send.click();
 	expect(await page.getByText("Extra site inspection", { exact: true }).count()).toBe(0);

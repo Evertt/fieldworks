@@ -13,7 +13,7 @@ import {
 import { db } from "#lib/server/db/index.ts";
 import { engineer, order, orderTime } from "#lib/server/db/schema.ts";
 
-import { compare, covers, defaults, weekdays } from "../model.ts";
+import { compare, lastAwayDay, covers, defaults, weekdays } from "../model.ts";
 import {
 	workforceAbsence as away,
 	workforceContract as contract,
@@ -46,16 +46,12 @@ export async function planning({
 			),
 		);
 	return rows
-		.filter(
-			(row) =>
-				row.typeId !== null ||
-				!row.end ||
-				(compare(row.end, start) > 0 && compare(row.end, row.start) > 0),
-		)
+		.map((row) => ({ ...row, end: lastAwayDay(row) }))
+		.filter((row) => !row.end || compare(row.end, start) >= 0)
 		.map((row) => ({
 			engineerId: row.engineerId,
 			start: row.start,
-			end: row.typeId === null && row.end ? row.end.subtract({ days: 1 }) : row.end,
+			end: row.end,
 			label:
 				row.typeId === null
 					? m.workforce_sick()
@@ -92,9 +88,9 @@ export async function settings(year: number) {
 }
 
 /** Keep a former colleague's minutes on their sheet without disclosing the order after revocation. */
-export async function sheet(day: Temporal.PlainDate, own: boolean) {
-	const start = mondayOf(day),
-		end = start.add({ days: 6 }),
+export async function sheet(day: Temporal.PlainDate, own: boolean, monthly = false) {
+	const start = monthly ? day.with({ day: 1 }) : mondayOf(day),
+		end = monthly ? start.with({ day: start.daysInMonth }) : start.add({ days: 6 }),
 		year = day.year;
 	const first = day.with({ month: 1, day: 1 }),
 		last = day.with({ month: 12, day: 31 });
@@ -182,7 +178,7 @@ export async function sheet(day: Temporal.PlainDate, own: boolean) {
 						compare(row.end, last) > 0 ? last : row.end,
 					);
 		}
-		const days = Array.from({ length: 7 }, (_, i) => {
+		const days = Array.from({ length: start.until(end).days + 1 }, (_, i) => {
 			const date = start.add({ days: i });
 			const contracted =
 				date.dayOfWeek > 5
@@ -228,8 +224,16 @@ export async function sheet(day: Temporal.PlainDate, own: boolean) {
 			};
 		});
 		const total = days.reduce((n, d) => n + d.total, 0);
-		const weekly = days.reduce((n, d) => n + d.contracted, 0);
-		return { ...worker, weekly, days, used, total, difference: total - weekly };
+		const target = days.reduce((n, d) => n + d.contracted, 0);
+		return {
+			...worker,
+			weekly: monthly ? worker.weekly : target,
+			target,
+			days,
+			used,
+			total,
+			difference: total - target,
+		};
 	});
 	return { team, start, year, options: choices, absences };
 }

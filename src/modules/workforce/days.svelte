@@ -10,7 +10,8 @@
 		worker,
 		options,
 		own = false,
-	}: { worker: Worker; options: Sheet["options"]; own?: boolean } = $props();
+		manage = false,
+	}: { worker: Worker; options: Sheet["options"]; manage?: boolean; own?: boolean } = $props();
 	const names = $derived(new Map(options.map((o) => [o.id, o.name])));
 </script>
 
@@ -43,7 +44,12 @@
 								>{entry.description}</span
 							>{/if}
 					</p>
-					{#if own}{#key entry.revision}<Entry {entry} day={day.date} {options} />{/key}{/if}
+					{#if own || manage}{#key entry.revision}<Entry
+								engineerId={manage ? worker.id : undefined}
+								{entry}
+								day={day.date}
+								{options}
+							/>{/key}{/if}
 				</div>
 			{/each}
 			{#if day.travel || day.distance}<p class="text-muted-foreground">

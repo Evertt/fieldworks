@@ -8,6 +8,8 @@ summary: Bied werk aan, laat de klant tekenen en zet het afgesproken werk om in 
   import DocsPointer from "#wiki/parts/docs-pointer.svelte";
 </script>
 
+Zoek op titel, klant of nummer en filter op status, vervaldatum of totaal. Klik op een nummer voor de huidige offerte en eerdere versies. Afdrukken kan in de browser.
+
 ## Een offerte maken
 
 Kies **Nieuwe offerte**, de klant en de laatste dag waarop het aanbod geldt.

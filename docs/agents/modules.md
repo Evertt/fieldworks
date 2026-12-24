@@ -576,7 +576,8 @@ The schedule asks the `engineers.absences` collector for a range or a proposed d
 inclusive dates and a short label only. Logging against the engineer as parent refreshes the board.
 Workforce reads visits directly from `order_time`, filtered by worker even after reassignment.
 Only a currently readable order contributes its number to a personal sheet. The yearly contract
-stores minutes, as do the non-order entries. Illness ends on the first day back. Leave ends on
+stores minutes, as do the non-order entries. Managers alone decide leave and maintain other workers' entries. Their leave entries are approved on save. The monthly target sums the same weekday minutes as the weekly sheet.
+Illness excludes the first day back unless it is also the first day sick. Leave ends on
 the last day off. The paid flag is fixed on each request so later edits to the type cannot
 reclassify earlier requests. A contract edit recalculates that year's whole-day entitlement.
 
