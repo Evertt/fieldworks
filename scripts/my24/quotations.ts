@@ -1,6 +1,7 @@
 import { Temporal } from "temporal-polyfill";
 
 import { amounts, totals, type Line } from "../../src/modules/quotations/model.ts";
+import { importCode } from "./code.ts";
 import type { materials } from "./materials.ts";
 import type { Job } from "./orders.ts";
 import type { OwnerOf } from "./people.ts";
@@ -61,7 +62,7 @@ export function quotations(p: Plan, ownerOf: OwnerOf, catalog: Catalog, jobs: Ma
 		let fields;
 		try {
 			const customer = ownerOf(r, true).customer;
-			const number = required(r.quotation_id, "quotation number");
+			const number = importCode(r.quotation_id, "quotation");
 			const title = required(r.name || r.description || number, "title");
 			const parts = (lines.get(r.id) ?? []).map((l) => line(l, catalog));
 			if (!parts.length || parts.length > 50 || title.length > 200)

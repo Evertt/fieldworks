@@ -1,4 +1,5 @@
 import { replacementDates } from "./budgets.ts";
+import { importCode } from "./code.ts";
 import type { Plan } from "./plan.ts";
 import {
 	flag,
@@ -30,9 +31,7 @@ export function owners(p: Plan) {
 			const branch = table === "company_branch";
 			const key = table + ":" + r.id;
 			const name = required(r.name, "name");
-			const code = branch ? "BR-" + r.id : r.customer_id || "MY24-" + r.id;
-			if (/[/?#\\\p{Cc}]/u.test(code) || code === "." || code === "..")
-				throw Error("unsafe customer code for URL");
+			const code = importCode(branch ? "BR-" + r.id : r.customer_id || "MY24-" + r.id, "customer");
 			if (!branch && r.customer_id) codes.set(r.customer_id, r.id);
 			const place = { city: r.city || "", country: country(r.country_code) };
 			const created: Record<string, number> = r.created ? { created_at: instant(r.created) } : {};
