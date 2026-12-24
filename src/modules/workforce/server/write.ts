@@ -3,6 +3,7 @@ import * as v from "valibot";
 
 import { currentDay } from "#lib/dates.ts";
 import { formatDate } from "#lib/i18n/index.ts";
+import { payableMinutes } from "#lib/orders/index.ts";
 import {
 	date,
 	optionalDate,
@@ -162,9 +163,18 @@ export const saveTime = (
 		const { engineerId, workerName } = await workerFor(tx, workerId);
 		const before = id ? await ownEntry(tx, id, revision, workerId) : undefined;
 		if (input.projectId) await activeOption(tx, input.projectId, false, before?.projectId);
-		const minutes = duration(input.start, input.end, input.minutes);
-		if (!minutes || minutes + input.travel > 1440) throw new Refused(m.workforce_bad_time());
-		const values = { ...input, minutes, engineerId, revision: (before?.revision ?? 0) + 1 };
+		const workMinutes = duration(input.start, input.end, input.minutes);
+		const correctionMinutes = input.start ? (before?.correctionMinutes ?? 0) : 0;
+		const minutes = payableMinutes({ workMinutes, extraMinutes: 0, correctionMinutes });
+		if (!workMinutes || minutes <= 0 || minutes + input.travel > 1440)
+			throw new Refused(m.workforce_bad_time());
+		const values = {
+			...input,
+			minutes,
+			correctionMinutes,
+			engineerId,
+			revision: (before?.revision ?? 0) + 1,
+		};
 		const [row] = before
 			? await tx.update(time).set(values).where(idInTenant(time, before.id)).returning()
 			: await tx

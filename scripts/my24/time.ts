@@ -70,7 +70,8 @@ export function workforce(p: Plan, workers: Map<string, Worker>) {
 			);
 		});
 	p.each("workforce_userworkhours", (r) => {
-		const worked = elapsed(r.work_start, r.work_end) + minutes(r.work_correction);
+		const correction = minutes(r.work_correction);
+		const worked = elapsed(r.work_start, r.work_end) + correction;
 		if (worked < 0) throw Error("negative hours");
 		p.put("workforce_time", r.id, {
 			engineer_id: worker(r),
@@ -81,6 +82,7 @@ export function workforce(p: Plan, workers: Map<string, Worker>) {
 			start: clock(r.work_start),
 			end: clock(r.work_end),
 			minutes: worked,
+			correction_minutes: r.work_start ? correction : 0,
 			travel: travel(r.travel_to) + travel(r.travel_back),
 			distance: scaled(r.distance_to) + scaled(r.distance_back),
 			description: r.description || null,

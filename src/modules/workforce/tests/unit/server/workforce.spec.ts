@@ -310,3 +310,28 @@ test("the assistant proposes nobody who's away", async () => {
 	}
 	expect(await proposal()).toBeNull();
 });
+
+test("editing a timed entry keeps the signed correction until replaced by explicit minutes", async () => {
+	const engineer = (await mine()).team[0].id;
+	const id = String(
+		await value<number>(
+			`insert into workforce_time
+	(organization_id,engineer_id,day,start,"end",minutes,correction_minutes,travel,distance)
+	values('org-north',?,'2031-02-03','08:00','16:00',450,-30,0,0) returning id`,
+			[engineer],
+		),
+	);
+	const save = (revision: string, fields: Record<string, string | number>) =>
+		as(erik, () =>
+			submit(registerTime, { id, revision, day: "2031-02-03", description: "Bench", ...fields }),
+		);
+	const minutes = () => value("select minutes from workforce_time where id=?", [id]);
+	expect(await save("1", { start: "08:00", end: "16:00" })).toMatchObject({ status: 200 });
+	expect(await minutes()).toBe(450);
+	expect(await save("2", { start: "08:00", end: "08:25" })).toHaveProperty("issues");
+	expect(await save("2", { start: "08:00", end: "17:00" })).toMatchObject({ status: 200 });
+	expect(await minutes()).toBe(510);
+	expect(await save("3", { minutes: 300 })).toMatchObject({ status: 200 });
+	expect(await minutes()).toBe(300);
+	expect(await value("select correction_minutes from workforce_time where id=?", [id])).toBe(0);
+});

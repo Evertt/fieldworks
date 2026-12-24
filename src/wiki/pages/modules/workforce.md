@@ -16,7 +16,7 @@ covers: [module:workforce]
 
 Open **Hours and leave** above your jobs in the app. Register visits on the order itself.
 For training or workshop duties choose **Log other work**. Enter minutes or a start and finish.
-Add travel separately. You can correct or delete your own entries.
+Add travel separately. Editing a timed entry keeps its imported correction. Switching to minutes replaces the corrected total. You can correct or delete your own entries.
 
 The week starts on Monday. Work, travel and paid absence count towards your contract hours.
 The office can expand each name and download a week or calendar month as CSV. Managers can log and correct other work, leave and illness. Saving leave here approves it. Durations in the file are minutes.

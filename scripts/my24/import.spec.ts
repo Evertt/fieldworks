@@ -253,7 +253,14 @@ function fixture() {
 		workforce_project: [{ name: "Bench" }],
 		workforce_leavetype: [{ name: "Holiday", counts_as_leave: true }],
 		workforce_userworkhours: [
-			{ user_id: 3, project_id: 1, start_date: date, work_start: "10:00", work_end: "11:00" },
+			{
+				user_id: 3,
+				project_id: 1,
+				start_date: date,
+				work_start: "10:00",
+				work_end: "11:00",
+				work_correction: "-600",
+			},
 		],
 		workforce_userleavehours: [
 			{
@@ -482,7 +489,10 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 				extra_minutes: 20,
 			});
 			expect(get("select * from workforce_contract")?.weekly).toBe(2250);
-			expect(get("select * from workforce_time")?.minutes).toBe(60);
+			expect(get("select * from workforce_time")).toMatchObject({
+				minutes: 50,
+				correction_minutes: -10,
+			});
 			expect(get("select * from workforce_absence where type_id is not null")?.minutes).toBe(120);
 			expect(get("select * from equipment")?.price).toBe(1001);
 			expect(get("select * from quotation")).toMatchObject({

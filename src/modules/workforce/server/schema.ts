@@ -39,6 +39,7 @@ export const workforceTime = tenantTable(
 		start: text("start"),
 		end: text("end"),
 		minutes: integer("minutes").notNull(),
+		correctionMinutes: integer("correction_minutes").notNull().default(0),
 		travel: integer("travel").notNull(),
 		distance: integer("distance").notNull(),
 		description: text("description"),

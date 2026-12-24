@@ -1,6 +1,7 @@
 import { createHash, randomUUID, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 
+import { elapsed } from "./source.ts";
 import type { Source, Row, Table } from "./source.ts";
 
 type Value = string | number | null;
@@ -9,10 +10,18 @@ type Statement = { sql: string; args: Value[] };
 export const hash = (value: string | Uint8Array) =>
 	createHash("sha256").update(value).digest("hex");
 const fingerprint = (value: unknown) => hash(JSON.stringify(value));
-/** The new nullable columns appear on an existing row after migrating Fieldworks. Accept a
- * pre-migration snapshot only when that column is still empty and every old field matches. */
+/** New columns appear on an existing row after migrating Fieldworks. Accept a
+ * pre-migration snapshot only when that column is at its migrated value and every old field matches. */
 function matchesSnapshot(table: string, current: Record<string, unknown>, expected: unknown) {
 	if (fingerprint(current) === expected) return true;
+	if (table === "workforce_time") {
+		const { correction_minutes, ...previous } = current;
+		const migrated =
+			typeof current.start === "string" && typeof current.end === "string"
+				? Number(current.minutes) - elapsed(current.start, current.end)
+				: 0;
+		return correction_minutes === migrated && fingerprint(previous) === expected;
+	}
 	const column =
 		table === "equipment" ? "replace_on" : table === "equipment_location" ? "building" : null;
 	if (!column || current[column] !== null) return false;
