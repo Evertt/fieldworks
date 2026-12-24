@@ -12,8 +12,9 @@ import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/aut
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { customer, customerSite, equipment, orderSite } from "#lib/server/db/schema.ts";
 import { vote } from "#lib/server/extensions.ts";
-import { saveAndLog, deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import { removingSite } from "../extensions.ts";
 import type { SiteInput } from "../form/site-schema.ts";

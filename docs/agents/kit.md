@@ -124,7 +124,8 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
   (the address of a mail) it posts too, and the server refuses with `outdated()` if that changed.
   A module's table comes from its access rule. In a select already scoped to readable rows,
   `editVersion(type, table.id)` gets the same version alongside each row in one statement. Call it inside the
-  request, since it reads the tenant. Use `saveAndLog(tx, table, { before, values, version, type, label })` for a tenant insert or update. It checks the version on update and logs the difference.
+  request, since it reads the tenant. Use `saveAndLog(tx, table, { before, values, version, type, label })`
+  (`#lib/server/save.ts`) for a tenant insert or update. It checks the version on update and logs the difference.
   Read `before` in the same transaction. Use `after` for a comparison including child rows. See `records.spec.ts` for the exceptions.
 
 A full reload during creation doesn't restore a draft already being sent (see `form-snapshot.ts`).

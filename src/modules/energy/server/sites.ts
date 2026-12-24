@@ -19,8 +19,9 @@ import { editVersion } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { customer, customerSite, equipment, equipmentCategory } from "#lib/server/db/schema.ts";
-import { saveAndLog, deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { EnergySiteInput, NewEnergySiteInput } from "../setup/setup-schema.ts";
 import { siteConsumers } from "./figures.ts";

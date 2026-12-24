@@ -30,8 +30,9 @@ import {
 	equipmentLocation,
 	order,
 } from "#lib/server/db/schema.ts";
-import { saveAndLog, deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { DockInput } from "../form/dock-schema.ts";
 import { dockEscalation, dockPosition, dockSession, dockState } from "./schema.ts";

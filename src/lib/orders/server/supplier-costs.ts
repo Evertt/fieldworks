@@ -5,7 +5,8 @@ import { editVersion } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { order, supplierCost } from "#lib/server/db/schema.ts";
-import { saveAndLog, deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import { orderByNumber } from "./lookup.ts";
 

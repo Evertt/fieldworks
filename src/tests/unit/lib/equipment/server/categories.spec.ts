@@ -21,6 +21,11 @@ const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
 const logged = vi.fn();
 
 vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
+// Edit checks read the log through the access registry, which loads every module.
+vi.mock("#lib/server/activity/version.ts", () => ({
+	editVersion: () => sql`0`,
+	refuseIfChanged: vi.fn(),
+}));
 vi.mock("#lib/server/activity/log.ts", async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	recordActivity: (_tx: unknown, record: unknown) => logged(record),

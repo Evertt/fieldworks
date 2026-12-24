@@ -20,6 +20,8 @@ vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
 vi.mock("#lib/server/activity/index.ts", () => ({
 	recordActivity: (_tx: unknown, record: unknown) => logged(record),
 }));
+// Its edit check reads the log, which this database lacks.
+vi.mock("#lib/server/activity/version.ts", () => ({ refuseIfChanged: vi.fn() }));
 // Made-up modules `a` and `b` instead of the ones in `src/modules`.
 const registry = vi.hoisted(() => ({ modules: [] as ServerModule[] }));
 vi.mock("#lib/server/modules/hooks.gen.ts", () => ({

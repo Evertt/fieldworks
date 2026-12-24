@@ -11,8 +11,9 @@ import { db } from "#lib/server/db/index.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
 import { customer, equipment } from "#lib/server/db/schema.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
-import { saveAndLog, defineRemoval } from "#lib/server/records.ts";
+import { defineRemoval } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { contractFields } from "../form/contract-schema.ts";
 import { alreadyCovered, contractNumbers, overlappingCoverage } from "./contracts.ts";

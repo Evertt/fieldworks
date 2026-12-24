@@ -17,8 +17,9 @@ import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/aut
 import { withTenantRefs } from "#lib/server/db/columns.ts";
 import { db } from "#lib/server/db/index.ts";
 import { equipment } from "#lib/server/db/schema.ts";
-import { saveAndLog, deleteAndLog, nextPosition, orNotFound } from "#lib/server/records.ts";
+import { deleteAndLog, nextPosition, orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { ConsumerInput, DoorInput, ZoneInput } from "../setup/setup-schema.ts";
 import { energyAlert, energyConsumer, energyDoor, energyZone } from "./schema.ts";

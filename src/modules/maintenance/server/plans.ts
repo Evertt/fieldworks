@@ -18,7 +18,8 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { equipment } from "#lib/server/db/schema.ts";
-import { saveAndLog, deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import { planLabel } from "../activity.ts";
 import { advanceDueDate, type PlanOrderType } from "../model.ts";

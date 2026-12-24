@@ -12,14 +12,9 @@ import { type LoggedSubjects } from "#lib/server/activity/index.ts";
 import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { customer, customerSite, equipment, equipmentLocation } from "#lib/server/db/schema.ts";
-import {
-	saveAndLog,
-	deleteAndLog,
-	nameTaken,
-	nextPosition,
-	orNotFound,
-} from "#lib/server/records.ts";
+import { deleteAndLog, nameTaken, nextPosition, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { LocationInput } from "../locations/location-schema.ts";
 import { newQrToken } from "./qr.ts";

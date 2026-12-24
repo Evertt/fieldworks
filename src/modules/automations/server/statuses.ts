@@ -11,7 +11,6 @@ import { editVersion } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import {
-	saveAndLog,
 	defineRemoval,
 	nameTaken,
 	nextPosition,
@@ -19,6 +18,7 @@ import {
 	reorder,
 } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { StatusInput } from "../settings/schemas.ts";
 import { automation, orderProgress, progressStatus } from "./schema.ts";

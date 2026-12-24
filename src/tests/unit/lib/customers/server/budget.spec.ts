@@ -147,10 +147,11 @@ test("one independent company limit per tenant and year, zero differs from unset
 	expect(
 		await value("select count(*) from annual_budget where organization_id=? and year=2037", [org]),
 	).toBe(1);
+	const version = String((await as(north.owner, () => data(getBudget, scope))).version);
 	expect(
 		(
 			await as(north.owner, () =>
-				submit(saveBudget, { year: "2037", customerId: "", maintenance: 1 }),
+				submit(saveBudget, { year: "2037", customerId: "", maintenance: 1, version }),
 			)
 		).status,
 	).toBe(200);

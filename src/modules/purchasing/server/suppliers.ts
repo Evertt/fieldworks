@@ -4,8 +4,9 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { editVersion } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { saveAndLog, nameTaken, orNotFound } from "#lib/server/records.ts";
+import { nameTaken, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { SupplierInput } from "../fields.ts";
 import { purchaseOrder, supplier } from "./schema.ts";

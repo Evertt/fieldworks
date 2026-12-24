@@ -8,6 +8,7 @@
  * one that an open edit form was filled without.
  */
 import type { ActivityAction } from "#lib/models.ts";
+import { isOneOf } from "#lib/one-of.ts";
 
 /** Who can be told of a change: the shells' audiences, and the system, which hears everything. */
 type Hearer = "office" | "engineer" | "customer" | "system";
@@ -28,7 +29,7 @@ export const changeStreams = Object.keys(streams) as ChangeStream[];
 
 /** Whether an audience that may read a record is told of the changes in `stream`. */
 export const hearsStream = (audience: Hearer, stream: ChangeStream) =>
-	(streams[stream] as readonly Hearer[]).includes(audience);
+	isOneOf<Hearer>(streams[stream], audience);
 
 interface ActionPolicy {
 	stream: ChangeStream;

@@ -12,7 +12,8 @@ import type * as v from "valibot";
 import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { saveAndLog, orNotFound } from "#lib/server/records.ts";
+import { orNotFound } from "#lib/server/records.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { thresholdSchema } from "../form/threshold-schema.ts";
 import { firstDayThreshold, INTERVAL_MINUTES } from "../model.ts";

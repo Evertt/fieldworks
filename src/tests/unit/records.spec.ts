@@ -85,7 +85,7 @@ const exceptions: Record<string, string[]> = {
 test("use saveAndLog for an insert or update followed by a creation or update entry", () => {
 	const found: Record<string, string[]> = {};
 	for (const { file, source } of sources) {
-		if (!source.includes("recordActivity(") || file === "lib/server/records.ts") continue;
+		if (!source.includes("recordActivity(") || file === "lib/server/save.ts") continue;
 		// Stop at another write, log call or top-level function boundary. Ignore documentation examples.
 		for (const [, verb, table] of source
 			.replace(/\/\*[\s\S]*?\*\//g, "")

@@ -14,8 +14,9 @@ import { customer, order, user } from "#lib/server/db/schema.ts";
 import { deletedTo } from "#lib/server/forms.ts";
 import { refreshRequested } from "#lib/server/lists/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
-import { saveAndLog, orNotFound } from "#lib/server/records.ts";
+import { orNotFound } from "#lib/server/records.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import { materialFields, newMaterialFields } from "./form/material-schema.ts";
 import { materialLabels } from "./labels.ts";

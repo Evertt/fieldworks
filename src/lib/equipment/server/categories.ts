@@ -13,7 +13,6 @@ import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { equipment, equipmentCategory } from "#lib/server/db/schema.ts";
 import {
-	saveAndLog,
 	defineRemoval,
 	nameTaken,
 	nextPosition,
@@ -21,6 +20,7 @@ import {
 	reorder,
 } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { CategoryInput } from "../categories/category-schema.ts";
 

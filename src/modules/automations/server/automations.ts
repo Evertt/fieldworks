@@ -13,7 +13,8 @@ import {
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
-import { saveAndLog, defineRemoval, orNotFound } from "#lib/server/records.ts";
+import { defineRemoval, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { AutomationInput } from "../settings/schemas.ts";
 import { ruleFromForm, ruleFromRow } from "./rule.ts";

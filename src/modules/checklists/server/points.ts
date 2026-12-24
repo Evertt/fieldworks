@@ -10,7 +10,8 @@ import type { MoveDirection } from "#lib/schema.ts";
 import { recordActivity, type LoggedSubjects } from "#lib/server/activity/index.ts";
 import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { saveAndLog, deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { PointInput } from "../form/template-schema.ts";
 import {

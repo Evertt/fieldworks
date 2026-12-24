@@ -22,6 +22,11 @@ import {
 const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
 
 vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
+// Edit checks read the log through the access registry, which loads every module.
+vi.mock("#lib/server/activity/version.ts", () => ({
+	editVersion: vi.fn(),
+	refuseIfChanged: vi.fn(),
+}));
 
 // A temporary database with just the tables the ledger touches, instead of the app's. Not an
 // in-memory one: libsql gives a transaction a connection of its own, which wouldn't see it.

@@ -12,7 +12,6 @@ import { currentTenant, idInTenant, inTenant, sameTenant } from "#lib/server/aut
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
 import {
-	saveAndLog,
 	deleteAndLog,
 	defineRemoval,
 	nameTaken,
@@ -20,6 +19,7 @@ import {
 	orNotFound,
 } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 import { material } from "#modules/materials/api/tables.server.ts";
 
 import type { productSchema } from "../form/schemas.ts";

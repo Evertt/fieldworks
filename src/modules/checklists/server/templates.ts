@@ -20,8 +20,9 @@ import {
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
 import { equipment, equipmentCategory } from "#lib/server/db/schema.ts";
-import { saveAndLog, nameTaken, nextPosition, orNotFound } from "#lib/server/records.ts";
+import { nameTaken, nextPosition, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { saveAndLog } from "#lib/server/save.ts";
 
 import type { TemplateInput } from "../form/template-schema.ts";
 import { orderPoints } from "../model.ts";
