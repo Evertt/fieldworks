@@ -3,12 +3,14 @@ import { DatabaseSync } from "node:sqlite";
 
 import { budgets } from "./budgets.ts";
 import { files, store, discard } from "./files.ts";
+import { invoices } from "./invoices.ts";
 import { materials } from "./materials.ts";
 import { orders } from "./orders.ts";
 import { owners, people, equipment, partners } from "./people.ts";
 import { Plan, hash } from "./plan.ts";
 import { purchasing } from "./purchasing.ts";
 import { quotations } from "./quotations.ts";
+import { reconcile } from "./reconcile.ts";
 import { readSource } from "./source.ts";
 import { workforce } from "./time.ts";
 import { trips } from "./trips.ts";
@@ -21,7 +23,6 @@ export interface Options {
 	dryRun: boolean;
 	publishPhotos: boolean;
 }
-const batchSize = 250;
 
 // An offline file is also the dry-run snapshot. Never let SQLite create a
 // database, lock, SHM or recovery journal in a dry run.
@@ -45,13 +46,12 @@ function commit(plan: Plan, options: Options, baseline: string) {
 		)
 			throw Error("database changed since validation");
 		store(plan, options.media, true, created);
-		for (let i = 0; i < plan.statements.length; i += batchSize) {
-			const prepared = new Map<string, ReturnType<DatabaseSync["prepare"]>>();
-			for (const { sql, args } of plan.statements.slice(i, i + batchSize)) {
-				const statement = prepared.get(sql) ?? db.prepare(sql);
-				prepared.set(sql, statement);
-				statement.run(...args);
-			}
+
+		const prepared = new Map<string, ReturnType<DatabaseSync["prepare"]>>();
+		for (const { sql, args } of plan.statements) {
+			const statement = prepared.get(sql) ?? db.prepare(sql);
+			prepared.set(sql, statement);
+			statement.run(...args);
 		}
 		if (db.prepare("pragma foreign_key_check").get()) throw Error("foreign key check failed");
 		db.exec("commit");
@@ -84,9 +84,10 @@ export function migrateFolder(options: Options, log: (report: ReturnType<Plan["r
 		const peers = partners(p);
 		const places = equipment(p, owner);
 		const work = orders(p, owner, team, peers);
-		const catalog = materials(p, places.units, work);
-		purchasing(p, catalog);
-		quotations(p, owner, catalog, work.jobs);
+		const stock = materials(p, places.units, work);
+		purchasing(p, stock.catalog);
+		quotations(p, owner, stock.catalog, work.jobs);
+		invoices(p, work.jobs);
 		workforce(p, team.workers);
 		trips(p, team.workers, work.jobs);
 		files(p, places, work, options.publishPhotos);
@@ -95,6 +96,7 @@ export function migrateFolder(options: Options, log: (report: ReturnType<Plan["r
 		} catch {
 			p.errors.push("destination file conflict or invalid storage path");
 		}
+		if (!p.errors.length) reconcile(p, work.jobs, stock);
 		const report = p.report();
 		log(report);
 		if (report.errors.length) throw Error("validation failed, no changes");

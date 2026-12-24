@@ -61,7 +61,7 @@ export function files(
 		description?: string,
 	) {
 		if (!file) {
-			p.skipped.push(key + " empty file field");
+			p.skip("empty file", key + " empty file field");
 			return;
 		}
 		const { type, bytes, path } = load(file);

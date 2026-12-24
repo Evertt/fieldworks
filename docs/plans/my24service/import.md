@@ -2,6 +2,34 @@
 
 Use a private working directory outside the checkout. The folder, report, database and files contain personal information. Keep a protected copy of the original snapshot for reconciliation. The [schema map](schema-map.md) lists the parts that need review.
 
+## Prove the workflow without customer data
+
+Use Node 24, pnpm and Playwright Chromium on macOS or Linux. Run from the repository root. Allow space for the build and about 310 MiB per sample. The proof uses a new private, ignored `.my24-proof-*` directory each time.
+
+```sh
+pnpm install
+pnpm run generate
+pnpm exec playwright install chromium
+ANTHROPIC_API_KEY='' NODE_ENV=production pnpm build
+pnpm prove:my24
+```
+
+The last command generates a deterministic four-year snapshot, migrates an empty database, creates a temporary owner, runs the actual CLI three times and verifies the reports and database hashes. It starts the production preview on loopback port 45791 under the shared browser lock, signs in with the generated password passed over stdin, checks 15 pages, then closes the browser and preview. Browser requests and server fetches are confined to the preview. It fails on HTTP or page errors, unexpected redirects, absent sample content or more than 2 seconds to reach DOM content loaded and read the visible main section. This measures local single-user navigation. The small repeated PDF and image exercise file handling without simulating a large photo archive.
+
+Open the printed folder's `rehearsal.json`, `import.json` and `replay.json`. Expect 52 populated tables, 20,000 orders, 400 customers plus three branch accounts, 1,500 buildings and rooms, 6,000 units and 150 accounts. Check that the summary says the database stayed identical on replay. The browser check subsequently creates a login session. Review the counts below, then remove just that generated directory when finished. To generate only the snapshot at a different scale, use `node scripts/my24/sample.ts /path/to/new-folder --orders 20000 --seed 2401`. The browser proof uses the default sample.
+
+### Reference run with seed 2401
+
+The local proof on 24 December 2026 read 249,608 source rows. It incorporated 230,405 and skipped 19,054 shared sales, 146 zero quantities, the implicit warehouse and two rows for one inactive portal account. Replay verified 336,128 unchanged destination records. All 15 pages returned HTTP 200 in 153–1,178 ms.
+
+| CLI pass  | Elapsed | Peak resident memory |
+| --------- | ------: | -------------------: |
+| Rehearsal | 14.60 s |              688 MiB |
+| Import    | 19.34 s |              809 MiB |
+| Replay    | 13.94 s |              824 MiB |
+
+The sample balanced 2,063,810 work minutes and 480,000 travel minutes, 202,583 pieces across 26 bins, €302,016.00 in offers and €370,453.60 in draft invoices including VAT. These are local measurements for a generated snapshot. Measure the actual frozen export separately.
+
 ## 1. Owner export
 
 Freeze writes and file changes together. Use Python 3.11+ with psycopg 3, IANA time zone data and a preconfigured read-only libpq service. Give that role SELECT on the specified tenant's tables plus the registry columns needed for schema, member and peer names. Use the actual schema name from the tenant registry. Confirm the office's scheduling zone.
@@ -26,7 +54,7 @@ Use the repository's Node 24 runtime (tested with 24.24, including `node:sqlite`
 export DATABASE_URL=file:/private/cutover/fieldworks.db
 pnpm db:migrate
 pnpm run org:create -- --org "Example" --slug example --owner-email owner@example.invalid --owner-name "Owner"
-pnpm import:my24 /private/cutover/snapshot --organization example --media /private/cutover/photos --dry-run
+pnpm import:my24 /private/cutover/snapshot --organization example --media /private/cutover/photos --dry-run > /private/cutover/rehearsal.json
 ```
 
 Stop the application and background jobs first. Back up the database and matching store together. Close all connections and checkpoint the file normally if it still has a WAL. Never delete a journal to force the check. Disable existing automations for this organization. Use `--database /path/to/local.db` to override DATABASE_URL. The file store defaults to PHOTOS_DIR or `.photos`. The command does not load environment files.
@@ -34,14 +62,33 @@ Stop the application and background jobs first. Back up the database and matchin
 Check the member, destination organization ID, source counts, inserts, updates, unchanged rows, skipped reasons, review items and errors. The review list is advisory. Check especially access, signed records, closing stock, prices and open jobs. Corrections belong in a reviewed copy of the source folder. Repeat the rehearsal before writing.
 
 ```sh
-pnpm import:my24 /private/cutover/snapshot --organization example --media /private/cutover/photos
+pnpm import:my24 /private/cutover/snapshot --organization example --media /private/cutover/photos > /private/cutover/import.json
 ```
 
 Mobile images default to private order documents. Add `--publish-photos` to **both** commands only after approving every mobile image for customers. This includes checklist photos. Equipment documents inherit the unit's readership. Order documents and work PDFs stay private. Content must pass the Fieldworks document signature and size checks.
 
 ## 3. Replay and recovery
 
-The importer reads the complete file into memory, rehearses the SQL on a private copy, verifies source files, checks foreign keys and reports before changing the destination. Budget RAM for the database copies, input rows and planned writes. This is an offline cutover for a tenant that fits in memory. A dry run opens no writable destination and creates no files. The real run rechecks the baseline under a write lock, writes immutable media and replays prepared statements in batches of 250 within one transaction. Each statement binds at most 100 values. Foreign keys are checked again before commit. No application hooks, jobs, mail, log notifications or sync calls run. A normal failure rolls back and removes newly created files. A process crash can leave unreferenced objects. Restore the backup pair if needed.
+After a successful import and before opening the app, repeat the same command with the same options and a different report path.
+
+```sh
+pnpm import:my24 /private/cutover/snapshot --organization example --media /private/cutover/photos > /private/cutover/replay.json
+```
+
+Keep all three reports private. Check the exit status and success message on stderr each time. The JSON describes the rehearsed transaction, so a report alone cannot prove commit. Timing and peak memory are for each CLI process.
+
+- For each source table, `read = imported + skipped + failed`. A row folded into a parent counts once when that projection changes. A row imported in part may still have an advisory or a skipped field. Look at `reasons`, the detailed `skipped` list and `review`. Expect shared stock sales once, zero quantities without movements and the implicit warehouse. Check inactive users individually. On replay all source rows should be skipped and every target should show zero inserts and updates.
+- Compare `controls` on all three runs. Only mapped records for the chosen organization count. Differences block the transaction. Check the order counts **after** mapping statuses against the tenant's own interpretation of renamed status roles. Check visit work including extras and signed corrections, other work and travel separately in minutes. Compare closing stock in hundredths by source location ID. The importer also checks each material in each bin and its catalog balance.
+- Financial controls compare eligible header net, VAT and gross against destination lines in EUR cents. Add excluded amounts separately and investigate every unpriced or excluded document. Older exports missing both invoice files have unavailable invoice controls. Export again before relying on them.
+- When branches and customers coexist, verify internal accounts with codes like `BR-1` and check who receives access. A conflicting known customer code or two explicit owners blocks order import.
+
+### Invoice scope
+
+Only a single preliminary draft on a completed order with a compatible numeric quantity, one VAT rate and exact line and header amounts can transfer. It reserves that order for billing. Verify every draft before issuing. An issued date alone cannot establish payment, so definitive invoices and unsupported drafts stay in the archive and report. Check those orders against the old ledger and set the invoicing start date before enabling billing to avoid charging twice. No PDF, payment or credit history is inferred. See `invoice/models.py` for Invoice and InvoiceLine.
+
+### Failure handling
+
+The importer reads the complete file into memory, rehearses the SQL on a private copy, verifies source files, checks foreign keys and reports before changing the destination. Budget RAM for the database copies, input rows and planned writes. This is an offline cutover for a tenant that fits in memory. A dry run opens no writable destination and creates no files. The real run rechecks the baseline under a write lock, writes immutable media and replays prepared statements from a cache shared across one transaction. Each statement binds at most 100 values. Foreign keys are checked again before commit. No application hooks, jobs, mail, log notifications or sync calls run. A normal failure rolls back and removes newly created files. A process crash can leave unreferenced objects. Restore the backup pair if needed.
 
 The stable external key is the member plus source table and primary key, qualified by destination and child identity for splits. Keep those IDs stable across exports. Business identifiers are retained separately. The organization-scoped `import_record` keeps a locator and hashes of the mapped input and full destination row. Matching rows are skipped. Changed projections update untouched rows. A local edit, missing target, changed account grant, wrong member, uniqueness collision or disappearance of an imported projection stops the whole run. There is no implicit deletion, adoption by name or force switch. This includes changes that would drop links, such as removing a colleague. Reconcile such changes with the owner on a restored staging copy. Finish replay **before** inviting people or starting live operations.
 

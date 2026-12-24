@@ -56,3 +56,6 @@ project.inlang/cache/
 # Photos of orders, off Cloudflare (`PHOTOS_DIR`)
 /.photos/
 /build-mobile
+
+# Disposable generated tenants from pnpm prove:my24
+/.my24-proof-*/

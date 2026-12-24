@@ -25,6 +25,8 @@
 	"inventory_stocklocation": "name identifier",
 	"quotation_quotation": "quotation_id name customer_id customer_relation_id quotation_name preliminary accepted description total total_currency vat vat_currency quotation_expire_days definitive_date created",
 	"quotation_quotationline": "quotation_id chapter_id old_material cost_type material_name material_identifier material_id amount info extra_description vat_type price price_currency vat vat_currency total total_currency",
+	"invoice_invoice": "invoice_id order_id reference description term_of_payment_days vat_type vat vat_currency total total_currency preliminary definitive_date created",
+	"invoice_invoiceline": "invoice_id description amount vat_type vat vat_currency price price_currency total total_currency",
 	"quotation_offer": "quotation_id is_sent",
 	"inventory_stocklocationinventory": "location_id material_id amount",
 	"statuscode_statuscode": "code_type statuscode description settings_key start_order end_order",

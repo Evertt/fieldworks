@@ -12,7 +12,7 @@ const count = (value: string) => {
 	return n;
 };
 
-export function purchasing(p: Plan, catalog: ReturnType<typeof materials>) {
+export function purchasing(p: Plan, catalog: ReturnType<typeof materials>["catalog"]) {
 	const data = p.source.data;
 	const suppliers = new Map<string, number>();
 	const names = new Map<string, Set<number>>();
@@ -73,6 +73,7 @@ export function purchasing(p: Plan, catalog: ReturnType<typeof materials>) {
 	});
 	const orders = new Set(data.inventory_purchaseorder.map((r) => r.id));
 	const lines = new Map(data.inventory_purchaseordermaterial.map((r) => [r.id, r]));
+	const receipts = group(data.inventory_purchaseorderentry, "purchase_order_material_id");
 	const received = new Map<string, number>();
 	p.each("inventory_purchaseorderentry", (r) => {
 		const line = lookup(lines, r.purchase_order_material_id, "purchase line");
@@ -88,7 +89,7 @@ export function purchasing(p: Plan, catalog: ReturnType<typeof materials>) {
 	});
 	p.each("inventory_purchaseordermaterial", (r) => {
 		if (!r.purchase_order_id) {
-			p.skipped.push("purchase line " + r.id + " unattached to an order");
+			p.skip("unattached line", "purchase line " + r.id + " unattached to an order");
 			return;
 		}
 		if (!orders.has(r.purchase_order_id)) throw Error("unknown purchase order");
@@ -105,6 +106,8 @@ export function purchasing(p: Plan, catalog: ReturnType<typeof materials>) {
 		);
 	p.each("inventory_purchaseorder", (r) => {
 		const parts = (items.get(r.id) ?? []).map((line) => {
+			p.include(line);
+			for (const entry of receipts.get(line.id) ?? []) p.include(entry);
 			const quantity = count(line.amount);
 			const came = received.get(line.id) ?? 0;
 			if (!quantity || came > quantity || line.remarks)
@@ -123,6 +126,7 @@ export function purchasing(p: Plan, catalog: ReturnType<typeof materials>) {
 			Temporal.Instant.compare(a.created, b.created),
 		);
 		const last = history.at(-1);
+		if (last) p.include(last);
 		const label = normalize(last?.status ?? "");
 		const cancelled = /^(cancelled|canceled|geannuleerd|vervallen)$/.test(label);
 		const draft = /^(draft|concept)$/.test(label);

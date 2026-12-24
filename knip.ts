@@ -37,6 +37,8 @@ const config: KnipConfig = {
 		// The tests of every Vitest project: `src/tests/{unit,e2e}/` and the modules' `tests/{unit,e2e}/`.
 		"src/**/*.{test,spec}.{ts,js}",
 		"scripts/**/*.spec.ts",
+		// Started under the shared browser lock by scripts/my24/prove.ts.
+		"scripts/my24/check-pages.ts",
 		// Mutation testing (`pnpm test:mutation`): its config, and the Vitest config that names.
 		"mutator.config.ts",
 		"src/tests/mutation/{vite.config,seed}.ts",

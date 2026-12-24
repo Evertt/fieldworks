@@ -7,7 +7,7 @@ import type { OwnerOf } from "./people.ts";
 import type { Plan } from "./plan.ts";
 import { day, flag, group, instant, lookup, money, required, scaled, type Row } from "./source.ts";
 
-type Catalog = ReturnType<typeof materials>;
+type Catalog = ReturnType<typeof materials>["catalog"];
 function line(r: Row, catalog: Catalog): Line {
 	const material = r.material_id ? lookup(catalog, r.material_id, "quoted material") : null;
 	const quantity = scaled(required(r.amount, "amount"), 100) / 100;
@@ -111,14 +111,17 @@ export function quotations(p: Plan, ownerOf: OwnerOf, catalog: Catalog, jobs: Ma
 					"quotation " + r.id + " customer-visible, check delivery and decision evidence",
 				);
 		} catch (error) {
-			p.skipped.push(
+			p.skip(
+				"unsupported quotation",
 				"quotation " +
 					r.id +
 					" and its lines: " +
 					(error instanceof Error ? error.message : "unsupported"),
+				[...(lines.get(r.id) ?? []), ...(offers.get(r.id) ?? [])],
 			);
 			return;
 		}
+		for (const input of [...(lines.get(r.id) ?? []), ...(offers.get(r.id) ?? [])]) p.include(input);
 		p.put("quotation", r.id, fields);
 	});
 }

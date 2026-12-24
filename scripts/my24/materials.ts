@@ -22,6 +22,8 @@ export function materials(
 			: "No unique warehouse label. All source places kept separately, unlocated lines use warehouse.",
 	);
 	p.each("inventory_stocklocation", (r) => {
+		if (r.id === warehouse)
+			p.skip("implicit warehouse", "stock location " + r.id + " mapped to the default warehouse");
 		const name = [r.name, r.identifier].filter(Boolean).join(" · ") || "My24 #" + r.id;
 		places.set(r.id, r.id === warehouse ? null : p.id("stock_location", r.id, { name, active: 1 }));
 	});
@@ -38,6 +40,7 @@ export function materials(
 		const price = money(r, "price_selling");
 		const opening = new Map<string, number>([["", 0]]);
 		for (const b of balances.get(r.id) ?? []) {
+			p.include(b);
 			const key = place(required(b.location_id, "location")) ? b.location_id : "";
 			const delta = scaled(required(b.amount, "stock amount"), 100);
 			if (unit === "pcs" && delta % 100) throw Error("fractional pieces");
@@ -112,6 +115,8 @@ export function materials(
 				.join(" · ");
 			if (note) p.put("order_note", key, { order_id: job.id, text: note, created_at: job.created });
 			if (!material || !amount) {
+				if (!note && !r.equipment_id)
+					p.skip(!material ? "no material" : "zero quantity", key + " no material movement");
 				if (!r.equipment_id || (r.price_selling && money(r, "price_selling")))
 					p.review.push(key + " no billable material, check free line and price");
 				return;
@@ -125,7 +130,7 @@ export function materials(
 				const prior = mutations.get(r.mutation_simple_id);
 				if (prior) {
 					if (prior !== signature) throw Error("stock mutation disagrees between lines");
-					p.skipped.push(key + " shared sale already counted");
+					p.skip("shared sale", key + " shared sale already counted");
 					return;
 				}
 				mutations.set(r.mutation_simple_id, signature);
@@ -154,7 +159,11 @@ export function materials(
 			}
 		});
 	// The exported snapshot is the closing balance, after all historical consumption.
-	for (const [key, part] of catalog) {
+	p.each("inventory_material", (row) => {
+		const key = row.id;
+		const part = catalog.get(key);
+		if (!part) return;
+		for (const balance of balances.get(key) ?? []) p.include(balance);
 		for (const [bin, amount] of part.opening) {
 			if (!Number.isSafeInteger(amount)) throw Error("stock exceeds precision");
 			const identity = "opening:" + key + (bin ? ":" + bin : "");
@@ -170,6 +179,6 @@ export function materials(
 					location_id: place(bin),
 				});
 		}
-	}
-	return catalog;
+	});
+	return { catalog, places };
 }
