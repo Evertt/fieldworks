@@ -61,6 +61,7 @@ describe("renderRegistries", () => {
 			module("a", {
 				routeFiles: [
 					"(app)/+page.svelte",
+					"(app)/new/+page.svelte",
 					"(app)/settings/+page.svelte",
 					"(app)/settings/[id]/+page.svelte",
 					"(customer)/portal/+page.svelte",
@@ -73,7 +74,7 @@ describe("renderRegistries", () => {
 		expect(files["src/lib/modules/pages.gen.ts"]).toContain(
 			[
 				`export const generatedModulePages = {`,
-				`\t"a": { home: "/(app)/(modules)/a", settings: "/(app)/(modules)/a/settings", portal: "/(customer)/(modules)/a/portal", field: "/(field)/(modules)/a/my" },`,
+				`\t"a": { home: "/(app)/(modules)/a", create: "/(app)/(modules)/a/new", settings: "/(app)/(modules)/a/settings", portal: "/(customer)/(modules)/a/portal", field: "/(field)/(modules)/a/my" },`,
 				`\t"b": { home: "/(app)/(modules)/b" },`,
 				`\t"c": {},`,
 				`} as const satisfies`,

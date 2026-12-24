@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { baseURL, useApp, quiet } from "./app.ts";
+import { openUserMenu, baseURL, useApp, quiet } from "./app.ts";
 
 const app = useApp();
 
@@ -23,9 +23,12 @@ const reload = async () => {
 	await quiet(app.page);
 };
 
-const choose = async (menu: string | RegExp, item: string) => {
-	await app.page.getByRole("button", { name: menu }).click();
+/** Picks from a switcher in the user's menu, and closes the menus. */
+const choose = async (menu: RegExp, item: string) => {
+	await openUserMenu(app.page);
+	await app.page.getByRole("menuitem", { name: menu }).click();
 	await app.submit(app.page.getByRole("menuitemradio", { name: item }));
+	await app.page.keyboard.press("Escape");
 	await app.page.keyboard.press("Escape");
 };
 
@@ -63,9 +66,9 @@ describe("the switchers", () => {
 	test("choosing a mode applies it, choosing a theme keeps the mode, and both are remembered", async () => {
 		await setCookies({ theme: "harbor", mode: "light" });
 		await app.go("/orders");
-		await choose(/^Colour mode/, "Dark");
+		await choose(/^Mode/, "Dark");
 		expect(await state()).toMatchObject({ theme: "harbor", mode: "dark", dark: true });
-		await choose("Theme", "Blueprint");
+		await choose(/^Theme/, "Blueprint");
 		expect(await state()).toMatchObject({ theme: "blueprint", dark: true });
 		await reload();
 		expect(await state()).toMatchObject({ theme: "blueprint", mode: "dark", dark: true });

@@ -122,6 +122,7 @@ export const hookNames: Record<string, () => string> = {
 	adjustPrices: m.wiki_hook_prices,
 	billableItems: m.wiki_hook_billable,
 	spreadsheets: m.wiki_hook_imports,
+	searchSources: m.wiki_hook_search,
 	restoring: m.wiki_hook_undo,
 	visitSequence: m.wiki_hook_visits,
 	fileSweeps: m.wiki_hook_files,

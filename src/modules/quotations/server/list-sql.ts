@@ -1,5 +1,5 @@
 /** The quotations list in SQL (see `../list/quotations-list.ts`), shared by its queries. */
-import { and, lt, ne, sql } from "drizzle-orm";
+import { and, desc, lt, ne, sql } from "drizzle-orm";
 import type { SQLiteSelect } from "drizzle-orm/sqlite-core";
 
 import { currentDay } from "#lib/dates.ts";
@@ -8,7 +8,14 @@ import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer } from "#lib/server/db/schema.ts";
-import { between, inDays, type ListSql, nocase, rank } from "#lib/server/lists/index.ts";
+import {
+	between,
+	inDays,
+	type ListSql,
+	nocase,
+	rank,
+	type RecordSource,
+} from "#lib/server/lists/index.ts";
 import { inServerZone } from "#lib/server/time-zone.ts";
 
 import { listStates, quotationsList } from "../list/quotations-list.ts";
@@ -71,5 +78,19 @@ export const quotationsSql = (): ListSql<typeof quotationsList.columns> => {
 		id: q.id,
 		// A version that was replaced is on its quotation's page only.
 		scope: () => and(inTenant(q), ne(q.state, "replaced"))!,
+	};
+};
+
+/** The quotations, newest first, for the office's search. */
+export const quotationRecords = (): RecordSource => {
+	const { from, scope, search } = quotationsSql();
+	return {
+		from,
+		scope,
+		search,
+		value: q.number,
+		label: q.number,
+		detail: sql`${customer.name} || ' · ' || ${q.title}`,
+		sort: [desc(q.createdAt), desc(q.id)],
 	};
 };

@@ -12,6 +12,7 @@ import { and, eq } from "drizzle-orm";
 import { accessRules } from "#lib/access/extensions.ts";
 import { spreadsheets } from "#lib/imports/extensions.ts";
 import { costs, saving, workOrderParts } from "#lib/orders/extensions.ts";
+import { searchSources } from "#lib/search/extensions.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import type { Runner } from "#lib/server/db/index.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
@@ -24,6 +25,7 @@ import { materialAccess } from "./access.ts";
 import { materialArticles } from "./articles.ts";
 import { materialCosts } from "./costs.ts";
 import { saveOrderMaterials } from "./lines.ts";
+import { materialRecords } from "./list-sql.ts";
 import { refuseTakenName } from "./materials.ts";
 import { material, orderLine } from "./schema.ts";
 import { materialSheet } from "./sheet.ts";
@@ -43,6 +45,9 @@ const materialsUsed = (runner: Runner, orderId: number) =>
 		.orderBy(orderLine.id);
 
 export default defineServerModule("materials", [
+	contribute(searchSources, () => [
+		{ section: "materials", subject: "material", records: materialRecords() },
+	]),
 	contribute(spreadsheets, async () => materialSheet),
 	contribute(accessRules, () => materialAccess),
 	contribute(restoring, refuseTakenName),

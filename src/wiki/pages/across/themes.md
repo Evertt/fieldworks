@@ -1,6 +1,6 @@
 ---
 title: Themes
-summary: Six looks for the whole app, each in light and dark, picked in the header and remembered in a cookie.
+summary: Six looks for the whole app, each in light and dark, picked in your own menu and remembered in a cookie.
 section: across
 order: 7
 status: built
@@ -23,8 +23,9 @@ covers:
 	import ThemeGallery from "#wiki/widgets/theme-gallery/theme-gallery.svelte";
 </script>
 
-Fieldworks can look like six different products. Everyone picks a theme and a mode in the header
-(and on the sign-in page): the theme switcher, and the mode switcher with Light, Dark and System,
+Fieldworks can look like six different products. Everyone picks a theme and a mode in their
+own menu, at the foot of the sidebar (in the portals and on the sign-in page, in the header): a
+theme, and a mode, Light, Dark or System,
 which follows your device's setting. The choice is kept in a cookie for a year, so it is the same on
 your next visit and, since the server reads the cookie, there is no flash of the wrong colours while
 the page loads. Try them on this wiki: the switchers in this page's header change it too.

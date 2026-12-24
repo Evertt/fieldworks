@@ -1,5 +1,5 @@
 /** The purchase orders' list in SQL (see `../list/purchases-list.ts`), shared by its queries. */
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { SQLiteSelect } from "drizzle-orm/sqlite-core";
 
 import { lineAmountSql } from "#lib/server/amounts.ts";
@@ -74,3 +74,17 @@ export const supplierRecords = (): RecordSource => ({
 	sort: [nocase(supplier.name), asc(supplier.id)],
 	parse: parseIds,
 });
+
+/** The purchase orders, newest first, for the office's search. */
+export const purchaseRecords = (): RecordSource => {
+	const { from, scope, search } = purchasesSql();
+	return {
+		from,
+		scope,
+		search,
+		value: purchaseOrder.number,
+		label: purchaseOrder.number,
+		detail: supplier.name,
+		sort: [desc(purchaseOrder.id)],
+	};
+};

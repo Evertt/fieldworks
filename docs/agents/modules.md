@@ -256,7 +256,9 @@ migration committed.
   `#lib/modules/manifests.ts`, route ids for `resolve()`): `routes/(app)/+page.svelte` is its
   section, the sidebar's entry; `routes/(app)/settings/+page.svelte` its settings, which its card on
   the organization's settings page links to while it's on (with its sub-pages under `settings/`,
-  e.g. checklists' templates at `settings/[id]`); `routes/(customer)/portal/+page.svelte` its page in
+  e.g. checklists' templates at `settings/[id]`); `routes/(app)/new/+page.svelte` its page to make
+  one, which the office's search offers by the manifest's `create: { label }` (the generator asks
+  for both or neither); `routes/(customer)/portal/+page.svelte` its page in
   the customer portal. Every member reads a module's settings page; only managers change what's on
   it. The page is a `<ModuleSettingsPage module title description>` (`#lib/modules/settings/`):
   the form for managers (`form` with the `fields` snippet; it asks `canManage()`), the `details` (`DetailItem`s) for the
@@ -327,6 +329,11 @@ src/tests/e2e/skeletons.repro.test.ts`; it counts page errors, and the race need
   `NODE_ENV` in `global-setup.ts`). To feel a slow database by hand,
   `DEV_REMOTE_DELAY_MS=<ms> pnpm dev` holds up each remote function call (`delayRemoteCalls` in
   `src/hooks.server.ts`).
+- **The office's search** (Ctrl+K, `src/routes/(app)/search.svelte`): a module's records join it with
+  `contribute(searchSources, () => [{ section, subject, records }])` (`#lib/search/extensions.ts`):
+  the sidebar entry they're under, their type in the activity log (whose `href` opens one by
+  `records.value`) and a `RecordSource`, made from its list's SQL. Its section and its `create` page
+  are found by themselves (`office-nav.ts`).
 - **The customer portal** (`src/routes/(customer)/portal`, for customers' contacts, see
   `docs/agents/tenancy.md`): a module adds to its pages through the slots in
   `src/lib/client/extensions.ts`, `client.home` (the home page, after the open orders: the condition

@@ -10,6 +10,8 @@ export interface Manifest {
 	declaresPortal?: boolean;
 	/** Whether it has a `field:` entry (its label and icon in the engineer portal's tab bar). */
 	declaresField?: boolean;
+	/** Whether it has a `create:` entry (its label in the office's search). */
+	declaresCreate?: boolean;
 	/** The keys that name a page of the module's (`route:`, `settings:`), which `routes/` has instead. */
 	declaredPages?: string[];
 	/** The ids in `requires`: modules that must be on for this one to be. */
@@ -79,6 +81,7 @@ export function readManifest(source: string): Manifest {
 		declaredId: stringOf(keys.get("id")),
 		declaresPortal: keys.has("portal"),
 		declaresField: keys.has("field"),
+		declaresCreate: keys.has("create"),
 		declaredPages: ["route", "settings"].filter((key) => keys.has(key)),
 		requires: read("requires", [], literalList, `requires ${literals}`),
 		enhances: read("enhances", [], literalList, `enhances ${literals}`),

@@ -3,7 +3,18 @@
  * act on the orders matching its filters (`order-bulk.remote.ts`). A remote file can only export
  * remote functions, so it can't be shared from there.
  */
-import { and, asc, countDistinct, eq, exists, notExists, or, sql, type SQL } from "drizzle-orm";
+import {
+	and,
+	asc,
+	countDistinct,
+	desc,
+	eq,
+	exists,
+	notExists,
+	or,
+	sql,
+	type SQL,
+} from "drizzle-orm";
 import { alias, type SQLiteSelect } from "drizzle-orm/sqlite-core";
 
 import { type NumberRange, numberInRange } from "#lib/components/data-table/ranges.ts";
@@ -105,6 +116,20 @@ export const unitCounts = (where: SQL | undefined) =>
 		.leftJoin(...tenantJoin(anyUnit, anyLink.equipmentId))
 		.where(where)
 		.groupBy(anyUnit.serialNumber);
+
+/** The tenant's orders, newest first, for the office's search: found as the list finds them, or by what's to be done. */
+export const orderRecords = (): RecordSource => {
+	const { from, scope, search } = ordersSql();
+	return {
+		from,
+		scope,
+		value: order.number,
+		label: order.number,
+		detail: sql`${customer.name} || ' · ' || ${order.description}`,
+		search: [...search, order.description],
+		sort: [desc(order.createdAt), desc(order.id)],
+	};
+};
 
 /**
  * The tenant's engineers, for the list's engineer filter (`facetOptions()`): by name; their id is

@@ -35,6 +35,9 @@ organization. It starts at `/`, the dashboard, and has the whole company in it:
 - **Settings**, for owners and admins only: members, invitations, order types, equipment
   categories, which modules are on, and [Recently deleted](/wiki/across/undo).
 
+The [search](/wiki/across/search) at the top of every page finds any of it. The menu under your name, at the foot of
+the sidebar, has your account and the language, theme and mode.
+
 Roles in the office: `owner` and `admin` (the managers) and `member`. A member does everything
 above except the settings.
 

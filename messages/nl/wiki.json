@@ -598,6 +598,7 @@
 	"wiki_hook_prices": "[[pricing|prijs van een opdracht]]",
 	"wiki_hook_billable": "[[billable|te factureren posten]]",
 	"wiki_hook_imports": "imports",
+	"wiki_hook_search": "[[lists|zoeken]]",
 	"wiki_hook_undo": "[[undo|ongedaan maken]]",
 	"wiki_hook_visits": "volgorde van de bezoeken op een dag",
 	"wiki_hook_files": "[[files|opruimen van bestanden]]",

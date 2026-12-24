@@ -3,12 +3,12 @@
  * matching its filters (both in `material-list.remote.ts`). A remote file can only export remote
  * functions, so it can't be shared from there.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
 import { inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { between, type ListSql, nocase, rank } from "#lib/server/lists/index.ts";
+import { between, type ListSql, nocase, rank, type RecordSource } from "#lib/server/lists/index.ts";
 
 import { materialsList } from "../list/materials-list.ts";
 import { stockLevels } from "../model.ts";
@@ -54,5 +54,19 @@ export const materialsSql = (): ListSql<typeof materialsList.columns> => {
 		search: [material.name, material.sku],
 		id: material.id,
 		scope: () => inTenant(material),
+	};
+};
+
+/** The materials by name, for the office's search. */
+export const materialRecords = (): RecordSource => {
+	const { from, scope, search } = materialsSql();
+	return {
+		from,
+		scope,
+		search,
+		value: material.sku,
+		label: material.name,
+		detail: material.sku,
+		sort: [nocase(material.name), asc(material.id)],
 	};
 };

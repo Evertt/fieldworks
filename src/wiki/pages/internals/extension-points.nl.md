@@ -20,17 +20,17 @@ materialen nergens.
 Dat werkt via **extension points**: plekken waar de kern zegt "alles wat aanstaat, mag hier iets
 toevoegen". Een module steekt zich erin, nooit andersom. De punten zijn er in een paar soorten:
 
-| Soort               | De module voegt toe…                                        | Voorbeeld                                             |
-| ------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
-| **Slot**            | een kaart of tegel op een pagina van de kern                | `orders.detail.side`, `dashboard.cards`               |
-| **Formulierslot**   | velden in een formulier van de kern, mee gevalideerd        | `orders.form` van het opdrachtformulier               |
-| **Bulkactie**       | een actie op de geselecteerde rijen van een lijst           | `orders.list.bulk`                                    |
-| **Lijstkolom**      | een kolom in een serverlijst                                | `equipment.list.columns`                              |
-| **Collector**       | zijn deel van een antwoord, zoals een kostenpost            | `orders.costs`, `notifications.rules`, `access.rules` |
-| **Event**           | een reactie nadat een wijziging is gecommit                 | `orders.committed`                                    |
-| **Vote**            | een weigering, als hij iets moet tegenhouden                | `customers.removingSite`                              |
-| **Save hook**       | zijn deel van het opslaan, in de transactie van de eigenaar | `orders.saving`, `orders.units`                       |
-| **Dagelijkse taak** | werk om één keer per dag te doen, als het systeem           | de onderhoudsplannen die opdrachten worden            |
+| Soort               | De module voegt toe…                                        | Voorbeeld                                        |
+| ------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
+| **Slot**            | een kaart of tegel op een pagina van de kern                | `orders.detail.side`, `dashboard.cards`          |
+| **Formulierslot**   | velden in een formulier van de kern, mee gevalideerd        | `orders.form` van het opdrachtformulier          |
+| **Bulkactie**       | een actie op de geselecteerde rijen van een lijst           | `orders.list.bulk`                               |
+| **Lijstkolom**      | een kolom in een serverlijst                                | `equipment.list.columns`                         |
+| **Collector**       | zijn deel van een antwoord, zoals een kostenpost            | `orders.costs`, `search.sources`, `access.rules` |
+| **Event**           | een reactie nadat een wijziging is gecommit                 | `orders.committed`                               |
+| **Vote**            | een weigering, als hij iets moet tegenhouden                | `customers.removingSite`                         |
+| **Save hook**       | zijn deel van het opslaan, in de transactie van de eigenaar | `orders.saving`, `orders.units`                  |
+| **Dagelijkse taak** | werk om één keer per dag te doen, als het systeem           | de onderhoudsplannen die opdrachten worden       |
 
 Een pagina die toont wat een slot bijdraagt, zet elk deel in een eigen boundary (een vangnet voor
 fouten). Geeft de kaart van een module een fout, dan toont die kaart een melding en gaat de rest van

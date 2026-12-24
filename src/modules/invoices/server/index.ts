@@ -5,12 +5,17 @@
  */
 import { accessRules } from "#lib/access/extensions.ts";
 import { committed } from "#lib/orders/extensions.ts";
+import { searchSources } from "#lib/search/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 
 import { getOrderInvoice } from "../invoices.remote.ts";
 import { invoicesAccess } from "./access.ts";
+import { invoiceRecords } from "./records.ts";
 
 export default defineServerModule("invoices", [
+	contribute(searchSources, () => [
+		{ section: "invoices", subject: "invoice", records: invoiceRecords() },
+	]),
 	contribute(accessRules, () => invoicesAccess),
 	contribute(committed, ({ number }) => {
 		void getOrderInvoice(number).refresh();

@@ -61,6 +61,8 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`/`.add`, `.list.c
 - **A shell's chrome** is shared, never copied (`src/routes/`). The parts are:
   - `<BrandMark>` for the icon tile before its name;
   - `<AppearanceSwitchers>` for the language, theme and mode;
+  - `<SearchDialog>` (`#lib/components/search-dialog.svelte`) for a header's search over everything
+    (`/`, Ctrl+K), the office's and the wiki's;
   - `<SignOutButton>`, using the one `signOut` in `#lib/auth/session.remote.ts`;
   - `<NavSidebar>` for a sidebar's navigation;
   - `<PhoneShell>` for the engineer's and the planner's phone pages (header, column);

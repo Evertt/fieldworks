@@ -2,6 +2,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 
 import { accessRules } from "#lib/access/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
+import { searchSources } from "#lib/search/extensions.ts";
 import { rows } from "#lib/server/access/rules.ts";
 import { ofCustomer, inTenant, tenantJoin, sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -9,8 +10,12 @@ import { customerManager, member } from "#lib/server/db/schema.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { entryAbout, subjectNumber } from "#lib/server/notifications/rules.ts";
 
+import { quotationRecords } from "./list-sql.ts";
 import { quotation as q } from "./schema.ts";
 export default defineServerModule("quotations", [
+	contribute(searchSources, () => [
+		{ section: "quotations", subject: "quotation", records: quotationRecords() },
+	]),
 	contribute(accessRules, () => ({
 		quotation: rows(
 			q,

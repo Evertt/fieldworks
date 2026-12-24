@@ -8,6 +8,7 @@ test("reads literal lists and the flag", () => {
 		declaredId: "b",
 		declaresPortal: false,
 		declaresField: false,
+		declaresCreate: false,
 		declaredPages: [],
 		requires: ["a"],
 		enhances: ["c", "d"],
@@ -70,6 +71,7 @@ test("reads the id, the portal entries and keys that name pages, at the call's t
 		declaredId: "a",
 		declaresPortal: true,
 		declaresField: true,
+		declaresCreate: false,
 		declaredPages: ["settings"],
 	});
 });
