@@ -157,10 +157,43 @@ describe("the engineer portal", () => {
 		expect(await stored()).toEqual(before);
 		expect((await save((await read()).map(({ id: _, ...line }) => line))).status).toBe(200);
 		expect(await stored()).toEqual(before);
+		// Without ids, which of the two is gone can't be told.
+		const [only] = (await read()).map(({ id: _, ...line }) => line);
+		expect(await save([only])).toMatchObject({
+			status: 400,
+			issues: [{ message: expect.stringMatching(/different prices/) }],
+		});
+		expect(await stored()).toEqual(before);
+		// The same quantities at each other's prices: logged, though no quantity changed.
+		const [one, two] = await read();
+		expect((await save([one, { ...two, quantity: 2 }])).status).toBe(200);
+		expect((await save([two, { ...one, quantity: 2 }])).status).toBe(200);
+		const swapped = await stored();
+		expect(swapped).toMatchObject([
+			{ quantity: 1, unit_price: 2000 },
+			{ quantity: 2, unit_price: 1000 },
+		]);
+		const changes = await value<string>(
+			`select changes from activity where organization_id = ? and subject_type = 'order_line'
+			 and parent_id = ? order by id desc limit 1`,
+			[northId, String(job)],
+		);
+		expect(JSON.parse(changes)).toMatchObject({
+			lines: [
+				[
+					{ quantity: 1, unitPrice: 1000 },
+					{ quantity: 2, unitPrice: 2000 },
+				],
+				[
+					{ quantity: 1, unitPrice: 2000 },
+					{ quantity: 2, unitPrice: 1000 },
+				],
+			],
+		});
 		// Without the first, the other keeps its price; one sent along is ignored.
 		const [, second] = await read();
 		expect((await save([{ ...second, unitPrice: 1 }])).status).toBe(200);
-		expect(await stored()).toEqual([before[1]]);
+		expect(await stored()).toEqual([swapped[1]]);
 	});
 
 	test("an order that isn't theirs is the portal's 404, naming the order", async () => {

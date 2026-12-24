@@ -169,6 +169,7 @@
 	"materials_stock_note_order_deleted": "Opdracht verwijderd",
 	"materials_stock_shortage": "Nog maar {quantity} {unit} {material} op voorraad",
 	"materials_order_unknown": "Onbekend materiaal",
+	"materials_order_unclear_price": "Dit materiaal staat met verschillende prijzen op de opdracht. Laad de opdracht opnieuw en probeer het nog eens.",
 	"materials_order_whole_pieces": "Alleen hele stuks",
 	"materials_portal_add": "Materiaal toevoegen",
 	"materials_portal_choose": "Kies een materiaal",

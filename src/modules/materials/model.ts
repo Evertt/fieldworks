@@ -93,11 +93,14 @@ interface LineLike {
  * Which of the order's `stored` lines each of the submitted `lines` was, each at most once: the one
  * it names (`id`) if that's still of its material. A line that names none (a new one, or from an app
  * that doesn't send them) is one of the lines left of its material: the same one, else the first.
+ *
+ * `unclear` is the first line (its index, else -1) that may as well have been another: it names none,
+ * and of its material, which the order has at different prices, lines are missing.
  */
-export function matchLines<Stored extends LineLike>(
+export function matchLines<Stored extends LineLike & { unitPrice: number }>(
 	lines: readonly LineLike[],
 	stored: readonly Stored[],
-): (Stored | undefined)[] {
+): { rows: (Stored | undefined)[]; unclear: number } {
 	const left = new Set(stored);
 	const found: (Stored | undefined)[] = lines.map(() => undefined);
 	const claim = (is: (line: LineLike, row: Stored) => boolean) => {
@@ -112,8 +115,14 @@ export function matchLines<Stored extends LineLike>(
 		(line, row) =>
 			line.quantity === row.quantity && (line.locationId ?? null) === (row.locationId ?? null),
 	);
+	const unclear = lines.findIndex((line, i) => {
+		if (found[i] && found[i].id === line.id) return false;
+		const same = (row: Stored) => row.materialId === line.materialId;
+		const prices = new Set(stored.filter(same).map((row) => row.unitPrice));
+		return prices.size > 1 && [...left].some(same);
+	});
 	claim(() => true);
-	return found;
+	return { rows: found, unclear };
 }
 
 /**
@@ -126,7 +135,7 @@ export const linePrices = (
 	stored: readonly (LineLike & { unitPrice: number })[],
 	priceOf: (materialId: number) => number,
 ) =>
-	matchLines(lines, stored).map(
+	matchLines(lines, stored).rows.map(
 		(row, i) =>
 			(row ?? stored.find((each) => each.materialId === lines[i].materialId))?.unitPrice ??
 			priceOf(lines[i].materialId),

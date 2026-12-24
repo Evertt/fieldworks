@@ -58,8 +58,14 @@ export const materialSubjects = {
 			lines: {
 				label: m.materials_activity_field_lines,
 				format: (value) => {
-					const { material, quantity } = value as { material: string; quantity: number };
-					return `${material} × ${formatNumber(quantity)}`;
+					const { material, quantity, unitPrice } = value as {
+						material: string;
+						quantity: number;
+						/** Only where the order has the material at different prices. */
+						unitPrice?: number;
+					};
+					const line = `${material} × ${formatNumber(quantity)}`;
+					return unitPrice === undefined ? line : `${line} · ${formatCents(unitPrice)}`;
 				},
 			},
 		},

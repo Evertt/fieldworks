@@ -73,6 +73,17 @@ describe("addOrderLine", () => {
 		expect(await linesOf(quote.id)).toContainEqual({ material_id: material, quantity: had + 2 });
 	});
 
+	test("refuses more than a line can count, and leaves the line", async () => {
+		const quote = await northOrder("quote");
+		const material = await materialIn(northId, "pcs");
+		await rows("delete from order_line where order_id = ?", [quote.id]);
+		expect(await adding(quote.number, material, 1_000_000)).toBeUndefined();
+		const thrown = await adding(quote.number, material, 1);
+		expect((thrown as Refused).problems).toMatchObject([{ message: "At most 1,000,000" }]);
+		expect(await linesOf(quote.id)).toEqual([{ material_id: material, quantity: 1_000_000 }]);
+		await rows("delete from order_line where order_id = ?", [quote.id]);
+	});
+
 	test("leaves the lines the order has as they were, each at its own price", async () => {
 		const quote = await northOrder("quote");
 		const [twice, other] = [await materialIn(northId, "m"), await materialIn(northId, "pcs")];

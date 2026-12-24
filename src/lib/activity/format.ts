@@ -174,8 +174,16 @@ export interface Change {
 function setChange(before: unknown, after: unknown, format: FieldFormat, names: Names) {
 	const [was, is] = [before, after].map((value) => (Array.isArray(value) ? value : []));
 	const key = (value: unknown) => idText(value);
-	const added = is.filter((value) => !was.some((other) => key(other) === key(value)));
-	const removed = was.filter((value) => !is.some((other) => key(other) === key(value)));
+	/** Those of `values` that `others` lack, each of the others counting once: two may be alike. */
+	const missing = (values: unknown[], others: unknown[]) => {
+		const left = others.map(key);
+		return values.filter((value) => {
+			const at = left.indexOf(key(value));
+			if (at >= 0) left.splice(at, 1);
+			return at < 0;
+		});
+	};
+	const [added, removed] = [missing(is, was), missing(was, is)];
 	const named = (values: unknown[]) => values.map((value) => formatValue(value, format, names));
 	const parts = [
 		...(added.length ? [m.activity_set_added({ names: named(added).join(", ") })] : []),

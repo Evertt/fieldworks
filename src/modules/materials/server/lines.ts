@@ -7,6 +7,8 @@
 import { and, asc, eq } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
+import { MAX_QUANTITY } from "#lib/amounts.ts";
+import { formatNumber } from "#lib/i18n/index.ts";
 import { type OrderStatus } from "#lib/models.ts";
 import type { OrderMutation } from "#lib/orders/extensions.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
@@ -32,6 +34,11 @@ export interface LineInput {
 /** A submitted line with its material's list price. */
 interface CheckedLine extends LineInput {
 	listPrice: number;
+}
+
+/** A line with its price, and the id it's stored under, if it was one of the order's. */
+interface PricedLine extends LineInput {
+	unitPrice: number;
 }
 
 /** Where the submitted lines are in the form, from its root; `null` for lines no field shows. */
@@ -84,6 +91,9 @@ export async function checkLines(
 		}
 		if (!fitsUnit(line.quantity, found.unit)) {
 			problems.push(problemAt(at, index, "quantity", m.materials_order_whole_pieces()));
+		} else if (line.quantity > MAX_QUANTITY) {
+			const max = formatNumber(MAX_QUANTITY);
+			problems.push(problemAt(at, index, "quantity", m.validation_number_max({ max })));
 		} else if (line.locationId && !places.has(line.locationId)) {
 			problems.push(problemAt(at, index, "locationId", m.materials_place_not_found()));
 		}
@@ -112,6 +122,9 @@ export const linesOf = (runner: Runner, orderId: number) =>
 		.where(and(eq(orderLine.orderId, orderId), inTenant(orderLine)))
 		.orderBy(asc(orderLine.id));
 
+/** A line as the log compares it. */
+type LoggedLine = LineInput & { unitPrice?: number };
+
 /**
  * Logs the changes to an order's lines, against the order: a material added (`created`), removed
  * (`deleted`) or its quantity changed (`updated`). Lines are replaced on every save, so they're
@@ -119,13 +132,14 @@ export const linesOf = (runner: Runner, orderId: number) =>
  *
  * Lines that were split, joined or put in another order, so that no quantity changed, are logged as
  * one entry with those lines before and after (each line is rounded, so a split can change the
- * amount), about the material of the first line that differs.
+ * amount), about the material of the first line that differs. So are lines of a material at different
+ * prices that exchanged them, with their prices.
  */
 export async function recordOrderLines(
 	tx: Transaction,
 	order: Subject,
-	before: readonly LineInput[],
-	after: readonly LineInput[],
+	before: readonly LoggedLine[],
+	after: readonly LoggedLine[],
 ) {
 	const total = (lines: readonly LineInput[]) => {
 		const totals = new Map<number, number>();
@@ -141,13 +155,14 @@ export async function recordOrderLines(
 	const changed = [...new Set([...was.keys(), ...is.keys()])].filter(
 		(id) => was.get(id) !== is.get(id),
 	);
-	const rest = (lines: readonly LineInput[]) =>
+	const rest = (lines: readonly LoggedLine[]) =>
 		lines.filter((line) => was.get(line.materialId) === is.get(line.materialId));
 	const [had, has] = [rest(before), rest(after)];
 	const moved = Array.from({ length: Math.max(had.length, has.length) }, (_, i) => i).find(
 		(i) =>
 			had[i]?.materialId !== has[i]?.materialId ||
 			had[i]?.quantity !== has[i]?.quantity ||
+			had[i]?.unitPrice !== has[i]?.unitPrice ||
 			(had[i]?.locationId ?? null) !== (has[i]?.locationId ?? null),
 	);
 	const arranged = moved === undefined ? [] : [...had, ...has].map((line) => line.materialId);
@@ -175,13 +190,18 @@ export async function recordOrderLines(
 	}
 	if (moved !== undefined) {
 		const { materialId: id } = has[moved] ?? had[moved];
-		const listed = (lines: readonly LineInput[]) =>
-			lines.map(({ materialId, quantity, locationId }) => ({
-				...(locationId ? { locationId } : {}),
+		const mixed = ({ materialId, unitPrice }: LoggedLine) =>
+			[...had, ...has].some(
+				(line) => line.materialId === materialId && line.unitPrice !== unitPrice,
+			);
+		const listed = (lines: readonly LoggedLine[]) =>
+			lines.map((line) => ({
+				...(line.locationId ? { locationId: line.locationId } : {}),
 				// Two materials may have the same name.
-				id: materialId,
-				material: nameOf(materialId),
-				quantity,
+				id: line.materialId,
+				material: nameOf(line.materialId),
+				quantity: line.quantity,
+				...(mixed(line) ? { unitPrice: line.unitPrice } : {}),
 			}));
 		await recordActivity(tx, {
 			action: "updated",
@@ -222,9 +242,10 @@ export async function changeLines(
 	} = {},
 ) {
 	const before = await linesOf(tx, order.id);
-	const after = await checkLines(tx, typeof lines === "function" ? lines(before) : lines, at);
+	const checked = await checkLines(tx, typeof lines === "function" ? lines(before) : lines, at);
 	permit?.(before);
-	await replaceLines(tx, order.id, before, after, prices);
+	const after = priceLines(before, checked, at, prices);
+	await replaceLines(tx, order.id, after);
 
 	// In the order of the lines it had, like their stock.
 	const lineOrder = [...before, ...after].map((line) => line.materialId);
@@ -242,35 +263,51 @@ export async function changeLines(
 }
 
 /**
- * Stores an order's checked lines in the place of those it had. A line that stays keeps its id, which
- * an open form knows it by, unless that would put the lines in another order than submitted.
+ * Gives each checked line its price (`linePrices()`) and the id of the line it was. Refuses one that
+ * may have been either of two at different prices (`matchLines()`), rather than choose.
  */
-async function replaceLines(
-	tx: Transaction,
-	orderId: number,
+function priceLines(
 	before: readonly StoredLine[],
 	lines: readonly CheckedLine[],
+	at: LinesPath,
 	prices?: ReadonlyMap<number, number>,
-) {
-	const { organizationId } = requireTenant();
-	await tx.delete(orderLine).where(and(eq(orderLine.orderId, orderId), inTenant(orderLine)));
-	if (!lines.length) return;
+): PricedLine[] {
+	const { rows, unclear } = matchLines(lines, before);
+	if (unclear >= 0) {
+		throw new Refused(problemAt(at, unclear, "materialId", m.materials_order_unclear_price()));
+	}
 	const listed = new Map(lines.map((line) => [line.materialId, line.listPrice]));
 	const unitPrices = linePrices(
 		lines,
 		before,
 		(materialId) => prices?.get(materialId) ?? listed.get(materialId)!,
 	);
-	const kept = matchLines(lines, before).map((line) => line?.id);
-	const inOrder = kept.findIndex((id, i) => id === undefined || (i > 0 && id < kept[i - 1]!));
-	const rows = lines.map(({ materialId, quantity }, i) => ({
+	return lines.map(({ materialId, quantity, locationId }, i) => ({
+		id: rows[i]?.id,
+		materialId,
+		quantity,
+		locationId,
+		unitPrice: unitPrices[i],
+	}));
+}
+
+/**
+ * Stores an order's priced lines in the place of those it had. A line that stays keeps its id, which
+ * an open form knows it by, unless that would put the lines in another order than submitted.
+ */
+async function replaceLines(tx: Transaction, orderId: number, lines: readonly PricedLine[]) {
+	const { organizationId } = requireTenant();
+	await tx.delete(orderLine).where(and(eq(orderLine.orderId, orderId), inTenant(orderLine)));
+	if (!lines.length) return;
+	const inOrder = lines.findIndex(({ id }, i) => !id || (i > 0 && id < lines[i - 1].id!));
+	const rows = lines.map(({ id, materialId, quantity, unitPrice }, i) => ({
 		// Those after it are numbered anew, higher than any before.
-		id: inOrder === -1 || i < inOrder ? kept[i] : undefined,
+		id: (inOrder === -1 || i < inOrder) && id ? id : undefined,
 		organizationId,
 		orderId,
 		materialId,
 		quantity,
-		unitPrice: unitPrices[i],
+		unitPrice,
 	}));
 	const added: { id: number }[] = [];
 	for (const batch of insertBatches(orderLine, rows)) {

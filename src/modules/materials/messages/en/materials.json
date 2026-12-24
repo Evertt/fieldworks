@@ -169,6 +169,7 @@
 	"materials_stock_note_order_deleted": "Order deleted",
 	"materials_stock_shortage": "Only {quantity} {unit} of {material} in stock",
 	"materials_order_unknown": "Unknown material",
+	"materials_order_unclear_price": "This order has the material at different prices. Reload the order and try again.",
 	"materials_order_whole_pieces": "Whole pieces only",
 	"materials_portal_add": "Add material",
 	"materials_portal_choose": "Choose a material",
