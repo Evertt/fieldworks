@@ -107,6 +107,7 @@
 			<SiteCard {site} title={m.orders_site()} />
 		{/each}
 		<EngineerCard
+			version={order.version}
 			orderId={order.id}
 			engineer={order.engineer}
 			colleagues={data.colleagues}

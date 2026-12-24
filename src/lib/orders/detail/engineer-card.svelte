@@ -21,11 +21,13 @@
 
 	let {
 		orderId,
+		version,
 		engineer,
 		colleagues,
 		choices,
 	}: {
 		orderId: number;
+		version: number;
 		engineer: Data["order"]["engineer"];
 		colleagues: Data["colleagues"];
 		/** The engineers to choose from; none while the order can't be changed. */
@@ -94,39 +96,43 @@
 				</ul>
 			</div>
 		{/if}
-		{#if choices && engineer}
-			<FormDialog
-				{form}
-				title={m.orders_colleagues()}
-				description={m.orders_colleagues_description({ name: engineer.name })}
-				hidden={{ id: String(orderId) }}
-				done={m.orders_colleagues_saved()}
-				class="max-h-[90dvh] overflow-y-auto"
-			>
-				{#snippet trigger(props)}
-					<Button {...props} variant="outline" size="sm" class="self-start">
-						<UsersIcon data-icon="inline-start" />
-						{m.orders_colleagues_choose()}
-					</Button>
-				{/snippet}
-				<fieldset class="flex flex-col gap-2">
-					<legend class="sr-only">{m.orders_colleagues()}</legend>
-					{#each options as option (option.id)}
-						<label class="flex items-center gap-2 text-sm">
-							<input
-								{...form.fields.engineerIds.as(
-									"checkbox",
-									String(option.id),
-									colleagues.some((one) => one.id === option.id),
-								)}
-								class="size-4 accent-primary"
-							/>
-							{option.name}
-						</label>
-					{/each}
-					<Field.FieldError errors={form.fields.engineerIds.issues()} />
-				</fieldset>
-			</FormDialog>
+		{#if choices && (engineer || colleagues.length)}
+			{#key version}
+				<FormDialog
+					{form}
+					title={m.orders_colleagues()}
+					description={engineer
+						? m.orders_colleagues_description({ name: engineer.name })
+						: m.orders_no_engineer()}
+					hidden={{ id: String(orderId), version: String(version) }}
+					done={m.orders_colleagues_saved()}
+					class="max-h-[90dvh] overflow-y-auto"
+				>
+					{#snippet trigger(props)}
+						<Button {...props} variant="outline" size="sm" class="self-start">
+							<UsersIcon data-icon="inline-start" />
+							{m.orders_colleagues_choose()}
+						</Button>
+					{/snippet}
+					<fieldset class="flex flex-col gap-2">
+						<legend class="sr-only">{m.orders_colleagues()}</legend>
+						{#each engineer ? options : colleagues as option (option.id)}
+							<label class="flex items-center gap-2 text-sm">
+								<input
+									{...form.fields.engineerIds.as(
+										"checkbox",
+										String(option.id),
+										colleagues.some((one) => one.id === option.id),
+									)}
+									class="size-4 accent-primary"
+								/>
+								{option.name}
+							</label>
+						{/each}
+						<Field.FieldError errors={form.fields.engineerIds.issues()} />
+					</fieldset>
+				</FormDialog>
+			{/key}
 		{/if}
 	</Card.Content>
 </Card.Root>

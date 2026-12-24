@@ -7,6 +7,7 @@ import { and, asc, eq, isNull, ne, not, or } from "drizzle-orm";
 import { orderSubject } from "#lib/activity/index.ts";
 import { isAwaitingAcceptance, isEditableOrder } from "#lib/models.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import {
 	currentTenant,
 	idInTenant,
@@ -55,7 +56,7 @@ export const alongside = async (orderId: number) =>
 		.orderBy(asc(engineer.name));
 
 /** Sets who works on the order besides its engineer. Answers its number. */
-export const setColleagues = (id: number, engineerIds: readonly number[]) =>
+export const setColleagues = (id: number, engineerIds: readonly number[], version?: number) =>
 	db.transaction(async (tx) => {
 		const { organizationId } = currentTenant();
 		const found = orNotFound(
@@ -67,11 +68,13 @@ export const setColleagues = (id: number, engineerIds: readonly number[]) =>
 		);
 		if (isAwaitingAcceptance(found.status)) throw new Refused(acceptFirst(found.number));
 		if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
-		if (found.engineerId === null) throw new Refused(m.orders_colleagues_engineer_first());
+		if (version !== undefined) await refuseIfChanged(tx, { type: "order", id }, version);
 		const chosen = [...new Set(engineerIds)]
 			.filter((one) => one !== found.engineerId)
 			.sort((a, b) => a - b);
 		const had = (await colleaguesOf([id], tx)).map((one) => one.id).sort((a, b) => a - b);
+		if (found.engineerId === null && chosen.some((one) => !had.includes(one)))
+			throw new Refused(m.orders_colleagues_engineer_first());
 		const known = chosen.length
 			? await tx
 					.select({ id: engineer.id, name: engineer.name, active: engineer.active })
