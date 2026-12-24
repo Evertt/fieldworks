@@ -165,3 +165,12 @@ sender note, public signatures, material quantities and selected photos. Never r
 prices, user ids or storage keys. Check both share rows and the exact photo on its order before
 copying selected photos after commit to the sender’s own partner-photos prefix. A missing copy can retry on read using the paired snapshots. Existing local copies need no peer access. Ending the link withdraws pending requests. Accepted
 jobs keep their existing share until the work is finished.
+
+### Account managers
+
+A customer's account manager is an office membership in the same organization. The optional
+`customer_manager` link disappears with the membership. Read and write through
+`customers/server/managers.ts` so a current office role is checked too. The list filter follows
+the signed-in member. It changes no permissions. In My24 a non-staff sales user is restricted to
+linked customers, including for orders, quotations and calendar queries. Do not provision such a
+user as a Fieldworks office member expecting those restrictions.

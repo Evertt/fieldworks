@@ -59,6 +59,14 @@
 			value={customer?.segment ?? "small_business"}
 			options={segmentOptions.map(({ value, label }) => ({ value, label }))}
 		/>
+		<SelectField
+			field={fields.managerId}
+			label={m.customers_manager()}
+			placeholder={m.customers_manager_none()}
+			options={options.managers}
+			value={customer?.manager?.id}
+			class="md:col-span-2"
+		/>
 		{#if !props.customer}
 			<!-- Their first site's: a customer's sites are on their page after that. -->
 			<TextField

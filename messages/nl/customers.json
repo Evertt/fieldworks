@@ -1,5 +1,9 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"customers_manager": "Accountmanager",
+	"customers_manager_none": "Niet toegewezen",
+	"customers_mine": "Mijn klanten",
+	"customers_manager_invalid": "Kies een kantoormedewerker van dit bedrijf.",
 	"customers_title": "Klanten",
 	"customers_description": "Bedrijven waarvoor we apparatuur installeren en onderhouden.",
 	"customers_new": "Nieuwe klant",

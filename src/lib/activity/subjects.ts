@@ -198,7 +198,10 @@ export const coreSubjectTypes = {
 		icon: Building2Icon,
 		noun: m.activity_subject_customer,
 		href: ({ label }) => resolve("/(app)/customers/[code]", { code: label }),
-		fields: { segment: { format: labelled("customerSegment") } },
+		fields: {
+			segment: { format: labelled("customerSegment") },
+			accountManager: { label: m.customers_manager },
+		},
 	},
 	/**
 	 * One of a customer's sites, by its name, logged with its customer as its parent. It has no

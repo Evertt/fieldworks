@@ -16,6 +16,7 @@ export const customersList = defineList({
 	mode: "client",
 	columns: {
 		name: { sort: true },
+		mine: { filter: oneOf(["yes"]) },
 		contactName: { param: "contact", sort: true },
 		segment: { sort: true, group: true, filter: oneOf(customerSegments) },
 		// By country, as stored (in English).

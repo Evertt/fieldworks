@@ -379,6 +379,13 @@
       "when": 1798080723800,
       "tag": "0053_add-trips",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1798081020747,
+      "tag": "0054_customer-manager",
+      "breakpoints": true
     }
   ]
 }

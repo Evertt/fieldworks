@@ -110,15 +110,35 @@ export async function createDemoUsers(tx: Transaction) {
 	for (const { memberships, engineerIn, customerIn, ...demo } of demoUsers) {
 		const id = crypto.randomUUID();
 		await tx.insert(user).values({ id, ...demo, emailVerified: true });
-		await tx.insert(schema.member).values(
-			// In order: the first is where they start when signing in.
-			memberships.map((membership, i) => ({
-				id: crypto.randomUUID(),
-				userId: id,
-				...membership,
-				createdAt: new Date(now.getTime() - (memberships.length - i) * 1000),
-			})),
-		);
+		const joined = await tx
+			.insert(schema.member)
+			.values(
+				// In order: the first is where they start when signing in.
+				memberships.map((membership, i) => ({
+					id: crypto.randomUUID(),
+					userId: id,
+					...membership,
+					createdAt: new Date(now.getTime() - (memberships.length - i) * 1000),
+				})),
+			)
+			.returning();
+		// Split a few accounts between the demo office users. Leave room to assign others.
+		for (const membership of joined) {
+			if (membership.role !== "owner" && membership.role !== "member") continue;
+			const { organizationId } = membership;
+			const customers = await tx
+				.select({ customerId: schema.customer.id })
+				.from(schema.customer)
+				.where(eq(schema.customer.organizationId, organizationId))
+				.orderBy(asc(schema.customer.id))
+				.limit(3)
+				.offset(membership.role === "owner" ? 0 : 3);
+			if (customers.length)
+				await tx
+					.insert(schema.customerManager)
+					.values(customers.map((c) => ({ ...c, organizationId, memberId: membership.id })))
+					.onConflictDoNothing();
+		}
 		await tx.insert(account).values({
 			id: crypto.randomUUID(),
 			accountId: id,

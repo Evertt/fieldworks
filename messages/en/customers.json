@@ -1,5 +1,9 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"customers_manager": "Account manager",
+	"customers_manager_none": "Unassigned",
+	"customers_mine": "My customers",
+	"customers_manager_invalid": "Choose an office member of this company.",
 	"customers_title": "Customers",
 	"customers_description": "Companies whose equipment we install and service.",
 	"customers_new": "New customer",

@@ -25,6 +25,7 @@ const customer = (name: string, fields: Partial<CustomerRow> = {}): CustomerRow 
 	createdAt: at("2025-01-01 00:00"),
 	equipmentCount: 0,
 	openOrders: 0,
+	mine: false,
 	...fields,
 });
 
@@ -94,4 +95,14 @@ test("the search also finds customers by code, email, city and phone", () => {
 	for (const search of ["cus-042", "an@bolt", "antwerp", "555 0199"]) {
 		expect(shown(rows, { globalFilter: search }), search).toEqual(["Bolt"]);
 	}
+});
+test("My customers combines with the search and keeps other accounts out", () => {
+	const rows = [
+		customer("Acme", { mine: true }),
+		customer("Acme North"),
+		customer("Bolt", { mine: true }),
+	];
+	expect(
+		shown(rows, { columnFilters: [{ id: "mine", value: ["yes"] }], globalFilter: "Acme" }),
+	).toEqual(["Acme"]);
 });

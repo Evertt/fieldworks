@@ -15,6 +15,11 @@ covers: [domain:customers]
 	import RecordsDiagram from "#wiki/widgets/records/records-diagram.svelte";
 </script>
 
+Choose an **Account manager** when creating or editing a customer. Only office members appear.
+Select **My customers** on the office list or in the planner app to see your own accounts.
+Other office members keep access. A quotation decision for one of your customers appears
+under your own records in the bell. Leaving the company clears the assignment.
+
 The office can also record a mobile number, external ID, remarks, maintenance agreement and standard time in minutes. The products-without-tax setting records an agreement. It does not change invoice calculations.
 
 A **customer** is a company that owns equipment and orders work. Under **Customers** in the office

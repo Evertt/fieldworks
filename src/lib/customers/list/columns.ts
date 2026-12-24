@@ -20,6 +20,11 @@ const column = createAppColumnHelper<CustomerRow>();
 
 export const columns = withListColumns(customersList, {
 	select: column.select(),
+	mine: column.accessor((row) => (row.mine ? "yes" : ""), {
+		id: "mine",
+		enableHiding: false,
+		enableGlobalFilter: false,
+	}),
 	name: column.accessor("name", {
 		cell: ({ row }) =>
 			renderComponent(CustomerLink, {

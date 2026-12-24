@@ -73,6 +73,10 @@ test("a confirmed removal succeeds even if a second entry rules out Undo", async
 test("customer with access notes, portal access and the modules' site and customer records", () =>
 	as(north.owner, async () => {
 		const id = await addCustomer("UNDO");
+		await rows(
+			"insert into customer_manager(organization_id,customer_id,member_id) select organization_id,?,id from member where organization_id=? and role='owner' limit 1",
+			[id, org],
+		);
 		const site = await value<number>(
 			"insert into customer_site(organization_id,customer_id,name,city,country,access_notes) values(?,?,'Depot','Ede','NL','Ask for Jo') returning id",
 			[org, id],
