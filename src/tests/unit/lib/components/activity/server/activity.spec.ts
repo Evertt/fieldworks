@@ -466,9 +466,9 @@ test("a record's history leaves out its parts of a module that is off, as the fu
 		 'Planted note', '{"state":["pending","rejected"]}')`,
 		[northId, part.type, part.id, about.type, about.id],
 	);
-	/** Everything a planner is answered about it, by the engineer, by its own id and in the log. */
+	/** Everything a manager is answered about it, by the engineer, by its own id and in the log. */
 	const answers = () =>
-		as(north.member, async () =>
+		as(north.owner, async () =>
 			JSON.stringify([
 				await call(getSubjectActivity, about),
 				await call(getSubjectActivity, part),
@@ -481,7 +481,7 @@ test("a record's history leaves out its parts of a module that is off, as the fu
 		expect((await answers()).match(/Planted note/g)).toHaveLength(5);
 		await withoutModule("north", "workforce", async () => {
 			expect(await answers()).not.toMatch(/Planted|987654/);
-			const own = await as(north.member, () => call(getSubjectActivity, part));
+			const own = await as(north.owner, () => call(getSubjectActivity, part));
 			expect(own).toMatchObject({ status: 404 });
 		});
 	} finally {
