@@ -332,3 +332,9 @@ export const currentCustomer = async (): Promise<CustomerAccess> => {
 	const { contactId, customer, siteIds } = await requireCustomer();
 	return { contactId, customer, siteIds };
 };
+
+/** Queue partition only. Every write still needs a fresh authenticated engineer request. */
+export function noteOwner() {
+	const { organizationId, user } = currentTenant();
+	return JSON.stringify([organizationId, user.id]);
+}

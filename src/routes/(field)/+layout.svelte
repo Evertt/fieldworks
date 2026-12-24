@@ -21,6 +21,7 @@
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
 	import { watchFieldChanges } from "./my/portal.remote.ts";
+	import NoteOutbox from "./note-outbox.svelte";
 	import NotificationBell from "./notification-bell.svelte";
 
 	let { children }: LayoutProps = $props();
@@ -75,6 +76,9 @@
 				</div>
 			</div>
 		</header>
+		{#if __MOBILE_BACKEND__ && me.noteOwner}{#key me.noteOwner}<NoteOutbox
+					owner={me.noteOwner}
+				/>{/key}{/if}
 		<main
 			class="relative mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 pb-[calc(var(--safe-area-bottom)+3rem)]"
 		>

@@ -414,6 +414,13 @@
       "when": 1798078136101,
       "tag": "0058_purchasing",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "6",
+      "when": 1798078392404,
+      "tag": "0059_queued-notes",
+      "breakpoints": true
     }
   ]
 }

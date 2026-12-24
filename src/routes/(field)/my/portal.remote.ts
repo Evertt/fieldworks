@@ -15,6 +15,7 @@ import {
 	signedMailFields,
 	alongside,
 	engineerWork,
+	writeFieldNote,
 	findEngineerOrder,
 	hasTime,
 	orderCommitted,
@@ -27,14 +28,14 @@ import { id, laborHours, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import {
-	currentTenant,
+	noteOwner,
 	engineerOrderNotFound,
 	idInTenant,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { customer, order, orderNote } from "#lib/server/db/schema.ts";
+import { customer, order } from "#lib/server/db/schema.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
@@ -101,6 +102,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		alongside(found.id),
 	]);
 	return {
+		noteOwner: noteOwner(),
 		order: { ...found, units },
 		sites,
 		notes,
@@ -187,26 +189,25 @@ const MAX_NOTE_LENGTH = 2000;
 export const addNote = forEngineers.form(
 	v.object({ id: id(), text: text(m.portal_note_required) }),
 	async (input, issue) => {
-		const { organizationId, user: author } = currentTenant();
 		if (input.text.length > MAX_NOTE_LENGTH) {
 			invalid(issue.text(m.portal_note_too_long({ max: formatNumber(MAX_NOTE_LENGTH) })));
 		}
-		const number = await db.transaction(async (tx) => {
-			const found = await findEngineerOrder(tx, { id: input.id }, "note");
-			await tx.insert(orderNote).values({
-				organizationId,
-				orderId: found.id,
-				userId: author.id,
-				text: input.text,
-			});
-			await recordActivity(tx, {
-				action: "note_added",
-				subject: orderSubject(found),
-				note: input.text,
-			});
-			return found.number;
-		});
-		refreshMyOrder(number);
+		refreshMyOrder(await writeFieldNote(input));
+	},
+);
+
+/** A dedicated acknowledgement, never a cached query or a retry of the online form. */
+export const sendQueuedNote = forEngineers.command(
+	v.object({
+		id: id(),
+		number: v.string(),
+		owner: v.string(),
+		key: v.pipe(v.string(), v.uuid()),
+		text: v.pipe(text(m.portal_note_required), v.maxLength(MAX_NOTE_LENGTH)),
+	}),
+	async (input) => {
+		refreshMyOrder(await writeFieldNote(input, input));
+		return input.key;
 	},
 );
 

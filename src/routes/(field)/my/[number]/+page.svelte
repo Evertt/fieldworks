@@ -303,7 +303,13 @@
 <OrderDocuments number={order.number} />
 <OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" />
 
-<NotesCard orderId={order.id} notes={data.notes} canAdd={actions.note} />
+<NotesCard
+	owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
+	number={order.number}
+	orderId={order.id}
+	notes={data.notes}
+	canAdd={actions.note}
+/>
 
 {#if actions.work}
 	<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">

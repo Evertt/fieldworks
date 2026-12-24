@@ -18,3 +18,4 @@ export * from "./units.ts";
 export * from "./work-record.ts";
 export * from "./signed-mail.ts";
 export * from "./follow-up.ts";
+export { writeFieldNote } from "./notes.ts";

@@ -160,6 +160,7 @@
 	"src/routes/(field)/my/portal.remote.ts#getMyOrder",
 	"src/routes/(field)/my/portal.remote.ts#getMyWork",
 	"src/routes/(field)/my/portal.remote.ts#logHours",
+	"src/routes/(field)/my/portal.remote.ts#sendQueuedNote",
 	"src/routes/(field)/my/portal.remote.ts#setOut",
 	"src/routes/(field)/my/portal.remote.ts#startWork",
 	"src/routes/(field)/my/portal.remote.ts#watchFieldChanges",
