@@ -134,4 +134,5 @@ test("reconciliation catches destination drift and ignores unrelated business on
 	} finally {
 		rmSync(root, { recursive: true, force: true });
 	}
-});
+	// Two whole imports: a second alone, more beside the rest of the suite.
+}, 30_000);
