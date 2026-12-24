@@ -354,5 +354,10 @@
 	"orders_time_nothing": "Vul in hoelang je hebt gewerkt of gereisd",
 	"orders_time_not_found": "Deze tijd bestaat niet (meer)",
 	"orders_time_edit": "De tijd van {day} wijzigen",
-	"orders_time_delete": "De tijd van {day} verwijderen"
+	"orders_time_delete": "De tijd van {day} verwijderen",
+	"orders_colleagues": "Werkt ook mee",
+	"orders_colleagues_description": "Zij zien de order ook in hun app en registreren hun eigen tijd. De order blijft op naam van {name}.",
+	"orders_colleagues_choose": "Collega's kiezen",
+	"orders_colleagues_saved": "Collega's opgeslagen",
+	"orders_colleagues_engineer_first": "Wijs eerst een monteur toe"
 }

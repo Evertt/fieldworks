@@ -53,21 +53,28 @@ export const cellKey = (row: RowId, day: Temporal.PlainDate) => `${row}/${day.to
 interface Placed {
 	engineerId: number | null;
 	scheduledFor: Temporal.Instant | null;
+	/** Who works on it besides its engineer. */
+	colleagueIds?: readonly number[];
 }
 
 /**
  * Orders by the cell they're in, each cell sorted by time. Orders without a date are left out, and
- * orders of an engineer who isn't on the board (`rows`) count as unassigned.
+ * orders of an engineer who isn't on the board (`rows`) count as unassigned. An order is in its
+ * colleagues' cells as well.
  */
 export function groupByCell<T extends Placed>(orders: T[], rows: RowId[]) {
 	const known = new Set(rows);
 	const cells = new Map<string, T[]>();
 	for (const order of orders) {
 		if (!order.scheduledFor) continue;
-		const row =
+		const row: RowId =
 			order.engineerId !== null && known.has(order.engineerId) ? order.engineerId : "unassigned";
-		const key = cellKey(row, dayOf(order.scheduledFor));
-		cells.set(key, [...(cells.get(key) ?? []), order]);
+		const day = dayOf(order.scheduledFor);
+		const others = (order.colleagueIds ?? []).filter((id) => id !== row && known.has(id));
+		for (const each of [row, ...others]) {
+			const key = cellKey(each, day);
+			cells.set(key, [...(cells.get(key) ?? []), order]);
+		}
 	}
 	for (const cell of cells.values()) {
 		cell.sort((a, b) => Temporal.Instant.compare(a.scheduledFor!, b.scheduledFor!));
@@ -88,7 +95,7 @@ export const boardEngineers = <E extends { id: number; active: boolean }>(
 	const busy = new Set(
 		orders
 			.filter((order) => shown.has(String(order.scheduledFor && dayOf(order.scheduledFor))))
-			.map((order) => order.engineerId),
+			.flatMap((order) => [order.engineerId, ...(order.colleagueIds ?? [])]),
 	);
 	return engineers.filter((engineer) => engineer.active || busy.has(engineer.id));
 };

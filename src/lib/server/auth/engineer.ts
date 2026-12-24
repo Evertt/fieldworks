@@ -33,13 +33,24 @@ import { idInTenant, inTenant, requireEngineer, requireTenant, tenantJoin } from
 export type OrderRef = { id: number } | { number: string };
 
 /**
- * For a query on `order` (from, joined or `with`): the current tenant's orders assigned to the
- * signed-in engineer. Reads the engineer itself, as `inTenant()` reads the tenant; the lookup is the
+ * For a query on `order`: the engineer `id` (or in that column) works on it, as its own or beside
+ * them. The colleagues' columns are named by hand: a relational query (`db.query.order`) reads every
+ * column object in its `where` as the order's own.
+ */
+export const isOn = (id: SQLiteColumn | SQL): SQL =>
+	sql`(${order.engineerId} = ${id} or exists (select 1 from "order_colleague" as "on_it" where "on_it"."order_id" = ${order.id} and "on_it"."organization_id" = ${order.organizationId} and "on_it"."engineer_id" = ${id}))`;
+
+/** For a query on `order`: engineer `id` works on it (`isOn()`). */
+export const worksOn = (id: number): SQL => isOn(literal(id));
+
+/**
+ * For a query on `order` (from, joined or `with`): the current tenant's orders the signed-in
+ * engineer works on, as the order's engineer or as a colleague (`order_colleague`). Reads the engineer itself, as `inTenant()` reads the tenant; the lookup is the
  * gate's, so it costs no query.
  */
 export async function engineerOrders(): Promise<SQL> {
 	const { engineer } = await requireEngineer();
-	return and(inTenant(order), eq(order.engineerId, engineer.id))!;
+	return and(inTenant(order), worksOn(engineer.id))!;
 }
 
 /**
@@ -77,7 +88,7 @@ export async function engineerSites(): Promise<SQL> {
 	const organizationId = literal(requireTenant().organizationId);
 	const inThisTenant = (table: { organizationId: SQLiteColumn }) =>
 		sql`${table.organizationId} = ${organizationId}`;
-	const mine = and(inThisTenant(order), sql`${order.engineerId} = ${literal(self.id)}`)!;
+	const mine = and(inThisTenant(order), worksOn(self.id))!;
 	const [, unitOfLink] = tenantJoin(equipment, orderUnit.equipmentId);
 	const otherSite = alias(customerSite, "other_site");
 	const withUnit = sql`exists (select 1 from ${orderUnit} inner join ${order} on ${eq(orderUnit.orderId, order.id)} inner join ${equipment} on ${unitOfLink} where ${and(eq(equipment.siteId, customerSite.id), inThisTenant(orderUnit), mine)})`;
@@ -88,6 +99,18 @@ export async function engineerSites(): Promise<SQL> {
 		sql`not exists (select 1 from ${customerSite} ${sql.identifier("other_site")} where ${and(eq(otherSite.customerId, customerSite.customerId), ne(otherSite.id, customerSite.id), inThisTenant(otherSite))})`,
 	)})`;
 	return and(inTenant(customerSite), or(withUnit, withoutUnits))!;
+}
+
+/** For a query on a table with an engineer's id (`engineerId`): the signed-in engineer's own rows. */
+export async function engineersOwn(engineerId: SQLiteColumn): Promise<SQL> {
+	const { engineer: self } = await requireEngineer();
+	return eq(engineerId, self.id);
+}
+
+/** The signed-in engineer as the one who did what's being recorded: their id and name. */
+export async function asWorker() {
+	const { engineer: self } = await requireEngineer();
+	return { engineerId: self.id, workerName: self.name };
 }
 
 /** Whether `id` is the signed-in engineer's own id (for who an order was taken from). */
@@ -126,8 +149,11 @@ export function engineerOrderNotFound(ref: OrderRef): never {
  */
 export async function engineerActivity(theirOrders: SQL): Promise<EngineerActivity> {
 	const { engineer } = await requireEngineer();
+	const wasColleague = (side: 0 | 1) =>
+		sql`exists (select 1 from json_each(${activity.changes}, ${sql.raw(`'$.colleagueIds[${side}]'`)}) where value = ${engineer.id})`;
+	/** The entry changed who works on it, and they're among them only on this side of it. */
 	const engineerWas = (side: 0 | 1) =>
-		sql`json_extract(${activity.changes}, ${sql.raw(`'$.engineerId[${side}]'`)}) = ${engineer.id}`;
+		sql`(json_extract(${activity.changes}, ${sql.raw(`'$.engineerId[${side}]'`)}) = ${engineer.id} or (${wasColleague(side)} and not ${wasColleague(side ? 0 : 1)}))`;
 	const isOrder = sql`${activity.subjectType} = ${literal("order")}`;
 	// Their orders now: `theirOrders`.
 	const theirs = db

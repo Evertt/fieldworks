@@ -45,13 +45,18 @@ export async function loadWorkOrder(number: string, viewer: Viewer) {
 		readWorkRecord(scope),
 	]);
 	if (!found || !record) return undefined;
-	const { units, sites, time, signoff, engineer } = record;
+	const { units, sites, time, colleagues, signoff, engineer } = record;
 	const checklists = await checklistRecords(eq(checklist.orderId, found.id));
 	const shown = new Set(units.map((unit) => unit.id));
 	return {
 		/** Whose work order it is: the tenant's. */
 		organization: currentTenant().name,
-		order: { ...found, engineer },
+		order: {
+			...found,
+			engineer,
+			/** Who worked on it besides them, by name. */
+			colleagues: colleagues.map((one) => one.name),
+		},
 		units,
 		/** Where the work was: its units' sites, or the customer's only one for an order without units. */
 		sites,

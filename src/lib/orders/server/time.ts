@@ -13,7 +13,13 @@ import { isEditableOrder, isAwaitingAcceptance } from "#lib/models.ts";
 import { visible, visibleOrNone } from "#lib/server/access/index.ts";
 import { audienceOf } from "#lib/server/access/viewer.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import {
+	asWorker,
+	currentTenant,
+	idInTenant,
+	inTenant,
+	tenantJoin,
+} from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { activity, engineer, order, orderTime } from "#lib/server/db/schema.ts";
@@ -110,7 +116,7 @@ function workMinutesOf(input: TimeInput, kept: number) {
 	return present - breakMinutes;
 }
 
-/** Who worked, as the office chose, or the order's engineer: them in the engineer portal. */
+/** Who worked, as the office chose, or the order's engineer. */
 async function workerOf(
 	tx: Transaction,
 	chosen: number | null,
@@ -138,7 +144,9 @@ export const saveTime = (input: TimeInput) =>
 		const worker =
 			before && (!office || !chosen || chosen === before.engineerId)
 				? { engineerId: before.engineerId, workerName: before.workerName }
-				: await workerOf(tx, office ? (chosen ?? found.engineerId) : found.engineerId);
+				: office
+					? await workerOf(tx, chosen ?? found.engineerId)
+					: await asWorker();
 		const values = {
 			...fields,
 			...worker,

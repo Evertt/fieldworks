@@ -60,10 +60,11 @@
 	class={cn(
 		"flex flex-col gap-0.5 rounded-md border border-l-4 bg-card p-1.5 text-xs shadow-xs",
 		edge[order.priority],
-		open ? "cursor-grab active:cursor-grabbing" : "opacity-60",
+		!open && "opacity-60",
+		open && ondragstart && "cursor-grab active:cursor-grabbing",
 		pending && "animate-pulse",
 	)}
-	draggable={open}
+	draggable={open && !!ondragstart}
 	{ondragstart}
 	{ondragend}
 	data-order={order.number}

@@ -40,6 +40,7 @@ import {
 	user,
 } from "#lib/server/db/schema.ts";
 
+import { colleaguesOf } from "./colleagues.ts";
 import { timeOf } from "./time.ts";
 import { listedUnitsOf } from "./units.ts";
 
@@ -49,6 +50,11 @@ interface Policy {
 	notes: boolean;
 	/** The time registered on it. */
 	time: boolean;
+	/**
+	 * Who works on it besides its engineer: with their phone number, by name, or not at all (the
+	 * engineer portal reads who's there with them: `alongside()`).
+	 */
+	colleagues: "full" | "name" | "omit";
 	/** Who in the office took the sign-off (an office user, on the engineer's behalf). */
 	collectedBy: boolean;
 	/** The order's engineer: by their full name, their first name only, or not at all. */
@@ -63,17 +69,39 @@ interface Policy {
 
 /** What each audience sees of an order's work record: the only place it's declared. */
 const audiences = {
-	office: { notes: true, time: true, collectedBy: true, engineer: "full", units: "office" },
+	office: {
+		notes: true,
+		time: true,
+		colleagues: "full",
+		collectedBy: true,
+		engineer: "full",
+		units: "office",
+	},
 	engineer: {
 		notes: true,
 		time: true,
+		colleagues: "omit",
 		collectedBy: false,
 		engineer: "omit",
 		units: "engineerAtOrder",
 	},
-	customer: { notes: false, time: false, collectedBy: false, engineer: "first", units: "customer" },
+	customer: {
+		notes: false,
+		time: false,
+		colleagues: "omit",
+		collectedBy: false,
+		engineer: "first",
+		units: "customer",
+	},
 	// Handed to the customer: their view of its units.
-	workOrder: { notes: false, time: true, collectedBy: false, engineer: "full", units: "customer" },
+	workOrder: {
+		notes: false,
+		time: true,
+		colleagues: "name",
+		collectedBy: false,
+		engineer: "full",
+		units: "customer",
+	},
 } as const satisfies Record<string, Policy>;
 
 export type Audience = keyof typeof audiences;
@@ -217,6 +245,13 @@ export type WorkRecord<A extends Audience> = {
 		| (Signoff & (PolicyOf<A>["collectedBy"] extends true ? { collectedBy: string | null } : {}))
 		| null;
 } & (PolicyOf<A>["notes"] extends true ? { notes: Note[] } : {}) &
+	(PolicyOf<A>["colleagues"] extends "omit"
+		? {}
+		: {
+				colleagues: ({ id: number; name: string } & (PolicyOf<A>["colleagues"] extends "full"
+					? { phone: string }
+					: {}))[];
+			}) &
 	(PolicyOf<A>["time"] extends true ? { time: TimeEntry[] } : {}) &
 	(PolicyOf<A>["engineer"] extends "omit" ? {} : { engineer: string | null });
 
@@ -248,13 +283,14 @@ export async function readWorkRecords<A extends Audience>(
 		.where(scope.where);
 	if (!found.length) return new Map();
 	const ids = found.map((one) => one.id);
-	const [units, customerSites, notes, time, signoffs] = await Promise.all([
+	const [units, customerSites, notes, time, colleagues, signoffs] = await Promise.all([
 		listedUnitsOf(ids, { columns: unitColumns(policy.units), where: scope.unitsAt }),
 		customerSitesOf([...new Set(found.map((one) => one.customerId))], policy.units).then((rows) =>
 			grouped(rows.map((row) => [row.customerId, row.site] as const)),
 		),
 		policy.notes ? notesOf(ids).then(byOrder) : undefined,
 		policy.time ? timeOf(ids).then(byOrder) : undefined,
+		policy.colleagues === "omit" ? undefined : colleaguesOf(ids).then(byOrder),
 		signoffsOf(ids).then(byOrder),
 	]);
 	return new Map(
@@ -272,6 +308,11 @@ export async function readWorkRecords<A extends Audience>(
 				signoff,
 			};
 			if (notes) record.notes = notes.get(one.id) ?? [];
+			if (colleagues) {
+				const theirs = colleagues.get(one.id) ?? [];
+				record.colleagues =
+					policy.colleagues === "full" ? theirs : theirs.map(({ id, name }) => ({ id, name }));
+			}
 			if (time) record.time = time.get(one.id) ?? [];
 			if (policy.engineer === "full") record.engineer = one.engineer;
 			// Only who's coming, by their first name.

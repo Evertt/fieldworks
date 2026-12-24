@@ -289,6 +289,8 @@ export const coreSubjectTypes = {
 			// Its units in their order: the log names those added and removed.
 			equipmentIds: { label: m.activity_field_units, ref: "unit", set: true },
 			engineerId: { ref: "engineer" },
+			// Who works on it besides its engineer: the log names those added and removed.
+			colleagueIds: { label: m.activity_field_colleagues, ref: "engineer", set: true },
 			type: { format: labelled("orderType") },
 			status: { format: labelled("orderStatus") },
 			priority: { format: labelled("orderPriority") },

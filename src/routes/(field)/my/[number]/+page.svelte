@@ -179,6 +179,29 @@
 	</Card.Content>
 </Card.Root>
 
+{#if data.colleagues.length}
+	<Card.Root data-colleagues>
+		<Card.Header>
+			<Card.Title>{m.portal_colleagues()}</Card.Title>
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-2">
+			{#each data.colleagues as colleague (colleague.id)}
+				<div class="flex items-center justify-between gap-3">
+					<span>{colleague.name}</span>
+					<Button
+						href={`tel:${colleague.phone}`}
+						variant="outline"
+						size="icon-lg"
+						aria-label={m.portal_call_colleague({ name: colleague.name })}
+					>
+						<PhoneIcon />
+					</Button>
+				</div>
+			{/each}
+		</Card.Content>
+	</Card.Root>
+{/if}
+
 {#each data.sites as site (site.id)}
 	<SiteCard {site} title={m.portal_site()} />
 {/each}

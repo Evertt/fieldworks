@@ -67,7 +67,7 @@
 						: "—"}
 			</dd>
 			<dt class="text-muted-foreground">{m.checklists_print_engineer()}</dt>
-			<dd>{order.engineer ?? "—"}</dd>
+			<dd>{[order.engineer, ...order.colleagues].filter(Boolean).join(", ") || "—"}</dd>
 		</dl>
 	</header>
 

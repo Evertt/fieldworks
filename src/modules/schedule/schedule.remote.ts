@@ -4,6 +4,7 @@ import * as v from "valibot";
 import { mondayOf } from "#lib/dates.ts";
 import { openOrderStatuses } from "#lib/models.ts";
 import {
+	colleaguesOf,
 	listedUnitsOf,
 	orderPlan,
 	type OrderPlan,
@@ -57,10 +58,11 @@ const engineers = () =>
  * schedule dialog lists first. One query for both.
  */
 async function forBoard<T extends { id: number }>(orders: T[]) {
-	const units = await listedUnitsOf(
-		orders.map((row) => row.id),
-		{ columns: { specialty: equipmentCategory.specialty } },
-	);
+	const ids = orders.map((row) => row.id);
+	const [units, colleagues] = await Promise.all([
+		listedUnitsOf(ids, { columns: { specialty: equipmentCategory.specialty } }),
+		ids.length ? colleaguesOf(ids) : [],
+	]);
 	return orders.map((row) => {
 		const own = units.get(row.id) ?? [];
 		// As `withFirstUnit()` has it, for the card.
@@ -72,6 +74,8 @@ async function forBoard<T extends { id: number }>(orders: T[]) {
 			...row,
 			unit: first ?? null,
 			unitCount: own.length,
+			/** Who works on it besides its engineer: it's in their rows too. */
+			colleagueIds: colleagues.filter((one) => one.orderId === row.id).map((one) => one.id),
 			specialties: own.map((unit) => unit.specialty),
 		};
 	});

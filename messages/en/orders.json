@@ -354,5 +354,10 @@
 	"orders_time_nothing": "Enter the time you worked or travelled",
 	"orders_time_not_found": "This time doesn't exist (any more)",
 	"orders_time_edit": "Change the time of {day}",
-	"orders_time_delete": "Delete the time of {day}"
+	"orders_time_delete": "Delete the time of {day}",
+	"orders_colleagues": "Also on this job",
+	"orders_colleagues_description": "They see the order in their app too, and register their own time. {name} stays the engineer it's assigned to.",
+	"orders_colleagues_choose": "Choose colleagues",
+	"orders_colleagues_saved": "Colleagues saved",
+	"orders_colleagues_engineer_first": "Assign an engineer first"
 }

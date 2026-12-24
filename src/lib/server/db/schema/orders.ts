@@ -101,6 +101,27 @@ export const orderUnit = tenantTable(
 );
 
 /**
+ * An engineer who works on an order besides its own (`order.engineerId`, who leads it): it's in
+ * their portal too, and they do there what the lead does. One who becomes the lead stays here,
+ * unnoticed.
+ */
+export const orderColleague = tenantTable(
+	"order_colleague",
+	{
+		orderId: integer("order_id").notNull(),
+		engineerId: integer("engineer_id").notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.orderId, table.engineerId] }),
+		index("order_colleague_organization_order").on(table.organizationId, table.orderId),
+		index("order_colleague_engineer").on(table.organizationId, table.engineerId, table.orderId),
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+		tenantRef(table, table.engineerId, engineer, { onDelete: "cascade" }),
+	],
+	{ key: "own" },
+);
+
+/**
  * What a tenant changed about one of the order types, which managers keep on the settings page
  * (`#lib/orders/types.ts`): its own names, by language, and whether the order form leaves it out.
  * A type without a row is as standard. Loaded with the tenant, once per request (`loadTenant()`).

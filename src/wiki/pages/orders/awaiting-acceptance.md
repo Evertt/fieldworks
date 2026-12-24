@@ -109,7 +109,7 @@ memory.
 - <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={238}><code>reportBreakdown</code></SourceLink>
 - <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={35}><code>acceptReportedOrder</code></SourceLink>
   and <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={219} symbol="orderRequest"><code>order_request</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={240} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={62}><code>reportOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/triage.ts" line={489}><code>triageReport()</code></SourceLink>
 

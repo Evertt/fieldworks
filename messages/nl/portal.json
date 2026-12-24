@@ -68,5 +68,7 @@
 	"portal_unit_documents_none": "Nog geen handleidingen of documenten voor dit apparaat.",
 	"portal_hours_from_time": "De uren volgen uit de tijd die op deze klus is geregistreerd. Werk de app bij om ze te wijzigen.",
 	"portal_time_first_title": "Nog geen tijd geregistreerd",
-	"portal_time_first": "Registreer je tijd voordat de klant tekent, dan staat die op de werkbon."
+	"portal_time_first": "Registreer je tijd voordat de klant tekent, dan staat die op de werkbon.",
+	"portal_colleagues": "Werkt ook mee",
+	"portal_call_colleague": "{name} bellen"
 }

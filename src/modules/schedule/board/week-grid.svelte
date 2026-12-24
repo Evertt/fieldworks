@@ -138,10 +138,16 @@
 						</Badge>
 					{/if}
 					{#each orders as order (order.id)}
+						<!-- In a colleague's row it names its engineer, whose card is the one to drag. -->
+						{@const lead =
+							typeof row.id === "number" && order.colleagueIds.includes(row.id)
+								? order.engineerId
+								: null}
 						<OrderCard
 							{order}
+							engineer={lead ? rows.find((each) => each.id === lead)?.name : undefined}
 							pending={drag.isMoving(order)}
-							ondragstart={(event) => drag.start(event, order)}
+							ondragstart={lead ? undefined : (event) => drag.start(event, order)}
 							ondragend={drag.end}
 							onschedule={() => onschedule(order)}
 						/>

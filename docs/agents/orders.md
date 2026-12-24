@@ -103,6 +103,16 @@ order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed 
   travel from "On my way".
 - `logHours` stays for installed apps from before this, and refuses once an order has entries.
 
+## Colleagues
+
+`order.engineerId` leads an order; `order_colleague` holds who works on it with them
+(`src/lib/orders/server/colleagues.ts`), set by the office on the order's page
+(`setOrderColleagues`). An engineer's orders (`engineerOrders()`, so the access registry, the portal
+and every scope built on it) are both, and a colleague does all the lead does: starts, registers
+their own time, completes. A query about the engineers of an order asks `worksOn(id)`, not
+`order.engineerId`. Pricing, the planner and assigning go by the lead. The log's `colleagueIds` tells
+those added and removed, in the bell and on their open page.
+
 ## Photos
 
 An order's photos are `order_photo` rows (`src/lib/orders/server/photos.ts`), their files in the

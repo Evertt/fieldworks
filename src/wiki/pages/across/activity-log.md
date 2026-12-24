@@ -57,7 +57,7 @@ module was switched on or off meanwhile, because it shows that module's fields o
 
 `recordActivity(tx, { action, subject, before, after })` is called inside the same
 `db.transaction` that makes the change, after making it. Because it uses the transaction, a
-rollback takes the entry with it. See <SourceLink path="src/lib/server/activity/log.ts" line={120}>recordActivity</SourceLink>.
+rollback takes the entry with it. See <SourceLink path="src/lib/server/activity/log.ts" line={127}>recordActivity</SourceLink>.
 
 - **`action`** is one of `activityActions` (`created`, `updated`, `deleted`, or a verb that says
   more: `scheduled`, `work_started`, `stock_received`). A new one also gets a sentence in the

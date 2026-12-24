@@ -1,4 +1,5 @@
 export * from "./acceptance.ts";
+export * from "./colleagues.ts";
 export * from "./creation.ts";
 export * from "./field.ts";
 export * from "./lifecycle.ts";

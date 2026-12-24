@@ -58,7 +58,7 @@ velden van die module, of mist het ze.
 
 `recordActivity(tx, { action, subject, before, after })` wordt aangeroepen binnen dezelfde
 `db.transaction` die de wijziging maakt, na de wijziging. Omdat het die transactie gebruikt, neemt
-een rollback (het terugdraaien van de transactie) de logregel mee. Zie <SourceLink path="src/lib/server/activity/log.ts" line={120}>recordActivity</SourceLink>.
+een rollback (het terugdraaien van de transactie) de logregel mee. Zie <SourceLink path="src/lib/server/activity/log.ts" line={127}>recordActivity</SourceLink>.
 
 - **`action`** is een van de `activityActions` (`created`, `updated`, `deleted`, of een werkwoord
   dat meer zegt: `scheduled`, `work_started`, `stock_received`). Een nieuwe krijgt ook een zin in

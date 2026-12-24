@@ -11,6 +11,7 @@ import { orderSubject } from "#lib/activity/index.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
+	alongside,
 	engineerWork,
 	findEngineerOrder,
 	hasTime,
@@ -91,12 +92,18 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
 	const { units, sites, notes, time, signoff } = record;
-	const [photos, visit] = await Promise.all([photosOf([found.id]), visitOf(found)]);
+	const [photos, visit, colleagues] = await Promise.all([
+		photosOf([found.id]),
+		visitOf(found),
+		alongside(found.id),
+	]);
 	return {
 		order: { ...found, units },
 		sites,
 		notes,
 		time,
+		/** Who else works on it. */
+		colleagues,
 		/** When they set out and started, to suggest the time of a new entry. */
 		visit,
 		signoff,

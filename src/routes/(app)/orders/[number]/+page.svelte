@@ -106,6 +106,11 @@
 		{#each data.sites as site (site.id)}
 			<SiteCard {site} title={m.orders_site()} />
 		{/each}
-		<EngineerCard engineer={order.engineer} />
+		<EngineerCard
+			orderId={order.id}
+			engineer={order.engineer}
+			colleagues={data.colleagues}
+			choices={mayEditOrder(order.status) ? await getAssignableEngineers() : undefined}
+		/>
 	{/snippet}
 </RecordPage>

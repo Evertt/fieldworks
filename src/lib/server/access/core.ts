@@ -28,6 +28,7 @@ import {
 	engineerOrders,
 	engineerSelf,
 	engineerSites,
+	engineersOwn,
 	idInTenant,
 	inTenant,
 } from "#lib/server/auth/index.ts";
@@ -73,13 +74,6 @@ const ownWhilePending = () =>
 			inTenant(order),
 			inList(order.status, pendingOrderStatuses),
 		)})`,
-	)!;
-
-/** Time of the order's own engineer (the orders are already the signed-in engineer's). */
-const timeOfTheirs = () =>
-	and(
-		inTenant(orderTime),
-		sql`${orderTime.engineerId} = (select ${order.engineerId} from ${order} where ${and(eq(order.id, orderTime.orderId), inTenant(order))})`,
 	)!;
 
 /** A saved view the signed-in user may read: their own, or one shared with the office. */
@@ -136,13 +130,13 @@ export const coreRules = {
 		{ engineer: ownWhilePending, customer: ownWhilePending },
 	),
 	// The office and the order's engineer read the time registered on it, not the customer. The office
-	// changes any; the engineer the entries of the order's engineer, which is them.
+	// changes any; an engineer their own.
 	order_time: partOf(
 		"order",
 		orderTime,
 		orderTime.orderId,
 		{ customer: () => sql`0` },
-		{ engineer: timeOfTheirs },
+		{ engineer: () => engineersOwn(orderTime.engineerId) },
 	),
 	// Whoever reads the unit reads its documents: the office, every engineer, the customer's contacts
 	// who see its site. The office, which changes the unit, adds, renames and deletes them.
