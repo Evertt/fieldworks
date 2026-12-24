@@ -65,6 +65,13 @@
 	border-color: var(--ring);
 }
 
+/* A tall dialog scrolls between a phone's status bar and its home indicator, never under them. */
+[data-touch] [data-slot="dialog-content"] {
+	top: calc(50% + (var(--safe-area-top) - var(--safe-area-bottom)) / 2);
+	max-height: calc(100% - var(--safe-area-top) - var(--safe-area-bottom) - 1rem);
+	overflow-y: auto;
+}
+
 /* A field's label over it is its section's label: small capitals. */
 [data-touch] [data-slot="field"]:not([data-orientation="horizontal"]) > [data-slot="field-label"],
 [data-touch] [data-slot="field-legend"] {

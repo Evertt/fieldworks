@@ -23,7 +23,7 @@ test("the office sends a new offer and the customer signs it with an extra", asy
 	);
 	const card = page.locator("[data-offer]").filter({ hasText: "Extra site inspection" });
 	await card.getByRole("button", { name: "Send quotation" }).click();
-	await app.submit(dialog.getByRole("button", { name: "Send quotation" }));
+	await app.submit(page.getByRole("alertdialog").getByRole("button", { name: "Send quotation" }));
 	await card.getByText("Sent", { exact: true }).waitFor();
 	await app.signIn(users.northCustomer);
 	await app.go("/quotations/portal");
@@ -47,4 +47,26 @@ test("the office sends a new offer and the customer signs it with an extra", asy
 			"Extra site inspection%Roof inspection",
 		]),
 	).toBe(1);
+});
+
+test("another office cannot see the offer or send a draft by swapping its id", async () => {
+	const { page } = app;
+	await app.signIn(users.shltrPlanner);
+	await app.go("/quotations");
+	const send = page.getByRole("button", { name: "Send quotation", exact: true });
+	await send.click();
+	expect(await page.getByText("Extra site inspection", { exact: true }).count()).toBe(0);
+	const draft = await value<number>(
+		"select id from quotation where organization_id=? and state='draft'",
+		[organizations.north.id],
+	);
+	const dialog = page.getByRole("alertdialog");
+	await dialog.locator('input[type="hidden"][name^="id"]').evaluate((el, id) => {
+		(el as HTMLInputElement).value = String(id);
+	}, draft);
+	const response = await app.expectingErrors(() =>
+		app.submit(dialog.getByRole("button", { name: "Send quotation" })),
+	);
+	expect(response).toContain("404");
+	expect(await value("select state from quotation where id=?", [draft])).toBe("draft");
 });

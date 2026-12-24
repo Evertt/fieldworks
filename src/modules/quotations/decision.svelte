@@ -32,6 +32,7 @@
 	}}>{action}</Button
 >
 <FormDialog
+	class="max-h-[90dvh] overflow-y-auto"
 	{form}
 	bind:open
 	title={action}
@@ -51,7 +52,7 @@
 					<label class="flex items-center gap-2 text-sm"
 						><input
 							{...fields.choices[i].include.as("checkbox", false)}
-							class="size-4 accent-primary"
+							class="size-5 rounded border-input text-primary focus-visible:ring-ring"
 							onchange={(e) =>
 								(chosen = e.currentTarget.checked
 									? [...chosen, option.index]

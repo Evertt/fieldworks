@@ -23,6 +23,7 @@ import { sendMail } from "#lib/server/mail/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { inServerZone } from "#lib/server/time-zone.ts";
 import { quotedMaterials } from "#modules/materials/api/lines.server.ts";
 import { material } from "#modules/materials/api/tables.server.ts";
 
@@ -33,7 +34,7 @@ import { quotation as q } from "./schema.ts";
 type Offer = typeof q.$inferSelect;
 const subject = (row: Offer) => ({ type: "quotation" as const, id: row.id, label: row.number });
 const expired = (row: Pick<Offer, "expires">) =>
-	Temporal.PlainDate.compare(row.expires, currentDay()) < 0;
+	Temporal.PlainDate.compare(row.expires, inServerZone(currentDay)) < 0;
 const close = () => new Refused(m.quotations_closed());
 const missing = () => m.quotations_missing();
 const parts = (lines: Line[]) =>
@@ -42,17 +43,41 @@ const parts = (lines: Line[]) =>
 	);
 const customerScope = async () => and(ofCustomer(await currentCustomer(), q), ne(q.state, "draft"));
 
-export async function offers(client: boolean, orderId?: number) {
+// An offer is company-wide. The linked work order can later be restricted to a site.
+// Return only the document, never a site-restricted order id or number.
+export async function customerOffers() {
+	const rows = await db
+		.select({
+			id: q.id,
+			recipient: q.recipient,
+			number: q.number,
+			version: q.version,
+			state: q.state,
+			title: q.title,
+			expires: q.expires,
+			lines: q.lines,
+			selected: q.selected,
+			discount: q.discount,
+			signer: q.signer,
+			signature: q.signature,
+			decidedAt: q.decidedAt,
+		})
+		.from(q)
+		.where(await customerScope())
+		.orderBy(desc(q.id));
+	return rows.map((offer) => ({
+		...offer,
+		company: currentTenant().name,
+		expired: expired(offer),
+	}));
+}
+
+export async function offers(orderId?: number) {
 	const rows = await db
 		.select({ offer: q, orderNumber: order.number })
 		.from(q)
 		.leftJoin(...tenantJoin(order, q.orderId))
-		.where(
-			and(
-				client ? await customerScope() : inTenant(q),
-				orderId ? eq(q.orderId, orderId) : undefined,
-			),
-		)
+		.where(and(inTenant(q), orderId ? eq(q.orderId, orderId) : undefined))
 		.orderBy(desc(q.id));
 	return rows.map(({ offer, orderNumber }) => ({
 		...offer,
@@ -63,7 +88,7 @@ export async function offers(client: boolean, orderId?: number) {
 }
 export async function office() {
 	const [items, clients, catalog] = await Promise.all([
-		offers(false),
+		offers(),
 		db
 			.select({ id: customer.id, name: customer.name, email: customer.email })
 			.from(customer)
@@ -215,6 +240,7 @@ export function decide({ id, answer, signer, signature, choices }: v.InferOutput
 		if (!claimed) throw close();
 		if (accepted) {
 			const lines = row.lines.filter((line, i) => !line.optional || selected.includes(i));
+			if (!lines.length) throw new Refused(m.quotations_invalid());
 			const description = [row.title, ...lines.map((line) => line.description)].join("\n");
 			const [created] = await createOrders(tx, [
 				{

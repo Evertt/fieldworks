@@ -276,5 +276,6 @@
 	"materials_enum_stock_movement_kind_transfer": "Moved",
 	"materials_activity_subject_place": "place",
 	"materials_activity_action_stock_moved": "{user} moved stock of {subject}",
-	"materials_history_at": "at {place}"
+	"materials_history_at": "at {place}",
+	"materials_portal_other": "Other materials"
 }

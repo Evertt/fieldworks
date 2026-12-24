@@ -276,5 +276,6 @@
 	"materials_enum_stock_movement_kind_transfer": "Verplaatst",
 	"materials_activity_subject_place": "plek",
 	"materials_activity_action_stock_moved": "{user} heeft voorraad van {subject} verplaatst",
-	"materials_history_at": "bij {place}"
+	"materials_history_at": "bij {place}",
+	"materials_portal_other": "Andere materialen"
 }

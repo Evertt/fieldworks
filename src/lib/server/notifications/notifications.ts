@@ -27,7 +27,6 @@ import {
 	engineerActivity,
 	idInTenant,
 	inTenant,
-	ofCustomer,
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList, literal } from "#lib/server/db/parameters.ts";
@@ -98,10 +97,15 @@ async function customerActivity(): Promise<CustomerActivity> {
 	const theirs = db
 		.select({ id: order.id })
 		.from(order)
-		.where(and(eq(order.id, subjectNumber), await visibleOrNone("order")));
+		.where(
+			and(
+				eq(order.id, subjectNumber),
+				await visibleOrNone("order", "read", { audience: "customer", access }),
+			),
+		);
 	return {
+		customerId: access.customer.id,
 		aboutTheirOrder: sql`(${activity.subjectType} = ${literal("order")} and exists ${theirs})`,
-		theirs: (table) => ofCustomer(access, table),
 	};
 }
 

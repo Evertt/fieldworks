@@ -3,9 +3,8 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { accessRules } from "#lib/access/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
 import { rows } from "#lib/server/access/rules.ts";
-import { ofCustomer, sameTenant } from "#lib/server/auth/index.ts";
+import { ofCustomer, inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { activity } from "#lib/server/db/schema.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { entryAbout, subjectNumber } from "#lib/server/notifications/rules.ts";
 
@@ -43,9 +42,9 @@ export default defineServerModule("quotations", [
 						.from(q)
 						.where(
 							and(
-								sameTenant(q, activity),
+								inTenant(q),
 								eq(q.id, subjectNumber),
-								customer!.theirs(q),
+								eq(q.customerId, customer!.customerId),
 								eq(q.state, "sent"),
 							),
 						)}`,

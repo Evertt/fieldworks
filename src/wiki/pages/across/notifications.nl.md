@@ -64,7 +64,7 @@ logregels, omdat er niets werd opgeslagen toen die gebeurden.
    organisatie in de app) aan heeft staan, dus een module die uit staat, voegt er geen toe. Zie <SourceLink path="src/lib/notifications/extensions.ts" line={102}>notificationRules</SourceLink>.
 3. **De query** houdt de logregels van de tenant over, die van anderen (of van het systeem), nieuwer
    dan 30 dagen, en voor de stip nieuwer dan `lastSeen`, en kiest dan de categorie met één `case`
-   over alle regels. Zie <SourceLink path="src/lib/server/notifications/notifications.ts" line={66}>rulesFor</SourceLink>.
+   over alle regels. Zie <SourceLink path="src/lib/server/notifications/notifications.ts" line={65}>rulesFor</SourceLink>.
 4. **De stip is live.** De live query van de kantoorapp (`watchShell`) antwoordt opnieuw na elke
    gelogde wijziging, en de bel leest daaruit het nieuwe aantal.
 

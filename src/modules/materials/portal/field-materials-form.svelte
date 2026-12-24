@@ -41,6 +41,12 @@
 		places
 			.find(({ id }) => String(id) === placeId)
 			?.stock.find((row) => String(row.materialId) === materialId)?.quantity ?? 0;
+	/** What's in their own van, which comes first in the list, and the rest. */
+	const inVan = $derived(
+		new Set(places[0]?.theirs ? places[0].stock.map(({ materialId }) => materialId) : []),
+	);
+	const theirs = $derived(materials.filter(({ id }) => inVan.has(id)));
+	const others = $derived(materials.filter(({ id }) => !inVan.has(id)));
 	/** The places a line can come from: theirs, and a colleague's van that's on it already. */
 	const placesFor = (placeId: string) => {
 		const kept = saved.find((line) => String(line.locationId) === placeId);
@@ -62,6 +68,12 @@
 
 	const fields = $derived(saveMaterials.fields);
 </script>
+
+{#snippet option(material: (typeof materials)[number])}
+	<NativeSelect.Option value={String(material.id)}>
+		{material.name} ({material.sku})
+	</NativeSelect.Option>
+{/snippet}
 
 <form
 	{...saveMaterials.enhance(async ({ submit }) => {
@@ -88,11 +100,22 @@
 				}}
 			>
 				<NativeSelect.Option value="">{m.materials_portal_choose()}</NativeSelect.Option>
-				{#each materials as material (material.id)}
-					<NativeSelect.Option value={String(material.id)}>
-						{material.name} ({material.sku})
-					</NativeSelect.Option>
-				{/each}
+				{#if theirs.length}
+					<NativeSelect.OptGroup label={places[0].name}>
+						{#each theirs as material (material.id)}
+							{@render option(material)}
+						{/each}
+					</NativeSelect.OptGroup>
+					<NativeSelect.OptGroup label={m.materials_portal_other()}>
+						{#each others as material (material.id)}
+							{@render option(material)}
+						{/each}
+					</NativeSelect.OptGroup>
+				{:else}
+					{#each materials as material (material.id)}
+						{@render option(material)}
+					{/each}
+				{/if}
 			</NativeSelect.Root>
 			{#if places.length}
 				<NativeSelect.Root
