@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
-	import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
-	import ArrowRightIcon from "@lucide/svelte/icons/arrow-right";
 	import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
 	import XIcon from "@lucide/svelte/icons/x";
 
@@ -14,6 +12,7 @@
 		getActivityFilters,
 	} from "#lib/components/activity/activity.remote.ts";
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
+	import OlderLinks, { beforeIn } from "#lib/components/older-links.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { modules } from "#lib/modules/manifests.ts";
 
@@ -27,14 +26,13 @@
 			const value = params.get(name);
 			return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
 		};
-		const before = Number(params.get("before"));
 		return {
 			type: text("type"),
 			id: text("type") ? text("id") : undefined,
 			user: text("user"),
 			from: day("from"),
 			to: day("to"),
-			before: Number.isSafeInteger(before) && before > 0 ? before : undefined,
+			before: beforeIn(page.url),
 		};
 	});
 
@@ -160,21 +158,6 @@
 		/>
 	</Card.Content>
 	{#if filters.before || feed.older}
-		<Card.Footer class="flex justify-between gap-2">
-			{#if filters.before}
-				<Button variant="outline" size="sm" href={withParams({ before: null })}>
-					<ArrowLeftIcon data-icon="inline-start" />
-					{m.activity_newest()}
-				</Button>
-			{:else}
-				<span></span>
-			{/if}
-			{#if feed.older}
-				<Button variant="outline" size="sm" href={withParams({ before: String(feed.older) })}>
-					{m.activity_older()}
-					<ArrowRightIcon data-icon="inline-end" />
-				</Button>
-			{/if}
-		</Card.Footer>
+		<Card.Footer><OlderLinks older={feed.older} /></Card.Footer>
 	{/if}
 </Card.Root>

@@ -19,8 +19,6 @@
 	"activity_show_everything": "Show everything",
 	"activity_nothing_older": "There's nothing older.",
 	"activity_nothing_matches": "Nothing matches these filters. Try a wider date range.",
-	"activity_newest": "Newest",
-	"activity_older": "Older",
 	"activity_new_entries": [
 		{
 			"declarations": [

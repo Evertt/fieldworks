@@ -64,10 +64,6 @@
 	"purchasing_reorder_buy": "Order from {supplier}",
 	"purchasing_reorder_unknown": "Not bought before",
 	"purchasing_in_stock": "{quantity} in stock",
-	"purchasing_show": "Show",
-	"purchasing_show_open": "Open",
-	"purchasing_show_done": "Received",
-	"purchasing_show_all": "All",
 	"purchasing_none": "No purchase orders here.",
 	"purchasing_subject_order": "purchase order",
 	"purchasing_action_ordered": "{user} ordered {subject}",
@@ -92,5 +88,9 @@
 	"purchasing_too_large": "This amount is too large to calculate accurately.",
 	"purchasing_supplier_message": "Remarks for the supplier (included in the email)",
 	"purchasing_print": "Print or save as PDF",
-	"purchasing_order": "Purchase order"
+	"purchasing_order": "Purchase order",
+	"purchasing_no_date": "No date",
+	"purchasing_search": "Search by number, supplier or reference",
+	"purchasing_search_suppliers": "Search suppliers",
+	"purchasing_reorder_more": "These are the {count} with the least stock. See the rest under Materials."
 }

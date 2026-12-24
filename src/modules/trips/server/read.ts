@@ -1,4 +1,17 @@
-import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	exists,
+	gte,
+	isNotNull,
+	lt,
+	not,
+	or,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 
 import { directionsTo, siteAddressLine } from "#lib/customers/index.ts";
 import { listedUnitsOf } from "#lib/orders/server/index.ts";
@@ -10,11 +23,11 @@ import {
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { inList } from "#lib/server/db/parameters.ts";
+import { inList, notInList } from "#lib/server/db/parameters.ts";
 import { customer, customerSite, engineer, order, orderSite } from "#lib/server/db/schema.ts";
 
-import { availability, itinerary, stateOf, windowOf } from "./itinerary.ts";
-import { trip, tripOffer } from "./schema.ts";
+import { availability, itinerary, stateOf, type Trip, windowOf } from "./itinerary.ts";
+import { trip, tripOffer, tripStop } from "./schema.ts";
 
 export const choices = () =>
 	db
@@ -90,14 +103,76 @@ async function destinations(ids: number[], field: boolean) {
 		}),
 	);
 }
-export async function board(field: boolean) {
-	const rows = await db.select().from(trip).where(inTenant(trip)).orderBy(desc(trip.id));
-	const visits = Map.groupBy(await itinerary(db), (s) => s.tripId);
+/** How long a trip that's over stays among the recent ones, in days. */
+const RECENT = 30;
+/** How many older trips a page has. */
+const PAGE = 20;
+
+/**
+ * The trips that are open or recent: with sign-ups open and work still to do, or with a visit or the
+ * arrival in the last `RECENT` days or yet to come.
+ */
+function current() {
+	const since = Temporal.Now.instant().subtract({ hours: RECENT * 24 });
+	const stop = (which: SQL) =>
+		exists(
+			db
+				.select({ id: tripStop.id })
+				.from(tripStop)
+				.innerJoin(...tenantJoin(order, tripStop.orderId))
+				.where(and(sameTenant(tripStop, trip), eq(tripStop.tripId, trip.id), which)),
+		);
+	return or(
+		and(
+			eq(trip.closed, false),
+			stop(notInList(order.status, ["completed", "invoiced", "cancelled"])),
+		),
+		// A trip without an arrival of its own has null here, which `not` would keep null.
+		sql`coalesce(${gte(trip.endsAt, since)}, 0)`,
+		stop(gte(order.scheduledFor, since)),
+	)!;
+}
+
+/**
+ * The office's board: the open and recent trips, or with `before` (a trip's id) a page of the older
+ * ones, the newest first. `older` is the `before` of the next page, if there are more.
+ */
+export async function board(before?: number) {
+	if (before) {
+		const rows = await tripsWhere(and(not(current()), lt(trip.id, before)), PAGE + 1);
+		const page = rows.slice(0, PAGE);
+		return {
+			trips: await present(page, false),
+			older: rows.length > PAGE ? page.at(-1)!.id : null,
+		};
+	}
+	const [rows, [newest]] = await Promise.all([
+		tripsWhere(current()),
+		tripsWhere(not(current()), 1),
+	]);
+	return { trips: await present(rows, false), older: newest ? newest.id + 1 : null };
+}
+
+/** The open and recent trips an engineer can join or is on. */
+export const ownBoard = async () => present(await tripsWhere(current()), true);
+
+const tripsWhere = (which: SQL | undefined, limit = -1) =>
+	db
+		.select()
+		.from(trip)
+		.where(and(inTenant(trip), which))
+		.orderBy(desc(trip.id))
+		.limit(limit);
+
+/** The trips as the boards show them, with their crew and stops: of an engineer (`field`), theirs. */
+async function present(rows: Trip[], field: boolean) {
+	const ids = rows.map((row) => row.id);
+	const visits = Map.groupBy(await itinerary(db, ids), (s) => s.tripId);
 	const counts = Map.groupBy(
 		await db
 			.select({ tripId: tripOffer.tripId })
 			.from(tripOffer)
-			.where(and(inTenant(tripOffer), eq(tripOffer.accepted, true))),
+			.where(and(inTenant(tripOffer), inList(tripOffer.tripId, ids), eq(tripOffer.accepted, true))),
 		(o) => o.tripId,
 	);
 	const people = Map.groupBy(
@@ -113,7 +188,13 @@ export async function board(field: boolean) {
 			})
 			.from(tripOffer)
 			.innerJoin(...tenantJoin(engineer, tripOffer.engineerId))
-			.where(and(inTenant(tripOffer), field ? await engineersOwn(tripOffer.engineerId) : undefined))
+			.where(
+				and(
+					inTenant(tripOffer),
+					inList(tripOffer.tripId, ids),
+					field ? await engineersOwn(tripOffer.engineerId) : undefined,
+				),
+			)
 			.orderBy(asc(engineer.name)),
 		(o) => o.tripId,
 	);

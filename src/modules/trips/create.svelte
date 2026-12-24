@@ -9,9 +9,9 @@
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { formatDateTime, formatNumber } from "#lib/i18n/index.ts";
 
-	import { createTrip as form, type getTrips } from "./trips.remote.ts";
+	import { createTrip as form, type getTripChoices } from "./trips.remote.ts";
 
-	let { orders }: { orders: Awaited<ReturnType<typeof getTrips>>["orders"] } = $props();
+	let { orders }: { orders: Awaited<ReturnType<typeof getTripChoices>> } = $props();
 	const options = $derived(
 		orders.map((o) => ({
 			value: String(o.id),

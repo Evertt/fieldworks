@@ -14,6 +14,12 @@ summary: Bestel materialen bij leveranciers en neem op wat binnenkomt.
 inkooporder staan, per leverancier waar je ze het laatst kocht. **Bestellen bij …** begint een order
 voor die groep, met genoeg van elk om weer ruim voorraad te hebben. Pas hem aan voor je hem opslaat.
 
+## Zoek een order
+
+De lijst eronder toont de concepten en de orders die onderweg zijn. Zoek op nummer, leverancier of
+referentie, en filter op leverancier, status, verwachte datum of totaal. Wis het statusfilter om alle
+orders te zien, ook de ontvangen en geannuleerde.
+
 ## Bestel het
 
 Een inkooporder begint als concept: een leverancier, wanneer je het verwacht, en materialen met een
@@ -32,7 +38,7 @@ of tot je de rest annuleert.
 **Omzet en marge** toont de materialen op opdrachten die in een jaar zijn afgerond: hoeveel, voor
 hoeveel, en wat er overblijft na wat ze bij je laatste inkoop kostten.
 
-Leveranciers staan onder **Leveranciers** op dezelfde pagina. Alleen kantoor ziet de inkoop: monteurs
+Leveranciers staan onder **Leveranciers** op dezelfde pagina, waar je ze zoekt en sorteert. Alleen kantoor ziet de inkoop: monteurs
 en klanten zien nooit wat iets jou kost.
 
 De einddatum in je eigen tijdzone bepaalt in welk jaar een opdracht meetelt. Zonder einddatum telt de opdracht niet mee. De marge is een schatting met de huidige inkoopprijs. Zonder inkoopprijs blijft de marge onbekend.

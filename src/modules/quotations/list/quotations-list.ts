@@ -5,9 +5,12 @@ import {
 	moneyRange,
 	oneOf,
 } from "#lib/components/data-table/list-definition.ts";
+
+/** The states a quotation's last version can be in, in the order they follow each other. */
 export const listStates = ["draft", "sent", "expired", "accepted", "rejected"] as const;
+
+/** The quotations, each by its last version, the newest first, e.g. `?state=sent&total=500..`. */
 export const quotationsList = defineList({
-	mode: "client",
 	columns: {
 		number: { sort: true },
 		title: { sort: true },

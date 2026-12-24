@@ -15,12 +15,12 @@ export const timing = {
 	scheduledUntil: order.scheduledUntil,
 };
 type Visit = Pick<typeof order.$inferSelect, keyof typeof timing>;
-export const itinerary = (tx: Runner, tripIds?: number[]) =>
+export const itinerary = (tx: Runner, tripIds: number[]) =>
 	tx
 		.select({ ...timing, position: tripStop.position, tripId: tripStop.tripId })
 		.from(tripStop)
 		.innerJoin(...tenantJoin(order, tripStop.orderId))
-		.where(and(inTenant(tripStop), tripIds ? inList(tripStop.tripId, tripIds) : undefined))
+		.where(and(inTenant(tripStop), inList(tripStop.tripId, tripIds)))
 		.orderBy(asc(tripStop.position));
 
 export function windowOf(info: Trip, jobs: Visit[]) {

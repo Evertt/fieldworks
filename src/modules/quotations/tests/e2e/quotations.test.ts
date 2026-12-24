@@ -47,6 +47,16 @@ test("the office sends a new offer and the customer signs it with an extra", asy
 	expect(await app.submit(dialog.getByRole("button", { name: "Sign and accept" }))).not.toContain(
 		"issues",
 	);
+	// On the offer's own page now, signed; the mailed link's hash leads there too.
+	await page.waitForURL(/\/quotations\/portal\/\d+$/);
+	await card.getByText("Accepted", { exact: true }).waitFor();
+	const id = new URL(page.url()).pathname.split("/").at(-1);
+	await app.go("/quotations/portal");
+	await page.locator("[data-earlier-offers]").getByText("Extra site inspection").waitFor();
+	expect(await card.count()).toBe(0);
+	await app.go("/quotations/portal/" + id);
+	await app.go("/quotations/portal#offer-" + id);
+	await page.waitForURL("**/quotations/portal/" + id);
 	await card.getByText("Accepted", { exact: true }).waitFor();
 	expect(
 		await value('select count(*) from "order" where organization_id=? and description like ?', [

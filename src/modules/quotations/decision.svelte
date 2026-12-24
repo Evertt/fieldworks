@@ -1,4 +1,12 @@
+<!--
+	@component
+	The customer's answer to an offer, signed. Afterwards they're on the offer's own page, with their
+	signature: it no longer is among those that await an answer.
+-->
 <script lang="ts">
+	import { resolve } from "$app/paths";
+	import { page } from "$app/state";
+
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SignaturePad from "#lib/components/form/signature-pad.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
@@ -20,6 +28,9 @@
 	const options = $derived(
 		offer.lines.flatMap((line, index) => (line.optional ? [{ line, index }] : [])),
 	);
+	const own = $derived(
+		resolve("/(customer)/(modules)/quotations/portal/[id]", { id: String(offer.id) }),
+	);
 	const total = $derived(totals(offer.lines, offer.discount, chosen));
 </script>
 
@@ -40,6 +51,7 @@
 	description={offer.number + " · " + m.quotations_confirm()}
 	hidden={{ id: String(offer.id), answer }}
 	done={m.quotations_recorded()}
+	leave={page.url.pathname === own ? undefined : own}
 	destructive={!accept}
 >
 	<Field.FieldGroup>

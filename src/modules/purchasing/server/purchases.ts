@@ -2,12 +2,11 @@
  * Purchase orders: a draft is written, ordered at the supplier (by mail if they want), and what
  * comes is taken into stock, in one go or in parts. Only a draft's contents change.
  */
-import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 
 import { lineAmount } from "#lib/amounts.ts";
 import { startOfDay } from "#lib/dates.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { lineAmountSql } from "#lib/server/amounts.ts";
 import {
 	currentTenant,
 	idInTenant,
@@ -36,39 +35,14 @@ import type { PurchaseInput, ReceiptInput } from "../fields.ts";
 import { outstanding, purchaseNumbering, type PurchaseStatus } from "../model.ts";
 import { materialSupplier, purchaseLine, purchaseOrder, supplier } from "./schema.ts";
 
-/** The most orders the list shows. */
-const MOST = 200;
+/** The most materials running low that are shown. */
+const MOST_LOW = 200;
 
 const subject = ({ id, number }: { id: number; number: string }) => ({
 	type: "purchase_order" as const,
 	id,
 	label: number,
 });
-
-/** The tenant's purchase orders, the newest first, with what they cost and how much is to come. */
-export const listPurchases = (statuses: readonly PurchaseStatus[]) =>
-	db
-		.select({
-			id: purchaseOrder.id,
-			number: purchaseOrder.number,
-			status: purchaseOrder.status,
-			expectedOn: purchaseOrder.expectedOn,
-			reference: purchaseOrder.reference,
-			supplier: supplier.name,
-			total: sql<number>`coalesce(sum(${lineAmountSql(purchaseLine.quantity, purchaseLine.unitCost)}), 0)`,
-			lines: sql<number>`count(${purchaseLine.id})`,
-			open: sql<number>`count(case when ${purchaseLine.received} < ${purchaseLine.quantity} then 1 end)`,
-		})
-		.from(purchaseOrder)
-		.innerJoin(...tenantJoin(supplier, purchaseOrder.supplierId))
-		.leftJoin(purchaseLine, linesOf())
-		.where(and(inTenant(purchaseOrder), inList(purchaseOrder.status, statuses)))
-		.groupBy(purchaseOrder.id)
-		.orderBy(desc(purchaseOrder.id))
-		.limit(MOST);
-
-const linesOf = () =>
-	and(eq(purchaseLine.purchaseOrderId, purchaseOrder.id), sameTenant(purchaseLine, purchaseOrder));
 
 /** Joins a material to where it was last bought. */
 const boughtAt = () =>
@@ -128,7 +102,10 @@ export async function purchaseChoices() {
 	return { suppliers, materials };
 }
 
-/** The materials running low or out that aren't on an open purchase order yet, the emptiest first. */
+/**
+ * The materials running low or out that aren't on an open purchase order yet, the emptiest first: at
+ * most `MOST_LOW`, with whether there are `more`.
+ */
 export async function toReorder() {
 	const coming = db
 		.select({ id: purchaseLine.materialId })
@@ -141,7 +118,7 @@ export async function toReorder() {
 				gt(purchaseLine.quantity, purchaseLine.received),
 			),
 		);
-	return db
+	const materials = await db
 		.select({
 			id: material.id,
 			sku: material.sku,
@@ -163,7 +140,8 @@ export async function toReorder() {
 			),
 		)
 		.orderBy(asc(material.stock), asc(material.name))
-		.limit(MOST);
+		.limit(MOST_LOW + 1);
+	return { materials: materials.slice(0, MOST_LOW), more: materials.length > MOST_LOW };
 }
 
 /**

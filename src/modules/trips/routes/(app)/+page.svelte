@@ -1,24 +1,28 @@
 <script lang="ts">
+	import { page } from "$app/state";
 	import type { RouteParams } from "$app/types";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
+	import OlderLinks, { beforeIn } from "#lib/components/older-links.svelte";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { label } from "#lib/i18n/index.ts";
 	import Create from "#modules/trips/create.svelte";
 	import RouteCard from "#modules/trips/route-card.svelte";
-	import { getTrips, closeTrip, acceptOffer } from "#modules/trips/trips.remote.ts";
+	import { acceptOffer, closeTrip, getTripChoices, getTrips } from "#modules/trips/trips.remote.ts";
 	const _props: { params: RouteParams<"/(app)/(modules)/trips"> } = $props();
-	const board = $derived(await getTrips());
-	refreshOnActivity(() => getTrips().refresh(), {
-		types: ["order", "trip", "trip_offer", "engineer"],
-	});
+	const before = $derived(beforeIn(page.url));
+	const [board, orders] = $derived(await Promise.all([getTrips({ before }), getTripChoices()]));
+	refreshOnActivity(
+		() => Promise.all([getTrips({ before }).refresh(), getTripChoices().refresh()]),
+		{ types: ["order", "trip", "trip_offer", "engineer"] },
+	);
 </script>
 
 <PageHeader title={m.trips_title()} description={m.trips_module()}>
-	{#snippet actions()}<Create orders={board.orders} />{/snippet}
+	{#snippet actions()}<Create {orders} />{/snippet}
 </PageHeader>
-{#if !board.orders.length}<p>{m.trips_no_jobs()}</p>{/if}
+{#if !orders.length}<p>{m.trips_no_jobs()}</p>{/if}
 <div class="grid items-start gap-4 xl:grid-cols-2">
 	{#each board.trips as info (info.id)}
 		<RouteCard {info}>
@@ -58,3 +62,4 @@
 		</RouteCard>
 	{:else}<p>{m.trips_empty()}</p>{/each}
 </div>
+<OlderLinks older={board.older} />

@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import { formatNumber } from "#lib/i18n/format.ts";
 	import {
 		lowStockThreshold,
 		stockLevel,
@@ -17,7 +18,8 @@
 
 	let { onsaved }: { onsaved: (number: string) => void } = $props();
 
-	const groups = $derived([...Map.groupBy(await getToReorder(), (each) => each.supplierId)]);
+	const low = $derived(await getToReorder());
+	const groups = $derived([...Map.groupBy(low.materials, (each) => each.supplierId)]);
 </script>
 
 {#if groups.length}
@@ -64,6 +66,11 @@
 					</ul>
 				</div>
 			{/each}
+			{#if low.more}
+				<p class="text-sm text-muted-foreground">
+					{m.purchasing_reorder_more({ count: formatNumber(low.materials.length) })}
+				</p>
+			{/if}
 		</Card.Content>
 	</Card.Root>
 {/if}

@@ -1,16 +1,17 @@
 <script lang="ts">
 	import type { RouteParams } from "$app/types";
 
-	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
+	import { listQueries } from "#lib/components/data-table/server-table.svelte.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import Edit from "#modules/quotations/edit.svelte";
+	import {
+		getQuotationFacets,
+		getQuotationList,
+	} from "#modules/quotations/list/quotations-list.remote.ts";
+	import { quotationsList } from "#modules/quotations/list/quotations-list.ts";
 	import QuotationsTable from "#modules/quotations/list/quotations-table.svelte";
-	import { getQuotationList } from "#modules/quotations/quotations.remote.ts";
 	const _props: { params: RouteParams<"/(app)/(modules)/quotations"> } = $props();
-	const data = $derived(await getQuotationList());
-	refreshOnActivity(() => getQuotationList().refresh(), {
-		types: ["quotation", "customer", "material"],
-	});
+	const quotations = listQueries(() => quotationsList, getQuotationList, getQuotationFacets);
 </script>
 
 <div class="print:hidden">
@@ -18,4 +19,4 @@
 		{#snippet actions()}<Edit />{/snippet}
 	</PageHeader>
 </div>
-<QuotationsTable items={data.items} />
+<QuotationsTable quotations={await quotations.rows} facets={await quotations.facets} />

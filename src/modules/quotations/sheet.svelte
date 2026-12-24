@@ -11,19 +11,13 @@
 		formatPercent,
 	} from "#lib/i18n/index.ts";
 
+	import { stateNames } from "./display.ts";
 	import { amounts, totals } from "./model.ts";
 	import type { getMyQuotations } from "./quotations.remote.ts";
 	let {
 		offer,
 		children,
 	}: { offer: Awaited<ReturnType<typeof getMyQuotations>>[number]; children?: Snippet } = $props();
-	const labels = {
-		draft: m.quotations_draft,
-		sent: m.quotations_sent,
-		accepted: m.quotations_accepted,
-		rejected: m.quotations_rejected,
-		replaced: m.quotations_replaced,
-	};
 	const kinds = {
 		material: m.quotations_material,
 		text: m.quotations_text,
@@ -55,9 +49,7 @@
 				</h2>
 			</div>
 			<Badge variant={offer.state === "accepted" ? "success" : "secondary"}
-				>{offer.expired && offer.state === "sent"
-					? m.quotations_expired()
-					: labels[offer.state]()}</Badge
+				>{stateNames[offer.expired && offer.state === "sent" ? "expired" : offer.state]()}</Badge
 			>
 		</header>
 		<div>

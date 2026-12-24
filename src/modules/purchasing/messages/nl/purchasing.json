@@ -64,10 +64,6 @@
 	"purchasing_reorder_buy": "Bestellen bij {supplier}",
 	"purchasing_reorder_unknown": "Nog niet eerder gekocht",
 	"purchasing_in_stock": "{quantity} op voorraad",
-	"purchasing_show": "Tonen",
-	"purchasing_show_open": "Lopend",
-	"purchasing_show_done": "Ontvangen",
-	"purchasing_show_all": "Alle",
 	"purchasing_none": "Hier zijn geen inkooporders.",
 	"purchasing_subject_order": "inkooporder",
 	"purchasing_action_ordered": "{user} heeft {subject} besteld",
@@ -92,5 +88,9 @@
 	"purchasing_too_large": "Dit bedrag is te groot om nauwkeurig te berekenen.",
 	"purchasing_supplier_message": "Opmerkingen voor de leverancier (in de e-mail)",
 	"purchasing_print": "Printen of als pdf opslaan",
-	"purchasing_order": "Inkooporder"
+	"purchasing_order": "Inkooporder",
+	"purchasing_no_date": "Geen datum",
+	"purchasing_search": "Zoek op nummer, leverancier of referentie",
+	"purchasing_search_suppliers": "Zoek leveranciers",
+	"purchasing_reorder_more": "Dit zijn de {count} met de minste voorraad. Bekijk de rest bij Materialen."
 }

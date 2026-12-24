@@ -10,7 +10,7 @@ test("an unknown filter opens the inbox and an order can be placed and received"
 		"select number from purchase_order where organization_id=? and status='draft' limit 1",
 		[organizations.north.id],
 	);
-	await app.go("/purchasing?show=constructor");
+	await app.go("/purchasing?status=constructor");
 	await page.getByRole("link", { name: number, exact: true }).click();
 	const dialog = page.getByRole("dialog");
 	for (const name of ["Order", "Receive goods"]) {

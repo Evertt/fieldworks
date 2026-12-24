@@ -18,3 +18,8 @@ Open **Trips** above your work and choose **I’m available**. You can withdraw 
 ## Assign people
 
 Choose **Assign** beside a name. The entire trip must fit around other bookings and time off. The first person on an unassigned order becomes its lead. Others join as colleagues. Closing sign-ups keeps existing assignments. Change those on the orders themselves.
+
+## Look back
+
+The page shows the trips that are open, still to come or from the last 30 days. **Older** goes back
+through the rest. Engineers see their own open and recent trips.

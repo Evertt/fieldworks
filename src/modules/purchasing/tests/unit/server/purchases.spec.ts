@@ -1,13 +1,20 @@
 import { expect, test } from "vite-plus/test";
 
 import { lineAmount } from "#lib/amounts.ts";
+import { toListQuery, whereOf } from "#lib/components/data-table/list-definition.ts";
+import { parseTableUrl } from "#lib/components/data-table/url-state.ts";
 /** Buying materials on the seeded demo database: a draft, ordering it, taking it in, and tenancy. */
+import {
+	getPurchaseFacets,
+	getPurchases,
+	getPurchaseSupplierOptions,
+} from "#modules/purchasing/list/purchases-list.remote.ts";
+import { purchasesList } from "#modules/purchasing/list/purchases-list.ts";
 import {
 	callOffPurchase,
 	getMaterialSales,
 	getPurchase,
 	getPurchaseChoices,
-	getPurchases,
 	getToReorder,
 	orderPurchase,
 	receiveGoods,
@@ -39,6 +46,10 @@ const noDetails = {
 	city: "",
 	remarks: "",
 };
+
+/** The list's query for a URL, as its page asks it. */
+const listed = (search = "") =>
+	toListQuery(purchasesList, parseTableUrl(new URLSearchParams(search), purchasesList.urlSpec));
 
 const org = organizationId("north");
 /** A material in pieces with `stock` in the warehouse. */
@@ -126,7 +137,7 @@ test("a material that runs low is offered until it's ordered, at who sold it las
 	const material = await part("BUY-2", 1);
 	const from = await supplier("Low Stock Ltd");
 	const low = async () =>
-		(await as(north.member, () => data(getToReorder))).find(({ id }) => id === material);
+		(await as(north.member, () => data(getToReorder))).materials.find(({ id }) => id === material);
 	expect(await low()).toMatchObject({ supplierId: null, stock: 1 });
 
 	const number = await draft(from, material);
@@ -236,8 +247,8 @@ test("another organization neither sees nor changes it, nor buys with its record
 	const number = await draft(from, material);
 	const { order } = await read(number);
 	expect(await as(shltr.owner, () => call(getPurchase, number))).toMatchObject({ status: 404 });
-	const listed = await as(shltr.owner, () => data(getPurchases, ["draft", "ordered"]));
-	expect(listed.some((each) => each.number === number && each.id === order.id)).toBe(false);
+	const found = await as(shltr.owner, () => data(getPurchases, listed()));
+	expect(found.rows.some((each) => each.number === number && each.id === order.id)).toBe(false);
 	const choices = await as(shltr.owner, () => data(getPurchaseChoices));
 	expect(choices.suppliers.some(({ id }) => id === from)).toBe(false);
 
@@ -263,9 +274,9 @@ test("another organization neither sees nor changes it, nor buys with its record
 });
 
 test("engineers, and an organization without the module, get none of it", async () => {
-	expect(await as(north.engineer, () => call(getPurchases, ["draft"]))).not.toHaveProperty("data");
+	expect(await as(north.engineer, () => call(getPurchases, listed()))).not.toHaveProperty("data");
 	await withoutModule("north", "purchasing", async () => {
-		expect(await as(north.owner, () => call(getPurchases, ["draft"]))).toMatchObject({
+		expect(await as(north.owner, () => call(getPurchases, listed()))).toMatchObject({
 			status: 404,
 		});
 	});
@@ -350,7 +361,7 @@ test("only usable quantities are ordered and the list rounds half cents like the
 	expect(await save(0.001)).toHaveProperty("issues");
 	expect(await save(0.29, 1.005)).toHaveProperty("issues");
 	expect((await save(0.29)).status).toBe(200);
-	const [first] = await as(north.member, () => data(getPurchases, ["draft"]));
+	const [first] = (await as(north.member, () => data(getPurchases, listed()))).rows;
 	expect(first.total).toBe(15);
 	const { order, lines } = await read(first.number);
 	expect(lineAmount(lines[0].quantity, lines[0].unitCost)).toBe(first.total);
@@ -369,4 +380,70 @@ test("only usable quantities are ordered and the list rounds half cents like the
 		),
 	).toHaveProperty("issues");
 	expect(await stock(id)).toBe(0);
+});
+
+test("the list searches, filters, totals and pages every order in the database", async () => {
+	const [from, material] = [await supplier("Many Orders"), await part("BUY-MANY", 0)];
+	await rows(
+		`with recursive n(i) as (select 1 union all select i + 1 from n where i < 230)
+		insert into purchase_order(organization_id,number,supplier_id,status,reference)
+		select ?, 'MANY-' || printf('%03d', i), ?, case when i > 225 then 'received' else 'ordered' end, 'Bulk' from n`,
+		[org, from],
+	);
+	await rows(
+		`insert into purchase_line(organization_id,purchase_order_id,material_id,quantity,unit_cost)
+		select ?, id, ?, 0.29, 50 * cast(substr(number, 6) as integer) from purchase_order where supplier_id = ?`,
+		[org, material, from],
+	);
+	const list = (search: string) =>
+		as(north.member, () => data(getPurchases, listed(`supplier=${from}&${search}`)));
+
+	// The open ones unless asked otherwise, more than the 200 the page used to stop at.
+	const open = await list("");
+	expect(open.rowCount).toBe(225);
+	expect(open.rows[0]).toMatchObject({
+		number: "MANY-225",
+		supplier: { id: from, name: "Many Orders" },
+		total: lineAmount(0.29, 50 * 225),
+	});
+	const last = await as(north.member, () =>
+		data(getPurchases, {
+			...open.query,
+			pageIndex: Math.floor((open.rowCount - 1) / open.query.pageSize),
+		}),
+	);
+	expect(last.rows.at(-1)!.number).toBe("MANY-001");
+	expect((await list("status=")).rowCount).toBe(230);
+	expect((await list("status=received&sort=total")).rows.map((row) => row.number)).toEqual([
+		"MANY-226",
+		"MANY-227",
+		"MANY-228",
+		"MANY-229",
+		"MANY-230",
+	]);
+	// 0.29 × € 0.50 is 15 cents: the filter counts as the column does.
+	expect((await list("total=0.15..0.15")).rows.map((row) => row.number)).toEqual(["MANY-001"]);
+	expect((await list("expected=none&q=bulk 017")).rows.map((row) => row.number)).toEqual([
+		"MANY-017",
+	]);
+
+	const facets = await as(north.member, () =>
+		data(getPurchaseFacets, whereOf(listed(`supplier=${from}`))),
+	);
+	expect(facets.status).toEqual({ ordered: 225, received: 5 });
+	const options = (who: typeof north.member) =>
+		as(who, () =>
+			data(getPurchaseSupplierOptions, {
+				where: whereOf(listed()),
+				search: "many",
+				selected: [String(from)],
+			}),
+		);
+	expect((await options(north.member)).options).toMatchObject([
+		{ value: String(from), label: "Many Orders", count: 225 },
+	]);
+	// Another tenant's supplier is no option, nor a way to its orders.
+	expect(await options(shltr.owner)).toMatchObject({ options: [], selected: [] });
+	const foreign = await as(shltr.owner, () => data(getPurchases, listed(`supplier=${from}`)));
+	expect(foreign.rowCount).toBe(0);
 });

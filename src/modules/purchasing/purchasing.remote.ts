@@ -4,11 +4,9 @@ import * as v from "valibot";
 import { hiddenInt, id, year } from "#lib/schema.ts";
 
 import { purchaseFields, receiptFields, supplierFields } from "./fields.ts";
-import { purchaseStatuses } from "./model.ts";
 import { form, query } from "./remote-functions.ts";
 import {
 	cancelPurchase,
-	listPurchases,
 	materialSales,
 	placePurchase,
 	purchaseChoices,
@@ -19,7 +17,6 @@ import {
 } from "./server/purchases.ts";
 import { saveSupplier, suppliers } from "./server/suppliers.ts";
 
-export const getPurchases = query(v.array(v.picklist(purchaseStatuses)), listPurchases);
 export const getPurchase = query(v.string(), readPurchase);
 export const getPurchaseChoices = query(purchaseChoices);
 export const getToReorder = query(toReorder);

@@ -26,6 +26,10 @@ Optional items only count towards the total when the customer selects them.
 portal to review and print the offer. Select extras before signing. Both acceptance and refusal
 need a full name and signature. Saving a new version closes the previous one straight away.
 
+The portal starts with the quotations that await an answer. Those already answered, expired or
+replaced are listed below them, twenty at a time. Choose one to read it in full. The link in the
+email opens the offer it was sent for.
+
 <HowItWorks />
 
 ## Plan the work

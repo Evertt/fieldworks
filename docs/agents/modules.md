@@ -604,12 +604,18 @@ entries. The invoice still follows actual work and the tenant's billing rules. C
 with the accepted quotation before issuing it. Invoice and quotation amounts use
 `#lib/amounts.ts`. Quotations round the discount and VAT per line in cents.
 
+The office's list sorts and filters by the total in SQL: `totalSql()` (`server/list-sql.ts`) adds up
+the JSON lines as `totals()` does, and a spec holds the two together, so change both. The portal
+shows the offers that await an answer whole and the others in brief, a page at a time; each has a
+page by id (`portal/[id]`), where mailed links (`/quotations/portal#offer-<id>`) go on to.
+
 ### Trips
 
 Trips requires Schedule. Its ordered stops reference orders. A trip opens for volunteers while
 its stops are dated and awaiting work, with room in the crew. Never put customer information
 in the recruitment summary. The field view resolves addresses and navigation only for an accepted
-worker’s current `engineerOrders()`. Availability is for the window the engineer saw. A later move
+worker’s current `engineerOrders()`. The board and the engineers' page read the open and recent trips
+(`current()` in `server/read.ts`), never all of them; the office pages through the older ones. Availability is for the window the engineer saw. A later move
 requires a new offer. `accept()` checks capacity, time off and bookings inside the transaction,
 plans unassigned stops through `transitionOrder()`, adds colleagues through `setOrderColleagues()`,
 and asks Schedule to merge those stops into the engineer’s visit order. Imported acceptances

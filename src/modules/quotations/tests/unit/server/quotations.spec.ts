@@ -1,10 +1,18 @@
 import { expect, test, vi } from "vite-plus/test";
 
+import { toListQuery, whereOf } from "#lib/components/data-table/list-definition.ts";
+import { parseTableUrl } from "#lib/components/data-table/url-state.ts";
 import { currentDay } from "#lib/dates.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
+import {
+	getQuotationFacets,
+	getQuotationList,
+} from "#modules/quotations/list/quotations-list.remote.ts";
+import { quotationsList } from "#modules/quotations/list/quotations-list.ts";
 import { totals } from "#modules/quotations/model.ts";
 import {
-	getQuotationList,
+	getMyQuotation,
+	getEarlierQuotations,
 	getQuotation,
 	getMyQuotations,
 	getQuotationChoices,
@@ -90,6 +98,10 @@ test("cent rounding per discounted line, with optional items only on selection",
 		total: 55,
 	});
 });
+/** The list's query for a URL, as its page asks it. */
+const listed = (search = "") =>
+	toListQuery(quotationsList, parseTableUrl(new URLSearchParams(search), quotationsList.urlSpec));
+
 test("a replacement closes the old link and a signed version creates one priced order", async () => {
 	const input = await make();
 	const save = (previous = "") =>
@@ -138,7 +150,7 @@ test("a replacement closes the old link and a signed version creates one priced 
 	expect(decisions.map((e) => e.category)).toEqual(["mine"]);
 	const elsewhere = (await as(shltr.owner, () => notificationTray("office"))).entries;
 	expect(elsewhere.some((e) => e.id === decisions[0].id)).toBe(false);
-	const { items } = await as(north.member, () => data(getQuotationList));
+	const { rows: items } = await as(north.member, () => data(getQuotationList, listed()));
 	const matches = items.filter((row) => row.number === accepted.number);
 	expect(matches).toMatchObject([
 		{
@@ -150,7 +162,25 @@ test("a replacement closes the old link and a signed version creates one priced 
 	expect(matches[0]).not.toHaveProperty("lines");
 	expect((await as(north.member, () => data(getQuotation, accepted.number))).items).toHaveLength(2);
 	expect((await as(shltr.member, () => call(getQuotation, accepted.number))).status).toBe(404);
-	expect((await portal()).find((row) => row.id === accepted.id)).not.toHaveProperty("orderId");
+	// Answered: no longer among those that await an answer, but the mailed link's id still opens it,
+	// as it does the version it replaced; nobody else's, nor a draft.
+	expect((await portal()).some((row) => row.id === accepted.id)).toBe(false);
+	const mine = (id: number) => as(north.customer, () => call(getMyQuotation, id));
+	const signed = await as(north.customer, () => data(getMyQuotation, accepted.id));
+	expect(signed).toMatchObject({ state: "accepted", signature: drawn });
+	expect(signed).not.toHaveProperty("orderId");
+	expect((await mine(first.id)).status).toBe(200);
+	expect((await as(shltr.customer, () => call(getMyQuotation, accepted.id))).status).toBe(404);
+	const { offers } = await as(north.customer, () => data(getEarlierQuotations, {}));
+	expect(offers.slice(0, 2)).toMatchObject([
+		{ id: second.id, state: "accepted", total: matches[0].total },
+		{ id: first.id, state: "replaced" },
+	]);
+	expect(offers[0]).not.toHaveProperty("signature");
+	const theirs = await as(shltr.customer, () => data(getEarlierQuotations, {}));
+	expect(theirs.offers.some((offer) => offer.id === second.id)).toBe(false);
+	expect((await save()).status).toBe(200);
+	expect((await mine((await newest()).id)).status).toBe(404);
 	expect(accepted).toMatchObject({ state: "accepted", signature: drawn, selected: [1] });
 	expect(
 		await rows(
@@ -192,4 +222,91 @@ test("isolation, invalid expiry, refusal and no order on decline", async () => {
 		(await as(north.customer, () => submit(decideQuotation, sign(sent.id, "decline")))).status,
 	).toBe(200);
 	expect(await value("select order_id from quotation where id=?", [sent.id])).toBeNull();
+});
+
+test("the list totals, filters and pages in the database what totals() says", async () => {
+	const kinds = ["labour", "text"] as const;
+	// Spread over the values that round: hundredths of a unit, half cents, discounts and rates.
+	const offers = Array.from({ length: 120 }, (_, n) => ({
+		number: `SQL-${String(n).padStart(3, "0")}`,
+		discount: (n * 7) % 101,
+		selected: n % 3 ? [1] : [],
+		lines: Array.from({ length: (n % 4) + 1 }, (_, i) => ({
+			kind: kinds[i % 2],
+			description: "Work",
+			materialId: null,
+			quantity: ((n * 37 + i * 29) % 1000) / 100 + 0.29,
+			unitPrice: (n * 113 + i * 57) % 9999,
+			vat: [0, 9, 21][(n + i) % 3],
+			optional: i % 2 === 1,
+		})),
+	}));
+	for (const [n, { number, discount, selected, lines }] of offers.entries()) {
+		await rows(
+			`insert into quotation(organization_id,number,version,customer_id,recipient,title,expires,state,lines,discount,selected)
+			select organization_id, ?, 1, id, name, 'In SQL', ?, ?, ?, ?, ? from customer where organization_id='org-north' order by id limit 1`,
+			[
+				number,
+				today.add({ days: n % 2 ? 5 : -1 }).toString(),
+				n % 5 ? "sent" : "draft",
+				JSON.stringify(lines),
+				discount,
+				JSON.stringify(selected),
+			],
+		);
+	}
+	const list = (search: string) =>
+		as(north.member, () => data(getQuotationList, listed(`q=in sql&${search}`)));
+	const first = await list("sort=number");
+	expect(first.rowCount).toBe(120);
+	const all = [...first.rows];
+	while (all.length < first.rowCount) {
+		const pageIndex = all.length / first.query.pageSize;
+		const next = await as(north.member, () =>
+			data(getQuotationList, { ...first.query, pageIndex }),
+		);
+		all.push(...next.rows);
+	}
+	expect(all.map(({ number, total }) => [number, total])).toEqual(
+		offers.map(({ number, lines, discount, selected }) => [
+			number,
+			totals(lines, discount, selected).total,
+		]),
+	);
+	const some = all[7];
+	expect(
+		(await list(`total=${some.total / 100}..${some.total / 100}`)).rows.map((row) => row.number),
+	).toContain(some.number);
+
+	// Sent and past its last day is expired, in the filter, the counts and the rows alike.
+	const expired = offers.filter((_, n) => n % 5 && n % 2 === 0).length;
+	const facets = await as(north.member, () =>
+		data(getQuotationFacets, whereOf(listed("q=in sql"))),
+	);
+	expect(facets.state).toEqual({ draft: 24, expired, sent: 96 - expired });
+	const past = await list("state=expired");
+	expect(past.rowCount).toBe(expired);
+	expect(past.rows.every((row) => row.state === "expired")).toBe(true);
+	const foreign = await as(shltr.owner, () => data(getQuotationList, listed("q=in sql")));
+	expect(foreign.rowCount).toBe(0);
+});
+
+test("the portal lists a customer's earlier offers a page at a time", async () => {
+	const seen: number[] = [];
+	let before: number | undefined;
+	for (;;) {
+		const page = await as(north.customer, () => data(getEarlierQuotations, { before }));
+		expect(page.offers.length).toBeLessThanOrEqual(20);
+		seen.push(...page.offers.map((offer) => offer.id));
+		if (page.older === null) break;
+		before = page.older;
+	}
+	expect(seen).toEqual([...new Set(seen)].toSorted((a, b) => b - a));
+	expect(seen).toHaveLength(
+		await value(
+			`select count(*) from quotation where state <> 'draft' and (state <> 'sent' or expires < ?)
+			and customer_id = (select customer_id from quotation where id = ?)`,
+			[today.toString(), seen[0]],
+		),
+	);
 });

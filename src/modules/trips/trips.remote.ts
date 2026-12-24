@@ -1,12 +1,17 @@
 import * as v from "valibot";
 
-import { id } from "#lib/schema.ts";
+import { id, recordId } from "#lib/schema.ts";
 
 import { query, field, form } from "./remote-functions.ts";
-import { board, choices } from "./server/read.ts";
+import { board, choices, ownBoard } from "./server/read.ts";
 import { tripSchema, create, offer, withdraw, close, accept } from "./server/write.ts";
-export const getTrips = query(async () => ({ trips: await board(false), orders: await choices() }));
-export const myTrips = field.query(async () => board(true));
+/** The open and recent trips, or a page of the older ones (`before`: the last page's `older`). */
+export const getTrips = query(v.object({ before: v.optional(recordId()) }), async ({ before }) =>
+	board(before),
+);
+/** The appointments a new trip can stop at. */
+export const getTripChoices = query(choices);
+export const myTrips = field.query(ownBoard);
 export const createTrip = form(tripSchema, async (input) => create(input));
 const ref = v.object({ id: id() });
 export const closeTrip = form(ref, async (input) => close(input.id));

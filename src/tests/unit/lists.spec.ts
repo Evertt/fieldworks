@@ -104,6 +104,40 @@ describe("a list's rows query", () => {
 	});
 });
 
+/** Module pages with a table of their own rather than the list kit's, with why. */
+const handMade: Record<string, string> = {
+	"src/modules/purchasing/routes/(app)/sales/+page.svelte":
+		"a report of one year, which the page adds up: its order is the report's",
+	"src/modules/parts-shop/routes/(app)/+page.svelte":
+		"the shop's orders by view, from before this rule: move it to the kit when it grows",
+	"src/modules/parts-shop/routes/(app)/products/+page.svelte":
+		"the whole catalogue with what's in the shop, edited in the row; from before this rule",
+};
+
+describe("a module's list", () => {
+	/**
+	 * The office's pages with a hand-made table, but for those about one record (`[number]`, whose
+	 * table is its lines) and the settings (a handful of rows that are set up, not looked through).
+	 */
+	const found = appFiles.filter(
+		(file) =>
+			/^src\/modules\/[^/]+\/routes\/\(app\)\/.*\+page\.svelte$/.test(file) &&
+			!/\/(?:\[|settings\/)/.test(file) &&
+			/<(?:Table\.Root|table)\b/.test(code(file)),
+	);
+
+	test("is built with the list kit, not a table made by hand", () => {
+		expect(
+			found.filter((file) => !(file in handMade)),
+			"search, filters, totals and paging come with defineList() and ListLayout",
+		).toEqual([]);
+	});
+
+	test("the explained exceptions still are", () => {
+		expect(Object.keys(handMade).filter((file) => !found.includes(file))).toEqual([]);
+	});
+});
+
 describe("a list's page", () => {
 	/** The components that show a list's table, by the name they're imported as. */
 	const tables = appFiles

@@ -23,6 +23,10 @@ op het klantportaal om de offerte te bekijken en af te drukken. Kies extra werk 
 Voor akkoord en afwijzing zijn een volledige naam en handtekening nodig. Zodra je een nieuwe versie
 opslaat, vervalt het vorige aanbod.
 
+Het portaal begint met de offertes die op een antwoord wachten. Beantwoorde, verlopen en vervangen
+offertes staan eronder, twintig per keer. Kies er een om hem helemaal te lezen. De link in de mail
+opent de offerte waarvoor hij is verstuurd.
+
 <HowItWorks />
 
 ## Het werk inplannen

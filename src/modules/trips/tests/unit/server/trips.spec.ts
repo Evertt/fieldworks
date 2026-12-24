@@ -24,7 +24,7 @@ import {
 } from "#unit/lib/server/harness/index.ts";
 
 const mine = () => as(north.engineer, () => data(myTrips));
-const office = () => as(north.member, () => data(getTrips));
+const office = () => as(north.member, () => data(getTrips, {}));
 const bells = () => as(north.engineer, () => data(getMyNotifications));
 const worker = () =>
 	value<number>(
@@ -58,9 +58,9 @@ const apply = async (description: string, ids: number[]) => {
 };
 
 test("office, engineer, tenant and module gates also apply to forged stop and offer ids", async () => {
-	expect((await as(north.engineer, () => call(getTrips))).status).toBe(403);
+	expect((await as(north.engineer, () => call(getTrips, {}))).status).toBe(403);
 	expect((await as(north.customer, () => call(myTrips))).status).toBe(403);
-	expect((await as(south.owner, () => call(getTrips))).status).toBe(404);
+	expect((await as(south.owner, () => call(getTrips, {}))).status).toBe(404);
 	await withoutModule("north", "trips", async () =>
 		expect((await as(north.engineer, () => call(myTrips))).status).toBe(404),
 	);
@@ -71,9 +71,9 @@ test("office, engineer, tenant and module gates also apply to forged stop and of
 	const one = await job("TRIP-1", "2033-06-07 09:00");
 	expect(await make("Same", [one, one])).toHaveProperty("issues");
 	const { trip, id } = await apply("Local", [one]);
-	expect((await as(shltr.owner, () => data(getTrips))).trips.some((t) => t.id === trip.id)).toBe(
-		false,
-	);
+	expect(
+		(await as(shltr.owner, () => data(getTrips, {}))).trips.some((t) => t.id === trip.id),
+	).toBe(false);
 	expect(await as(shltr.owner, () => submit(acceptOffer, id))).toMatchObject({ status: 404 });
 	expect(await as(shltr.engineer, () => submit(withdrawOffer, id))).toMatchObject({ status: 404 });
 	expect(
@@ -197,4 +197,54 @@ test("an accepted route also reserves the time between stops", async () => {
 		status: 200,
 	});
 	expect(await as(north.member, () => submit(acceptOffer, inner.id))).toHaveProperty("issues");
+});
+
+test("the board has the open and recent trips, and the older ones a page at a time", async () => {
+	const now = Temporal.Now.instant();
+	const days = (n: number) =>
+		now
+			.subtract({ hours: 24 * n })
+			.toString()
+			.slice(0, 19);
+	let n = 0;
+	/** A trip with one visit `at`, whose order has `status`. */
+	const past = async (description: string, status: string, at: string, closed = 0) => {
+		const orderId = await job(`TRIP-OLD-${++n}`, at);
+		await rows('update "order" set status=? where id=?', [status, orderId]);
+		const id = await value<number>(
+			"insert into trip(organization_id,description,required,stop_count,closed) values('org-north',?,1,1,?) returning id",
+			[description, closed],
+		);
+		await rows(
+			"insert into trip_stop(organization_id,trip_id,order_id,position) values('org-north',?,?,1)",
+			[id, orderId],
+		);
+		return id;
+	};
+	const overdue = await past("Overdue", "scheduled", days(90));
+	const lately = await past("Lately", "completed", days(5));
+	const old: number[] = [];
+	for (let i = 0; i < 23; i++) old.push(await past(`Old ${i}`, "completed", days(60)));
+	old.push(await past("Closed", "scheduled", days(60), 1));
+	const gone = await past("Gone", "scheduled", days(60));
+	await rows("delete from trip_stop where trip_id=?", [gone]);
+	old.push(gone);
+
+	const board = (before?: number) => as(north.member, () => data(getTrips, { before }));
+	const first = await board();
+	const shown = first.trips.map((trip) => trip.id);
+	expect(shown).toEqual(expect.arrayContaining([overdue, lately]));
+	expect(shown.filter((id) => old.includes(id))).toEqual([]);
+	const next = await board(first.older!);
+	expect(next.trips.map((trip) => trip.id)).toEqual(old.toReversed().slice(0, 20));
+	expect(next.trips.find((trip) => trip.description === "Old 22")!.stops).toHaveLength(1);
+	const last = await board(next.older!);
+	expect(last.trips.map((trip) => trip.id)).toEqual(old.toReversed().slice(20));
+	expect(last.older).toBeNull();
+
+	const theirs = await as(shltr.owner, () => data(getTrips, { before: first.older! }));
+	expect(theirs.trips).toEqual([]);
+	const own = (await mine()).map((trip) => trip.id);
+	expect(own).toContain(overdue);
+	expect(own.filter((id) => old.includes(id))).toEqual([]);
 });

@@ -1,6 +1,6 @@
 import { ORIGIN } from "$app/env/private";
 import { getRequestEvent } from "$app/server";
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lt, ne, not, type SQL } from "drizzle-orm";
 import * as v from "valibot";
 
 import { currentDay } from "#lib/dates.ts";
@@ -28,7 +28,8 @@ import { applyQuotedMaterials, checkQuotedMaterials } from "#modules/materials/a
 import { material } from "#modules/materials/api/tables.server.ts";
 
 import type { draft, decision } from "../fields.ts";
-import { type Line, numbering, totals } from "../model.ts";
+import { type Line, numbering } from "../model.ts";
+import { stateSql, totalSql } from "./list-sql.ts";
 import { quotation as q } from "./schema.ts";
 
 type Offer = typeof q.$inferSelect;
@@ -43,9 +44,12 @@ const parts = (lines: Line[]) =>
 	);
 const customerScope = async () => and(ofCustomer(await currentCustomer(), q), ne(q.state, "draft"));
 
+/** The offers the customer can still answer: sent, and valid today. */
+const awaitingAnswer = () => and(eq(q.state, "sent"), gte(q.expires, inServerZone(currentDay)))!;
+
 // An offer is company-wide. The linked work order can later be restricted to a site.
 // Return only the document, never a site-restricted order id or number.
-export async function customerOffers() {
+async function customerOffers(which: SQL) {
 	const rows = await db
 		.select({
 			id: q.id,
@@ -63,13 +67,47 @@ export async function customerOffers() {
 			decidedAt: q.decidedAt,
 		})
 		.from(q)
-		.where(await customerScope())
+		.where(and(await customerScope(), which))
 		.orderBy(desc(q.id));
 	return rows.map((offer) => ({
 		...offer,
 		company: currentTenant().name,
 		expired: expired(offer),
 	}));
+}
+
+/** The customer's offers that await an answer, the newest first. */
+export const openOffers = () => customerOffers(awaitingAnswer());
+
+/** One of the customer's offers, whatever became of it; a 404 for a draft or someone else's. */
+export async function customerOffer(id: number) {
+	return orNotFound(await customerOffers(eq(q.id, id)), missing());
+}
+
+/** How many earlier offers the portal lists at a time. */
+const PAGE = 20;
+
+/**
+ * A page of the customer's other offers (answered, expired or replaced) in brief, the newest first,
+ * `before` an id: the previous page's `older`, if there are more.
+ */
+export async function earlierOffers(before?: number) {
+	const rows = await db
+		.select({
+			id: q.id,
+			number: q.number,
+			version: q.version,
+			title: q.title,
+			expires: q.expires,
+			state: stateSql(),
+			total: totalSql(),
+		})
+		.from(q)
+		.where(and(await customerScope(), not(awaitingAnswer()), before ? lt(q.id, before) : undefined))
+		.orderBy(desc(q.id))
+		.limit(PAGE + 1);
+	const offers = rows.slice(0, PAGE);
+	return { offers, older: rows.length > PAGE ? offers.at(-1)!.id : null };
 }
 
 export async function offers(orderId?: number, number?: string) {
@@ -119,35 +157,6 @@ export async function choices() {
 export async function office(number: string) {
 	const items = await offers(undefined, number);
 	orNotFound(items, missing());
-	return { items };
-}
-export async function list() {
-	const rows = await db
-		.select({
-			id: q.id,
-			number: q.number,
-			title: q.title,
-			state: q.state,
-			expires: q.expires,
-			lines: q.lines,
-			selected: q.selected,
-			discount: q.discount,
-			customer: { name: customer.name, code: customer.code },
-		})
-		.from(q)
-		.innerJoin(...tenantJoin(customer, q.customerId))
-		.where(and(inTenant(q), ne(q.state, "replaced")));
-	const items = rows.flatMap(({ lines, selected, discount, state, ...row }) =>
-		state === "replaced"
-			? []
-			: [
-					{
-						...row,
-						state: state === "sent" && expired(row) ? ("expired" as const) : state,
-						total: totals(lines, discount, selected).total,
-					},
-				],
-	);
 	return { items };
 }
 async function find(tx: Transaction, id: number) {

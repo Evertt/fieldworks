@@ -4,18 +4,12 @@ import { withListColumns } from "#lib/components/data-table/list-definition.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import { CustomerLink } from "#lib/customers/components.ts";
 
-import type { getQuotationList } from "../quotations.remote.ts";
+import { stateNames } from "../display.ts";
 import QuotationLink from "./quotation-link.svelte";
+import type { getQuotationList } from "./quotations-list.remote.ts";
 import { quotationsList, listStates } from "./quotations-list.ts";
-export type Row = Awaited<ReturnType<typeof getQuotationList>>["items"][number];
+type Row = Awaited<ReturnType<typeof getQuotationList>>["rows"][number];
 const column = createAppColumnHelper<Row>();
-const names = {
-	draft: m.quotations_draft,
-	sent: m.quotations_sent,
-	accepted: m.quotations_accepted,
-	rejected: m.quotations_rejected,
-	expired: m.quotations_expired,
-};
 export const columns = withListColumns(quotationsList, {
 	number: column.accessor("number", {
 		cell: ({ getValue }) => renderComponent(QuotationLink, { number: getValue() }),
@@ -32,7 +26,8 @@ export const columns = withListColumns(quotationsList, {
 	state: column.enum("state", {
 		id: "state",
 		values: listStates,
-		label: (value) => names[value](),
+		label: (value) => stateNames[value](),
+		sortByOrder: true,
 		meta: { label: m.quotations_state },
 	}),
 	expires: column.accessor("expires", {

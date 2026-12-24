@@ -18,6 +18,12 @@ covers: [module:purchasing]
 order yet, grouped by who sold them last. **Order from …** starts an order for that group, with
 enough of each to be well stocked again. Change it as you like before you save it.
 
+## Find an order
+
+The list below it has the drafts and the orders on their way. Search by number, supplier or
+reference, and filter by supplier, status, expected date or total. Clear the status filter to see
+every order, also those received or cancelled.
+
 ## Order it
 
 A purchase order starts as a draft: a supplier, when you expect it, and materials with a quantity and
@@ -35,7 +41,7 @@ in parts is fine: the order stays open until everything is there, or until you c
 **Turnover and margin** lists the materials used on orders completed in a year: how much, for how
 much, and what's left after what they cost at your last purchase.
 
-Suppliers are under **Suppliers** on the same page. Only the office sees purchasing: engineers and
+Suppliers are under **Suppliers** on the same page, where you search and sort them. Only the office sees purchasing: engineers and
 customers never see what things cost you.
 
 The completion date in your time zone determines the year. Orders without a completion date are omitted. Margin uses the current purchase cost as an estimate and stays unknown if that cost is missing.

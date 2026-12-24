@@ -54,5 +54,6 @@
 	"quotations_exclude": "Not selected",
 	"quotations_adjust": "Discount",
 	"quotations_state": "State",
-	"quotations_search": "Search quotations"
+	"quotations_search": "Search quotations",
+	"quotations_earlier": "Earlier quotations"
 }
