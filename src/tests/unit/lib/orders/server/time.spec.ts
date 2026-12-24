@@ -177,3 +177,20 @@ test("South's order and entries are 404s, and so are North's to South", async ()
 	expect(await entries(own)).toHaveLength(1);
 	expect(await entries(southern)).toHaveLength(0);
 });
+
+test("a stale visit form cannot erase an office correction or restore old hours", async () => {
+	const { time, order } = await as(north.member, () => data(getOrder, own.number));
+	const [{ id, version }] = time;
+	const form = input(own, { entryId: String(id), version: String(version) });
+	expect(
+		await as(north.member, () => submit(saveOrderTime, { ...form, correctionMinutes: 15 })),
+	).toMatchObject({ status: 200 });
+	expect(await as(erik, () => submit(saveOrderTime, form))).toHaveProperty("issues");
+	expect(
+		await as(erik, () => submit(deleteOrderTime, { id: String(id), version: String(version) })),
+	).toHaveProperty("issues");
+	expect((await as(north.member, () => data(getOrder, own.number))).order.version).toBeGreaterThan(
+		order.version,
+	);
+	expect(await hours(own)).toBe(2.5);
+});

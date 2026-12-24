@@ -7,7 +7,7 @@
  */
 import * as v from "valibot";
 
-import { id } from "#lib/schema.ts";
+import { hiddenInt, id } from "#lib/schema.ts";
 import { forAnyRole } from "#lib/server/remote-functions.ts";
 
 import { orderCommitted } from "../server/hooks.ts";
@@ -18,6 +18,9 @@ export const saveOrderTime = forAnyRole.form(timeSchema, async (input) => {
 	orderCommitted({ number: await saveTime(input) });
 });
 
-export const deleteOrderTime = forAnyRole.form(v.object({ id: id() }), async (input) => {
-	orderCommitted({ number: await removeTime(input.id) });
-});
+export const deleteOrderTime = forAnyRole.form(
+	v.object({ id: id(), version: v.optional(hiddenInt()) }),
+	async (input) => {
+		orderCommitted({ number: await removeTime(input.id, input.version) });
+	},
+);

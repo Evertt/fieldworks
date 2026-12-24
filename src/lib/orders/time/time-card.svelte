@@ -134,7 +134,11 @@
 		<FormDialog
 			{form}
 			title={start.id ? m.orders_time_edit_title() : m.orders_time_add()}
-			hidden={{ orderId: String(order.id), entryId: start.id ? String(start.id) : undefined }}
+			hidden={{
+				version: start.id ? String(start.version) : undefined,
+				orderId: String(order.id),
+				entryId: start.id ? String(start.id) : undefined,
+			}}
 			done={m.orders_time_saved()}
 			reset
 			class="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
@@ -243,7 +247,10 @@
 <ConfirmDialog
 	bind:open={removeOpen}
 	form={deleteOrderTime}
-	hidden={{ id: removing ? String(removing.id) : undefined }}
+	hidden={{
+		version: removing ? String(removing.version) : undefined,
+		id: removing ? String(removing.id) : undefined,
+	}}
 	title={m.orders_time_delete_title()}
 	description={m.orders_time_delete_description({
 		worker: removing?.worker ?? "",
