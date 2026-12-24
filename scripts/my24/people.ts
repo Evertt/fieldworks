@@ -22,7 +22,9 @@ export function owners(p: Plan) {
 	const owners = new Map<string, Owner>();
 	const { data } = p.source;
 	if (data.customer_customer.length && data.company_branch.length)
-		throw Error("mixed customer and branch tenancy");
+		p.review.push(
+			"Mixed branch and customer export. Verify each internal branch and customer before granting access.",
+		);
 	for (const table of ["customer_customer", "company_branch"] as const)
 		p.each(table, (r) => {
 			const branch = table === "company_branch";
@@ -67,6 +69,12 @@ export function owners(p: Plan) {
 		});
 	return (r: Row, order = false) => {
 		let customer = order ? r.customer_relation_id : r.customer_id;
+		if (
+			order &&
+			codes.has(r.customer_id) &&
+			(r.branch_id || (customer && codes.get(r.customer_id) !== customer))
+		)
+			throw Error("conflicting customer code");
 		if (order && !customer && !r.branch_id && r.customer_id) {
 			customer = lookup(codes, r.customer_id, "customer code");
 			p.review.push("order " + r.id + " owner resolved from customer code");
@@ -206,10 +214,11 @@ export function people(p: Plan, ownerOf: OwnerOf) {
 		const key = "auth_user:" + r.id;
 		const entry = roles.get(r.id);
 		if (!entry) {
-			p.skipped.push(key + " no supported role");
+			p.skip("unsupported role", key + " no supported role");
 			return;
 		}
 		const { table, profile } = entry;
+		p.include(profile);
 		const field = table === "user_engineer" || table === "user_studentuser";
 		const portal = table === "user_customeruser" || Boolean(profile.branch_id);
 		const role = field ? "engineer" : portal ? "customer" : "member";
@@ -241,7 +250,10 @@ export function people(p: Plan, ownerOf: OwnerOf) {
 				});
 		}
 		if (!active || !valid || flag(r.is_superuser)) {
-			p.skipped.push(key + " no invitation for inactive, superuser or invalid email");
+			p.skip(
+				"no eligible invitation",
+				key + " no invitation for inactive, superuser or invalid email",
+			);
 			return;
 		}
 		if (emails.has(email)) throw Error("duplicate account email");

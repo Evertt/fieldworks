@@ -54,6 +54,72 @@ export class Plan {
 	skipped: string[] = [];
 	counts: Record<string, { insert: number; update: number; unchanged: number }> = {};
 	remaining = new Set<string>();
+	private prepared = new Map<
+		string,
+		{ sql: string; statement: ReturnType<DatabaseSync["prepare"]> }
+	>();
+	private timestamps = new Map<string, boolean>();
+	private prepare(sql: string) {
+		let entry = this.prepared.get(sql);
+		if (!entry) {
+			entry = { sql, statement: this.db.prepare(sql) };
+			this.prepared.set(sql, entry);
+		}
+		return entry;
+	}
+	private hasTimestamp(table: string) {
+		if (!this.timestamps.has(table))
+			this.timestamps.set(
+				table,
+				!!this.prepare("select 1 from pragma_table_info(?) where name='created_at'").statement.get(
+					table,
+				),
+			);
+		return this.timestamps.get(table);
+	}
+	// Child rows folded into one projection follow that projection on incremental imports.
+	private inputs: Row[] = [];
+	include(row: Row) {
+		this.inputs.push(row);
+	}
+	private outcomes = new WeakMap<Row, string>();
+	skip(reason: string, detail: string, related: Row[] = []) {
+		this.skipped.push(detail);
+		for (const input of this.inputs)
+			if (!this.outcomes.has(input)) this.outcomes.set(input, reason);
+		for (const row of related) this.outcomes.set(row, reason);
+	}
+	excluded(row: Row) {
+		const outcome = this.outcomes.get(row);
+		return !!outcome && outcome !== "incorporated" && outcome !== "unchanged";
+	}
+	private breakdown() {
+		return Object.fromEntries(
+			Object.entries(this.source.data).map(([table, rows]) => {
+				let imported = 0,
+					failed = 0;
+				const reasons: Record<string, number> = {};
+				for (const row of rows) {
+					// Some source rows contribute to a parent rather than getting a destination of their own.
+					const outcome = this.outcomes.get(row) ?? "no destination projection";
+					if (outcome === "failed") failed++;
+					else if (outcome === "incorporated") imported++;
+					else reasons[outcome] = (reasons[outcome] ?? 0) + 1;
+				}
+				return [
+					table,
+					{
+						read: rows.length,
+						imported,
+						skipped: rows.length - imported - failed,
+						reasons,
+						failed,
+					},
+				];
+			}),
+		);
+	}
+	controls: Record<string, unknown> = {};
 	seen = new Set<string>();
 	constructor(db: DatabaseSync, source: Source, slug: string) {
 		this.db = db;
@@ -84,19 +150,31 @@ export class Plan {
 	}
 	each(table: Table, fn: (row: Row) => void) {
 		for (const row of this.source.data[table]) {
+			this.inputs = [row];
+			const before = this.statements.length;
+			const seen = this.seen.size;
 			try {
 				fn(row);
+				for (const input of this.inputs) {
+					if (this.outcomes.get(input) === "failed") continue;
+					if (this.statements.length > before) this.outcomes.set(input, "incorporated");
+					else if (this.seen.size > seen && !this.outcomes.has(input))
+						this.outcomes.set(input, "unchanged");
+				}
 			} catch (e) {
+				this.outcomes.set(row, "failed");
 				this.errors.push(
 					table + "#" + row.id + " " + (e instanceof Error ? e.message : "invalid row"),
 				);
 			}
 		}
+		this.inputs = [];
 	}
 	write(sql: string, args: Value[]) {
 		if (args.length > 100) throw Error("statement exceeds bind limit");
-		const result = this.db.prepare(sql).run(...args);
-		this.statements.push({ sql, args });
+		const cached = this.prepare(sql);
+		const result = cached.statement.run(...args);
+		this.statements.push({ sql: cached.sql, args });
 		return result.lastInsertRowid;
 	}
 	/** Inputs and SQL identifiers are distinct. Only destinations chosen by the mapping enter SQL. */
@@ -104,18 +182,20 @@ export class Plan {
 		const source = this.source.manifest.member + "/" + table + "/" + identity;
 		if (this.seen.has(source)) throw Error("duplicate external key " + table);
 		this.seen.add(source);
-		this.remaining.delete(source);
+
 		const stat = (this.counts[table] ??= { insert: 0, update: 0, unchanged: 0 });
 		const name = quote(table);
 		const args = { organization_id: this.org, ...fields };
 		const digest = fingerprint(args);
-		const known = this.db
-			.prepare("select * from import_record where organization_id=? and source=?")
-			.get(this.org, source);
+		const known = this.remaining.delete(source)
+			? this.prepare(
+					"select * from import_record where organization_id=? and source=?",
+				).statement.get(this.org, source)
+			: undefined;
 		const find = (keys: Values) =>
-			this.db
-				.prepare("select * from " + name + " where organization_id=? and " + where(keys))
-				.get(this.org, ...Object.values(keys));
+			this.prepare(
+				"select * from " + name + " where organization_id=? and " + where(keys),
+			).statement.get(this.org, ...Object.values(keys));
 		let keys: Values;
 		if (known) {
 			keys = JSON.parse(String(known.locator));
@@ -147,10 +227,7 @@ export class Plan {
 			// Freeze database defaults for byte-equivalent replay of the rehearsal.
 			if (table === "equipment" || table === "equipment_location")
 				values.qr_token = randomBytes(12).toString("hex");
-			if (
-				!("created_at" in values) &&
-				this.db.prepare("select 1 from pragma_table_info(?) where name='created_at'").get(table)
-			)
+			if (!("created_at" in values) && this.hasTimestamp(table))
 				values.created_at = Math.floor(Date.now() / 1000);
 			const names = Object.keys(values);
 			const id = this.write(
@@ -192,6 +269,8 @@ export class Plan {
 			organizationId: this.org,
 			source: this.source.manifest.counts,
 			target: this.counts,
+			tables: this.breakdown(),
+			controls: this.controls,
 			skipped: this.skipped,
 			review: this.review,
 			errors: this.errors,

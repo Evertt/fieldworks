@@ -137,6 +137,8 @@ function fixture() {
 				total: "4.30",
 			},
 		],
+		invoice_invoice: [],
+		invoice_invoiceline: [],
 		quotation_offer: [{ quotation_id: 1, is_sent: true }],
 		inventory_stocklocationinventory: [
 			{ material_id: 1, location_id: 1, amount: "3" },

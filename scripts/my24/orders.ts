@@ -14,6 +14,7 @@ function statuses(p: Plan, ownerOf: OwnerOf) {
 	const partners = new Set(p.source.data.partner_partner.map((r) => r.id));
 	const roles = group(p.source.data.statuscode_statuscoderole, "statuscode_id");
 	p.each("statuscode_statuscode", (r) => {
+		for (const role of roles.get(r.id) ?? []) p.include(role);
 		const id = p.id("progress_status", r.id, {
 			name: required(r.statuscode, "status code"),
 			position: scaled(r.id),
@@ -81,6 +82,7 @@ function statuses(p: Plan, ownerOf: OwnerOf) {
 	return codes;
 }
 export interface Job {
+	customer: number;
 	id: number;
 	number: string;
 	status: OrderStatus;
@@ -118,6 +120,7 @@ export function orders(
 		const tasks = assigned.get(r.id) ?? [];
 		const entries = [];
 		for (const a of tasks) {
+			p.include(a);
 			if (a.alt_start_date || a.alt_end_date || a.alt_start_time || a.alt_end_time)
 				p.review.push("assignment " + a.id + " individual schedule differs, order window used");
 			if (a.engineer_id && a.student_user_id) throw Error("ambiguous assignment");
@@ -134,6 +137,7 @@ export function orders(
 			if (worker) crew.set(worker.id, worker);
 			else p.review.push("assignment " + a.id + " no current engineer");
 			for (const v of visits.get(a.id) ?? []) {
+				p.include(v);
 				const by = v.user_id ? person.workers.get(v.user_id) : worker;
 				if (!by) p.review.push("activity " + v.id + " name only");
 				entries.push({ key: v.id, values: activity(v, by) });
@@ -208,7 +212,7 @@ export function orders(
 			labor_hours: Math.round((minutes * 100) / 60) / 100,
 			created_at: created,
 		});
-		jobs.set(r.id, { id, number, status, created });
+		jobs.set(r.id, { id, number, status, created, customer: owner.customer });
 		let site = owner.site;
 		if (
 			r.order_address &&

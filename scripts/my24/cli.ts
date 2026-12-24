@@ -35,7 +35,13 @@ try {
 		},
 		(report) => console.log(JSON.stringify(report, null, 2)),
 	);
-	console.log(dryRun ? "Dry run passed, nothing written." : "Import complete.");
+	console.error(dryRun ? "Dry run passed, nothing written." : "Import complete.");
+	console.error(
+		Math.round(performance.now()) +
+			" ms, " +
+			Math.ceil(process.resourceUsage().maxRSS / 1024) +
+			" MiB peak RSS",
+	);
 } catch (e) {
 	console.error(e instanceof Error ? e.message : "Import failed");
 	process.exitCode = 1;

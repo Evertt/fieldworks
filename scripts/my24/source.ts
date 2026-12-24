@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { Temporal } from "temporal-polyfill";
@@ -88,6 +88,9 @@ export function readSource(folder: string) {
 		if (file.endsWith(".ndjson") && !Object.hasOwn(tables, file.slice(0, -7)))
 			throw Error("unexpected table file " + file);
 	const errors: string[] = [];
+	const legacy = ["invoice_invoice", "invoice_invoiceline"].every(
+		(t) => !Object.hasOwn(manifest.counts, t) && !existsSync(join(folder, t + ".ndjson")),
+	);
 	for (const table of Object.keys(tables) as Table[]) {
 		const ids = new Set<string>();
 		const allowed = new Set([
@@ -97,6 +100,7 @@ export function readSource(folder: string) {
 		]);
 		const rows: Row[] = (data[table] = []);
 		const path = join(folder, table + ".ndjson");
+		if (legacy && table.startsWith("invoice_")) continue;
 		let contents: string;
 		try {
 			contents = readFileSync(path, "utf8");
