@@ -6,10 +6,11 @@
 <script lang="ts">
 	import PlusIcon from "@lucide/svelte/icons/plus";
 
+	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatDateTime } from "#lib/i18n/index.ts";
 	import { OrderLink } from "#lib/orders/components.ts";
 
-	import { automationLabels } from "../labels.ts";
+	import { runStateDisplay } from "../display.ts";
 	import AutomationDialog from "./automation-dialog.svelte";
 	import AutomationRow from "./automation-row.svelte";
 	import { getAutomationSettings } from "./settings.remote.ts";
@@ -17,7 +18,6 @@
 	import StatusRow from "./status-row.svelte";
 
 	const { statuses, automations, runs } = $derived(await getAutomationSettings());
-	const tones = { queued: "info", done: "success", failed: "danger" } as const;
 
 	let addingStatus = $state(false);
 	let addingAutomation = $state(false);
@@ -100,9 +100,7 @@
 			<ul class="flex flex-col divide-y text-sm" data-automation-runs>
 				{#each runs as run (run.id)}
 					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-						<Badge variant={tones[run.state]}>
-							{automationLabels.label("runState", run.state)}
-						</Badge>
+						<EnumBadge display={runStateDisplay} value={run.state} />
 						<OrderLink number={run.number} />
 						<span>{run.name}</span>
 						<span class="text-muted-foreground tabular-nums">{formatDateTime(run.at)}</span>

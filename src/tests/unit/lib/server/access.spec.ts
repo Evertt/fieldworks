@@ -82,6 +82,8 @@ const infrastructure: Record<string, string> = {
 		'`engineerActivity()` is scoped to the orders it is handed (`visible("order")`: it can\'t import the registry)',
 	"src/modules/checklists/server/notifications.ts":
 		"a notification rule: it picks entries of a fixed type for the bell",
+	"src/modules/quotations/server/index.ts":
+		"a notification rule: it picks entries of a fixed type for the bell",
 	"src/modules/condition/server/history.ts":
 		"the unit history reads entries of three fixed types, of orders its caller read",
 	"src/modules/docks/docks.remote.ts":
@@ -448,7 +450,7 @@ const tenantOnly: Record<string, { times: number; why: string }> = {
 		why: "writes the order it found through the engineer's scope (`idInTenant(order, found.id)`)",
 	},
 	"src/modules/materials/portal/field-materials.remote.ts: inTenant(orderLine, …)": {
-		times: 1,
+		times: 2,
 		why: "the lines of the order it found through the engineer's scope; the `order_line` rule is the office's only (access.ts there), so it can't be asked for them",
 	},
 	"src/modules/parts-shop/suggestions/suggested-parts.remote.ts: idInTenant(shopProduct, …)": {

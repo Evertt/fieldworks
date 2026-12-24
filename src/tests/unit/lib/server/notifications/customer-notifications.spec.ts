@@ -182,7 +182,7 @@ describe("the reporter's mail", () => {
 	test("is in the language they reported in; accepted and planned at once is one mail", async () => {
 		const [other] = await rows<{ id: number }>(
 			`select o.id from "order" o join order_request r on r.order_id = o.id
-			 where o.organization_id = ? and o.status = 'awaiting_acceptance' order by o.id limit 1`,
+			 where o.organization_id = ? and o.status = 'awaiting_acceptance' and r.user_id is not null order by o.id limit 1`,
 			[shltrId],
 		);
 		await rows(`update order_request set reporter_locale = 'nl' where order_id = ?`, [other.id]);
@@ -211,7 +211,7 @@ describe("the reporter's mail", () => {
 	test("a rejection mails the reason", async () => {
 		const [other] = await rows<{ id: number }>(
 			`select o.id from "order" o join order_request r on r.order_id = o.id
-			 where o.organization_id = ? and o.status = 'awaiting_acceptance' order by o.id limit 1`,
+			 where o.organization_id = ? and o.status = 'awaiting_acceptance' and r.user_id is not null order by o.id limit 1`,
 			[shltrId],
 		);
 		const sent = mailed.length;

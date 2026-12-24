@@ -14,6 +14,10 @@ import * as core from "#lib/server/db/schema.ts";
 const others = {
 	"user.image": "better-auth's: a picture's address, never stored here",
 	"equipment_document.filename": "what a download is called",
+	"order_document.filename": "what a download is called",
+	"partner_share.key": "what makes a partner's request the same one",
+	"partner_share.path": "which partners an order came through",
+	"partnership.key": "the code partners connect with",
 	"saved_view.table_key": "which table a view is of",
 	"table_memory.table_key": "which table is remembered",
 	"dock_position.key_id": "a door's key",

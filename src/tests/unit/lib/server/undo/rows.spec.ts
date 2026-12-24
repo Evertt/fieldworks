@@ -166,6 +166,10 @@ beforeAll(async () => {
 		"insert into automation_run(organization_id,automation_id,order_id,key,state) values(?,?,?,'T','done')",
 		[org, automation, work],
 	);
+	await rows(
+		"insert into quotation(organization_id,number,version,customer_id,recipient,title,expires,state,lines,discount,selected,order_id,order_organization_id) values(?,'Test',1,?,'A','Test','2027-01-01','accepted','[]',0,'[]',?,?)",
+		[org, customer, work, org],
+	);
 	await rows("insert into order_request(organization_id,order_id,reporter_name) values(?,?,'A')", [
 		org,
 		work,

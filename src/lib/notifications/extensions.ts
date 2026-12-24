@@ -13,6 +13,7 @@
  * A module that's off adds none (the kernel asks only the modules that are on).
  */
 import type { SQL } from "drizzle-orm";
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { defineCollector } from "#lib/extensions/define.ts";
 
@@ -65,6 +66,8 @@ export interface EngineerActivity {
 export interface CustomerActivity {
 	/** An entry about an order the contact may read now (their customer's, at their sites). */
 	aboutTheirOrder: SQL;
+	/** The rows of a table that are their customer's, for a rule on a record besides orders. */
+	theirs: (table: { organizationId: SQLiteColumn; customerId: SQLiteColumn }) => SQL;
 }
 
 /** What a rule's condition is built with, per request. */

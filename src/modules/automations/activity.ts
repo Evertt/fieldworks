@@ -15,6 +15,7 @@ export const automationActions = {
 export const automationSubjects = {
 	/** One of the tenant's own statuses. */
 	progress_status: {
+		restorable: true,
 		noun: m.automations_activity_status,
 		href: settings,
 		fields: {
@@ -25,6 +26,7 @@ export const automationSubjects = {
 		},
 	},
 	automation: {
+		restorable: true,
 		noun: m.automations_activity_automation,
 		href: settings,
 		fields: {
