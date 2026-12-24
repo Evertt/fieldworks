@@ -1,4 +1,6 @@
 {
+	"orders_text_customer": "Text",
+	"orders_from_field": "Reported by an engineer",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"orders_title": "Orders",
 	"orders_description": "Work orders across all customers and engineers.",
@@ -375,5 +377,18 @@
 	"orders_documents": "Order documents",
 	"orders_share_document": "Also for the customer",
 	"orders_documents_hint": "Only the office and the assigned engineer see a document unless you share it with the customer.",
-	"orders_private_document": "Internal"
+	"orders_private_document": "Internal",
+	"orders_self_plan": "Allow engineers to schedule their own new orders of this type",
+	"orders_plan_denied": "You cannot schedule this order. Ask the office.",
+	"orders_follow_up": "Add follow-up work",
+	"orders_follow_saved": "Order created",
+	"orders_plan_me": "This visit goes straight into your schedule.",
+	"orders_follow_pending": "The office will review this request.",
+	"orders_mail_copy": "Email signed work order",
+	"orders_mail_extra": "Other email addresses, separated by commas",
+	"orders_mail_access": "Each recipient needs portal access to this order.",
+	"orders_mail_subject": "Signed work order",
+	"orders_mail_body": "Sign in to view the signed work order.",
+	"orders_mail_choose": "Choose at least one recipient.",
+	"orders_mail_done": "Email requested"
 }

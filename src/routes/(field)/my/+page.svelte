@@ -25,7 +25,7 @@
 <h1 class="text-2xl font-semibold tracking-tight">{m.portal_title()}</h1>
 <ExtensionSlot point={home} props={{}} />
 
-{#each days as group (group.label)}
+{#each days as group (group.day?.toString() ?? group.label)}
 	<section class="flex flex-col gap-3" aria-label={group.label}>
 		<h2 class="text-sm font-medium text-muted-foreground">
 			{group.label}

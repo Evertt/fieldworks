@@ -147,6 +147,7 @@
 	"src/routes/(customer)/portal/sites/sites.remote.ts#getPortalSite",
 	"src/routes/(customer)/portal/sites/sites.remote.ts#getPortalSiteOverview",
 	"src/routes/(customer)/portal/sites/sites.remote.ts#getPortalSiteReport",
+	"src/routes/(field)/my/follow-up.remote.ts#followUp",
 	"src/routes/(field)/my/places.remote.ts#getMyLocation",
 	"src/routes/(field)/my/places.remote.ts#getMyUnit",
 	"src/routes/(field)/my/portal.remote.ts#addNote",

@@ -76,6 +76,7 @@ export function orderTypeSetup() {
 		type,
 		names: stored[type]?.names ?? {},
 		hidden: (stored[type]?.hidden ?? false) && !required.has(type),
+		selfPlan: stored[type]?.selfPlan ?? false,
 		requiredBy: required.get(type) ?? [],
 	}));
 }
@@ -85,6 +86,7 @@ const logged = (setting: OrderTypeSetting | undefined) => ({
 	...Object.fromEntries(
 		locales.map((locale) => [`name_${locale}`, setting?.names[locale] || null]),
 	),
+	selfPlan: setting?.selfPlan ?? false,
 	hidden: setting?.hidden ?? false,
 });
 
@@ -114,24 +116,32 @@ export async function saveOrderTypeSetting(type: OrderType, next: OrderTypeSetti
 			name?.trim() ? [[locale, name.trim()]] : [],
 		),
 	);
-	const setting: OrderTypeSetting = { names, hidden: next.hidden };
+	const setting: OrderTypeSetting = {
+		names,
+		selfPlan: next.selfPlan ?? false,
+		hidden: next.hidden,
+	};
 	const saved = await db.transaction(async (tx) => {
 		const rows = await tx
 			.select({
 				type: orderTypeSetting.type,
 				names: orderTypeSetting.names,
 				hidden: orderTypeSetting.hidden,
+				selfPlan: orderTypeSetting.selfPlan,
 			})
 			.from(orderTypeSetting)
 			.where(inTenant(orderTypeSetting));
 		const stored: OrderTypeSettings = Object.fromEntries(
-			rows.map(({ type, names, hidden }) => [type, { names, hidden }]),
+			rows.map(({ type, names, hidden, selfPlan }) => [
+				type,
+				{ names, hidden, ...(selfPlan && { selfPlan }) },
+			]),
 		);
 		const problems = orderTypeProblems(stored, type, setting, requiredOrderTypes(tenant.modules));
 		Refused.check(problems.map(refusal));
 
 		const where = and(inTenant(orderTypeSetting), eq(orderTypeSetting.type, type));
-		const standard = !setting.hidden && !Object.keys(names).length;
+		const standard = !setting.selfPlan && !setting.hidden && !Object.keys(names).length;
 		if (standard) await tx.delete(orderTypeSetting).where(where);
 		else {
 			await tx
@@ -148,7 +158,10 @@ export async function saveOrderTypeSetting(type: OrderType, next: OrderTypeSetti
 			before: logged(stored[type]),
 			after: logged(setting),
 		});
-		const after: OrderTypeSettings = { ...stored, [type]: setting };
+		const after: OrderTypeSettings = {
+			...stored,
+			[type]: setting.selfPlan ? setting : { names, hidden: setting.hidden },
+		};
 		if (standard) delete after[type];
 		return after;
 	});

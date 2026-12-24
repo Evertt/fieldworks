@@ -40,7 +40,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	await client.executeMultiple(`
 		create table order_type_setting (
 			organization_id text not null, type text not null, names text not null,
-			hidden integer not null default false, primary key (organization_id, type)
+			self_plan integer not null default false,hidden integer not null default false, primary key (organization_id, type)
 		);
 	`);
 	return { db: drizzle(client, { schema }) };
@@ -118,14 +118,15 @@ describe("saving a type's setting", () => {
 				organizationId: "north",
 				type: "survey",
 				names: { nl: "Offerte-opname" },
+				selfPlan: false,
 				hidden: false,
 			},
 		]);
 		expect(logged).toHaveBeenCalledWith({
 			action: "updated",
 			subject: { type: "order_type", id: "survey", label: "survey" },
-			before: { name_en: null, name_nl: null, hidden: false },
-			after: { name_en: null, name_nl: "Offerte-opname", hidden: false },
+			before: { selfPlan: false, name_en: null, name_nl: null, hidden: false },
+			after: { selfPlan: false, name_en: null, name_nl: "Offerte-opname", hidden: false },
 		});
 		// This request's tenant has it at once, for what it renders next.
 		expect(locals.tenant?.orderTypes).toEqual({
@@ -205,6 +206,7 @@ describe("the settings as they work", () => {
 			type: "inspection",
 			names: {},
 			hidden: false,
+			selfPlan: false,
 			requiredBy: ["Maintenance plans"],
 		});
 		expect(setup.find((row) => row.type === "damage")?.hidden).toBe(true);

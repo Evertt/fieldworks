@@ -44,7 +44,7 @@ bevat de voorwaarde van de tenant, ook bij opzoeken op id, want id's zijn globaa
 client: `inTenant(table)`, `idInTenant(table, id)`, `idsInTenant(table, ids)`. Een join naar een
 tenant-tabel gaat via `tenantJoin()`, en een subquery waarvan de rijen de tenant van de buitenste
 rij delen via `sameTenant(a, b)`. Een kale `eq(table.id, id)` valt op in een review, en een guard
-spec (een test die de broncode leest), `hand-written.spec.ts`, weigert de uitgeschreven varianten. Zie <SourceLink path="src/lib/server/auth/session.ts" line={233}>inTenant</SourceLink> en <SourceLink path="src/lib/server/auth/session.ts" line={247}>idInTenant</SourceLink>.
+spec (een test die de broncode leest), `hand-written.spec.ts`, weigert de uitgeschreven varianten. Zie <SourceLink path="src/lib/server/auth/session.ts" line={234}>inTenant</SourceLink> en <SourceLink path="src/lib/server/auth/session.ts" line={251}>idInTenant</SourceLink>.
 
 **2. De gate beslist wie mag aanroepen, de handler leest wat hij toeliet.** Elke remote function
 wordt gemaakt met een [gated set](/wiki/internals/gates) (functies achter een poortwachter, de gate),

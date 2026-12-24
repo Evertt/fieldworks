@@ -1,4 +1,6 @@
 {
+	"orders_text_customer": "Sms",
+	"orders_from_field": "Gemeld door een monteur",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"orders_title": "Opdrachten",
 	"orders_description": "Werkopdrachten voor alle klanten en monteurs.",
@@ -375,5 +377,18 @@
 	"orders_documents": "Opdrachtdocumenten",
 	"orders_share_document": "Ook voor de klant",
 	"orders_documents_hint": "Alleen kantoor en de toegewezen monteur zien een document, tenzij je het deelt met de klant.",
-	"orders_private_document": "Intern"
+	"orders_private_document": "Intern",
+	"orders_self_plan": "Monteurs mogen nieuwe opdrachten van dit type zelf inplannen",
+	"orders_plan_denied": "Je kunt deze opdracht niet inplannen. Vraag het kantoor.",
+	"orders_follow_up": "Vervolgopdracht maken",
+	"orders_follow_saved": "Opdracht aangemaakt",
+	"orders_plan_me": "Dit bezoek komt direct in je planning.",
+	"orders_follow_pending": "Het kantoor beoordeelt je aanvraag.",
+	"orders_mail_copy": "Ondertekende werkbon mailen",
+	"orders_mail_extra": "Andere e-mailadressen, gescheiden door komma’s",
+	"orders_mail_access": "Iedere ontvanger heeft toegang tot deze opdracht in het portaal nodig.",
+	"orders_mail_subject": "Ondertekende werkbon",
+	"orders_mail_body": "Log in om de ondertekende werkbon te bekijken.",
+	"orders_mail_choose": "Kies ten minste één ontvanger.",
+	"orders_mail_done": "E-mail aangevraagd"
 }

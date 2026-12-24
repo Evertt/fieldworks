@@ -18,5 +18,6 @@ export const orderTypeSchema = v.object({
 	names: v.object(
 		Object.fromEntries(locales.map((locale) => [locale, name])) as Record<Locale, typeof name>,
 	),
+	selfPlan: v.optional(v.boolean(), false),
 	hidden: v.optional(v.boolean(), false),
 });

@@ -5,13 +5,24 @@
 	Nothing while there's neither.
 -->
 <script lang="ts">
+	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
+	import FormDialog from "#lib/components/form/form-dialog.svelte";
+	import TextField from "#lib/components/form/text-field.svelte";
+
 	import type { getOrder } from "../order.remote.ts";
 	import NotesList from "../ui/notes-list.svelte";
 	import SignOff from "../ui/sign-off.svelte";
+	import { resendSigned } from "./resend.remote.ts";
 
 	type Order = Awaited<ReturnType<typeof getOrder>>;
 
-	let { notes, signoff }: Pick<Order, "notes" | "signoff"> = $props();
+	let {
+		notes,
+		signoff,
+		id,
+		email,
+	}: Pick<Order, "notes" | "signoff"> & { id: number; email: string } = $props();
+	const fields = $derived(resendSigned.fields);
 </script>
 
 {#if signoff || notes.length}
@@ -23,6 +34,24 @@
 		<Card.Content class="flex flex-col gap-4">
 			{#if signoff}
 				<SignOff {signoff} />
+				<FormDialog
+					form={resendSigned}
+					hidden={{ id: String(id) }}
+					title={m.orders_mail_copy()}
+					done={m.orders_mail_done()}
+					reset
+				>
+					{#snippet trigger(props)}<Button {...props} variant="outline"
+							>{m.orders_mail_copy()}</Button
+						>{/snippet}<Field.FieldGroup>
+						{#if email}<CheckboxField field={fields.mailCustomer} label={email} />{/if}
+						<TextField
+							field={fields.recipients}
+							label={m.orders_mail_extra()}
+							description={m.orders_mail_access()}
+						/>
+					</Field.FieldGroup></FormDialog
+				>
 			{/if}
 			{#if notes.length}
 				<NotesList {notes} />

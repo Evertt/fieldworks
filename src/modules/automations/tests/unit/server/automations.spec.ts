@@ -4,7 +4,7 @@
  */
 import { beforeEach, expect, test, vi } from "vite-plus/test";
 
-import { createOrders, transitionOrder } from "#lib/orders/server/index.ts";
+import { requestExternalOrder, createOrders, transitionOrder } from "#lib/orders/server/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import type { Mail } from "#lib/server/mail/index.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
@@ -37,10 +37,12 @@ import {
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
 
+const observed = vi.hoisted(() => vi.fn());
 const sent = vi.hoisted(() => [] as Mail[]);
 vi.mock("#lib/server/mail/index.ts", async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	sendMail: async (mail: Mail) => {
+		await observed(mail);
 		if (mail.to === "broken@mail.example") throw new Error("Mailbox unavailable");
 		sent.push(mail);
 	},
@@ -239,6 +241,7 @@ test("a date's automation runs once for each order whose day it is", async () =>
 	const planned = await rows<{ day: string }>(
 		`select distinct date(o.scheduled_for, 'unixepoch', 'localtime') day from automation_run r join automation a on a.id = r.automation_id join "order" o on o.id = r.order_id where a.name = 'Reminder'`,
 	);
+	expect(ran[0]).toMatchObject({ key: "date:" + today.add({ days: 1 }).toString() });
 	expect(planned).toEqual([{ day: today.add({ days: 1 }).toString() }]);
 	await run();
 	expect(sent).toHaveLength(mailed);
@@ -289,4 +292,50 @@ test("another tenant reaches none of it", async () => {
 	await withoutModule("north", "automations", async () =>
 		expect((await as(north.owner, () => call(getAutomationSettings))).status).toBe(404),
 	);
+});
+
+test("a private status and note stay out of customer templates and delivery is not confirmed early", async () => {
+	const status = await statusId("Klant niet aanwezig");
+	await add({
+		name: "Privacy",
+		when: "status:" + status,
+		toCustomer: true,
+		subject: "{{order}}",
+		body: "{{status}} {{note}}",
+	});
+	const job = await orderIn("scheduled");
+	let during;
+	observed.mockImplementationOnce(async () => {
+		during = await runs("Privacy");
+	});
+	await as(north.member, () =>
+		submit(giveOrderStatus, { orderId: String(job.id), statusId: status, note: "Never disclose" }),
+	);
+	expect(sent).toHaveLength(1);
+	expect(sent[0].text).not.toMatch(/Never disclose|Klant niet aanwezig/);
+	expect(during).toMatchObject([{ state: "failed", problem: expect.any(String) }]);
+	expect(await runs("Privacy")).toMatchObject([{ state: "done", problem: null }]);
+});
+
+test("a partner copy can raise an office alert without mailing the sender's customer", async () => {
+	await add({
+		name: "Incoming",
+		when: "order:awaiting_acceptance",
+		toCustomer: true,
+		alert: true,
+		subject: "{{order}}",
+		body: "{{description}}",
+	});
+	const { customerId } = await orderIn("scheduled");
+	await asSystem("north", () =>
+		db.transaction((tx) =>
+			requestExternalOrder(
+				tx,
+				{ customerId, type: "repair", description: "Shared work" },
+				"Partner",
+			),
+		),
+	);
+	expect(sent).toHaveLength(0);
+	expect(await runs("Incoming")).toMatchObject([{ state: "failed" }]);
 });

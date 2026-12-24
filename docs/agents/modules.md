@@ -579,3 +579,16 @@ Only a currently readable order contributes its number to a personal sheet. The 
 stores minutes, as do the non-order entries. Illness ends on the first day back. Leave ends on
 the last day off. The paid flag is fixed on each request so later edits to the type cannot
 reclassify earlier requests. A contract edit recalculates that year's whole-day entitlement.
+
+## Quotations
+
+`quotations` requires materials. Each version has its own id, with one number per offer.
+Saving a revision replaces the sent offer immediately. The portal reads company-wide offers
+through `ofCustomer()`, including past versions, never drafts. The link grants no access.
+Both decisions require a name and a signature. The transaction claims the sent version,
+checks expiry and the optional line indexes, and on approval calls `createOrders()` and
+`quotedMaterials()`. The new repair order starts as a quote. Planning takes stock as usual.
+The order card keeps the agreed price and scope. Labour quantities are estimates, never time
+entries. The invoice still follows actual work and the tenant's billing rules. Compare it
+with the accepted quotation before issuing it. Invoice and quotation amounts use
+`#lib/amounts.ts`. Quotations round the discount and VAT per line in cents.

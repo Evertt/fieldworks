@@ -23,7 +23,7 @@ import { formatNumber } from "#lib/i18n/index.ts";
 import {
 	doneOrderStatuses,
 	pendingOrderStatuses,
-	reportChannels,
+	customerChannels,
 	reportFaults,
 	reportUrgencies,
 } from "#lib/models.ts";
@@ -249,7 +249,7 @@ export const reportBreakdown = forCustomers.form(
 		urgency: v.picklist(reportUrgencies, m.client_report_urgency_required),
 		fault: v.optional(v.picklist(reportFaults)),
 		/** How they came to the form: from a scanned QR code, or in the portal. */
-		via: v.optional(v.picklist(reportChannels)),
+		via: v.optional(v.picklist(customerChannels)),
 		photos: v.optional(v.array(v.file()), []),
 	}),
 	async (input, issue) => {

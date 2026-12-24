@@ -12,7 +12,7 @@ import { escapeHtml, type Mail } from "#lib/server/mail/index.ts";
 
 import { fillIn, type Variable } from "../template.ts";
 import { progressOf } from "./progress.ts";
-import type { automation } from "./schema.ts";
+import { type automation, progressStatus, orderProgress } from "./schema.ts";
 
 type Job = typeof order.$inferSelect;
 
@@ -33,7 +33,7 @@ async function reporterOf(job: Job) {
 export async function mailsFor(
 	rule: typeof automation.$inferSelect,
 	job: Job,
-	{ note, origin }: { note: string | null; origin: string },
+	{ key, note, origin }: { key: string; note: string | null; origin: string },
 ): Promise<Mail[]> {
 	const { subject, body } = rule;
 	if (!subject || !body) return [];
@@ -49,9 +49,21 @@ export async function mailsFor(
 		? await db
 				.select({ id: engineer.id, name: engineer.name, email: engineer.email })
 				.from(engineer)
-				.where(idsInTenant(engineer, team))
+				.where(and(idsInTenant(engineer, team), eq(engineer.active, true)))
 		: [];
 	const [current] = await progressOf(job.id).limit(1);
+	const [request] = await db
+		.select({ userId: orderRequest.userId })
+		.from(orderRequest)
+		.where(and(inTenant(orderRequest), eq(orderRequest.orderId, job.id)));
+	const [visible] = await progressOf(job.id, eq(progressStatus.customers, true)).limit(1);
+	const [trigger] =
+		note && key.startsWith("status:")
+			? await progressOf(
+					job.id,
+					and(eq(orderProgress.id, Number(key.slice(7))), eq(progressStatus.customers, true)),
+				).limit(1)
+			: [];
 	const values: Partial<Record<Variable, string>> = {
 		order: job.number,
 		customer: client.name,
@@ -67,7 +79,7 @@ export async function mailsFor(
 	const reporter = rule.toReporter ? await reporterOf(job) : undefined;
 	const people = [
 		...(reporter ? [{ ...reporter, path: `/portal/orders/${number}` }] : []),
-		...(rule.toCustomer
+		...(rule.toCustomer && request?.userId !== null
 			? [{ name: client.contact, email: client.email, path: `/portal/orders/${number}` }]
 			: []),
 		...(rule.toEngineers ? engineers.map((one) => ({ ...one, path: `/my/${number}` })) : []),
@@ -76,7 +88,17 @@ export async function mailsFor(
 	// Someone who is two of them gets it once.
 	const each = new Map(people.toReversed().map((one) => [one.email.toLowerCase(), one]));
 	return [...each.values()].map(({ name, email, path }) => {
-		const own = { ...values, contact: name, link: new URL(path, origin).href };
+		// Mail to a portal address follows the same visibility as the customer timeline.
+		const own = {
+			...values,
+			...(path.startsWith("/portal/") && {
+				status: visible?.name,
+				note: trigger?.note ?? undefined,
+				engineer: values.engineer?.split(" ")[0],
+			}),
+			contact: name,
+			link: new URL(path, origin).href,
+		};
 		const text = fillIn(body, own);
 		return {
 			to: email,

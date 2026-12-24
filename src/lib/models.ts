@@ -181,7 +181,8 @@ export type ReportFault = (typeof reportFaults)[number];
  * code on the unit or its location (`qr`, the portal's report form opened from the scan), or from
  * the portal itself (`portal`). A unit's timeline says which.
  */
-export const reportChannels = ["qr", "portal"] as const;
+export const customerChannels = ["qr", "portal"] as const;
+export const reportChannels = [...customerChannels, "field"] as const;
 export type ReportChannel = (typeof reportChannels)[number];
 
 /** @labels orderPriority */

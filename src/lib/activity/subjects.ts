@@ -277,6 +277,7 @@ export const coreSubjectTypes = {
 					{ label: () => m.activity_field_type_name({ language: languageNames[locale] }) },
 				]),
 			),
+			selfPlan: { label: m.orders_self_plan },
 			hidden: { label: m.activity_field_hidden },
 		},
 	},

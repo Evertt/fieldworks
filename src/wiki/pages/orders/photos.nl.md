@@ -96,6 +96,6 @@ documenten met `<tenant>/equipment/`, dus de ene opruimronde ziet de bestanden v
 - <SourceLink path="src/lib/server/access/core.ts" line={133}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   en <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={292} symbol="orderPhoto"><code>order_photo</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={293} symbol="orderPhoto"><code>order_photo</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Photos" />

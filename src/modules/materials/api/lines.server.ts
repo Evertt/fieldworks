@@ -73,3 +73,21 @@ export async function addOrderLine(
 	}
 	orderCommitted({ number: found.number });
 }
+
+/** Validate catalog references before sending an offer and again when it becomes a new order. */
+export async function quotedMaterials(
+	tx: Transaction,
+	lines: { materialId: number; quantity: number; unitPrice: number }[],
+	created?: { id: number; number: string },
+) {
+	const [problem] = await checkLines(lines, tx);
+	if (problem) throw new Refused(problem.message);
+	if (created && lines.length)
+		await saveLines(
+			tx,
+			created,
+			"quote",
+			lines,
+			new Map(lines.map((line) => [line.materialId, line.unitPrice])),
+		);
+}

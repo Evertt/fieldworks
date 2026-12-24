@@ -11,19 +11,24 @@ use tauri::{
 fn leaves(url: &Url) -> bool {
     match url.scheme() {
         "tel" | "mailto" | "sms" => true,
-        "https" => true,
-        "http" => !url
+        "https" | "http" => !url
             .host_str()
             .is_some_and(|host| host == "localhost" || host.ends_with(".localhost")),
         _ => false,
     }
 }
 
+fn internal(url: &Url) -> bool {
+    url.as_str() == "about:blank"
+        || (matches!(url.scheme(), "tauri" | "backend" | "http" | "https")
+            && url.host_str().is_some_and(|host| host == "localhost" || host.ends_with(".localhost")))
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("links")
         .on_navigation(|_webview, url| {
             if !leaves(url) {
-                return true;
+                return internal(url);
             }
             open(url);
             false
@@ -33,7 +38,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
 
 #[cfg(not(target_os = "ios"))]
 fn open(url: &Url) {
-    eprintln!("Only the iPhone app opens links that leave it: {url}");
+    eprintln!("Only the iPhone app opens external {} links", url.scheme());
 }
 
 #[cfg(target_os = "ios")]
@@ -66,6 +71,10 @@ mod tests {
     #[test]
     fn tells_the_apps_own_pages_from_links_that_leave_it() {
         let leaves = |url: &str| leaves(&url.parse().unwrap());
+        assert!(!internal(&"data:text/html,test".parse().unwrap()));
+        assert!(!internal(&"tauri://outside.example".parse().unwrap()));
+        assert!(internal(&"https://tauri.localhost/my".parse().unwrap()));
+        assert!(!leaves("https://tauri.localhost/my"));
         assert!(leaves("tel:0318-445210"));
         assert!(leaves("mailto:someone@customer.example"));
         assert!(leaves("https://www.google.com/maps/dir/?api=1"));

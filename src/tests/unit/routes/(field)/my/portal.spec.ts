@@ -8,10 +8,12 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
 import { getCurrentUser } from "#lib/auth/session.remote.ts";
+import { saveOrderType } from "#lib/orders/remotes.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { announceChange, type Change, watchEvery } from "#lib/server/changes.ts";
 import { db } from "#lib/server/db/index.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
+import { followUp } from "#routes/(field)/my/follow-up.remote.ts";
 import { getMyUnit } from "#routes/(field)/my/places.remote.ts";
 import {
 	addNote,
@@ -510,4 +512,44 @@ describe("the portal's feed of changes", () => {
 			expect(second[0].revokedFrom).toBeUndefined();
 		});
 	});
+});
+
+test("only the engineer's own jobs and tenant units can supply a follow-up, and planning needs permission", async () => {
+	const input = {
+		kind: "order",
+		id: String(own.id),
+		description: "Replace pump",
+		type: "breakdown",
+	};
+	const plan = { ...input, day: "2027-01-05", time: "11:00" };
+	const send = (fields: Record<string, unknown>) => as(erik, () => submit(followUp, fields));
+	expect((await send({ ...input, id: String(southern.id) })).status).toBe(404);
+	expect(
+		(
+			await send({
+				...input,
+				kind: "unit",
+				id: String(await value("select id from equipment where organization_id = ?", [southId])),
+			})
+		).status,
+	).toBe(404);
+	expect((await send(plan)).status).toBe(400);
+	expect((await send(input)).status).toBe(200);
+	expect(
+		(
+			await as(north.owner, () =>
+				submit(saveOrderType, { type: "breakdown", names: { en: "", nl: "" }, selfPlan: true }),
+			)
+		).status,
+	).toBe(200);
+	expect((await send(plan)).status).toBe(200);
+	expect(
+		await rows(
+			'select status, engineer_id from "order" where description = ? and organization_id = ? order by id',
+			[input.description, northId],
+		),
+	).toEqual([
+		{ status: "awaiting_acceptance", engineer_id: null },
+		{ status: "scheduled", engineer_id: mine },
+	]);
 });
