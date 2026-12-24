@@ -198,7 +198,14 @@ describe("mail", () => {
 	});
 
 	it("links to the app with mailLink(), not ORIGIN or the request's address", () => {
-		expect(outside(/\bORIGIN\b/).toSorted()).toEqual([
+		// The request's own address only in server code: a script may read its page's, or a link's.
+		const requestOrigin = /\.origin\b|\{\s*origin\b[^}]*\}\s*=[^=>]/;
+		const server = /\/server\/|\.(?:server|remote)\.ts$|\+server\.ts$/;
+		const found = new Set([
+			...outside(/\bORIGIN\b/),
+			...outside(requestOrigin).filter((file) => server.test(file)),
+		]);
+		expect([...found].toSorted()).toEqual([
 			"src/env.ts",
 			// `accountLink()`: never the request's address in production.
 			"src/lib/server/auth/better-auth.ts",

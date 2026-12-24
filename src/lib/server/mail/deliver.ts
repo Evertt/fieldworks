@@ -31,6 +31,10 @@ export async function deliverMail(mail: Mail): Promise<boolean> {
  * });
  * return delivered();
  * ```
+ *
+ * Only the outermost transaction's rollback holds the mail back (`afterCommit()`): one registered in a
+ * nested `tx.transaction()` that fails still goes out if the outer one catches that and commits. So
+ * where a nested one may fail, register the mail after it succeeded, in the outer transaction.
  */
 export function mailAfterCommit(
 	mails: readonly Mail[] | (() => Promise<readonly Mail[]>),

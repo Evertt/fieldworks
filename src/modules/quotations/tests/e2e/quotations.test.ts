@@ -1,7 +1,9 @@
 import { expect, test } from "vite-plus/test";
 
-import { useApp, users, value, organizations } from "#e2e/app.ts";
+import { organizations, rows, sentMail, useApp, userNames, users, value } from "#e2e/app.ts";
 const app = useApp();
+/** Another planner of North, at the same offer. */
+const planner = useApp({ user: users.planner });
 test("the office sends a new offer and the customer signs it with an extra", async () => {
 	const { page } = app;
 	page.setDefaultTimeout(15000);
@@ -77,4 +79,52 @@ test("another office cannot see the offer or send a draft by swapping its id", a
 	);
 	expect(response).toContain("404");
 	expect(await value("select state from quotation where id=?", [draft])).toBe("draft");
+});
+
+test("an open confirmation doesn't send the price a colleague changed meanwhile", async () => {
+	const { page } = app;
+	await app.signIn(users.admin);
+	const [draft] = await rows<{ id: number; number: string; email: string }>(
+		`select q.id, q.number, c.email from quotation q join customer c on c.id = q.customer_id
+		 where q.organization_id = ? and q.state = 'draft' order by q.id limit 1`,
+		[organizations.north.id],
+	);
+	const state = () => value<string>("select state from quotation where id = ?", [draft.id]);
+	const mails = sentMail(draft.email).length;
+	const offer = page.locator("[data-offer]");
+	const send = offer.getByRole("button", { name: "Send quotation" });
+	const confirmation = page.getByRole("alertdialog");
+	const confirm = confirmation.getByRole("button", { name: "Send quotation" });
+	await app.go(`/quotations/${draft.number}`);
+	await send.click();
+	await confirm.waitFor();
+
+	await planner.go(`/quotations/${draft.number}`);
+	await planner.page
+		.locator("[data-offer]")
+		.getByRole("button", { name: "Edit", exact: true })
+		.click();
+	const form = planner.page.getByRole("dialog");
+	await form.getByLabel("Unit price (€)").first().fill("4321");
+	expect(
+		await planner.submit(form.getByRole("button", { name: "Save", exact: true })),
+	).not.toContain("issues");
+
+	// The page behind the confirmation shows the new price, but that isn't what was confirmed.
+	await expect.poll(() => offer.innerText()).toContain("4,321.00");
+	await app.submit(confirm);
+	await expect
+		.poll(() => confirmation.getByRole("alert").innerText())
+		.toContain(`Changed by ${userNames.planner} since you opened this: lines`);
+	expect(await state()).toBe("draft");
+	expect(sentMail(draft.email)).toHaveLength(mails);
+
+	// Asked again, about the offer as it is now.
+	await confirmation.getByRole("button", { name: "Cancel" }).click();
+	await confirmation.waitFor({ state: "detached" });
+	await send.click();
+	await app.submit(confirm);
+	await offer.getByText("Sent", { exact: true }).waitFor();
+	expect(await state()).toBe("sent");
+	expect(sentMail(draft.email)).toHaveLength(mails + 1);
 });
