@@ -15,6 +15,7 @@ import { customer, order } from "#lib/server/db/schema.ts";
 import { defineRemoval, orNotFound } from "#lib/server/records.ts";
 
 import type { AutomationInput } from "../settings/schemas.ts";
+import { ruleFromForm, ruleFromRow } from "./rule.ts";
 import { automation, automationCustomer, automationRun } from "./schema.ts";
 import { findStatus } from "./statuses.ts";
 
@@ -34,7 +35,14 @@ export async function automations() {
 	const links = await db.select().from(automationCustomer).where(inTenant(automationCustomer));
 	const byRule = Map.groupBy(links, (r) => r.automationId);
 	return rules.map((rule) => ({
-		...rule,
+		id: rule.id,
+		name: rule.name,
+		enabled: rule.enabled,
+		onlyTypes: rule.onlyTypes,
+		onlyPriorities: rule.onlyPriorities,
+		limitCustomers: rule.limitCustomers,
+		...ruleFromRow(rule),
+		draft: { subject: rule.subject, body: rule.body },
 		customerIds: (byRule.get(rule.id) ?? []).map((r) => r.customerId),
 	}));
 }
@@ -84,20 +92,31 @@ export const lastRuns = () =>
 		.limit(20);
 
 /** The form's fields as the table keeps them; the statuses it names must be the tenant's. */
-async function columns(
-	tx: Transaction,
-	{ when, days, direction, customerIds, ...input }: AutomationInput,
-) {
-	if (when.trigger === "status") await findStatus(tx, when.of);
-	if (input.setStatusId) await findStatus(tx, input.setStatusId);
+async function columns(tx: Transaction, input: AutomationInput) {
+	const { trigger, mail, alert, setStatusId } = ruleFromForm(input);
+	if (trigger.kind === "status") await findStatus(tx, trigger.of);
+	if (setStatusId) await findStatus(tx, setStatusId);
 	return {
-		...input,
-		limitCustomers: customerIds.length > 0,
-		trigger: when.trigger,
-		orderStatus: when.trigger === "order" ? when.of : null,
-		statusId: when.trigger === "status" ? when.of : null,
-		dateField: when.trigger === "date" ? when.of : null,
-		days: when.trigger === "date" ? (direction === "before" ? -days : days) : 0,
+		name: input.name,
+		enabled: input.enabled,
+		onlyTypes: input.onlyTypes,
+		onlyPriorities: input.onlyPriorities,
+		limitCustomers: input.customerIds.length > 0,
+		trigger: trigger.kind,
+		orderStatus: trigger.kind === "order" ? trigger.of : null,
+		statusId: trigger.kind === "status" ? trigger.of : null,
+		dateField: trigger.kind === "date" ? trigger.of : null,
+		days: trigger.kind === "date" ? trigger.days : 0,
+		alert,
+		setStatusId,
+		...(mail ?? {
+			toCustomer: false,
+			toReporter: false,
+			toEngineers: false,
+			address: null,
+			subject: input.subject,
+			body: input.body,
+		}),
 	};
 }
 
@@ -129,7 +148,10 @@ export function updateAutomation(id: number, input: AutomationInput) {
 			.where(and(inTenant(automationCustomer), eq(automationCustomer.automationId, id)));
 		const after = await columns(tx, input);
 		await saveCustomers(tx, id, input.customerIds);
-		await tx.update(automation).set(after).where(idInTenant(automation, id));
+		await tx
+			.update(automation)
+			.set({ ...after, revision: before.revision + 1 })
+			.where(idInTenant(automation, id));
 		await recordActivity(tx, {
 			action: "updated",
 			subject: subject({ id, name: input.name }),

@@ -8,15 +8,15 @@ import { and, desc, eq, type SQL } from "drizzle-orm";
 import { orderSubject } from "#lib/activity/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { currentTenant, inTenant, isSystemUser, tenantJoin } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { orderProgress, progressStatus } from "./schema.ts";
 import { findStatus } from "./statuses.ts";
 
 /** An order's statuses, the newest first: all, or those `where` keeps. */
-export const progressOf = (orderId: number, where?: SQL) =>
-	db
+export const progressOf = (orderId: number, where?: SQL, runner: Runner = db) =>
+	runner
 		.select({
 			id: orderProgress.id,
 			name: progressStatus.name,

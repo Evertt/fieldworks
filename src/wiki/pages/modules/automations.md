@@ -38,6 +38,11 @@ the order's details, such as `{{order}}` and `{{date}}`: the form lists them all
 Automations don't start each other, and undoing a step starts none. The settings page shows what
 they last did, and why one failed.
 
+Use whole days for reminders. If you save a rule again, pending runs of the previous version are
+skipped. A run is also skipped if the order changes customer, stops matching the filters or moves to
+another date for a reminder. The settings page shows why. A mail needs a recipient and a working
+mail server. You can keep draft text on an alert without choosing a recipient.
+
 <HowItWorks />
 
 ## How it runs

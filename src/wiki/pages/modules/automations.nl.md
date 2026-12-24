@@ -35,6 +35,12 @@ somt ze allemaal op.
 Automatiseringen starten elkaar niet, en een stap ongedaan maken start er geen. De
 instellingenpagina toont wat ze het laatst deden, en waarom er een mislukte.
 
+Geef voor herinneringen een heel aantal dagen op. Sla je een regel opnieuw op, dan slaat het systeem
+openstaande uitvoeringen van de vorige versie over. Dat gebeurt ook als de opdracht een andere klant
+krijgt, buiten de filters valt of als de datum voor een herinnering verandert. Je ziet bij de
+instellingen waarom. Voor een mail heb je een ontvanger en een werkende mailserver nodig. Bij een
+melding kun je de concepttekst bewaren zonder een ontvanger te kiezen.
+
 <HowItWorks />
 
 ## Hoe het werkt

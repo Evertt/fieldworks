@@ -7,6 +7,7 @@ const runStateDetails: Record<RunState, BadgeDisplay> = {
 	queued: { tone: "info" },
 	done: { tone: "success" },
 	failed: { tone: "danger" },
+	stale: { tone: "warning" },
 };
 
 /** How far an automation got for an order: its translated `label` and badge tone. */
