@@ -11,23 +11,25 @@
 
 	import EditFields from "./edit-fields.svelte";
 	import { lineRow, newLineRow } from "./line-row.ts";
-	import type { Line } from "./model.ts";
 	import { type getQuotation, saveQuotation } from "./quotations.remote.ts";
 
 	let { offer: latest }: { offer?: Awaited<ReturnType<typeof getQuotation>>["items"][number] } =
 		$props();
 
-	const shown = new ShownRecord(() => latest);
-	const offer = $derived(shown.record);
+	const shown = new ShownRecord(() => {
+		const offer = latest;
+		const from = offer?.lines ?? [];
+		return {
+			offer,
+			version: offer?.logVersion,
+			lines: lineItems(() => (from.length ? from.map(lineRow) : [newLineRow()])),
+		};
+	});
+	const { offer, lines } = $derived(shown.record);
 	const title = $derived(
 		!offer ? m.quotations_new() : offer.state === "draft" ? m.common_edit() : m.quotations_revise(),
 	);
 	const form = $derived(saveQuotation.for(shown.key));
-	const saved = $derived(JSON.stringify({ opening: shown.key, lines: offer?.lines ?? [] }));
-	const lines = $derived.by(() => {
-		const { lines: from } = JSON.parse(saved) as { lines: Line[] };
-		return lineItems(() => (from.length ? from.map(lineRow) : [newLineRow()]));
-	});
 </script>
 
 <FormDialog
@@ -36,15 +38,11 @@
 	{form}
 	hidden={{
 		previous: offer ? String(offer.id) : "",
-		version: String(offer?.logVersion ?? 0),
+		version: shown.version,
 	}}
 	description={offer && offer.state !== "draft" ? m.quotations_revision_hint() : undefined}
 	done={m.quotations_saved()}
 	class="sm:max-w-2xl"
-	ondone={() => {
-		if (!offer) lines.restart();
-	}}
-	reset={!offer}
 >
 	{#snippet trigger(props)}<Button {...props} variant={offer ? "outline" : "default"}
 			>{title}</Button

@@ -20,34 +20,40 @@
 	let {
 		purchase: latest,
 		start,
+		open = $bindable(false),
 		label,
 		variant = "default",
 		onsaved,
 	}: {
 		purchase?: Pick<Purchase, "order" | "lines">;
-		start?: { key: string; supplierId: number | null; lines: StartingLine[] };
+		open?: boolean;
+		start?: { supplierId: number | null; lines: StartingLine[] };
 		/** The button that opens it. */
-		label: string;
+		label?: string;
 		variant?: ComponentProps<typeof Button>["variant"];
 		/** Gets its number. */
 		onsaved?: (number: string) => void;
 	} = $props();
 
-	const shown = new ShownRecord(() => ({
-		purchase: latest,
-		version: latest?.order.version,
-		start,
-	}));
-	const purchase = $derived(shown.record.purchase);
+	const shown = new ShownRecord(
+		() => {
+			const purchase = latest;
+			const from = purchase?.lines ?? start?.lines ?? [];
+			return {
+				purchase,
+				version: purchase?.order.version,
+				supplierId: purchase?.order.supplierId ?? start?.supplierId,
+				lines: lineItems(() => (from.length ? from.map(lineRow) : [newLineRow()])),
+			};
+		},
+		() => open,
+	);
+	const { purchase, lines, supplierId } = $derived(shown.record);
 	const form = $derived(storePurchase.for(shown.key));
-	const lines = $derived.by(() => {
-		const from = purchase?.lines ?? shown.record.start?.lines ?? [];
-		return lineItems(() => (from.length ? from.map(lineRow) : [newLineRow()]));
-	});
 </script>
 
 <FormDialog
-	bind:open={shown.open}
+	bind:open
 	{form}
 	title={purchase
 		? m.purchasing_supplier_edit({ name: purchase.order.number })
@@ -58,20 +64,13 @@
 	}}
 	done={m.purchasing_saved()}
 	ondone={(number) => {
-		if (!purchase) lines.restart();
 		if (number) onsaved?.(number);
 	}}
-	reset={!purchase}
 	class="sm:max-w-xl"
 >
-	{#snippet trigger(props)}<Button {...props} {variant}>{label}</Button>{/snippet}
+	{#snippet trigger(props)}{#if label}<Button {...props} {variant}>{label}</Button>{/if}{/snippet}
 	<ErrorBoundary name="purchase-choices">
-		<PurchaseFields
-			order={purchase?.order}
-			supplierId={purchase?.order.supplierId ?? shown.record.start?.supplierId}
-			{form}
-			{lines}
-		/>
+		<PurchaseFields order={purchase?.order} {supplierId} {form} {lines} />
 		{#snippet pending()}<Skeleton class="h-64" />{/snippet}
 	</ErrorBoundary>
 </FormDialog>

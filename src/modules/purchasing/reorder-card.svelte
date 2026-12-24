@@ -13,6 +13,7 @@
 	} from "#modules/materials/api/components.ts";
 	import { formatQuantity } from "#modules/materials/api/quantity.ts";
 
+	import type { StartingLine } from "./line-row.ts";
 	import { MAX_LINES } from "./model.ts";
 	import PurchaseDialog from "./purchase-dialog.svelte";
 	import { getToReorder } from "./purchasing.remote.ts";
@@ -21,7 +22,24 @@
 
 	const low = $derived(await getToReorder());
 	const groups = $derived([...Map.groupBy(low.materials, (each) => each.supplierId)]);
+	let open = $state(false);
+	let start = $state.raw<{ supplierId: number | null; lines: StartingLine[] }>();
+	function reorder([supplierId, materials]: (typeof groups)[number]) {
+		start = {
+			supplierId,
+			lines: materials.slice(0, MAX_LINES).map((each) => ({
+				materialId: each.id,
+				// To twice what counts as low.
+				quantity: Math.ceil(2 * lowStockThreshold(each.unit) - each.stock),
+				unitCost: each.unitCost ?? 0,
+			})),
+		};
+		open = true;
+	}
 </script>
+
+<!-- Stay mounted even if the last low-stock suggestion disappears during an edit. -->
+<PurchaseDialog bind:open {start} {onsaved} />
 
 {#if groups.length}
 	<Card.Root data-reorder>
@@ -35,21 +53,9 @@
 				<div class="flex flex-col gap-3">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<h3 class="font-medium">{supplier ?? m.purchasing_reorder_unknown()}</h3>
-						<PurchaseDialog
-							variant="outline"
-							label={supplier ? m.purchasing_reorder_buy({ supplier }) : m.purchasing_new()}
-							start={{
-								key: `low-${supplierId}`,
-								supplierId,
-								// To twice what counts as low.
-								lines: materials.slice(0, MAX_LINES).map((each) => ({
-									materialId: each.id,
-									quantity: Math.ceil(2 * lowStockThreshold(each.unit) - each.stock),
-									unitCost: each.unitCost ?? 0,
-								})),
-							}}
-							{onsaved}
-						/>
+						<Button variant="outline" onclick={() => reorder([supplierId, materials])}
+							>{supplier ? m.purchasing_reorder_buy({ supplier }) : m.purchasing_new()}</Button
+						>
 					</div>
 					<ul class="grid gap-x-8 gap-y-2 2xl:grid-cols-2">
 						{#each materials as each (each.id)}

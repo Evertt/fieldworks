@@ -37,7 +37,20 @@ test("the office sends a new offer and the customer signs it with an extra", asy
 	await app.signIn(users.northCustomer);
 	await app.go("/quotations/portal");
 	await card.getByRole("button", { name: "Sign and accept" }).click();
-	await dialog.getByRole("checkbox").check();
+	const option = dialog.getByRole("checkbox");
+	const shownTotal = async () => (await dialog.locator("strong").innerText()).split(" · ").at(-1)!;
+	const base = await shownTotal();
+	await option.check();
+	const withExtra = await shownTotal();
+	expect(withExtra).not.toBe(base);
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+	await dialog.waitFor({ state: "detached" });
+	await card.getByRole("button", { name: "Sign and accept" }).click();
+	expect(await option.isChecked()).toBe(false);
+	expect(await shownTotal()).toBe(base);
+	await option.check();
+	const confirmed = await shownTotal();
+	expect(confirmed).toBe(withExtra);
 	await dialog.getByLabel("Full name").fill("Robin");
 	const canvas = dialog.locator("canvas");
 	await canvas.scrollIntoViewIfNeeded();
@@ -52,6 +65,7 @@ test("the office sends a new offer and the customer signs it with an extra", asy
 	// On the offer's own page now, signed; the mailed link's hash leads there too.
 	await page.waitForURL(/\/quotations\/portal\/\d+$/);
 	await card.getByText("Accepted", { exact: true }).waitFor();
+	expect(await card.locator("dt + dd.font-semibold").innerText()).toBe(confirmed);
 	const id = new URL(page.url()).pathname.split("/").at(-1);
 	await app.go("/quotations/portal");
 	await page.locator("[data-earlier-offers]").getByText("Extra site inspection").waitFor();
