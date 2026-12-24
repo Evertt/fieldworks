@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import type { Article, Checkpoint } from "../api/extensions.ts";
@@ -14,6 +15,7 @@
 	import ArticleField from "./article-field.svelte";
 
 	interface Editing {
+		version?: number;
 		id: number;
 		number: string;
 		name: string;
@@ -24,7 +26,7 @@
 	let {
 		open = $bindable(false),
 		unit,
-		editing,
+		editing: latest,
 		checkpoints,
 		hasArticles,
 		hasCheckpoints,
@@ -40,7 +42,12 @@
 		hasCheckpoints: boolean;
 	} = $props();
 
-	const form = $derived(saveComponent.for(editing ? `component-${editing.id}` : "component-new"));
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
+	);
+	const editing = $derived(shown.record);
+	const form = $derived(saveComponent.for(shown.key));
 	/** The points by template, then group, as the checklists module orders them. */
 	const byTemplate = $derived(
 		[...Map.groupBy(checkpoints, (point) => point.template)].map(([template, points]) => ({
@@ -66,7 +73,11 @@
 		? m.condition_component_edit_title({ number: editing.number })
 		: m.condition_component_add_title({ unit: unit.title })}
 	description={m.condition_component_dialog_description()}
-	hidden={{ serialNumber: unit.serialNumber, id: editing ? String(editing.id) : "" }}
+	hidden={{
+		version: shown.version,
+		serialNumber: unit.serialNumber,
+		id: editing ? String(editing.id) : "",
+	}}
 	reset={!editing}
 	done={m.condition_component_saved_toast()}
 	class="sm:max-w-lg"

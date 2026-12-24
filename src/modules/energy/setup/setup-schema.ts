@@ -7,6 +7,7 @@ import * as v from "valibot";
 
 import { isTimeZone } from "#lib/dates.ts";
 import {
+	hiddenInt,
 	type Bounds,
 	id,
 	type Message,
@@ -63,6 +64,7 @@ export const newEnergySiteSchema = v.object({
 /** An energy site's own settings, edited on its setup page. */
 export const energySiteSchema = v.object({
 	energySiteId: id(),
+	version: v.optional(hiddenInt()),
 	name: requiredText(m.energy_setup_name_required, 120),
 	meterName: requiredText(m.energy_setup_meter_required, 80),
 	...siteFields,
@@ -74,6 +76,7 @@ export type NewEnergySiteInput = v.InferOutput<typeof newEnergySiteSchema>;
 /** A zone of the site; with `zoneId` when it's edited. */
 export const zoneSchema = v.object({
 	energySiteId: id(),
+	version: v.optional(hiddenInt()),
 	zoneId: v.optional(optionalId(), ""),
 	code: code(),
 	name: requiredText(m.energy_setup_name_required, 80),
@@ -89,6 +92,7 @@ const unit = () => v.optional(optionalId(m.energy_setup_unit_elsewhere), "");
 /** A consumer in one of the site's zones; with `consumerId` when it's edited. */
 export const consumerSchema = v.object({
 	energySiteId: id(),
+	version: v.optional(hiddenInt()),
 	consumerId: v.optional(optionalId(), ""),
 	zoneId: id(m.energy_setup_zone_required),
 	name: requiredText(m.energy_setup_name_required, 80),
@@ -105,6 +109,7 @@ const temperature = () =>
 /** A monitored door in one of the site's zones; with `doorId` when it's edited. */
 export const doorSchema = v.object({
 	energySiteId: id(),
+	version: v.optional(hiddenInt()),
 	doorId: v.optional(optionalId(), ""),
 	zoneId: id(m.energy_setup_zone_required),
 	code: code(),

@@ -10,6 +10,7 @@
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField, { type SelectOption } from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import { saveEnergyConsumer } from "./setup.remote.ts";
@@ -18,13 +19,14 @@
 		siteId,
 		zones,
 		units,
-		consumer,
+		consumer: latest,
 	}: {
 		siteId: number;
 		zones: SelectOption[];
 		units: SelectOption[];
 		/** The consumer to edit; a new one without. */
 		consumer?: {
+			version: number;
 			id: number;
 			zoneId: number;
 			name: string;
@@ -33,16 +35,23 @@
 		};
 	} = $props();
 
-	const form = $derived(saveEnergyConsumer.for(consumer ? String(consumer.id) : "new"));
+	const shown = new ShownRecord(() => latest);
+	const consumer = $derived(shown.record);
+	const form = $derived(saveEnergyConsumer.for(shown.key));
 </script>
 
 <FormDialog
+	bind:open={shown.open}
 	{form}
 	title={consumer
 		? m.energy_setup_consumer_edit({ name: consumer.name })
 		: m.energy_setup_consumer_add()}
 	description={m.energy_setup_consumer_description()}
-	hidden={{ energySiteId: String(siteId), consumerId: consumer && String(consumer.id) }}
+	hidden={{
+		version: shown.version,
+		energySiteId: String(siteId),
+		consumerId: consumer && String(consumer.id),
+	}}
 	done={(result) => m.energy_setup_saved({ name: result?.name ?? "" })}
 	class="sm:max-w-lg"
 >
