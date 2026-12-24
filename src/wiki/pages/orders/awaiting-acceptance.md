@@ -100,7 +100,7 @@ Fixed code finds the repeats (72 hours), the deadline and the slot: the active e
 unit's specialty first, on the quietest day before the deadline (today for an urgent one). Only
 then, when `ANTHROPIC_API_KEY` is set, Claude reads the report as data, with structured output, and
 gives the priority, the reason, the briefing, the hours and the parts; if it fails or there's no
-key, the keyword rules (`urgencyOf()`) answer. The assessment can be reused. Each proposal checks leave, sickness and appointments again, including jobs as a colleague. Allow two hours for a visit ending by 5 pm. Batch approval checks availability again.
+key, the keyword rules (`urgencyOf()`) answer. The assessment can be reused. Each proposal checks leave, sickness and appointments again, including jobs as a colleague. An accepted trip also blocks travel and gaps between visits. Allow two hours for a visit ending by 5 pm. Batch approval checks availability again.
 
 **The count.** `awaitingAcceptance(organizationId)` counts the orders for the menu's badge.
 

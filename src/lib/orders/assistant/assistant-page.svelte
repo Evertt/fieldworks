@@ -20,6 +20,7 @@
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { formatNumber } from "#lib/i18n/index.ts";
 
+	import { JOB_HOURS } from "../appointment.ts";
 	import { approveProposals, getAssistantQueue, getRecentWorkOrders } from "./assistant.remote.ts";
 	import ProposalRow from "./proposal-row.svelte";
 	import WorkOrderRow from "./work-order-row.svelte";
@@ -42,22 +43,22 @@
 	 * engineer the same slot twice, so another can take only a free two-hour gap.
 	 */
 	const plannedTimes = $derived.by(() => {
-		const taken = new Map<string, number[]>();
+		const taken: Record<string, number[]> = {};
 		const times: Record<string, string> = {};
 		let planned = 0;
 		for (const report of queue) {
 			const slot = slots[report.number];
 			if (!slot || planned >= 50) continue;
 			const key = slot.engineerId + "/" + slot.day;
-			const used = taken.get(key) ?? [];
+			const used = taken[key] ?? [];
 			for (const time of slot.times) {
 				const { hour, minute } = Temporal.PlainTime.from(time);
 				const start = hour * 60 + minute;
-				if (used.some((other) => Math.abs(other - start) < 120)) continue;
+				if (used.some((other) => Math.abs(other - start) < JOB_HOURS * 60)) continue;
 				times[report.number] = time;
 				if (selected[report.number]) {
 					used.push(start);
-					taken.set(key, used);
+					taken[key] = used;
 					planned++;
 				}
 				break;
@@ -87,7 +88,7 @@
 		});
 		if (!batch.length) return;
 		approving = true;
-		let result: { accepted: string[]; refused: string[] } | undefined;
+		let result: Awaited<ReturnType<typeof approveProposals>> | undefined;
 		await ran(async () => {
 			result = await approveProposals(batch);
 		});
@@ -99,7 +100,12 @@
 		}
 		toast.success(m.orders_assistant_approved({ count: result.accepted.length }));
 		if (result.refused.length) {
-			toast.warning(m.orders_assistant_refused({ numbers: result.refused.join(", ") }));
+			toast.warning(
+				[
+					m.orders_assistant_refused({ numbers: result.refused.join(", ") }),
+					...result.reasons,
+				].join(" "),
+			);
 		}
 	}
 </script>

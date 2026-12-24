@@ -17,4 +17,4 @@ Open **Trips** above your work and choose **I’m available**. You can withdraw 
 
 ## Assign people
 
-Choose **Assign** beside a name. The entire trip must fit around other bookings and time off. The first person on an unassigned order becomes its lead. Others join as colleagues. Closing sign-ups keeps existing assignments. Change those on the orders themselves.
+Choose **Assign** beside a name. The entire trip must fit around other bookings and time off. A job without an end time takes two hours for planning. The crew stays booked between stops and on the way to and from the depot. The first person on an unassigned order becomes its lead. Others join as colleagues. Closing sign-ups keeps existing assignments. Change those on the orders themselves.

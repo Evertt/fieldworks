@@ -284,3 +284,11 @@ it("writes order appointments only in Orders, through appointment and moveWindow
 		),
 	).toEqual(["src/lib/orders/appointment.ts"]);
 });
+
+it("collects absences and reservations only in engineerAvailability", () => {
+	expect(
+		offenders(/\bcollect\(\s*(?:absences|reservations)\b/, [
+			"src/lib/orders/server/availability.ts",
+		]),
+	).toEqual([]);
+});

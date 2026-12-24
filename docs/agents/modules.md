@@ -573,7 +573,11 @@ Use `moduleRemote(id, "engineer")` for all of its reads and writes. The engineer
 changes through the access registry. A notification rule can match `engineer.ownPart` for
 a subject logged with that engineer as parent.
 
-The schedule asks the `engineers.absences` collector for a range or a proposed date. Give it
+Use `absencesBetween()` for the board and `absentOn()` for inclusive days. Only
+`engineerAvailability()` and its board helper collect `engineers.absences` and
+`engineers.reservations` (guarded by `hand-written.spec.ts`). Trips contributes the entire active
+crew window including depot legs and gaps. Pass the accepting transaction for all checks.
+The absence collector takes a range or a proposed date. Give it
 inclusive dates and a short label only. Logging against the engineer as parent refreshes the board.
 Workforce reads visits directly from `order_time`, filtered by worker even after reassignment.
 Only a currently readable order contributes its number to a personal sheet. The yearly contract

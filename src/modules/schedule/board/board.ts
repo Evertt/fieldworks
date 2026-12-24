@@ -175,11 +175,4 @@ export function applyMove<
 	};
 }
 
-/** Mark only the affected days, including the last day away. */
-export function absentOn(rows: Schedule["absences"], day: Temporal.PlainDate) {
-	return rows.filter(
-		(a) =>
-			Temporal.PlainDate.compare(a.start, day) <= 0 &&
-			(!a.end || Temporal.PlainDate.compare(day, a.end) <= 0),
-	);
-}
+export { absentOn } from "#lib/engineers/index.ts";

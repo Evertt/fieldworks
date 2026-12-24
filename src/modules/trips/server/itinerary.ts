@@ -1,5 +1,7 @@
 import { and, asc } from "drizzle-orm";
 
+import { later } from "#lib/dates.ts";
+import { jobEnd } from "#lib/orders/index.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import type { Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -26,16 +28,9 @@ export const itinerary = (tx: Runner, tripIds?: number[]) =>
 export function windowOf(info: Trip, jobs: Visit[]) {
 	const last = jobs.at(-1);
 	const start = info.startsAt ?? jobs[0]?.scheduledFor ?? null;
-	const end = info.endsAt ?? last?.scheduledUntil ?? last?.scheduledFor ?? null;
+	const finish = last?.scheduledFor ? jobEnd(last.scheduledFor, last.scheduledUntil) : null;
+	const end = info.endsAt && finish ? later(info.endsAt, finish) : (info.endsAt ?? finish);
 	return { start, end };
-}
-
-/** A stop without a duration occupies its starting minute. */
-export function occupiedUntil(info: Trip, jobs: Visit[], end: Temporal.Instant) {
-	const last = jobs.at(-1);
-	return (info.endsAt || last?.scheduledUntil) && !last?.scheduledFor?.equals(end)
-		? end
-		: end.add({ minutes: 1 });
 }
 
 /** The time the volunteer actually saw. A move requires fresh consent. */
@@ -63,12 +58,12 @@ export function stateOf(
 	if (
 		!start ||
 		!end ||
-		Temporal.Instant.compare(start, end) > 0 ||
+		Temporal.Instant.compare(start, info.endsAt ?? end) > 0 ||
 		jobs.some(
 			(j) =>
 				!j.scheduledFor ||
 				Temporal.Instant.compare(j.scheduledFor, start) < 0 ||
-				Temporal.Instant.compare(j.scheduledUntil ?? j.scheduledFor, end) > 0,
+				Temporal.Instant.compare(j.scheduledUntil ?? j.scheduledFor, info.endsAt ?? end) > 0,
 		)
 	)
 		return "invalid";

@@ -1,5 +1,7 @@
 import { expect, test } from "vite-plus/test";
 
+import { approveProposals } from "#lib/orders/assistant/assistant.remote.ts";
+import { suggestSlot } from "#lib/orders/server/triage.ts";
 import {
 	acceptOffer,
 	closeTrip,
@@ -32,11 +34,12 @@ const worker = () =>
 		[north.engineer.email],
 	);
 const ref = (id: number) => ({ id: String(id) });
-const make = (description: string, ids: number[]) =>
+const make = (description: string, ids: number[], depot = {}) =>
 	as(north.member, () =>
 		submit(createTrip, {
 			description,
 			required: 1,
+			...depot,
 			stops: ids.map((orderId) => ({ orderId: String(orderId) })),
 		}),
 	);
@@ -46,8 +49,8 @@ const job = (number: string, at: string, lead: number | null = null) =>
 select organization_id,id,?,'repair',?,'normal','Private',unixepoch(?),? from customer where organization_id='org-north' limit 1 returning id`,
 		[number, lead ? "scheduled" : "quote", at, lead],
 	);
-const apply = async (description: string, ids: number[]) => {
-	expect(await make(description, ids)).toMatchObject({ status: 200 });
+const apply = async (description: string, ids: number[], depot = {}) => {
+	expect(await make(description, ids, depot)).toMatchObject({ status: 200 });
 	const trip = (await mine()).find((t) => t.description === description)!;
 	expect(trip.stops).toEqual([]);
 	expect(
@@ -197,4 +200,70 @@ test("an accepted route also reserves the time between stops", async () => {
 		status: 200,
 	});
 	expect(await as(north.member, () => submit(acceptOffer, inner.id))).toHaveProperty("issues");
+});
+
+test("dispatch respects an accepted crew's depot leg and gap until the stops are finished", async () => {
+	const engineerId = await worker();
+	const day = "2038-02-01";
+	const first = await job("TRIP-A", day + " 10:00");
+	const last = await job("TRIP-B", day + " 14:00");
+	await rows('update "order" set scheduled_until=scheduled_for+3600 where id in (?,?)', [
+		first,
+		last,
+	]);
+	const report = await job("TRIP-C", day + " 11:00");
+	await rows(`update "order" set status='awaiting_acceptance',scheduled_for=null where id=?`, [
+		report,
+	]);
+	const now = Temporal.Instant.from(day + "T06:00Z");
+	const propose = () =>
+		as(north.member, () =>
+			suggestSlot(
+				[{ id: engineerId, name: "Sam", matches: true, specialty: "" }],
+				"urgent",
+				now.add({ hours: 4 }),
+				now,
+			),
+		);
+	expect(await propose()).toMatchObject({ day, time: "08:00" });
+	const { id } = await apply("Depot", [first, last], { startDay: day, startTime: "08:00" });
+	expect(await as(north.member, () => submit(acceptOffer, id))).toMatchObject({ status: 200 });
+	expect((await propose())?.day).toBe("2038-02-02");
+	for (const time of ["08:00", "12:00"]) {
+		expect(
+			await as(north.member, () =>
+				data(approveProposals, [{ number: "TRIP-C", engineerId, day, time }]),
+			),
+		).toMatchObject({
+			refused: ["TRIP-C"],
+			reasons: ["This engineer is unavailable. Choose another time or engineer."],
+		});
+	}
+	await rows(`update "order" set status='completed' where id in (?,?)`, [first, last]);
+	expect(await propose()).toMatchObject({ day, time: "08:00" });
+});
+
+test("a proposal booked first without an end blocks a trip for two hours", async () => {
+	const engineerId = await worker();
+	const day = "2038-02-03";
+	const report = await job("TRIP-D", day + " 08:00");
+	await rows(`update "order" set status='awaiting_acceptance',scheduled_for=null where id=?`, [
+		report,
+	]);
+	await rows(
+		"insert into order_request(organization_id,order_id,reporter_name) values('org-north',?,'Contact')",
+		[report],
+	);
+	expect(
+		await as(north.member, () =>
+			data(approveProposals, [{ number: "TRIP-D", engineerId, day, time: "09:00" }]),
+		),
+	).toMatchObject({ accepted: ["TRIP-D"] });
+	for (const [at, status] of [
+		["08:30", 400],
+		["10:00", 200],
+	] as const) {
+		const { id } = await apply(at, [await job("TRIP-" + at, day + " " + at)]);
+		expect(await as(north.member, () => submit(acceptOffer, id))).toMatchObject({ status });
+	}
 });

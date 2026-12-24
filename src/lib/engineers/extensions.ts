@@ -19,3 +19,20 @@ export const absences = defineCollector<
 	{ tx?: Transaction; start: Temporal.PlainDate; end: Temporal.PlainDate },
 	Absence[]
 >("engineers.absences", { onError: "fail" });
+
+export interface Reservation {
+	engineerId: number;
+	start: Temporal.Instant;
+	end: Temporal.Instant;
+	source: string;
+}
+export interface ReservationQuery {
+	tx?: Transaction;
+	engineerIds: readonly number[];
+	from: Temporal.Instant;
+	until: Temporal.Instant;
+}
+export const reservations = defineCollector<ReservationQuery, Reservation[]>(
+	"engineers.reservations",
+	{ onError: "fail" },
+);
