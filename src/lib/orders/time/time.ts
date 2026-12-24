@@ -104,7 +104,7 @@ function roundedTime(moment: Temporal.Instant, timeZone: string) {
  */
 export function suggestEntry(
 	visit: Visit,
-	entries: readonly { day: Temporal.PlainDate; workEnd: string | null }[],
+	entries: readonly { day: Temporal.PlainDate; workEnd: string | null; changeable?: boolean }[],
 	now: Temporal.Instant,
 	timeZone: string,
 ) {
@@ -112,7 +112,7 @@ export function suggestEntry(
 	const done = visit.completedAt;
 	const until = done ?? now;
 	const day = dayIn(until);
-	const today = entries.filter((entry) => entry.day.equals(day));
+	const today = entries.filter((entry) => entry.changeable !== false && entry.day.equals(day));
 	const started = visit.startedAt && dayIn(visit.startedAt).equals(day) ? visit.startedAt : null;
 	if (today.length) {
 		const last = today
