@@ -27,7 +27,7 @@ Een automatisering begint op een van drie momenten:
 - de opdracht krijgt een van je eigen statussen
 - een aantal dagen voor of na de geplande datum, de aanmaakdatum of de afronding
 
-Je kunt hem beperken tot een type opdracht of een prioriteit. Daarna mailt hij de klant, de melder,
+Kies een of meer opdrachttypen, prioriteiten en klanten. Een lege groep laat alles toe. Kies je reparatie en onderhoud plus spoed? Dan geldt de regel alleen voor spoedreparaties en spoedonderhoud. Daarna mailt hij de klant, de melder,
 de monteurs of een ander adres, geeft hij de opdracht een status of waarschuwt hij kantoor. De tekst
 van een mail kan gegevens van de opdracht noemen, zoals `{{order}}` en `{{date}}`: het formulier
 somt ze allemaal op.

@@ -18,8 +18,13 @@
 
 	let {
 		automation,
+		customers,
 		statuses,
-	}: { automation: Settings["automations"][number]; statuses: Settings["statuses"] } = $props();
+	}: {
+		automation: Settings["automations"][number];
+		customers: Settings["customers"];
+		statuses: Settings["statuses"];
+	} = $props();
 
 	let editing = $state(false);
 	let deleting = $state(false);
@@ -55,7 +60,7 @@
 			</Button>
 		</div>
 
-		<AutomationDialog {automation} {statuses} bind:open={editing} />
+		<AutomationDialog {customers} {automation} {statuses} bind:open={editing} />
 		<ConfirmDialog
 			form={deleteAutomation.for(String(automation.id))}
 			hidden={{ id: String(automation.id) }}

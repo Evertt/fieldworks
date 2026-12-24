@@ -7,6 +7,7 @@ import { forManagers } from "../remote-functions.ts";
 import {
 	automations,
 	createAutomation,
+	customerOptions,
 	lastRuns,
 	removeAutomation,
 	updateAutomation,
@@ -23,6 +24,7 @@ import { automationSchema, newAutomationSchema, newStatusSchema, statusSchema } 
 export const getAutomationSettings = forManagers.query(async () => ({
 	statuses: await statuses(),
 	automations: await automations(),
+	customers: await customerOptions(),
 	runs: await lastRuns(),
 }));
 

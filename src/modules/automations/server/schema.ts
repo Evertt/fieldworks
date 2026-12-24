@@ -1,9 +1,9 @@
 /** The automations module's tables; what they mean is in `../model.ts`. */
 import { index, integer, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
-import { orderPriorities, orderStatuses, orderTypes } from "#lib/models.ts";
+import { type OrderPriority, orderStatuses, type OrderType } from "#lib/models.ts";
 import { createdAt, tenantRef, tenantTable } from "#lib/server/db/columns.ts";
-import { order, user } from "#lib/server/db/schema.ts";
+import { customer, order, user } from "#lib/server/db/schema.ts";
 
 import { dateFields, runStates, statusTones, triggers } from "../model.ts";
 
@@ -63,9 +63,14 @@ export const automation = tenantTable(
 		/** The date it counts from (`date`), and how many days after it (before it if negative). */
 		dateField: text("date_field", { enum: dateFields }),
 		days: integer("days").notNull().default(0),
-		/** Only for orders of this type or priority; all without one. */
-		onlyType: text("only_type", { enum: orderTypes }),
-		onlyPriority: text("only_priority", { enum: orderPriorities }),
+		/** Alternatives within each set. An empty set allows every value. */
+		onlyTypes: text("only_types", { mode: "json" }).$type<OrderType[]>().notNull().default([]),
+		onlyPriorities: text("only_priorities", { mode: "json" })
+			.$type<OrderPriority[]>()
+			.notNull()
+			.default([]),
+		/** Deleting the last selected customer must never widen a rule to everyone. */
+		limitCustomers: flag("limit_customers").default(false),
 		/** Who gets its mail; no mail without anyone. */
 		toCustomer: flag("to_customer"),
 		toReporter: flag("to_reporter"),
@@ -86,6 +91,20 @@ export const automation = tenantTable(
 		tenantRef(table, table.setStatusId, progressStatus),
 	],
 	{ referenced: true },
+);
+
+export const automationCustomer = tenantTable(
+	"automation_customer",
+	{
+		automationId: integer("automation_id").notNull(),
+		customerId: integer("customer_id").notNull(),
+	},
+	(t) => [
+		uniqueIndex("automation_customer_pair").on(t.organizationId, t.automationId, t.customerId),
+		index("automation_customer_customer").on(t.organizationId, t.customerId),
+		tenantRef(t, t.automationId, automation, { onDelete: "cascade" }),
+		tenantRef(t, t.customerId, customer, { onDelete: "cascade" }),
+	],
 );
 
 /**

@@ -223,7 +223,9 @@ order got, the last being how it stands). People give one through `setStatus()`
 (`server/engine.ts`); an automation through `giveStatus()`, which sets off no other.
 
 An `automation` waits for a step (`orders.created`, `orders.saving`), an own status or a date (the
-daily run). `queue()` writes an `automation_run` in the transaction, and it's carried out after
+daily run). Event and date triggers share `matches()`. Each nonempty type or priority list must
+contain the order's value. With `limit_customers` the order must have an `automation_customer`
+match, even if the last selected customer was deleted. `queue()` writes an `automation_run` in the transaction, and it's carried out after
 commit as the system: claimed first, then its status and alert in a transaction, then its mail. A
 `restoring` change (Undo) sets off none. A new way to change an order's status needs nothing, as
 long as it goes through `saveOrderParts()`.

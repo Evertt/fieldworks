@@ -330,6 +330,13 @@
       "when": 1798076120968,
       "tag": "0046_service-charges",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798076537850,
+      "tag": "0047_automation-filters",
+      "breakpoints": true
     }
   ]
 }

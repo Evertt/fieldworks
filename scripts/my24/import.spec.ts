@@ -9,6 +9,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { test, expect } from "vite-plus/test";
 
+import { conditions } from "./conditions.ts";
 import { instant, local, scaled, minutes, elapsed, type Table } from "./source.ts";
 import tables from "./tables.json" with { type: "json" };
 const created = "2025-03-30 04:00:00.900+00";
@@ -101,6 +102,11 @@ function fixture() {
 				address: "alerts@example.invalid",
 				statuscode_id: 1,
 				template: "Ready",
+				querymode: "and",
+				json_conditions: JSON.stringify([
+					{ field: "{{ order_type }}", operator: "=", value: "repair" },
+					{ field: "{{ customer_id }}", operator: "=", value: "ACC-12" },
+				]),
 			},
 		],
 		order_order: [
@@ -323,6 +329,7 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 				progress_status: 2,
 				automation: 1,
 				automation_run: 0,
+				automation_customer: 1,
 				activity: 0,
 				invitation: 6,
 				portal_contact: 1,
@@ -372,7 +379,11 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 			).toBe(7);
 			expect(get("select * from material")).toMatchObject({ stock: 10, unit_price: 1995 });
 			expect(get("select sum(quantity) as n from stock_movement")?.n).toBe(10);
-			expect(get("select * from automation")?.enabled).toBe(0);
+			expect(get("select * from automation")).toMatchObject({
+				enabled: 0,
+				only_types: '["repair"]',
+				limit_customers: 1,
+			});
 			expect(get("select * from order_signoff")?.signed_at).toBe(1743307140);
 			expect(get("select * from order_signoff")?.signature).toBe(
 				"data:image/png;base64," + png.toString("base64"),
@@ -427,3 +438,29 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 		rmSync(root, { recursive: true, force: true });
 	}
 }, 60000);
+
+test("action filters preserve alternatives and never partially accept a mixed OR", () => {
+	const filters = (querymode: string, field: string) =>
+		conditions(
+			{
+				querymode,
+				json_conditions: JSON.stringify([
+					{ field: "{{order_type}}", operator: "=", value: "survey" },
+					{ field, operator: "=", value: field === "order_type" ? "repair" : "urgent" },
+				]),
+			},
+			new Map(),
+		);
+	expect(filters("or", "{{priority}}")).toBeNull();
+	const choices = conditions(
+		{
+			querymode: "or",
+			json_conditions: JSON.stringify(
+				["repair", "survey"].map((value) => ({ field: "{{ order_type }}", operator: "=", value })),
+			),
+		},
+		new Map(),
+	);
+	expect(choices?.types).toEqual(new Set(["repair", "survey"]));
+	expect(filters("and", "{{priority}}")?.priorities).toEqual(new Set(["urgent"]));
+});
