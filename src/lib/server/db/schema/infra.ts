@@ -302,3 +302,20 @@ export const bugReport = sqliteTable(
 		index("bug_report_user").on(table.userId),
 	],
 );
+
+/** One source identity per destination row. Only fingerprints, never copies of imported data. */
+export const importRecord = tenantTable(
+	"import_record",
+	{
+		source: text("source").notNull(),
+		target: text("target").notNull(),
+		locator: text("locator").notNull(),
+		sourceHash: text("source_hash").notNull(),
+		targetHash: text("target_hash").notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.organizationId, t.source] }),
+		uniqueIndex("import_record_target").on(t.organizationId, t.target, t.locator),
+	],
+	{ key: "own" },
+);

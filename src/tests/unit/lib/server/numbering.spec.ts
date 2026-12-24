@@ -105,3 +105,13 @@ describe("nextNumber", () => {
 		expect(await next("customer")).toBe("CUST-0001");
 	});
 });
+
+test("continues after imported order numbers and kept deletions in the same tenant", async () => {
+	locals.tenant = tenantOf("import");
+	await db.run(
+		sql`insert into "order"(organization_id,number) values ('import','117'),('import','JOB-2023-0056'),('south','9999999')`,
+	);
+	expect(await next("order")).toBe(formatCode("order", 118));
+	await db.run(sql`insert into deletion_row values ('import','order','{"number":"JOB-000170"}')`);
+	expect(await next("order")).toBe(formatCode("order", 171));
+});
