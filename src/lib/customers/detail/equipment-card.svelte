@@ -7,6 +7,7 @@
 	import { resolve } from "$app/paths";
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import FirstFew from "#lib/components/first-few.svelte";
 	import { EquipmentLink } from "#lib/equipment/components.ts";
 	import { equipmentStatusDisplay, unitLine, unitTitle } from "#lib/equipment/index.ts";
 	import { formatDate } from "#lib/i18n/index.ts";
@@ -32,58 +33,62 @@
 			{m.customers_equipment_description({ name: customer.name })}
 		</Card.Description>
 	</Card.Header>
-	<Card.Content>
+	<Card.Content class="flex flex-col gap-4">
 		{#if customer.equipment.length}
-			<Table.Root>
-				<Table.Header>
-					<Table.Row>
-						<Table.Head>{m.customers_equipment_column_model()}</Table.Head>
-						<Table.Head>{m.customers_equipment_column_site()}</Table.Head>
-						<Table.Head>{m.customers_equipment_column_category()}</Table.Head>
-						<Table.Head>{m.customers_equipment_column_installed()}</Table.Head>
-						<Table.Head>{m.customers_equipment_column_status()}</Table.Head>
-					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each customer.equipment as unit (unit.id)}
-						<Table.Row>
-							<Table.Cell>
-								<div class="flex flex-col">
-									<EquipmentLink
-										serialNumber={unit.serialNumber}
-										class="font-medium underline-offset-4 hover:underline"
-									>
-										{unitTitle(unit)}
-									</EquipmentLink>
-									<span class="text-xs text-muted-foreground">
-										{unitLine(unit)}
-									</span>
-								</div>
-							</Table.Cell>
-							<Table.Cell>
-								<div class="flex flex-col">
-									<span>{siteName.get(unit.siteId)}</span>
-									{#if unit.location}
-										<a
-											href={resolve("/(app)/equipment/locations/[id]", {
-												id: String(unit.location.id),
-											})}
-											class="text-xs text-muted-foreground underline-offset-4 hover:underline"
-										>
-											{unit.location.name}
-										</a>
-									{/if}
-								</div>
-							</Table.Cell>
-							<Table.Cell>{unit.category.name}</Table.Cell>
-							<Table.Cell class="tabular-nums">{formatDate(unit.installedAt)}</Table.Cell>
-							<Table.Cell>
-								<EnumBadge display={equipmentStatusDisplay} value={unit.status} />
-							</Table.Cell>
-						</Table.Row>
-					{/each}
-				</Table.Body>
-			</Table.Root>
+			<FirstFew items={customer.equipment} limit={8}>
+				{#snippet children(units)}
+					<Table.Root>
+						<Table.Header>
+							<Table.Row>
+								<Table.Head>{m.customers_equipment_column_model()}</Table.Head>
+								<Table.Head>{m.customers_equipment_column_site()}</Table.Head>
+								<Table.Head>{m.customers_equipment_column_category()}</Table.Head>
+								<Table.Head>{m.customers_equipment_column_installed()}</Table.Head>
+								<Table.Head>{m.customers_equipment_column_status()}</Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each units as unit (unit.id)}
+								<Table.Row>
+									<Table.Cell>
+										<div class="flex flex-col">
+											<EquipmentLink
+												serialNumber={unit.serialNumber}
+												class="font-medium underline-offset-4 hover:underline"
+											>
+												{unitTitle(unit)}
+											</EquipmentLink>
+											<span class="text-xs text-muted-foreground">
+												{unitLine(unit)}
+											</span>
+										</div>
+									</Table.Cell>
+									<Table.Cell>
+										<div class="flex flex-col">
+											<span>{siteName.get(unit.siteId)}</span>
+											{#if unit.location}
+												<a
+													href={resolve("/(app)/equipment/locations/[id]", {
+														id: String(unit.location.id),
+													})}
+													class="text-xs text-muted-foreground underline-offset-4 hover:underline"
+												>
+													{unit.location.name}
+												</a>
+											{/if}
+										</div>
+									</Table.Cell>
+									<Table.Cell>{unit.category.name}</Table.Cell>
+									<Table.Cell class="tabular-nums">{formatDate(unit.installedAt)}</Table.Cell>
+									<Table.Cell>
+										<EnumBadge display={equipmentStatusDisplay} value={unit.status} />
+									</Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				{/snippet}
+			</FirstFew>
 		{:else}
 			<Empty.Root class="p-6">
 				<Empty.Header>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from "svelte";
+
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import DeleteDialog from "#lib/components/form/delete-dialog.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
@@ -12,17 +14,29 @@
 		getSupplierCosts,
 		deleteSupplierCost,
 	} from "./supplier-costs.remote.ts";
-	let { number }: { number: string } = $props();
+	let {
+		number,
+		adding = false,
+	}: {
+		number: string;
+		/** Opens the dialog for a new cost at once. */
+		adding?: boolean;
+	} = $props();
 	const data = $derived(await getSupplierCosts(number));
 	type SupplierCost = Awaited<ReturnType<typeof getSupplierCosts>>["costs"][number];
 	refreshOnRecordChange(
 		() => ({ type: "order", id: data.id }),
 		() => getSupplierCosts(number).refresh(),
 	);
+
+	/** The dialog of a cost not there yet. */
+	const shown = new ShownRecord((): SupplierCost | undefined => undefined);
+	onMount(() => {
+		if (adding) shown.open = true;
+	});
 </script>
 
-{#snippet dialog(latest?: SupplierCost)}
-	{@const shown = new ShownRecord(() => latest)}
+{#snippet dialog(shown: ShownRecord<SupplierCost | undefined>)}
 	{@const row = shown.record}
 	{@const form = saveSupplierCost.for(shown.key)}
 	{@const title = row ? m.orders_supplier_cost_edit() : m.orders_supplier_cost_add()}
@@ -63,11 +77,12 @@
 	>
 	<Card.Content class="space-y-3">
 		{#each data.costs as item (item.id)}
+			{@const shown = new ShownRecord((): SupplierCost | undefined => item)}
 			<div class="flex flex-wrap items-center gap-2 text-sm">
 				<span class="mr-auto">{item.reference} · {item.supplier}</span><strong
 					>{formatCents(item.amount)}</strong
 				>
-				{@render dialog(item)}
+				{@render dialog(shown)}
 				<DeleteDialog
 					form={deleteSupplierCost.for(String(item.id))}
 					id={String(item.id)}
@@ -76,6 +91,6 @@
 				/>
 			</div>
 		{/each}
-		{@render dialog()}
+		{@render dialog(shown)}
 	</Card.Content>
 </Card.Root>

@@ -45,7 +45,7 @@ Breng de factuur eerst uit. Kies **Factuur mailen** bij een uitgebrachte of beta
 
 - Selecteer in de opdrachtenlijst afgeronde opdrachten van één klant en kies **Factuur maken**: een
   concept voor die klant met die opdrachten, dat daarna opengaat.
-- De pagina van een opdracht heeft een factuurkaart. In de factuurlijst kun je meerdere verzonden
+- De pagina van een afgeronde opdracht heeft bovenaan **Factureren**, en een kaart met zijn facturen. In de factuurlijst kun je meerdere verzonden
   facturen in één keer als betaald markeren.
 - Het dashboard toont wat klanten nog moeten betalen (verzonden facturen min hun creditnota's,
   inclusief btw) en de achterstallige facturen, de oudste eerst.

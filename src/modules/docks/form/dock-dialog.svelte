@@ -19,10 +19,16 @@
 	let {
 		data,
 		dock: latest,
+		offered = true,
+		label = m.docks_add(),
 	}: {
 		data: CustomerDocks;
 		/** The dock to edit; a new one without. */
 		dock?: CustomerDocks["docks"][number];
+		/** Whether its button shows: without, the dialog stays to close as any other. */
+		offered?: boolean;
+		/** The button's text, for a new dock. */
+		label?: string;
 	} = $props();
 
 	const shown = new ShownRecord(() => latest);
@@ -61,24 +67,8 @@
 	hidden={{ version: shown.version, customer: data.customer.code, dockId: dock && String(dock.id) }}
 	done={(result) => result?.code && m.docks_saved({ code: result.code })}
 	class="sm:max-w-lg"
+	trigger={offered ? button : undefined}
 >
-	{#snippet trigger(props)}
-		{#if dock}
-			<Button
-				{...props}
-				variant="ghost"
-				size="icon-sm"
-				aria-label={m.docks_edit_named({ code: dock.code })}
-			>
-				<PencilIcon />
-			</Button>
-		{:else}
-			<Button {...props} variant="outline" size="sm">
-				<PlusIcon data-icon="inline-start" />
-				{m.docks_add()}
-			</Button>
-		{/if}
-	{/snippet}
 	<Field.FieldGroup>
 		<SelectField
 			field={form.fields.siteId}
@@ -150,3 +140,21 @@
 		</Field.FieldSet>
 	</Field.FieldGroup>
 </FormDialog>
+
+{#snippet button(props: Record<string, unknown>)}
+	{#if dock}
+		<Button
+			{...props}
+			variant="ghost"
+			size="icon-sm"
+			aria-label={m.docks_edit_named({ code: dock.code })}
+		>
+			<PencilIcon />
+		</Button>
+	{:else}
+		<Button {...props} variant="outline" size="sm">
+			<PlusIcon data-icon="inline-start" />
+			{label}
+		</Button>
+	{/if}
+{/snippet}

@@ -48,12 +48,12 @@ Elke stap heeft een naam, een **werkwoord** (in de code een _verb_), en iemand d
   onderweg is, en _rondt_ de klus die in behandeling is _af_, met de handtekening van de klant.
 - **Facturatie** maakt een afgeronde opdracht _Gefactureerd_ als er een factuur voor wordt
   verstuurd, en weer Afgerond als die factuur wordt geannuleerd.
-- **Het kantoor** kan een status ook met de hand _zetten_: in het opdrachtformulier, in de statuskolom
-  van de lijst, of met een bulkactie. Met de hand kan het een opdracht elke status geven uit Nieuw,
+- **Het kantoor** kan een status ook met de hand _zetten_: in het opdrachtformulier, op zijn
+  pagina, in de statuskolom van de lijst, of met een bulkactie. Met de hand kan het een opdracht elke status geven uit Nieuw,
   Ingepland, Onderweg, In behandeling, Afgerond of Geannuleerd, maar nooit Gefactureerd, en nooit bij een
   opdracht met de status Gefactureerd of Nieuw (te accepteren).
 
-Een status die je in de lijst of met een bulkactie zet, kun je binnen 30 seconden
+Een status die je op de pagina, in de lijst of met een bulkactie zet, kun je binnen 30 seconden
 [ongedaan maken](/wiki/across/undo). Dat geldt ook voor inplannen op de
 [planning](/wiki/modules/schedule), vanuit de lijst een monteur toewijzen, en de opdracht
 verwijderen. Een eigenaar of beheerder kan een opdracht met foto's tot 30 dagen na het verwijderen
@@ -68,6 +68,16 @@ die opdracht met de hand mag krijgen, en het monteursportaal toont **Ik ben onde
 ingeplande opdracht en **Klus starten** alleen bij een die ingepland of onderweg is. Ze kunnen de server niet tegenspreken, want ze vragen het aan dezelfde tabel.
 
 <TryIt as="planner" />
+
+## Op de pagina van de opdracht
+
+Bovenaan de pagina van een opdracht zie je hoe ver hij is: de stappen, wie hem doet en wanneer.
+Ernaast staat één knop voor wat er nu moet gebeuren: een melding **Accepteren**, een nieuwe opdracht
+**Inplannen**, een geplande **Verplaatsen**, een afgeronde **Factureren**. Klik op de status naast het
+nummer om de opdracht een andere te geven.
+
+Wat een opdracht nog niet heeft, zoals foto's, documenten, berichten, tijd of leverancierskosten,
+staat bij **Toevoegen**, onder de apparaten. De kaart verschijnt zodra er iets in staat.
 
 ## Statistieken
 

@@ -25,7 +25,7 @@ middenmarkt of kleinbedrijf).
 
 De pagina van een klant toont de kerncijfers (open opdrachten, omzet, hoeveel apparaten aandacht
 nodig hebben, het jaar waarin hij klant werd), het contact, de vestigingen, de apparaten, en wat er
-de laatste tijd is veranderd.
+de laatste tijd is veranderd. Lange lijsten tonen de eerste paar, met een knop voor de rest.
 
 ## Jaarbegroting
 

@@ -358,5 +358,6 @@
 	"equipment_location_document": "Locatiedocument",
 	"equipment_location_sharing": "Monteurs en contactpersonen van de klant met toegang tot deze locatie kunnen deze bestanden lezen.",
 	"equipment_replace_on": "Geplande vervangingsdatum",
-	"equipment_replace_on_hint": "Deze datum vervangt de vaste vervangingstermijn in de jaarbegroting."
+	"equipment_replace_on_hint": "Deze datum vervangt de vaste vervangingstermijn in de jaarbegroting.",
+	"equipment_add_document": "Document"
 }

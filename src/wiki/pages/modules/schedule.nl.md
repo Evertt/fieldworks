@@ -24,7 +24,8 @@ direct na Opdrachten.
   je een andere kiest.
 - **Plannen met een dialoog.** Elke kaart heeft ook **Inplannen…**, een dialoog met een monteur,
   een datum en een tijd, die de problemen van de opdracht bij de velden toont. Op een smal scherm,
-  waar je kaarten niet kunt slepen, plan je zo.
+  waar je kaarten niet kunt slepen, plan je zo. De pagina van een opdracht opent dezelfde dialoog,
+  met **Inplannen** of **Verplaatsen**.
 - **Ongedaan maken.** Na het slepen of de dialoog kun je de wijziging binnen 30 seconden
   [ongedaan maken](/wiki/across/undo) met de knop in de melding. De monteur, de datum, de tijd en de
   status gaan dan terug, dus een opdracht uit Nog in te plannen komt daar weer te staan. Heeft een
@@ -77,7 +78,7 @@ slepen is van de client zelf: die voert de verplaatsing optimistisch uit en draa
 fout (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/schedule">de map van de module</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={112}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={181}>moveOrder()</SourceLink>: de
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={113}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={198}>moveOrder()</SourceLink>: de
   gegevens en de wijziging.
 - <SourceLink path="src/lib/orders/server/operations.ts" line={95}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:

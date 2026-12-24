@@ -91,6 +91,7 @@ describe("photos added later", () => {
 			await signInContext(context, users.shltrPlanner);
 			const page = await context.newPage();
 			await page.goto(`${baseURL}/orders/${order.number}`);
+			if (!before) await page.getByRole("button", { name: "Photos", exact: true }).click();
 			const form = page.locator("[data-add-photos]");
 			await form
 				.locator("input[type=file]")

@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import ActivityList from "#lib/components/activity/activity-list.svelte";
+	import FirstFew from "#lib/components/first-few.svelte";
 
 	import { getServiceHistory } from "../feed.remote.ts";
 
@@ -30,11 +31,12 @@
 				: m.condition_feed_description()}
 		</Card.Description>
 	</Card.Header>
-	<Card.Content>
-		<ActivityList
-			entries={data.entries}
-			label={m.condition_feed_list()}
-			empty={m.condition_feed_empty()}
-		/>
+	<Card.Content class="flex flex-col gap-4">
+		<!-- One of many cards on a customer's page. -->
+		<FirstFew items={data.entries} limit={data.customer ? 5 : data.entries.length}>
+			{#snippet children(entries)}
+				<ActivityList {entries} label={m.condition_feed_list()} empty={m.condition_feed_empty()} />
+			{/snippet}
+		</FirstFew>
 	</Card.Content>
 </Card.Root>

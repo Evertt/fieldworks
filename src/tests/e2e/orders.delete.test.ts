@@ -5,7 +5,17 @@
  */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
-import { fixture, organizations, quiet, rows, useApp, users, value } from "./app.ts";
+import {
+	addRow,
+	askToDelete,
+	fixture,
+	organizations,
+	quiet,
+	rows,
+	useApp,
+	users,
+	value,
+} from "./app.ts";
 
 const { north } = organizations;
 const app = useApp({ user: users.planner });
@@ -30,6 +40,7 @@ beforeAll(async () => {
 		`select o.id, o.number, c.code as customer from "order" o
 		 join customer c on c.id = o.customer_id
 		 where o.organization_id = ? and o.status = 'scheduled'
+		   and not exists (select 1 from order_photo p where p.order_id = o.id)
 		   and exists (select 1 from order_line l where l.order_id = o.id)
 		 order by o.id desc`,
 		[north.id],
@@ -63,6 +74,7 @@ describe("in North", () => {
 		const { page } = app;
 		const [order] = orders;
 		await app.go(`/orders/${order.number}`);
+		await addRow(page).getByRole("button", { name: "Photos", exact: true }).click();
 		const card = page.locator("[data-photos-card]");
 		await card
 			.locator("[data-photo-picker] input[type=file]")
@@ -76,7 +88,7 @@ describe("in North", () => {
 		expect(before.photos.length).toBeGreaterThan(0);
 		expect(before.lines.length).toBeGreaterThan(0);
 
-		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await askToDelete(page);
 		await page.waitForURL((url) => url.pathname === "/orders");
 		expect(await page.getByRole("alertdialog").count()).toBe(0);
 		await app.tableSettled();
@@ -122,7 +134,7 @@ describe("in North", () => {
 				await row.waitFor();
 			}
 			await row.getByRole("link", { name: number }).click();
-			await page.getByRole("button", { name: "Delete", exact: true }).click();
+			await askToDelete(page);
 			await page.waitForURL((url) => url.pathname === "/orders");
 			await app.tableSettled();
 			expect(await page.locator("main").innerText()).not.toContain(

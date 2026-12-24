@@ -145,8 +145,10 @@ describe("findPoints", () => {
 		expect(findPoints(root)).toEqual([
 			recordPoint("engineers", "detail.main", "slot"),
 			recordPoint("engineers", "detail.side", "slot"),
+			recordPoint("engineers", "detail.add", "slot"),
 			recordPoint("equipment", "detail.main", "slot"),
 			recordPoint("equipment", "detail.side", "slot"),
+			recordPoint("equipment", "detail.add", "slot"),
 			recordPoint("equipment", "list.columns", "columns"),
 			{
 				id: "orders.form",
@@ -157,6 +159,7 @@ describe("findPoints", () => {
 			},
 			recordPoint("orders", "detail.main", "slot"),
 			recordPoint("orders", "detail.side", "slot"),
+			recordPoint("orders", "detail.add", "slot"),
 			recordPoint("orders", "list.bulk", "bulk"),
 		]);
 	});

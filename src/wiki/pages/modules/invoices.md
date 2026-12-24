@@ -44,7 +44,7 @@ Issue the invoice first. Choose **Email invoice** on an issued or paid invoice t
 
 - On the orders list, select completed orders of one customer and choose **Create invoice**: a draft
   for that customer with those orders, which then opens.
-- An order's page has an invoice card. The invoices list can mark several sent invoices paid at once.
+- A completed order's page has **Invoice** at its top, and a card with its invoices. The invoices list can mark several sent invoices paid at once.
 - The dashboard shows what customers owe (sent invoices less their credit notes, including VAT) and
   the overdue invoices, most overdue first.
 

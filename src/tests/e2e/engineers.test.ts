@@ -8,6 +8,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import {
+	askToDelete,
 	afresh,
 	countIn,
 	organizations,
@@ -259,7 +260,7 @@ describe("in North", () => {
 	test("Undo puts the deleted engineer back in the list", async () => {
 		const { page } = app;
 		await app.go(`/engineers/${created}`);
-		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await askToDelete(page);
 		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/engineers");
 		const row = page.locator("tbody tr", { hasText: "Test Engineer" });

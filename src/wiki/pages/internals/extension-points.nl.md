@@ -34,7 +34,8 @@ toevoegen". Een module steekt zich erin, nooit andersom. De punten zijn er in ee
 
 Een pagina die toont wat een slot bijdraagt, zet elk deel in een eigen boundary (een vangnet voor
 fouten). Geeft de kaart van een module een fout, dan toont die kaart een melding en gaat de rest van
-de pagina gewoon door.
+de pagina gewoon door. Een kaart waar niets in staat, blijft van de pagina af: de module zet dan een
+knop in de rij **Toevoegen** van de pagina (`equipment.detail.add`).
 
 <Diagram viewBox="0 0 440 170" label="Een pagina van de kern biedt een slot aan. Modules die aanstaan, zoals Materialen en Onderdelenbeheer, dragen eraan bij. Een module die uitstaat niet.">
 	<g font-size="12" text-anchor="middle">

@@ -68,8 +68,6 @@
 	"maintenance_client_last": "Laatste onderhoud",
 	"maintenance_client_last_none": "Nog niet",
 	"maintenance_card_description": "Bezoeken op een vast interval.",
-	"maintenance_card_empty_title": "Geen onderhoudsplannen",
-	"maintenance_card_empty_description": "Voeg een plan toe om dit apparaat op een vast interval te onderhouden.",
 	"maintenance_add": "Plan toevoegen",
 	"maintenance_pause": "Pauzeren",
 	"maintenance_resume": "Hervatten",
@@ -148,5 +146,6 @@
 	"maintenance_site_due": "Binnenkort",
 	"maintenance_site_overdue": "Achterstallig",
 	"maintenance_site_last": "Laatste onderhoud",
-	"maintenance_site_next": "Volgend onderhoud"
+	"maintenance_site_next": "Volgend onderhoud",
+	"maintenance_add_first": "Onderhoudsplan"
 }

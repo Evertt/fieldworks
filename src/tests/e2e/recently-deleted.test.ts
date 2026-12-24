@@ -1,6 +1,15 @@
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { fixture, hydrated, userNames, organizations, useApp, users, value } from "./app.ts";
+import {
+	askToDelete,
+	fixture,
+	hydrated,
+	userNames,
+	organizations,
+	useApp,
+	users,
+	value,
+} from "./app.ts";
 import { tamperWithCommand } from "./remote-functions.ts";
 
 const app = useApp();
@@ -64,7 +73,7 @@ test("a manager restores a just-deleted order from Settings and finds it in Orde
 		await hydrated(watching);
 		const openRow = watching.getByRole("button", { name: `Actions for ${number}` });
 		expect(await openRow.count()).toBe(0);
-		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await askToDelete(page);
 		await page.waitForURL((url) => url.pathname === "/orders");
 		await app.go("/settings");
 		await page.getByRole("link", { name: "Recently deleted" }).click();

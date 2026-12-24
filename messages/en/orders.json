@@ -59,8 +59,6 @@
 	"orders_labour_standard_rate": "Standard rate, no engineer assigned",
 	"orders_history": "Service history",
 	"orders_history_description": "Other orders for {serial}.",
-	"orders_history_empty_title": "No other orders",
-	"orders_history_empty_description": "This is the first order for this unit.",
 	"orders_schedule": "Schedule",
 	"orders_customer": "Customer",
 	"orders_detail_email": "Email",
@@ -139,7 +137,6 @@
 	],
 	"orders_warranty_until": "Warranty until {date}",
 	"orders_history_units_description": "Other orders for any of these {count} units.",
-	"orders_history_empty_units_description": "This is the first order for these units.",
 	"orders_not_awaiting_acceptance": "Order {number} isn't awaiting acceptance any more.",
 	"orders_move_refused_for": "{number}: {reason}",
 	"orders_accept_first": "Accept or reject order {number} first.",
@@ -424,5 +421,13 @@
 	"orders_chat_send": "Send message",
 	"orders_chat_field": "Engineer",
 	"orders_chat_office": "Office",
-	"orders_assistant_no_time": "No room in this batch. Plan separately."
+	"orders_assistant_no_time": "No room in this batch. Plan separately.",
+	"orders_progress": "Progress",
+	"orders_progress_no_date": "No date yet",
+	"orders_progress_unassigned": "No engineer yet",
+	"orders_add_message": "Message",
+	"orders_add_document": "Document",
+	"orders_add_photos": "Photos",
+	"orders_add_supplier_cost": "Supplier cost",
+	"orders_add_time": "Time"
 }

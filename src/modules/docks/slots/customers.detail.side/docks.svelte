@@ -2,7 +2,7 @@
 	@component
 	The docks module's card on a customer's page (`customers.detail.side`): the docks at the
 	customer's sites with their live state, linking to the board; managers add, edit and delete them
-	here. Nothing for a customer without docks, unless a manager may add one.
+	here. Nothing for a customer without docks: the page's "Add" row offers a manager the first.
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
@@ -27,7 +27,7 @@
 	const boardHref = (siteId: number) => `${resolve("/(app)/(modules)/docks")}?site=${siteId}`;
 </script>
 
-{#if data.docks.length || (manager && data.sites.length)}
+{#if data.docks.length}
 	<Card.Root data-docks-card>
 		<Card.Header>
 			<Card.Title>{m.docks_card_title()}</Card.Title>
@@ -72,8 +72,6 @@
 						{/each}
 					</ul>
 				</section>
-			{:else}
-				<p class="text-sm text-muted-foreground">{m.docks_card_empty()}</p>
 			{/each}
 		</Card.Content>
 	</Card.Root>

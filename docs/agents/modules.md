@@ -133,7 +133,9 @@ detail?, tone? }`) is today's, from `from` (the start of the user's day) to `to`
   declared by one call in its owner's `extensions.ts`, named alike for every record:
   `export const points = defineRecordPoints("orders", { detail: slotProps<{ number: string }>(),
 bulk: bulkRows<OrderBulkRow>() })` declares the slots `orders.detail.main` and
-  `orders.detail.side` (cards in the columns of its `RecordPage`, given `detail`'s props) and, when
+  `orders.detail.side` (cards in the columns of its `RecordPage`, given `detail`'s props),
+  `orders.detail.add` (a button in the page's "Add" row, for a card that isn't there while it's
+  empty: `slots/equipment.detail.add/plan.svelte` of maintenance) and, when
   its options ask, `orders.list.columns` (`listColumns: true`, columns in its list) and
   `orders.list.bulk` (`bulk`, bulk actions on its list's selection). The generator reads the call
   like the other declarations, so a module contributes to `slots/orders.detail.main/`,
@@ -291,7 +293,10 @@ migration committed.
   slot's component must declare the slot's props (optional is fine): a component without them is
   refused by the type check at a slot that passes props. A record's page renders its slots through
   `<RecordPage slots={points.detail} slotProps={{ number }}>` (the main column's after its own
-  cards, the side column's before the activity card); any other page with
+  cards, the side column's before the activity card, the buttons in its "Add" row). A dialog that a
+  button of the "Add" row opens stays mounted when the button goes (the first one is saved), so it
+  closes as any other. The one button for what an order needs next is the slot `orders.next`
+  (`{ number, id, status }`, at the top of its page): the schedule plans there, invoicing bills. Any other page with
   `<ExtensionSlot point={…} props={…} />`. A table gets its contributed actions with
   `$derived(await loadContributions(bulkContributions, points.list.bulk, getTenantModules()))`
   (`#lib/extensions/define.ts`, which loads every kind of contribution, slots' and columns' too: a

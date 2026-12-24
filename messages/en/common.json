@@ -413,5 +413,11 @@
 	"common_day_count": "{day}: {count} planned",
 	"common_newest": "Newest",
 	"common_older": "Older",
-	"common_older_pages": "Older pages"
+	"common_older_pages": "Older pages",
+	"common_add_to_record": "Add",
+	"common_show_fewer": "Show fewer",
+	"common_show_all": "Show all {count}",
+	"common_step_done": "Done",
+	"common_step_current": "Now",
+	"common_step_upcoming": "To come"
 }

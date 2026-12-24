@@ -413,5 +413,11 @@
 	"common_day_count": "{day}: {count} gepland",
 	"common_newest": "Nieuwste",
 	"common_older": "Ouder",
-	"common_older_pages": "Oudere pagina's"
+	"common_older_pages": "Oudere pagina's",
+	"common_add_to_record": "Toevoegen",
+	"common_show_fewer": "Minder tonen",
+	"common_show_all": "Alle {count} tonen",
+	"common_step_done": "Klaar",
+	"common_step_current": "Nu",
+	"common_step_upcoming": "Nog niet"
 }

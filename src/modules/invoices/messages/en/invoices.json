@@ -223,7 +223,6 @@
 	"invoices_not_invoiced": "Not invoiced yet",
 	"invoices_voided_list": "Voided: {numbers}",
 	"invoices_new_for_customer": "New invoice for this customer",
-	"invoices_once_completed": "It can be invoiced once it's completed.",
 	"invoices_bulk_create": "Create invoice",
 	"invoices_bulk_create_title": "Create an invoice for {orders}?",
 	"invoices_bulk_create_description": "A draft invoice for their customer, with those that are completed and not on an invoice yet. You can check it before issuing it.",
@@ -375,5 +374,7 @@
 	"invoices_email_unavailable": "Check that the invoice has been issued and the billing email has active portal access to all sites.",
 	"invoices_email_failed": "Could not send the invoice. Check mail settings and try again.",
 	"invoices_email_body": "{company} has sent you invoice {number}. Sign in to the customer portal to view or print it.",
-	"invoices_email_empty": "No invoices have been shared with you."
+	"invoices_email_empty": "No invoices have been shared with you.",
+	"invoices_invoice_order": "Invoice",
+	"invoices_open_draft": "Open draft invoice"
 }

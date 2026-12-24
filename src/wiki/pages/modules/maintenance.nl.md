@@ -19,8 +19,8 @@ bezoek dat eraan komt een opdracht.
 
 - **Plannen.** Een plan hoort bij een apparaat, en heeft een omschrijving, een **interval in
   maanden**, de dag waarop het volgende bezoek gepland staat, een soort opdracht (**onderhoud** of
-  **inspectie**) en een schakelaar Gepauzeerd. Je voegt ze toe op de pagina van het apparaat, in
-  een kaart Onderhoud, of op de pagina van een contract.
+  **inspectie**) en een schakelaar Gepauzeerd. Je voegt ze toe op de pagina van het apparaat, bij
+  **Toevoegen** en daarna in de kaart Onderhoud, of op de pagina van een contract.
 - **De lijst met geplande bezoeken** op `/maintenance`: de bezoeken die eraan komen, te filteren op
   Te laat, "Te laat en de komende 30 dagen" of "Te laat en de komende 90 dagen". Selecteer plannen
   en kies **Opdrachten maken**: elk plan krijgt een opdracht voor zijn apparaat, en het volgende

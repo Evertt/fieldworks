@@ -30,11 +30,11 @@
 	}: {
 		order: Schedule["orders"][number];
 		engineers: Schedule["engineers"];
-		/** The board's week (`yyyy-mm-dd`), to refresh along with saving. */
-		week: string;
+		/** The board's week (`yyyy-mm-dd`), to refresh along with saving; without it, the page's queries. */
+		week?: string;
 		/** The day to suggest for an order without a date. */
 		defaultDay: Temporal.PlainDate;
-		/** The dialog's history entry, which the board keeps (it's open while that's there). */
+		/** The dialog's history entry, which its opener keeps (it's open while that's there). */
 		history: HistoryDialog;
 		onscheduled?: (day: Temporal.PlainDate) => void;
 	} = $props();
@@ -88,7 +88,7 @@
 	description="{order.customer.name}: {order.description}"
 	submitLabel={m.schedule_submit()}
 	hidden={{ version: shown.version, id: String(order.id) }}
-	updates={() => [getSchedule(week)]}
+	updates={week === undefined ? undefined : () => [getSchedule(week)]}
 	ondone={saved}
 	{history}
 	class="sm:max-w-md"

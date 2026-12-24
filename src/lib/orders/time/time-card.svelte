@@ -9,7 +9,7 @@
 	import ClockIcon from "@lucide/svelte/icons/clock";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
-	import type { Snippet } from "svelte";
+	import { onMount, type Snippet } from "svelte";
 
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
@@ -34,6 +34,7 @@
 		engineers,
 		size = "default",
 		empty,
+		adding = false,
 	}: {
 		order: { id: number; engineerId: number | null };
 		entries: readonly TimeEntry[];
@@ -45,6 +46,8 @@
 		size?: "default" | "lg";
 		/** Shown while no time is registered, in place of the plain line that says so. */
 		empty?: Snippet;
+		/** Opens the dialog for a new entry at once. */
+		adding?: boolean;
 	} = $props();
 
 	/** What the dialog's fields start with: an entry's, or a new one's. */
@@ -65,6 +68,10 @@
 		};
 		shown.open = true;
 	}
+
+	onMount(() => {
+		if (adding) add();
+	});
 
 	function change(entry: TimeEntry) {
 		start = entry;

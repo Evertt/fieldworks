@@ -31,7 +31,7 @@ with the engineer's first name, or **rejected, with the reason the planner wrote
   card opens the orders list filtered to them. The bell has a notification for each new one.
 - On the order's page, a card says who reported it and when, and the kind of fault the customer
   chose; the photos they added are on the page's photos card (see
-  [Photos of an order](/wiki/orders/photos)). The card has two buttons:
+  [Photos of an order](/wiki/orders/photos)). At the top of the page are two buttons:
   - **Accept.** The order becomes a quote. Or fill in an engineer, a day and a time and it is
     scheduled at once, as if it were planned in the same step.
   - **Reject.** A reason is required. The order is cancelled and the customer reads the reason.

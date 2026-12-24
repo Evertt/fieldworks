@@ -51,7 +51,7 @@ linked to its page in that shell, naming its site when the order's units are at 
 
 ## Supplier costs
 
-The office can add, edit and delete what a supplier charged for the job on the order page. Enter the supplier, their reference and the cost before VAT. The card totals the costs for office use only. They're separate from purchase orders for stock ([Purchasing](/wiki/modules/purchasing)) and stay off printouts, customer invoices and both portals.
+The office can add, edit and delete what a supplier charged for the job on the order page: choose **Supplier cost** under **Add** for the first. Enter the supplier, their reference and the cost before VAT. The card totals the costs for office use only. They're separate from purchase orders for stock ([Purchasing](/wiki/modules/purchasing)) and stay off printouts, customer invoices and both portals.
 
 ## The work order check
 

@@ -28,6 +28,7 @@ and phone, a city and country, and a segment (enterprise, mid-market or small bu
 
 A customer's page shows its key figures (open orders, revenue, how many units need attention, the
 year it became a customer), its contact, its sites, its units, and what changed lately.
+Long lists show the first few, with a button for the rest.
 
 ## Yearly budget
 

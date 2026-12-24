@@ -6,7 +6,6 @@
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
-	import SelectField from "#lib/components/form/select-field.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { formatDate, formatNumber, label } from "#lib/i18n/index.ts";
@@ -15,16 +14,15 @@
 	import { beforeDispatch, closed, type Progress } from "../../model.ts";
 	import {
 		getShares,
-		sendOrder,
 		finishOrder,
 		withdrawOrder,
 		partnerNote,
 		selectPartnerPhoto,
 	} from "../../partners.remote.ts";
+	import SendDialog from "../../send-dialog.svelte";
 
 	let { id, number }: { id: number; number: string } = $props();
 	const data = $derived(await getShares(number));
-	const send = $derived(sendOrder.for(String(id)));
 	const refresh = () => getShares(number).refresh();
 	refreshOnRecordChange(
 		() => ({ type: "order", id }),
@@ -53,7 +51,8 @@
 	}
 </script>
 
-{#if data.partners.length || data.shares.length}
+<!-- Until it's sent, the page's "Add" row offers to (`orders.detail.add`). -->
+{#if data.shares.length}
 	<Card.Root data-partners>
 		<Card.Header>
 			<Card.Title class="flex items-center gap-2"
@@ -61,28 +60,7 @@
 			>
 			{#if data.partners.length}
 				<Card.Action>
-					<FormDialog
-						form={send}
-						title={m.partnerships_send()}
-						description={m.partnerships_share_help()}
-						submitLabel={m.partnerships_send()}
-						hidden={{ orderId: String(id) }}
-						done={m.partnerships_done()}
-						reset
-					>
-						{#snippet trigger(props)}<Button {...props} variant="outline" size="sm"
-								>{m.partnerships_send()}</Button
-							>{/snippet}
-						<div class="grid gap-4">
-							<SelectField
-								field={send.fields.partnerId}
-								label={m.partnerships_partner()}
-								options={data.partners}
-								placeholder={m.partnerships_partner()}
-							/>
-							<TextField field={send.fields.message} label={m.partnerships_message()} multiline />
-						</div>
-					</FormDialog>
+					<SendDialog {id} partners={data.partners} />
 				</Card.Action>
 			{/if}
 		</Card.Header>

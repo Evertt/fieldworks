@@ -49,7 +49,7 @@ de apparaten van de opdracht op meer dan één vestiging staan.
 
 ## Leverancierskosten
 
-Kantoor kan op de opdrachtpagina toevoegen, wijzigen en verwijderen wat een leverancier voor de klus in rekening bracht. Vul de leverancier, zijn referentie en de kosten exclusief btw in. De kaart toont de totale kosten alleen aan kantoor. Ze staan los van de inkooporders voor de voorraad ([Inkoop](/wiki/modules/purchasing)) en blijven buiten afdrukken, klantfacturen en beide portalen.
+Kantoor kan op de opdrachtpagina toevoegen, wijzigen en verwijderen wat een leverancier voor de klus in rekening bracht: kies voor de eerste **Leverancierskosten** bij **Toevoegen**. Vul de leverancier, zijn referentie en de kosten exclusief btw in. De kaart toont de totale kosten alleen aan kantoor. Ze staan los van de inkooporders voor de voorraad ([Inkoop](/wiki/modules/purchasing)) en blijven buiten afdrukken, klantfacturen en beide portalen.
 
 ## De controle van de werkbon
 

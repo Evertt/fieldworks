@@ -358,5 +358,6 @@
 	"equipment_location_document": "Location document",
 	"equipment_location_sharing": "Engineers and customer contacts with access to this location can read these files.",
 	"equipment_replace_on": "Planned replacement date",
-	"equipment_replace_on_hint": "A date overrides the recurring replacement interval in the yearly budget."
+	"equipment_replace_on_hint": "A date overrides the recurring replacement interval in the yearly budget.",
+	"equipment_add_document": "Document"
 }

@@ -67,7 +67,6 @@
 	"condition_parts_hint": "Parts used are on the unit's orders.",
 	"condition_components_title": "Components",
 	"condition_components_description": "The unit's components: each one's condition, from the defects found on the checklist points that check it, its status and its article.",
-	"condition_components_none": "No components yet: the unit's condition counts as a whole.",
 	"condition_component_add": "Add component",
 	"condition_component_add_title": "Add a component to {unit}",
 	"condition_component_edit_title": "Edit {number}",
@@ -244,5 +243,6 @@
 		}
 	],
 	"condition_timeline_status": "{status}, was {was}",
-	"condition_timeline_figure": "Condition (NEN 2767)"
+	"condition_timeline_figure": "Condition (NEN 2767)",
+	"condition_component_add_first": "Component"
 }

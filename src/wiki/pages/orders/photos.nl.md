@@ -37,6 +37,7 @@ Elke toegevoegde of verwijderde foto staat in de activiteit van de opdracht, met
 ## Waar foto's te zien zijn
 
 - De pagina van de opdracht op kantoor, met een fotokaart om ze toe te voegen en te verwijderen.
+  Zolang er geen foto's zijn, staat **Foto's** bij **Toevoegen**.
 - De opdracht van de monteur, met dezelfde kaart.
 - De pagina van de opdracht bij de klant, op de kaart van zijn melding.
 - De tijdlijn van een apparaat, in elke omgeving: kleine miniaturen bij het afronden van de

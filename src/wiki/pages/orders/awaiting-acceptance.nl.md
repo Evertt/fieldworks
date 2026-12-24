@@ -29,7 +29,7 @@ schreef**.
   voor elke nieuwe.
 - Op de pagina van de opdracht zegt een kaart wie hem meldde en wanneer, en wat voor storing de
   klant koos; de foto's die hij meestuurde staan op de fotokaart van de pagina (zie
-  [Foto's bij een opdracht](/wiki/orders/photos)). De kaart heeft twee knoppen:
+  [Foto's bij een opdracht](/wiki/orders/photos)). Bovenaan de pagina staan twee knoppen:
   - **Accepteren.** De opdracht krijgt de status Nieuw. Of vul een monteur, een dag en een tijd in,
     dan is hij meteen ingepland, alsof hij in dezelfde stap werd ingepland.
   - **Afwijzen.** Een reden is verplicht. De opdracht wordt geannuleerd en de klant leest de reden.

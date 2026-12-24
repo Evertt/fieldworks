@@ -270,7 +270,7 @@ describe("in North", () => {
 		const { page } = app;
 		await app.go(`/orders/${first}`);
 		expect(await page.getByRole("link", { name: "Edit" }).count()).toBe(0);
-		expect(await page.getByRole("button", { name: "Delete" }).count()).toBe(0);
+		expect(await page.getByRole("button", { name: "More actions" }).count()).toBe(0);
 		await app.go(`/orders/${first}/edit`);
 		await page.getByText(`${first} is invoiced`).waitFor();
 		expect(await page.getByRole("button", { name: "Save order" }).count()).toBe(0);

@@ -10,7 +10,16 @@ import { beforeAll, describe, expect, test } from "vite-plus/test";
 
 import { demoPdf } from "#lib/server/db/seed/documents.ts";
 
-import { baseURL, mobileViewport, organizations, rows, useApp, users, value } from "./app.ts";
+import {
+	addRow,
+	baseURL,
+	mobileViewport,
+	organizations,
+	rows,
+	useApp,
+	users,
+	value,
+} from "./app.ts";
 import { signedInPage } from "./portal-helpers.ts";
 
 const { shltr } = organizations;
@@ -81,6 +90,7 @@ describe("a unit's documents", () => {
 				`select title, customer_visible from order_document where title like 'Toegangsplan%'`,
 			);
 		await app.go(`/orders/${number}`);
+		await addRow(app.page).getByRole("button", { name: "Document", exact: true }).click();
 		const card = app.page.locator("[data-documents-card]");
 		const form = card.locator("[data-add-document]");
 		await form.getByLabel("Title").fill("Toegangsplan");

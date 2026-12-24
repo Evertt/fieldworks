@@ -9,6 +9,7 @@
 
 	import { joinValues } from "#lib/components/data-table/url-state.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import FirstFew from "#lib/components/first-few.svelte";
 	import { EquipmentLink } from "#lib/equipment/components.ts";
 	import { unitLine, unitTitle } from "#lib/equipment/index.ts";
 	import { formatCents, formatDate, formatNumber } from "#lib/i18n/index.ts";
@@ -39,54 +40,58 @@
 			</Card.Action>
 		{/if}
 	</Card.Header>
-	<Card.Content>
+	<Card.Content class="flex flex-col gap-4">
 		{#if activity.orders.length}
-			<ul aria-label={m.customers_recent_title()} class="flex flex-col divide-y">
-				{#each activity.orders as order (order.id)}
-					<li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
-						<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-							<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-								<OrderLink number={order.number} />
-								<TypeLabel type={order.type} />
-							</div>
-							{#if order.equipment}
-								<EquipmentLink
-									serialNumber={order.equipment.serialNumber}
-									class="truncate text-sm text-muted-foreground underline-offset-4 hover:underline"
-								>
-									{[unitTitle(order.equipment), unitLine(order.equipment)]
-										.filter(Boolean)
-										.join(" · ")}
-									{#if order.unitCount > 1}
-										<span class="tabular-nums">
-											+{formatNumber(order.unitCount - 1)}
+			<FirstFew items={activity.orders}>
+				{#snippet children(orders)}
+					<ul aria-label={m.customers_recent_title()} class="flex flex-col divide-y">
+						{#each orders as order (order.id)}
+							<li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+								<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+									<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+										<OrderLink number={order.number} />
+										<TypeLabel type={order.type} />
+									</div>
+									{#if order.equipment}
+										<EquipmentLink
+											serialNumber={order.equipment.serialNumber}
+											class="truncate text-sm text-muted-foreground underline-offset-4 hover:underline"
+										>
+											{[unitTitle(order.equipment), unitLine(order.equipment)]
+												.filter(Boolean)
+												.join(" · ")}
+											{#if order.unitCount > 1}
+												<span class="tabular-nums">
+													+{formatNumber(order.unitCount - 1)}
+												</span>
+											{/if}
+										</EquipmentLink>
+									{:else}
+										<span class="text-sm text-muted-foreground">
+											{m.customers_recent_new_installation()}
 										</span>
 									{/if}
-								</EquipmentLink>
-							{:else}
-								<span class="text-sm text-muted-foreground">
-									{m.customers_recent_new_installation()}
-								</span>
-							{/if}
-						</div>
-						<EnumBadge display={orderStatusDisplay} value={order.status} />
-						<div class="flex w-32 flex-col items-end">
-							<span data-cost="total" class="text-sm font-medium tabular-nums">
-								{formatCents(order.total)}
-							</span>
-							<span class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-								{#if order.completedAt}
-									{m.customers_recent_completed({ date: formatDate(order.completedAt) })}
-								{:else if order.scheduledFor}
-									{m.customers_recent_scheduled({ date: formatDate(order.scheduledFor) })}
-								{:else}
-									{m.customers_recent_created({ date: formatDate(order.createdAt) })}
-								{/if}
-							</span>
-						</div>
-					</li>
-				{/each}
-			</ul>
+								</div>
+								<EnumBadge display={orderStatusDisplay} value={order.status} />
+								<div class="flex w-32 flex-col items-end">
+									<span data-cost="total" class="text-sm font-medium tabular-nums">
+										{formatCents(order.total)}
+									</span>
+									<span class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+										{#if order.completedAt}
+											{m.customers_recent_completed({ date: formatDate(order.completedAt) })}
+										{:else if order.scheduledFor}
+											{m.customers_recent_scheduled({ date: formatDate(order.scheduledFor) })}
+										{:else}
+											{m.customers_recent_created({ date: formatDate(order.createdAt) })}
+										{/if}
+									</span>
+								</div>
+							</li>
+						{/each}
+					</ul>
+				{/snippet}
+			</FirstFew>
 		{:else}
 			<Empty.Root class="p-6">
 				<Empty.Header>

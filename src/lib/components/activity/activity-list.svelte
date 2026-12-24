@@ -15,7 +15,7 @@
 		label = m.activity_log(),
 		empty = m.activity_none_description(),
 	}: {
-		entries: ActivityEntry[];
+		entries: readonly ActivityEntry[];
 		/** The list's accessible name. */
 		label?: string;
 		/** What it says without entries. */

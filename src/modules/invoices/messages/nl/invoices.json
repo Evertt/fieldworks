@@ -223,7 +223,6 @@
 	"invoices_not_invoiced": "Nog niet gefactureerd",
 	"invoices_voided_list": "Geannuleerd: {numbers}",
 	"invoices_new_for_customer": "Nieuwe factuur voor deze klant",
-	"invoices_once_completed": "Je kunt de opdracht factureren zodra die is afgerond.",
 	"invoices_bulk_create": "Factuur maken",
 	"invoices_bulk_create_title": "Factuur maken voor {orders}?",
 	"invoices_bulk_create_description": "Een conceptfactuur voor hun klant, met de opdrachten die afgerond zijn en nog niet op een factuur staan. Je kunt hem controleren voordat je hem verstuurt.",
@@ -375,5 +374,7 @@
 	"invoices_email_unavailable": "Controleer of de factuur is uitgebracht en het factuuradres actieve portaaltoegang tot alle locaties heeft.",
 	"invoices_email_failed": "De factuur is niet verstuurd. Controleer de mailinstellingen en probeer opnieuw.",
 	"invoices_email_body": "{company} heeft je factuur {number} gestuurd. Log in op het klantportaal om de factuur te bekijken of af te drukken.",
-	"invoices_email_empty": "Er zijn geen facturen met je gedeeld."
+	"invoices_email_empty": "Er zijn geen facturen met je gedeeld.",
+	"invoices_invoice_order": "Factureren",
+	"invoices_open_draft": "Conceptfactuur openen"
 }

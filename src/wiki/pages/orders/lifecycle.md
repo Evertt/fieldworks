@@ -50,11 +50,11 @@ The moves have a name, a **verb**, and a person who makes them:
   the job in progress, with the customer's signature.
 - **Invoicing** makes a completed order _invoiced_ when an invoice for it is issued, and completed
   again if that invoice is voided.
-- **The office** can also _set_ a status by hand: in the order form, the list's status column, or a
-  bulk action. By hand it can give an order any of quote, scheduled, on the way, in progress,
+- **The office** can also _set_ a status by hand: in the order form, on its page, in the list's
+  status column, or with a bulk action. By hand it can give an order any of quote, scheduled, on the way, in progress,
   completed or cancelled, but never invoiced, and never to an order that is invoiced or awaiting acceptance.
 
-A status set in the list or by a bulk action can be [undone](/wiki/across/undo) within 30 seconds,
+A status set on the page, in the list or by a bulk action can be [undone](/wiki/across/undo) within 30 seconds,
 and so can planning on the [schedule](/wiki/modules/schedule), assigning an engineer from the list,
 and deleting the order. An owner or admin can restore a deleted order for 30 days, including
 its photos. If a customer reported the order, a new status, date or time is final, since
@@ -69,6 +69,15 @@ order may be given by hand, and the engineer portal shows **On my way** only on 
 They can't disagree with the server, because they ask the same table.
 
 <TryIt as="planner" />
+
+## On the order's page
+
+The top of an order's page shows how far it is: its steps, who does it and when. Beside them is one
+button for what comes next: **Accept** a report, **Schedule** a new order, **Reschedule** a planned
+one, **Invoice** a completed one. Click the status beside the order's number to give it another.
+
+What an order doesn't have yet, such as photos, documents, messages, time or supplier costs, is
+under **Add**, below the units. Its card appears once there is something in it.
 
 ## Statistics
 

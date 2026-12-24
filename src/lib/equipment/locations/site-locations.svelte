@@ -9,6 +9,8 @@
 	import PrinterIcon from "@lucide/svelte/icons/printer";
 	import type { ComponentProps } from "svelte";
 
+	import FirstFew from "#lib/components/first-few.svelte";
+
 	import LocationDialog from "./location-dialog.svelte";
 	import LocationRow from "./location-row.svelte";
 
@@ -43,11 +45,15 @@
 		</div>
 	</div>
 	{#if locations.length}
-		<ul class="divide-y rounded-md border px-3">
-			{#each locations as location (location.id)}
-				<LocationRow {location} />
-			{/each}
-		</ul>
+		<FirstFew items={locations} limit={3}>
+			{#snippet children(shown)}
+				<ul class="divide-y rounded-md border px-3">
+					{#each shown as location (location.id)}
+						<LocationRow {location} />
+					{/each}
+				</ul>
+			{/snippet}
+		</FirstFew>
 	{:else}
 		<p class="text-sm text-muted-foreground">{m.equipment_locations_none()}</p>
 	{/if}

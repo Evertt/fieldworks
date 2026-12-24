@@ -76,5 +76,7 @@
 	"schedule_later": "Move {number} later",
 	"schedule_keep_times": "Appointment times stay the same.",
 	"schedule_arranged": "Stop order saved",
-	"schedule_stop_log": "{name} · Stop {position}"
+	"schedule_stop_log": "{name} · Stop {position}",
+	"schedule_plan": "Schedule",
+	"schedule_replan": "Reschedule"
 }

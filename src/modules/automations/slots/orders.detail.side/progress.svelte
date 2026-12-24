@@ -1,7 +1,8 @@
 <!--
 	@component
 	The order's own statuses on its page in the office (`orders.detail.side`): how it stands, how it
-	got there, and a button to give it another. Nothing for a tenant without statuses.
+	got there, and a button to give it another. Nothing until it got one: the page's
+	"Add" row gives the first (`orders.detail.add`).
 -->
 <script lang="ts">
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
@@ -19,17 +20,13 @@
 	);
 </script>
 
-{#if data.history.length || data.choices.length}
+{#if data.history.length}
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{m.automations_progress()}</Card.Title>
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-4">
-			{#if data.history.length}
-				<History history={data.history} />
-			{:else}
-				<p class="text-sm text-muted-foreground">{m.automations_no_progress()}</p>
-			{/if}
+			<History history={data.history} />
 			{#if data.choices.length}
 				<StatusDialog form={giveOrderStatus.for(String(id))} orderId={id} choices={data.choices} />
 			{/if}

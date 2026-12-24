@@ -6,15 +6,13 @@
 	after received. The steps are `timelineSteps()`'s.
 -->
 <script lang="ts">
-	import CheckIcon from "@lucide/svelte/icons/check";
-	import XIcon from "@lucide/svelte/icons/x";
-
+	import StepMark from "#lib/components/step-mark.svelte";
+	import { stepLabel } from "#lib/components/steps.ts";
 	import { formatDate, formatDateTime } from "#lib/i18n/index.ts";
 	import { cn } from "#lib/utils.ts";
 
 	import {
 		type StepDetail,
-		type StepState,
 		type TimelineOrder,
 		type TimelineStepKey,
 		timelineSteps,
@@ -71,20 +69,6 @@
 				return [detail.reason];
 		}
 	}
-
-	/** What a screen reader hears of where a step stands. */
-	function stateLabel(state: StepState) {
-		switch (state) {
-			case "done":
-				return m.client_timeline_done();
-			case "current":
-				return m.client_timeline_current();
-			case "upcoming":
-				return m.client_timeline_upcoming();
-			case "ended":
-				return null;
-		}
-	}
 </script>
 
 <Card.Root data-order-timeline>
@@ -95,7 +79,7 @@
 		<ol class="flex flex-col">
 			{#each steps as step, index (step.key)}
 				{@const last = index === steps.length - 1}
-				{@const said = stateLabel(step.state)}
+				{@const said = stepLabel(step.state)}
 				<li
 					class="relative flex gap-3 pb-6 last:pb-0"
 					data-step={step.key}
@@ -112,24 +96,7 @@
 							aria-hidden="true"
 						></span>
 					{/if}
-					<span
-						class={cn(
-							"relative flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-							step.state === "done" && "border-primary bg-primary text-primary-foreground",
-							step.state === "current" && "border-primary bg-background text-primary",
-							step.state === "upcoming" && "border-border bg-background",
-							step.state === "ended" && "border-destructive/40 bg-destructive/10 text-destructive",
-						)}
-						aria-hidden="true"
-					>
-						{#if step.state === "done"}
-							<CheckIcon class="size-3.5" />
-						{:else if step.state === "ended"}
-							<XIcon class="size-3.5" />
-						{:else if step.state === "current"}
-							<span class="size-2 rounded-full bg-primary"></span>
-						{/if}
-					</span>
+					<StepMark state={step.state} />
 					<div class="flex min-w-0 flex-col gap-0.5 pt-0.5">
 						<p
 							class={cn(

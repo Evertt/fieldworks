@@ -26,18 +26,15 @@
 </script>
 
 <script lang="ts">
-	import BadgeSelect, { type BadgeOption } from "#lib/components/badge-select.svelte";
 	import { cellFilter } from "#lib/components/data-table/cell-filter.svelte.ts";
-	import { ran } from "#lib/components/form/submitted.ts";
-	import { toastChange } from "#lib/components/undo/undo-toast.ts";
 	import type { OrderStatus } from "#lib/models.ts";
 
 	import { orderStatusDisplay } from "../display.ts";
 	import type { OrderTag } from "../extensions.ts";
-	import { statusChoices } from "../lifecycle.ts";
 	import OrderTags from "../ui/order-tags.svelte";
+	import StatusSelect from "../ui/status-select.svelte";
+	import { changeOrderStatus } from "./change-status.ts";
 	import { getOrderFacets, getOrders } from "./order-list.remote.ts";
-	import { setOrderStatus } from "./order-status.remote.ts";
 
 	let {
 		id,
@@ -58,50 +55,20 @@
 	// Clicking the badge filters the table by the status; its arrow changes it.
 	const filter = cellFilter(() => ({ value: status, label: orderStatusDisplay[status].label }));
 
-	const option = (value: OrderStatus): BadgeOption<OrderStatus> => ({
-		value,
-		label: orderStatusDisplay[value].label,
-		icon: orderStatusDisplay[value].icon,
-		variant: orderStatusDisplay[value].tone,
-	});
-
-	async function change(to: OrderStatus) {
-		// `statusChoices()` offers only these; the server checks again.
-		if (to === "invoiced" || to === "awaiting_acceptance") return;
-		const sentAt = Date.now();
-		let answer: Awaited<ReturnType<typeof setOrderStatus>> | undefined;
-		await ran(async () => {
-			answer = await setOrderStatus({ id, status: to }).updates(
+	const change = (to: OrderStatus) =>
+		changeOrderStatus({ id, number }, to, {
+			updates: [
 				getOrders(query(id)).withOverride((current) => ({
 					...current,
 					rows: current.rows.map((row) => (row.id === id ? { ...row, status: to } : row)),
 				})),
 				getOrderFacets,
-			);
-		}, m.orders_status_change_failed({ number }));
-		if (!answer?.changed) return;
-		toastChange(
-			m.orders_status_changed({
-				number,
-				status: orderStatusDisplay[to].label.toLowerCase(),
-			}),
-			answer.undo,
-			{
-				sentAt,
-				final: answer.final ? [{ label: number, reason: answer.final }] : undefined,
-				updates: () => [getOrders, getOrderFacets],
-			},
-		);
-	}
+			],
+			undone: () => [getOrders, getOrderFacets],
+		});
 </script>
 
 <div class="flex flex-wrap items-center gap-1">
-	<BadgeSelect
-		current={option(status)}
-		options={fixed ? [] : statusChoices(status).map(option)}
-		label={m.orders_status_of({ number })}
-		onchange={change}
-		filter={fixed ? undefined : filter}
-	/>
+	<StatusSelect {number} {status} {fixed} onchange={change} filter={fixed ? undefined : filter} />
 	<OrderTags {tags} />
 </div>

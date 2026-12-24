@@ -37,7 +37,8 @@ kinds:
 | **Daily job**   | work to do once a day, as the system           | maintenance's plans that become orders                |
 
 A page that shows what a slot contributes puts each part in its own boundary. If a module's card
-fails, that card shows a notice and the rest of the page carries on.
+fails, that card shows a notice and the rest of the page carries on. A card with nothing in it stays
+off the page: the module puts a button in the page's **Add** row instead (`equipment.detail.add`).
 
 <Diagram viewBox="0 0 440 170" label="A core page offers a slot. Modules that are on, such as materials and condition, contribute to it. A module that is off does not.">
 	<g font-size="12" text-anchor="middle">

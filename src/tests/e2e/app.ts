@@ -71,6 +71,15 @@ const statTileNamed = (scope: Page | Locator, label: string) =>
 		}),
 	});
 
+/** Asks for the deletion of the record whose page this is, in its menu (`<RecordPage remove>`). */
+export async function askToDelete(page: Page) {
+	await page.getByRole("button", { name: "More actions" }).click();
+	await page.getByRole("menuitem", { name: "Delete" }).click();
+}
+
+/** A record's page's buttons for what the record doesn't have yet (`<RecordPage>`). */
+export const addRow = (page: Page) => page.locator("[data-add-row]");
+
 /** A stat tile's value, by the tile's label. */
 export const statTile = (scope: Page | Locator, label: string) =>
 	statTileNamed(scope, label).locator("[data-stat-value]");
