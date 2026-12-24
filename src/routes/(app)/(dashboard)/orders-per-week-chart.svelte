@@ -6,14 +6,14 @@
 <script lang="ts">
 	import { BarChart } from "layerchart";
 
+	import ChartTable from "#lib/components/charts/chart-table.svelte";
+	import { settledWidth } from "#lib/components/charts/settled-width.ts";
 	import type { ChartConfig } from "#lib/components/ui/chart/index.ts";
 	import { formatDate, formatNumber, formatShortDay } from "#lib/i18n/index.ts";
 	import { orderStatuses } from "#lib/models.ts";
 	import { orderStatusDisplay } from "#lib/orders/index.ts";
 
-	import ChartTable from "./chart-table.svelte";
 	import type { OrdersInWeek } from "./dashboard-charts.ts";
-	import { settledWidth } from "./settled-width.ts";
 
 	let { data }: { data: OrdersInWeek[] } = $props();
 

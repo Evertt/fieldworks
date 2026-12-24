@@ -4,6 +4,7 @@
  */
 import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
 
+import { startOfDay } from "#lib/dates.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import {
 	currentTenant,
@@ -20,6 +21,7 @@ import { sendMail } from "#lib/server/mail/index.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
+import { materialTurnover } from "#modules/materials/api/lines.server.ts";
 import { formatQuantity } from "#modules/materials/api/quantity.ts";
 import {
 	deliveryPlaces,
@@ -160,6 +162,39 @@ export async function toReorder() {
 		)
 		.orderBy(asc(material.stock), asc(material.name))
 		.limit(MOST);
+}
+
+/**
+ * What the materials used in `year` brought in, the most first, and what's left of it after what they
+ * cost at the last purchase; `null` for one that was never bought here.
+ */
+export async function materialSales(year: number) {
+	const first = new Temporal.PlainDate(year, 1, 1);
+	const [sold, catalog] = await Promise.all([
+		materialTurnover(startOfDay(first), startOfDay(first.add({ years: 1 }))),
+		db
+			.select({
+				id: material.id,
+				sku: material.sku,
+				name: material.name,
+				unit: material.unit,
+				stock: material.stock,
+				unitCost: materialSupplier.unitCost,
+			})
+			.from(material)
+			.leftJoin(materialSupplier, boughtAt())
+			.where(inTenant(material)),
+	]);
+	const known = new Map(catalog.map((each) => [each.id, each]));
+	return sold
+		.flatMap(({ materialId, ...sales }) => {
+			const each = known.get(materialId);
+			if (!each) return [];
+			const margin =
+				each.unitCost === null ? null : sales.turnover - Math.round(sales.used * each.unitCost);
+			return [{ ...each, ...sales, margin }];
+		})
+		.toSorted((a, b) => b.turnover - a.turnover || a.name.localeCompare(b.name));
 }
 
 async function find(tx: Transaction, id: number, status: PurchaseStatus) {

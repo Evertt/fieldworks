@@ -119,6 +119,9 @@ export const formatLongDay = dateFormatter({ weekday: "long", day: "numeric", mo
 /** Formats a month, e.g. `October 2026`, in Dutch `oktober 2026`. */
 export const formatMonth = dateFormatter({ month: "long", year: "numeric" });
 
+/** Formats a month of a known year, e.g. `Oct`, in Dutch `okt`. */
+export const formatShortMonth = dateFormatter({ month: "short" });
+
 /**
  * Formats a day stored as text, e.g. in the activity log: `yyyy-mm-dd`, or, as logged before days
  * were days (`Temporal.PlainDate`), the moment of its midnight, e.g. `2026-10-11T22:00:00.000Z`.

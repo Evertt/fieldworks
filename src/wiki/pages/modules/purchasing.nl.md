@@ -27,6 +27,11 @@ magazijn, of een bus. Het staat meteen op voorraad, met het nummer van de inkoop
 geschiedenis van het materiaal. Een levering in delen kan ook: de order blijft open tot alles er is,
 of tot je de rest annuleert.
 
+## Zie wat het opbrengt
+
+**Omzet en marge** toont de materialen op opdrachten die in een jaar zijn afgerond: hoeveel, voor
+hoeveel, en wat er overblijft na wat ze bij je laatste inkoop kostten.
+
 Leveranciers staan onder **Leveranciers** op dezelfde pagina. Alleen kantoor ziet de inkoop: monteurs
 en klanten zien nooit wat iets jou kost.
 

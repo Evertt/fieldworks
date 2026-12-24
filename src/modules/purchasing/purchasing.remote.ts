@@ -1,7 +1,7 @@
 /** Purchase orders and suppliers: any office member's, like the stock they fill. */
 import * as v from "valibot";
 
-import { id } from "#lib/schema.ts";
+import { id, yearBounds } from "#lib/schema.ts";
 
 import { purchaseFields, receiptFields, supplierFields } from "./fields.ts";
 import { purchaseStatuses } from "./model.ts";
@@ -9,6 +9,7 @@ import { form, query } from "./remote-functions.ts";
 import {
 	cancelPurchase,
 	listPurchases,
+	materialSales,
 	placePurchase,
 	purchaseChoices,
 	readPurchase,
@@ -22,6 +23,10 @@ export const getPurchases = query(v.array(v.picklist(purchaseStatuses)), listPur
 export const getPurchase = query(v.string(), readPurchase);
 export const getPurchaseChoices = query(purchaseChoices);
 export const getToReorder = query(toReorder);
+export const getMaterialSales = query(
+	v.pipe(v.number(), v.integer(), v.minValue(yearBounds.min), v.maxValue(yearBounds.max)),
+	materialSales,
+);
 export const getSuppliers = query(suppliers);
 
 export const storePurchase = form(purchaseFields, async (input) => savePurchase(input));

@@ -77,5 +77,15 @@
 	"purchasing_enum_purchase_status_draft": "Draft",
 	"purchasing_enum_purchase_status_ordered": "Ordered",
 	"purchasing_enum_purchase_status_received": "Received",
-	"purchasing_enum_purchase_status_cancelled": "Cancelled"
+	"purchasing_enum_purchase_status_cancelled": "Cancelled",
+	"purchasing_sales": "Turnover and margin",
+	"purchasing_sales_description": "The materials used on orders completed in a year, against what they cost last time.",
+	"purchasing_sales_used": "Used",
+	"purchasing_sales_turnover": "Turnover",
+	"purchasing_sales_margin": "Margin",
+	"purchasing_sales_stock": "In stock now",
+	"purchasing_sales_unknown": "Margin unknown for materials you haven't ordered here yet.",
+	"purchasing_sales_none": "No materials were used in this year.",
+	"purchasing_sales_before": "The year before",
+	"purchasing_sales_after": "The year after"
 }

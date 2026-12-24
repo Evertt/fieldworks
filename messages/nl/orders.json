@@ -400,5 +400,22 @@
 	"orders_purchase_edit": "Inkoop wijzigen",
 	"orders_purchase_remove": "Inkoop {reference} verwijderen?",
 	"orders_purchase_missing": "Inkoop niet gevonden",
-	"orders_purchase_limit": "Vul een bedrag onder 100 miljoen euro in."
+	"orders_purchase_limit": "Vul een bedrag onder 100 miljoen euro in.",
+	"orders_statistics": "Statistieken",
+	"orders_statistics_description": "De opdrachten die in een jaar zijn gemaakt, naar wat ervan is geworden.",
+	"orders_statistics_per_month": "Opdrachten per maand",
+	"orders_statistics_year_before": "Het jaar ervoor",
+	"orders_statistics_year_after": "Het jaar erna",
+	"orders_statistics_all_types": "Alle soorten",
+	"orders_statistics_month": "Maand",
+	"orders_statistics_per_type": "Per soort",
+	"orders_statistics_made": "Gemaakt",
+	"orders_statistics_done": "Afgerond",
+	"orders_statistics_cancelled": "Geannuleerd",
+	"orders_statistics_hours": "Gewerkte uren",
+	"orders_statistics_days": "Dagen tot afgerond",
+	"orders_statistics_days_note": "De helft van de opdrachten was binnen zoveel dagen afgerond.",
+	"orders_statistics_customers": "Meeste opdrachten",
+	"orders_statistics_engineers": "Monteurs",
+	"orders_statistics_none": "In dit jaar zijn geen opdrachten gemaakt."
 }

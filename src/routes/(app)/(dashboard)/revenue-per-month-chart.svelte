@@ -6,6 +6,8 @@
 <script lang="ts">
 	import { BarChart } from "layerchart";
 
+	import ChartTable from "#lib/components/charts/chart-table.svelte";
+	import { settledWidth } from "#lib/components/charts/settled-width.ts";
 	import type { ChartConfig } from "#lib/components/ui/chart/index.ts";
 	import {
 		dateFormatter,
@@ -15,9 +17,7 @@
 		numberFormatter,
 	} from "#lib/i18n/index.ts";
 
-	import ChartTable from "./chart-table.svelte";
 	import type { RevenueInMonth } from "./dashboard-charts.ts";
-	import { settledWidth } from "./settled-width.ts";
 
 	let { data }: { data: RevenueInMonth[] } = $props();
 

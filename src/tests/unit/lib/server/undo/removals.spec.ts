@@ -109,6 +109,14 @@ test("customer with access notes, portal access and the modules' site and custom
 			"insert into shop_order_line(organization_id,order_id,material_id,sku,name,quantity,unit_price) select organization_id,?,id,sku,name,1,100 from material where organization_id=? limit 1",
 			[order, org],
 		);
+		const automation = await value<number>(
+			"insert into automation(organization_id,name,enabled,trigger,to_customer,to_reporter,to_engineers,alert) values(?,'Undo',1,'order',0,0,0,0) returning id",
+			[org],
+		);
+		await rows(
+			"insert into automation_customer(organization_id,automation_id,customer_id) values(?,?,?)",
+			[org, automation, id],
+		);
 		await rows(
 			"insert into partner_customer(organization_id,peer,source,customer_id) values(?,?,1,?)",
 			[org, organizationId("shltr"), id],

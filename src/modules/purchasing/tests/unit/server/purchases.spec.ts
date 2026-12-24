@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 
 import {
 	callOffPurchase,
+	getMaterialSales,
 	getPurchase,
 	getPurchaseChoices,
 	getPurchases,
@@ -127,6 +128,34 @@ test("a material that runs low is offered until it's ordered, at who sold it las
 	await as(north.member, () => submit(callOffPurchase, { id: String(order.id) }));
 	expect((await read(number)).order.status).toBe("cancelled");
 	expect(await low()).toMatchObject({ supplierId: from, unitCost: 250 });
+});
+
+test("a year's sales count the materials of orders completed in it, against their last cost", async () => {
+	const [bought, unknown] = [await part("SOLD-1", 0), await part("SOLD-2", 0)];
+	const number = await draft(await supplier("Margins"), bought);
+	const { order } = await read(number);
+	await as(north.member, () => submit(orderPurchase, { id: String(order.id) }));
+	const work = async (completed: string) => {
+		const id = await value<number>(
+			`insert into "order"(organization_id,number,customer_id,type,status,priority,description,labor_hours,completed_at)
+			 select ?, ?, min(id), 'repair', 'completed', 'normal', 'Sold', 0, ? from customer where organization_id = ? returning id`,
+			[org, `SOLD-${completed}`, Temporal.Instant.from(completed).epochMilliseconds / 1000, org],
+		);
+		for (const material of [bought, unknown]) {
+			await rows(
+				"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) values(?,?,?,2,400)",
+				[org, id, material],
+			);
+		}
+	};
+	await work("2019-03-01T12:00:00Z");
+	await work("2019-09-01T12:00:00Z");
+	await work("2020-02-01T12:00:00Z");
+	const sales = await as(north.member, () => data(getMaterialSales, 2019));
+	expect(sales).toMatchObject([
+		{ sku: "SOLD-1", used: 4, turnover: 1600, orders: 2, margin: 600 },
+		{ sku: "SOLD-2", used: 4, turnover: 1600, orders: 2, margin: null },
+	]);
 });
 
 test("half a piece doesn't come in, and neither does anything of a refused delivery", async () => {

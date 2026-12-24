@@ -41,6 +41,9 @@
 
 <PageHeader title={m.purchasing_title()} description={m.purchasing_description()}>
 	{#snippet actions()}
+		<Button variant="outline" href={resolve("/(app)/(modules)/purchasing/sales")}>
+			{m.purchasing_sales()}
+		</Button>
 		<Button variant="outline" href={resolve("/(app)/(modules)/purchasing/suppliers")}>
 			{m.purchasing_suppliers()}
 		</Button>

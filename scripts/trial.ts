@@ -34,6 +34,8 @@ const env = {
 	ORIGIN: origin,
 	BETTER_AUTH_URL: origin,
 	MOBILE_BACKEND: origin,
+	// Its mail is only logged.
+	SMTP_URL: "",
 };
 const run = (command: string, ...args: string[]) =>
 	execFileSync(command, args, { cwd: root, stdio: "inherit", env });

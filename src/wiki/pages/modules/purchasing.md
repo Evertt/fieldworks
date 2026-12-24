@@ -30,6 +30,11 @@ remembers what each material cost and where you bought it, for the next time.
 It goes straight into stock, with the purchase order's number in the material's history. A delivery
 in parts is fine: the order stays open until everything is there, or until you cancel the rest.
 
+## See what it brings in
+
+**Turnover and margin** lists the materials used on orders completed in a year: how much, for how
+much, and what's left after what they cost at your last purchase.
+
 Suppliers are under **Suppliers** on the same page. Only the office sees purchasing: engineers and
 customers never see what things cost you.
 

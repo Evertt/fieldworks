@@ -6,12 +6,18 @@
  * modules' cards on the order as its save does (`orders.committed`).
  */
 import { error } from "@sveltejs/kit";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
 
-import { isAwaitingAcceptance, isEditableOrder, type OrderStatus } from "#lib/models.ts";
+import {
+	doneOrderStatuses,
+	isAwaitingAcceptance,
+	isEditableOrder,
+	type OrderStatus,
+} from "#lib/models.ts";
 import { orderCommitted, orderByNumber } from "#lib/orders/server/index.ts";
-import { inTenant } from "#lib/server/auth/index.ts";
-import type { Transaction } from "#lib/server/db/index.ts";
+import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { db, type Transaction } from "#lib/server/db/index.ts";
+import { inList } from "#lib/server/db/parameters.ts";
 import { order } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -91,3 +97,29 @@ export async function quotedMaterials(
 			new Map(lines.map((line) => [line.materialId, line.unitPrice])),
 		);
 }
+
+/**
+ * What each of the tenant's materials brought in on the orders completed from `from` until `until`:
+ * how much of it was used and for how much (in cents, before the orders' own adjustments).
+ */
+export const materialTurnover = (from: Temporal.Instant, until: Temporal.Instant) =>
+	db
+		.select({
+			materialId: orderLine.materialId,
+			used: sql<number>`sum(${orderLine.quantity})`.mapWith(Number),
+			turnover: sql<number>`sum(round(${orderLine.quantity} * ${orderLine.unitPrice}))`.mapWith(
+				Number,
+			),
+			orders: sql<number>`count(distinct ${orderLine.orderId})`.mapWith(Number),
+		})
+		.from(orderLine)
+		.innerJoin(...tenantJoin(order, orderLine.orderId))
+		.where(
+			and(
+				inTenant(orderLine),
+				inList(order.status, doneOrderStatuses),
+				gte(order.completedAt, from),
+				lt(order.completedAt, until),
+			),
+		)
+		.groupBy(orderLine.materialId);
