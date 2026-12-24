@@ -17,7 +17,7 @@ export const addShopCategory = forManagers.form(newCategorySchema, async (input)
 
 /** Renames a category. */
 export const renameShopCategory = forManagers.form(renameCategorySchema, async (input) => {
-	await renameCategory(input.id, input.name);
+	await renameCategory(input.id, input.name, input.version);
 	void getShopCategories().refresh();
 });
 

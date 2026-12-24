@@ -8,6 +8,7 @@
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { toastChange } from "#lib/components/undo/undo-toast.ts";
 	import { currentDay, getTimeZone } from "#lib/dates.ts";
@@ -17,7 +18,7 @@
 	import { planFromPhone } from "./planner.remote.ts";
 
 	let {
-		order,
+		order: latest,
 	}: {
 		order: {
 			number: string;
@@ -28,29 +29,23 @@
 		};
 	} = $props();
 
-	let open = $state(false);
-	let version = $state<number>();
+	const shown = new ShownRecord(() => latest);
+	const order = $derived(shown.record);
 	const engineers = $derived(await getAssignableEngineers());
-	const form = $derived(planFromPhone.for(order.number));
+	const form = $derived(planFromPhone.for(shown.key));
 	const planned = $derived(order.scheduledFor?.toZonedDateTimeISO(getTimeZone()));
 	const day = $derived((planned?.toPlainDate() ?? currentDay()).toString());
 	const engineer = $derived(order.engineerId ? String(order.engineerId) : "");
 </script>
 
 <FormDialog
-	bind:open={
-		() => open,
-		(value) => {
-			if (value) version = order.version;
-			open = value;
-		}
-	}
+	bind:open={shown.open}
 	{form}
 	title={m.portal_planner_plan_order()}
 	description="{order.number}: {order.description}"
 	submitLabel={m.portal_planner_plan_order()}
 	submitIcon={CalendarPlusIcon}
-	hidden={{ number: order.number, version: String(version ?? order.version) }}
+	hidden={{ number: order.number, version: shown.version }}
 	ondone={(answer, sentAt) =>
 		toastChange(m.portal_planner_planned({ number: order.number }), answer?.undo, {
 			sentAt,

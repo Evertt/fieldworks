@@ -9,6 +9,7 @@
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
+	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 
 	import type { Checkpoint } from "../api/extensions.ts";
@@ -28,17 +29,28 @@
 
 	let {
 		open = $bindable(false),
-		material,
+		material: latest,
 		categories,
 		checkpoints,
 	}: {
 		open?: boolean;
-		material: { materialId: number; sku: string; name: string; product: Product | null };
+		material: {
+			version: number;
+			materialId: number;
+			sku: string;
+			name: string;
+			product: Product | null;
+		};
 		categories: { id: number; name: string }[];
 		checkpoints: Checkpoint[];
 	} = $props();
 
-	const form = $derived(saveShopProduct.for(String(material.materialId)));
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
+	);
+	const material = $derived(shown.record);
+	const form = $derived(saveShopProduct.for(shown.key));
 	const product = $derived(material.product);
 	const categoryOptions = $derived(
 		categories.map((category) => ({ value: String(category.id), label: category.name })),
@@ -53,7 +65,7 @@
 	{form}
 	title={m.shop_product_title({ sku: material.sku, name: material.name })}
 	description={m.shop_product_description()}
-	hidden={{ materialId: String(material.materialId) }}
+	hidden={{ version: shown.version, materialId: String(material.materialId) }}
 	done={m.shop_product_saved({ sku: material.sku })}
 	class="sm:max-w-lg"
 	bind:open

@@ -1,12 +1,3 @@
-/**
- * The schedule's remote functions on the seeded demo database: the week's board (the tenant's
- * engineers, the week's orders but cancelled ones, the backlog of open orders without a date, most
- * urgent first) and the month's six weeks, also for South once it has the module (South's records
- * only); the schedule dialog and a drag and drop move, which plan through core's
- * `transitionOrder()` (its rules are `src/tests/unit/lib/orders/server/lifecycle.spec.ts`'s), with
- * their refusals: North's order by its id, North's or an inactive engineer, an order that isn't
- * open. The server side of `schedule.test.ts` and `schedule.tenancy.test.ts`, which keep the board.
- */
 import type { InStatement } from "@libsql/client";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
@@ -23,6 +14,16 @@ import {
 	watchSchedule,
 } from "#modules/schedule/schedule.remote.ts";
 import { snapshot } from "#unit/lib/orders/server/order-form.test-support.ts";
+/**
+ * The schedule's remote functions on the seeded demo database: the week's board (the tenant's
+ * engineers, the week's orders but cancelled ones, the backlog of open orders without a date, most
+ * urgent first) and the month's six weeks, also for South once it has the module (South's records
+ * only); the schedule dialog and a drag and drop move, which plan through core's
+ * `transitionOrder()` (its rules are `src/tests/unit/lib/orders/server/lifecycle.spec.ts`'s), with
+ * their refusals: North's order by its id, North's or an inactive engineer, an order that isn't
+ * open. The server side of `schedule.test.ts` and `schedule.tenancy.test.ts`, which keep the board.
+ */
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,
@@ -269,9 +270,11 @@ describe("South, with the schedule switched on", () => {
 			`select id, name from engineer where organization_id = ? and active = 0 limit 1`,
 			[southId],
 		);
+		const version = await versionOf(south.owner, "order", own.id);
 		await as(south.owner, async () => {
 			const dialog = (engineerId: number) =>
 				submit(scheduleOrder, {
+					version,
 					id: String(own.id),
 					engineerId: String(engineerId),
 					day: "2026-11-03",
@@ -308,8 +311,10 @@ describe("the schedule dialog and a move", () => {
 			[northId],
 		);
 		const before = await snapshot(done.id);
+		const version = await versionOf(north.member, "order", done.id);
 		await as(north.member, async () => {
 			const dialog = await submit(scheduleOrder, {
+				version,
 				id: String(done.id),
 				engineerId: "",
 				day: "2026-11-03",
@@ -335,14 +340,24 @@ describe("the schedule dialog and a move", () => {
 			`select min(id) from engineer where organization_id = ? and active = 1`,
 			[northId],
 		);
+		const version = await versionOf(north.member, "order", quote.id);
 		await as(north.member, async () => {
 			const dialog = await submit(scheduleOrder, {
+				version,
 				id: String(quote.id),
 				engineerId: String(engineerId),
 				day: "2026-11-03",
 				time: "13:30",
 			});
 			expect(dialog).toMatchObject({ status: 200 });
+			const stale = await submit(scheduleOrder, {
+				id: String(quote.id),
+				version,
+				engineerId: "",
+				day: "2026-11-04",
+				time: "13:30",
+			});
+			expect(stale.issues?.[0].path).toEqual(["version"]);
 			const moved = await call(moveOrder, {
 				id: quote.id,
 				engineerId: null,

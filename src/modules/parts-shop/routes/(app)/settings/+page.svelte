@@ -42,8 +42,8 @@
 	<Card.Content class="flex flex-col gap-4">
 		{#if data.categories.length}
 			<ul class="flex flex-col divide-y">
-				{#each data.categories as category (category.id)}
-					{@const rename = renameShopCategory.for(String(category.id))}
+				{#each data.categories as category (`${category.id}-${category.version}`)}
+					{@const rename = renameShopCategory.for(`${category.id}-${category.version}`)}
 					{@const remove = deleteShopCategory.for(String(category.id))}
 					<li class="flex flex-col gap-2 py-3" data-shop-category={category.name}>
 						{#if manager}
@@ -54,7 +54,9 @@
 										if (await submitted(submit)) toast.success(m.shop_category_saved());
 									})}
 								>
-									<input {...rename.fields.id.as("hidden", String(category.id))} />
+									<input {...rename.fields.version.as("hidden", String(category.version))} /><input
+										{...rename.fields.id.as("hidden", String(category.id))}
+									/>
 									<Input
 										class="min-w-0 flex-1"
 										aria-label={m.shop_field_name()}

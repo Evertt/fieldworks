@@ -17,6 +17,10 @@ import { Refused } from "#lib/server/refused.ts";
 const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
 const logged = vi.fn();
 
+vi.mock("#lib/server/activity/version.ts", () => ({
+	versionsOf: () => new Map(),
+	refuseIfChanged: () => {},
+}));
 vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
 vi.mock("#lib/server/activity/index.ts", () => ({
 	recordActivity: (_tx: unknown, record: unknown) => logged(record),
@@ -189,7 +193,7 @@ describe("saving a type's setting", () => {
 });
 
 describe("the settings as they work", () => {
-	test("a type a module needs shows, also when it was hidden before the module was on", () => {
+	test("a type a module needs shows, also when it was hidden before the module was on", async () => {
 		locals.tenant = {
 			...tenant("north", ["maintenance"]),
 			orderTypes: {
@@ -201,9 +205,18 @@ describe("the settings as they work", () => {
 			inspection: { names: {}, hidden: false },
 			damage: { names: {}, hidden: true },
 		});
-		const setup = orderTypeSetup();
+		await db.insert(orderTypeSetting).values(
+			["inspection", "damage"].map((type) => ({
+				organizationId: "north",
+				type: type as "inspection" | "damage",
+				names: {},
+				hidden: true,
+			})),
+		);
+		const setup = await orderTypeSetup();
 		expect(setup.find((row) => row.type === "inspection")).toEqual({
 			type: "inspection",
+			version: 0,
 			names: {},
 			hidden: false,
 			selfPlan: false,

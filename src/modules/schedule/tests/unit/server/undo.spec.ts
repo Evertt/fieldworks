@@ -1,9 +1,3 @@
-/**
- * Undo of planning an order, from the board (`moveOrder`) and its dialog (`scheduleOrder`): the
- * order's status, engineer, date and stock come back together and nobody is mailed; what offers no
- * Undo (a move to where the order already is, a reported order), and what refuses one. What the
- * engine does for every operation is `src/tests/unit/lib/server/undo/undo.spec.ts`'s.
- */
 import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 
 import { moduleIds } from "#lib/modules/ids.ts";
@@ -11,6 +5,13 @@ import * as mail from "#lib/orders/server/reporter-mail.ts";
 import { moveOrder, scheduleOrder } from "#modules/schedule/schedule.remote.ts";
 import { undo } from "#routes/(app)/undo.remote.ts";
 import { setOut } from "#routes/(field)/my/portal.remote.ts";
+/**
+ * Undo of planning an order, from the board (`moveOrder`) and its dialog (`scheduleOrder`): the
+ * order's status, engineer, date and stock come back together and nobody is mailed; what offers no
+ * Undo (a move to where the order already is, a reported order), and what refuses one. What the
+ * engine does for every operation is `src/tests/unit/lib/server/undo/undo.spec.ts`'s.
+ */
+import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
 	call,
@@ -166,8 +167,10 @@ test("a move to another engineer and time comes back, keeping its stock", async 
 
 test("the dialog offers the same Undo", async () => {
 	const { id } = await fixture();
+	const version = await versionOf(north.member, "order", id);
 	const planned = await as(north.member, () =>
 		submit(scheduleOrder, {
+			version,
 			id: String(id),
 			engineerId: String(erik),
 			day: "2026-11-03",

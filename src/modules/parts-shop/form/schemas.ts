@@ -32,6 +32,7 @@ export const checkoutSchema = v.object({
 export const productSchema = v.pipe(
 	v.object({
 		materialId: id(),
+		version: v.optional(hiddenInt()),
 		inShop: v.optional(v.boolean(), false),
 		categoryId: optionalId(m.shop_category_required),
 		description: v.pipe(v.string(), v.trim(), v.maxLength(500)),
@@ -53,7 +54,11 @@ const categoryName = v.pipe(text(m.shop_category_name_required), v.maxLength(80)
 export const newCategorySchema = v.object({ name: categoryName });
 
 /** A category's new name. */
-export const renameCategorySchema = v.object({ id: id(), name: categoryName });
+export const renameCategorySchema = v.object({
+	version: v.optional(hiddenInt()),
+	id: id(),
+	name: categoryName,
+});
 
 /** A category to delete. */
 export const categoryIdSchema = v.object({ id: id() });

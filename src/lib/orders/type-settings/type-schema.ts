@@ -2,6 +2,7 @@ import * as v from "valibot";
 
 import { orderTypes } from "#lib/models.ts";
 import { type Locale, locales } from "#lib/paraglide/runtime.js";
+import { hiddenInt } from "#lib/schema.ts";
 
 import { orderTypeNameMax } from "../types.ts";
 
@@ -14,6 +15,7 @@ const name = v.pipe(
 
 /** A manager's setting for one order type: its names in each language, and whether it's hidden. */
 export const orderTypeSchema = v.object({
+	version: v.optional(hiddenInt()),
 	type: v.picklist(orderTypes),
 	names: v.object(
 		Object.fromEntries(locales.map((locale) => [locale, name])) as Record<Locale, typeof name>,

@@ -56,6 +56,12 @@ const countsAsPart = (type: string) =>
  * answer): the ones about themselves, and those about their parts, for a type whose parts count.
  */
 async function counting(type: Versioned, ids: readonly (string | number)[]) {
+	// An order type has a stable key even when its settings are back to defaults.
+	if (type === "order_type")
+		return {
+			own: and(inTenant(activity), countsItself(type), inList(activity.subjectId, ids))!,
+			ofParts: undefined,
+		};
 	const row = rowOf(type);
 	// The log has their ids as text. None count of a module that was switched off meanwhile.
 	const theirs =
@@ -112,13 +118,16 @@ export async function versionsOf<Id extends number | string>(
  * The single-statement form of versionsOf for an already access-scoped select. The outer
  * column must stay qualified even when Drizzle simplifies a single-table selection.
  */
-export function editVersion(type: Exclude<Versioned, "order" | "company">, column: SQLiteColumn) {
+export function editVersion(
+	type: Exclude<Versioned, "order_type" | "company">,
+	column: SQLiteColumn,
+) {
 	const key = sql`${sql.identifier(getTableName(column.table))}.${sql.identifier(column.name)}`;
-	return sql<number>`coalesce((select max(${activity.id}) from ${activity} where ${and(
-		inTenant(activity),
-		countsItself(type),
-		sql`${activity.subjectId} = cast(${key} as text)`,
-	)}), 0)`;
+	const newest = (scope: SQL | undefined, id: SQLiteColumn) =>
+		sql`coalesce((select max(${activity.id}) from ${activity} where ${and(inTenant(activity), scope, sql`${id} = cast(${key} as text)`)}), 0)`;
+	const own = newest(countsItself(type), activity.subjectId);
+	const parts = countsAsPart(type);
+	return parts ? sql<number>`max(${own},${newest(parts, activity.parentId)})` : sql<number>`${own}`;
 }
 
 /** A refusal that only loading the latest version gets past: the form shows it with a Reload. */

@@ -11,7 +11,8 @@ import {
 	type OrderPlan,
 	withFirstUnit,
 } from "#lib/orders/server/index.ts";
-import { date, id } from "#lib/schema.ts";
+import { date, hiddenInt, id } from "#lib/schema.ts";
+import { editVersion } from "#lib/server/activity/version.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -27,7 +28,8 @@ import { command, form, query } from "./remote-functions.ts";
 import { arrange, positions } from "./server/stops.ts";
 
 /** What a card on the board shows of an order. */
-const cardColumns = {
+const cardColumns = () => ({
+	version: editVersion("order", order.id),
 	id: order.id,
 	number: order.number,
 	type: order.type,
@@ -38,7 +40,7 @@ const cardColumns = {
 	scheduledFor: order.scheduledFor,
 	createdAt: order.createdAt,
 	customer: { id: customer.id, name: customer.name },
-};
+});
 
 /** The tenant's engineers, for the rows and names on the board and the calendar. */
 const engineers = () =>
@@ -86,7 +88,7 @@ async function forBoard<T extends { id: number }>(orders: T[]) {
 /** The tenant's orders scheduled on the days `from` to `to` (`yyyy-mm-dd`), except cancelled ones. */
 const scheduledIn = (days: { from: string; to: string }) =>
 	db
-		.select(cardColumns)
+		.select(cardColumns())
 		.from(order)
 		.innerJoin(...tenantJoin(customer, order.customerId))
 		.where(
@@ -116,7 +118,7 @@ export const getSchedule = query(date(m.schedule_week_required), async (day) => 
 		engineers(),
 		scheduledIn(week).then(forBoard),
 		db
-			.select(cardColumns)
+			.select(cardColumns())
 			.from(order)
 			.innerJoin(...tenantJoin(customer, order.customerId))
 			.where(
@@ -162,15 +164,18 @@ export const watchSchedule = query.live(() => live(boardTypes));
  * wrong (it isn't open, the engineer, a shortage of stock); a 404 if there's no such order. Answers
  * whether that changed it, with its Undo or why there's none.
  */
-const plan = ({ day, ...input }: OrderPlan) =>
+const plan = ({ day, ...input }: OrderPlan & { version?: number }) =>
 	runOperation(orderPlan, { ...input, day: day.toString() });
 
 /** The schedule dialog: plans an order, with the problems shown at its fields. */
-export const scheduleOrder = form(v.object({ id: id(), ...scheduleFields }), async (input) => {
-	const result = await plan(input);
-	await refreshRequested(getSchedule);
-	return result;
-});
+export const scheduleOrder = form(
+	v.object({ id: id(), version: v.optional(hiddenInt()), ...scheduleFields }),
+	async (input) => {
+		const result = await plan({ ...input, version: input.version ?? 0 });
+		await refreshRequested(getSchedule);
+		return result;
+	},
+);
 
 /** A drag and drop move; the client shows it right away and undoes it on an error. */
 export const moveOrder = command(v.object(moveFields), async (input) => {
