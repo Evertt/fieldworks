@@ -47,6 +47,10 @@ the ⋮ at the top) switches between them.
 - **Forgot your password?** on the sign-in page: the mail with the link is in the terminal.
 - **Settings, Automations**: your own statuses, and a mail or alert that follows from them.
 - **Hours and leave**, **Statistics** (on the Orders page), **Import** (in Settings).
+- **Trips**: a round of visits that engineers sign up for; one is waiting for a crew.
+- **Yearly budget**: on the Customers page and on a customer, what the year is expected to cost.
+- **Buildings and places**: on a customer, open a place for its units, documents and QR label.
+- **Account managers**: choose one on a customer, then tick **My customers** in the list.
 - **Partners**: sign in as Fieldworks Noord's owner to see the other side of a shared order.
 
 What's covered and what isn't: [parity.md](parity.md). Moving a tenant over: [import.md](import.md).
