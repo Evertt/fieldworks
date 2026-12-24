@@ -9,20 +9,41 @@ export function materials(
 	units: ReturnType<typeof equipment>,
 	{ jobs, assignment }: ReturnType<typeof orders>,
 ) {
+	const places = new Map<string, number | null>();
+	const matches = p.source.data.inventory_stocklocation.filter((r) =>
+		[r.name, r.identifier].some((s) => /^(warehouse|magazijn|hoofdmagazijn)$/i.test(s?.trim())),
+	);
+	const warehouse = matches.length === 1 ? matches[0].id : null;
+	p.review.push(
+		warehouse
+			? "Warehouse = inventory_stocklocation #" +
+					warehouse +
+					" (unique warehouse label), no location row"
+			: "No unique warehouse label. All source places kept separately, unlocated lines use warehouse.",
+	);
+	p.each("inventory_stocklocation", (r) => {
+		const name = [r.name, r.identifier].filter(Boolean).join(" · ") || "My24 #" + r.id;
+		places.set(r.id, r.id === warehouse ? null : p.id("stock_location", r.id, { name, active: 1 }));
+	});
+	const place = (id: string) => (id ? lookup(places, id, "stock location") : null);
 	const balances = group(p.source.data.inventory_stocklocationinventory, "material_id");
 	const catalog = new Map<
 		string,
-		{ id: number; stock: number; price: number; unit: string; used: number }
+		{ id: number; stock: number; price: number; unit: string; opening: Map<string, number> }
 	>();
 	p.each("inventory_material", (r) => {
 		const sku = r.identifier || "MY24-" + r.id;
 		const unit = materialUnits.find((u) => u === r.unit?.toLowerCase()) ?? "pcs";
 		if (unit !== r.unit?.toLowerCase()) p.review.push("material " + r.id + " check piece unit");
 		const price = money(r, "price_selling");
-		const stock = (balances.get(r.id) ?? []).reduce(
-			(n, b) => n + scaled(required(b.amount, "stock amount"), 100),
-			0,
-		);
+		const opening = new Map<string, number>([["", 0]]);
+		for (const b of balances.get(r.id) ?? []) {
+			const key = place(required(b.location_id, "location")) ? b.location_id : "";
+			const delta = scaled(required(b.amount, "stock amount"), 100);
+			if (unit === "pcs" && delta % 100) throw Error("fractional pieces");
+			opening.set(key, (opening.get(key) ?? 0) + delta);
+		}
+		const stock = [...opening.values()].reduce((a, b) => a + b, 0);
 		if (!Number.isSafeInteger(stock) || (unit === "pcs" && stock % 100))
 			throw Error("invalid stock");
 		const id = p.id("material", r.id, {
@@ -32,11 +53,19 @@ export function materials(
 			unit_price: price,
 			stock: stock / 100,
 		});
-		catalog.set(r.id, { id, stock, price, unit, used: 0 });
+		catalog.set(r.id, { id, stock, price, unit, opening });
 	});
 	p.each("inventory_stocklocationinventory", (r) => {
 		lookup(catalog, r.material_id, "material");
 	});
+	const salePlaces = new Map<string, string>();
+	for (const r of [
+		...p.source.data.order_orderline,
+		...p.source.data.mobile_assignedordermaterial,
+	]) {
+		const id = r.location_relation_inventory_id || r.location_id;
+		if (r.mutation_simple_id && id) salePlaces.set(r.mutation_simple_id, id);
+	}
 	const mutations = new Map<string, string>();
 	const attached = new Set<string>();
 	const positions = new Map<number, number>();
@@ -61,6 +90,12 @@ export function materials(
 				}
 			}
 			const material = r.material_relation_id || r.material_id;
+			const sourcePlace =
+				r.location_relation_inventory_id ||
+				r.location_id ||
+				salePlaces.get(r.mutation_simple_id) ||
+				"";
+			const locationId = place(sourcePlace);
 			const amount = scaled(r.amount, 100);
 			if (material) lookup(catalog, material, "material");
 			if (r.price_selling) money(r, "price_selling");
@@ -86,7 +121,7 @@ export function materials(
 			if (amount < 0 || (part.unit === "pcs" && amount % 100))
 				throw Error("invalid material quantity");
 			if (r.mutation_simple_id) {
-				const signature = [job.id, part.id, amount].join("/");
+				const signature = [job.id, part.id, amount, locationId].join("/");
 				const prior = mutations.get(r.mutation_simple_id);
 				if (prior) {
 					if (prior !== signature) throw Error("stock mutation disagrees between lines");
@@ -95,15 +130,18 @@ export function materials(
 				}
 				mutations.set(r.mutation_simple_id, signature);
 			}
-			p.put("order_line", key, {
+			const lineId = p.id("order_line", key, {
 				order_id: job.id,
 				material_id: part.id,
 				quantity: amount / 100,
 				unit_price: r.price_selling ? money(r, "price_selling") : part.price,
 			});
+			if (locationId)
+				p.put("order_line_location", key, { line_id: lineId, location_id: locationId });
 			if (holdsStock(job.status)) {
-				part.used += amount;
-				p.put("stock_movement", key, {
+				const bin = locationId ? sourcePlace : "";
+				part.opening.set(bin, (part.opening.get(bin) ?? 0) + amount);
+				const movement = p.id("stock_movement", key, {
 					material_id: part.id,
 					order_id: job.id,
 					order_number: job.number,
@@ -111,20 +149,27 @@ export function materials(
 					kind: "consumption",
 					created_at: job.created,
 				});
+				if (locationId)
+					p.put("stock_movement_location", key, { movement_id: movement, location_id: locationId });
 			}
 		});
 	// The exported snapshot is the closing balance, after all historical consumption.
 	for (const [key, part] of catalog) {
-		if (!Number.isSafeInteger(part.stock + part.used)) throw Error("stock exceeds precision");
-		p.put("stock_movement", "opening:" + key, {
-			material_id: part.id,
-			quantity: (part.stock + part.used) / 100,
-			kind: "opening_balance",
-			created_at: 0,
-		});
+		for (const [bin, amount] of part.opening) {
+			if (!Number.isSafeInteger(amount)) throw Error("stock exceeds precision");
+			const identity = "opening:" + key + (bin ? ":" + bin : "");
+			const movement = p.id("stock_movement", identity, {
+				material_id: part.id,
+				quantity: amount / 100,
+				kind: "opening_balance",
+				created_at: 0,
+			});
+			if (bin)
+				p.put("stock_movement_location", identity, {
+					movement_id: movement,
+					location_id: place(bin),
+				});
+		}
 	}
-	if (catalog.size)
-		p.review.push(
-			"Reconstructed opening balances from total stock and held order lines. Check unlinked mobile sales and price basis.",
-		);
+	return catalog;
 }

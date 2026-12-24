@@ -6,6 +6,7 @@ import { materials } from "./materials.ts";
 import { orders } from "./orders.ts";
 import { owners, people, equipment, partners } from "./people.ts";
 import { Plan, hash } from "./plan.ts";
+import { quotations } from "./quotations.ts";
 import { readSource } from "./source.ts";
 import { workforce } from "./time.ts";
 
@@ -79,7 +80,8 @@ export function migrateFolder(options: Options, log: (report: ReturnType<Plan["r
 		const peers = partners(p);
 		const units = equipment(p, owner);
 		const work = orders(p, owner, team, peers);
-		materials(p, units, work);
+		const catalog = materials(p, units, work);
+		quotations(p, owner, catalog, work.jobs);
 		workforce(p, team.workers);
 		files(p, units, work, options.publishPhotos);
 		try {

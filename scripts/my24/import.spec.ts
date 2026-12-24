@@ -62,6 +62,32 @@ function fixture() {
 			},
 		],
 		inventory_material: [{ identifier: "WIRE", name: "Wire", unit: "m", price_selling: "19.95" }],
+		inventory_stocklocation: [{ name: "Magazijn" }, { name: "Van", identifier: "V2" }],
+		quotation_quotation: [
+			{
+				quotation_id: "Q-2025-00001",
+				customer_relation_id: 1,
+				quotation_expire_days: 14,
+				created,
+				total: "4.30",
+				vat: "0.90",
+				accepted: true,
+			},
+			{ quotation_id: "No-lines", customer_relation_id: 1 },
+		],
+		quotation_quotationline: [
+			{
+				quotation_id: 1,
+				material_id: 1,
+				amount: "2",
+				material_name: "Wire",
+				price: "2.15",
+				vat_type: "21.0",
+				vat: "0.90",
+				total: "4.30",
+			},
+		],
+		quotation_offer: [{ quotation_id: 1, is_sent: true }],
 		inventory_stocklocationinventory: [
 			{ material_id: 1, location_id: 1, amount: "3" },
 			{ material_id: 1, location_id: 2, amount: "7" },
@@ -80,6 +106,7 @@ function fixture() {
 		order_order: [
 			{
 				order_id: "JOB-105",
+				quotation_id: 1,
 				customer_relation_id: 1,
 				external_identifier: "source-1",
 				order_type: "repair",
@@ -104,6 +131,7 @@ function fixture() {
 				equipment_id: 1,
 				product: "Cable",
 				material_relation_id: 1,
+				location_relation_inventory_id: 2,
 				amount: "2",
 				price_selling: "2.15",
 				mutation_simple_id: 77,
@@ -132,7 +160,7 @@ function fixture() {
 			},
 		],
 		mobile_assignedordermaterial: [
-			{ assigned_order_id: 1, material_id: 1, amount: "1.25" },
+			{ assigned_order_id: 1, material_id: 1, location_id: 2, amount: "1.25" },
 			{ assigned_order_id: 1, material_id: 1, amount: "2.00", mutation_simple_id: 77 },
 		],
 		mobile_assignedorderworkorder: [
@@ -253,6 +281,8 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 		expect(run().log).toContain("unsafe media path");
 		data.order_orderdocument[0] = doc;
 		const privateReport = check("--dry-run");
+		expect(privateReport).toContain("Warehouse = inventory_stocklocation #1");
+		expect(privateReport).toContain("quotation 2 and its lines");
 		expect(privateReport).toContain("signature images retained");
 		expect(privateReport).toContain("image retained as a private document");
 		verified = true;
@@ -328,6 +358,18 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 			expect(get("select * from workforce_time")?.minutes).toBe(60);
 			expect(get("select * from workforce_absence where type_id is not null")?.minutes).toBe(120);
 			expect(get("select * from equipment")?.price).toBe(1001);
+			expect(get("select * from quotation")).toMatchObject({
+				state: "accepted",
+				order_id: 1,
+				expires: "2025-04-13",
+			});
+			expect(get("select name from stock_location")?.name).toBe("Van · V2");
+			expect(get("select count(*) n from order_line_location")?.n).toBe(2);
+			expect(
+				get(
+					"select sum(quantity) n from stock_movement join stock_movement_location on movement_id=id",
+				)?.n,
+			).toBe(7);
 			expect(get("select * from material")).toMatchObject({ stock: 10, unit_price: 1995 });
 			expect(get("select sum(quantity) as n from stock_movement")?.n).toBe(10);
 			expect(get("select * from automation")?.enabled).toBe(0);
