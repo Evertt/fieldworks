@@ -10,9 +10,6 @@
 	import PublicShell from "../public-shell.svelte";
 	import { login } from "./login.remote.ts";
 
-	/** The mobile app has the portals, not the office (docs/agents/mobile.md). */
-	const roles = __MOBILE_BACKEND__ ? demoRoles.filter((role) => role !== "planner") : demoRoles;
-
 	const { email, _password, redirectTo } = login.fields;
 	const emailId = $props.id();
 	const passwordId = `${emailId}-password`;
@@ -69,7 +66,7 @@
 		<form {...demoSignIn} class="flex flex-col items-center gap-2 text-center">
 			<div class="flex flex-wrap items-center justify-center gap-2">
 				<span class="text-sm text-muted-foreground">{m.auth_demo_sign_in_as()}</span>
-				{#each roles as role (role)}
+				{#each demoRoles as role (role)}
 					<Button
 						variant="outline"
 						size="sm"

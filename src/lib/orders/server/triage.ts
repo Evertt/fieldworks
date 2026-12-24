@@ -15,6 +15,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { and, asc, desc, eq, gte, ne } from "drizzle-orm";
 
 import { getTimeZone } from "#lib/dates.ts";
+import { absences } from "#lib/engineers/extensions.ts";
 import { type OrderPriority, orderPriorities, type ReportFault } from "#lib/models.ts";
 import { isOneOf } from "#lib/one-of.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
@@ -26,6 +27,7 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
+import { collect } from "#lib/server/extensions.ts";
 import {
 	customer,
 	engineer,
@@ -145,7 +147,8 @@ interface Candidate {
 /**
  * The first moment an engineer can be there, and who: for an urgent report today (from the next
  * half hour, if the working day has room left), else from the next working day, on the day before
- * the deadline where the candidate has the fewest jobs, the specialty's engineers first. Exact and
+ * the deadline where the candidate has the fewest jobs, the specialty's engineers first, never one
+ * who's away that day. Exact and
  * deterministic, as the client asks: the model never reckons times.
  */
 async function suggestSlot(
@@ -194,12 +197,25 @@ async function suggestSlot(
 		days.push(day);
 	}
 
+	// Who's on leave or sick, whole days: an engineer who's away part of a day isn't proposed on it.
+	const absent = days.length
+		? (await collect(absences, { start: days[0], end: days[days.length - 1] })).flat()
+		: [];
+	const isAway = (id: number, day: Temporal.PlainDate) =>
+		absent.some(
+			(each) =>
+				each.engineerId === id &&
+				Temporal.PlainDate.compare(each.start, day) <= 0 &&
+				(!each.end || Temporal.PlainDate.compare(each.end, day) >= 0),
+		);
+
 	// The specialty's engineers first, so they win a tie.
 	const ranked = [...candidates].sort((a, b) => Number(b.matches) - Number(a.matches));
 	let best: { candidate: Candidate; day: Temporal.PlainDate; jobs: number } | undefined;
 	for (const day of days) {
 		let quietest: typeof best;
 		for (const candidate of ranked) {
+			if (isAway(candidate.id, day)) continue;
 			const jobs = load.get(`${candidate.id}/${day.toString()}`) ?? 0;
 			if (DAY_START + jobs * JOB_HOURS >= DAY_END) continue;
 			if (!quietest || jobs < quietest.jobs) quietest = { candidate, day, jobs };

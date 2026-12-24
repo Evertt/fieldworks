@@ -95,7 +95,10 @@ export const getMyWork = forEngineers.query(async () => {
 		};
 	});
 	const today = currentDay();
-	const next = groupByDay(visits, today).find((group) => group.day?.equals(today))?.orders[0];
+	// Where they're at work already, they needn't be shown the way to.
+	const next = groupByDay(visits, today)
+		.find((group) => group.day?.equals(today))
+		?.orders.find((job) => job.status !== "in_progress");
 	const record = next ? await readWorkRecord(await engineerWork({ id: next.id })) : null;
 	const site = record?.sites[0];
 	return {

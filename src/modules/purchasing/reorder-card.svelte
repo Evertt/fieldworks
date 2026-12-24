@@ -48,7 +48,7 @@
 							{onsaved}
 						/>
 					</div>
-					<ul class="grid gap-2 sm:grid-cols-2">
+					<ul class="grid gap-x-8 gap-y-2 2xl:grid-cols-2">
 						{#each materials as each (each.id)}
 							<li class="flex items-center justify-between gap-3 text-sm">
 								<span class="min-w-0 truncate">{each.name}</span>

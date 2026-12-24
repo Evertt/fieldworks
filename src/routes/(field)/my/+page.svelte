@@ -32,9 +32,10 @@
 			{group.label}
 			<span class="tabular-nums">· {formatNumber(group.orders.length)}</span>
 		</h2>
-		{#if work.next?.url && group.orders[0]?.id === work.next.id}
+		{@const next = group.orders.find((order) => order.id === work.next?.id)}
+		{#if work.next?.url && next}
 			<Button href={work.next.url} target="_blank" rel="noopener" variant="outline" size="lg"
-				>{m.portal_navigate_next({ name: group.orders[0].customer.name })}</Button
+				>{m.portal_navigate_next({ name: next.customer.name })}</Button
 			>
 		{/if}
 		{#each group.orders as order, i (order.id)}
