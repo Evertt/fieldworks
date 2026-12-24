@@ -25,6 +25,9 @@ test("office purchases stay private, separate from the order price and belong to
 	);
 	const input = { number, id: "", reference: "PO-9", supplier: "Example", amount: 123.45 };
 	const price = async () => (await as(north.member, () => data(getOrder, number))).totals;
+	expect(
+		(await as(north.owner, () => submit(savePurchase, { ...input, amount: 100000000 }))).status,
+	).toBe(400);
 	const before = await price();
 	expect((await as(north.owner, () => submit(savePurchase, input))).status).toBe(200);
 	const costs = () => as(north.member, () => data(getPurchases, number));

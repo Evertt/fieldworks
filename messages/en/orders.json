@@ -399,5 +399,6 @@
 	"orders_purchase_add": "Add purchase",
 	"orders_purchase_edit": "Edit purchase",
 	"orders_purchase_remove": "Delete purchase {reference}?",
-	"orders_purchase_missing": "Purchase not found"
+	"orders_purchase_missing": "Purchase not found",
+	"orders_purchase_limit": "Use a cost below 100 million euros."
 }
