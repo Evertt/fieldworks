@@ -202,7 +202,7 @@ export const mobileViewport = { width: 375, height: 812 };
 export interface App {
 	page: Page;
 	/** Opens a path of the app and waits until it's hydrated. */
-	go(path: string): Promise<Response | null>;
+	go: (path: string) => Promise<Response | null>;
 	/** The current path. */
 	path(): string;
 	/**

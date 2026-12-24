@@ -162,7 +162,7 @@ describe("adding photos later", () => {
 	});
 
 	test("the unit's timeline shows them with the order, in each shell", async () => {
-		const ids = (await photosOfOrder()).map((photo) => photo.id).sort();
+		const ids = (await photosOfOrder()).map((photo) => photo.id).sort((a, b) => a - b);
 		/** The photos the timeline shows with the order. */
 		const shown = (entries: { order?: string | null; photos?: { id: number }[] }[]) =>
 			[
@@ -172,7 +172,7 @@ describe("adding photos later", () => {
 						.flatMap((entry) => entry.photos ?? [])
 						.map((photo) => photo.id),
 				),
-			].sort();
+			].sort((a, b) => a - b);
 		const office = await as(shltr.member, () => data(getUnitTimeline, { serial: order.serial }));
 		expect(shown(office.entries)).toEqual(ids);
 		const field = await as(lev, () => data(getMyUnit, order.serial));

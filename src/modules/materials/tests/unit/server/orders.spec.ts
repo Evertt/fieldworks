@@ -147,18 +147,22 @@ describe("the engineer portal", () => {
 		const stored = () =>
 			rows(`select id, quantity, unit_price from order_line where order_id = ? order by id`, [job]);
 		const before = await stored();
+		const shown = async () =>
+			(await as(north.engineer, () => data(getFieldMaterials, number))).lines;
 		const read = async () =>
-			(await as(north.engineer, () => data(getFieldMaterials, number))).lines.map((line) => ({
+			(await shown()).map((line) => ({
 				id: String(line.id),
 				...add(line.materialId, line.quantity),
 			}));
+		const readWithoutIds = async () =>
+			(await shown()).map((line) => add(line.materialId, line.quantity));
 		// As the form sends them, and as an app that doesn't know their ids does.
 		expect((await save(await read())).status).toBe(200);
 		expect(await stored()).toEqual(before);
-		expect((await save((await read()).map(({ id: _, ...line }) => line))).status).toBe(200);
+		expect((await save(await readWithoutIds())).status).toBe(200);
 		expect(await stored()).toEqual(before);
 		// Without ids, which of the two is gone can't be told.
-		const [only] = (await read()).map(({ id: _, ...line }) => line);
+		const [only] = await readWithoutIds();
 		expect(await save([only])).toMatchObject({
 			status: 400,
 			issues: [{ message: expect.stringMatching(/different prices/) }],

@@ -61,7 +61,7 @@ van zijn payloads, bewaard onder een eigen URL.
   bewaarde antwoord wordt alleen gebruikt als de server niet bereikbaar is.
 - **Afgebakend.** De kantoorapp vertelt de worker van wie deze gegevens zijn (`swr:scope`:
   gebruiker, organisatie, taal, tijdzone en versie van de app), en elke scope heeft een eigen
-  cache. Afmelden of van organisatie wisselen verwijdert die. Zonder scope wordt niets bewaard. Zie <SourceLink path="src/routes/(app)/swr-worker.ts" line={55}>connectSwrWorker</SourceLink>.
+  cache. Afmelden of van organisatie wisselen verwijdert die. Zonder scope wordt niets bewaard. Zie <SourceLink path="src/routes/(app)/swr-worker.ts" line={57}>connectSwrWorker</SourceLink>.
 - **Opwarmen.** De worker onthoudt welke queries elke pagina deed, en vraagt ze opnieuw op voor de
   pagina's in de zijbalk zodra de shell er is (antwoorden ouder dan een uur), en voor een link als
   je er met de muis boven hangt.

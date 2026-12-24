@@ -45,7 +45,6 @@ import {
 	MAX_PHOTOS,
 	MAX_PHOTOS_BYTES,
 	mayAddPhotos,
-	type PhotoType,
 	photoTypes,
 } from "../photos.ts";
 import { findEngineerOrder } from "./field.ts";

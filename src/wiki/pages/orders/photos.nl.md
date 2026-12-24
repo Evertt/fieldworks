@@ -87,12 +87,12 @@ documenten met `<tenant>/equipment/`, dus de ene opruimronde ziet de bestanden v
 **Verzoekgroottes.** Workers nemen 100 MB per verzoek. Een eigen Node-server (`adapter-node`) neemt
 `BODY_SIZE_LIMIT`, 512 KB tenzij ingesteld: zet die op `26M` (README.md).
 
-- <SourceLink path="src/lib/orders/server/photos.ts" line={191}><code>addPhotosLater()</code></SourceLink>
-  en <SourceLink path="src/lib/orders/server/photos.ts" line={209}><code>removeOrderPhoto()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={107}><code>withStoredPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={190}><code>addPhotosLater()</code></SourceLink>
+  en <SourceLink path="src/lib/orders/server/photos.ts" line={208}><code>removeOrderPhoto()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={106}><code>withStoredPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={89}><code>withStoredFiles()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={277}><code>sweepOrderPhotos()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={298}><code>servePhoto()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={276}><code>sweepOrderPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={297}><code>servePhoto()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={137}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   en <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>

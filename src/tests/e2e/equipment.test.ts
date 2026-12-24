@@ -105,7 +105,7 @@ describe("in North", () => {
 		expect(
 			(
 				await timeline().evaluateAll((items) =>
-					items.map((item) => item.getAttribute("data-timeline-entry")),
+					items.map((item) => item.getAttribute("data-timeline-entry") ?? ""),
 				)
 			).toSorted(),
 		).toEqual(["unit.installed", "unit.warranty"]);

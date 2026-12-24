@@ -39,7 +39,9 @@ async function refreshQuery(href: string) {
 	const payloads = batch
 		? (JSON.parse(batch) as string[])
 		: [url.searchParams.get("payload") ?? ""];
-	await Promise.all(payloads.map((payload) => query_map.get(id)?.get(payload)?.resource.refresh()));
+	await Promise.all(
+		payloads.flatMap((payload) => query_map.get(id)?.get(payload)?.resource.refresh() ?? []),
+	);
 }
 
 /** The page's path as the worker remembers it. */

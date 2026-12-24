@@ -59,7 +59,7 @@ payloads, kept under a URL of its own.
   used only when the server can't be reached.
 - **Scoped.** The office shell tells the worker whose data this is (`swr:scope`: user,
   organization, language, time zone and app version), and each scope has a cache of its own.
-  Signing out or switching organization deletes it. Without a scope, nothing is cached. See <SourceLink path="src/routes/(app)/swr-worker.ts" line={55}>connectSwrWorker</SourceLink>.
+  Signing out or switching organization deletes it. Without a scope, nothing is cached. See <SourceLink path="src/routes/(app)/swr-worker.ts" line={57}>connectSwrWorker</SourceLink>.
 - **Warming.** The worker remembers which queries each page made, and asks for them again for the
   sidebar's pages once the shell is up (answers over an hour old) and for a link on hover.
 - **Live streams** (`query.live`) pass through; each answer that arrives from the server counts as a

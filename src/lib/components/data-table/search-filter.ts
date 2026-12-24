@@ -57,7 +57,8 @@ function shownText(value: unknown, meta: DataTableColumnMeta | undefined) {
 	if (value instanceof Temporal.PlainDate || value instanceof Temporal.Instant) {
 		return formatDate(value);
 	}
-	return String(value);
+	// What is left has a text of its own.
+	return String(value as string | number | boolean);
 }
 
 /**

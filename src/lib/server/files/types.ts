@@ -9,7 +9,7 @@ const startsWith = (bytes: Uint8Array, prefix: readonly number[], at = 0) =>
 	prefix.every((byte, i) => bytes[at + i] === byte);
 
 /** `text`'s bytes, for the signatures written as text (`%PDF-`, `RIFF`). */
-const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+const ascii = (text: string) => Array.from(text, (char) => char.charCodeAt(0));
 
 /** Whether `needle` occurs in `bytes`. */
 function contains(bytes: Uint8Array, needle: readonly number[]) {
