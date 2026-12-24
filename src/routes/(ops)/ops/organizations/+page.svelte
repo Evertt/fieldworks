@@ -21,7 +21,7 @@
 			title={m.settings_organizations_new()}
 			description={m.settings_organizations_new_description()}
 			submitLabel={m.settings_organizations_add()}
-			done={({ owner }) => m.settings_organizations_added({ email: owner })}
+			done={(added) => m.settings_organizations_added({ email: added!.owner })}
 		>
 			{#snippet trigger(props)}
 				<Button {...props}>

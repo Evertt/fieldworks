@@ -44,6 +44,7 @@ An installed app calls the server with the ids, arguments and answers of the day
 export MOBILE_BACKEND=http://localhost:4310    # the server's origin; https unless it's this machine
 pnpm mobile:ios                                # for the simulator
 APPLE_DEVELOPMENT_TEAM=<id> pnpm mobile:ios --device    # signed, onto the connected iPhone
+pnpm mobile:android                            # a debug build, onto the connected phone or emulator
 cargo test --manifest-path src-tauri/Cargo.toml --lib    # after a pnpm build:mobile
 ```
 
@@ -52,11 +53,17 @@ in it: after changing `icon.svg`, run `pnpm tauri icon src-tauri/icon.svg`. A fr
 lasts seven days. The simulator build wants the runtime of Xcode's own iOS version. The server is a production
 build (`pnpm build`, then `ORIGIN=$MOBILE_BACKEND pnpm preview --port 4310`).
 
+**Android** (`scripts/mobile-android.ts`): the same app, from a project the script makes in
+`src-tauri/gen/android` (not in git), with our icon, the camera's permission and no backup of the
+session. It wants Android Studio's SDK with an NDK, and `rustup`'s Android targets, which the first run
+adds. The phone's `localhost` is led to this Mac's (`adb reverse`). It was tried in an emulator only
+(signing in, the engineer's pages, going back, the camera, a link that leaves the app).
+
 ## Not there yet
 
-The wiki, changes made without a connection, push (it needs
-a paid Apple team), Android, and signing for a store. Elsewhere than on iOS the session is a plain
+The wiki, changes made without a connection (but notes), push (it needs
+a paid Apple team), and signing for a store. Elsewhere than on iOS the session is a plain
 file, and a PDF shows in the page.
 
 **Links that leave the app** (`tel:`, `mailto:`, `https:`): the webview does nothing with them, so
-`src-tauri/src/links.rs` hands them to iOS. A plain link is enough in a page.
+`src-tauri/src/links.rs` hands them to iOS, or on Android to the opener plugin. A plain link is enough in a page.

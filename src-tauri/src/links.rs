@@ -3,7 +3,7 @@
 
 use tauri::{
     plugin::{Builder, TauriPlugin},
-    Runtime, Url,
+    AppHandle, Manager, Runtime, Url,
 };
 
 /// Whether `url` is another app's rather than a page of this one. The pages have no web address of
@@ -26,23 +26,36 @@ fn internal(url: &Url) -> bool {
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("links")
-        .on_navigation(|_webview, url| {
+        .on_navigation(|webview, url| {
             if !leaves(url) {
                 return internal(url);
             }
-            open(url);
+            open(webview.app_handle(), url);
             false
         })
         .build()
 }
 
-#[cfg(not(target_os = "ios"))]
-fn open(url: &Url) {
-    eprintln!("Only the iPhone app opens external {} links", url.scheme());
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
+fn open<R: Runtime>(_app: &AppHandle<R>, url: &Url) {
+    eprintln!("Only a phone's app opens external {} links", url.scheme());
+}
+
+#[cfg(target_os = "android")]
+fn open<R: Runtime>(app: &AppHandle<R>, url: &Url) {
+    use tauri_plugin_opener::OpenerExt;
+
+    // The webview asks on the main thread, which the plugin needs to answer it.
+    let (app, url) = (app.clone(), url.to_string());
+    std::thread::spawn(move || {
+        if let Err(error) = app.opener().open_url(url, None::<&str>) {
+            eprintln!("A link couldn't be opened: {error}");
+        }
+    });
 }
 
 #[cfg(target_os = "ios")]
-fn open(url: &Url) {
+fn open<R: Runtime>(_app: &AppHandle<R>, url: &Url) {
     use objc2::MainThreadMarker;
     use objc2_foundation::{NSDictionary, NSString, NSURL};
     use objc2_ui_kit::UIApplication;

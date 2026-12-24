@@ -15,6 +15,12 @@ It makes the data the first time, builds the server and the app, and opens the a
 <http://localhost:4310>. Later: `pnpm trial --no-build` to go on, `--fresh` to start over. Stop it with
 Ctrl-C.
 
+For Android, with an emulator or a phone connected and the server running:
+
+```bash
+MOBILE_BACKEND=http://localhost:4310 pnpm mobile:android
+```
+
 The sign-in page has a button per role; no password needed. In the app, **View as** (under More, or
 the ⋮ at the top) switches between them.
 
@@ -34,7 +40,11 @@ the ⋮ at the top) switches between them.
 
 - **Quotations** (browser, then the app as Customer, under More): send one, choose an extra, sign.
   It becomes an order.
-- **Purchasing**: what runs low, order it, receive half of it.
+- **Purchasing**: what runs low, order it, receive half of it, and what the materials brought in.
+- **The calendar** in the app: at the top of the customer's Orders, and under the date on the planner's
+  Day.
+- **Messages** on an order, between the office and the engineer.
+- **Forgot your password?** on the sign-in page: the mail with the link is in the terminal.
 - **Settings, Automations**: your own statuses, and a mail or alert that follows from them.
 - **Hours and leave**, **Statistics** (on the Orders page), **Import** (in Settings).
 - **Partners**: sign in as Fieldworks Noord's owner to see the other side of a shared order.
