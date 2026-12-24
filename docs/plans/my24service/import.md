@@ -70,3 +70,7 @@ Re-export with the current table list. Enable purchasing to use the imported rec
 An entry counts against its purchase line even when its own purchase order key is blank. A conflicting key blocks import. Entry totals set `received` from scratch, including overdelivery. Stock comes from the closing snapshot alone. The most recent status by instant and then source ID supplies cancellation, draft or ordering evidence. Cancellation wins, fully delivered orders become received, partial receipts and explicit ordering become ordered, and other orders remain drafts for review. A received label with missing quantities needs reconciliation. Review before placing any draft. Creation and edit labels can be tenant templates, as seen in `inventory/serializers.py:686–699,788–795`.
 
 Keep the export for the full status text, individual receipt dates, internal descriptions and line notes. Only supplier remarks go on the outgoing purchase order. No receipt, supplier mail or activity is replayed. See `inventory/models.py:25–45,85–99,182–220,238–276`.
+
+### Building and room labels
+
+Export again to include `equipment_locationdocument` and its files. Each building becomes a scannable site location, even without rooms. Rooms retain the building name as a prefix and an editable field. Renaming a building does not rename its rooms. Check any suffixes added to distinguish duplicate names. Print new QR labels after cutover. Old deep links cannot authenticate against this app. Review plans before publication as everyone who can open the location can download them.

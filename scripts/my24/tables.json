@@ -35,6 +35,7 @@
 	"mobile_assignedorderworkorder": "assigned_order_id description_work signature_customer signature_name_customer signature_user signature_name_user signature_engineer signature_name_engineer",
 	"mobile_assignedorderdocument": "assigned_order_id name description document is_checklist_photo created",
 	"order_orderdocument": "order_id name description file created",
+	"equipment_locationdocument": "location_id name description file created",
 	"equipment_equipmentdocument": "equipment_id name description file created",
 	"workforce_project": "name",
 	"workforce_leavetype": "name counts_as_leave",

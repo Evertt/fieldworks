@@ -353,5 +353,8 @@
 	"equipment_replacement_months": "Vervangingstermijn (maanden)",
 	"equipment_standard_hours": "Standaarduren",
 	"equipment_price": "Prijs",
-	"equipment_service_details": "Servicegegevens"
+	"equipment_service_details": "Servicegegevens",
+	"equipment_building": "Gebouw (optioneel)",
+	"equipment_location_document": "Locatiedocument",
+	"equipment_location_sharing": "Monteurs en contactpersonen van de klant met toegang tot deze locatie kunnen deze bestanden lezen."
 }

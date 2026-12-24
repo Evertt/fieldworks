@@ -79,13 +79,13 @@ export function migrateFolder(options: Options, log: (report: ReturnType<Plan["r
 		const owner = owners(p);
 		const team = people(p, owner);
 		const peers = partners(p);
-		const units = equipment(p, owner);
+		const places = equipment(p, owner);
 		const work = orders(p, owner, team, peers);
-		const catalog = materials(p, units, work);
+		const catalog = materials(p, places.units, work);
 		purchasing(p, catalog);
 		quotations(p, owner, catalog, work.jobs);
 		workforce(p, team.workers);
-		files(p, units, work, options.publishPhotos);
+		files(p, places, work, options.publishPhotos);
 		try {
 			store(p, options.media, false, []);
 		} catch {

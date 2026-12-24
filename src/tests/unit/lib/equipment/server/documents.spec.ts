@@ -21,6 +21,7 @@ import {
 	getUnitDocuments,
 } from "#lib/equipment/documents/documents.remote.ts";
 import { deleteEquipment } from "#lib/equipment/equipment.remote.ts";
+import * as plans from "#lib/equipment/locations/documents.remote.ts";
 import { sweepUnitDocuments } from "#lib/equipment/server/documents.ts";
 import { sweepOrderPhotos } from "#lib/orders/server/photos.ts";
 import { demoPdf } from "#lib/server/db/seed/documents.ts";
@@ -29,6 +30,7 @@ import { folderStore } from "#lib/server/files/store.ts";
 import { sniffType } from "#lib/server/files/types.ts";
 import { runDaily } from "#lib/server/jobs/daily.ts";
 import { GET } from "#routes/documents/[id]/+server.ts";
+import { GET as locationFile } from "#routes/documents/location/[id]/+server.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,
@@ -117,10 +119,10 @@ const latest = async () =>
 const documentCount = () => value<number>(`select count(*) from equipment_document`);
 
 /** `/documents/<id>` as `actor` (signed out if `null`): its status and headers. */
-async function download(actor: Actor | null, id: string) {
+async function download(actor: Actor | null, id: string, serve = GET) {
 	const run = async () => {
 		try {
-			const response = await GET({ params: { id } } as never);
+			const response = await serve({ params: { id } } as never);
 			return {
 				status: response.status,
 				type: response.headers.get("content-type"),
@@ -440,5 +442,51 @@ describe("clean-up", () => {
 describe("a contact limited to some sites", () => {
 	test("reads the documents of the units at their sites only (changes the database: last)", async () => {
 		await expectSiteLimited((serial) => as(riedel, () => call(getUnitDocuments, serial)));
+	});
+});
+
+test("plans follow location access, including direct downloads and restricted sites", async () => {
+	await expectSiteLimited(async (serial) => {
+		const locationId = String(
+			await value<number>(
+				"insert into equipment_location(organization_id,site_id,position,name) select organization_id,site_id,90,'Test plans' from equipment where organization_id=? and serial_number=? returning id",
+				[shltrId, serial],
+			),
+		);
+		const input = { locationId, title: "Floor plan", description: "Emergency exits", file: pdf() };
+		expect((await as(south.owner, () => submit(plans.addDocument, input))).status).toBe(404);
+		expect((await as(shltr.engineer, () => submit(plans.addDocument, input))).status).toBe(403);
+		expect((await as(shltr.member, () => submit(plans.addDocument, input))).status).toBe(200);
+		const id = String(
+			await value<number>("select id from location_document where location_id=?", [locationId]),
+		);
+		expect(
+			await value(
+				"select count(*) from activity where subject_type='location_document' and subject_id=? and action='created'",
+				[id],
+			),
+		).toBe(1);
+		expect((await download(shltr.engineer, id, locationFile)).status).toBe(200);
+		expect((await download(south.owner, id, locationFile)).status).toBe(404);
+		expect((await as(south.owner, () => call(plans.getLocationDocuments, locationId))).status).toBe(
+			404,
+		);
+		expect((await as(south.owner, () => submit(plans.deleteDocument, { id }))).status).toBe(404);
+		expect(
+			(
+				await as(shltr.member, () =>
+					submit(plans.editDocument, { id, title: "Exits", description: "North" }),
+				)
+			).status,
+		).toBe(200);
+		const result = await as(riedel, () => call(plans.getLocationDocuments, locationId));
+		expect((await download(riedel, id, locationFile)).status).toBe(result.status);
+		if (result.status === 200)
+			expect(result).toMatchObject({
+				data: { documents: [{ title: "Exits", description: "North" }] },
+			});
+		expect((await as(shltr.member, () => submit(plans.deleteDocument, { id }))).status).toBe(200);
+		expect((await download(shltr.member, id, locationFile)).status).toBe(404);
+		return result;
 	});
 });

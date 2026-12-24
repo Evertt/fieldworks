@@ -4,10 +4,11 @@
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import { page } from "$app/state";
 	import SirenIcon from "@lucide/svelte/icons/siren";
 
 	import AppBar from "#lib/client/app-bar.svelte";
-	import { UnitRow } from "#lib/equipment/components.ts";
+	import { LocationDocuments, UnitRow } from "#lib/equipment/components.ts";
 
 	import { getPortalLocation } from "../../client.remote.ts";
 	import type { PageProps } from "./$types";
@@ -26,7 +27,7 @@
 
 {#if data.units.length}
 	<Button
-		href={`${resolve("/(customer)/portal/report")}?location=${location.id}`}
+		href={`${resolve("/(customer)/portal/report")}?location=${location.id}${page.url.searchParams.get("via") === "qr" ? "&via=qr" : ""}`}
 		class="primary-action"
 	>
 		<SirenIcon data-icon="inline-start" />
@@ -44,3 +45,5 @@
 {:else}
 	<p class="px-1 text-[0.9375rem] text-muted-foreground">{m.client_location_no_units()}</p>
 {/if}
+
+<LocationDocuments locationId={data.location.id} />

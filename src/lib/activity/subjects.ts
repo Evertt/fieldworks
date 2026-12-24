@@ -248,6 +248,7 @@ export const coreSubjectTypes = {
 	 * A location at one of a customer's sites (`equipment_location`), by its name, logged with the
 	 * site's customer as its parent.
 	 */
+	location_document: { noun: m.equipment_location_document, onParentPage: true },
 	location: {
 		noun: m.activity_subject_location,
 		href: ({ id }) => resolve("/(app)/equipment/locations/[id]", { id }),

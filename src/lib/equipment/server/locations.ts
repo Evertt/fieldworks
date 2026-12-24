@@ -72,6 +72,13 @@ async function refuseTakenName(tx: Transaction, siteId: number, name: string, ex
 	}
 }
 
+// All consumers (labels, list, docks, portals) use the same unambiguous site name.
+// A slash in a legacy free-text name never implies a building.
+function named(input: LocationInput) {
+	const building = input.building ?? null;
+	return { ...input, building, name: building ? building + " / " + input.name : input.name };
+}
+
 /** Adds a location to site `site`, last of the site's, in `tx`, and logs it; returns its id. */
 async function insertLocation(
 	tx: Transaction,
@@ -101,7 +108,8 @@ async function insertLocation(
  * Adds a location to the tenant's site `siteId`; refuses a name the site has already. Returns its
  * id and its site's customer's code.
  */
-export function createLocation(siteId: number, input: LocationInput) {
+export function createLocation(siteId: number, fields: LocationInput) {
+	const input = named(fields);
 	return db.transaction(async (tx) => {
 		const site = await findSite(tx, siteId);
 		await refuseTakenName(tx, site.id, input.name);
@@ -121,7 +129,8 @@ export async function locationAt(tx: Transaction, siteId: number, name: string) 
 }
 
 /** Renames the tenant's location `id`, or describes it; returns its site's customer's code. */
-export function updateLocation(id: number, input: LocationInput) {
+export function updateLocation(id: number, fields: LocationInput) {
+	const input = named(fields);
 	return db.transaction(async (tx) => {
 		const { location, owner } = await findLocation(tx, id);
 		await refuseTakenName(tx, location.siteId, input.name, id);

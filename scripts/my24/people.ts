@@ -85,9 +85,26 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 	const units = new Map<string, { customer: number; id: number }>();
 	const categories = new Map<string, number>();
 	const buildings = new Map<string, Owner & { name: string }>();
-	p.each("equipment_building", (r) =>
-		buildings.set(r.id, { ...ownerOf(r), name: required(r.name, "building") }),
-	);
+	const names = new Set<string>();
+	function unique(site: number, name: string, key: string) {
+		let label = name;
+		let n = 1;
+		while (names.has(site + "/" + label.toLowerCase())) label = name + " (" + key + "-" + n++ + ")";
+		names.add(site + "/" + label.toLowerCase());
+		if (label !== name) p.review.push(key + " duplicate place name disambiguated");
+		return label;
+	}
+	// A building itself can have units, a label and plans, even when it has no rooms.
+	p.each("equipment_building", (r) => {
+		const owner = ownerOf(r);
+		const name = unique(owner.site, required(r.name, "building").trim(), "building-" + r.id);
+		buildings.set(r.id, { ...owner, name });
+		p.id("equipment_location", "building:" + r.id, {
+			site_id: owner.site,
+			name,
+			position: scaled(r.id),
+		});
+	});
 	p.each("equipment_location", (r) => {
 		const building = r.building_id ? lookup(buildings, r.building_id, "building") : null;
 		const owner = building && !r.customer_id && !r.branch_id ? building : ownerOf(r);
@@ -97,11 +114,15 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 			...owner,
 			id: p.id("equipment_location", r.id, {
 				site_id: site,
-				name: [building?.name, required(r.name, "location")].filter(Boolean).join(" / "),
+				building: building?.name ?? null,
+				name: unique(
+					site,
+					[building?.name, required(r.name, "location").trim()].filter(Boolean).join(" / "),
+					"location-" + r.id,
+				),
 				position: scaled(r.id),
 			}),
 		});
-		if (r.building_id) p.review.push("location " + r.id + " building hierarchy flattened");
 	});
 	p.each("equipment_equipment", (r) => {
 		const location = r.location_id ? lookup(locations, r.location_id, "location") : null;
@@ -147,7 +168,7 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 		p.review.push(
 			"Equipment warranty defaults to installation day. Check operational state and categories.",
 		);
-	return units;
+	return { units, locations };
 }
 
 export type Worker = { id: number; name: string };

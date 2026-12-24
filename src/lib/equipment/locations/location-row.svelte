@@ -21,6 +21,7 @@
 		location: {
 			id: number;
 			siteId: number;
+			building?: string | null;
 			name: string;
 			description: string | null;
 			unitCount: number;

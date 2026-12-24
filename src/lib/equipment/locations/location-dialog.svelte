@@ -16,7 +16,7 @@
 		/** The site a new location is for. */
 		siteId: number;
 		/** The location to edit; a new one if not given. */
-		location?: { id: number; name: string; description: string | null };
+		location?: { id: number; name: string; building?: string | null; description: string | null };
 		open?: boolean;
 	} = $props();
 
@@ -41,9 +41,17 @@
 >
 	<Field.FieldGroup>
 		<TextField
+			field={fields.building}
+			label={m.equipment_building()}
+			value={location?.building}
+			autocomplete="off"
+		/>
+		<TextField
 			field={fields.name}
 			label={m.equipment_location_field_name()}
-			value={location?.name}
+			value={location?.building
+				? location.name.slice(location.building.length + 3)
+				: location?.name}
 			autocomplete="off"
 			description={m.equipment_location_field_name_description()}
 		/>

@@ -131,6 +131,20 @@ async function failure(change: () => Promise<unknown>) {
 }
 
 describe("locations", () => {
+	test("a building qualifies a room without changing free text or other buildings", async () => {
+		const room = { name: "Dock 03", description: null };
+		const { id } = await createLocation(1, { ...room, building: "West" });
+		await createLocation(1, { ...room, building: "East" });
+		await expect(createLocation(1, { ...room, building: "west" })).rejects.toThrow();
+		await updateLocation(id, { ...room, building: "South" });
+		expect((await locationsAt(1)).map((r) => r.name)).toEqual([
+			"Dock 03",
+			"Hal A",
+			"South / Dock 03",
+			"East / Dock 03",
+		]);
+	});
+
 	test("a new one comes last at its site, with a token of its own, logged against the customer", async () => {
 		const { id, customerCode } = await createLocation(1, {
 			name: "Expeditie noord",
@@ -175,7 +189,7 @@ describe("locations", () => {
 			expect.objectContaining({
 				action: "updated",
 				subject: { type: "location", id: 51, label: "hal a" },
-				after: { name: "hal a", description: "Links" },
+				after: { name: "hal a", description: "Links", building: null },
 			}),
 		);
 	});
@@ -298,7 +312,7 @@ describe("QR codes", () => {
 		expect(qrDestination(location, "engineer")).toBe("/my/locations/50");
 		// A customer's contact: the unit's page in their portal, or the report at the location.
 		expect(qrDestination(unit, "customer")).toBe("/portal/equipment/SN%201%2F2?via=qr");
-		expect(qrDestination(location, "customer")).toBe("/portal/report?location=50&via=qr");
+		expect(qrDestination(location, "customer")).toBe("/portal/locations/50?via=qr");
 	});
 
 	test("another tenant's code is nothing for who isn't a member there", async () => {

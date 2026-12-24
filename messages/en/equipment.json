@@ -353,5 +353,8 @@
 	"equipment_replacement_months": "Replacement interval (months)",
 	"equipment_standard_hours": "Standard hours",
 	"equipment_price": "Price",
-	"equipment_service_details": "Service details"
+	"equipment_service_details": "Service details",
+	"equipment_building": "Building (optional)",
+	"equipment_location_document": "Location document",
+	"equipment_location_sharing": "Engineers and customer contacts with access to this location can read these files."
 }

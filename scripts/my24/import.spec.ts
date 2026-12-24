@@ -219,6 +219,9 @@ function fixture() {
 		],
 		mobile_assignedorderdocument: [{ assigned_order_id: 1, document: "sign.png", created }],
 		order_orderdocument: [{ order_id: 1, file: "form.pdf", created }],
+		equipment_locationdocument: [
+			{ location_id: 1, name: "Drawing", description: "West wing", file: "form.pdf", created },
+		],
 		equipment_equipmentdocument: [{ equipment_id: 1, file: "form.pdf", created }],
 		workforce_project: [{ name: "Bench" }],
 		workforce_leavetype: [{ name: "Holiday", counts_as_leave: true }],
@@ -358,6 +361,22 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 			const get = (sql: string) => db.prepare(sql).get();
 			expect(
 				get(
+					"select name,building,title,d.description from equipment_location l join location_document d on d.location_id=l.id",
+				),
+			).toMatchObject({
+				name: "Main / West",
+				building: "Main",
+				title: "Drawing",
+				description: "West wing",
+			});
+			expect(
+				readFileSync(
+					join(media, String(get("select object_key from location_document")?.object_key)),
+					"utf8",
+				),
+			).toContain("%PDF");
+			expect(
+				get(
 					"select name,unit_cost from supplier join material_supplier on supplier_id=supplier.id",
 				),
 			).toEqual({ name: "Wire Works", unit_cost: 1195 });
@@ -392,7 +411,8 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 				invitation: 6,
 				portal_contact: 1,
 				equipment_document: 1,
-				equipment_location: 1,
+				equipment_location: 2,
+				location_document: 1,
 				equipment_category: 1,
 				workforce_option: 2,
 				workforce_absence: 2,

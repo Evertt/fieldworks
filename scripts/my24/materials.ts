@@ -6,7 +6,7 @@ import { group, lookup, money, required, scaled } from "./source.ts";
 
 export function materials(
 	p: Plan,
-	units: ReturnType<typeof equipment>,
+	units: ReturnType<typeof equipment>["units"],
 	{ jobs, assignment }: ReturnType<typeof orders>,
 ) {
 	const places = new Map<string, number | null>();

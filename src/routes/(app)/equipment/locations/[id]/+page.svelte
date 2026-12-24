@@ -12,6 +12,7 @@
 	import {
 		EquipmentLink,
 		LocationDialog,
+		LocationDocuments,
 		LocationHistory,
 		QrCard,
 	} from "#lib/equipment/components.ts";
@@ -110,6 +111,7 @@
 			</Card.Content>
 		</Card.Root>
 
+		<LocationDocuments locationId={location.id} office />
 		<LocationHistory orders={data.orders} />
 	{/snippet}
 
