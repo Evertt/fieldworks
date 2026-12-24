@@ -183,8 +183,9 @@ describe("a partner's figures", () => {
 					saveClassification({
 						tx,
 						order: { id: 100, number: "O-100" },
-						from: "completed",
-						status: "invoiced",
+						kind: "edit",
+						before: { status: "quote", customerId: 1 },
+						status: "completed",
 						form: { partnerProgramme: part } as never,
 					}),
 				),

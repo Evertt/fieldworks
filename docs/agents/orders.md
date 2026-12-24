@@ -29,9 +29,11 @@ the server agree. Core's status sets stay in `src/lib/models.ts` (`openOrderStat
 A status command goes through `transitionOrder(tx, { verb, … })`
 (`src/lib/orders/server/lifecycle.ts`), in the caller's transaction. It finds the order in the
 verb's scope (the tenant's; for the engineer's verbs, their own), checks the row, writes the decision or sign-off, makes one update,
-asks the modules (`saveOrderParts()`, every move: invoicing's too, for each order; they get the
-status it moves `from` and the one it moves to, so a rule about becoming done, like checklists',
-leaves an invoice's issuing and voiding alone), and logs one entry. Refusals are thrown: a
+asks the modules through `saveOrderParts()` for each order and logs one entry.
+The modules get an `OrderMutation` with a `kind` of `create`, `edit`, `decision`, `undo`, `delete`
+or `restore`. Only form saves carry `form`. Only edits include the previous customer.
+`statusChange()` gives the move only when the status changes. Checklists check completion once,
+so issuing or voiding an invoice leaves them alone. Refusals are thrown: a
 404, or `invalid()` with the row's message, a module's (an `OrderRefused`'s message, after the
 order's number for invoicing's, which moves several), or, for the planner, the engineer's problem
 at the field `engineerId`. A command turns them into a 400 itself, as the
@@ -93,7 +95,8 @@ row per engineer's visit or day, with their times, break, travel, distances and 
 order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed work order.
 
 - `order.laborHours`, which prices, invoices and the work check read, is the entries' payable time
-  (work, extra work and correction), added up again on each change. An order without entries keeps
+  (work, extra work and correction), added up again on each change. After completion `orders.hoursChanged` reports
+  the new total in the same transaction, without running stock or status rules. An order without entries keeps
   the number typed in its form; with entries, the form shows it and the server keeps it.
 - The access registry's `order_time` is a part of `order`: the office changes any entry until the
   order is invoiced, the engineer those of the order's engineer (`fieldActions()`'s `time`, also
@@ -109,7 +112,7 @@ order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed 
 (`setOrderColleagues`). An engineer's orders (`engineerOrders()`, so the access registry, the portal
 and every scope built on it) are both, and a colleague does all the lead does: starts, registers
 their own time, completes. A query about the engineers of an order asks `worksOn(id)`, not
-`order.engineerId`. Pricing, the planner and assigning go by the lead. The log's `colleagueIds` tells
+`order.engineerId`. The board and phone day show a visit for every colleague. Pricing and assigning go by the lead. The log's `colleagueIds` tells
 those added and removed, in the bell and on their open page.
 
 ## Photos
@@ -180,12 +183,13 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   `readWorkRecords(await officeOrders(numbers))` answers them by number (`getOrder`, which the
   order's page and its hover card share).
 - **Sites**: the units' distinct sites. With no units, use `order_site`, falling back to a
-  customer's only site. Office and engineer see a chosen meeting site first. Contacts only
+  customer's only site. Office and engineer see a chosen meeting site first. Dispatch uses `workSitesOf(ids, tx)` with already scoped order ids. It returns addresses without site notes and puts the meeting site first. Contacts only
   fall back to the explicit site when there are no units. See `customerOrders()`.
 - **Job details** live on `order`. The form defaults the site to the first chosen unit.
   Contact fields fall back individually to the site then customer. Keep planning remarks, PO
-  and overrides out of customer queries and print. Moving a booking preserves its elapsed
-  duration. The document access rule checks sharing on both list and file requests.
+  and overrides out of customer queries and print. Use `appointment(day, time)` for the start and end, and `moveWindow(previous, start)`
+  for a move. It preserves elapsed duration and clears both ends for a null start. Partners exchange
+  calendar days in Europe/Amsterdam, including when reconstructing the receiving office's start. The document access rule checks sharing on both list and file requests.
 - **Showing it**: `<WorkUnits units href? showSite? />` (`#lib/orders/components.ts`) lays the
   units out in every shell, each a `<UnitRow>` (`#lib/equipment/components.ts`) linked to its page
   in the shell (`href`), the office's titled by `EquipmentLink` with its warranty below (snippets);

@@ -101,7 +101,7 @@ Vaste code vindt de herhalingen (72 uur), de deadline en het tijdslot: de actiev
 het specialisme van de unit eerst, op de rustigste dag vóór de deadline (vandaag bij spoed). Pas dan,
 als `ANTHROPIC_API_KEY` is gezet, leest Claude de melding als gegevens, met gestructureerde uitvoer,
 en geeft de prioriteit, de reden, de briefing, de uren en de onderdelen; mislukt dat of is er geen
-sleutel, dan antwoorden de trefwoordregels (`urgencyOf()`). De beoordeling kan opnieuw worden gebruikt. Voor elk voorstel kijkt de assistent opnieuw naar verlof, ziekte en afspraken, ook als de monteur als collega meegaat. Een bezoek krijgt twee uur en eindigt uiterlijk om 17.00 uur. De assistent controleert de beschikbaarheid opnieuw bij het goedkeuren van een reeks voorstellen.
+sleutel, dan antwoorden de trefwoordregels (`urgencyOf()`). De beoordeling kan opnieuw worden gebruikt. Voor elk voorstel kijkt de assistent opnieuw naar verlof, ziekte en afspraken, ook als de monteur als collega meegaat. Bij een toegewezen rit zijn ook de reistijd en de tijd tussen bezoeken bezet. Een bezoek krijgt twee uur en eindigt uiterlijk om 17.00 uur. De assistent controleert de beschikbaarheid opnieuw bij het goedkeuren van een reeks voorstellen.
 
 **De telling.** `awaitingAcceptance(organizationId)` telt de opdrachten voor de badge in het menu.
 
@@ -111,6 +111,6 @@ sleutel, dan antwoorden de trefwoordregels (`urgencyOf()`). De beoordeling kan o
   en <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={254} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={77}><code>reportOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/triage.ts" line={485}><code>triageReport()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/triage.ts" line={487}><code>triageReport()</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Orders awaiting acceptance" />

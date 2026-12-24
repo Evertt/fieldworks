@@ -7,7 +7,7 @@ import { and, asc, eq } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
 import { type OrderStatus } from "#lib/models.ts";
-import type { OrderSaving } from "#lib/orders/extensions.ts";
+import type { OrderMutation } from "#lib/orders/extensions.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { idsInTenant, inTenant, requireTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
@@ -250,16 +250,12 @@ const formPath = ["modules", "materials"];
  * held back into stock, its movements no longer referring to it. Answers the problems with the
  * lines, or a shortage of stock, on the form's field where there is one.
  */
-export async function saveOrderMaterials({
-	tx,
-	order,
-	status,
-	form,
-}: OrderSaving): Promise<Problem[] | undefined> {
+export async function saveOrderMaterials(change: OrderMutation): Promise<Problem[] | undefined> {
+	const { tx, order } = change;
 	let submitted: LineInput[] | undefined;
 	try {
-		if (form && status) {
-			submitted = form.materials?.lines ?? [];
+		if ("form" in change) {
+			submitted = change.form.materials?.lines ?? [];
 			const problems = await checkLines(submitted, tx);
 			if (problems.length) {
 				return problems.map(({ line, field, message }) => ({
@@ -267,11 +263,14 @@ export async function saveOrderMaterials({
 					message,
 				}));
 			}
-			await saveLines(tx, order, status, submitted);
+			await saveLines(tx, order, change.status, submitted);
 			return undefined;
 		}
-		if (status) {
-			await moveOrderStock(tx, order, { status, lines: await linesOf(tx, order.id) });
+		if (change.kind !== "delete") {
+			await moveOrderStock(tx, order, {
+				status: change.status,
+				lines: await linesOf(tx, order.id),
+			});
 			return undefined;
 		}
 	} catch (error) {

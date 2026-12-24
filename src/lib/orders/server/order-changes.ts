@@ -15,6 +15,7 @@ import { captureRows } from "#lib/server/undo/rows.ts";
 
 import { acceptFirst, notEditable } from "../lifecycle.ts";
 import { colleaguesOf } from "./colleagues.ts";
+import { moveWindow } from "./creation.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 
 /**
@@ -33,7 +34,7 @@ export async function dropOrder(tx: Transaction, id: number) {
 		m.orders_not_found_plain(),
 	);
 	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "deleted"));
-	await saveOrderParts({ tx, order: found, from: found.status, status: null }).catch(refusedWhole);
+	await saveOrderParts({ tx, order: found, kind: "delete" }).catch(refusedWhole);
 	const colleagueIds = (await colleaguesOf([id], tx)).map((one) => one.id);
 	const rows = await captureRows(tx, order, found.id);
 	await tx.delete(order).where(idInTenant(order, found.id));
@@ -108,12 +109,17 @@ export async function reviseRequest(
 		found.status !== "scheduled"
 	)
 		throw new Refused(notEditable(found.number, "changed"));
-	await tx.update(order).set(revision).where(idInTenant(order, id));
+	const values =
+		revision.scheduledFor === undefined
+			? revision
+			: { ...revision, ...moveWindow(found, revision.scheduledFor) };
+	const [updated] = await tx.update(order).set(values).where(idInTenant(order, id)).returning();
 	await recordActivity(tx, {
 		action: "updated",
 		subject: orderSubject(found),
 		before: found,
-		after: revision,
+		after: values,
 		note,
 	});
+	return updated;
 }

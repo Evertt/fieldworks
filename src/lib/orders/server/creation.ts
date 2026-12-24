@@ -9,7 +9,14 @@ import type { OrderPriority, OrderStatus, OrderType } from "#lib/models.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { currentTenant, idsInTenant } from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
-import { customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
+import {
+	customer,
+	customerSite,
+	engineer,
+	equipment,
+	order,
+	orderSite,
+} from "#lib/server/db/schema.ts";
 import { nextNumber } from "#lib/server/numbering.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -24,6 +31,7 @@ export interface OrderDraft {
 	 * installation or a survey (and if not given).
 	 */
 	units?: readonly number[];
+	siteId?: number | null;
 	engineerId?: number | null;
 	type: OrderType;
 	/** `quote` if not given, as the order form starts. */
@@ -50,11 +58,36 @@ export function checkWindow(start?: Temporal.Instant | null, end?: Temporal.Inst
 		throw new Refused({ path: ["scheduledUntil"], message: m.orders_window_invalid() });
 }
 
+/** Moving a start preserves elapsed time, even across a clock change. */
+export function moveWindow(
+	previous: Pick<typeof order.$inferSelect, "scheduledFor" | "scheduledUntil">,
+	scheduledFor: Temporal.Instant | null,
+) {
+	const scheduledUntil =
+		scheduledFor && previous.scheduledFor && previous.scheduledUntil
+			? scheduledFor.add(previous.scheduledFor.until(previous.scheduledUntil))
+			: null;
+	checkWindow(scheduledFor, scheduledUntil);
+	return { scheduledFor, scheduledUntil };
+}
+
+export async function setMeetingSite(
+	tx: Transaction,
+	orderId: number,
+	customerId: number,
+	siteId?: number | null,
+) {
+	if (siteId != null)
+		await tx
+			.insert(orderSite)
+			.values({ organizationId: currentTenant().organizationId, orderId, customerId, siteId });
+}
+
 /** What's wrong with a draft's references, by field. */
 interface DraftProblem {
 	/** The draft's index in the batch. */
 	draft: number;
-	field: "customerId" | "equipmentIds" | "engineerId";
+	field: "customerId" | "siteId" | "equipmentIds" | "engineerId";
 	message: string;
 }
 
@@ -73,7 +106,8 @@ async function orderDraftProblems(
 	const customerIds = unique(drafts.map((draft) => draft.customerId));
 	const unitIds = unique(drafts.flatMap((draft) => draft.units ?? []));
 	const engineerIds = unique(drafts.map((draft) => draft.engineerId));
-	const [customers, units, engineers] = await Promise.all([
+	const siteIds = unique(drafts.map((d) => d.siteId));
+	const [customers, units, engineers, sites] = await Promise.all([
 		customerIds.length
 			? tx.select({ id: customer.id }).from(customer).where(idsInTenant(customer, customerIds))
 			: [],
@@ -86,7 +120,14 @@ async function orderDraftProblems(
 		engineerIds.length
 			? tx.select({ id: engineer.id }).from(engineer).where(idsInTenant(engineer, engineerIds))
 			: [],
+		siteIds.length
+			? tx
+					.select({ id: customerSite.id, customerId: customerSite.customerId })
+					.from(customerSite)
+					.where(idsInTenant(customerSite, siteIds))
+			: [],
 	]);
+	const siteOwner = new Map(sites.map((s) => [s.id, s.customerId]));
 	const knownCustomers = new Set(customers.map((row) => row.id));
 	const ownerOf = new Map(units.map((row) => [row.id, row.customerId]));
 	const knownEngineers = new Set(engineers.map((row) => row.id));
@@ -94,8 +135,14 @@ async function orderDraftProblems(
 	return drafts.flatMap((draft, index): DraftProblem[] => {
 		const problems: DraftProblem[] = [];
 		if (!knownCustomers.has(draft.customerId)) {
-			problems.push({ draft: index, field: "customerId", message: m.orders_unknown_customer() });
+			problems.push({
+				draft: index,
+				field: "customerId",
+				message: m.orders_unknown_customer(),
+			});
 		}
+		if (draft.siteId != null && siteOwner.get(draft.siteId) !== draft.customerId)
+			problems.push({ draft: index, field: "siteId", message: m.orders_site_invalid() });
 		// Another tenant's unit is no unit of this customer's either.
 		if (draft.units?.some((unit) => ownerOf.get(unit) !== draft.customerId)) {
 			problems.push({
@@ -135,7 +182,7 @@ export async function createOrders(
 
 	const { organizationId } = currentTenant();
 	const created: { id: number; number: string }[] = [];
-	for (const { units = [], ...draft } of drafts) {
+	for (const { units = [], siteId, ...draft } of drafts) {
 		const values = { status: "quote" as const, priority: "normal" as const, ...draft };
 		// One at a time: each number follows the one inserted before it.
 		const number = await nextNumber(tx, "order");
@@ -145,8 +192,9 @@ export async function createOrders(
 			.returning({ id: order.id });
 		const equipmentIds = [...new Set(units)];
 		await setOrderUnits(tx, { id: inserted.id, customerId: draft.customerId }, equipmentIds);
+		await setMeetingSite(tx, inserted.id, draft.customerId, siteId);
 		const subject = orderSubject({ id: inserted.id, number });
-		const after = { ...values, equipmentIds };
+		const after = { ...values, equipmentIds, ...(siteId != null && { siteId }) };
 		await recordActivity(tx, {
 			action: "created",
 			subject,

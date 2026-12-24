@@ -10,7 +10,7 @@ import { accessRules } from "#lib/access/extensions.ts";
 import { daily } from "#lib/jobs/extensions.ts";
 import { isOpenOrder } from "#lib/models.ts";
 import { type NotificationRule, notificationRules } from "#lib/notifications/extensions.ts";
-import { created, type OrderTag, saving, tag } from "#lib/orders/extensions.ts";
+import { created, statusChange, type OrderTag, saving, tag } from "#lib/orders/extensions.ts";
 import { idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -34,10 +34,11 @@ export default defineServerModule("automations", [
 			.where(idInTenant(order, id));
 		await queue(tx, id, { trigger: "order", status: made.status, key: once() });
 	}),
-	contribute(saving, async ({ tx, order: { id }, from, status, restoring }) => {
-		// A new one is `created`'s.
-		if (!from || !status || from === status || restoring) return;
-		await queue(tx, id, { trigger: "order", status, key: once() });
+	contribute(saving, async (change) => {
+		if (change.kind === "undo") return;
+		const move = statusChange(change);
+		if (move)
+			await queue(change.tx, change.order.id, { trigger: "order", status: move.to, key: once() });
 	}),
 	contribute(daily, runDates),
 	contribute(tag, async ({ orders }) => {

@@ -9,7 +9,13 @@ import * as v from "valibot";
 import { dayOf, monthGrid, startOfDay } from "#lib/dates.ts";
 import { engineerWorkStatuses, orderPriorities, orderTypes } from "#lib/models.ts";
 import { getOrder } from "#lib/orders/remotes.ts";
-import { orderByNumber, orderCommitted, orderPlan, quickOrder } from "#lib/orders/server/index.ts";
+import {
+	colleaguesOf,
+	orderByNumber,
+	orderCommitted,
+	orderPlan,
+	quickOrder,
+} from "#lib/orders/server/index.ts";
 import {
 	customerCode,
 	hiddenInt,
@@ -90,7 +96,7 @@ export const getPlannerWork = forMembers.query(date(), async (today) => {
 /** The orders planned on `day`, by time, but the cancelled ones. */
 export const getPlannerDay = forMembers.query(date(), async (day) => {
 	const on = day.toString();
-	return db
+	const planned = await db
 		.select(listColumns)
 		.from(order)
 		.innerJoin(...tenantJoin(customer, order.customerId))
@@ -103,6 +109,14 @@ export const getPlannerDay = forMembers.query(date(), async (day) => {
 			),
 		)
 		.orderBy(asc(order.scheduledFor), asc(order.id));
+	const colleagues = Map.groupBy(
+		await colleaguesOf(planned.map((job) => job.id)),
+		(c) => c.orderId,
+	);
+	return planned.flatMap((job) => [
+		job,
+		...(colleagues.get(job.id) ?? []).map((c) => ({ ...job, engineerId: c.id, engineer: c.name })),
+	]);
 });
 
 /** How many orders are planned on each day of `day`'s month, and of the weeks it starts and ends in. */

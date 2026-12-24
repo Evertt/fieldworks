@@ -1,9 +1,9 @@
-/** An order made in a few fields, for a customer who calls (the planner's pages for a phone). */
-import { getTimeZone } from "#lib/dates.ts";
 import type { OrderPriority, OrderType } from "#lib/models.ts";
 import { db } from "#lib/server/db/index.ts";
 import { Refused } from "#lib/server/refused.ts";
 
+/** An order made in a few fields, for a customer who calls (the planner's pages for a phone). */
+import { appointment } from "../appointment.ts";
 import { offeredOrderTypes } from "../types.ts";
 import { createOrders } from "./creation.ts";
 import { orderCommitted } from "./hooks.ts";
@@ -44,9 +44,7 @@ export async function quickOrder({
 				...draft,
 				units: equipmentId ? [equipmentId] : [],
 				status: day ? "scheduled" : "quote",
-				scheduledFor: day
-					? day.toZonedDateTime({ timeZone: getTimeZone(), plainTime: time ?? "08:00" }).toInstant()
-					: null,
+				scheduledFor: day ? appointment(day, time ?? "08:00") : null,
 			},
 		]);
 	});

@@ -472,7 +472,11 @@ describe("depart: the engineer sets out for a scheduled job", () => {
 		});
 		expect(await stored(id)).toMatchObject({ status: "on_the_way", completedAt: null });
 		expect(parts).toHaveBeenCalledWith(
-			expect.objectContaining({ from: "scheduled", status: "on_the_way" }),
+			expect.objectContaining({
+				kind: "decision",
+				before: { status: "scheduled" },
+				status: "on_the_way",
+			}),
 		);
 		expect(logged).toHaveBeenCalledWith(
 			expect.objectContaining({ action: "departed", after: { status: "on_the_way" } }),
@@ -1027,16 +1031,11 @@ describe("the modules learn the status an order moves from", () => {
 			const change = await beginOrderChange(tx, null, "quote");
 			await change.finish(created, { form: {}, after: {} });
 		});
-		expect(
-			parts.mock.calls.map(([change]) => {
-				const { from, status } = change as { from: OrderStatus | null; status: OrderStatus };
-				return { from, status };
-			}),
-		).toEqual([
-			{ from: "scheduled", status: "in_progress" },
-			{ from: "completed", status: "invoiced" },
-			{ from: "quote", status: "scheduled" },
-			{ from: null, status: "quote" },
+		expect(parts.mock.calls.map(([change]) => change)).toMatchObject([
+			{ kind: "decision", before: { status: "scheduled" }, status: "in_progress" },
+			{ kind: "decision", before: { status: "completed" }, status: "invoiced" },
+			{ kind: "edit", before: { status: "quote" }, status: "scheduled" },
+			{ kind: "create", status: "quote" },
 		]);
 	});
 });

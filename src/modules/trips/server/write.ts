@@ -1,10 +1,10 @@
-import { and, eq, isNotNull, lt, or, gt, gte } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as v from "valibot";
 
-import { dayOf, getTimeZone } from "#lib/dates.ts";
-import { absences } from "#lib/engineers/extensions.ts";
-import { engineerWorkStatuses } from "#lib/models.ts";
+import { getTimeZone } from "#lib/dates.ts";
+import { appointment } from "#lib/orders/index.ts";
 import {
+	engineerAvailability,
 	transitionOrder,
 	setOrderColleagues,
 	colleaguesOf,
@@ -26,27 +26,17 @@ import {
 	idInTenant,
 	inTenant,
 	idsInTenant,
-	worksOn,
 	engineersOwn,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { inList, insertRows, notInList } from "#lib/server/db/parameters.ts";
+import { insertRows } from "#lib/server/db/parameters.ts";
 import { engineer, order } from "#lib/server/db/schema.ts";
-import { collect } from "#lib/server/extensions.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { sequenceTrip } from "#modules/schedule/api/sequence.server.ts";
 
-import {
-	availability,
-	occupiedUntil,
-	itinerary,
-	stateOf,
-	windowOf,
-	timing,
-	type Trip,
-} from "./itinerary.ts";
+import { availability, itinerary, stateOf, windowOf, timing, type Trip } from "./itinerary.ts";
 import { trip, tripOffer, tripStop } from "./schema.ts";
 
 const missing = m.common_error_not_found;
@@ -76,7 +66,7 @@ export const tripSchema = v.object({
 function at(day: Temporal.PlainDate | null, time: string | null) {
 	if (!day && !time) return null;
 	if (!day || !time) throw new Refused(m.trips_pair());
-	return day.toZonedDateTime({ timeZone: getTimeZone(), plainTime: time }).toInstant();
+	return appointment(day, time);
 }
 export async function create({
 	stops,
@@ -195,64 +185,13 @@ async function available(
 ) {
 	const { start, end } = windowOf(row, stops);
 	if (!start || !end) throw new Refused(m.trips_dates());
-	const days = { start: dayOf(start), end: dayOf(end), tx };
-	if ((await collect(absences, days)).flat().some((a) => a.engineerId === engineerId))
-		throw new Refused(m.trips_away());
-	const until = occupiedUntil(row, stops, end);
-	// Book the whole trip, including its depot leg and the gaps between appointments.
-	const reserved = await tx
-		.select({ info: trip })
-		.from(tripOffer)
-		.innerJoin(...tenantJoin(trip, tripOffer.tripId))
-		.where(
-			and(inTenant(tripOffer), eq(tripOffer.engineerId, engineerId), eq(tripOffer.accepted, true)),
-		);
-	if (reserved.length) {
-		const routes = Map.groupBy(
-			await itinerary(
-				tx,
-				reserved.map((r) => r.info.id),
-			),
-			(s) => s.tripId,
-		);
-		for (const { info } of reserved) {
-			const visits = routes.get(info.id) ?? [];
-			if (
-				!visits.some(
-					(s) =>
-						s.status === "scheduled" || s.status === "on_the_way" || s.status === "in_progress",
-				)
-			)
-				continue;
-			const previous = windowOf(info, visits);
-			if (
-				previous.start &&
-				previous.end &&
-				Temporal.Instant.compare(previous.start, until) < 0 &&
-				Temporal.Instant.compare(occupiedUntil(info, visits, previous.end), start) > 0
-			)
-				throw new Refused(m.trips_busy({ number: info.description }));
-		}
-	}
-	const [busy] = await tx
-		.select({ number: order.number })
-		.from(order)
-		.where(
-			and(
-				inTenant(order),
-				worksOn(engineerId),
-				inList(order.status, engineerWorkStatuses),
-				notInList(
-					order.id,
-					stops.map((s) => s.id),
-				),
-				isNotNull(order.scheduledFor),
-				lt(order.scheduledFor, until),
-				or(gte(order.scheduledFor, start), gt(order.scheduledUntil, start)),
-			),
-		)
-		.limit(1);
-	if (busy) throw new Refused(m.trips_busy({ number: busy.number }));
+	const check = await engineerAvailability(
+		{ tx, from: start, until: end, engineerIds: [engineerId] },
+		stops.map((s) => s.id),
+	);
+	const { absent, busy } = check(engineerId, start, end);
+	if (absent) throw new Refused(m.trips_away());
+	if (busy) throw new Refused(m.trips_busy({ number: busy }));
 }
 
 /** Under the same write lock as the capacity, absence and ownership checks. */

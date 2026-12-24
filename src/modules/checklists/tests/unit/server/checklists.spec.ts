@@ -512,7 +512,17 @@ describe("saving an order's status", () => {
 	) =>
 		db.transaction(async (tx) => {
 			const [found] = await tx.select().from(order).where(eq(order.id, id));
-			return saveOrderChecklists({ tx, order: found, from: from ?? found.status, status });
+			return saveOrderChecklists(
+				status === null
+					? { tx, order: found, kind: "delete" }
+					: {
+							tx,
+							order: found,
+							kind: "decision",
+							before: { status: from ?? found.status },
+							status,
+						},
+			);
 		});
 
 	test("refuses completing it while a checklist isn't completed, naming the units", async () => {

@@ -1,17 +1,11 @@
 import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 
 import { directionsTo, siteAddressLine } from "#lib/customers/index.ts";
-import { listedUnitsOf } from "#lib/orders/server/index.ts";
-import {
-	engineerOrders,
-	engineersOwn,
-	inTenant,
-	sameTenant,
-	tenantJoin,
-} from "#lib/server/auth/index.ts";
+import { workSitesOf } from "#lib/orders/server/index.ts";
+import { engineerOrders, engineersOwn, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { customer, customerSite, engineer, order, orderSite } from "#lib/server/db/schema.ts";
+import { customer, engineer, order } from "#lib/server/db/schema.ts";
 
 import { availability, itinerary, stateOf, windowOf } from "./itinerary.ts";
 import { trip, tripOffer } from "./schema.ts";
@@ -30,54 +24,21 @@ export const choices = () =>
 		)
 		.orderBy(asc(order.scheduledFor), asc(order.id));
 
-const address = {
-	id: customerSite.id,
-	address: customerSite.address,
-	postalCode: customerSite.postalCode,
-	city: customerSite.city,
-	country: customerSite.country,
-};
-
 /** Resolve the meeting site, first unit or customer's only site, only for orders still visible. */
 async function destinations(ids: number[], field: boolean) {
 	const jobs = await db
 		.select({
 			id: order.id,
-			customerId: order.customerId,
 			name: customer.name,
 			number: order.number,
-			siteId: orderSite.siteId,
 		})
 		.from(order)
 		.innerJoin(...tenantJoin(customer, order.customerId))
-		.leftJoin(orderSite, and(sameTenant(orderSite, order), eq(orderSite.orderId, order.id)))
 		.where(and(inList(order.id, ids), field ? await engineerOrders() : inTenant(order)));
-	const units = await listedUnitsOf(
-		jobs.map((j) => j.id),
-		{ columns: { site: address } },
-	);
-	const sites = Map.groupBy(
-		await db
-			.select({ ...address, customerId: customerSite.customerId })
-			.from(customerSite)
-			.where(
-				and(
-					inTenant(customerSite),
-					inList(
-						customerSite.customerId,
-						jobs.map((j) => j.customerId),
-					),
-				),
-			),
-		(s) => s.customerId,
-	);
+	const places = await workSitesOf(jobs.map((j) => j.id));
 	return new Map(
 		jobs.map((j) => {
-			const list = sites.get(j.customerId) ?? [];
-			const site =
-				list.find((s) => s.id === j.siteId) ??
-				units.get(j.id)?.[0]?.site ??
-				(list.length === 1 ? list[0] : null);
+			const site = places.get(j.id)?.meeting;
 			return [
 				j.id,
 				{

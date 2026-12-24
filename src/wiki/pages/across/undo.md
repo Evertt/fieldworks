@@ -168,7 +168,7 @@ and <SourceLink path="src/lib/server/activity/version.ts" line={169}>newestEntry
 
 **Orders.** Status, engineer and appointment go back together, through `restoreDecision()`. It mails
 nobody. See <SourceLink path="src/lib/orders/server/operations.ts" line={46}>orderStatus</SourceLink>
-and <SourceLink path="src/lib/orders/server/lifecycle.ts" line={120}>restoreDecision</SourceLink>.
+and <SourceLink path="src/lib/orders/server/lifecycle.ts" line={121}>restoreDecision</SourceLink>.
 
 **Deletes are real.** The rows go at once, so no query has to leave out hidden ones. Just before
 that, in the same transaction, `captureRows()` follows the foreign keys and copies to `deletion_row`

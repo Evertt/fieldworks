@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
-import { dayOf } from "#lib/dates.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import type { Runner, Transaction } from "#lib/server/db/index.ts";
@@ -12,12 +11,16 @@ import { closed, type Brief } from "../model.ts";
 import { localPartner, type Share } from "./bridge.ts";
 import { partnerShare } from "./schema.ts";
 
+/** A shared calendar day must survive edits from a different browser zone. */
+export const partnerZone = "Europe/Amsterdam";
 export type Job = typeof order.$inferSelect;
 export function briefOf(job: Job): Brief {
 	return {
 		description: job.description,
 		priority: job.priority,
-		day: job.scheduledFor ? dayOf(job.scheduledFor).toString() : null,
+		day: job.scheduledFor
+			? job.scheduledFor.toZonedDateTimeISO(partnerZone).toPlainDate().toString()
+			: null,
 	};
 }
 export async function jobById(tx: Runner, id: number) {

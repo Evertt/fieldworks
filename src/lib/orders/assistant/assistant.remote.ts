@@ -12,6 +12,7 @@ import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, order, orderRequest } from "#lib/server/db/schema.ts";
+import { Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 
 import { getOrder } from "../order.remote.ts";
@@ -87,17 +88,19 @@ export const approveProposals = forMembers.command(
 	async (proposals) => {
 		const accepted: string[] = [];
 		const refused: string[] = [];
+		const reasons = new Set<string>();
 		for (const { number, ...plan } of proposals) {
 			try {
 				await acceptProposal(number, plan);
 				accepted.push(number);
 				void getOrder(number).refresh();
 				orderCommitted({ number });
-			} catch {
+			} catch (error) {
+				if (error instanceof Refused) reasons.add(error.message);
 				refused.push(number);
 			}
 		}
 		void getAssistantQueue().refresh();
-		return { accepted, refused };
+		return { accepted, refused, reasons: [...reasons] };
 	},
 );

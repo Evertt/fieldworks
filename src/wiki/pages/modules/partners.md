@@ -22,11 +22,11 @@ That withdraws orders still awaiting acceptance. Accepted jobs continue and fini
 ## Share a job
 
 Choose **Send to partner** on an open order, pick a company and add a message describing its part of the work. Repeat for another company or after a refusal.
-The partner gets the customer contact, job addresses, units and work description. Their office
+The partner gets the customer contact, job addresses, units and work description. The meeting address goes along even without units. Private site notes and unrelated branches stay with you. Their office
 can accept, plan or reject the job with a reason. Follow their order number and progress on
 your own order. Withdrawal also recalls forwarded orders if nobody has set out yet.
 
-Until dispatch, changes to the description, priority and day follow the job. If the partner
+Until dispatch, changes to the description, priority and day follow the job. Both offices use Amsterdam time for this day. Moving the day keeps the partner’s start time and duration. If the partner
 changed the same field, both offices see a warning. Agree on the value and edit the copy to match.
 An accepted order can go to a third company. Each office shares with its immediate neighbour.
 
@@ -43,6 +43,6 @@ If the partner corrects registered time after completion, the sender sees the re
 
 Each company keeps a local `partner_share` beside its order. A paired key connects the two.
 The recipient remembers the customer and site per sender. A serial number already at a different
-site stops the transfer. The `orders.saving` hook updates both sides in one transaction.
+site stops the transfer. The `orders.saving` hook updates both sides in one transaction. After completion, `orders.hoursChanged` updates just the hours.
 
 <DocsPointer doc="docs/agents/tenancy.md" section="Partner companies" />
