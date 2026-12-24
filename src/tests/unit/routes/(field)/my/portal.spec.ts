@@ -271,6 +271,7 @@ describe("the portal's feed of changes", () => {
 			action: "updated",
 			name: "",
 			mine: false,
+			stream: "record",
 			at: 1,
 		});
 	});
@@ -306,7 +307,15 @@ describe("the portal's feed of changes", () => {
 			feedFor()([{ ...change("order", own.id, "updated"), user: { id: user.id, name: "Erik" } }]),
 		);
 		expect(told).toEqual([
-			{ type: "order", id: String(own.id), action: "updated", name: "", mine: true, at: 1 },
+			{
+				type: "order",
+				id: String(own.id),
+				action: "updated",
+				name: "",
+				mine: true,
+				stream: "record",
+				at: 1,
+			},
 		]);
 	});
 
@@ -323,7 +332,15 @@ describe("the portal's feed of changes", () => {
 		expect(await value(`select count(*) from equipment where id = ?`, [gone])).toBe(0);
 		const told = await as(erik, () => feedFor()([change("equipment", gone, "deleted")]));
 		expect(told).toEqual([
-			{ type: "equipment", id: String(gone), action: "deleted", name: "", mine: false, at: 1 },
+			{
+				type: "equipment",
+				id: String(gone),
+				action: "deleted",
+				name: "",
+				mine: false,
+				stream: "record",
+				at: 1,
+			},
 		]);
 	});
 
@@ -367,6 +384,7 @@ describe("the portal's feed of changes", () => {
 						action: "access_revoked",
 						name: "",
 						mine: false,
+						stream: "record",
 						at: 1,
 					},
 				]);
@@ -404,6 +422,7 @@ describe("the portal's feed of changes", () => {
 					action: "updated",
 					name: "Pieter",
 					mine: false,
+					stream: "record",
 					at: 1,
 				},
 			]);

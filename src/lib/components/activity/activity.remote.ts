@@ -142,7 +142,8 @@ export const getSubjectActivity = forMembers.query(
 		const rows = await db
 			.select()
 			.from(activity)
-			.where(and(inTenant(activity), about(type, id)))
+			// Its parts are of other types, which the viewer may not read (a module that's off).
+			.where(and(...(await ofReadableTypes()), about(type, id)))
 			.orderBy(desc(activity.id))
 			.limit(RECENT);
 		return present(rows);
