@@ -109,6 +109,15 @@ test("customer with access notes, portal access and the modules' site and custom
 			"insert into shop_order_line(organization_id,order_id,material_id,sku,name,quantity,unit_price) select organization_id,?,id,sku,name,1,100 from material where organization_id=? limit 1",
 			[order, org],
 		);
+		await rows(
+			"insert into partner_customer(organization_id,peer,source,customer_id) values(?,?,1,?)",
+			[org, organizationId("shltr"), id],
+		);
+		await rows("insert into partner_site(organization_id,peer,source,site_id) values(?,?,'1',?)", [
+			org,
+			organizationId("shltr"),
+			site,
+		]);
 		await addDock(site);
 		await addEnergy(site);
 		await checkRemoval(org, customer, id, () => submit(deleteCustomer, { id: String(id) }));
@@ -182,6 +191,10 @@ test("engineer with driver certificate", () =>
 		await rows(
 			"insert into transport_driver(organization_id,engineer_id,certificate_until) values(?,?,'2027-01-01')",
 			[org, id],
+		);
+		await rows(
+			'insert into order_colleague(organization_id,order_id,engineer_id) select organization_id,id,? from "order" where organization_id=? limit 1',
+			[id, org],
 		);
 		await checkRemoval(org, engineer, id, () => submit(deleteEngineer, { id: String(id) }));
 	}));

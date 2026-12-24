@@ -19,6 +19,7 @@ const others = {
 	"dock_position.key_id": "a door's key",
 	"dock_position.key_storage_unit": "a door's key",
 	"dock_state.key_location": "a door's key",
+	"automation_run.key": "what makes an automation's run the same one",
 	"energy_alert.key": "what makes an alert the same one",
 };
 

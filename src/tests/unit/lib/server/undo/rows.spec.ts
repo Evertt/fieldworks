@@ -130,6 +130,42 @@ beforeAll(async () => {
 		"insert into order_photo(organization_id,order_id,position,object_key,content_type,size) values(?,?,0,?,'image/png',1)",
 		[org, work, photo],
 	);
+	await rows(
+		"insert into order_document(organization_id,order_id,title,object_key,content_type,size,filename) values(?,?,'Test',?,'application/pdf',1,'order.pdf')",
+		[org, work, org + "/orders/order.pdf"],
+	);
+	await rows(
+		"insert into order_site(organization_id,order_id,customer_id,site_id) values(?,?,?,?)",
+		[org, work, customer, site],
+	);
+	const engineer = await value<number>("select id from engineer where organization_id=? limit 1", [
+		org,
+	]);
+	await rows("insert into order_colleague(organization_id,order_id,engineer_id) values(?,?,?)", [
+		org,
+		work,
+		engineer,
+	]);
+	await rows(
+		"insert into order_time(organization_id,order_id,engineer_id,worker_name,day,work_minutes) values(?,?,?,'A','2026-01-01',60)",
+		[org, work, engineer],
+	);
+	const status = await value<number>(
+		"insert into progress_status(organization_id,name,tone,position,active,engineers,customers) values(?,'Test','info',99,1,1,1) returning id",
+		[org],
+	);
+	await rows(
+		"insert into order_progress(organization_id,order_id,status_id,user_name) values(?,?,?,'A')",
+		[org, work, status],
+	);
+	const automation = await value<number>(
+		"insert into automation(organization_id,name,enabled,trigger,to_customer,to_reporter,to_engineers,alert,set_status_id) values(?,'Test',1,'order',0,0,0,0,?) returning id",
+		[org, status],
+	);
+	await rows(
+		"insert into automation_run(organization_id,automation_id,order_id,key,state) values(?,?,?,'T','done')",
+		[org, automation, work],
+	);
 	await rows("insert into order_request(organization_id,order_id,reporter_name) values(?,?,'A')", [
 		org,
 		work,
