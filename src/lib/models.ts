@@ -21,6 +21,7 @@ export type EngineerSpecialty = (typeof engineerSpecialties)[number];
 
 /** @labels equipmentKind */
 export const equipmentKinds = ["technical", "facility"] as const;
+/** @public Used by generated labels.gen.ts. */
 export type EquipmentKind = (typeof equipmentKinds)[number];
 
 /** @labels equipmentStatus */

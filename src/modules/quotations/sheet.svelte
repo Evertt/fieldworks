@@ -114,7 +114,7 @@
 		{/if}
 		<div class="flex flex-wrap gap-2 print:hidden">
 			{@render children?.()}
-			<Button variant="outline" onclick={print}>{m.quotations_print()}</Button>
+			{#if children}<Button variant="outline" onclick={print}>{m.quotations_print()}</Button>{/if}
 		</div>
 	</PrintSheet>
 </article>
