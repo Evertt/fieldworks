@@ -7,6 +7,7 @@
  * (`access.rules`).
  */
 import { accessRules } from "#lib/access/extensions.ts";
+import { spreadsheets } from "#lib/imports/extensions.ts";
 import { costs, saving } from "#lib/orders/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { restoring } from "#lib/undo/extensions.ts";
@@ -17,8 +18,10 @@ import { materialArticles } from "./articles.ts";
 import { materialCosts } from "./costs.ts";
 import { saveOrderMaterials } from "./lines.ts";
 import { refuseTakenName } from "./materials.ts";
+import { materialSheet } from "./sheet.ts";
 
 export default defineServerModule("materials", [
+	contribute(spreadsheets, async () => materialSheet),
 	contribute(accessRules, () => materialAccess),
 	contribute(restoring, refuseTakenName),
 	contribute(costs, materialCosts),

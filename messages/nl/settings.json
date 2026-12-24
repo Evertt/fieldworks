@@ -129,5 +129,22 @@
 	"settings_refusal_remove_members": "Alleen eigenaren en beheerders kunnen leden verwijderen.",
 	"settings_refusal_last_owner_removal": "De organisatie heeft minstens één eigenaar nodig, dus de laatste eigenaar kan niet worden verwijderd.",
 	"settings_refusal_remove_yourself": "Je kunt jezelf niet verwijderen.",
-	"settings_refusal_remove_owner": "Alleen eigenaren kunnen een eigenaar verwijderen."
+	"settings_refusal_remove_owner": "Alleen eigenaren kunnen een eigenaar verwijderen.",
+	"settings_csv_title": "CSV importeren",
+	"settings_csv_headers": "Gebruik elke kolom hieronder precies één keer.",
+	"settings_csv_limit": "Kies een CSV in UTF-8 met 1–500 rijen van maximaal 300 kB.",
+	"settings_csv_malformed": "Controleer aanhalingstekens en het aantal kolommen.",
+	"settings_csv_key": "Ontbrekende of ongeldige sleutel.",
+	"settings_csv_required": "Vul de verplichte velden in.",
+	"settings_csv_duplicate": "Dubbele of tegenstrijdige gegevens.",
+	"settings_csv_date": "Gebruik een geldige datum (JJJJ-MM-DD).",
+	"settings_csv_owner": "Controleer klantcode en locatie. Bestaande apparaten kunnen hier niet verhuizen.",
+	"settings_csv_price": "Gebruik pcs, m, kg of l en een prijs in euro met maximaal twee decimalen. Behoud de bestaande eenheid.",
+	"settings_csv_preview": "Voorbeeld",
+	"settings_csv_confirm": "Alle rijen importeren",
+	"settings_csv_saved": "Alle rijen opgeslagen.",
+	"settings_csv_update": "Bijwerken",
+	"settings_csv_create": "Toevoegen",
+	"settings_csv_target": "Importeren in",
+	"settings_csv_help": "De eerste getoonde kolom bepaalt welke records al bestaan. Ingevoerde velden vervangen de huidige waarden, ook als ze leeg zijn. Gebruik komma’s of puntkomma’s."
 }

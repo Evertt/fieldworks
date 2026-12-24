@@ -33,6 +33,9 @@
 <PageHeader title={m.common_organization_settings()} description={settings.name}>
 	{#snippet actions()}
 		{#if manager}
+			<Button href={resolve("/(app)/settings/import")} variant="outline"
+				>{m.settings_csv_title()}</Button
+			>
 			<Button href={resolve("/(app)/settings/deleted")} variant="outline"
 				>{m.settings_deleted_title()}</Button
 			>

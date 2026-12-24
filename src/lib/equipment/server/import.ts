@@ -15,6 +15,22 @@ export async function importUnit(
 	name: string,
 ) {
 	const { organizationId } = currentTenant();
+	const [unit] = await tx
+		.insert(equipment)
+		.values({
+			...input,
+			organizationId,
+			categoryId: await importCategory(tx, name),
+			warrantyUntil: input.installedAt,
+			status: "needs_service",
+		})
+		.returning();
+	await recordActivity(tx, { action: "created", subject: equipmentSubject(unit) });
+	return unit.id;
+}
+
+export async function importCategory(tx: Transaction, name: string) {
+	const { organizationId } = currentTenant();
 	let category = await nameTaken(tx, equipmentCategory, name);
 	if (!category) {
 		[category] = await tx
@@ -26,16 +42,5 @@ export async function importUnit(
 			subject: { type: "equipment_category", id: category.id, label: name },
 		});
 	}
-	const [unit] = await tx
-		.insert(equipment)
-		.values({
-			...input,
-			organizationId,
-			categoryId: category.id,
-			warrantyUntil: input.installedAt,
-			status: "needs_service",
-		})
-		.returning();
-	await recordActivity(tx, { action: "created", subject: equipmentSubject(unit) });
-	return unit.id;
+	return category.id;
 }

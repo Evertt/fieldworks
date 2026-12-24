@@ -129,5 +129,22 @@
 	"settings_refusal_remove_members": "Only owners and admins can remove members.",
 	"settings_refusal_last_owner_removal": "The organization needs at least one owner, so its last owner can't be removed.",
 	"settings_refusal_remove_yourself": "You can't remove yourself.",
-	"settings_refusal_remove_owner": "Only owners can remove an owner."
+	"settings_refusal_remove_owner": "Only owners can remove an owner.",
+	"settings_csv_title": "Import CSV",
+	"settings_csv_headers": "Use each column below exactly once.",
+	"settings_csv_limit": "Choose a UTF-8 CSV with 1–500 rows, up to 300 kB.",
+	"settings_csv_malformed": "Check quotes and column count.",
+	"settings_csv_key": "Missing or invalid identifier.",
+	"settings_csv_required": "Complete the required fields.",
+	"settings_csv_duplicate": "Duplicate or conflicting entries.",
+	"settings_csv_date": "Use a valid date (YYYY-MM-DD).",
+	"settings_csv_owner": "Check customer code and site. Existing equipment cannot move here.",
+	"settings_csv_price": "Use pcs, m, kg or l and a price in euros with up to two decimals. Keep the existing unit.",
+	"settings_csv_preview": "Preview",
+	"settings_csv_confirm": "Import all rows",
+	"settings_csv_saved": "All rows saved.",
+	"settings_csv_update": "Update",
+	"settings_csv_create": "Create",
+	"settings_csv_target": "Import into",
+	"settings_csv_help": "The first column shown identifies existing records. Supplied fields replace existing values, including blanks. Use commas or semicolons."
 }
