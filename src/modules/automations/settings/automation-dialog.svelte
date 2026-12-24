@@ -35,22 +35,25 @@
 
 	const form = $derived(automation ? editAutomation.for(String(automation.id)) : addAutomation);
 	const fields = $derived(form.fields);
-	const initial = $derived(automation ? whenOf(automation) : "order:scheduled");
+	const initial = $derived(whenOf(automation?.trigger ?? { kind: "order", of: "scheduled" }));
+	const days = $derived(
+		automation?.trigger.kind === "date" ? automation.trigger.days : automation ? 0 : -1,
+	);
 	const when = $derived(fields.when.value() ?? initial);
 	const own = $derived(statuses.map(({ id, name }) => ({ value: String(id), label: name })));
 	const occasions = $derived([
 		...orderStatuses.map((status) => ({
-			value: `order:${status}`,
+			value: whenOf({ kind: "order", of: status }),
 			label: label("orderStatus", status),
 			group: m.automations_when_order(),
 		})),
-		...own.map(({ value, label }) => ({
-			value: `status:${value}`,
-			label,
+		...statuses.map(({ id, name }) => ({
+			value: whenOf({ kind: "status", of: id }),
+			label: name,
 			group: m.automations_when_status(),
 		})),
 		...dateFields.map((field) => ({
-			value: `date:${field}`,
+			value: whenOf({ kind: "date", of: field }),
 			label: automationLabels.label("dateField", field),
 			group: m.automations_when_date(),
 		})),
@@ -79,7 +82,7 @@
 			checked={automation?.enabled ?? true}
 		/>
 		<SelectField
-			field={fields.when as never}
+			field={fields.when}
 			label={m.automations_field_when()}
 			value={initial}
 			options={occasions}
@@ -89,7 +92,7 @@
 				<NumberField
 					field={fields.days}
 					label={m.automations_field_days()}
-					value={Math.abs(automation?.days ?? 1)}
+					value={Math.abs(days)}
 					min={0}
 					max={MAX_DAYS}
 					step={1}
@@ -97,7 +100,7 @@
 				<SelectField
 					field={fields.direction}
 					label={m.automations_field_direction()}
-					value={automation && automation.days >= 0 ? "after" : "before"}
+					value={days >= 0 ? "after" : "before"}
 					options={[
 						{ value: "before", label: m.automations_before() },
 						{ value: "after", label: m.automations_after() },
@@ -166,34 +169,34 @@
 				<CheckboxField
 					field={fields.toCustomer}
 					label={m.automations_to_customer()}
-					checked={automation?.toCustomer}
+					checked={automation?.mail?.toCustomer}
 				/>
 				<CheckboxField
 					field={fields.toReporter}
 					label={m.automations_to_reporter()}
-					checked={automation?.toReporter}
+					checked={automation?.mail?.toReporter}
 				/>
 				<CheckboxField
 					field={fields.toEngineers}
 					label={m.automations_to_engineers()}
-					checked={automation?.toEngineers}
+					checked={automation?.mail?.toEngineers}
 				/>
 			</div>
 			<TextField
 				field={fields.address}
 				type="email"
 				label={m.automations_field_address()}
-				value={automation?.address}
+				value={automation?.mail?.address}
 			/>
 			<TextField
 				field={fields.subject}
 				label={m.automations_field_subject()}
-				value={automation?.subject}
+				value={automation?.draft.subject}
 			/>
 			<TextField
 				field={fields.body}
 				label={m.automations_field_body()}
-				value={automation?.body}
+				value={automation?.draft.body}
 				multiline
 			/>
 			<details class="text-sm text-muted-foreground">

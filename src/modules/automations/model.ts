@@ -17,7 +17,7 @@ export const dateFields = ["scheduledFor", "createdAt", "completedAt"] as const;
 export type DateField = (typeof dateFields)[number];
 
 /** @labels runState */
-export const runStates = ["queued", "done", "failed"] as const;
+export const runStates = ["queued", "done", "failed", "stale"] as const;
 /** @public Its labels are of this type. */
 export type RunState = (typeof runStates)[number];
 

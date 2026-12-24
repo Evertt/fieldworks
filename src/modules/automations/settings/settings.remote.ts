@@ -21,12 +21,15 @@ import {
 } from "../server/statuses.ts";
 import { automationSchema, newAutomationSchema, newStatusSchema, statusSchema } from "./schemas.ts";
 
-export const getAutomationSettings = forManagers.query(async () => ({
-	statuses: await statuses(),
-	automations: await automations(),
-	customers: await customerOptions(),
-	runs: await lastRuns(),
-}));
+export const getAutomationSettings = forManagers.query(async () => {
+	const [choices, rules, customers, runs] = await Promise.all([
+		statuses(),
+		automations(),
+		customerOptions(),
+		lastRuns(),
+	]);
+	return { statuses: choices, automations: rules, customers, runs };
+});
 
 const refresh = () => void getAutomationSettings().refresh();
 

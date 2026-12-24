@@ -225,9 +225,16 @@ order got, the last being how it stands). People give one through `setStatus()`
 An `automation` waits for a step (`orders.created`, `orders.saving`), an own status or a date (the
 daily run). Event and date triggers share `matches()`. Each nonempty type or priority list must
 contain the order's value. With `limit_customers` the order must have an `automation_customer`
-match, even if the last selected customer was deleted. `queue()` writes an `automation_run` in the transaction, and it's carried out after
-commit as the system: claimed first, then its status and alert in a transaction, then its mail. A
-`restoring` change (Undo) sets off none. A new way to change an order's status needs nothing, as
+match, even if the last selected customer was deleted.
+
+Use `ruleFromForm()` on save and `ruleFromRow()` for settings and execution. Only date triggers have
+signed whole days. Draft text without recipients leaves `mail` null. Every edit advances the revision.
+Both paths use `enqueue()` to capture that revision and the matched customer. After commit the system's
+`claimRun()` checks both, the filters and any reminder date before preparing mail and applying the status
+and alert in one transaction. A missing or outdated snapshot means the run is skipped. SMTP follows
+commit, with a transport required. The module's `rules.spec.ts` guards these paths.
+
+A `restoring` change (Undo) sets off none. A new way to change an order's status needs nothing, as
 long as it goes through `saveOrderParts()`.
 
 ## Office and field conversation

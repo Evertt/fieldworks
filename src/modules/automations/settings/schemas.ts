@@ -2,7 +2,7 @@
 import * as v from "valibot";
 
 import { orderPriorities, orderStatuses, orderTypes } from "#lib/models.ts";
-import { id, numberIn, optionalId, optionalText, text, textMax } from "#lib/schema.ts";
+import { id, wholeIn, optionalId, optionalText, text, textMax } from "#lib/schema.ts";
 
 import { dateFields, MAX_DAYS, statusTones } from "../model.ts";
 import { unknownVariables } from "../template.ts";
@@ -32,15 +32,15 @@ const template = (max: number) =>
 const when = v.pipe(
 	v.string(),
 	v.transform((value) => {
-		const [trigger, of] = value.split(":");
-		return { trigger, of };
+		const [kind, of] = value.split(":");
+		return { kind, of };
 	}),
 	v.variant(
-		"trigger",
+		"kind",
 		[
-			v.object({ trigger: v.literal("order"), of: v.picklist(orderStatuses) }),
-			v.object({ trigger: v.literal("status"), of: id() }),
-			v.object({ trigger: v.literal("date"), of: v.picklist(dateFields) }),
+			v.object({ kind: v.literal("order"), of: v.picklist(orderStatuses) }),
+			v.object({ kind: v.literal("status"), of: id() }),
+			v.object({ kind: v.literal("date"), of: v.picklist(dateFields) }),
 		],
 		m.validation_choose_one,
 	),
@@ -50,7 +50,7 @@ const automationFields = {
 	name: v.pipe(text(), textMax(80)),
 	enabled: checkbox(),
 	when,
-	days: v.optional(numberIn({ max: MAX_DAYS, message: m.automations_days_invalid }), 0),
+	days: v.optional(wholeIn({ max: MAX_DAYS, message: m.automations_days_invalid }), 0),
 	direction: v.optional(v.picklist(["before", "after"]), "after"),
 	onlyTypes: v.optional(v.array(v.picklist(orderTypes)), []),
 	onlyPriorities: v.optional(v.array(v.picklist(orderPriorities)), []),
@@ -70,45 +70,28 @@ const automationFields = {
 	alert: checkbox(),
 };
 
-type Fields = {
-	toCustomer: boolean;
-	toReporter: boolean;
-	toEngineers: boolean;
-	address: string | null;
-	subject: string | null;
-	body: string | null;
-	setStatusId: number | null;
-	alert: boolean;
-};
-const mails = (input: Fields) =>
-	input.toCustomer || input.toReporter || input.toEngineers || !!input.address;
+const fields = v.object(automationFields);
+export type AutomationInput = v.InferOutput<typeof fields>;
+
+export const hasRecipients = (
+	input: Pick<AutomationInput, "toCustomer" | "toReporter" | "toEngineers" | "address">,
+) => input.toCustomer || input.toReporter || input.toEngineers || !!input.address;
 
 /** A mail needs its text, and an automation something to do. */
-const whole = <Input extends Fields>() =>
-	[
-		v.forward(
-			v.check<Input, () => string>(
-				(input) => !mails(input) || !!input.subject,
-				m.validation_required,
-			),
-			["subject"] as never,
-		),
-		v.forward(
-			v.check<Input, () => string>((input) => !mails(input) || !!input.body, m.validation_required),
-			["body"] as never,
-		),
-		v.check<Input, () => string>(
-			(input) => mails(input) || !!input.setStatusId || input.alert,
-			m.automations_nothing_to_do,
-		),
-	] as const;
-
-const newFields = v.object(automationFields);
-export type AutomationInput = v.InferOutput<typeof newFields>;
-export const newAutomationSchema = v.pipe(newFields, ...whole<AutomationInput>());
-
-const editedFields = v.object({ id: id(), ...automationFields });
-export const automationSchema = v.pipe(
-	editedFields,
-	...whole<v.InferOutput<typeof editedFields>>(),
+export const newAutomationSchema = v.pipe(
+	fields,
+	v.forward(
+		v.check((input) => !hasRecipients(input) || !!input.subject, m.validation_required),
+		["subject"],
+	),
+	v.forward(
+		v.check((input) => !hasRecipients(input) || !!input.body, m.validation_required),
+		["body"],
+	),
+	v.check(
+		(input) => hasRecipients(input) || !!input.setStatusId || input.alert,
+		m.automations_nothing_to_do,
+	),
 );
+
+export const automationSchema = v.intersect([newAutomationSchema, v.object({ id: id() })]);

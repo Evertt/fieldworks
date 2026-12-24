@@ -6,19 +6,20 @@ import { colleaguesOf } from "#lib/orders/server/index.ts";
 import { mayRead } from "#lib/server/access/index.ts";
 import { viewerIn } from "#lib/server/access/viewer.ts";
 import { currentTenant, idInTenant, idsInTenant, inTenant } from "#lib/server/auth/index.ts";
-import { db } from "#lib/server/db/index.ts";
+import type { Transaction } from "#lib/server/db/index.ts";
 import { customer, engineer, type order, orderRequest, user } from "#lib/server/db/schema.ts";
 import { escapeHtml, type Mail } from "#lib/server/mail/index.ts";
 
 import { fillIn, type Variable } from "../template.ts";
 import { progressOf } from "./progress.ts";
-import { type automation, progressStatus, orderProgress } from "./schema.ts";
+import type { Rule } from "./rule.ts";
+import { progressStatus, orderProgress } from "./schema.ts";
 
 type Job = typeof order.$inferSelect;
 
 /** Who reported `job` in the portal, if they may still read it. */
-async function reporterOf(job: Job) {
-	const [found] = await db
+async function reporterOf(tx: Transaction, job: Job) {
+	const [found] = await tx
 		.select({ id: user.id, name: user.name, email: user.email })
 		.from(orderRequest)
 		.innerJoin(user, eq(user.id, orderRequest.userId))
@@ -31,37 +32,38 @@ async function reporterOf(job: Job) {
 }
 
 export async function mailsFor(
-	rule: typeof automation.$inferSelect,
+	tx: Transaction,
+	rule: NonNullable<Rule["mail"]>,
 	job: Job,
 	{ key, note, origin }: { key: string; note: string | null; origin: string },
 ): Promise<Mail[]> {
 	const { subject, body } = rule;
-	if (!subject || !body) return [];
-	const [client] = await db
+	const [client] = await tx
 		.select({ name: customer.name, contact: customer.contactName, email: customer.email })
 		.from(customer)
 		.where(idInTenant(customer, job.customerId));
 	const team = [
 		...(job.engineerId ? [job.engineerId] : []),
-		...(await colleaguesOf([job.id])).map(({ id }) => id),
+		...(await colleaguesOf([job.id], tx)).map(({ id }) => id),
 	];
 	const engineers = team.length
-		? await db
+		? await tx
 				.select({ id: engineer.id, name: engineer.name, email: engineer.email })
 				.from(engineer)
 				.where(and(idsInTenant(engineer, team), eq(engineer.active, true)))
 		: [];
-	const [current] = await progressOf(job.id).limit(1);
-	const [request] = await db
+	const [current] = await progressOf(job.id, undefined, tx).limit(1);
+	const [request] = await tx
 		.select({ userId: orderRequest.userId })
 		.from(orderRequest)
 		.where(and(inTenant(orderRequest), eq(orderRequest.orderId, job.id)));
-	const [visible] = await progressOf(job.id, eq(progressStatus.customers, true)).limit(1);
+	const [visible] = await progressOf(job.id, eq(progressStatus.customers, true), tx).limit(1);
 	const [trigger] =
 		note && key.startsWith("status:")
 			? await progressOf(
 					job.id,
 					and(eq(orderProgress.id, Number(key.slice(7))), eq(progressStatus.customers, true)),
+					tx,
 				).limit(1)
 			: [];
 	const values: Partial<Record<Variable, string>> = {
@@ -76,7 +78,7 @@ export async function mailsFor(
 		company: currentTenant().name,
 	};
 	const number = encodeURIComponent(job.number);
-	const reporter = rule.toReporter ? await reporterOf(job) : undefined;
+	const reporter = rule.toReporter ? await reporterOf(tx, job) : undefined;
 	const people = [
 		...(reporter ? [{ ...reporter, path: `/portal/orders/${number}` }] : []),
 		...(rule.toCustomer && request?.userId !== null
