@@ -11,9 +11,10 @@
 
 	import type { createBoardDrag } from "./board-drag.svelte.ts";
 	import { type BoardRow, cellKey, formatDay, load, type ScheduleOrder } from "./board.ts";
+	import { absentOn, type Schedule } from "./board.ts";
 	import OrderCard from "./order-card.svelte";
-
 	let {
+		absences,
 		days,
 		rows,
 		cells,
@@ -22,6 +23,7 @@
 		drag,
 		onschedule,
 	}: {
+		absences: Schedule["absences"];
 		days: Temporal.PlainDate[];
 		rows: BoardRow[];
 		/** The orders by cell (see `cellKey`). */
@@ -125,6 +127,9 @@
 					ondragleave={(event) => drag.leave(event, key)}
 					ondrop={row.droppable ? (event) => drag.drop(event, row.id, day) : undefined}
 				>
+					{#each absentOn(absences, day).filter((a) => a.engineerId === row.id) as item}<strong
+							class="text-xs text-destructive">{item.label}</strong
+						>{/each}
 					{#if orders.length && row.id !== "unassigned"}
 						<Badge
 							variant={loadVariant[level]}

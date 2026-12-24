@@ -2,6 +2,7 @@ import { and, asc, isNull, ne } from "drizzle-orm";
 import * as v from "valibot";
 
 import { mondayOf } from "#lib/dates.ts";
+import { absences } from "#lib/engineers/extensions.ts";
 import { openOrderStatuses } from "#lib/models.ts";
 import {
 	colleaguesOf,
@@ -15,6 +16,7 @@ import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, equipmentCategory, order } from "#lib/server/db/schema.ts";
+import { collect } from "#lib/server/extensions.ts";
 import { inDays, refreshRequested } from "#lib/server/lists/index.ts";
 import { live, readAt } from "#lib/server/live.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
@@ -125,6 +127,7 @@ export const getSchedule = query(date(m.schedule_week_required), async (day) => 
 	return {
 		start,
 		engineers: team,
+		absences: (await collect(absences, { start, end: start.add({ days: 6 }) })).flat(),
 		orders,
 		backlog: backlog.sort(byPriorityThenAge),
 		readAt: readTime,

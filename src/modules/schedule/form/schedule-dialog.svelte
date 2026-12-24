@@ -10,6 +10,7 @@
 	import type { HistoryDialog } from "#lib/components/history-dialog.svelte.ts";
 	import { toastChange } from "#lib/components/undo/undo-toast.ts";
 	import { getTimeZone } from "#lib/dates.ts";
+	import { AvailabilityWarning } from "#lib/engineers/components.ts";
 	import { fittingFirst, engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { formatDate } from "#lib/i18n/index.ts";
 
@@ -51,6 +52,11 @@
 			label: engineer.name,
 			group: engineerSpecialtyDisplay[engineer.specialty].label,
 		})),
+	);
+
+	const chosen = $derived(form.fields.engineerId.value() ?? String(order.engineerId ?? ""));
+	const date = $derived(
+		parseDay(form.fields.day.value() ?? (scheduled?.toPlainDate() ?? defaultDay).toString()),
 	);
 
 	function saved(answer: typeof form.result, sentAt: number) {
@@ -103,5 +109,6 @@
 				value={scheduled?.toPlainTime().toString({ smallestUnit: "minute" }) ?? DEFAULT_TIME}
 			/>
 		</div>
+		<AvailabilityWarning engineerId={chosen} day={date?.toString()} />
 	</Field.FieldGroup>
 </FormDialog>

@@ -7,15 +7,17 @@
 	import { formatLongDay } from "#lib/i18n/index.ts";
 
 	import type { ScheduleOrder } from "./board.ts";
+	import { absentOn, type Schedule } from "./board.ts";
 	import OrderCard from "./order-card.svelte";
-
 	let {
+		absences,
 		days,
 		today,
 		ordersOn,
 		names,
 		onschedule,
 	}: {
+		absences: Schedule["absences"];
 		days: Temporal.PlainDate[];
 		/** The day to mark (`yyyy-mm-dd`). */
 		today: Temporal.PlainDate;
@@ -43,6 +45,9 @@
 					{m.common_count_orders({ count: orders.length })}
 				</span>
 			</h2>
+			{#each absentOn(absences, day) as item}<p class="text-sm text-destructive">
+					{names.get(item.engineerId)} · {item.label}
+				</p>{/each}
 			{#each orders as order (order.id)}
 				<OrderCard
 					{order}
