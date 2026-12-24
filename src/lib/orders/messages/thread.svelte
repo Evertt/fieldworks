@@ -13,12 +13,14 @@
 	} from "./messages.remote.ts";
 
 	let { number, field = false }: { number: string; field?: boolean } = $props();
-	const query = $derived(field ? getFieldThread : getOfficeThread);
-	const thread = $derived(await query(number));
+	// Not a `$derived` that picks the query: with one, going back and forth between the order and its
+	// edit form could leave the page waiting forever (`edit-forms.test.ts`).
+	const read = () => (field ? getFieldThread(number) : getOfficeThread(number));
+	const thread = $derived(await read());
 	const form = $derived((field ? postFieldMessage : postOfficeMessage).for(number));
 	refreshOnRecordChange(
 		() => ({ type: "order", id: thread.orderId }),
-		() => query(number).refresh(),
+		() => read().refresh(),
 	);
 </script>
 

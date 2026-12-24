@@ -258,9 +258,9 @@ describe("in North", () => {
 				[north.id, engineer.id, seconds(weekday(4)), seconds(weekday(5))],
 			),
 		);
-		expect(await target.locator('[data-slot="badge"]').innerText()).toBe(
-			`${count} ${count === 1 ? "order" : "orders"}`,
-		);
+		await target
+			.getByText(`${count} ${count === 1 ? "order" : "orders"}`, { exact: true })
+			.waitFor();
 	});
 
 	test("a backlog order dropped on Unassigned gets a date at 9:00 but no engineer", async () => {

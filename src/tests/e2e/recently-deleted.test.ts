@@ -52,7 +52,9 @@ async function erase(name: string) {
 test("a manager restores a just-deleted order from Settings and finds it in Orders", async () => {
 	const { page } = app;
 	const number = await value<string>(
-		`select number from "order" where organization_id=? and status='quote' order by id desc limit 1`,
+		// Not one shared with a partner company, which can't be deleted.
+		`select number from "order" o where organization_id=? and status='quote'
+		 and not exists (select 1 from partner_share where order_id = o.id) order by id desc limit 1`,
 		[north.id],
 	);
 	await app.go(`/orders/${number}`);

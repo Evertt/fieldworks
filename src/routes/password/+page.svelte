@@ -18,14 +18,20 @@
 	// Fragments never travel with the HTTP request. Remove the link from browser history
 	// as soon as the form takes ownership, including links mailed before this change.
 	let token = $state<string | null>(null);
-	onMount(() => {
-		token =
+	function takeToken() {
+		const mailed =
 			new URLSearchParams(location.hash.slice(1)).get("token") ??
 			page.url.searchParams.get("token");
-		if (token) replaceState(resolve("/password"), page.state);
-	});
+		if (!mailed) return;
+		token = mailed;
+		replaceState(resolve("/password"), page.state);
+	}
+	onMount(takeToken);
 	const asked = $derived(askForPassword.result);
 </script>
+
+<!-- The link opened in the tab that asked for it only changes the fragment. -->
+<svelte:window onhashchange={takeToken} />
 
 <svelte:head>
 	<title>{m.auth_reset_title()} · {m.common_app_name()}</title>

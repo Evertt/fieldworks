@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { DEMO_PASSWORD } from "#lib/server/db/demo.ts";
 
 import { baseURL, hydrated, useApp, users } from "./app.ts";
-import { linkInMail } from "./mail.ts";
+import { linkInMail, sentMail } from "./mail.ts";
 
 const app = useApp({ user: null });
 
@@ -14,6 +14,8 @@ test("a forgotten password is replaced by the mailed link, and changed on the ac
 	await page.getByLabel("Email").fill(users.planner);
 	await page.getByRole("button", { name: "Mail me a link" }).click();
 	await page.getByText("Check your mail").waitFor();
+	// The answer doesn't wait for the mail, which would tell whether the address has an account.
+	await expect.poll(() => sentMail(users.planner).length).toBeGreaterThan(0);
 
 	await page.goto(linkInMail(users.planner).replace(/^https?:\/\/[^/]+/, baseURL));
 	await hydrated(page);
