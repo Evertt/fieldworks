@@ -105,6 +105,7 @@
 	"orders_status_of": "Status van {number} wijzigen",
 	"orders_status_changed": "{number} is nu {status}",
 	"orders_status_change_failed": "De status van {number} kon niet worden gewijzigd.",
+	"orders_status_moved_on": "De opdracht is inmiddels {status}. Kijk er nog eens naar voordat je hem wijzigt.",
 	"orders_site": "Vestiging",
 	"orders_detail_location": "Locatie",
 	"orders_field_units": "Apparaten",

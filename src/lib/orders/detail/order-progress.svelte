@@ -9,11 +9,13 @@
 	import UserIcon from "@lucide/svelte/icons/user";
 	import type { Snippet } from "svelte";
 
+	import { getTenantModules } from "#lib/auth/session.remote.ts";
 	import StepMark from "#lib/components/step-mark.svelte";
 	import { stepLabel } from "#lib/components/steps.ts";
 	import { EngineerLink } from "#lib/engineers/components.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDateTime } from "#lib/i18n/index.ts";
+	import { type AppModule, modules } from "#lib/modules/manifests.ts";
 
 	import { orderStatusDisplay } from "../display.ts";
 	import { next } from "../extensions.ts";
@@ -32,7 +34,14 @@
 		children?: Snippet;
 	} = $props();
 
-	const steps = $derived(progressSteps(order.status));
+	const enabled = $derived(await getTenantModules());
+	const invoices = $derived(
+		modules.some(
+			({ id, orderStatuses }: AppModule) =>
+				orderStatuses?.includes("invoiced") && enabled.includes(id),
+		),
+	);
+	const steps = $derived(progressSteps(order.status, invoices));
 </script>
 
 {#if steps.length}

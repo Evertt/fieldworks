@@ -1,7 +1,7 @@
 <!--
 	@component
 	What a customer can be billed for (from `getBillable`), as checkboxes for a form's `orderIds`
-	and `items`, all checked to start with unless `checked` is false: their completed orders that
+	and `items`, all checked to start with unless `checked` is false or `only` names one order: their completed orders that
 	aren't invoiced yet, with the lines each becomes, and other modules' items such as contract fees.
 -->
 <script lang="ts">
@@ -20,12 +20,15 @@
 		orderIds,
 		items,
 		checked = true,
+		only,
 	}: {
 		billable: Billable;
 		orderIds: RemoteFormField<string[]>;
 		items: RemoteFormField<string[]>;
 		/** Whether everything starts checked. */
 		checked?: boolean;
+		/** The number of the one order that starts checked, instead of everything. */
+		only?: string;
 	} = $props();
 
 	const uid = $props.id();
@@ -52,7 +55,10 @@
 			{#each billable.orders as order (order.id)}
 				{@const id = `${uid}-order-${order.id}`}
 				<Field.Field orientation="horizontal" class="items-start px-4 py-3">
-					{@render checkbox(id, orderIds.as("checkbox", String(order.id), checked))}
+					{@render checkbox(
+						id,
+						orderIds.as("checkbox", String(order.id), only ? order.number === only : checked),
+					)}
 					<Field.FieldContent>
 						<Field.FieldLabel for={id} class="flex-wrap gap-x-2">
 							<OrderLink number={order.number} />
@@ -73,7 +79,7 @@
 			{#each billable.items as item (item.reference)}
 				{@const id = `${uid}-item-${item.reference}`}
 				<Field.Field orientation="horizontal" class="items-start px-4 py-3">
-					{@render checkbox(id, items.as("checkbox", item.reference, checked))}
+					{@render checkbox(id, items.as("checkbox", item.reference, checked && !only))}
 					<Field.FieldContent>
 						<Field.FieldLabel for={id}>{item.description}</Field.FieldLabel>
 						{#if item.detail}

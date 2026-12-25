@@ -29,11 +29,11 @@
 	import { cellFilter } from "#lib/components/data-table/cell-filter.svelte.ts";
 	import type { OrderStatus } from "#lib/models.ts";
 
+	import { changeOrderStatus } from "../change-status.ts";
 	import { orderStatusDisplay } from "../display.ts";
 	import type { OrderTag } from "../extensions.ts";
 	import OrderTags from "../ui/order-tags.svelte";
 	import StatusSelect from "../ui/status-select.svelte";
-	import { changeOrderStatus } from "./change-status.ts";
 	import { getOrderFacets, getOrders } from "./order-list.remote.ts";
 
 	let {
@@ -56,7 +56,7 @@
 	const filter = cellFilter(() => ({ value: status, label: orderStatusDisplay[status].label }));
 
 	const change = (to: OrderStatus) =>
-		changeOrderStatus({ id, number }, to, {
+		changeOrderStatus({ id, number, status }, to, {
 			updates: [
 				getOrders(query(id)).withOverride((current) => ({
 					...current,

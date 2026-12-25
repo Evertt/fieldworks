@@ -5,20 +5,18 @@
 <script lang="ts">
 	import CalendarSyncIcon from "@lucide/svelte/icons/calendar-sync";
 
+	import AddFirst from "#lib/components/add-first.svelte";
+
 	import PlanDialog from "../../form/plan-dialog.svelte";
 	import { getUnitPlans } from "../../plans.remote.ts";
 
 	let { serialNumber }: { serialNumber: string } = $props();
 
 	const data = $derived(await getUnitPlans(serialNumber));
-	let adding = $state(false);
 </script>
 
-{#if !data.plans.length}
-	<Button variant="outline" size="sm" onclick={() => (adding = true)}>
-		<CalendarSyncIcon data-icon="inline-start" />
-		{m.maintenance_add_first()}
-	</Button>
-{/if}
-<!-- The dialog stays when the button goes, to close as any other once the first is saved. -->
-<PlanDialog equipmentId={data.unit.id} bind:open={adding} />
+<AddFirst empty={!data.plans.length} label={m.maintenance_add_first()} icon={CalendarSyncIcon}>
+	{#snippet children(dialog)}
+		<PlanDialog bind:open={dialog.open} equipmentId={data.unit.id} />
+	{/snippet}
+</AddFirst>

@@ -29,7 +29,7 @@
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
 		{#if order.units.length}
-			<FirstFew items={order.units}>
+			<FirstFew items={order.units} label={m.orders_equipment()}>
 				{#snippet children(units)}
 					<WorkUnits {units} showSite>
 						{#snippet title(unit)}

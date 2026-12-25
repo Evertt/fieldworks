@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { onMount } from "svelte";
-
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import DeleteDialog from "#lib/components/form/delete-dialog.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
@@ -14,14 +12,7 @@
 		getSupplierCosts,
 		deleteSupplierCost,
 	} from "./supplier-costs.remote.ts";
-	let {
-		number,
-		adding = false,
-	}: {
-		number: string;
-		/** Opens the dialog for a new cost at once. */
-		adding?: boolean;
-	} = $props();
+	let { number }: { number: string } = $props();
 	const data = $derived(await getSupplierCosts(number));
 	type SupplierCost = Awaited<ReturnType<typeof getSupplierCosts>>["costs"][number];
 	refreshOnRecordChange(
@@ -31,9 +22,6 @@
 
 	/** The dialog of a cost not there yet. */
 	const shown = new ShownRecord((): SupplierCost | undefined => undefined);
-	onMount(() => {
-		if (adding) shown.open = true;
-	});
 </script>
 
 {#snippet dialog(shown: ShownRecord<SupplierCost | undefined>)}
@@ -48,8 +36,11 @@
 		hidden={{ version: shown.version, number, id: row ? String(row.id) : "" }}
 		reset
 	>
-		{#snippet trigger(props)}<Button {...props} variant="outline" size="sm"
-				>{row ? m.common_edit() : title}</Button
+		{#snippet trigger(props)}<Button
+				{...props}
+				variant="outline"
+				size="sm"
+				data-start={row ? undefined : ""}>{row ? m.common_edit() : title}</Button
 			>{/snippet}
 		<Field.FieldGroup>
 			<TextField

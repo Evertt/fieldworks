@@ -6,11 +6,6 @@
 	import MessageSquareIcon from "@lucide/svelte/icons/message-square";
 	import ReceiptIcon from "@lucide/svelte/icons/receipt";
 
-	import { isGone } from "#lib/activity/index.ts";
-	import {
-		onRecordChange,
-		refreshOnRecordChange,
-	} from "#lib/components/activity/change-feed.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { CustomerCard, SiteCard } from "#lib/customers/components.ts";
@@ -59,12 +54,17 @@
 
 	let { params }: PageProps = $props();
 
-	// The cards' own queries too, to know which are empty: a card asks again for what's here already.
-	const [data, history, engineers, thread, documents, costs] = $derived(
+	const [data, history, engineers] = $derived(
 		await Promise.all([
 			getOrder(params.number),
 			getOrderHistory(params.number),
 			getAssignableEngineers(),
+		]),
+	);
+	// The cards' own queries, to know which are empty: a card asks again for what's here already.
+	// Apart from the order's, so that one of them asked again leaves the order as it is.
+	const [thread, documents, costs] = $derived(
+		await Promise.all([
 			getOfficeThread(params.number),
 			getOrderDocuments(params.number),
 			getSupplierCosts(params.number),
@@ -73,31 +73,14 @@
 	const order = $derived(data.order);
 	const editable = $derived(mayEditOrder(order.status));
 
-	let accepting = $state(false);
-
-	// Live: the first message, document or cost added elsewhere brings its card, which isn't there yet
-	// to follow the changes itself.
-	refreshOnRecordChange(
-		() => !thread.messages.length && { type: "order", id: order.id, stream: "thread" },
-		() => getOfficeThread(params.number).refresh(),
-	);
-	onRecordChange(
-		() => ({ type: "order", id: order.id }),
-		(change) => {
-			// The user's own are here already, with what they saved: asked for again beside that, the page
-			// would briefly mix the order from before and after it.
-			if (change?.mine || isGone(change?.action)) return;
-			if (!documents.documents.length) void getOrderDocuments(params.number).refresh();
-			if (!costs.costs.length) void getSupplierCosts(params.number).refresh();
-		},
-	);
+	let acceptance = $state<ReturnType<typeof AcceptanceActions>>();
 </script>
 
 <!-- The cards that may be empty. -->
 {#snippet messages()}<OrderThread number={order.number} />{/snippet}
 {#snippet orderDocuments()}<OrderDocuments number={order.number} office />{/snippet}
-{#snippet supplierCosts(adding: boolean)}
-	<SupplierCostsCard number={order.number} {adding} />
+{#snippet supplierCosts()}
+	<SupplierCostsCard number={order.number} />
 {/snippet}
 {#snippet photos()}
 	<OrderPhotosCard
@@ -110,8 +93,8 @@
 {#snippet equipmentHistory()}
 	<EquipmentHistoryCard units={order.units} {history} />
 {/snippet}
-{#snippet time(adding: boolean)}
-	<TimeCard {order} entries={data.time} canAdd={editable} {engineers} {adding} />
+{#snippet time()}
+	<TimeCard {order} entries={data.time} canAdd={editable} {engineers} />
 {/snippet}
 
 <!-- An invoiced order stays as it was invoiced; one awaiting acceptance is accepted first. -->
@@ -138,12 +121,14 @@
 			id: "messages",
 			empty: !thread.messages.length,
 			add: { label: m.orders_add_message(), icon: MessageSquareIcon },
+			follow: { stream: "thread", refresh: () => getOfficeThread(params.number).refresh() },
 			card: messages,
 		},
 		{
 			id: "documents",
 			empty: !documents.documents.length,
 			add: { label: m.orders_add_document(), icon: FileTextIcon },
+			follow: { refresh: () => getOrderDocuments(params.number).refresh() },
 			card: orderDocuments,
 		},
 		{
@@ -165,6 +150,7 @@
 			id: "supplier-costs",
 			empty: !costs.costs.length,
 			add: { label: m.orders_add_supplier_cost(), icon: ReceiptIcon },
+			follow: { refresh: () => getSupplierCosts(params.number).refresh() },
 			card: supplierCosts,
 		},
 		{ id: "history", empty: !history.length, card: equipmentHistory },
@@ -180,14 +166,18 @@
 	{#snippet summary()}
 		<OrderProgress {order}>
 			{#if isAwaitingAcceptance(order.status)}
-				<AcceptanceActions {order} bind:accepting />
+				<AcceptanceActions {order} bind:this={acceptance} />
 			{/if}
 		</OrderProgress>
 	{/snippet}
 
 	{#snippet main()}
 		{#if data.request}
-			<AcceptanceCard {order} request={data.request} onaccept={() => (accepting = true)} />
+			<AcceptanceCard
+				{order}
+				request={data.request}
+				onaccept={(visit) => acceptance?.propose(visit)}
+			/>
 		{/if}
 		{#if isDoneOrder(order.status)}
 			<WorkCheckCard number={order.number} />

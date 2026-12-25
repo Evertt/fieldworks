@@ -60,7 +60,14 @@
 			>
 			{#if data.partners.length}
 				<Card.Action>
-					<SendDialog {id} partners={data.partners} />
+					<SendDialog {id} partners={data.partners}>
+						{#snippet trigger(props)}
+							<Button {...props} variant="outline" size="sm">
+								<HandshakeIcon data-icon="inline-start" />
+								{m.partnerships_send()}
+							</Button>
+						{/snippet}
+					</SendDialog>
 				</Card.Action>
 			{/if}
 		</Card.Header>

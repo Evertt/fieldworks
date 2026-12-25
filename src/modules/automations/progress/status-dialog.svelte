@@ -4,7 +4,7 @@
 	in their app. `form` is the remote function of whoever gives it.
 -->
 <script lang="ts">
-	import TagIcon from "@lucide/svelte/icons/tag";
+	import type { Snippet } from "svelte";
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
@@ -16,19 +16,15 @@
 		form,
 		orderId,
 		choices,
-		size = "sm",
-		label = m.automations_give(),
-		offered = true,
+		trigger,
+		open = $bindable(false),
 	}: {
 		form: ReturnType<(typeof giveOrderStatus | typeof giveFieldStatus)["for"]>;
 		orderId: number;
 		choices: { id: number; name: string }[];
-		/** `lg` for a thumb. */
-		size?: "sm" | "lg";
-		/** The button's text. */
-		label?: string;
-		/** Whether its button shows: without, the dialog stays to close as any other. */
-		offered?: boolean;
+		/** The button that opens it, if it's not opened from outside (`open`); spread `props` on it. */
+		trigger?: Snippet<[Record<string, unknown>]>;
+		open?: boolean;
 	} = $props();
 </script>
 
@@ -40,7 +36,8 @@
 	reset
 	done={m.automations_given()}
 	class="sm:max-w-md"
-	trigger={offered ? button : undefined}
+	{trigger}
+	bind:open
 >
 	<Field.FieldGroup>
 		<SelectField
@@ -52,10 +49,3 @@
 		<TextField field={form.fields.note} label={m.automations_note()} multiline />
 	</Field.FieldGroup>
 </FormDialog>
-
-{#snippet button(props: Record<string, unknown>)}
-	<Button {...props} variant="outline" {size} class={size === "lg" ? "h-12 w-full" : "self-start"}>
-		<TagIcon data-icon="inline-start" />
-		{label}
-	</Button>
-{/snippet}

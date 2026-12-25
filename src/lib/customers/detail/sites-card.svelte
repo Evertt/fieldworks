@@ -46,7 +46,7 @@
 		</Card.Action>
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
-		<FirstFew items={customer.sites}>
+		<FirstFew items={customer.sites} label={m.customers_sites_title()}>
 			{#snippet children(sites)}
 				<ul class="divide-y">
 					{#each sites as site (site.id)}

@@ -80,7 +80,7 @@ fout (`board-drag.svelte.ts`).
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/schedule">de map van de module</SourceLink>.
 - <SourceLink path="src/modules/schedule/schedule.remote.ts" line={113}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={198}>moveOrder()</SourceLink>: de
   gegevens en de wijziging.
-- <SourceLink path="src/lib/orders/server/operations.ts" line={95}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
+- <SourceLink path="src/lib/orders/server/operations.ts" line={108}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:
   slepen.
 

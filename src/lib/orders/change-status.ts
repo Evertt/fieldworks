@@ -9,11 +9,11 @@ import { toastChange } from "#lib/components/undo/undo-toast.ts";
 import type { OrderStatus } from "#lib/models.ts";
 import { m } from "#lib/paraglide/messages.js";
 
-import { orderStatusDisplay } from "../display.ts";
+import { orderStatusDisplay } from "./display.ts";
 import { setOrderStatus } from "./order-status.remote.ts";
 
 export async function changeOrderStatus(
-	{ id, number }: { id: number; number: string },
+	{ id, number, status: from }: { id: number; number: string; status: OrderStatus },
 	to: OrderStatus,
 	{
 		updates,
@@ -30,7 +30,7 @@ export async function changeOrderStatus(
 	const sentAt = Date.now();
 	let answer: Awaited<ReturnType<typeof setOrderStatus>> | undefined;
 	await ran(async () => {
-		answer = await setOrderStatus({ id, status: to }).updates(...updates);
+		answer = await setOrderStatus({ id, from, status: to }).updates(...updates);
 	}, m.orders_status_change_failed({ number }));
 	if (!answer?.changed) return;
 	toastChange(

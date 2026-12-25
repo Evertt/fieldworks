@@ -7,19 +7,22 @@
 	import { resolve } from "$app/paths";
 	import ReceiptIcon from "@lucide/svelte/icons/receipt";
 
+	import type { OrderStatus } from "#lib/models.ts";
+
 	import { getOrderInvoice } from "../../invoices.remote.ts";
 	import { newInvoiceHref } from "../../ui/new-invoice.ts";
 
-	let { number }: { number: string } = $props();
+	let { number, status }: { number: string; status: OrderStatus } = $props();
 
+	// The module's card on the page (`orders.detail.side`) keeps it up to date.
 	const data = $derived(await getOrderInvoice(number));
 </script>
 
-{#if data.status === "completed"}
+{#if status === "completed"}
 	<Button
 		href={data.invoice
 			? resolve("/(app)/(modules)/invoices/[number]", { number: data.invoice.number })
-			: newInvoiceHref(data.customerCode)}
+			: newInvoiceHref(data.customerCode, number)}
 	>
 		<ReceiptIcon data-icon="inline-start" />
 		{data.invoice ? m.invoices_open_draft() : m.invoices_invoice_order()}

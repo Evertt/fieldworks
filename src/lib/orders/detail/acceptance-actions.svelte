@@ -2,9 +2,18 @@
 	@component
 	The planner's choice on a report that awaits acceptance, for the top of the order's page: accept it
 	(as a quote, or planned at once with an engineer, a day and a time) or reject it with a reason,
-	which the customer reads. `bind:accepting` opens the acceptance dialog from elsewhere: the
-	assistant's proposal (`<AcceptanceCard>`), which fills it in.
+	which the customer reads. `propose()` opens the acceptance dialog filled in with the assistant's
+	proposal (`<AcceptanceCard>`).
 -->
+<script lang="ts" module>
+	/** When and by whom the assistant proposes to have it done. */
+	export interface ProposedVisit {
+		engineerId: number;
+		day: string;
+		time: string;
+	}
+</script>
+
 <script lang="ts">
 	import CheckIcon from "@lucide/svelte/icons/check";
 	import XIcon from "@lucide/svelte/icons/x";
@@ -20,11 +29,9 @@
 		rejectReportedOrder,
 	} from "./acceptance.remote.ts";
 
-	let {
-		order,
-		accepting = $bindable(false),
-	}: { order: { id: number; number: string }; accepting?: boolean } = $props();
+	let { order }: { order: { id: number; number: string } } = $props();
 
+	let accepting = $state(false);
 	let rejecting = $state(false);
 
 	// Whom it can be planned for when it's accepted.
@@ -32,6 +39,14 @@
 
 	const accept = $derived(acceptReportedOrder.for(String(order.id)));
 	const reject = $derived(rejectReportedOrder.for(String(order.id)));
+
+	/** Opens the acceptance dialog, filled in with `visit`. */
+	export function propose({ engineerId, day, time }: ProposedVisit) {
+		accept.fields.engineerId.set(String(engineerId));
+		accept.fields.day.set(day);
+		accept.fields.time.set(time);
+		accepting = true;
+	}
 </script>
 
 <Button variant="outline" onclick={() => (rejecting = true)}>

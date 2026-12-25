@@ -2,7 +2,6 @@
 	import { resolve } from "$app/paths";
 	import FileTextIcon from "@lucide/svelte/icons/file-text";
 
-	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { CustomerCard, SiteCard } from "#lib/customers/components.ts";
@@ -32,12 +31,6 @@
 		await Promise.all([getEquipment(params.serial), getUnitDocuments(params.serial)]),
 	);
 	const name = $derived(unitTitle(unit));
-
-	// Live: the first document added elsewhere brings the card, which follows the others itself.
-	refreshOnRecordChange(
-		() => !documents.length && { type: "equipment", id: unit.id },
-		() => getUnitDocuments(params.serial).refresh(),
-	);
 </script>
 
 {#snippet unitDocuments()}<DocumentsCard serial={unit.serialNumber} />{/snippet}
@@ -68,6 +61,7 @@
 			empty: !documents.length,
 			add: { label: m.equipment_add_document(), icon: FileTextIcon },
 			column: "side",
+			follow: { refresh: () => getUnitDocuments(params.serial).refresh() },
 			card: unitDocuments,
 		},
 	]}

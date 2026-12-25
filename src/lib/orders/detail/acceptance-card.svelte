@@ -12,7 +12,7 @@
 	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
 	import { isAwaitingAcceptance, type OrderStatus, type ReportFault } from "#lib/models.ts";
 
-	import { acceptReportedOrder } from "./acceptance.remote.ts";
+	import type { ProposedVisit } from "./acceptance-actions.svelte";
 	import TriageCard from "./triage-card.svelte";
 
 	let {
@@ -28,20 +28,11 @@
 			rejectionReason: string | null;
 			fault: ReportFault | null;
 		};
-		/** Opens the acceptance dialog, filled in with the proposal. */
-		onaccept: () => void;
+		/** Takes the assistant's proposal over in the acceptance dialog (`propose()`). */
+		onaccept: (visit: ProposedVisit) => void;
 	} = $props();
 
 	const awaiting = $derived(isAwaitingAcceptance(order.status));
-	const accept = $derived(acceptReportedOrder.for(String(order.id)));
-
-	/** Fills in the acceptance dialog with the assistant's proposal, and opens it. */
-	function takeOver(slot: { engineerId: number; day: string; time: string }) {
-		accept.fields.engineerId.set(String(slot.engineerId));
-		accept.fields.day.set(slot.day);
-		accept.fields.time.set(slot.time);
-		onaccept();
-	}
 </script>
 
 <Card.Root data-acceptance class={awaiting ? "border-warning/50" : undefined}>
@@ -65,7 +56,7 @@
 			</p>
 		{/if}
 		{#if awaiting}
-			<TriageCard number={order.number} onapply={takeOver} />
+			<TriageCard number={order.number} onapply={onaccept} />
 		{:else if request.rejectionReason !== null}
 			<div>
 				<p class="text-sm" data-decision="rejected">

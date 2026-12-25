@@ -4,8 +4,7 @@
 	location, door and leveller (of the chosen site), and its Salvo parts.
 -->
 <script lang="ts">
-	import PencilIcon from "@lucide/svelte/icons/pencil";
-	import PlusIcon from "@lucide/svelte/icons/plus";
+	import type { Snippet } from "svelte";
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
@@ -19,19 +18,21 @@
 	let {
 		data,
 		dock: latest,
-		offered = true,
-		label = m.docks_add(),
+		trigger,
+		open = $bindable(false),
 	}: {
 		data: CustomerDocks;
 		/** The dock to edit; a new one without. */
 		dock?: CustomerDocks["docks"][number];
-		/** Whether its button shows: without, the dialog stays to close as any other. */
-		offered?: boolean;
-		/** The button's text, for a new dock. */
-		label?: string;
+		/** The button that opens it, if it's not opened from outside (`open`); spread `props` on it. */
+		trigger?: Snippet<[Record<string, unknown>]>;
+		open?: boolean;
 	} = $props();
 
-	const shown = new ShownRecord(() => latest);
+	const shown = new ShownRecord(
+		() => latest,
+		() => open,
+	);
 	const dock = $derived(shown.record);
 	const form = $derived(saveCustomerDock.for(shown.key));
 	// The site whose locations and units the selects offer.
@@ -60,14 +61,14 @@
 </script>
 
 <FormDialog
-	bind:open={shown.open}
+	bind:open
 	{form}
 	title={dock ? m.docks_edit_named({ code: dock.code }) : m.docks_add()}
 	description={data.customer.name}
 	hidden={{ version: shown.version, customer: data.customer.code, dockId: dock && String(dock.id) }}
 	done={(result) => result?.code && m.docks_saved({ code: result.code })}
 	class="sm:max-w-lg"
-	trigger={offered ? button : undefined}
+	{trigger}
 >
 	<Field.FieldGroup>
 		<SelectField
@@ -140,21 +141,3 @@
 		</Field.FieldSet>
 	</Field.FieldGroup>
 </FormDialog>
-
-{#snippet button(props: Record<string, unknown>)}
-	{#if dock}
-		<Button
-			{...props}
-			variant="ghost"
-			size="icon-sm"
-			aria-label={m.docks_edit_named({ code: dock.code })}
-		>
-			<PencilIcon />
-		</Button>
-	{:else}
-		<Button {...props} variant="outline" size="sm">
-			<PlusIcon data-icon="inline-start" />
-			{label}
-		</Button>
-	{/if}
-{/snippet}

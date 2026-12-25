@@ -17,7 +17,8 @@
 
 	let { number, id, status }: { number: string; id: number; status: OrderStatus } = $props();
 
-	const plannable = $derived(status === "quote" || status === "scheduled");
+	const isPlannable = (status: OrderStatus) => status === "quote" || status === "scheduled";
+	const plannable = $derived(isPlannable(status));
 	const data = $derived(plannable ? await getScheduleOrder(number) : undefined);
 	refreshOnRecordChange(
 		() => plannable && { type: "order", id },
@@ -27,7 +28,8 @@
 	const dialog = historyDialog("schedule");
 </script>
 
-{#if data}
+<!-- Its own answer may be newer than the page's: the engineer set out meanwhile. -->
+{#if data && isPlannable(data.order.status)}
 	<Button onclick={() => dialog.show(String(id))}>
 		<CalendarPlusIcon data-icon="inline-start" />
 		{data.order.engineerId && data.order.scheduledFor ? m.schedule_replan() : m.schedule_plan()}

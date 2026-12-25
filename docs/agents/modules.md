@@ -134,7 +134,7 @@ detail?, tone? }`) is today's, from `from` (the start of the user's day) to `to`
   `export const points = defineRecordPoints("orders", { detail: slotProps<{ number: string }>(),
 bulk: bulkRows<OrderBulkRow>() })` declares the slots `orders.detail.main` and
   `orders.detail.side` (cards in the columns of its `RecordPage`, given `detail`'s props),
-  `orders.detail.add` (a button in the page's "Add" row, for a card that isn't there while it's
+  `orders.detail.add` (an `<AddFirst>` in the page's "Add" row, for a card that isn't there while it's
   empty: `slots/equipment.detail.add/plan.svelte` of maintenance) and, when
   its options ask, `orders.list.columns` (`listColumns: true`, columns in its list) and
   `orders.list.bulk` (`bulk`, bulk actions on its list's selection). The generator reads the call
@@ -166,7 +166,8 @@ description, icon, `nav`, `subjects` (written `satisfies Record<string, SubjectT
 their names stay in the `LoggedType` union), `actions`, `orderTypes` (the types of the orders it
 makes or works with, which a tenant can't hide while it's on: a module that calls `createOrders()`
 declares every type it names, which `src/tests/unit/modules/order-types.spec.ts` checks),
-`liveTypes` (types it announces for its live pages but never logs, e.g. energy's readings), and
+`orderStatuses` (the statuses only it gives an order, e.g. invoicing's `invoiced`: a step on the order's
+page only while it's on), `liveTypes` (types it announces for its live pages but never logs, e.g. energy's readings), and
 `portal` (below); it is in every tenant's bundle, so it imports only messages, icons, types,
 `import()` loaders and its own small scripts),
 `server/` (`index.ts` with `defineServerModule()`, `schema.ts`, `seed.ts` with `defineSeed()`, which inserts with `insertRows()` and numbers its rows after

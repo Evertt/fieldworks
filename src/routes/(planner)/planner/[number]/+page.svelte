@@ -32,7 +32,7 @@
 		await Promise.all([getOrder(params.number), getAssignableEngineers()]),
 	);
 	const order = $derived(data.order);
-	let accepting = $state(false);
+	let acceptance = $state<ReturnType<typeof AcceptanceActions>>();
 	const phone = $derived(order.contactPhone ?? data.sites[0]?.contactPhone ?? order.customer.phone);
 
 	refreshOnRecordChange(
@@ -55,10 +55,10 @@
 />
 
 {#if data.request}
-	<AcceptanceCard {order} request={data.request} onaccept={() => (accepting = true)} />
+	<AcceptanceCard {order} request={data.request} onaccept={(visit) => acceptance?.propose(visit)} />
 {/if}
 {#if isAwaitingAcceptance(order.status)}
-	<div class="flex justify-end gap-2"><AcceptanceActions {order} bind:accepting /></div>
+	<div class="flex justify-end gap-2"><AcceptanceActions {order} bind:this={acceptance} /></div>
 {/if}
 
 <Card.Root>

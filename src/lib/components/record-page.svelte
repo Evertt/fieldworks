@@ -21,10 +21,10 @@
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
-	import { type ComponentProps, type Snippet, tick } from "svelte";
+	import { type ComponentProps, type Snippet, settled } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
 
-	import type { LoggedType } from "#lib/activity/index.ts";
+	import { ACCESS_REVOKED, isGone, type LoggedType } from "#lib/activity/index.ts";
 	import type { RecordPoints } from "#lib/extensions/define.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { isOneOf } from "#lib/one-of.ts";
@@ -112,20 +112,34 @@
 	 * in them, which stay when the last of it is deleted (from a dialog of the card's own).
 	 */
 	const opened = new SvelteSet<string>();
-	let adding = $state<string>();
 	const keyOf = (card: OptionalCard) => `${subject.type}/${subject.id}/${card.id}`;
-	// `?add=photos` is the "Add" row without JavaScript.
+	// `?add=photos` shows the card where the "Add" row can't: without JavaScript.
 	const onPage = (card: OptionalCard) =>
-		!card.empty || opened.has(keyOf(card)) || page.url.searchParams.get("add") === card.id;
+		!card.empty ||
+		opened.has(keyOf(card)) ||
+		(!!card.add && page.url.searchParams.get("add") === card.id);
 	const addable = $derived(cards.filter((card) => card.add && !onPage(card)));
 	$effect(() => {
 		for (const card of cards) if (!card.empty) opened.add(keyOf(card));
 	});
 
+	// Live: the first thing in a card, added elsewhere, brings the card.
+	const awaited = $derived(cards.filter((card) => card.follow && !onPage(card)));
+	const awaiting = $derived(awaited.length > 0);
+	onRecordChange(
+		() => awaiting && subject,
+		(change) => {
+			if (isGone(change?.action) || change?.action === ACCESS_REVOKED) return;
+			for (const { follow } of awaited) {
+				if (!follow?.stream || !change || change.stream === follow.stream) follow?.refresh();
+			}
+		},
+	);
+
 	async function add(card: OptionalCard) {
-		adding = keyOf(card);
-		opened.add(adding);
-		await tick();
+		opened.add(keyOf(card));
+		// Once what the card asks for is there too.
+		await settled();
 		startIn(document.querySelector(`[data-optional-card="${card.id}"]`));
 	}
 
@@ -136,7 +150,7 @@
 	{#each cards as card (keyOf(card))}
 		{#if (card.column ?? "main") === column && onPage(card)}
 			<div class="contents" data-optional-card={card.id}>
-				{@render card.card(adding === keyOf(card))}
+				{@render card.card()}
 			</div>
 		{/if}
 	{/each}
@@ -230,45 +244,48 @@
 	<ChangedElsewhere type={subject.type} id={subject.id} />
 {/if}
 
-{@render summary?.()}
+<!-- Anew for another record: a list folded open or a dialog is of the record it was opened on. -->
+{#key `${subject.type}/${subject.id}`}
+	{@render summary?.()}
 
-{#if layout === "masonry"}
-	{@render addRow()}
-	<!-- Columns at least 17rem wide (a card's header with a button still fits), three at most, by
+	{#if layout === "masonry"}
+		{@render addRow()}
+		<!-- Columns at least 17rem wide (a card's header with a button still fits), three at most, by
 		the page's width rather than the window's (the sidebar takes 16rem of it): one on a phone and
 		next to the sidebar on a tablet, two on a small laptop, three on a laptop. The slots' wrappers
 		are `display: contents`, so each of the modules' cards is placed on its own. -->
-	<div
-		class={[
-			masonryGrid,
-			"grid-cols-[repeat(auto-fill,minmax(min(100%,max(17rem,calc((100%_-_3rem)/3))),1fr))] gap-6",
-		]}
-		data-record-cards
-		{@attach masonry}
-	>
-		<div class="min-w-0" data-wide>
-			{@render main()}
-		</div>
-		{@render side?.()}
-		{@render optionalCards("main")}
-		{@render optionalCards("side")}
-		{@render moduleCards("main")}
-		{@render moduleCards("side")}
-		<ActivityCard type={subject.type} id={subject.id} />
-	</div>
-{:else}
-	<div class="grid items-start gap-6 lg:grid-cols-3" data-record-columns>
-		<div class={["flex min-w-0 flex-col gap-6 lg:col-span-2", printMain && "print:col-span-3"]}>
-			{@render main()}
-			{@render optionalCards("main")}
-			{@render moduleCards("main")}
-			{@render addRow()}
-		</div>
-		<div class={["flex min-w-0 flex-col gap-6", printMain && "print:hidden"]}>
+		<div
+			class={[
+				masonryGrid,
+				"grid-cols-[repeat(auto-fill,minmax(min(100%,max(17rem,calc((100%_-_3rem)/3))),1fr))] gap-6",
+			]}
+			data-record-cards
+			{@attach masonry}
+		>
+			<div class="min-w-0" data-wide>
+				{@render main()}
+			</div>
 			{@render side?.()}
+			{@render optionalCards("main")}
 			{@render optionalCards("side")}
+			{@render moduleCards("main")}
 			{@render moduleCards("side")}
 			<ActivityCard type={subject.type} id={subject.id} />
 		</div>
-	</div>
-{/if}
+	{:else}
+		<div class="grid items-start gap-6 lg:grid-cols-3" data-record-columns>
+			<div class={["flex min-w-0 flex-col gap-6 lg:col-span-2", printMain && "print:col-span-3"]}>
+				{@render main()}
+				{@render optionalCards("main")}
+				{@render moduleCards("main")}
+				{@render addRow()}
+			</div>
+			<div class={["flex min-w-0 flex-col gap-6", printMain && "print:hidden"]}>
+				{@render side?.()}
+				{@render optionalCards("side")}
+				{@render moduleCards("side")}
+				<ActivityCard type={subject.type} id={subject.id} />
+			</div>
+		</div>
+	{/if}
+{/key}

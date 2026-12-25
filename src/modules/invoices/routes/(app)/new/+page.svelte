@@ -26,9 +26,14 @@
 	);
 	let customerId = $derived(requested ? String(requested.id) : "");
 
-	// A form per customer, so each starts with all of that customer's orders and items checked.
-	const form = $derived(createInvoice.for(customerId || "none"));
 	const billable = $derived(customerId ? await getBillable(Number(customerId)) : undefined);
+	// `&order=<number>` (an order's next step) starts with only that order checked.
+	const only = $derived(
+		billable?.orders.find((order) => order.number === page.url.searchParams.get("order"))?.number,
+	);
+	// A form per customer, so each starts with all of that customer's orders and items checked, and
+	// one per order it's opened for.
+	const form = $derived(createInvoice.for(only ?? (customerId || "none")));
 </script>
 
 <PageHeader
@@ -74,7 +79,12 @@
 		</Card.Header>
 		<Card.Content>
 			{#if billable}
-				<BillablePicker {billable} orderIds={form.fields.orderIds} items={form.fields.items} />
+				<BillablePicker
+					{billable}
+					orderIds={form.fields.orderIds}
+					items={form.fields.items}
+					{only}
+				/>
 			{/if}
 		</Card.Content>
 	</Card.Root>

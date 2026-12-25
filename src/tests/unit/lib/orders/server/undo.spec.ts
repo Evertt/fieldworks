@@ -10,8 +10,8 @@ import {
 	bulkSetOrderStatus,
 } from "#lib/orders/list/order-bulk.remote.ts";
 import { getOrders } from "#lib/orders/list/order-list.remote.ts";
-import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
 import { ordersList } from "#lib/orders/list/orders-list.ts";
+import { setOrderStatus } from "#lib/orders/order-status.remote.ts";
 import { deleteOrder, getOrder } from "#lib/orders/order.remote.ts";
 import { saveOrderTime } from "#lib/orders/remotes.ts";
 import { transitionOrder } from "#lib/orders/server/lifecycle.ts";

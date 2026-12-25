@@ -6,6 +6,7 @@
 <script lang="ts">
 	import PlusIcon from "@lucide/svelte/icons/plus";
 
+	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatDate, messageParts } from "#lib/i18n/index.ts";
 
@@ -14,9 +15,14 @@
 	import InvoiceLink from "../../ui/invoice-link.svelte";
 	import { newInvoiceHref } from "../../ui/new-invoice.ts";
 
-	let { number }: { number: string } = $props();
+	let { number, id }: { number: string; id: number } = $props();
 
 	const data = $derived(await getOrderInvoice(number));
+	// Whether it can be billed follows its status.
+	refreshOnRecordChange(
+		() => ({ type: "order", id }),
+		() => getOrderInvoice(number).refresh(),
+	);
 </script>
 
 {#if data.invoice || data.voided.length || data.status === "completed"}

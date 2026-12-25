@@ -2,13 +2,15 @@ import { and, eq } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
 import { getTimeZone } from "#lib/dates.ts";
-import type { ManualOrderStatus } from "#lib/models.ts";
+import { label } from "#lib/i18n/index.ts";
+import type { ManualOrderStatus, OrderStatus } from "#lib/models.ts";
 import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { refuseIfReferenced } from "#lib/server/db/errors.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
 import { order, orderRequest } from "#lib/server/db/schema.ts";
 import { orNotFound, type Remove } from "#lib/server/records.ts";
+import { Refused } from "#lib/server/refused.ts";
 import { defineOperation, type Operation } from "#lib/server/undo/operation.ts";
 import { restoreRows } from "#lib/server/undo/rows.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
@@ -42,14 +44,25 @@ async function unlessReported(tx: Transaction, id: number) {
 	return reported ? "customer_told" : true;
 }
 
-/** A manual status change is final when the customer reported the order. */
-export const orderStatus = defineOperation<{ id: number; to: ManualOrderStatus }, OrderDecision>({
+/**
+ * A manual status change is final when the customer reported the order. With `from`, the status the
+ * user saw, it's refused if the order has moved on since (its engineer completed it).
+ */
+export const orderStatus = defineOperation<
+	{ id: number; from?: OrderStatus; to: ManualOrderStatus },
+	OrderDecision
+>({
 	name: "orders.status",
 	type: "order",
-	async apply(tx, { id, to }) {
+	async apply(tx, { id, from, to }) {
 		const found = await findOrder(tx, id);
 		if (found.status === to) return;
 		await transitionOrder(tx, { verb: "set", id, to });
+		// After the change, which rolls back: why the order can't have the status at all says more.
+		if (from && from !== found.status)
+			throw new Refused(
+				m.orders_status_moved_on({ status: label("orderStatus", found.status).toLowerCase() }),
+			);
 		const undoable = await unlessReported(tx, id);
 		return { subject: orderSubject(found), state: decisionOf(found), undoable };
 	},

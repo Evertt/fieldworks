@@ -105,6 +105,7 @@
 	"orders_status_of": "Change status of {number}",
 	"orders_status_changed": "{number} is now {status}",
 	"orders_status_change_failed": "Couldn't change the status of {number}.",
+	"orders_status_moved_on": "The order is {status} by now. Look at it again before you change it.",
 	"orders_site": "Site",
 	"orders_detail_location": "Location",
 	"orders_field_units": "Units",

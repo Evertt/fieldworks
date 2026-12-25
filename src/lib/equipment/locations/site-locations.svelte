@@ -45,7 +45,7 @@
 		</div>
 	</div>
 	{#if locations.length}
-		<FirstFew items={locations} limit={3}>
+		<FirstFew items={locations} label={m.equipment_locations_of({ site: site.name })} limit={3}>
 			{#snippet children(shown)}
 				<ul class="divide-y rounded-md border px-3">
 					{#each shown as location (location.id)}

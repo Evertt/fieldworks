@@ -309,5 +309,14 @@ describe("in North", () => {
 		await next.getByRole("button", { name: "Reschedule" }).waitFor();
 		expect(await page.locator("[data-progress-engineer]").innerText()).toContain(engineers[0].name);
 		expect((await orderByNumber(order.number, north.id)).status).toBe("scheduled");
+
+		await next.getByRole("button", { name: "Reschedule" }).click();
+		const again = dialog.getByLabel("Engineer", { exact: true });
+		expect(await again.inputValue()).toBe(String(engineers[0].id));
+		await again.selectOption({ label: engineers[1].name });
+		await app.submit(dialog.getByRole("button", { name: "Schedule" }));
+		await expect
+			.poll(() => page.locator("[data-progress-engineer]").innerText())
+			.toContain(engineers[1].name);
 	});
 });

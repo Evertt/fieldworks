@@ -35,7 +35,7 @@
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
 		{#if customer.equipment.length}
-			<FirstFew items={customer.equipment} limit={8}>
+			<FirstFew items={customer.equipment} label={m.customers_column_equipment()} limit={8}>
 				{#snippet children(units)}
 					<Table.Root>
 						<Table.Header>

@@ -42,7 +42,7 @@
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
 		{#if activity.orders.length}
-			<FirstFew items={activity.orders}>
+			<FirstFew items={activity.orders} label={m.customers_recent_title()}>
 				{#snippet children(orders)}
 					<ul aria-label={m.customers_recent_title()} class="flex flex-col divide-y">
 						{#each orders as order (order.id)}

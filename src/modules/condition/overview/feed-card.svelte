@@ -33,7 +33,11 @@
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
 		<!-- One of many cards on a customer's page. -->
-		<FirstFew items={data.entries} limit={data.customer ? 5 : data.entries.length}>
+		<FirstFew
+			items={data.entries}
+			label={m.condition_feed_title()}
+			limit={data.customer ? 5 : data.entries.length}
+		>
 			{#snippet children(entries)}
 				<ActivityList {entries} label={m.condition_feed_list()} empty={m.condition_feed_empty()} />
 			{/snippet}

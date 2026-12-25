@@ -8,10 +8,12 @@ before writing the code.
 
 - **A record's page** is a `<RecordPage>` (`#lib/components/record-page.svelte`). It holds the
   header, trail, Edit, a menu with Delete, `<ChangedElsewhere>`, the two columns (`main`, `side`), the
-  modules' slots and the activity card. A card that may be empty is never on the page empty: give it
-  in `cards` (`OptionalCard`: `empty`, and `add` for its button in the page's "Add" row), and a
-  module's card renders nothing when it's empty, with its button in `slots/<domain>.detail.add/`. A
-  card's long list is a `<FirstFew>` (`first-few.svelte`: the first five, then "Show all"). Steps
+  modules' slots and the activity card. A card that would only offer to add its first thing isn't on the page: give it
+  in `cards` (`OptionalCard`: `empty`, `follow` to hear of the first added elsewhere, and `add` for its
+  button in the page's "Add" row, which presses the card's button marked `data-start`). A module's
+  card renders nothing then, with an `<AddFirst>` (`add-first.svelte`) in
+  `slots/<domain>.detail.add/`. A card whose emptiness says something (not covered by a contract)
+  stays. A card's long list is a `<FirstFew>` (`first-few.svelte`: the first five, then "Show all"). Steps
   that a record goes through are `<StepMark>`s (`steps.ts`), as an order's `<OrderProgress>` and
   the customer portal's timeline. Its cards live in the domain's `detail/`. Its form is a
   `<RecordForm>` with `<FormSection>`s (`#lib/components/form/`), and its props are a union of the

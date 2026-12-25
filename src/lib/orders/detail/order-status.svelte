@@ -5,7 +5,7 @@
 <script lang="ts">
 	import type { OrderStatus } from "#lib/models.ts";
 
-	import { changeOrderStatus } from "../list/change-status.ts";
+	import { changeOrderStatus } from "../change-status.ts";
 	import { getOrderFacets, getOrders } from "../list/order-list.remote.ts";
 	import { getOrder } from "../order.remote.ts";
 	import StatusSelect from "../ui/status-select.svelte";

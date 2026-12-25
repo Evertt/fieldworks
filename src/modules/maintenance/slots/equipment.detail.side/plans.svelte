@@ -8,6 +8,8 @@
 <script lang="ts">
 	import PlusIcon from "@lucide/svelte/icons/plus";
 
+	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
+
 	import PlanRow from "../../detail/plan-row.svelte";
 	import PlanDialog from "../../form/plan-dialog.svelte";
 	import { getUnitPlans } from "../../plans.remote.ts";
@@ -15,6 +17,12 @@
 	let { serialNumber }: { serialNumber: string } = $props();
 
 	const data = $derived(await getUnitPlans(serialNumber));
+	const unitId = $derived(data.unit.id);
+	// Each plan is logged as a part of its unit.
+	refreshOnRecordChange(
+		() => ({ type: "equipment", id: unitId }),
+		() => getUnitPlans(serialNumber).refresh(),
+	);
 	let adding = $state(false);
 </script>
 

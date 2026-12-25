@@ -6,10 +6,10 @@ import type { StepState } from "#lib/components/steps.ts";
 import type { OrderStatus } from "#lib/models.ts";
 
 /** The statuses that are a step of their own; the others are part of one. */
-const steps = ["quote", "scheduled", "in_progress", "completed", "invoiced"] as const;
+const allSteps = ["quote", "scheduled", "in_progress", "completed", "invoiced"] as const;
 
 export interface ProgressStep {
-	key: (typeof steps)[number];
+	key: (typeof allSteps)[number];
 	/** The status that names it: where the order is, its own. */
 	status: OrderStatus;
 	state: StepState;
@@ -29,10 +29,14 @@ function stepOf(status: OrderStatus): ProgressStep["key"] | undefined {
 	}
 }
 
-/** The steps of an order with `status`, in their order; none for a cancelled one. */
-export function progressSteps(status: OrderStatus): ProgressStep[] {
+/**
+ * The steps of an order with `status`, in their order; none for a cancelled one. It ends with
+ * `invoiced` only where something invoices (`invoices`), or once it was.
+ */
+export function progressSteps(status: OrderStatus, invoices: boolean): ProgressStep[] {
 	const at = stepOf(status);
 	if (!at) return [];
+	const steps = allSteps.filter((key) => key !== "invoiced" || invoices || at === "invoiced");
 	const current = steps.indexOf(at);
 	return steps.map((key, i) => ({
 		key,

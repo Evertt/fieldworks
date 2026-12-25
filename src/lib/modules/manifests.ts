@@ -18,7 +18,7 @@
 import type { Component } from "svelte";
 
 import type { Sentence, SubjectType } from "#lib/activity/index.ts";
-import type { OrderType } from "#lib/models.ts";
+import type { OrderStatus, OrderType } from "#lib/models.ts";
 import type { ModuleId } from "#lib/modules/ids.ts";
 import type { CoreNavId } from "#lib/modules/nav.ts";
 
@@ -73,6 +73,11 @@ interface ModuleParts {
 	 * `#lib/orders/server/types.ts`).
 	 */
 	orderTypes?: readonly OrderType[];
+	/**
+	 * The order statuses only this module gives (e.g. invoicing's `invoiced`): an order's page shows
+	 * them as a step to come only while the module is on.
+	 */
+	orderStatuses?: readonly OrderStatus[];
 }
 
 /** A module as the registry has it. */
