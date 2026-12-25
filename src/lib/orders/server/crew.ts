@@ -155,9 +155,16 @@ export const setWorkerDays = (id: number, spans: readonly WorkerSpan[], version:
 			after: { workerDays: logged(after) },
 		});
 		if (!changed) return found.number;
-		await tx
-			.delete(orderWorkerDays)
-			.where(and(eq(orderWorkerDays.orderId, id), inTenant(orderWorkerDays)));
+		await tx.delete(orderWorkerDays).where(
+			and(
+				eq(orderWorkerDays.orderId, id),
+				inTenant(orderWorkerDays),
+				inList(
+					orderWorkerDays.engineerId,
+					crew.map((one) => one.id),
+				),
+			),
+		);
 		await insertRows(
 			tx,
 			orderWorkerDays,

@@ -173,6 +173,8 @@ const hiddenColumns = (value: unknown) =>
 const hours = (value: unknown) => m.common_count_hours_short({ count: Number(value) });
 /** Someone's days on a job of several, as `setWorkerDays()` logs them: "Erik: 5–6 Oct 2026". */
 const workerDays = (value: unknown) => {
+	// Written out, as they were logged at first.
+	if (typeof value === "string") return value;
 	const { name, from, until } = value as { name: string; from: string; until: string };
 	return `${name}: ${formatDate.range(Temporal.PlainDate.from(from), Temporal.PlainDate.from(until))}`;
 };

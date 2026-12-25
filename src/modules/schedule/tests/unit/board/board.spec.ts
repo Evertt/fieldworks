@@ -11,7 +11,9 @@ import {
 	formatWeekDay,
 	formatWeek,
 	groupByCell,
+	leadSpan,
 	load,
+	movedOrder,
 	namesOn,
 	parseDay,
 	weekDays,
@@ -206,6 +208,26 @@ describe("planning an order", () => {
 			scheduledFor: at("2026-10-12 08:00"),
 		});
 		expect(moved.orders.map((o) => o.id)).toEqual([1]);
+	});
+
+	test("whoever gets it works on all its days, a colleague on the ones they have", () => {
+		const long = {
+			...schedule.orders[0],
+			scheduledUntil: at("2026-10-08 17:00"),
+			crew: [
+				{ id: 7, days: null },
+				{ id: 9, days: { fromDay: 1, untilDay: 1 } },
+			],
+		};
+		const saturday = at("2026-10-10 10:00");
+		expect(leadSpan(movedOrder(long, { engineerId: 8, scheduledFor: saturday }))).toEqual({
+			from: day("2026-10-10"),
+			until: day("2026-10-12"),
+		});
+		expect(leadSpan(movedOrder(long, { engineerId: 9, scheduledFor: saturday }))).toEqual({
+			from: day("2026-10-11"),
+			until: day("2026-10-11"),
+		});
 	});
 
 	test("an unknown order changes nothing", () => {

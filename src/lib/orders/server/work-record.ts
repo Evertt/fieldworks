@@ -178,9 +178,10 @@ export async function printedWorkOrder(ref: OrderRef, viewer: Viewer) {
 
 /**
  * The order `ref` as it prints, for whoever `printedWorkOrder()` lets have it: what heads it, and its
- * work record. What the page to print and the PDF are both made from.
+ * work record, in one transaction: who may have it holds for all of it. What the page to print and the
+ * PDF are both made from.
  */
-export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Runner = db) {
+export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Transaction) {
 	const scope = await printedWorkOrder(ref, viewer);
 	const [[job], record] = await Promise.all([
 		runner
@@ -326,7 +327,18 @@ const byOrder = <T extends { orderId: number }>(rows: T[]) =>
 	grouped(rows.map(({ orderId, ...row }) => [orderId, row] as const));
 
 type Note = Omit<Awaited<ReturnType<typeof notesOf>>[number], "orderId">;
-type Signoff = Omit<Awaited<ReturnType<typeof signoffsOf>>[number], "orderId" | "collectedBy">;
+type StoredSignoff = Omit<
+	Awaited<ReturnType<typeof signoffsOf>>[number],
+	"orderId" | "collectedBy"
+>;
+/** A sign-off the customer signed. */
+type Signoff = StoredSignoff & { signerName: string; signature: string };
+/** One without the customer's signature. */
+type Unsigned = StoredSignoff & { signerName: null; signature: null };
+/** With who in the office took it, for an audience that's told. */
+type Collected<A extends Audience> = PolicyOf<A>["collectedBy"] extends true
+	? { collectedBy: string | null }
+	: {};
 
 /** Time registered on an order, as `timeOf()` reads it. */
 export type TimeEntry = Omit<Awaited<ReturnType<typeof timeOf>>[number], "orderId">;
@@ -342,9 +354,13 @@ export type WorkRecord<A extends Audience> = {
 	units: UnitOf<UnitsOf<A>>[];
 	/** Where the work is: the units' sites or the chosen site, with a single-site fallback. */
 	sites: SiteOf<UnitsOf<A>>[];
-	signoff:
-		| (Signoff & (PolicyOf<A>["collectedBy"] extends true ? { collectedBy: string | null } : {}))
-		| null;
+	/** The sign-off with the customer's signature, or null. */
+	signoff: (Signoff & Collected<A>) | null;
+	/**
+	 * The sign-off the customer didn't sign, or null: apart, as installed apps show a `signoff` as a
+	 * signed one.
+	 */
+	unsigned: (Unsigned & Collected<A>) | null;
 } & (A extends "office" ? { siteId: number | null } : {}) &
 	(PolicyOf<A>["notes"] extends true ? { notes: Note[] } : {}) &
 	(PolicyOf<A>["colleagues"] extends "omit"
@@ -417,7 +433,8 @@ export async function readWorkRecords<A extends Audience>(
 			const record: Record<string, unknown> = {
 				units: own,
 				sites,
-				signoff,
+				signoff: signed?.signature ? signoff : null,
+				unsigned: signed && !signed.signature ? signoff : null,
 			};
 			if (scope.audience === "office") record.siteId = one.siteId;
 			if (notes) record.notes = notes.get(one.id) ?? [];

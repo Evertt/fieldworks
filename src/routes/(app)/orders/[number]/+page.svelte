@@ -117,7 +117,7 @@
 			email={order.customer.email}
 			version={order.version}
 			notes={data.notes}
-			signoff={data.signoff}
+			signoff={data.signoff ?? data.unsigned}
 			done={isDoneOrder(order.status)}
 		/>
 		<CustomerCard customer={order.customer} title={m.orders_customer()} />

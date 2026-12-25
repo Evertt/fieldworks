@@ -14,7 +14,7 @@
 	import { AvailabilityWarning } from "#lib/engineers/components.ts";
 	import { fittingFirst, engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { formatDate } from "#lib/i18n/index.ts";
-	import { lastDayFrom } from "#lib/orders/index.ts";
+	import { lastDayFrom, workerSpan } from "#lib/orders/index.ts";
 
 	import { DEFAULT_TIME, parseDay } from "../board/board.ts";
 	import { getSchedule, scheduleOrder } from "../schedule.remote.ts";
@@ -66,6 +66,16 @@
 		})),
 	);
 
+	/** The days the chosen engineer would work on it: those they have of their own, or all. */
+	const theirs = $derived.by(() => {
+		if (!started) return undefined;
+		const until = parseDay(form.fields.until.value() ?? last);
+		const job = {
+			from: started,
+			until: until && Temporal.PlainDate.compare(until, started) > 0 ? until : started,
+		};
+		return workerSpan(job, order.crew.find((member) => String(member.id) === chosen)?.days);
+	});
 	const chosen = $derived(form.fields.engineerId.value() ?? String(order.engineerId ?? ""));
 
 	function saved(answer: typeof form.result, sentAt: number) {
@@ -127,8 +137,8 @@
 		/>
 		<AvailabilityWarning
 			engineerId={chosen}
-			day={started?.toString()}
-			until={form.fields.until.value() ?? last}
+			day={theirs?.from.toString()}
+			until={theirs?.until.toString()}
 		/>
 	</Field.FieldGroup>
 </FormDialog>

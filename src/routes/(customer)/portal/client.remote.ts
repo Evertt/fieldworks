@@ -161,7 +161,7 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 		readWorkRecord(scope),
 	]);
 	if (!found || !record) error(404, m.client_order_not_found({ number }));
-	const { engineer, units, signoff } = record;
+	const { engineer, units, signoff, unsigned } = record;
 	const photos = (await photosOf([found.id])).get(found.id) ?? [];
 	// For its timeline: who received it, and when the engineer set out for it.
 	const progress = { organization: currentTenant().name, departedAt: await departedAt(found.id) };
@@ -169,6 +169,7 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 		order: { ...found, engineer, units, photos, ...progress },
 		sites: record.sites,
 		signoff,
+		unsigned,
 	};
 });
 

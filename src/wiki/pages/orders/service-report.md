@@ -81,7 +81,7 @@ units shown. It draws with `pdfSheet()`, which invoices use too, so it needs no 
 
 - <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={19}><code>workOrderPdf()</code></SourceLink>
 - <SourceLink path="src/lib/server/pdf.ts" line={40}><code>pdfSheet()</code></SourceLink>
-- <SourceLink path="src/modules/checklists/server/work-order.ts" line={20}><code>loadWorkOrder()</code></SourceLink>
+- <SourceLink path="src/modules/checklists/server/work-order.ts" line={21}><code>loadWorkOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={158}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">the printed page</SourceLink>
 

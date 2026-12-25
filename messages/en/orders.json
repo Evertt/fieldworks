@@ -402,6 +402,7 @@
 	"orders_mail_access": "They get the work order as a PDF. The link in the mail needs portal access.",
 	"orders_mail_subject": "Work order {number}",
 	"orders_mail_body": "The work order is attached as a PDF.\n\nDo you have an account? Then you can also see the order online:",
+	"orders_mail_body_link": "The job is completed. Sign in to see the work order:",
 	"orders_mail_choose": "Choose at least one recipient.",
 	"orders_mail_done": "Email requested",
 	"orders_mail_not_done": "Only a completed order has a work order to send.",

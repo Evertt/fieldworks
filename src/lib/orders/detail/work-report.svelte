@@ -25,7 +25,8 @@
 		email,
 		version,
 		done,
-	}: Pick<Order, "notes" | "signoff"> & {
+	}: Pick<Order, "notes"> & {
+		signoff: Order["signoff"] | Order["unsigned"];
 		id: number;
 		email: string;
 		version: number;

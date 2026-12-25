@@ -162,13 +162,13 @@
 			<WorkOrderLink orderId={order.id} size="lg" />
 		{/if}
 
-		{#if data.signoff}
+		{#if data.signoff ?? data.unsigned}
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{m.client_signoff_title()}</Card.Title>
 				</Card.Header>
 				<Card.Content>
-					<SignOff signoff={data.signoff} />
+					<SignOff signoff={(data.signoff ?? data.unsigned)!} />
 				</Card.Content>
 			</Card.Root>
 		{/if}

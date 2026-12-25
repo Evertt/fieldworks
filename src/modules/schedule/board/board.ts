@@ -181,6 +181,25 @@ const ledBy = ({ crew, engineerId: was }: Placed, engineerId: number | null): Cr
 	...crew.filter((member) => member.id !== was && member.id !== engineerId),
 ];
 
+/** An order as it is once it's planned for `engineerId` from `scheduledFor`. */
+export const movedOrder = <O extends Movable>(
+	order: O,
+	{ engineerId, scheduledFor }: { engineerId: number | null; scheduledFor: Temporal.Instant },
+) => ({
+	...order,
+	engineerId,
+	...movedWindow(order, scheduledFor),
+	crew: ledBy(order, engineerId),
+	status: plannedStatus(order.status, engineerId),
+});
+
+/** The days its engineer works on an order. */
+export const leadSpan = (order: Placed) =>
+	memberSpan(
+		order,
+		order.crew.find((member) => member.id === order.engineerId),
+	);
+
 /**
  * The board's data after an order moved to `engineerId` at `scheduledFor`, for showing a move
  * before the server confirms it: the order leaves the backlog, and stays on the board only if it's
@@ -193,13 +212,7 @@ export function applyMove<
 	const order =
 		schedule.orders.find((o) => o.id === move.id) ?? schedule.backlog.find((o) => o.id === move.id);
 	if (!order) return schedule;
-	const moved = {
-		...order,
-		engineerId: move.engineerId,
-		...movedWindow(order, move.scheduledFor),
-		crew: ledBy(order, move.engineerId),
-		status: plannedStatus(order.status, move.engineerId),
-	};
+	const moved = movedOrder(order, move);
 	const inWeek = weekDays(schedule.start).some((day) => takes(moved, day));
 	return {
 		...schedule,

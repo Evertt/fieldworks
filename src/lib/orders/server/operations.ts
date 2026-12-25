@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
-import { getTimeZone } from "#lib/dates.ts";
 import type { ManualOrderStatus } from "#lib/models.ts";
 import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
@@ -13,7 +12,7 @@ import { defineOperation, type Operation } from "#lib/server/undo/operation.ts";
 import { restoreRows } from "#lib/server/undo/rows.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 
-import { jobSpan } from "../appointment.ts";
+import { appointment, movedWindow } from "../appointment.ts";
 import { can, plannedStatus } from "../lifecycle.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import {
@@ -77,16 +76,15 @@ function planned(
 	found: typeof order.$inferSelect,
 	{ engineerId, day, time, until }: Omit<OrderPlan, "id">,
 ) {
-	const span = found.scheduledFor && jobSpan(found.scheduledFor, found.scheduledUntil);
-	const at = found.scheduledFor?.toZonedDateTimeISO(getTimeZone());
+	const to = movedWindow(found, appointment(day, time), until);
+	const same = (a: Temporal.Instant | null, b: Temporal.Instant | null) =>
+		a && b ? Math.abs(a.until(b).total("seconds")) < 60 : a === b;
 	return (
 		can("plan", found.status) &&
 		plannedStatus(found.status, engineerId) === found.status &&
 		found.engineerId === engineerId &&
-		at !== undefined &&
-		at.toPlainDate().equals(day) &&
-		(until === undefined || !!span?.until.equals(until ?? day)) &&
-		at.toPlainTime().toString({ smallestUnit: "minute" }) === time
+		same(found.scheduledFor, to.scheduledFor) &&
+		same(found.scheduledUntil, to.scheduledUntil)
 	);
 }
 

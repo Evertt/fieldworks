@@ -137,8 +137,10 @@ its first day (`setWorkerDays()`, `src/lib/orders/server/crew.ts`); no row means
 serves (`serveWorkOrder()`). The page to print starts from the same `readPrintedOrder()`. A module adds a
 part with `contribute(workOrderParts, …)`, reading through the `runner` it gets: the customer reads it, so no
 prices and nothing internal. The mail reads it in its transaction, with the addresses, and draws it after
-the commit; what draws is imported dynamically (it brings pdf-lib). A form that mails sends the address
-it showed (`signedMailFields.address`), and the office's the order's version.
+the commit; what draws is imported dynamically (it brings pdf-lib). A form that mails sends the customer and
+address it showed (`signedMailFields`), and the office's the order's version. An installed app from before
+the attachment sends no customer: its recipients get the link only. An unsigned sign-off is the record's
+`unsigned`, not `signoff`, which older apps show as signed.
 
 ## Photos
 

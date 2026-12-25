@@ -64,6 +64,11 @@ describe("groupByDay", () => {
 			)[0].orders.map((o) => o.id),
 		).toEqual(["7-8", "7-14"]);
 	});
+	test("work more than a year ahead isn't left over", () => {
+		const far = at("2028-01-03 09:00");
+		const groups = groupByDay([{ id: "far", scheduledFor: far }], today);
+		expect(groups.map((group) => String(group.day))).toEqual(["2028-01-03"]);
+	});
 	test("nothing planned is no groups", () => {
 		expect(groupByDay([], today)).toEqual([]);
 	});
@@ -124,6 +129,14 @@ describe("signature", () => {
 			issue: "The signature isn't an image",
 		});
 		expect(parse("javascript:alert(1)")).toEqual({ issue: "The signature isn't an image" });
+	});
+
+	test("is whole: one cut short can't be shown", () => {
+		const [head, data] = drawn.split(",");
+		const cut = `${head},${data.slice(0, 40)}`;
+		for (const broken of [cut, `${head},iVBORw0KGgoA`, `${head},AAAA`]) {
+			expect(parse(broken)).toEqual({ issue: "The signature isn't an image" });
+		}
 	});
 
 	test("isn't too large", () => {

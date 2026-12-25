@@ -16,8 +16,9 @@
 	import { historyDialog } from "#lib/components/history-dialog.svelte.ts";
 	import { getTimeZone, currentDay } from "#lib/dates.ts";
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
+	import { getAbsences } from "#lib/engineers/remotes.ts";
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
-	import { appointment, movedWindow } from "#lib/orders/index.ts";
+	import { appointment, daysOf } from "#lib/orders/index.ts";
 
 	import { viewSearch } from "../calendar/calendar.ts";
 	import ScheduleDialog from "../form/schedule-dialog.svelte";
@@ -29,10 +30,12 @@
 		boardEngineers,
 		absentOn,
 		groupByCell,
+		leadSpan,
+		movedOrder,
+		takes,
 		type RowId,
 		type Schedule,
 		type ScheduleOrder,
-		takes,
 		weekDays,
 	} from "./board.ts";
 	import DayList from "./day-list.svelte";
@@ -114,12 +117,16 @@
 	const drag = createBoardDrag({
 		week: () => week,
 		names: () => names,
-		warn: (order, id, day) => {
+		warn: async (order, id, day) => {
 			const time = order.scheduledFor?.toZonedDateTimeISO(getTimeZone()).toPlainTime() ?? "09:00";
-			const moved = { ...order, engineerId: id, ...movedWindow(order, appointment(day, time)) };
-			const away = weekDays(schedule.start).some(
-				(each) =>
-					takes(moved, each) && absentOn(schedule.absences, each).some((a) => a.engineerId === id),
+			const moved = movedOrder(order, { engineerId: id, scheduledFor: appointment(day, time) });
+			const theirs = leadSpan(moved)!;
+			// A job that goes on after the week shown: the server knows who's away then.
+			const absences = weekDays(schedule.start).some((each) => each.equals(theirs.until))
+				? schedule.absences
+				: await getAbsences({ from: theirs.from.toString(), until: theirs.until.toString() });
+			const away = daysOf(theirs, theirs).some((each) =>
+				absentOn(absences, each).some((a) => a.engineerId === id),
 			);
 			if (!away) return false;
 			openDialog(moved, true);

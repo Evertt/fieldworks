@@ -121,7 +121,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		readWorkRecord(scope),
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
-	const { units, sites, notes, time, signoff } = record;
+	const { units, sites, notes, time, signoff, unsigned } = record;
 	const [photos, visit, colleagues, ownDays] = await Promise.all([
 		photosOf([found.id]),
 		visitOf(found),
@@ -141,6 +141,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		/** When they set out and started, to suggest the time of a new entry. */
 		visit,
 		signoff,
+		unsigned,
 		photos: photos.get(found.id) ?? [],
 	};
 });

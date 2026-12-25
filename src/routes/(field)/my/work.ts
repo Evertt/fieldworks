@@ -61,11 +61,10 @@ export function groupByDay<
 			undated.push(order);
 			continue;
 		}
-		const job = jobSpan(order.scheduledFor, order.scheduledUntil);
-		const ahead = daysOf(workerSpan(job, order.workerDays), {
-			from: today,
-			until: today.add({ days: MAX_JOB_DAYS }),
-		});
+		const span = workerSpan(jobSpan(order.scheduledFor, order.scheduledUntil), order.workerDays);
+		const from = Temporal.PlainDate.compare(span.from, today) > 0 ? span.from : today;
+		// Imported jobs may be longer than one can be planned.
+		const ahead = daysOf(span, { from, until: from.add({ days: MAX_JOB_DAYS }) });
 		if (!ahead.length) left.push(order);
 		for (const each of ahead) {
 			const day = each.toString();

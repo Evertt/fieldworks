@@ -110,7 +110,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 		const one = find(number);
 		const i = found.indexOf(one);
 		const record = orNotFound(records.get(number), notFound(number));
-		const { units, sites, notes, time, colleagues, signoff } = record;
+		const { units, sites, notes, time, colleagues, signoff, unsigned } = record;
 		return {
 			order: { ...one, siteId: record.siteId, units, version: versions.get(one.id) ?? 0 },
 			sites,
@@ -123,6 +123,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 			/** Its engineer and colleagues, with the days of a job of several they work on it. */
 			crew: crews.get(one.id) ?? [],
 			signoff,
+			unsigned,
 			totals: { ...prices[i], laborRate: one.engineer?.hourlyRate ?? STANDARD_HOURLY_RATE },
 			/** From the tenant's modules, e.g. a response time about to be missed. */
 			tags: tags[i],

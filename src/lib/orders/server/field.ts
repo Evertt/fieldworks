@@ -56,7 +56,10 @@ export async function completeJob(id: number, signoff: SignedWork, mail: Omit<Si
 		const mailing = mail.mailCustomer || mail.recipients.length > 0;
 		return {
 			number: finished.number,
-			delivered: mailing ? await signedMail(tx, { id, ...mail }) : undefined,
+			delivered: mailing
+				? // An app from before the attachment said that a recipient needs access: they get the link.
+					await signedMail(tx, { id, ...mail }, mail.customerId !== undefined)
+				: undefined,
 		};
 	});
 	return { number, delivered: delivered?.() ?? true };

@@ -28,8 +28,8 @@ test("the work order goes as a PDF, separately, once per address, and can be req
 	const southern = {
 		id: await value<number>('select id from "order" where organization_id = ?', ["org-south"]),
 	};
-	const [job] = await rows<{ id: number; number: string }>(
-		'select id, number from "order" where engineer_id = ? and status = ? limit 1',
+	const [job] = await rows<{ id: number; number: string; customerId: number }>(
+		'select id, number, customer_id as customerId from "order" where engineer_id = ? and status = ? limit 1',
 		[mine, "in_progress"],
 	);
 	const id = String(job.id);
@@ -42,6 +42,7 @@ test("the work order goes as a PDF, separately, once per address, and can be req
 					signerName: "Robin",
 					signature: drawn,
 					engineerSignature: drawn,
+					customerId: String(job.customerId),
 					mailCustomer: true,
 					recipients,
 				}),
@@ -128,4 +129,53 @@ test("nothing goes to an address the sender didn't see, or of an order that chan
 	expect(sent).toHaveLength(before);
 	expect(await send(version, done.email)).toMatchObject({ status: 200, data: true });
 	expect(sent.at(-1)?.to).toBe(done.email.toLowerCase());
+});
+
+/** An order of the engineer's that is under way. */
+async function underWay() {
+	const [job] = await rows<{ id: number; number: string; customerId: number }>(
+		`select o.id, o.number, o.customer_id as customerId from "order" o join engineer e on e.id = o.engineer_id
+		 join user u on u.id = e.user_id where o.organization_id = 'org-north' and u.email = ?
+		 and o.status in ('scheduled', 'in_progress') order by o.id desc limit 1`,
+		[north.engineer.email],
+	);
+	await rows(`update "order" set status = 'in_progress' where id = ?`, [job.id]);
+	return job;
+}
+
+test("a job that became another customer's isn't completed with what was filled in for the first", async () => {
+	const job = await underWay();
+	const complete = (customerId: number) =>
+		as(north.engineer, () =>
+			submit(completeWork, {
+				id: String(job.id),
+				customerId: String(customerId),
+				signerName: "Robin",
+				signature: drawn,
+				engineerSignature: drawn,
+				recipients: "first@example.org",
+			}),
+		);
+	expect((await complete(job.customerId + 1)).status).not.toBe(200);
+	expect(sent.filter((mail) => mail.to === "first@example.org")).toHaveLength(0);
+	expect(await value('select status from "order" where id = ?', [job.id])).toBe("in_progress");
+	expect(await complete(job.customerId)).toMatchObject({ status: 200 });
+	expect(sent.find((mail) => mail.to === "first@example.org")?.attachments).toHaveLength(1);
+});
+
+test("an app from before the attachment still sends only the link", async () => {
+	const job = await underWay();
+	const answer = await as(north.engineer, () =>
+		submit(completeWork, {
+			id: String(job.id),
+			signerName: "Robin",
+			signature: drawn,
+			engineerSignature: drawn,
+			recipients: "old@example.org",
+		}),
+	);
+	expect(answer).toMatchObject({ status: 200, data: true });
+	const mail = sent.find((one) => one.to === "old@example.org")!;
+	expect(mail.attachments).toBeUndefined();
+	expect(mail.text).toContain("/portal/orders/" + job.number);
 });

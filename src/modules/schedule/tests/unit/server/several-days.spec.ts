@@ -288,6 +288,9 @@ test("a colleague who comes back works on it every day again", async () => {
 	const colleagues = (engineerIds: string[]) =>
 		as(north.member, () => submit(setOrderColleagues, { id: String(job.id), engineerIds }));
 	expect(await onBoard(me)).toEqual([tue.toString()]);
+	// Saved as they were: nothing changes.
+	await colleagues([String(me)]);
+	expect(await onBoard(me)).toEqual([tue.toString()]);
 	await colleagues([]);
 	expect(await onBoard(me)).toEqual([]);
 	await colleagues([String(me)]);

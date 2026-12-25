@@ -282,22 +282,26 @@
 					<p>{m.portal_time_first()}</p>
 				</Callout>
 			{/if}
-			<CompleteForm
-				email={customer.email}
-				orderId={order.id}
-				contactName={customer.contactName}
-				engineerName={me.name}
-				{partsChanged}
-			/>
+			<!-- Another customer by now: what was signed and who it goes to were not for them. -->
+			{#key order.customerId}
+				<CompleteForm
+					customerId={order.customerId}
+					email={customer.email}
+					orderId={order.id}
+					contactName={customer.contactName}
+					engineerName={me.name}
+					{partsChanged}
+				/>
+			{/key}
 		</Card.Content>
 	</Card.Root>
-{:else if data.signoff}
+{:else if data.signoff ?? data.unsigned}
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{m.portal_signed_off()}</Card.Title>
 		</Card.Header>
 		<Card.Content>
-			<SignOff signoff={data.signoff} />
+			<SignOff signoff={(data.signoff ?? data.unsigned)!} />
 		</Card.Content>
 	</Card.Root>
 {/if}

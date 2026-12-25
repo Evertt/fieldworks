@@ -20,12 +20,14 @@
 	import { completeWork } from "../portal.remote.ts";
 
 	let {
+		customerId,
 		email,
 		orderId,
 		contactName,
 		engineerName,
 		partsChanged,
 	}: {
+		customerId: number;
 		email: string;
 		orderId: number;
 		contactName: string;
@@ -113,6 +115,7 @@
 				<CheckboxField field={fields.mailCustomer} label={email} />
 				<input {...fields.address.as("hidden", email)} />
 			{/if}
+			<input {...fields.customerId.as("hidden", String(customerId))} />
 			<TextField
 				field={fields.recipients}
 				label={m.orders_mail_extra()}

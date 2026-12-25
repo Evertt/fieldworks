@@ -7,14 +7,41 @@ import * as v from "valibot";
  */
 export const MAX_SIGNATURE_LENGTH = 200_000;
 
-/** What a drawing from the signature pad is: a PNG (by its first bytes) as a data URL, or nothing yet. */
+/** The largest side a drawing may have, in pixels: a pad's is some hundreds, times the screen's density. */
+const MAX_SIDE = 10_000;
+
+/**
+ * Whether `url` is a whole PNG: its header, a size, and every piece up to its end. One cut short on
+ * the way would be stored as a signature that nothing can show.
+ */
+function isDrawing(url: string) {
+	const [, data] = /^data:image\/png;base64,([A-Za-z0-9+/]+=*)$/.exec(url) ?? [];
+	if (!data || data.length % 4) return false;
+	const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+	if (bytes.length < 45 || String.fromCharCode(...bytes.subarray(1, 4)) !== "PNG") return false;
+	const view = new DataView(bytes.buffer);
+	const sides = [view.getUint32(16), view.getUint32(20)];
+	if (sides.some((side) => side < 1 || side > MAX_SIDE)) return false;
+	let at = 8;
+	let drawn = false;
+	while (at + 12 <= bytes.length) {
+		const kind = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+		if (at === 8 && kind !== "IHDR") return false;
+		if (kind === "IDAT") drawn = true;
+		at += 12 + view.getUint32(at);
+		if (kind === "IEND") return drawn && at === bytes.length;
+	}
+	return false;
+}
+
+/** What a drawing from the signature pad is: a PNG as a data URL, or nothing yet. */
 const drawing = () =>
 	[
+		v.maxLength<string, number, () => string>(MAX_SIGNATURE_LENGTH, m.portal_signature_too_large),
 		v.check<string, () => string>(
-			(value) => value === "" || /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(value),
+			(value) => value === "" || value.length > MAX_SIGNATURE_LENGTH || isDrawing(value),
 			m.portal_signature_not_image,
 		),
-		v.maxLength<string, number, () => string>(MAX_SIGNATURE_LENGTH, m.portal_signature_too_large),
 	] as const;
 
 /**

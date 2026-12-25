@@ -160,9 +160,10 @@ describe("an engineer's work", () => {
 			}),
 		);
 		expect(answer).toMatchObject({ status: 200 });
-		const { order, signoff } = await as(erik, () => data(getMyOrder, job.number));
+		const { order, signoff, unsigned } = await as(erik, () => data(getMyOrder, job.number));
 		expect(order.status).toBe("completed");
-		expect(signoff).toMatchObject({
+		expect(signoff).toBeNull();
+		expect(unsigned).toMatchObject({
 			signerName: null,
 			signature: null,
 			unsignedReason: "Nobody was there",

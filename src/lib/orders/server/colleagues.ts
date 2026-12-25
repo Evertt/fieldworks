@@ -18,7 +18,7 @@ import {
 	isOn,
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction, type Runner } from "#lib/server/db/index.ts";
-import { inList, insertRows, notInList } from "#lib/server/db/parameters.ts";
+import { inList, insertRows } from "#lib/server/db/parameters.ts";
 import { engineer, order, orderColleague, orderWorkerDays } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -103,15 +103,18 @@ export async function setOrderColleagues(
 		orderColleague,
 		chosen.map((engineerId) => ({ organizationId, orderId: id, engineerId })),
 	);
-	// Whoever comes back later works on it every day, until someone says otherwise.
-	const stay = [...chosen.filter((one) => had.includes(one)), found.engineerId ?? 0];
+	// Who comes or comes back works on it every day, until someone says otherwise.
+	const changed = [
+		...had.filter((one) => !chosen.includes(one)),
+		...chosen.filter((one) => !had.includes(one)),
+	];
 	await tx
 		.delete(orderWorkerDays)
 		.where(
 			and(
 				eq(orderWorkerDays.orderId, id),
 				inTenant(orderWorkerDays),
-				notInList(orderWorkerDays.engineerId, stay),
+				inList(orderWorkerDays.engineerId, changed),
 			),
 		);
 	await recordActivity(tx, {

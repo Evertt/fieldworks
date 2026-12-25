@@ -1,7 +1,7 @@
 import * as v from "valibot";
 
 import { isDoneOrder } from "#lib/models.ts";
-import { email, id, textMax } from "#lib/schema.ts";
+import { email, hiddenInt, id, textMax } from "#lib/schema.ts";
 import { viewer } from "#lib/server/access/viewer.ts";
 import { outdated, refuseIfChanged } from "#lib/server/activity/version.ts";
 import { idInTenant, tenantJoin } from "#lib/server/auth/index.ts";
@@ -16,7 +16,11 @@ import { readWorkOrder } from "./work-order.ts";
 export const signedMailFields = {
 	id: id(),
 	mailCustomer: v.optional(v.boolean(), false),
-	/** The customer's address the form showed, for `mailCustomer`; apps from before this send none. */
+	/**
+	 * The customer the form showed, and their address: nothing is attached for anyone else's order.
+	 * Apps from before the attachment send neither.
+	 */
+	customerId: v.optional(hiddenInt()),
 	address: v.optional(v.string()),
 	recipients: v.optional(
 		v.pipe(
@@ -39,6 +43,7 @@ export const signedMailFields = {
 export interface SignedMail {
 	id: number;
 	mailCustomer: boolean;
+	customerId?: number;
 	address?: string;
 	recipients: string[];
 }
@@ -46,22 +51,33 @@ export interface SignedMail {
 /**
  * Mails the work order of the done order `id` to `recipients`, and to the customer's address, once
  * `tx` has committed: as a PDF, which needs no account, with a link to the order in the portal for
- * who has one (the portal checks membership and site access on every visit). Answers what says
- * whether all of it went out (`mailAfterCommit()`).
+ * who has one (the portal checks membership and site access on every visit). Without `attach` only
+ * the link: for a sender who was told that everyone needs access. Refused when the order is another
+ * customer's by now, or has another address, than the sender saw. Answers what says whether all of
+ * it went out (`mailAfterCommit()`).
  */
 export async function signedMail(
 	tx: Transaction,
-	{ id, mailCustomer, address: shown, recipients }: SignedMail,
+	{ id, mailCustomer, customerId, address: shown, recipients }: SignedMail,
+	attach = true,
 ) {
 	const job = orNotFound(
 		await tx
-			.select({ number: order.number, status: order.status, address: customer.email })
+			.select({
+				number: order.number,
+				status: order.status,
+				customerId: order.customerId,
+				address: customer.email,
+			})
 			.from(order)
 			.innerJoin(...tenantJoin(customer, order.customerId))
 			.where(idInTenant(order, id)),
 		m.orders_not_found_plain(),
 	);
 	if (!isDoneOrder(job.status)) throw new Refused(m.orders_mail_not_done());
+	// Also for the other recipients: they were chosen for the customer the sender saw.
+	if (customerId !== undefined && customerId !== job.customerId)
+		throw outdated(m.common_save_changed());
 	const to = new Set(recipients);
 	if (mailCustomer) {
 		// The attachment can't be taken back: only to the address whoever sends it saw.
@@ -73,6 +89,10 @@ export async function signedMail(
 	if (!to.size) throw new Refused(m.orders_mail_choose());
 	const link = mailLink("/portal/orders/" + encodeURIComponent(job.number));
 	const subject = m.orders_mail_subject({ number: job.number });
+	if (!attach) {
+		const text = m.orders_mail_body_link() + "\n\n" + link;
+		return mailAfterCommit([...to].map((recipient) => ({ to: recipient, subject, text })));
+	}
 	const text = m.orders_mail_body() + "\n\n" + link;
 	const reader = await viewer();
 	// Read with the addresses, so what goes out is the order that was theirs; drawn after the commit.

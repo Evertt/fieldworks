@@ -146,7 +146,7 @@ export async function workOrderPdf({
 	}
 
 	// --- Signatures -----------------------------------------------------------------------------
-	const { signoff } = record;
+	const signoff = record.signoff ?? record.unsigned;
 	if (signoff) {
 		heading(m.orders_pdf_signatures(), 150);
 		const signed =

@@ -402,6 +402,7 @@
 	"orders_mail_access": "Zij krijgen de werkbon als pdf. Voor de link in de mail is toegang tot het portaal nodig.",
 	"orders_mail_subject": "Werkbon {number}",
 	"orders_mail_body": "De werkbon zit als pdf bij deze mail.\n\nHeb je een account? Dan kun je de opdracht ook online bekijken:",
+	"orders_mail_body_link": "De opdracht is afgerond. Log in om de werkbon te bekijken:",
 	"orders_mail_choose": "Kies ten minste één ontvanger.",
 	"orders_mail_done": "E-mail aangevraagd",
 	"orders_mail_not_done": "Alleen een afgeronde opdracht heeft een werkbon om te mailen.",
