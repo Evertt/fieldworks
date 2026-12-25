@@ -11,6 +11,7 @@ import { accessRules } from "#lib/access/extensions.ts";
 import { annualFees } from "#lib/customers/extensions.ts";
 import { formatDate, formatDateTime } from "#lib/i18n/format.ts";
 import { adjustPrices, type OrderFacts, type OrderTag, tag } from "#lib/orders/extensions.ts";
+import { searchSources } from "#lib/search/extensions.ts";
 import { inTenant } from "#lib/server/auth/session.ts";
 import { db } from "#lib/server/db/index.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
@@ -23,6 +24,7 @@ import { contractAccess } from "./access.ts";
 import { contractMonths, monthlyFee } from "./billing.ts";
 import { type Coverage, coverageOf, refuseOverlap } from "./contracts.ts";
 import { contract } from "./schema.ts";
+import { contractSearch } from "./search.ts";
 
 /** The badge for a covered order whose response is at risk or overdue. */
 function responseTag(
@@ -44,6 +46,7 @@ function responseTag(
 }
 
 export default defineServerModule("contracts", [
+	contribute(searchSources, () => [contractSearch()]),
 	contribute(accessRules, () => contractAccess),
 	contribute(restoring, refuseOverlap),
 	contribute(annualFees, async ({ customerId, period: { from, to } }) => {

@@ -5,6 +5,7 @@ export * from "./crew.ts";
 export * from "./field.ts";
 export { orderDocuments } from "./documents.ts";
 export * from "./lifecycle.ts";
+export { ordersFound, orderSearch, withOrderJoins } from "./list-sql.ts";
 export * from "./lookup.ts";
 export { orderCommitted } from "./hooks.ts";
 export * from "./operations.ts";

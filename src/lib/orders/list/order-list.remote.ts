@@ -1,3 +1,5 @@
+import { engineerRecords } from "#lib/engineers/server/index.ts";
+import { unitRecords } from "#lib/equipment/server/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { customer, engineer, equipment, order } from "#lib/server/db/schema.ts";
 import {
@@ -9,13 +11,7 @@ import {
 import { forMembers } from "#lib/server/remote-functions.ts";
 
 import { tagOrders } from "../server/hooks.ts";
-import {
-	engineerRecords,
-	ordersSql,
-	unitCounts,
-	unitRecords,
-	withOrderJoins,
-} from "../server/list-sql.ts";
+import { ordersSql, unitCounts, withOrderJoins } from "../server/list-sql.ts";
 import { priceOrders } from "../server/pricing.ts";
 import { unitCount, withUnitIds } from "../server/units.ts";
 import { ordersList } from "./orders-list.ts";

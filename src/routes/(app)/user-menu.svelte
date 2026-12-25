@@ -1,8 +1,8 @@
 <!--
 	@component
-	The signed-in user in the sidebar footer, with a menu to sign out (and in the SHLTR demo to view
-	it as another role, `view-as.svelte`). Signing out is a real form, so it also works without
-	JavaScript. The language is in the header, with the theme and the mode (`app-header.svelte`).
+	The signed-in user in the sidebar footer, with a menu of their account, the language, theme and
+	mode, and signing out (and in the SHLTR demo to view it as another role, `view-as.svelte`).
+	Signing out is a real form, so it also works without JavaScript.
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
@@ -13,6 +13,7 @@
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
 	import { useSidebar } from "#ui/sidebar";
 
+	import AppearanceSwitchers from "../appearance-switchers.svelte";
 	import { getViewAs } from "../demo.remote.ts";
 	import SignOutButton from "../sign-out-button.svelte";
 	import ViewAs from "../view-as.svelte";
@@ -84,6 +85,12 @@
 						{/snippet}
 					</DropdownMenu.Item>
 				</DropdownMenu.Group>
+				<DropdownMenu.Separator />
+				<DropdownMenu.Group>
+					<!-- On a phone their choices open under them: there's no room beside the menu. -->
+					<AppearanceSwitchers submenu={sidebar.isMobile ? "below" : true} />
+				</DropdownMenu.Group>
+				<DropdownMenu.Separator />
 				<SignOutButton menuItem />
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>

@@ -7,6 +7,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import type { SQLiteSelect } from "drizzle-orm/sqlite-core";
 
 import { openOrderStatuses } from "#lib/models.ts";
+import type { SearchSource } from "#lib/search/extensions.ts";
 import { inTenant, tenantJoin, sameTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -23,6 +24,7 @@ import {
 	anyOf,
 	between,
 	inDays,
+	listRecords,
 	type ListSql,
 	nocase,
 	parseIds,
@@ -164,3 +166,38 @@ export const equipmentSql = (): ListSql<typeof equipmentList.columns> => {
 		scope: () => inTenant(equipment),
 	});
 };
+
+/** A unit's name, without the separators an imported unit without a make (or name) would leave. */
+const unitName = () =>
+	sql`trim(coalesce(${equipment.name}, '') || ' · ' || ${equipment.manufacturer} || ' ' || ${equipment.model}, ' ·')`;
+
+/**
+ * The tenant's units, for a list's filter by unit (`facetOptions()`): named as the list shows
+ * them (their own name first, if they have one, then manufacturer and model), with their serial
+ * number, which is the filter's value; searched by any of those.
+ */
+export const unitRecords = (): RecordSource => {
+	const name = unitName();
+	return {
+		from: (fields) => db.select(fields).from(equipment).$dynamic(),
+		scope: () => inTenant(equipment),
+		value: equipment.serialNumber,
+		label: name,
+		detail: equipment.serialNumber,
+		search: [equipment.serialNumber, equipment.name, equipment.manufacturer, equipment.model],
+		sort: [nocase(name), asc(equipment.id)],
+	};
+};
+
+/** The units by name in the office's search, with whose they are. */
+export const equipmentSearch = (): SearchSource => ({
+	section: "equipment",
+	subject: "equipment",
+	list: equipmentList,
+	records: listRecords(equipmentSql(), {
+		value: equipment.serialNumber,
+		label: unitName(),
+		detail: sql`${equipment.serialNumber} || ' · ' || ${customer.name}`,
+		sort: [nocase(unitName()), asc(equipment.id)],
+	}),
+});

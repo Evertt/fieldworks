@@ -2,9 +2,10 @@
  * A list's customers: its customer filter's options (`customerRecords()`, for `facetOptions()`),
  * and its customer facet with the customers' names (`customerFacet()`).
  */
-import { and, asc } from "drizzle-orm";
+import { and, asc, desc } from "drizzle-orm";
+import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
-import { inTenant } from "#lib/server/auth/index.ts";
+import { inTenant, type TenantTable, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer } from "#lib/server/db/schema.ts";
@@ -23,6 +24,27 @@ export const customerRecords = (): RecordSource => ({
 	label: customer.name,
 	search: [customer.name, customer.code],
 	sort: [nocase(customer.name), asc(customer.id)],
+});
+
+/**
+ * The numbered records of customers in `table` (contracts, invoices), newest first, for the
+ * office's search: by their number, or their customer's name or code.
+ */
+export const customersRecords = (
+	table: SQLiteTable & TenantTable & Record<"number" | "customerId" | "createdAt", SQLiteColumn>,
+): RecordSource => ({
+	from: (fields) =>
+		db
+			.select(fields)
+			.from(table)
+			.innerJoin(...tenantJoin(customer, table.customerId))
+			.$dynamic(),
+	scope: () => inTenant(table),
+	value: table.number,
+	label: table.number,
+	detail: customer.name,
+	search: [table.number, customer.name, customer.code],
+	sort: [desc(table.createdAt), desc(table.id)],
 });
 
 /**

@@ -64,8 +64,9 @@ Contracts require nothing.
 
 <HowItWorks />
 
-A contract never edits an order. Its `server/index.ts` makes four contributions: the access rule
-for its records (`accessRules`), and three to core extension points:
+A contract never edits an order. Its `server/index.ts` contributes the access rule for its records
+(`accessRules`), puts them in the office's search (`searchSources`), and changes orders and
+invoices through extension points:
 
 - `orders.adjustPrices` returns a negative adjustment per covered order. Everything that shows or
   adds up an order's total prices it with `priceOrders()`, so the discount is the same in the order,
@@ -85,8 +86,8 @@ maintenance adds its plans there without touching contracts' tables.
 - <SourceLink path="src/modules/contracts/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/contracts">the module's folder</SourceLink>.
 - <SourceLink path="src/modules/contracts/coverage.ts">coverage.ts</SourceLink>: coverage, price and
   response time, in one place.
-- <SourceLink path="src/modules/contracts/server/index.ts" line={46} symbol="defineServerModule">server/index.ts</SourceLink>:
-  the four contributions.
+- <SourceLink path="src/modules/contracts/server/index.ts" line={48} symbol="defineServerModule">server/index.ts</SourceLink>:
+  the contributions.
 - <SourceLink path="src/modules/contracts/api/extensions.ts">api/extensions.ts</SourceLink>: the
   contract page's own slots.
 

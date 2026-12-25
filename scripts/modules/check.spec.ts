@@ -115,6 +115,17 @@ describe("checkModules", () => {
 		]);
 	});
 
+	test("asks a page that makes a record for its entry in the office's search, and back", () => {
+		const routeFiles = ["(app)/new/+page.svelte"];
+		expect(check([module("a", { routeFiles, declaresCreate: true })])).toEqual([]);
+		expect(check([module("a", { routeFiles })])).toEqual([
+			"src/modules/a/module.ts: the module has a page that makes a record (routes/(app)/new/+page.svelte), so it declares create: { label } for the office's search.",
+		]);
+		expect(check([module("a", { declaresCreate: true })])).toEqual([
+			"src/modules/a/module.ts: create: is the entry of the page that makes a record in the office's search, which is routes/(app)/new/+page.svelte; it has none.",
+		]);
+	});
+
 	test("refuses a manifest whose id isn't the folder's", () => {
 		expect(check([module("a", { declaredId: "b" })])).toEqual([
 			`src/modules/a/module.ts: its id is "b", but the folder is "a".`,

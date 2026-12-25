@@ -177,6 +177,20 @@ export function checkModules(
 			}
 		}
 
+		// The page that makes a record is in the office's search, and the other way round.
+		const creates = module.routeFiles.includes(MODULE_PAGES.create);
+		if (creates && !module.declaresCreate) {
+			problems.push(
+				`${where}/module.ts: the module has a page that makes a record (routes/${MODULE_PAGES.create}), ` +
+					`so it declares create: { label } for the office's search.`,
+			);
+		} else if (module.declaresCreate && !creates) {
+			problems.push(
+				`${where}/module.ts: create: is the entry of the page that makes a record in the office's ` +
+					`search, which is routes/${MODULE_PAGES.create}; it has none.`,
+			);
+		}
+
 		if (module.declaredId && module.declaredId !== module.id) {
 			problems.push(
 				`${where}/module.ts: its id is "${module.declaredId}", but the folder is "${module.id}".`,

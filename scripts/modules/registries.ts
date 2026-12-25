@@ -55,7 +55,7 @@ export function renderRegistries(modules: ModuleFolder[]): Record<string, string
 							})
 							.join("\n")}\n}`
 					: "{}"
-			} as const satisfies Record<string, { home?: RouteId; settings?: RouteId; portal?: RouteId; field?: RouteId }>;`,
+			} as const satisfies Record<string, { home?: RouteId; create?: RouteId; settings?: RouteId; portal?: RouteId; field?: RouteId }>;`,
 			"",
 			`/** The modules with integration endpoints (\`routes/(api)/\`), whose settings keep their tokens. */`,
 			`export const generatedIntegrationModules = ${list(

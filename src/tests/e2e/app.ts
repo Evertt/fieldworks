@@ -84,6 +84,10 @@ export const addRow = (page: Page) => page.locator("[data-add-row]");
 export const statTile = (scope: Page | Locator, label: string) =>
 	statTileNamed(scope, label).locator("[data-stat-value]");
 
+/** Opens the signed-in user's menu, in the office's sidebar. */
+export const openUserMenu = (page: Page) =>
+	page.locator('[data-sidebar="footer"] [data-sidebar="menu-button"]').last().click();
+
 /** Runs steps on a phone's screen (`mobileViewport`), then goes back to the screen it was on. */
 export async function onPhone<T>(page: Page, steps: () => Promise<T>): Promise<T> {
 	const before = page.viewportSize();

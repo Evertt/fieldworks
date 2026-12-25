@@ -15,9 +15,11 @@ import {
 	orderByNumber,
 	orderCommitted,
 	orderPlan,
+	ordersFound,
 	plannedOn,
 	plannedPerDay,
 	quickOrder,
+	withOrderJoins,
 } from "#lib/orders/server/index.ts";
 import {
 	customerCode,
@@ -35,7 +37,6 @@ import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, order } from "#lib/server/db/schema.ts";
-import { searchMatch } from "#lib/server/lists/index.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 
@@ -129,22 +130,10 @@ export const getPlannerDay = forMembers.query(date(), async (day) => {
 /** How many orders are planned on each day of `day`'s month, and of the weeks it starts and ends in. */
 export const getPlannerMonth = forMembers.query(date(), plannedPerDay);
 
-/** The orders whose number, customer or description has each word of `term`, the newest first. */
+/** The orders `term` finds in the office's list and search, the newest first. */
 export const searchOrders = forMembers.query(v.pipe(v.string(), v.maxLength(100)), async (term) =>
-	db
-		.select(listColumns)
-		.from(order)
-		.innerJoin(...tenantJoin(customer, order.customerId))
-		.leftJoin(...tenantJoin(engineer, order.engineerId))
-		.where(
-			and(
-				inTenant(order),
-				searchMatch(
-					[order.number, order.description, order.customerReference, customer.name, customer.city],
-					term,
-				),
-			),
-		)
+	withOrderJoins(db.select(listColumns).from(order).$dynamic())
+		.where(ordersFound(term))
 		.orderBy(desc(order.createdAt), desc(order.id))
 		.limit(MOST),
 );

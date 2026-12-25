@@ -78,13 +78,17 @@ const maxQueriesPerPage = 40;
 /** How many live queries' last answers the worker remembers (see `passLiveStream`). */
 const maxLiveQueries = 100;
 
-/** Time-sensitive proposals and private account data must come straight from the server. */
+/**
+ * Time-sensitive proposals and private account data must come straight from the server, and so does
+ * the office's search: a page's next visit needn't ask again for all that was once typed there.
+ */
 const uncached = new Set([
 	"getOpenOffers",
 	"getTriage",
 	"getAccount",
 	"getInstallation",
 	"getInvitation",
+	"findRecords",
 ]);
 
 /** Changes that outdate only the answers of their own remote file (by its hash). */

@@ -69,9 +69,9 @@ Servicecontracten heeft niets nodig.
 
 <HowItWorks />
 
-Een contract wijzigt nooit een opdracht. Zijn `server/index.ts` levert vier bijdragen: de
-toegangsregel voor zijn gegevens (`accessRules`), en drie aan extension points van de kern (plekken
-waar de kern ruimte laat voor modules):
+Een contract wijzigt nooit een opdracht. Zijn `server/index.ts` levert de toegangsregel voor
+zijn gegevens (`accessRules`), zet ze in de zoekfunctie van het kantoor (`searchSources`) en werkt
+in op opdrachten en facturen via extension points (plekken waar de kern ruimte laat voor modules):
 
 - `orders.adjustPrices` geeft per gedekte opdracht een negatieve correctie terug. Alles wat het
   totaal van een opdracht toont of optelt, prijst hem met `priceOrders()`, dus de korting is
@@ -94,8 +94,8 @@ raken.
 - <SourceLink path="src/modules/contracts/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/contracts">de map van de module</SourceLink>.
 - <SourceLink path="src/modules/contracts/coverage.ts">coverage.ts</SourceLink>: dekking, prijs en
   reactietijd, op één plek.
-- <SourceLink path="src/modules/contracts/server/index.ts" line={46} symbol="defineServerModule">server/index.ts</SourceLink>:
-  de vier bijdragen.
+- <SourceLink path="src/modules/contracts/server/index.ts" line={48} symbol="defineServerModule">server/index.ts</SourceLink>:
+  de bijdragen.
 - <SourceLink path="src/modules/contracts/api/extensions.ts">api/extensions.ts</SourceLink>: de
   eigen slots van de contractpagina.
 

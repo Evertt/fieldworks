@@ -421,5 +421,13 @@
 	"common_show_all": "Show all {count}",
 	"common_step_done": "Done",
 	"common_step_current": "Now",
-	"common_step_upcoming": "To come"
+	"common_step_upcoming": "To come",
+	"common_search": "Search",
+	"common_search_description": "Finds orders, customers, equipment and more, opens pages and starts something new.",
+	"common_search_placeholder": "Search everything…",
+	"common_search_none": "Nothing found for “{query}”.",
+	"common_search_failed": "The search didn't work. Try again in a moment.",
+	"common_search_all": "All results in {section}",
+	"common_search_create": "Create",
+	"common_search_pages": "Go to"
 }

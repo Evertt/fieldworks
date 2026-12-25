@@ -32,6 +32,9 @@ organisatie beheren. Hij begint op `/`, het dashboard, en het hele bedrijf zit e
 - **Instellingen**, alleen voor eigenaren en beheerders: leden, uitnodigingen, opdrachttypes,
   apparatuurcategorieën, welke modules aan staan en [Onlangs verwijderd](/wiki/across/undo).
 
+Het [zoekvak](/wiki/across/search) boven aan elke pagina vindt dat allemaal. In het menu onder je naam, onder aan de
+zijbalk, staan je account en de taal, het thema en de modus.
+
 De rollen op kantoor: `owner` en `admin` (eigenaar en beheerder: de managers) en `member`
 (medewerker). Een medewerker doet alles hierboven, behalve de instellingen.
 

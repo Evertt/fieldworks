@@ -64,8 +64,10 @@ import {
 	filterValues,
 	noneToken,
 	parseTableUrl,
+	searchString,
 	type TableUrlSpec,
 	type TableUrlState,
+	writeTableUrl,
 } from "./url-state.ts";
 
 /** What a query may hold, so that its URL stays well under the servers' limit (16 KB). */
@@ -684,4 +686,19 @@ export function queryKey(query: ListWhere<unknown>): string {
 			? Object.fromEntries(Object.entries(value).sort(([a], [b]) => compare(a, b)))
 			: value,
 	);
+}
+
+/**
+ * The URL's search (`?q=…`) that shows a list's rows found by `text`, whatever their status: without
+ * the filters it starts with.
+ */
+export function searchedUrl(list: Pick<List<unknown, ListMode>, "urlSpec">, text: string): string {
+	const { defaults } = list.urlSpec;
+	const state = {
+		globalFilter: text,
+		columnFilters: [],
+		sorting: defaults?.sorting ?? [],
+		grouping: defaults?.grouping ?? [],
+	};
+	return searchString(writeTableUrl(new URLSearchParams(), state, list.urlSpec));
 }

@@ -9,6 +9,7 @@ export default defineModule({
 	label: m.materials_module_name,
 	description: m.materials_module_description,
 	icon: PackageIcon,
+	create: { label: m.materials_new },
 	nav: { after: "engineers" },
 	subjects: materialSubjects,
 	actions: materialActions,

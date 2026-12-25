@@ -33,7 +33,7 @@ export const columns = withListColumns(contractsList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.contracts_customer },
+		meta: { label: m.contracts_customer, alsoSearch: (row: ContractRow) => row.customer.code },
 	}),
 	level: column.enum("level", {
 		values: contractLevels,

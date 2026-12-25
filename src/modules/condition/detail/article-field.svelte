@@ -78,33 +78,37 @@
 						placeholder={m.condition_component_article_search()}
 						aria-label={m.condition_component_article_search()}
 					/>
-					<Command.List aria-busy={search.searching || undefined}>
-						<Command.Group class={cn(search.searching && "opacity-60 transition-opacity")}>
-							{#if !search.text.trim()}
-								<Command.Item value="none" onSelect={() => choose(null)}>
-									{@render tick(!chosen)}
-									<span class="truncate">{m.condition_component_article_none()}</span>
-								</Command.Item>
+					<Command.List aria-busy={search.searching || undefined}
+						><Command.Viewport>
+							<Command.Group class={cn(search.searching && "opacity-60 transition-opacity")}>
+								{#if !search.text.trim()}
+									<Command.Item value="none" onSelect={() => choose(null)}>
+										{@render tick(!chosen)}
+										<span class="truncate">{m.condition_component_article_none()}</span>
+									</Command.Item>
+								{/if}
+								{#each search.found?.articles ?? [] as each (each.id)}
+									<Command.Item value={String(each.id)} onSelect={() => choose(each)}>
+										{@render tick(chosen?.id === each.id)}
+										<span class="truncate">{name(each)}</span>
+									</Command.Item>
+								{/each}
+							</Command.Group>
+							{#if !search.found?.articles.length}
+								<p class="py-6 text-center text-sm text-muted-foreground" role="status">
+									{search.failed
+										? m.common_search_failed()
+										: search.searching || !search.found
+											? m.common_table_filter_searching()
+											: m.common_table_filter_no_results()}
+								</p>
+							{:else if search.found.more}
+								<p class="px-2 py-1.5 text-xs text-muted-foreground">
+									{m.common_table_filter_more()}
+								</p>
 							{/if}
-							{#each search.found?.articles ?? [] as each (each.id)}
-								<Command.Item value={String(each.id)} onSelect={() => choose(each)}>
-									{@render tick(chosen?.id === each.id)}
-									<span class="truncate">{name(each)}</span>
-								</Command.Item>
-							{/each}
-						</Command.Group>
-						{#if !search.found?.articles.length}
-							<p class="py-6 text-center text-sm text-muted-foreground" role="status">
-								{search.searching || !search.found
-									? m.common_table_filter_searching()
-									: m.common_table_filter_no_results()}
-							</p>
-						{:else if search.found.more}
-							<p class="px-2 py-1.5 text-xs text-muted-foreground">
-								{m.common_table_filter_more()}
-							</p>
-						{/if}
-					</Command.List>
+						</Command.Viewport></Command.List
+					>
 				</Command.Root>
 			</Popover.Content>
 		</Popover.Root>

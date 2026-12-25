@@ -58,7 +58,7 @@ De onderdelen, in de volgorde waarin een lijst wordt gebouwd:
 
 1. **`defineList()`** in `list/<section>-list.ts` noemt elke kolom en waarop hij sorteert,
    groepeert en filtert, en maakt daaruit de grammatica van de URL.
-   Zie <SourceLink path="src/lib/components/data-table/list-definition.ts" line={359}>defineList</SourceLink>.
+   Zie <SourceLink path="src/lib/components/data-table/list-definition.ts" line={361}>defineList</SourceLink>.
 2. **`withListColumns()`** bouwt de kolommen van de tabel uit die definitie, zodat een kolom nooit
    opnieuw hoeft te zeggen of hij sorteert of filtert.
 3. **`createServerTable()`** of **`createClientTable()`** maakt de tabel. Zie <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={336}>createClientTable</SourceLink>.

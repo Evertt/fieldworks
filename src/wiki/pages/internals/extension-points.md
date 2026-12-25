@@ -24,17 +24,17 @@ That works through **extension points**: places where the core says "anything th
 may add something here". A module, never the other way round, plugs in. The points fall into a few
 kinds:
 
-| Kind            | The module adds…                               | Example                                               |
-| --------------- | ---------------------------------------------- | ----------------------------------------------------- |
-| **Slot**        | a card or tile to a core page                  | `orders.detail.side`, `dashboard.cards`               |
-| **Form slot**   | inputs to a core form, validated with it       | the order form's `orders.form`                        |
-| **Bulk action** | an action on a list's selected rows            | `orders.list.bulk`                                    |
-| **List column** | a column to a server-side list                 | `equipment.list.columns`                              |
-| **Collector**   | its part of an answer, such as a cost          | `orders.costs`, `notifications.rules`, `access.rules` |
-| **Event**       | a reaction after a change is committed         | `orders.committed`                                    |
-| **Vote**        | a refusal, if it must stop something           | `customers.removingSite`                              |
-| **Save hook**   | its part of a save, in the owner's transaction | `orders.saving`, `orders.units`                       |
-| **Daily job**   | work to do once a day, as the system           | maintenance's plans that become orders                |
+| Kind            | The module adds…                               | Example                                          |
+| --------------- | ---------------------------------------------- | ------------------------------------------------ |
+| **Slot**        | a card or tile to a core page                  | `orders.detail.side`, `dashboard.cards`          |
+| **Form slot**   | inputs to a core form, validated with it       | the order form's `orders.form`                   |
+| **Bulk action** | an action on a list's selected rows            | `orders.list.bulk`                               |
+| **List column** | a column to a server-side list                 | `equipment.list.columns`                         |
+| **Collector**   | its part of an answer, such as a cost          | `orders.costs`, `search.sources`, `access.rules` |
+| **Event**       | a reaction after a change is committed         | `orders.committed`                               |
+| **Vote**        | a refusal, if it must stop something           | `customers.removingSite`                         |
+| **Save hook**   | its part of a save, in the owner's transaction | `orders.saving`, `orders.units`                  |
+| **Daily job**   | work to do once a day, as the system           | maintenance's plans that become orders           |
 
 A page that shows what a slot contributes puts each part in its own boundary. If a module's card
 fails, that card shows a notice and the rest of the page carries on. A card with nothing in it stays

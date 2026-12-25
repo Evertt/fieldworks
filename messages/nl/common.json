@@ -421,5 +421,13 @@
 	"common_show_all": "Alle {count} tonen",
 	"common_step_done": "Klaar",
 	"common_step_current": "Nu",
-	"common_step_upcoming": "Nog niet"
+	"common_step_upcoming": "Nog niet",
+	"common_search": "Zoeken",
+	"common_search_description": "Vindt opdrachten, klanten, apparaten en meer, opent pagina's en maakt iets nieuws.",
+	"common_search_placeholder": "Zoek overal…",
+	"common_search_none": "Niets gevonden voor “{query}”.",
+	"common_search_failed": "Het zoeken lukte niet. Probeer het zo nog eens.",
+	"common_search_all": "Alle resultaten in {section}",
+	"common_search_create": "Nieuw maken",
+	"common_search_pages": "Ga naar"
 }

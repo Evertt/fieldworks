@@ -56,6 +56,11 @@ interface ModuleParts {
 	 */
 	nav?: { after: CoreNavId | ModuleId };
 	/**
+	 * What its page that makes a record (`routes/(app)/new/+page.svelte`) is called in the office's
+	 * search, e.g. "New contract": a module with that page has it.
+	 */
+	create?: { label: () => string };
+	/**
 	 * The entry of its page in the customer portal (`routes/(customer)/portal/+page.svelte`, e.g. the
 	 * partner programme's bonus), which a module with that page has and one without hasn't: in the
 	 * portal's navigation for the tenants that have it, after the portal's own. Its label is a message
@@ -114,13 +119,15 @@ type PagesOf<Kind extends string> = {
 /**
  * The pages of a module that the core links to, as route ids for `resolve()`, by where its
  * `routes/` has them (`modulePages()` in `scripts/modules/routes.ts`): its section
- * (`routes/(app)/+page.svelte`, the sidebar's entry), its settings (`routes/(app)/settings/`, which
+ * (`routes/(app)/+page.svelte`, the sidebar's entry), the one that makes a record
+ * (`routes/(app)/new/`, with `create` for its name in the office's search), its settings (`routes/(app)/settings/`, which
  * the organization's settings link to while it's on; every member reads it, managers change it),
  * its page in the customer portal (`routes/(customer)/portal/`, with `portal` for its entry) and its
  * page in the engineer portal (`routes/(field)/my/`, with `field` for its tab).
  */
 export interface ModulePages {
 	home?: PagesOf<"home">;
+	create?: PagesOf<"create">;
 	settings?: PagesOf<"settings">;
 	portal?: PagesOf<"portal">;
 	field?: PagesOf<"field">;
