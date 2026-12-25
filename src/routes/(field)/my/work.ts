@@ -82,4 +82,4 @@ export function groupByDay<
 	return groups;
 }
 
-export { signature, MAX_SIGNATURE_LENGTH } from "#lib/signature.ts";
+export { optionalSignature, signature, MAX_SIGNATURE_LENGTH } from "#lib/signature.ts";

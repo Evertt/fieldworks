@@ -79,6 +79,7 @@
 	"orders_report_title": "Werkbon",
 	"orders_report_description": "Vastgelegd door de monteur ter plaatse.",
 	"orders_signoff_signed": "Afgetekend door {name} op {date}",
+	"orders_signoff_unsigned": "Afgerond op {date} zonder handtekening van de klant: {reason}",
 	"orders_signoff_customer": "Klant: {name}",
 	"orders_signoff_engineer": "Monteur: {name}",
 	"orders_report_signature": "Handtekening van {name}",

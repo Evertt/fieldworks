@@ -79,6 +79,7 @@
 	"orders_report_title": "Field report",
 	"orders_report_description": "Recorded by the engineer on site.",
 	"orders_signoff_signed": "Signed off by {name} on {date}",
+	"orders_signoff_unsigned": "Completed on {date} without the customer's signature: {reason}",
 	"orders_signoff_customer": "Customer: {name}",
 	"orders_signoff_engineer": "Engineer: {name}",
 	"orders_report_signature": "Signature of {name}",

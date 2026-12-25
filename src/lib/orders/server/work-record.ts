@@ -262,6 +262,7 @@ const signoffsOf = (orderIds: number[], runner: Transaction | typeof db = db) =>
 			orderId: orderSignoff.orderId,
 			signerName: orderSignoff.signerName,
 			signature: orderSignoff.signature,
+			unsignedReason: orderSignoff.unsignedReason,
 			engineerName: orderSignoff.engineerName,
 			engineerSignature: orderSignoff.engineerSignature,
 			signedAt: orderSignoff.signedAt,

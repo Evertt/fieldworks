@@ -2,7 +2,8 @@
 	@component
 	Completes a job with the work order's sign-off: the engineer's signature, under their name as the
 	office knows them (shown, not sent), then the name of who signs for the customer and their
-	signature. Both signatures are required. A refusal of the order as a whole (e.g. a checklist that
+	signature. Where the customer can't sign, the engineer ticks that and says why, in place of both. The
+	engineer always signs. A refusal of the order as a whole (e.g. a checklist that
 	isn't completed) shows until the modules' cards change what the order may do (`partsChanged`).
 -->
 <script lang="ts">
@@ -34,6 +35,8 @@
 
 	let signature = $state("");
 	let engineerSignature = $state("");
+	/** The customer can't sign: the engineer says why instead. */
+	let unsigned = $state(false);
 	const fields = $derived(completeWork.fields);
 
 	// `partsChanged` as it was when the form was last sent: once it's changed, the refusal is outdated.
@@ -73,16 +76,30 @@
 	</fieldset>
 	<fieldset class="flex flex-col gap-4" data-signature="customer">
 		<legend class="mb-2 text-sm font-semibold">{m.portal_customer_signature()}</legend>
-		<TextField
-			field={fields.signerName}
-			label={m.portal_signed_by()}
-			value={contactName}
-			autocomplete="off"
-			description={m.portal_signed_by_description()}
+		<CheckboxField
+			field={fields.unsigned}
+			label={m.portal_unsigned()}
+			checked={unsigned}
+			onvalue={(checked) => (unsigned = checked)}
 		/>
-		<SignaturePad bind:value={signature} invalid={!!fields.signature.issues()?.length} />
-		<input {...fields.signature.as("hidden", signature)} />
-		<Field.FieldError errors={fields.signature.issues()} />
+		{#if unsigned}
+			<TextField
+				field={fields.unsignedReason}
+				label={m.portal_unsigned_reason()}
+				description={m.portal_unsigned_reason_description()}
+			/>
+		{:else}
+			<TextField
+				field={fields.signerName}
+				label={m.portal_signed_by()}
+				value={contactName}
+				autocomplete="off"
+				description={m.portal_signed_by_description()}
+			/>
+			<SignaturePad bind:value={signature} invalid={!!fields.signature.issues()?.length} />
+			<input {...fields.signature.as("hidden", signature)} />
+			<Field.FieldError errors={fields.signature.issues()} />
+		{/if}
 	</fieldset>
 	<Field.FieldError errors={refusal} />
 	<fieldset class="flex flex-col gap-3">

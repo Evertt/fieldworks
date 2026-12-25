@@ -208,7 +208,10 @@
 					</p>
 				{:else}
 					<div class="h-28 rounded border border-dashed"></div>
-					<p class="text-muted-foreground">{m.checklists_not_signed()}</p>
+					<p class="text-muted-foreground">
+						{m.checklists_not_signed()}{#if signature.key === "customer" && data.signoff?.unsignedReason}:
+							{data.signoff.unsignedReason}{/if}
+					</p>
 				{/if}
 			</div>
 		{/each}

@@ -7,17 +7,22 @@ import * as v from "valibot";
  */
 export const MAX_SIGNATURE_LENGTH = 200_000;
 
-/**
- * A signature from the signature pad, the customer's or the engineer's (`required` says who must
- * sign): a PNG image as a data URL.
- */
-export const signature = (required = m.portal_signature_required) =>
-	v.pipe(
-		v.string(),
-		v.nonEmpty(required),
-		v.check(
+/** What a drawing from the signature pad is: a PNG image as a data URL, or nothing yet. */
+const drawing = () =>
+	[
+		v.check<string, () => string>(
 			(value) => value === "" || /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value),
 			m.portal_signature_not_image,
 		),
-		v.maxLength(MAX_SIGNATURE_LENGTH, m.portal_signature_too_large),
-	);
+		v.maxLength<string, number, () => string>(MAX_SIGNATURE_LENGTH, m.portal_signature_too_large),
+	] as const;
+
+/**
+ * A signature from the signature pad, the customer's or the engineer's (`required` says who must
+ * sign).
+ */
+export const signature = (required = m.portal_signature_required) =>
+	v.pipe(v.string(), v.nonEmpty(required), ...drawing());
+
+/** A signature that may be left out; the form says when it may. */
+export const optionalSignature = () => v.optional(v.pipe(v.string(), ...drawing()), "");

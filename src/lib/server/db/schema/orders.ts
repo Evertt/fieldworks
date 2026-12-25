@@ -218,15 +218,19 @@ export const orderTime = tenantTable(
 
 /**
  * The sign-off of a completed order, the work order's signatures: who signed for the customer and
- * their signature as drawn on the engineer's screen (a PNG data URL), and the engineer's own. One
- * per order; completing it again replaces it.
+ * their signature as drawn on the engineer's screen (a PNG data URL), and the engineer's own. A
+ * job can also be completed without the customer's (nobody was there, say): then `unsignedReason`
+ * says why. One per order; completing it again replaces it.
  */
 export const orderSignoff = tenantTable(
 	"order_signoff",
 	{
 		orderId: integer("order_id").primaryKey(),
-		signerName: text("signer_name").notNull(),
-		signature: text("signature").notNull(),
+		/** Who signed for the customer, and their signature: both, or neither (`unsignedReason`). */
+		signerName: text("signer_name"),
+		signature: text("signature"),
+		/** Why the customer didn't sign, which they read too; empty when they did. */
+		unsignedReason: text("unsigned_reason"),
 		/**
 		 * The engineer's own signature on the work order, besides the customer's: their name and
 		 * drawing. None on the sign-offs from before engineers signed too.

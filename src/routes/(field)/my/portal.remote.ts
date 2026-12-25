@@ -27,7 +27,7 @@ import {
 	visitOf,
 } from "#lib/orders/server/index.ts";
 import { visitSequence } from "#lib/portal/extensions.ts";
-import { id, laborHours, text } from "#lib/schema.ts";
+import { id, laborHours, omittableText, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import {
@@ -43,7 +43,7 @@ import { collect } from "#lib/server/extensions.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
-import { groupByDay, signature } from "./work.ts";
+import { groupByDay, optionalSignature, signature } from "./work.ts";
 
 /** The columns of an order in the lists. */
 const listColumns = {
@@ -244,21 +244,63 @@ export const sendQueuedNote = forEngineers.command(
 	},
 );
 
+const completeFields = v.object({
+	...signedMailFields,
+	signerName: omittableText(200),
+	signature: optionalSignature(),
+	/** The customer couldn't sign, for `unsignedReason`. */
+	unsigned: v.optional(v.boolean(), false),
+	unsignedReason: omittableText(300),
+	engineerSignature: signature(m.portal_engineer_signature_required),
+});
+
 /**
- * Completes a job under way with the work order's sign-off: the customer's name and signature, and
- * the engineer's own signature, in their name as the tenant knows them (not one the form could
- * send). A module may refuse it, e.g. while a checklist isn't completed. Logged with who signed
- * for the customer, once the sign-off is in (`transitionOrder()`'s `complete`). Answers whether the
- * signed work order went out to everyone it was to be mailed to.
+ * Completes a job under way with the work order's sign-off: the customer's name and signature, or
+ * why they couldn't sign, and the engineer's own signature, in their name as the tenant knows them
+ * (not one the form could send). A module may refuse it, e.g. while a checklist isn't completed.
+ * Logged with who signed for the customer (or why nobody did), once the sign-off is in
+ * (`transitionOrder()`'s `complete`). Answers whether the work order went out to everyone it was to
+ * be mailed to.
  */
 export const completeWork = forEngineers.form(
-	v.object({
-		...signedMailFields,
-		signerName: text(m.portal_signer_required),
-		signature: signature(),
-		engineerSignature: signature(m.portal_engineer_signature_required),
-	}),
-	async ({ id, mailCustomer, recipients, ...signoff }) => {
+	v.pipe(
+		completeFields,
+		// Who signs and their signature are both there, unless the customer couldn't sign.
+		v.forward(
+			v.partialCheck(
+				[["unsigned"], ["signerName"]],
+				(input) => input.unsigned || !!input.signerName,
+				m.portal_signer_required,
+			),
+			["signerName"],
+		),
+		v.forward(
+			v.partialCheck(
+				[["unsigned"], ["signature"]],
+				(input) => input.unsigned || !!input.signature,
+				m.portal_signature_required,
+			),
+			["signature"],
+		),
+		v.forward(
+			v.partialCheck(
+				[["unsigned"], ["unsignedReason"]],
+				(input) => !input.unsigned || !!input.unsignedReason,
+				m.portal_unsigned_reason_required,
+			),
+			["unsignedReason"],
+		),
+	),
+	async ({ id, mailCustomer, recipients, ...signed }) => {
+		const { engineerSignature } = signed;
+		const signoff = signed.unsigned
+			? {
+					engineerSignature,
+					signerName: null,
+					signature: null,
+					unsignedReason: signed.unsignedReason!,
+				}
+			: { engineerSignature, signerName: signed.signerName!, signature: signed.signature };
 		const { number, delivered } = await db.transaction(async (tx) => {
 			const finished = await transitionOrder(tx, { verb: "complete", id, signoff });
 			const mailing = mailCustomer || recipients.length > 0;

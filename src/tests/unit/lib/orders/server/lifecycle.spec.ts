@@ -577,6 +577,27 @@ describe("complete: the engineer completes the job under way, with the sign-off"
 		);
 	});
 
+	test("completed again without the customer's signature, the earlier one is gone, and back", async () => {
+		const { id } = await orderIn("in_progress", { engineerId: 1 });
+		asEngineer();
+		const complete = (signed: typeof signoff | typeof unsigned) =>
+			db.transaction((tx) => transitionOrder(tx, { verb: "complete", id, signoff: signed }));
+		const unsigned = {
+			engineerSignature: signoff.engineerSignature,
+			signerName: null,
+			signature: null,
+			unsignedReason: "Nobody was there",
+		};
+		const reopen = () => db.update(order).set({ status: "in_progress" }).where(eq(order.id, id));
+		await complete(signoff);
+		await reopen();
+		await complete(unsigned);
+		expect(await storedSignoff(id)).toMatchObject(unsigned);
+		await reopen();
+		await complete(signoff);
+		expect(await storedSignoff(id)).toMatchObject({ ...signoff, unsignedReason: null });
+	});
+
 	test("a job that isn't started yet is started first", async () => {
 		const { id } = await orderIn("scheduled", { engineerId: 1 });
 		asEngineer();
