@@ -18,6 +18,9 @@ interface Frame {
 	fill: string;
 }
 
+/** How much slower they close here: a busy machine skips frames, and a close takes only a few. */
+const slowdown = 8;
+
 /** Each frame until `elements` are gone: their opacity and fill mode while still in the page. */
 function sampleUntilRemoved(elements: HTMLElement[]) {
 	return new Promise<Frame[]>((resolve) => {
@@ -26,6 +29,7 @@ function sampleUntilRemoved(elements: HTMLElement[]) {
 			const present = elements.filter((element) => element.isConnected);
 			if (present.length === 0) return resolve(frames);
 			for (const element of present) {
+				for (const animation of element.getAnimations()) animation.playbackRate = 1 / slowdown;
 				const style = getComputedStyle(element);
 				frames.push({
 					slot: element.dataset.slot!,
