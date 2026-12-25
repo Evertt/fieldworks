@@ -14,7 +14,9 @@ import type { ModuleListColumn } from "#lib/components/data-table/module-columns
 import type { ListColumnsPoint } from "#lib/extensions/define.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 
+import type { RecordSource } from "./facet-options.ts";
 import type { ListSql } from "./plan.ts";
+
 /** A module column's SQL, over the list's joined tables (`ListSql.from`), tenant-scoped. */
 interface ColumnSqlParts<Filter = any> {
 	/** What the column shows: the cell's `value`. */
@@ -30,6 +32,11 @@ interface ColumnSqlParts<Filter = any> {
 	 * `case` that buckets a date into `overdue` and `soon`); without it the options count nothing.
 	 */
 	facet?: SQLWrapper;
+	/**
+	 * For a filter on records the tenant keeps (the column has a `searchLabel`): those it offers,
+	 * whose value is what a row counts under (`facet`). See `moduleFacetOptions()`.
+	 */
+	records?: RecordSource;
 }
 
 /** A module column with its SQL, built per request (`inTenant()` reads the request). */
@@ -83,11 +90,14 @@ export async function moduleValues<C>(
 	);
 }
 
-/** What the rows count under in the module columns' filters, for `plan.facets()`, by column id. */
+/**
+ * What the rows count under in the module columns' filters, for `plan.facets()`, by column id. A
+ * filter on records counts them with its options.
+ */
 export function moduleFacets<C>(listSql: ListSql<C>): Record<string, SQLWrapper> {
 	return Object.fromEntries(
-		Object.entries(listSql.modules ?? {}).flatMap(([id, { facet }]) =>
-			facet ? [[id, facet]] : [],
+		Object.entries(listSql.modules ?? {}).flatMap(([id, { facet, records }]) =>
+			facet && !records ? [[id, facet]] : [],
 		),
 	);
 }

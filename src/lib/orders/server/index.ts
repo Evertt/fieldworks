@@ -2,6 +2,7 @@ export * from "./acceptance.ts";
 export * from "./colleagues.ts";
 export * from "./creation.ts";
 export * from "./crew.ts";
+export * from "./earlier.ts";
 export * from "./field.ts";
 export { orderDocuments } from "./documents.ts";
 export * from "./lifecycle.ts";

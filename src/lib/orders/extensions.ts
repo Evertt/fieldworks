@@ -259,13 +259,15 @@ export const units = defineSaveHook<OrderUnitsSaving, Problem>("orders.units");
 export const form = defineFormSlot<{ order: { id: number } | undefined }>("orders.form");
 
 /**
- * An order's points: cards in the columns of its page (`detail`), and bulk actions on the orders
+ * An order's points: cards in the columns of its page (`detail`), columns in the orders list
+ * (`list.columns`, e.g. the tenant's own status), and bulk actions on the orders
  * list's selection after the list's own (`list.bulk`, e.g. invoicing's "Create invoice", whose
  * commands are made with `moduleRemote()`). The cards load their own data through their module's
  * remote functions, and render nothing when they have nothing to say.
  */
 export const points = defineRecordPoints("orders", {
 	detail: slotProps<{ number: string; id: number }>(),
+	listColumns: true,
 	bulk: bulkRows<OrderBulkRow>(),
 });
 

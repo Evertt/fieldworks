@@ -3,6 +3,7 @@
 	import { resolve } from "$app/paths";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import ClockIcon from "@lucide/svelte/icons/clock";
+	import HistoryIcon from "@lucide/svelte/icons/history";
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 	import PlayIcon from "@lucide/svelte/icons/play";
 	import TruckIcon from "@lucide/svelte/icons/truck";
@@ -237,6 +238,15 @@
 		</dl>
 		<ContactButtons phone={contact.phone} email={contact.email} text />
 		<p class="text-sm text-muted-foreground tabular-nums">{contact.phone}</p>
+		<Button
+			href={resolve("/(field)/my/[number]/earlier", { number: order.number })}
+			variant="outline"
+			size="lg"
+			class="h-12"
+		>
+			<HistoryIcon data-icon="inline-start" />
+			{m.portal_earlier()}
+		</Button>
 	</Card.Content>
 </Card.Root>
 

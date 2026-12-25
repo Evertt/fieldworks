@@ -92,6 +92,8 @@
 	"automations_and": "En",
 	"automations_field_set_status": "Geef de opdracht een status",
 	"automations_no_status": "Geen status",
+	"automations_column_status": "Eigen status",
+	"automations_search_statuses": "Zoek statussen…",
 	"automations_field_alert": "Waarschuw kantoor",
 	"automations_when_order": "De opdracht wordt",
 	"automations_when_status": "De opdracht krijgt je status",

@@ -23,6 +23,7 @@ import { type Viewer, viewerAs } from "#lib/server/access/viewer.ts";
 import {
 	atSites,
 	type CustomerAccess,
+	doneAtCustomerOf,
 	inTenant,
 	type OrderRef,
 	orderNamed,
@@ -89,6 +90,16 @@ const audiences = {
 		engineer: "omit",
 		units: "engineerAtOrder",
 	},
+	// Of a colleague's done order, for whoever works for its customer now: what was found and done,
+	// not the time it took, and of its sites what every engineer sees.
+	colleague: {
+		notes: true,
+		time: false,
+		colleagues: "name",
+		collectedBy: false,
+		engineer: "full",
+		units: "engineer",
+	},
 	customer: {
 		notes: false,
 		time: false,
@@ -140,6 +151,13 @@ export const officeOrders = async (numbers: readonly string[]) =>
 export const engineerWork = async (ref: OrderRef) => {
 	return scope("engineer", and(orderNamed(ref), await ordersOf(await viewerAs("engineer")))!);
 };
+
+/**
+ * The done order `number` of the customer of the signed-in engineer's order `ref`, whoever did it
+ * (`doneAtCustomerOf()`).
+ */
+export const colleagueWork = async (ref: OrderRef, number: string) =>
+	scope("colleague", and(eq(order.number, number), await doneAtCustomerOf(ref))!);
 
 /** The customer's order `number` the contact sees, with only the units at their sites. */
 export const customerWork = async (access: CustomerAccess, number: string) =>

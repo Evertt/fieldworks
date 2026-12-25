@@ -58,6 +58,8 @@ import { startOfDay } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/format.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 
+import type { RecordSource } from "./facet-options.ts";
+
 /**
  * The SQL for every column a list's definition sorts, groups or filters by, and nothing else: a
  * column left out, or one the definition doesn't have, is a type error.
@@ -128,9 +130,11 @@ export interface ListSql<C> {
 	/**
 	 * The modules' columns of a list that has them (added by `withModuleColumns()`, see
 	 * `module-columns.ts`), by id: what each shows (`moduleValues()`) and what its rows count under
-	 * in its filter (`moduleFacets()`).
+	 * in its filter (`moduleFacets()`), among which `records` (`moduleFacetOptions()`).
 	 */
-	modules?: Readonly<Record<string, { value: SQLWrapper; facet?: SQLWrapper }>>;
+	modules?: Readonly<
+		Record<string, { value: SQLWrapper; facet?: SQLWrapper; records?: RecordSource }>
+	>;
 }
 
 /** What decides which rows match a list's search and filters. */

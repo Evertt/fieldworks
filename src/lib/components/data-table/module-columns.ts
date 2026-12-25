@@ -45,6 +45,13 @@ export interface ModuleListColumn<Value = any, Filter = any> {
 	filter?: FilterKind<Filter>;
 	/** How a filter value reads in the filter's options, e.g. "Overdue". */
 	optionLabel?: (value: Filter) => string;
+	/** What its rows without a value are called, for a filter that takes them (`orNone()`). */
+	none?: () => string;
+	/**
+	 * For a filter on records the tenant keeps, by id (`orNone(id)`): its search box's placeholder.
+	 * Its options are then searched on the server, in the column's `records` (`columnSql()`).
+	 */
+	searchLabel?: () => string;
 	/** Shows the row's value (`row.moduleValues[id]`), e.g. a date with a badge. */
 	cell: Component<{ value: Value }>;
 	/** Right-aligned, like numbers. */

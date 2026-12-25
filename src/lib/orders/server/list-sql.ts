@@ -22,6 +22,7 @@ import {
 	rank,
 	searchMatch,
 } from "#lib/server/lists/index.ts";
+import { withModuleColumns } from "#lib/server/lists/module-columns.ts";
 
 import { ordersList } from "../list/orders-list.ts";
 import { plannedIn } from "./crew.ts";
@@ -159,72 +160,74 @@ async function withTotalIn(ranges: readonly (NumberRange | null)[], ids: number[
 
 /**
  * The orders list's columns in SQL, checked against its definition (`ordersList`). Call it for
- * each request, not at module scope: `inTenant()` reads the request.
+ * each request, not at module scope: `inTenant()` reads the request. The columns of the tenant's
+ * modules (`points.list.columns`) are added to it.
  */
-export const ordersSql = (): ListSql<typeof ordersList.columns> => ({
-	list: ordersList,
-	from: (fields) => withOrderJoins(db.select(fields).from(order).$dynamic()),
-	columns: {
-		number: { sort: order.number },
-		customer: {
-			sort: nocase(customer.name),
-			filter: (codes) => inList(customer.code, codes),
-			group: customer.code,
+export const ordersSql = (): ListSql<typeof ordersList.columns> =>
+	withModuleColumns({
+		list: ordersList,
+		from: (fields) => withOrderJoins(db.select(fields).from(order).$dynamic()),
+		columns: {
+			number: { sort: order.number },
+			customer: {
+				sort: nocase(customer.name),
+				filter: (codes) => inList(customer.code, codes),
+				group: customer.code,
+			},
+			// By the first unit, as the column shows it (its name, or its manufacturer and model, as the
+			// equipment list sorts); any of the units' serial numbers filters.
+			equipment: {
+				sort: [
+					nocase(sql`coalesce(${equipment.name}, ${equipment.manufacturer})`),
+					nocase(equipment.model),
+				],
+				nullsLast: true,
+				// `null` among the serial numbers: the new installations.
+				filter: withUnitIn,
+			},
+			type: {
+				sort: order.type,
+				filter: (types) => inList(order.type, types),
+				group: order.type,
+			},
+			status: {
+				sort: order.status,
+				filter: (statuses) => inList(order.status, statuses),
+				group: order.status,
+			},
+			// By urgency rather than alphabetically.
+			priority: {
+				sort: rank(order.priority, orderPriorities),
+				filter: (priorities) => inList(order.priority, priorities),
+				group: order.priority,
+			},
+			engineer: {
+				sort: nocase(engineer.name),
+				nullsLast: true,
+				// `null` among the ids: the unassigned orders.
+				filter: (ids) => anyOf(order.engineerId, ids),
+				group: order.engineerId,
+			},
+			scheduledFor: {
+				sort: order.scheduledFor,
+				nullsLast: true,
+				// On any of its days, as the board has it.
+				filter: plannedIn,
+			},
+			createdAt: { sort: order.createdAt, filter: (ranges) => inDays(order.createdAt, ranges) },
+			total: { match: withTotalIn },
 		},
-		// By the first unit, as the column shows it (its name, or its manufacturer and model, as the
-		// equipment list sorts); any of the units' serial numbers filters.
-		equipment: {
-			sort: [
-				nocase(sql`coalesce(${equipment.name}, ${equipment.manufacturer})`),
-				nocase(equipment.model),
-			],
-			nullsLast: true,
-			// `null` among the serial numbers: the new installations.
-			filter: withUnitIn,
-		},
-		type: {
-			sort: order.type,
-			filter: (types) => inList(order.type, types),
-			group: order.type,
-		},
-		status: {
-			sort: order.status,
-			filter: (statuses) => inList(order.status, statuses),
-			group: order.status,
-		},
-		// By urgency rather than alphabetically.
-		priority: {
-			sort: rank(order.priority, orderPriorities),
-			filter: (priorities) => inList(order.priority, priorities),
-			group: order.priority,
-		},
-		engineer: {
-			sort: nocase(engineer.name),
-			nullsLast: true,
-			// `null` among the ids: the unassigned orders.
-			filter: (ids) => anyOf(order.engineerId, ids),
-			group: order.engineerId,
-		},
-		scheduledFor: {
-			sort: order.scheduledFor,
-			nullsLast: true,
-			// On any of its days, as the board has it.
-			filter: plannedIn,
-		},
-		createdAt: { sort: order.createdAt, filter: (ranges) => inDays(order.createdAt, ranges) },
-		total: { match: withTotalIn },
-	},
-	search: [
-		order.number,
-		order.customerReference,
-		order.purchaseNumber,
-		order.description,
-		customer.name,
-		customer.code,
-		customer.city,
-		unitsText(),
-		engineer.name,
-	],
-	id: order.id,
-	scope: () => inTenant(order),
-});
+		search: [
+			order.number,
+			order.customerReference,
+			order.purchaseNumber,
+			order.description,
+			customer.name,
+			customer.code,
+			customer.city,
+			unitsText(),
+			engineer.name,
+		],
+		id: order.id,
+		scope: () => inTenant(order),
+	});

@@ -1,0 +1,63 @@
+<!--
+	An earlier order for the customer the engineer works for now, theirs or a colleague's: what was
+	asked, on which units, who did it, what they wrote and what they used. Only to read.
+-->
+<script lang="ts">
+	import { resolve } from "$app/paths";
+
+	import DetailItem from "#lib/components/detail-item.svelte";
+	import { formatDate } from "#lib/i18n/index.ts";
+	import { NotesList, WorkOrderPart } from "#lib/orders/components.ts";
+
+	import JobCard from "../../../../../job-card.svelte";
+	import PhoneHeading from "../../../../../phone-heading.svelte";
+	import { getEarlierOrder } from "../../../earlier.remote.ts";
+	import type { PageProps } from "./$types";
+
+	let { params }: PageProps = $props();
+
+	const { order, workers, notes, parts } = $derived(
+		await getEarlierOrder({ number: params.number, earlier: params.earlier }),
+	);
+</script>
+
+<svelte:head>
+	<title>{order.number} · {m.portal_earlier()}</title>
+</svelte:head>
+
+<PhoneHeading
+	back={{
+		href: resolve("/(field)/my/[number]/earlier", { number: params.number }),
+		label: m.portal_earlier(),
+	}}
+	above={m.portal_earlier()}
+	title={order.number}
+	{order}
+/>
+
+<Card.Root>
+	<Card.Content>
+		<dl class="grid grid-cols-2 gap-4">
+			<DetailItem label={m.portal_earlier_done_on()} value={formatDate(order.doneAt)} />
+			<DetailItem label={m.portal_earlier_done_by()} value={workers.join(", ")} />
+		</dl>
+	</Card.Content>
+</Card.Root>
+
+<JobCard
+	{order}
+	href={(unit) => resolve("/(field)/my/equipment/[serial]", { serial: unit.serialNumber })}
+/>
+
+<Card.Root>
+	<Card.Header>
+		<Card.Title>{m.portal_notes()}</Card.Title>
+	</Card.Header>
+	<Card.Content>
+		<NotesList {notes} empty={m.portal_earlier_no_notes()} />
+	</Card.Content>
+</Card.Root>
+
+{#each parts as part, i (i)}
+	<WorkOrderPart {part} />
+{/each}

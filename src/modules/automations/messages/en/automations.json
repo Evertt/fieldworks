@@ -92,6 +92,8 @@
 	"automations_and": "And",
 	"automations_field_set_status": "Give the order a status",
 	"automations_no_status": "No status",
+	"automations_column_status": "Own status",
+	"automations_search_statuses": "Search statuses…",
 	"automations_field_alert": "Alert the office",
 	"automations_when_order": "The order becomes",
 	"automations_when_status": "The order gets your status",
