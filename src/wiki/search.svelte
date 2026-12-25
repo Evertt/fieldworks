@@ -25,14 +25,14 @@
 	description={m.wiki_search_description()}
 	placeholder={m.wiki_search_placeholder()}
 >
-	{#snippet children(chosen)}
+	{#snippet children()}
 		{#if query.trim() && results.length === 0}
 			<p class="py-6 text-center text-sm text-muted-foreground">
 				{m.wiki_search_none({ query: query.trim() })}
 			</p>
 		{/if}
 		{#each results as entry (entryHref(entry))}
-			<Command.LinkItem href={entryHref(entry)} value={entryHref(entry)} onSelect={chosen}>
+			<Command.LinkItem href={entryHref(entry)} value={entryHref(entry)}>
 				{#if entry.heading}
 					<HashIcon class="text-muted-foreground" />
 					<span class="grid min-w-0">

@@ -4,7 +4,7 @@ import { type AccessRule, rows } from "#lib/server/access/rules.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 
 import type { purchasingSubjects } from "../activity.ts";
-import { purchaseRecords } from "./list-sql.ts";
+import { purchaseSearch } from "./list-sql.ts";
 import { purchaseOrder, supplier } from "./schema.ts";
 
 /** Buying is the office's: what things cost is no business of an engineer or a customer. */
@@ -14,8 +14,6 @@ const access = {
 } satisfies Record<keyof typeof purchasingSubjects, AccessRule>;
 
 export default defineServerModule("purchasing", [
-	contribute(searchSources, () => [
-		{ section: "purchasing", subject: "purchase_order", records: purchaseRecords() },
-	]),
+	contribute(searchSources, () => [purchaseSearch()]),
 	contribute(accessRules, () => access),
 ]);

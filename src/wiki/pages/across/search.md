@@ -21,7 +21,8 @@ Click it, or press `/`, `Ctrl+K` or `⌘K`, from any page. On a phone it is the 
 
 - **Records.** Orders, customers, equipment and engineers, and what the modules that are on add:
   quotations, invoices, contracts, materials and purchase orders. The last digits of a number are
-  enough, and several words narrow it down: "riedel door" finds Riedel's orders about a door.
+  enough, and several words narrow it down: "riedel door" finds Riedel's orders about a door. A
+  record is found by whatever its own list finds it by, such as a unit's asset number.
 - **The closest match comes first.** A customer's name finds the customer, then their orders. Each
   kind shows its five best, and **All results in Orders** opens that list with your search in it.
 - **Pages.** Type a part of a section's name, such as "sched", and press Enter to go there. The
@@ -29,7 +30,8 @@ Click it, or press `/`, `Ctrl+K` or `⌘K`, from any page. On a phone it is the 
 - **Something new.** Before you type anything, it offers what you can make: a new order, customer,
   unit or engineer, or a contract, an invoice or a material.
 
-The arrow keys walk through what it found, Enter opens it and Escape closes the search. It finds
+The arrow keys walk through what it found, Enter opens it, and Escape or going back closes the
+search. While it's still looking, the last results stay, dimmed, and Enter waits for the new ones. It finds
 only your own organization's records.
 
 <TryIt as="planner" />
@@ -37,14 +39,16 @@ only your own organization's records.
 <HowItWorks />
 
 Every kind of record is a `RecordSource`, the same description a list's customer filter searches
-with: where the records are, which columns are searched and how one reads. The core's four are in
-`searchRecords()`, which asks for the best few of each kind at once and puts the kind with the closest match first:
+with: where the records are, which columns are searched and how one reads. A list the server searches
+makes its own with `listRecords()`, so the list and the search find the same records. Each domain has
+its source (`orderSearch()`, `customerSearch()`), and `searchRecords()` asks for the best few of each kind at once and puts the kind with the closest match first:
 its number or name is what was typed, then a number that ends with it, then a name that starts with
 it.
 
-A module adds its kinds through the collector `searchSources`, declared in <SourceLink path="src/lib/search/extensions.ts" line={30} symbol="searchSources">extensions.ts</SourceLink>, so
-a module that is switched off is never asked. Each source is scoped to the organization by the same
-rule as its list. The link to a record comes from its type in the
+A module adds its kinds through the collector `searchSources`, declared in <SourceLink path="src/lib/search/extensions.ts" line={39} symbol="searchSources">extensions.ts</SourceLink>, so
+a module that is switched off is never asked, and one whose query fails is left out. Each source is
+scoped to the organization by the same rule as its list, and to what the
+[access rules](/wiki/internals/permissions) let the viewer read. The link to a record comes from its type in the
 [activity log](/wiki/across/activity-log), which already knows every record's page.
 
 The pages and the new things aren't a list of their own. They follow from the sidebar's navigation

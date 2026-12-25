@@ -23,8 +23,8 @@ import { contractLabels } from "../labels.ts";
 import { contractAccess } from "./access.ts";
 import { contractMonths, monthlyFee } from "./billing.ts";
 import { type Coverage, coverageOf, refuseOverlap } from "./contracts.ts";
-import { contractRecords } from "./records.ts";
 import { contract } from "./schema.ts";
+import { contractSearch } from "./search.ts";
 
 /** The badge for a covered order whose response is at risk or overdue. */
 function responseTag(
@@ -46,9 +46,7 @@ function responseTag(
 }
 
 export default defineServerModule("contracts", [
-	contribute(searchSources, () => [
-		{ section: "contracts", subject: "contract", records: contractRecords() },
-	]),
+	contribute(searchSources, () => [contractSearch()]),
 	contribute(accessRules, () => contractAccess),
 	contribute(restoring, refuseOverlap),
 	contribute(annualFees, async ({ customerId, period: { from, to } }) => {

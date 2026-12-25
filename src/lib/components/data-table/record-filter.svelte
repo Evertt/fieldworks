@@ -164,64 +164,68 @@
 {#snippet content()}
 	<Command.Root shouldFilter={false} {@attach whileShown}>
 		<Command.Input bind:value={search.text} placeholder={searchLabel} aria-label={searchLabel} />
-		<Command.List aria-busy={searching || undefined}>
-			{#if !options.length}
-				<p class="py-6 text-center text-sm text-muted-foreground" role="status">
-					{searching || !found
-						? m.common_table_filter_searching()
-						: m.common_table_filter_no_results()}
-				</p>
-			{:else}
-				<Command.Group class={cn(searching && "opacity-60 transition-opacity")}>
-					{#each options as option (option.value)}
-						<Command.Item
-							value={option.value}
-							onSelect={() => toggle(option.value)}
-							class={cn(option.count === 0 && "text-muted-foreground")}
-							data-no-rows={option.count === 0 || undefined}
-						>
-							<div
-								class={cn(
-									"flex size-4 shrink-0 items-center justify-center rounded-[4px] border",
-									isSelected(option.value)
-										? "border-primary bg-primary text-primary-foreground"
-										: "border-input [&_svg]:invisible",
-								)}
-							>
-								<CheckIcon class="size-3.5" />
-							</div>
-							<div class="flex min-w-0 flex-col">
-								<span class="truncate">{option.label}</span>
-								{#if option.detail}
-									<span class="truncate text-xs text-muted-foreground">{option.detail}</span>
-								{/if}
-							</div>
-							{#if option.count !== undefined}
-								<Command.Shortcut class="shrink-0 font-mono">
-									{formatNumber(option.count)}
-								</Command.Shortcut>
-							{/if}
-						</Command.Item>
-					{/each}
-				</Command.Group>
-				{#if found?.more}
-					<p class="px-2 py-1.5 text-xs text-muted-foreground">
-						{m.common_table_filter_more()}
+		<Command.List aria-busy={searching || undefined}
+			><Command.Viewport>
+				{#if !options.length}
+					<p class="py-6 text-center text-sm text-muted-foreground" role="status">
+						{search.failed
+							? m.common_search_failed()
+							: searching || !found
+								? m.common_table_filter_searching()
+								: m.common_table_filter_no_results()}
 					</p>
+				{:else}
+					<Command.Group class={cn(searching && "opacity-60 transition-opacity")}>
+						{#each options as option (option.value)}
+							<Command.Item
+								value={option.value}
+								onSelect={() => toggle(option.value)}
+								class={cn(option.count === 0 && "text-muted-foreground")}
+								data-no-rows={option.count === 0 || undefined}
+							>
+								<div
+									class={cn(
+										"flex size-4 shrink-0 items-center justify-center rounded-[4px] border",
+										isSelected(option.value)
+											? "border-primary bg-primary text-primary-foreground"
+											: "border-input [&_svg]:invisible",
+									)}
+								>
+									<CheckIcon class="size-3.5" />
+								</div>
+								<div class="flex min-w-0 flex-col">
+									<span class="truncate">{option.label}</span>
+									{#if option.detail}
+										<span class="truncate text-xs text-muted-foreground">{option.detail}</span>
+									{/if}
+								</div>
+								{#if option.count !== undefined}
+									<Command.Shortcut class="shrink-0 font-mono">
+										{formatNumber(option.count)}
+									</Command.Shortcut>
+								{/if}
+							</Command.Item>
+						{/each}
+					</Command.Group>
+					{#if found?.more}
+						<p class="px-2 py-1.5 text-xs text-muted-foreground">
+							{m.common_table_filter_more()}
+						</p>
+					{/if}
 				{/if}
-			{/if}
-			{#if selected.length}
-				<Command.Separator />
-				<Command.Group>
-					<Command.Item
-						value="__clear"
-						class="justify-center [&>svg]:hidden"
-						onSelect={() => column?.setFilterValue(undefined)}
-					>
-						{m.common_table_filter_clear()}
-					</Command.Item>
-				</Command.Group>
-			{/if}
-		</Command.List>
+				{#if selected.length}
+					<Command.Separator />
+					<Command.Group>
+						<Command.Item
+							value="__clear"
+							class="justify-center [&>svg]:hidden"
+							onSelect={() => column?.setFilterValue(undefined)}
+						>
+							{m.common_table_filter_clear()}
+						</Command.Item>
+					</Command.Group>
+				{/if}
+			</Command.Viewport></Command.List
+		>
 	</Command.Root>
 {/snippet}

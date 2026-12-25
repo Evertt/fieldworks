@@ -396,8 +396,8 @@ Use runed (`runed`) first, for debounce, resources, observers, persisted state, 
 state machines:
 
 - a debounced function: `useDebounce`; a debounced value: `Debounced`;
-- a search: `resource()` on a `Debounced` term, dropping a stale answer with
-  `signal.throwIfAborted()`;
+- a search on the server as you type: `SearchWhileOpen` (`#lib/hooks/search-while-open.svelte.ts`),
+  which tells an old answer (`searching`) and a failed search (`failed`) from "nothing found";
 - idle detection: `IsIdle`.
 
 A context is `createContext()`, and a time that moves on is `Clock` (`#lib/hooks/clock.svelte.ts`).

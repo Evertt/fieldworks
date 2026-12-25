@@ -10,12 +10,10 @@ import { customerManager, member } from "#lib/server/db/schema.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { entryAbout, subjectNumber } from "#lib/server/notifications/rules.ts";
 
-import { quotationRecords } from "./list-sql.ts";
+import { quotationSearch } from "./list-sql.ts";
 import { quotation as q } from "./schema.ts";
 export default defineServerModule("quotations", [
-	contribute(searchSources, () => [
-		{ section: "quotations", subject: "quotation", records: quotationRecords() },
-	]),
+	contribute(searchSources, () => [quotationSearch()]),
 	contribute(accessRules, () => ({
 		quotation: rows(
 			q,

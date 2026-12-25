@@ -25,7 +25,7 @@ import { materialAccess } from "./access.ts";
 import { materialArticles } from "./articles.ts";
 import { materialCosts } from "./costs.ts";
 import { saveOrderMaterials } from "./lines.ts";
-import { materialRecords } from "./list-sql.ts";
+import { materialSearch } from "./list-sql.ts";
 import { refuseTakenName } from "./materials.ts";
 import { material, orderLine } from "./schema.ts";
 import { materialSheet } from "./sheet.ts";
@@ -45,9 +45,7 @@ const materialsUsed = (runner: Runner, orderId: number) =>
 		.orderBy(orderLine.id);
 
 export default defineServerModule("materials", [
-	contribute(searchSources, () => [
-		{ section: "materials", subject: "material", records: materialRecords() },
-	]),
+	contribute(searchSources, () => [materialSearch()]),
 	contribute(spreadsheets, async () => materialSheet),
 	contribute(accessRules, () => materialAccess),
 	contribute(restoring, refuseTakenName),

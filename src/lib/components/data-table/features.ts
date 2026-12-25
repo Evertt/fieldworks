@@ -106,6 +106,11 @@ export interface DataTableColumnMeta {
 	 * search box finds the value by this name too (see `search-filter.ts`).
 	 */
 	clickFilter?: (value: string) => string;
+	/**
+	 * What else the search box finds a row by at this column, besides its value: what its cell shows
+	 * under it, e.g. `(row) => row.customer.code`. For a table with all its rows in the browser.
+	 */
+	alsoSearch?: (row: any) => string;
 }
 
 /** What the helpers below read of a column (one of TanStack's). */

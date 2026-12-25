@@ -8,7 +8,7 @@
  * they say `enableGlobalFilter: false`, and any other that says `enableGlobalFilter: true` (e.g. a
  * day). Each is searched as the text its cell shows: an enum by its name in the current language
  * (the column's `meta.clickFilter`), a day or moment as `formatDate` shows it, anything else as
- * text.
+ * text; and by what its cell shows besides (`meta.alsoSearch`).
  */
 import { constructFilterFn } from "@tanstack/svelte-table";
 
@@ -79,7 +79,10 @@ export const filterFn_allWords = constructFilterFn({
 		if (columnId !== columns[0]?.id) return false;
 		// A column a line, so a word is never found across two.
 		const text = columns
-			.map((column) => shownText(row.getValue(column.id), column.columnDef.meta))
+			.flatMap((column) => {
+				const { meta } = column.columnDef;
+				return [shownText(row.getValue(column.id), meta), meta?.alsoSearch?.(row.original) ?? ""];
+			})
 			.join("\n")
 			.toLocaleLowerCase();
 		return words.every((word) => text.includes(word));

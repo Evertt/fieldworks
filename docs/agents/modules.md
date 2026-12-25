@@ -330,9 +330,11 @@ src/tests/e2e/skeletons.repro.test.ts`; it counts page errors, and the race need
   `DEV_REMOTE_DELAY_MS=<ms> pnpm dev` holds up each remote function call (`delayRemoteCalls` in
   `src/hooks.server.ts`).
 - **The office's search** (Ctrl+K, `src/routes/(app)/search.svelte`): a module's records join it with
-  `contribute(searchSources, () => [{ section, subject, records }])` (`#lib/search/extensions.ts`):
-  the sidebar entry they're under, their type in the activity log (whose `href` opens one by
-  `records.value`) and a `RecordSource`, made from its list's SQL. Its section and its `create` page
+  `contribute(searchSources, () => [contractSearch()])`, a `SearchSource`
+  (`#lib/search/extensions.ts`: `section`, `subject`, `list`, `records`): the sidebar entry they're under, their type in the activity log
+  (whose `href` opens one by `records.value`), their list's definition (for "All results") and a
+  `RecordSource` that finds what the list's own search box does: `listRecords(xSql(), …)` for a
+  server list, and `customersRecords(table)` for a customer's numbered records. Its section and its `create` page
   are found by themselves (`office-nav.ts`).
 - **The customer portal** (`src/routes/(customer)/portal`, for customers' contacts, see
   `docs/agents/tenancy.md`): a module adds to its pages through the slots in

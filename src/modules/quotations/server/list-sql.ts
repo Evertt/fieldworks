@@ -3,6 +3,7 @@ import { and, desc, lt, ne, sql } from "drizzle-orm";
 import type { SQLiteSelect } from "drizzle-orm/sqlite-core";
 
 import { currentDay } from "#lib/dates.ts";
+import type { SearchSource } from "#lib/search/extensions.ts";
 import { lineAmountSql } from "#lib/server/amounts.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -11,10 +12,10 @@ import { customer } from "#lib/server/db/schema.ts";
 import {
 	between,
 	inDays,
+	listRecords,
 	type ListSql,
 	nocase,
 	rank,
-	type RecordSource,
 } from "#lib/server/lists/index.ts";
 import { inServerZone } from "#lib/server/time-zone.ts";
 
@@ -81,16 +82,15 @@ export const quotationsSql = (): ListSql<typeof quotationsList.columns> => {
 	};
 };
 
-/** The quotations, newest first, for the office's search. */
-export const quotationRecords = (): RecordSource => {
-	const { from, scope, search } = quotationsSql();
-	return {
-		from,
-		scope,
-		search,
+/** The quotations, newest first in the office's search. */
+export const quotationSearch = (): SearchSource => ({
+	section: "quotations",
+	subject: "quotation",
+	list: quotationsList,
+	records: listRecords(quotationsSql(), {
 		value: q.number,
 		label: q.number,
 		detail: sql`${customer.name} || ' · ' || ${q.title}`,
 		sort: [desc(q.createdAt), desc(q.id)],
-	};
-};
+	}),
+});

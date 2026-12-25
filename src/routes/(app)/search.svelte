@@ -14,22 +14,23 @@
 
 	import { subjectHref } from "#lib/activity/index.ts";
 	import { getCurrentTenant } from "#lib/auth/session.remote.ts";
+	import { listLimits } from "#lib/components/data-table/list-definition.ts";
 	import { searchWords } from "#lib/components/data-table/search-words.ts";
 	import SearchDialog from "#lib/components/search-dialog.svelte";
 	import { SearchWhileOpen } from "#lib/hooks/search-while-open.svelte.ts";
+	import { cn } from "#lib/utils.ts";
 
 	import { officeCreates, officeNav } from "./office-nav.ts";
 	import { findRecords } from "./search.remote.ts";
 
 	const tenant = $derived(await getCurrentTenant());
 
-	const search = new SearchWhileOpen(async (term) => ({
-		term,
-		groups: term ? await findRecords(term.slice(0, 100)) : [],
-	}));
-	const typed = $derived(search.text.trim());
-	/** What was found for what's typed so far; the last answer stays while the next is on its way. */
-	const groups = $derived(typed ? (search.found?.groups ?? []) : []);
+	const search = new SearchWhileOpen(async (term) =>
+		term ? await findRecords(term.slice(0, listLimits.search)) : [],
+	);
+	const typed = $derived(search.text.trim().slice(0, listLimits.search));
+	/** What was found; the last answer stays, dimmed, while the next is on its way. */
+	const groups = $derived(typed && !search.failed ? (search.found ?? []) : []);
 
 	const sections = $derived(officeNav(tenant.modules).flatMap((group) => group.items));
 	const pages = $derived([
@@ -51,9 +52,14 @@
 	const shownPages = $derived(named(pages, (page) => page.title));
 	const shownCreates = $derived(named(creates, (create) => create.label));
 	const section = (id: string) => sections.find((item) => item.id === id);
-	const nothing = $derived(
-		typed && !search.searching && !groups.length && !shownPages.length && !shownCreates.length,
-	);
+	/** What it says when there are no records to show. */
+	const status = $derived.by(() => {
+		if (!typed || groups.length) return undefined;
+		if (search.searching) return m.common_table_filter_searching();
+		if (search.failed) return m.common_search_failed();
+		if (shownPages.length || shownCreates.length) return undefined;
+		return m.common_search_none({ query: typed });
+	});
 </script>
 
 <SearchDialog
@@ -63,16 +69,11 @@
 	description={m.common_search_description()}
 	placeholder={m.common_search_placeholder()}
 >
-	{#snippet children(chosen)}
-		{#if nothing}
-			<p class="py-6 text-center text-sm text-muted-foreground" role="status">
-				{m.common_search_none({ query: typed })}
-			</p>
-		{/if}
+	{#snippet children()}
 		{#if shownCreates.length}
 			<Command.Group heading={m.common_search_create()}>
 				{#each shownCreates as create (create.href)}
-					<Command.LinkItem href={create.href} value={create.href} onSelect={chosen}>
+					<Command.LinkItem href={create.href} value={create.href}>
 						<PlusIcon class="text-muted-foreground" />
 						{create.label}
 					</Command.LinkItem>
@@ -82,20 +83,28 @@
 		{#if shownPages.length}
 			<Command.Group heading={m.common_search_pages()}>
 				{#each shownPages as page (page.href)}
-					<Command.LinkItem href={page.href} value={page.href} onSelect={chosen}>
+					<Command.LinkItem href={page.href} value={page.href}>
 						<page.icon class="text-muted-foreground" />
 						{page.title}
 					</Command.LinkItem>
 				{/each}
 			</Command.Group>
 		{/if}
-		{#each groups as group (group.section)}
+		{#if status}
+			<p class="py-6 text-center text-sm text-muted-foreground" role="status">{status}</p>
+		{/if}
+		{#each groups as group (group.subject)}
 			{@const kind = section(group.section)}
 			{#if kind}
-				<Command.Group heading={kind.title} data-search-group={group.section}>
+				<Command.Group
+					heading={kind.title}
+					data-search-group={group.section}
+					data-stale={search.searching || undefined}
+					class={cn(search.searching && "opacity-60 transition-opacity")}
+				>
 					{#each group.hits as hit (hit.key)}
 						{@const href = subjectHref(group.subject, { id: hit.key, label: hit.key })!}
-						<Command.LinkItem {href} value={href} onSelect={chosen}>
+						<Command.LinkItem {href} value={href}>
 							<kind.icon class="text-muted-foreground" />
 							<span class="grid min-w-0">
 								<span class="truncate">{hit.label}</span>
@@ -105,14 +114,9 @@
 							</span>
 						</Command.LinkItem>
 					{/each}
-					{#if group.more}
-						{@const all = `${kind.href}?q=${encodeURIComponent(typed)}`}
-						<Command.LinkItem
-							href={all}
-							value={all}
-							onSelect={chosen}
-							class="text-muted-foreground"
-						>
+					{#if group.all}
+						{@const all = `${kind.href}${group.all}`}
+						<Command.LinkItem href={all} value={all} class="text-muted-foreground">
 							<ArrowRightIcon />
 							{m.common_search_all({ section: kind.title })}
 						</Command.LinkItem>

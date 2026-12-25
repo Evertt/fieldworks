@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "vite-plus/test";
 
-import { onPhone, organizations, quiet, useApp, value } from "./app.ts";
+import { onPhone, organizations, quiet, rows, useApp, value } from "./app.ts";
 
 const app = useApp();
 const box = () => app.page.getByRole("dialog").getByRole("combobox", { name: "Search" });
@@ -40,12 +40,48 @@ describe("the search, in North", () => {
 		expect(await app.page.title()).toBe("Equipment");
 	});
 
+	test("going back closes it, and Enter doesn't open what was found for something else", async () => {
+		const numbers = await rows<{ number: string }>(
+			`select number from "order" where organization_id = ? order by id limit 2`,
+			[organizations.north.id],
+		);
+		const [one, other] = numbers.map(({ number }) => number);
+		await app.go("/orders");
+		await app.page.keyboard.press("Control+k");
+		await box().fill(one);
+		await option(new RegExp(one)).waitFor();
+		const selected = await box().getAttribute("aria-activedescendant");
+		expect(await app.page.locator(`[id="${selected}"]`).textContent()).toContain(one);
+		await box().fill(other);
+		await app.page.keyboard.press("Enter");
+		await option(new RegExp(other)).waitFor();
+		expect(new URL(app.page.url()).pathname).toBe("/orders");
+		await app.page.goBack();
+		await box().waitFor({ state: "detached" });
+		expect(new URL(app.page.url()).pathname).toBe("/orders");
+	});
+
+	test("says so when the search fails", async () => {
+		await app.page.keyboard.press("Control+k");
+		await app.page.route("**/findRecords*", (route) => route.abort());
+		await app.expectingErrors(async () => {
+			await box().fill("0001");
+			await app.page.getByText("The search didn't work.").waitFor();
+			await quiet(app.page);
+		});
+		await app.page.unrouteAll({ behavior: "wait" });
+		expect(await app.page.getByText("Nothing found").count()).toBe(0);
+		await box().fill("");
+		await app.page.keyboard.press("Escape");
+		await box().waitFor({ state: "detached" });
+	});
+
 	test("more than it shows opens in the section's list, searched", async () => {
 		await app.page.keyboard.press("Control+k");
 		await box().fill("ORD-");
 		await option("All results in Orders").click();
 		await app.page.waitForURL((url) => url.pathname === "/orders" && url.search === "?q=ORD-");
-		expect(await app.page.getByPlaceholder("Search orders…").inputValue()).toBe("ORD-");
+		await expect.poll(() => app.page.getByPlaceholder("Search orders…").inputValue()).toBe("ORD-");
 	});
 
 	test("says so when there's nothing, on a phone", async () => {

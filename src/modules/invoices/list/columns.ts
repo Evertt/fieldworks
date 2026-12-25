@@ -35,7 +35,7 @@ export const columns = withListColumns(invoicesList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.invoices_column_customer },
+		meta: { label: m.invoices_column_customer, alsoSearch: (row: InvoiceRow) => row.customer.code },
 	}),
 	// The status, with sent invoices past their due date as overdue.
 	status: column.enum("state", {

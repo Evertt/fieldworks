@@ -3,22 +3,12 @@
  * act on the orders matching its filters (`order-bulk.remote.ts`). A remote file can only export
  * remote functions, so it can't be shared from there.
  */
-import {
-	and,
-	asc,
-	countDistinct,
-	desc,
-	eq,
-	exists,
-	notExists,
-	or,
-	sql,
-	type SQL,
-} from "drizzle-orm";
+import { and, countDistinct, desc, eq, exists, notExists, or, sql, type SQL } from "drizzle-orm";
 import { alias, type SQLiteSelect } from "drizzle-orm/sqlite-core";
 
 import { type NumberRange, numberInRange } from "#lib/components/data-table/ranges.ts";
 import { orderPriorities } from "#lib/models.ts";
+import type { SearchSource } from "#lib/search/extensions.ts";
 import { idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -27,10 +17,10 @@ import {
 	anyOf,
 	inDays,
 	type ListSql,
+	listRecords,
 	nocase,
-	parseIds,
 	rank,
-	type RecordSource,
+	searchMatch,
 } from "#lib/server/lists/index.ts";
 
 import { ordersList } from "../list/orders-list.ts";
@@ -117,52 +107,27 @@ export const unitCounts = (where: SQL | undefined) =>
 		.where(where)
 		.groupBy(anyUnit.serialNumber);
 
-/** The tenant's orders, newest first, for the office's search: found as the list finds them, or by what's to be done. */
-export const orderRecords = (): RecordSource => {
-	const { from, scope, search } = ordersSql();
-	return {
-		from,
-		scope,
+/**
+ * The tenant's orders that have each word of `text` as the list's search finds them, for a query
+ * with its joins (`withOrderJoins()`).
+ */
+export const ordersFound = (text: string) => {
+	const { scope, search } = ordersSql();
+	return and(scope(), searchMatch(search, text));
+};
+
+/** The orders, newest first, in the office's search. */
+export const orderSearch = (): SearchSource => ({
+	section: "orders",
+	subject: "order",
+	list: ordersList,
+	records: listRecords(ordersSql(), {
 		value: order.number,
 		label: order.number,
 		detail: sql`${customer.name} || ' · ' || ${order.description}`,
-		search: [...search, order.description],
 		sort: [desc(order.createdAt), desc(order.id)],
-	};
-};
-
-/**
- * The tenant's engineers, for the list's engineer filter (`facetOptions()`): by name; their id is
- * the filter's value (`?engineer=12`).
- */
-export const engineerRecords = (): RecordSource => ({
-	from: (fields) => db.select(fields).from(engineer).$dynamic(),
-	scope: () => inTenant(engineer),
-	value: engineer.id,
-	label: engineer.name,
-	search: [engineer.name],
-	sort: [nocase(engineer.name), asc(engineer.id)],
-	parse: parseIds,
+	}),
 });
-
-/**
- * The tenant's units, for the list's filter by unit (`facetOptions()`): named as the list shows
- * them (their own name first, if they have one, then manufacturer and model), with their serial
- * number, which is the filter's value; searched by any of those.
- */
-export const unitRecords = (): RecordSource => {
-	// Without the separators an imported unit without a make (or name) would leave.
-	const name = sql`trim(coalesce(${equipment.name}, '') || ' · ' || ${equipment.manufacturer} || ' ' || ${equipment.model}, ' ·')`;
-	return {
-		from: (fields) => db.select(fields).from(equipment).$dynamic(),
-		scope: () => inTenant(equipment),
-		value: equipment.serialNumber,
-		label: name,
-		detail: equipment.serialNumber,
-		search: [equipment.serialNumber, equipment.name, equipment.manufacturer, equipment.model],
-		sort: [nocase(name), asc(equipment.id)],
-	};
-};
 
 /**
  * Of the orders `ids`, those whose total is in any of `ranges` (in cents). A total isn't in the
@@ -253,8 +218,10 @@ export const ordersSql = (): ListSql<typeof ordersList.columns> => ({
 		order.number,
 		order.customerReference,
 		order.purchaseNumber,
+		order.description,
 		customer.name,
 		customer.code,
+		customer.city,
 		unitsText(),
 		engineer.name,
 	],

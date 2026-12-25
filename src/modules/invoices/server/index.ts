@@ -10,12 +10,10 @@ import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 
 import { getOrderInvoice } from "../invoices.remote.ts";
 import { invoicesAccess } from "./access.ts";
-import { invoiceRecords } from "./records.ts";
+import { invoiceSearch } from "./search.ts";
 
 export default defineServerModule("invoices", [
-	contribute(searchSources, () => [
-		{ section: "invoices", subject: "invoice", records: invoiceRecords() },
-	]),
+	contribute(searchSources, () => [invoiceSearch()]),
 	contribute(accessRules, () => invoicesAccess),
 	contribute(committed, ({ number }) => {
 		void getOrderInvoice(number).refresh();

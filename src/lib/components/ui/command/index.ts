@@ -1,3 +1,5 @@
+import { Command as CommandPrimitive } from "bits-ui";
+
 import Dialog from "./command-dialog.svelte";
 import Empty from "./command-empty.svelte";
 import Group from "./command-group.svelte";
@@ -9,6 +11,9 @@ import Loading from "./command-loading.svelte";
 import Separator from "./command-separator.svelte";
 import Shortcut from "./command-shortcut.svelte";
 import Root from "./command.svelte";
+
+/** Around a list's items: it names them to a screen reader (`aria-activedescendant`) as the arrow keys go. */
+const Viewport = CommandPrimitive.Viewport;
 
 export {
 	Root,
@@ -22,6 +27,7 @@ export {
 	Separator,
 	Shortcut,
 	Loading,
+	Viewport,
 	//
 	Root as Command,
 	Dialog as CommandDialog,
@@ -34,4 +40,5 @@ export {
 	Separator as CommandSeparator,
 	Shortcut as CommandShortcut,
 	Loading as CommandLoading,
+	Viewport as CommandViewport,
 };

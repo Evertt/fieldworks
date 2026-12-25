@@ -2,12 +2,17 @@
 	@component
 	A search over everything, in a header (the office's, the wiki's): a button (and `/`, Ctrl+K or
 	⌘K) that opens a search box over the page, with what it finds under it as links
-	(`Command.LinkItem`, `children`). `bind:text` is what's typed, and `chosen()`, which the children
-	get, closes it after a choice.
+	(`Command.LinkItem`, `children`). `bind:text` is what's typed. Choosing a link closes it.
+	Like every dialog it has a history entry of its own, so going back closes it, and it doesn't
+	open over another one. Links in an element with `data-stale` are an earlier search's: they can be
+	clicked, but Enter, typed for what's in the box now, doesn't open them.
 -->
 <script lang="ts">
 	import SearchIcon from "@lucide/svelte/icons/search";
 	import type { Snippet } from "svelte";
+
+	import { dialogHistory } from "./form/dialogs.svelte.ts";
+	import { typing } from "./typing.ts";
 
 	let {
 		open = $bindable(false),
@@ -24,25 +29,41 @@
 		description: string;
 		placeholder: string;
 		/** What it found. */
-		children: Snippet<[chosen: () => void]>;
+		children: Snippet;
 	} = $props();
 
-	/** Whether the key was typed into a field, where `/` is just a slash. */
-	const typing = (target: EventTarget | null) =>
-		target instanceof HTMLElement &&
-		(target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+	const id = $props.id();
+	const dialog = dialogHistory(id, () => undefined, {
+		get: () => open,
+		set: (value) => (open = value),
+	});
+	let list = $state<HTMLElement | null>(null);
 
 	function onkeydown(event: KeyboardEvent) {
-		const shortcut = event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey);
-		if (shortcut || (event.key === "/" && !open && !typing(event.target))) {
-			event.preventDefault();
-			open = !open;
-		}
+		if (event.repeat || event.defaultPrevented || event.isComposing || event.altKey) return;
+		const shortcut =
+			event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey) && !event.shiftKey;
+		if (!shortcut && (event.key !== "/" || open || typing(event.target))) return;
+		// Over another dialog it would leave the page, and what's typed there, behind.
+		if (!open && document.querySelector('[aria-modal="true"]')) return;
+		event.preventDefault();
+		open = !open;
 	}
 
-	function chosen() {
-		open = false;
+	/** Leaves for the chosen link, in place of the dialog's history entry; not for one opened in a new tab. */
+	async function choose(event: MouseEvent) {
+		const link = (event.target as Element).closest("a");
+		if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+		event.preventDefault();
+		await dialog().leave(link.href);
 		text = "";
+	}
+
+	function onenter(event: KeyboardEvent) {
+		if (event.key === "Enter" && list?.querySelector("[data-stale] [data-selected]")) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
 	}
 </script>
 
@@ -65,9 +86,22 @@
 	</kbd>
 </Button>
 
-<Command.Dialog bind:open shouldFilter={false} title={label} {description}>
-	<Command.Input bind:value={text} {placeholder} aria-label={label} />
-	<Command.List class="max-h-[min(30rem,60dvh)]">
-		{@render children(chosen)}
+<Command.Dialog
+	bind:open={() => dialog().open, (value) => (dialog().open = value)}
+	shouldFilter={false}
+	vimBindings={false}
+	title={label}
+	{description}
+>
+	<Command.Input bind:value={text} {placeholder} aria-label={label} onkeydown={onenter} />
+	<Command.List
+		bind:ref={list}
+		aria-label={label}
+		class="max-h-[min(30rem,60dvh)]"
+		onclick={choose}
+	>
+		<Command.Viewport>
+			{@render children()}
+		</Command.Viewport>
 	</Command.List>
 </Command.Dialog>

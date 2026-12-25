@@ -203,12 +203,6 @@ interface ListAnswer<Row, Query> {
 	groups: PageGroups<Row> | undefined;
 }
 
-/** `like` with `%` and `_` in the text taken literally. */
-function contains(expression: SQLWrapper, text: string) {
-	const pattern = `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-	return sql`${expression} like ${pattern} escape '\\'`;
-}
-
 /** Sorts text case-insensitively, e.g. `sort: nocase(customer.name)`. */
 export const nocase = (expression: SQLWrapper) => sql`${expression} collate nocase`;
 
@@ -279,23 +273,27 @@ export function between(expression: SQLWrapper, ranges: readonly (NumberRange | 
 
 /**
  * A search's condition: each word of `text` (`searchWords()`) is in one of `columns`, in any case
- * (for letters without accents: SQLite's `like`). `undefined` for an empty search.
+ * (for letters without accents: SQLite's `lower()`). `undefined` for an empty search.
  *
  * The columns are searched as one text, a value a line, so each word binds once,
  * however many columns there are: a word per column would bind ten per column of the 100 a
- * statement may. A word has no white space, so it's never found across two of the values.
+ * statement may. A word has no white space, so it's never found across two of the values. A row's
+ * text is made once, however many words there are: the subquery's `limit` keeps SQLite from writing
+ * the text out again for each. And it's `instr()` rather than `like`, whose pattern a Durable
+ * Object caps at 50 bytes: a longer word (an email address) would fail there, and only there.
  */
 export function searchMatch(columns: readonly SQLWrapper[], text: string) {
 	const words = searchWords(text);
 	if (!words.length || !columns.length) return undefined;
 	const searched =
 		columns.length === 1
-			? columns[0]
-			: sql`(${sql.join(
+			? sql`${columns[0]}`
+			: sql.join(
 					columns.map((column) => sql`coalesce(${column}, '')`),
 					sql` || char(10) || `,
-				)})`;
-	return and(...words.map((word) => contains(searched, word)));
+				);
+	const found = words.map((word) => sql`instr(searched_text, lower(${word})) > 0`);
+	return sql`exists (select 1 from (select lower(${searched}) as searched_text limit 1) where ${and(...found)})`;
 }
 
 /** A column of a list's SQL, whatever the list's types: what the planner reads. */

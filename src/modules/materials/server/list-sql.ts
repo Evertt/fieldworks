@@ -5,10 +5,11 @@
  */
 import { and, asc, eq, sql } from "drizzle-orm";
 
+import type { SearchSource } from "#lib/search/extensions.ts";
 import { inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { between, type ListSql, nocase, rank, type RecordSource } from "#lib/server/lists/index.ts";
+import { between, listRecords, type ListSql, nocase, rank } from "#lib/server/lists/index.ts";
 
 import { materialsList } from "../list/materials-list.ts";
 import { stockLevels } from "../model.ts";
@@ -57,16 +58,15 @@ export const materialsSql = (): ListSql<typeof materialsList.columns> => {
 	};
 };
 
-/** The materials by name, for the office's search. */
-export const materialRecords = (): RecordSource => {
-	const { from, scope, search } = materialsSql();
-	return {
-		from,
-		scope,
-		search,
+/** The materials by name in the office's search. */
+export const materialSearch = (): SearchSource => ({
+	section: "materials",
+	subject: "material",
+	list: materialsList,
+	records: listRecords(materialsSql(), {
 		value: material.sku,
 		label: material.name,
 		detail: material.sku,
 		sort: [nocase(material.name), asc(material.id)],
-	};
-};
+	}),
+});

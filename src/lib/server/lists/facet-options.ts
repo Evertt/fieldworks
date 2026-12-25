@@ -76,6 +76,15 @@ export interface RecordSource {
 	parse?: (values: readonly string[]) => unknown[];
 }
 
+/**
+ * A list's rows as records, for the office's search (`#lib/search/extensions.ts`): those the list
+ * has, found by what its own search box finds them by, so its page has everything the search says.
+ */
+export const listRecords = <C>(
+	{ from, scope, search }: ListSql<C>,
+	named: Omit<RecordSource, "from" | "scope" | "search" | "parse">,
+): RecordSource => ({ from, scope, search, ...named });
+
 /** Ids from the URL as numbers, for a `RecordSource` whose value is an id. */
 export const parseIds = (values: readonly string[]) =>
 	values.map(Number).filter(Number.isSafeInteger);
