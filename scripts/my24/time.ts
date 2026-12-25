@@ -58,7 +58,28 @@ export function workforce(p: Plan, workers: Map<string, Worker>) {
 		p.source.data.workforce_leavetype.map((r) => [r.id, flag(r.counts_as_leave)]),
 	);
 	const options = new Map<string, number>();
-	const worker = (r: Row) => lookup(workers, r.user_id, "workforce user").id;
+	const former = new Map<string, number>();
+	/** Hours outlive the account they were written on, with only its name. */
+	function worker(r: Row) {
+		if (r.user_id) return lookup(workers, r.user_id, "workforce user").id;
+		const name = r.username?.trim() || "Former colleague";
+		let id = former.get(name);
+		if (id === undefined) {
+			id = p.id("engineer", "former:" + name, {
+				name,
+				email: "my24-hours-" + r.id + "@invalid.example",
+				phone: "",
+				region: "",
+				specialty: "mechanical",
+				hourly_rate: 0,
+				active: 0,
+				hired_at: day(r.start_date),
+			});
+			former.set(name, id);
+			p.review.push("hours of a deleted account kept on an inactive worker (" + r.id + ")");
+		}
+		return id;
+	}
 	for (const table of ["workforce_project", "workforce_leavetype"] as const)
 		p.each(table, (r) => {
 			const key = table + ":" + r.id;
@@ -121,8 +142,10 @@ export function workforce(p: Plan, workers: Map<string, Worker>) {
 			const counts = lookup(paid, r.leave_type_id, "leave type");
 			const fields = { ...common, type_id, paid: counts };
 			const weekly = workers.get(r.user_id)?.weekly ?? defaults.weekly;
-			const days = allocateLeave(r, (year) =>
-				year === p.source.manifest.year ? weekly : defaults.weekly,
+			const days = allocateLeave(
+				r,
+				(year) => (year === p.source.manifest.year ? weekly : defaults.weekly),
+				(note) => p.review.push("leave " + r.id + " " + note),
 			);
 			for (const entry of days) {
 				const group = [engineer_id, entry.day.year, state, counts].join("/");
@@ -148,7 +171,7 @@ export function workforce(p: Plan, workers: Map<string, Worker>) {
 }
 
 /** My24 UserLeaveHours.set_duration stores hours away, not clock times, at either boundary. */
-function allocateLeave(r: Row, weekly: (year: number) => number) {
+function allocateLeave(r: Row, weekly: (year: number) => number, review: (note: string) => void) {
 	const start = Temporal.PlainDate.from(day(r.start_date)),
 		last = Temporal.PlainDate.from(day(r.end_date));
 	const span = start.until(last).days;
@@ -166,8 +189,16 @@ function allocateLeave(r: Row, weekly: (year: number) => number) {
 		if (flag(r[prefix + "_is_whole_day"]) || (!hours && !rest)) return full;
 		return scaled(hours, 60) + scaled(rest);
 	}
+	// A whole day can say how long that person's days are, which their contract then doesn't.
+	const own = (["start_date", "end_date"] as const).map((prefix) =>
+		flag(r[prefix + "_is_whole_day"])
+			? scaled(r[prefix + "_hours"], 60) + scaled(r[prefix + "_minutes"])
+			: 0,
+	);
+	const length = own[0] && own[0] === own[1] && own[0] <= 1440 ? own[0] : 0;
 	const days = Array.from(workingDays(start, last), (date) => {
-		const full = dailyMinutes(weekly(date.year));
+		const contract = dailyMinutes(weekly(date.year));
+		const full = length || contract;
 		const credit =
 			span === 0
 				? total
@@ -176,10 +207,15 @@ function allocateLeave(r: Row, weekly: (year: number) => number) {
 					: date.equals(last)
 						? boundary("end_date", full)
 						: full;
-		if (credit <= 0 || credit > full) throw Error("leave exceeds daily contract or is empty");
-		return { day: date, credit, minutes: credit === full ? null : credit };
+		if (credit <= 0 || credit > 1440) throw Error("leave exceeds a day or is empty");
+		if (credit > contract) review("is longer than a contract day");
+		return { day: date, credit, minutes: credit === contract ? null : credit };
 	});
-	if (days.reduce((n, d) => n + d.credit, 0) !== total)
-		throw Error("cannot allocate leave total to working days");
+	const allocated = days.reduce((n, d) => n + d.credit, 0);
+	// My24 also counted a first or last day in the weekend, which costs no leave here.
+	const weekend = [start, last].filter((date) => date.dayOfWeek > 5).length;
+	if (length && days.length && weekend && allocated + weekend * length === total)
+		review("counted a weekend day, which was left out");
+	else if (allocated !== total) throw Error("cannot allocate leave total to working days");
 	return days;
 }

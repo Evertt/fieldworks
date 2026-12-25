@@ -55,6 +55,8 @@ export function clock(time: string) {
 	if (!/^\d\d:\d\d(?::00(?:\.0+)?)?$/.test(time)) throw Error("expected whole-minute clock");
 	return Temporal.PlainTime.from(time).toString({ smallestUnit: "minute" });
 }
+/** A planned time to the minute. Old apps stored the seconds of the moment something was planned. */
+export const minute = (time: string) => (time ? time.slice(0, 5) : time);
 export function elapsed(start: string, end: string) {
 	const a = clock(start),
 		b = clock(end);
@@ -80,8 +82,12 @@ export function readSource(folder: string) {
 		schema: string;
 		year: number;
 		zone: string;
+		/** The day of the snapshot in that zone: what was planned before it is past. */
+		day?: string;
 		counts: Record<Table, number>;
 		signedAt?: Record<string, string>;
+		/** The files the exporter found no copy of in the media folder. */
+		missing?: string[];
 	};
 	if (
 		manifest.version !== 1 ||
