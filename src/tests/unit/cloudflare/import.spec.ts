@@ -70,7 +70,7 @@ describe("with the token", () => {
 		const response = await answer(request(anExport));
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ counts: { organization: 1 }, files: 2 });
-		expect(importTables).toHaveBeenCalledWith(anExport.tables);
+		expect(importTables).toHaveBeenCalledWith(anExport.tables, false);
 		expect([...objects.keys()].toSorted()).toEqual([
 			"org-shltr/equipment/seed-1.pdf",
 			"org-shltr/orders/seed-story-1.png",
@@ -79,6 +79,15 @@ describe("with the token", () => {
 		expect(stored.value).toEqual(pdf);
 		expect(stored.options).toEqual({ httpMetadata: { contentType: "application/pdf" } });
 		expect(objects.get("org-shltr/orders/seed-story-1.png")!.value).toEqual(png);
+	});
+
+	test("adds to the tables when asked to", async () => {
+		const { importTables, answer } = worker();
+		const { method, headers } = request(anExport);
+		const body = JSON.stringify(anExport);
+		const url = "https://worker.example/_ops/import?append";
+		expect((await answer(new Request(url, { method, headers, body }))).status).toBe(200);
+		expect(importTables).toHaveBeenCalledWith(anExport.tables, true);
 	});
 
 	test("overwrites a file under the same key, and leaves the others", async () => {

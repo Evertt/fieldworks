@@ -328,8 +328,9 @@ first organization (or the demo data) in a local file and import that; to move f
 Turso's. Name the file store's folder after the database (`PHOTOS_DIR`, `.photos` by default) and
 the export carries its files too (the orders' photos, the units' documents, the defects' photos),
 which the import puts in the `PHOTOS` bucket under the same keys; files already there stay, and the
-daily sweep skips files still referenced by live or kept rows. CI imports the demo data into staging so, with the
-documents and photos the seed stores (`cloudflare/import.ts`).
+daily sweep skips files still referenced by live or kept rows. CI can import the demo data into staging so, with the
+documents and photos the seed stores (`cloudflare/import.ts`). A database too large for one request goes
+in parts: `OPS_TOKEN=… node cloudflare/upload-database.ts start.db .photos https://<worker>`.
 
 ```sh
 DATABASE_URL=file:start.db pnpm db:migrate
@@ -340,8 +341,10 @@ curl -X POST https://<worker>/_ops/import -H "Authorization: Bearer $OPS_TOKEN" 
 
 CI deploys `main` to the Worker above, and every push to `develop` to staging,
 `fieldworks-staging` (`wrangler.jsonc`'s `staging` environment, https://fieldworks-staging.devign.workers.dev),
-once the checks and tests pass. Staging has a database of its own, which CI fills with the demo
-data (see "Demo login") on every deploy, so what's done there doesn't last; its login page has the
+once the checks and tests pass. Staging has a database of its own, which a
+deploy keeps: it holds the demo organizations (see "Demo login") and My24Service's real ones. Running the
+workflow by hand on `develop` with `reseed_staging` replaces all of it with the demo data. All its mail
+goes to the address in its `MAIL_REDIRECT_TO` secret, without which CI doesn't deploy it; its login page has the
 one-click demo sign-in (`DEMO_SIGN_IN` in its vars), production's hasn't. Its auth secret is made
 on the first deploy; its ops token anew on every deploy, used only by CI.
 

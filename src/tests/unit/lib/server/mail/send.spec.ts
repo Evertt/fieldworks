@@ -9,6 +9,7 @@ import { sendMail } from "#lib/server/mail/send.ts";
 const env = vi.hoisted(() => ({
 	MAIL_FROM: "Fieldworks <noreply@fieldworks.example>",
 	MAIL_OUTBOX: undefined as string | undefined,
+	MAIL_REDIRECT_TO: undefined as string | undefined,
 	SMTP_URL: undefined as string | undefined,
 }));
 vi.mock("$app/env/private", () => ({
@@ -17,6 +18,9 @@ vi.mock("$app/env/private", () => ({
 	},
 	get MAIL_OUTBOX() {
 		return env.MAIL_OUTBOX;
+	},
+	get MAIL_REDIRECT_TO() {
+		return env.MAIL_REDIRECT_TO;
 	},
 	get SMTP_URL() {
 		return env.SMTP_URL;
@@ -34,6 +38,7 @@ let folder: string;
 beforeEach(() => {
 	folder = mkdtempSync(join(tmpdir(), "mail-spec-"));
 	env.MAIL_OUTBOX = undefined;
+	env.MAIL_REDIRECT_TO = undefined;
 	env.SMTP_URL = undefined;
 	smtp.sendMail.mockClear();
 });
@@ -57,6 +62,19 @@ test("with SMTP_URL, mail goes through SMTP", async () => {
 	expect(await sendMail(mail)).toBe(true);
 	expect(smtp.createTransport).toHaveBeenCalledWith("smtp://localhost:2525");
 	expect(smtp.sendMail).toHaveBeenCalledWith({ from: env.MAIL_FROM, ...mail });
+});
+
+test("with MAIL_REDIRECT_TO, mail goes there only, and says who it was for", async () => {
+	env.SMTP_URL = "smtp://localhost:2525";
+	env.MAIL_REDIRECT_TO = "tester@example.com";
+	await sendMail(mail);
+	const [sent] = smtp.sendMail.mock.calls[0];
+	expect(sent).toEqual({
+		...mail,
+		from: env.MAIL_FROM,
+		to: "tester@example.com",
+		subject: "[new@example.com] Hello",
+	});
 });
 
 test("a message SMTP refuses fails the call, for the caller to handle", async () => {

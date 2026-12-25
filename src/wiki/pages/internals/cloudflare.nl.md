@@ -27,8 +27,8 @@ Wat dat betekent voor wie de app gebruikt:
   toevoegen gaan naar R2-buckets, uitnodigingen en herinneringen gaan via SMTP de deur uit.
 - **Een vangnet.** Cloudflare bewaart 30 dagen geschiedenis van de database, zodat die terug te
   zetten is naar een moment in de tijd.
-- **Staging is echt, maar wegwerp.** Elke push naar `develop` zet een eigen Worker neer, met een
-  eigen database, die bij elke deploy opnieuw met de demogegevens wordt gevuld. De inlogpagina daar
+- **Staging staat apart.** Elke push naar `develop` zet een eigen Worker neer, met een eigen
+  database, die een deploy laat staan. Alle mail gaat naar één adres. De inlogpagina daar
   heeft het inloggen met één klik voor de demo; die van productie niet.
 
 <Diagram viewBox="0 0 440 180" label="Een request komt bij de Worker, die het naar het ene Durable Object stuurt. Daarin draaien SvelteKit en de SQLite-database samen. Cron triggers roepen het object ook aan. Opnames van de bugmelder en foto's gaan naar R2-buckets.">
@@ -96,11 +96,11 @@ vervangt de gegevens van elke tabel door die in een export van een libsql-databa
 met de demogegevens of om over te stappen van Turso. Krijgt de export ook de fotomap mee, dan neemt
 hij de bestanden daarin mee, en zet de import ze onder dezelfde sleutels in de bucket `PHOTOS`,
 vóór de rijen die ernaar wijzen: zo krijgt staging de documenten en foto's van de demo, die de seed
-lokaal maakt. Zie <SourceLink path="cloudflare/import.ts">import.ts</SourceLink>.
+lokaal maakt. Met `?append` voegt hij rijen toe, voor een database die in delen moet komen. Zie <SourceLink path="cloudflare/import.ts">import.ts</SourceLink>.
 
 **Deployen.** `pnpm deploy:cloudflare` bouwt met `ADAPTER=cloudflare` en zet de app neer. CI zet
 `main` op productie en `develop` op staging zodra de checks en tests slagen. Secrets
-(`BETTER_AUTH_SECRET`, `OPS_TOKEN`, `SMTP_URL`) stel je in met `wrangler secret put`; lokaal draait
+(`BETTER_AUTH_SECRET`, `OPS_TOKEN`, `SMTP_URL`, op staging ook `MAIL_REDIRECT_TO`) stel je in met `wrangler secret put`; lokaal draait
 `pnpm dev:cloudflare` de Worker met wrangler.
 
 <DocsPointer doc="docs/agents/database.md" section="Cloudflare" />
