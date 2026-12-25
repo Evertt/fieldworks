@@ -73,7 +73,7 @@ monteursportaal, op het scherm van een bureau in een telefoon. Elke pagina heeft
 in de kleur van de organisatie, met de titel van de pagina, waar hij over gaat (een apparaat, het
 nummer van een opdracht), een pijl terug en de bel, en onderaan een tabbalk: Start, Opdrachten,
 Scannen, Apparatuur en Meer. Onder Meer staan de pagina's van de modules van de organisatie
-(energie, de onderdelenshop, de partnerbonus), de taal en weergave, en afmelden.
+(energie, de onderdelenshop, de partnerbonus), de taal en weergave, wisselen van organisatie, en afmelden.
 
 Start is `/portal`: een knop om een storing te melden, de open opdrachten van de klant (ook die nog
 niet geaccepteerd zijn) en het laatst afgeronde werk. Daarnaast zijn er pagina's voor hun
@@ -123,6 +123,13 @@ beheerder nodigt een klantcontact uit vanaf de pagina van de klant, onder Portaa
 Iedereen heeft **Je account** in het menu, welke rol je ook hebt: je naam en je wachtwoord. Wijzig je
 dat, dan word je overal elders uitgelogd. **Wachtwoord vergeten?** op de inlogpagina mailt een link om
 een nieuw wachtwoord te kiezen. De link werkt één keer, een uur lang. Er zijn maximaal drie pogingen per account per uur. Na een geslaagde reset vervallen alle links en moet je op elk apparaat opnieuw inloggen.
+
+## Meer dan één organisatie
+
+Wie bij meerdere organisaties hoort, werkt in één tegelijk, en kan in elke een andere rol hebben.
+Wisselen kan je dus in een andere shell brengen. Op kantoor opent de naam van de organisatie,
+bovenaan de zijbalk, de lijst. Op de pagina's voor de telefoon staat **Wissel van organisatie** in
+het menu rechtsboven, en in het klantportaal onder Meer. Wie één organisatie heeft, ziet het daar niet.
 
 ## En een vierde plek: /ops
 

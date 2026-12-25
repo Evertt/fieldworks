@@ -20,6 +20,9 @@ hosted site in a webview. The data is the server's, through the same remote func
   them to the one server the app was built for (`MOBILE_BACKEND`), with that server's origin.
 - **The session** cookie is kept by the native side (`src-tauri/src/vault.rs`: the Keychain on iOS);
   the page can't read it. A new path or cookie the pages need has to be let through in `backend.rs`.
+- **Plain forms** (signing out, switching organization: not enhanced, so the page loads afresh) are
+  all sent to `/login?/remote=…` (`src/mobile/forms.ts`), whichever page they're on: the only page
+  `backend.rs` lets a form through to.
 - **Files**: photos (`/photos/<id>`) load through the `backend:` scheme (`src/mobile/files.ts`); a
   document (`/documents/…/<id>`) opens in the system's own viewer (`src-tauri/src/preview.rs`). Both
   sides fetch only from the folders in `src/mobile/files.json`: a new route that serves files goes in

@@ -1,6 +1,7 @@
 <!--
 	@component
 	The header menu of the shells made for a phone (the engineer portal, the planner's), behind a "more" button at the header's end: who's signed in,
+	switching organization for who has several,
 	"Report a problem" (while nothing is recorded), the language, theme and mode, "View as" in the
 	SHLTR demo, and signing out. The header keeps beside it only what has a state to see at a glance:
 	the bell's dot and, while one is recorded, the recording's.
@@ -20,17 +21,22 @@
 
 	import AppearanceSwitchers from "./appearance-switchers.svelte";
 	import type { DemoRole } from "./demo-roles.ts";
+	import OrganizationMenu from "./organization-menu.svelte";
 	import SignOutButton from "./sign-out-button.svelte";
 	import ViewAs from "./view-as.svelte";
 
 	let {
-		name,
-		organization,
+		me,
 		viewAs,
 		other,
 	}: {
-		name: string;
-		organization: string;
+		/** Who is signed in, and where (`getCurrentUser()`). */
+		me: {
+			name: string;
+			organization: string;
+			organizationId: string;
+			organizations: { id: string; name: string }[];
+		};
 		/** The SHLTR demo's switch (`getViewAs()`), if it's there. */
 		viewAs: { current: DemoRole | null } | null;
 		/** The way to the other of the two, for a planner who also does jobs themselves. */
@@ -48,9 +54,17 @@
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end" class="w-60">
 		<DropdownMenu.Label class="flex flex-col font-normal">
-			<span class="truncate font-medium text-popover-foreground">{name}</span>
-			<span class="truncate text-xs text-muted-foreground">{organization}</span>
+			<span class="truncate font-medium text-popover-foreground">{me.name}</span>
+			<span class="truncate text-xs text-muted-foreground">{me.organization}</span>
 		</DropdownMenu.Label>
+		{#if me.organizations.length > 1}
+			<OrganizationMenu
+				submenu
+				name={me.organization}
+				current={me.organizationId}
+				organizations={me.organizations}
+			/>
+		{/if}
 		<DropdownMenu.Separator />
 		<DropdownMenu.Group>
 			<!-- (The mobile app can't send a report yet: docs/agents/mobile.md.) -->

@@ -52,9 +52,9 @@ const RESPONSE_HEADERS: [&str; 4] = ["content-type", "location", "cache-control"
 /// The cookies the page's scripts may send along (`src/mobile/cookies.ts`).
 const SCRIPT_COOKIES: [&str; 2] = ["PARAGLIDE_LOCALE", "TIME_ZONE"];
 
-/// The bundled pages a plain form is sent from (signing out, the demo's "View as"), and all below
-/// `/my` and `/portal`. `/` is the app's own page, for who has neither portal.
-const FORM_PAGES: [&str; 5] = ["/", "/login", "/my", "/portal", "/transport/driver"];
+/// The page every plain form is sent to (signing out, switching organization, the demo's "View as"),
+/// whichever it's on: `src/mobile/forms.ts` says why.
+const FORM_PAGE: &str = "/login";
 
 /// The folders of the server's files, each named by its id: the list `src/mobile/files.ts` goes by.
 static FILE_FOLDERS: LazyLock<Vec<String>> = LazyLock::new(|| {
@@ -129,11 +129,10 @@ fn target(method: &Method, path: &str) -> Option<Url> {
     }
     let remote = pathname.starts_with("/_app/remote/");
     let form = || {
-        url.query()
-            .is_some_and(|query| query.starts_with("/remote="))
-            && (FORM_PAGES.contains(&pathname)
-                || pathname.starts_with("/my/")
-                || pathname.starts_with("/portal/"))
+        pathname == FORM_PAGE
+            && url
+                .query()
+                .is_some_and(|query| query.starts_with("/remote="))
     };
     let allowed = match *method {
         Method::GET => remote || pathname.starts_with("/q/"),
@@ -493,10 +492,7 @@ mod tests {
         }
         for path in [
             "/_app/remote/abc/login",
-            "/my?/remote=abc%2FsignOut",
-            "/my/ORD-1?/remote=a",
-            "/portal/more?/remote=a",
-            "/?/remote=a",
+            "/login?/remote=abc%2FsignOut",
         ] {
             assert!(target(&Method::POST, path).is_some(), "{path}");
         }
@@ -515,6 +511,8 @@ mod tests {
             "/my",
             "/",
             "/orders?/remote=a",
+            "/my?/remote=a",
+            "/login",
         ] {
             assert!(target(&Method::GET, path).is_none(), "{path}");
             assert!(target(&Method::POST, path).is_none(), "{path}");

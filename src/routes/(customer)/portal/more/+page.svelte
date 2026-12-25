@@ -1,7 +1,7 @@
 <!--
 	The customer portal's More tab, as a phone app's: who's signed in, for which customer and at whose
 	portal; the pages of the tenant's modules (e.g. energy, the parts shop, the partner bonus); the
-	language, theme and mode; "View as" in the SHLTR demo; and signing out.
+	language, theme and mode; switching organization, for who has several; "View as" in the SHLTR demo; and signing out.
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
@@ -13,6 +13,7 @@
 	import AppearanceSwitchers from "../../../appearance-switchers.svelte";
 	import { getViewAs } from "../../../demo.remote.ts";
 	import { portalModulePages } from "../../../module-pages.ts";
+	import OrganizationMenu from "../../../organization-menu.svelte";
 	import SignOutButton from "../../../sign-out-button.svelte";
 	import ViewAs from "../../../view-as.svelte";
 
@@ -90,6 +91,16 @@
 				<AppearanceSwitchers />
 			</span>
 		</li>
+		{#if me.organizations.length > 1}
+			<li class="flex min-h-14 items-center justify-between gap-3 py-1.5 pr-2 pl-4">
+				<span class="shrink-0 text-[0.9375rem] font-medium">{m.common_organization()}</span>
+				<OrganizationMenu
+					name={me.organization}
+					current={me.organizationId}
+					organizations={me.organizations}
+				/>
+			</li>
+		{/if}
 		{#if viewAs}
 			<li class="flex min-h-14 items-center justify-between gap-3 py-1.5 pr-2 pl-4">
 				<span class="text-[0.9375rem] font-medium">{m.auth_view_as()}</span>
