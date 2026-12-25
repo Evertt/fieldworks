@@ -111,6 +111,7 @@ const dialogs: Record<string, string[]> = {
 	],
 	"lib/equipment/locations/location-dialog.svelte": ["editLocation", "addLocation"],
 	"lib/orders/detail/engineer-card.svelte": ["setOrderColleagues"],
+	"lib/orders/detail/worker-days.svelte": ["setOrderDays"],
 	"lib/orders/supplier-costs/supplier-costs-card.svelte": ["saveSupplierCost"],
 	"lib/orders/time/time-card.svelte": ["saveOrderTime"],
 	"lib/orders/type-settings/order-type-dialog.svelte": ["saveOrderType"],

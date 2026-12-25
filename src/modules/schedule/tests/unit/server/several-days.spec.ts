@@ -6,8 +6,7 @@
 import { beforeAll, expect, test } from "vite-plus/test";
 
 import { dayOf, getTimeZone } from "#lib/dates.ts";
-import { setOrderDays } from "#lib/orders/detail/colleagues.remote.ts";
-import { getOrder, setOrderColleagues } from "#lib/orders/remotes.ts";
+import { getOrder, setOrderColleagues, setOrderDays } from "#lib/orders/remotes.ts";
 import { engineerAvailability } from "#lib/orders/server/index.ts";
 import { groupByCell } from "#modules/schedule/board/board.ts";
 import {

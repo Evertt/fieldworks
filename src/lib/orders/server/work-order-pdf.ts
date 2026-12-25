@@ -6,8 +6,6 @@
  * `/work-orders/<id>`. Made when it's asked for, from the order as it is then, in the request's
  * language; never in a transaction, which holds every other request.
  */
-import { error } from "@sveltejs/kit";
-
 import { letterhead } from "#lib/company/server/index.ts";
 import { siteAddressLine } from "#lib/customers/index.ts";
 import { unitLine, unitTitle } from "#lib/equipment/index.ts";
@@ -18,12 +16,12 @@ import {
 	formatMinutes,
 	label,
 } from "#lib/i18n/index.ts";
-import { viewer, type Viewer } from "#lib/server/access/viewer.ts";
-import { currentTenant, requireTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import type { Viewer } from "#lib/server/access/viewer.ts";
+import { currentTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
-import { pdfResponse, pdfSheet } from "#lib/server/pdf.ts";
+import { pdfSheet } from "#lib/server/pdf.ts";
 
 import { plannedUntil } from "../display.ts";
 import { workOrderParts } from "../extensions.ts";
@@ -222,14 +220,4 @@ export async function workOrderPdf(id: number, reader: Viewer) {
 	}
 
 	return { number: job.number, bytes: await sheet.save() };
-}
-
-/** The work order of order `id` for whoever may have it, in every shell; a 404 for anyone else. */
-export async function serveWorkOrder(id: string) {
-	requireTenant();
-	const printed = /^[1-9]\d{0,14}$/.test(id)
-		? await workOrderPdf(Number(id), await viewer())
-		: undefined;
-	if (!printed) error(404, m.common_error_not_found());
-	return pdfResponse(printed.bytes, printed.number);
 }

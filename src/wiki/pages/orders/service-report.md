@@ -77,7 +77,7 @@ units shown. It draws with `pdfSheet()`, which invoices use too, so it needs no 
 `signedMail()` makes it after the change is saved, never in the transaction, and
 `/work-orders/[id]` serves it to whoever `printedWorkOrder()` lets read it.
 
-- <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={62}><code>workOrderPdf()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={60}><code>workOrderPdf()</code></SourceLink>
 - <SourceLink path="src/lib/server/pdf.ts" line={38}><code>pdfSheet()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={22}><code>loadWorkOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={158}><code>printedWorkOrder()</code></SourceLink>

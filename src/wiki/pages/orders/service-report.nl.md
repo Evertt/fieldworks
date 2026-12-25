@@ -78,7 +78,7 @@ getoonde apparaten. Hij wordt getekend met `pdfSheet()`, net als facturen, dus d
 geen browser voor nodig. `signedMail()` maakt hem nadat de wijziging is bewaard, nooit in de
 transactie, en `/work-orders/[id]` geeft hem aan wie hem van `printedWorkOrder()` mag lezen.
 
-- <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={62}><code>workOrderPdf()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={60}><code>workOrderPdf()</code></SourceLink>
 - <SourceLink path="src/lib/server/pdf.ts" line={38}><code>pdfSheet()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={22}><code>loadWorkOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={158}><code>printedWorkOrder()</code></SourceLink>

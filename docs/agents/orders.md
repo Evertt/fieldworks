@@ -127,7 +127,7 @@ A plan keeps the job's length unless it names a last day (`OrderPlan.until`).
 ## The work order as a PDF
 
 `workOrderPdf(id, viewer)` (`src/lib/orders/server/work-order-pdf.ts`), for every done order, is what
-`signedMail()` attaches and `/work-orders/<id>` serves. A module adds a part with
+`signedMail()` attaches and `/work-orders/<id>` serves (`serveWorkOrder()`). A module adds a part with
 `contribute(workOrderParts, …)`: the customer reads it, so no prices and nothing internal. It's made on
 demand, after the commit, and imported dynamically (it brings pdf-lib).
 
