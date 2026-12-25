@@ -32,6 +32,9 @@ all.
   filtered, sorted list. Come back later and the list is as you left it.
 - **Select rows** to act on them: assign an engineer to ten orders at once, change their status, or delete them.
   On a long list you can select everything that matches the filters, not just the rows on screen.
+- **On a phone each row is a card**: what it is and its status at the top, the rest under it, two to a
+  line, and a tap opens it (or selects it, once you have selected others). Search, filters, saved views and selecting work as on a desk, and the
+  line above the cards sorts them. A column you hide under View leaves the cards too.
 - **Rows load as you scroll** in the lists the server pages through (orders, equipment, and the
   modules' materials, partners, units by condition and maintenance due), so a list of thousands
   opens as fast as one of ten.
@@ -63,7 +66,7 @@ The parts, in the order a list is built:
    See <SourceLink path="src/lib/components/data-table/list-definition.ts" line={361}>defineList</SourceLink>.
 2. **`withListColumns()`** builds the table's columns from that definition, so a column never
    restates whether it sorts or filters.
-3. **`createServerTable()`** or **`createClientTable()`** makes the table. See <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={336}>createClientTable</SourceLink>.
+3. **`createServerTable()`** or **`createClientTable()`** makes the table. See <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={337}>createClientTable</SourceLink>.
 4. **`<ListLayout>`** and **`<ListToolbar>`** draw the toolbar, the filters from the definition, the
    rows and the bulk-action bar.
 5. On the server, **`planList()`** turns the URL's query into SQL for the rows, the counts and the

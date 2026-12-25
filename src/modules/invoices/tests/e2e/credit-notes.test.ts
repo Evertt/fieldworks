@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from "vite-plus/test";
 
-import { countIn, organizations, quiet, rows, useApp, value } from "#e2e/app.ts";
+import { countIn, onPhone, organizations, quiet, rows, useApp, value } from "#e2e/app.ts";
 import { formatCents } from "#lib/i18n/index.ts";
 
 import { cents, pageLocators, vatOf } from "./helpers.ts";
@@ -181,6 +181,8 @@ describe("in North", () => {
 		await page.waitForURL((url) => url.pathname === "/invoices/credit-notes");
 		await quiet(page);
 		expect(await app.rowCount()).toBe(await countIn("credit_note", north.id));
+		// On a phone's card too, one without an invoice says so.
+		await onPhone(page, () => page.getByRole("cell", { name: "Standalone" }).first().waitFor());
 	});
 
 	test("the dashboard owes what's left to pay, and what's to refund", async () => {

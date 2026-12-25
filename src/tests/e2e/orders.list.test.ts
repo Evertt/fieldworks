@@ -12,6 +12,7 @@ import {
 	countIn,
 	fitsWidth,
 	isRemote,
+	mobileViewport,
 	onPhone,
 	organizations,
 	rows,
@@ -75,6 +76,53 @@ describe("in North", () => {
 			// Sideways only, so it never catches the page's scrolling.
 			expect(await overflowY()).toBe("hidden");
 			expect(await fitsWidth(app.page)).toBe(true);
+		});
+	});
+
+	test("on a phone each order is a card, with its sorting, its selection and a tap to open it", async () => {
+		const { page } = app;
+		await onPhone(page, async () => {
+			await app.go(afresh("/orders"));
+			const first = page.locator("tr[data-row-id]").first();
+			const cell = (column: string) => first.locator(`[data-column-id="${column}"]`);
+			// All of it is on the screen, the total under the number and after its label.
+			const [number, status, total] = await Promise.all(
+				["number", "status", "total"].map(async (column) => (await cell(column).boundingBox())!),
+			);
+			expect(status.y).toBeLessThan(number.y + number.height);
+			expect(total.y).toBeGreaterThanOrEqual(number.y + number.height);
+			expect(total.x + total.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+			expect(await cell("total").getAttribute("data-label")).toBe("Total");
+
+			// Nothing runs over what's next to it, on a narrow phone neither.
+			await page.setViewportSize({ width: 320, height: 640 });
+			const firstLines = await page.locator("tr[data-row-id]").evaluateAll((cards) =>
+				cards.map((card) =>
+					["title", "corner", "actions"].map((place) => {
+						const range = document.createRange();
+						range.selectNodeContents(card.querySelector(`[data-card="${place}"]`)!);
+						const { left, right } = range.getBoundingClientRect();
+						return { left, right };
+					}),
+				),
+			);
+			for (const [title, corner, actions] of firstLines) {
+				expect(title.right).toBeLessThanOrEqual(corner.left);
+				expect(corner.right).toBeLessThanOrEqual(actions.left);
+			}
+			await page.setViewportSize(mobileViewport);
+
+			await page.getByRole("button", { name: "Customer", exact: true }).click();
+			await app.tableSettled();
+			expect(new URL(page.url()).searchParams.get("sort")).toBe("customer");
+
+			await first.getByRole("checkbox").click();
+			await expect.poll(() => first.getAttribute("data-state")).toBe("selected");
+			await first.getByRole("checkbox").click();
+
+			const [opened] = await shownNumbers(app);
+			await cell("total").click();
+			await page.waitForURL((url) => url.pathname === `/orders/${opened}`);
 		});
 	});
 

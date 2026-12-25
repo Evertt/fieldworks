@@ -52,6 +52,7 @@ describe("column.enum", () => {
 		expect(priority.meta?.clickFilter?.("urgent")).toBe("Urgent");
 		expect(priority.meta?.clickFilter?.("unknown")).toBe("unknown");
 		expect(other.meta).toEqual({
+			card: "plain",
 			filterValues: orderPriorities,
 			filterOptions: orderPriorities.map((value) => ({ value, label: `(${value})` })),
 			label: other.meta?.label,

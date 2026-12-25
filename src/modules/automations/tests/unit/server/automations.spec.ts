@@ -4,6 +4,7 @@
  */
 import { beforeEach, expect, test, vi } from "vite-plus/test";
 
+import { currentDay, dayOf } from "#lib/dates.ts";
 import { requestExternalOrder, createOrders, transitionOrder } from "#lib/orders/server/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { pendingCallbacks } from "#lib/server/db/serialize.ts";
@@ -240,17 +241,21 @@ test("a date's automation runs once for each order whose day it is", async () =>
 		subject: "Morgen: {{order}}",
 		body: "{{time}}",
 	});
-	const today = Temporal.Now.plainDateISO();
+	// Days in the tenant's zone, as the automation counts them; not in the machine's or the database's.
+	const today = await asSystem("north", currentDay);
 	const run = () => asSystem("north", () => runDates({ today }));
 	await run();
 	const mailed = sent.length;
 	const ran = await runs("Reminder");
 	expect(ran.length).toBeGreaterThan(0);
-	const planned = await rows<{ day: string }>(
-		`select distinct date(o.scheduled_for, 'unixepoch', 'localtime') day from automation_run r join automation a on a.id = r.automation_id join "order" o on o.id = r.order_id where a.name = 'Reminder'`,
+	const planned = await rows<{ at: number }>(
+		`select o.scheduled_for at from automation_run r join automation a on a.id = r.automation_id join "order" o on o.id = r.order_id where a.name = 'Reminder'`,
+	);
+	const days = await asSystem("north", () =>
+		planned.map(({ at }) => dayOf(Temporal.Instant.fromEpochMilliseconds(at * 1000)).toString()),
 	);
 	expect(ran[0]).toMatchObject({ key: "date:" + today.add({ days: 1 }).toString() });
-	expect(planned).toEqual([{ day: today.add({ days: 1 }).toString() }]);
+	expect([...new Set(days)]).toEqual([today.add({ days: 1 }).toString()]);
 	await run();
 	expect(sent).toHaveLength(mailed);
 	expect(await runs("Reminder")).toHaveLength(ran.length);
@@ -441,7 +446,7 @@ test("an alert with draft text succeeds, but a mailing needs a transport", async
 	expect(sent).toEqual([]);
 });
 
-const recover = () => asSystem("north", () => runDates({ today: Temporal.Now.plainDateISO() }));
+const recover = () => asSystem("north", () => runDates({ today: currentDay() }));
 
 test.each(["address", "customer", "priority", "legacy", "unchanged"])(
 	"recovery checks a queued event after %s",

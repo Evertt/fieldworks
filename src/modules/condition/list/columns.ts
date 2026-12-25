@@ -49,7 +49,7 @@ export const columns = withListColumns(conditionList, {
 				secondary: [row.original.location?.name, row.original.site].filter(Boolean).join(" · "),
 			}),
 		enableHiding: false,
-		meta: { label: m.condition_column_unit },
+		meta: { card: "plain", label: m.condition_column_unit },
 	}),
 	customer: column.accessor((row) => row.customer.name, {
 		id: "customer",
@@ -60,7 +60,7 @@ export const columns = withListColumns(conditionList, {
 			}),
 		// By the customer's code, e.g. `?customer=RIE-001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.condition_column_customer },
+		meta: { card: "plain", label: m.condition_column_customer },
 	}),
 	condition: column.accessor("score", {
 		id: "condition",
@@ -91,7 +91,7 @@ export const columns = withListColumns(conditionList, {
 				concern: row.original.concern as Concern,
 			}),
 		enableGlobalFilter: false,
-		meta: { label: m.condition_column_status },
+		meta: { card: "corner", label: m.condition_column_status },
 	}),
 	advice: column.accessor("advice", {
 		cell: ({ getValue }) => getValue() ?? "",

@@ -33,7 +33,11 @@ export const columns = withListColumns(contractsList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.contracts_customer, alsoSearch: (row: ContractRow) => row.customer.code },
+		meta: {
+			card: "plain",
+			label: m.contracts_customer,
+			alsoSearch: (row: ContractRow) => row.customer.code,
+		},
 	}),
 	level: column.enum("level", {
 		values: contractLevels,
@@ -48,7 +52,7 @@ export const columns = withListColumns(contractsList, {
 		values: contractStatuses,
 		display: contractStatusDisplay,
 		sortByOrder: true,
-		meta: { label: m.contracts_status },
+		meta: { card: "corner", label: m.contracts_status },
 	}),
 	period: column.accessor("startsOn", {
 		id: "period",

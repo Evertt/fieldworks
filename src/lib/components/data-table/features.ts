@@ -54,6 +54,14 @@ export interface DataTableColumnMeta {
 	 * `m.orders_column_number`, so it's translated when shown. (A plain string isn't translated.)
 	 */
 	label?: string | (() => string);
+	/**
+	 * Its place on a phone, where each row is a card (see `cards.css`): `title`, what identifies the
+	 * row, if that isn't the first column; `corner`, across from it (the row's status, one column at
+	 * most); `plain`, without its label and cut off if it's long, for names that speak for themselves
+	 * (a customer, a type; `column.enum()`'s default). Otherwise its value follows its label, in full.
+	 * A cell without a value isn't shown, unless the column has a name for that (`none`).
+	 */
+	card?: "title" | "corner" | "plain";
 	/** Right-align numeric columns. */
 	align?: "start" | "end";
 	/**

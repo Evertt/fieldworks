@@ -34,6 +34,7 @@
 	{#snippet trigger(props)}
 		<Button
 			{...props}
+			data-row-open={supplier && ""}
 			variant={supplier ? "ghost" : "default"}
 			size={supplier ? "sm" : "default"}
 			aria-label={supplier && m.purchasing_supplier_edit({ name: supplier.name })}
