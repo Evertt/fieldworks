@@ -59,7 +59,7 @@ and **Scan**.
 
 On a scheduled order the engineer taps **On my way** when they set out, which the customer reads
 in their portal and is told of; then they start the job (or start it at once), register their time, adds notes and photos, and completes it: the customer
-signs on the screen, and so does the engineer. Scanning a unit's or a place's QR code opens it in
+signs on the screen (or the engineer notes why they can't), and so does the engineer. Scanning a unit's or a place's QR code opens it in
 this portal, with the engineer's open orders for it, a unit also with its manuals and documents
 to open on the spot and its timeline (see [A unit's timeline](/wiki/domains/unit-timeline)): with the phone's camera, or with the **Scan** tab,
 which reads the code in the app.
@@ -172,7 +172,7 @@ customer's contact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={153}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={155}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">the cards above</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">the phone frame</SourceLink> and
   <SourceLink path="src/lib/themes/touch.css">the tap sizes</SourceLink>

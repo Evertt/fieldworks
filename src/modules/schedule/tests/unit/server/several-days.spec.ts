@@ -60,7 +60,7 @@ const plan = async (from: Temporal.PlainDate, until: string) => {
 	return as(north.member, () =>
 		submit(scheduleOrder, {
 			id: String(job.id),
-			version: order.version,
+			version: String(order.version),
 			engineerId: String(lead),
 			day: from.toString(),
 			time: "08:00",

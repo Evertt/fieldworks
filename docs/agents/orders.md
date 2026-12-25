@@ -115,6 +115,22 @@ their own time, completes. A query about the engineers of an order asks `worksOn
 `order.engineerId`. The board and phone day show a visit for every colleague. Pricing and assigning go by the lead. The log's `colleagueIds` tells
 those added and removed, in the bell and on their open page.
 
+## Jobs of several days
+
+A job's days run from `scheduledFor` to `scheduledUntil` (`jobSpan()`, `../appointment.ts`). An
+engineer's own days on it, the lead's too, are `order_worker_days` rows, counted from its first day
+(`setWorkerDays()`, `src/lib/orders/server/work-days.ts`); no row means every day. They're always among
+the job's (`workerSpan()`). So what asks for a day's orders selects with `plannedOn({ from, until })`,
+not `inDays(order.scheduledFor, …)`, and then leaves out who isn't there (`thereOn()`, `workerDaysOf()`).
+A plan keeps the job's length unless it names a last day (`OrderPlan.until`).
+
+## The work order as a PDF
+
+`workOrderPdf(id, viewer)` (`src/lib/orders/server/work-order-pdf.ts`), for every done order, is what
+`signedMail()` attaches and `/work-orders/<id>` serves. A module adds a part with
+`contribute(workOrderParts, …)`: the customer reads it, so no prices and nothing internal. It's made on
+demand, after the commit, and imported dynamically (it brings pdf-lib).
+
 ## Photos
 
 An order's photos are `order_photo` rows (`src/lib/orders/server/photos.ts`), their files in the
@@ -176,7 +192,7 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   the order's condition from the access registry (`visibleOrNone("order", …)`, `#lib/server/access`),
   so a page, a list and `mayRead()` agree. `await officeOrder(number)` (the tenant's),
   `await engineerWork(ref)` (the engineer's own), `await customerWork(access, number)` (with only the units
-  at the contact's sites, `atSites()`) and `await printedWorkOrder(number, await viewer())` (the
+  at the contact's sites, `atSites()`) and `await printedWorkOrder(ref, await viewer())` (the
   office's any, a contact's done orders only: that rule lives there). An order the scope doesn't
   reach reads as `undefined`: the caller 404s with its own message (`engineerOrderNotFound()` on
   the portal). A batch query reads several in as many statements as one:

@@ -42,7 +42,7 @@ after Equipment.
   last 30 days of its validity), **Expired**, **Rejected** or has **No inspection**. The status
   shows as a column in the equipment list, and on the unit's page, with the date it is valid until.
 - **The work order on paper.** An order's checklists print as a work order, with the engineer's and
-  the customer's signatures.
+  the customer's signatures. The completed ones are in the [PDF of the work order](/wiki/orders/service-report) too.
 
 ### Where it shows up
 
