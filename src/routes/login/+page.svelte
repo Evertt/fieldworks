@@ -6,6 +6,8 @@
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 
+	import SubmitButton from "#lib/components/form/submit-button.svelte";
+
 	import { demoRoleLabels, demoRoles } from "../demo-roles.ts";
 	import { demoSignIn, demoSignInEnabled } from "../demo.remote.ts";
 	import PublicShell from "../public-shell.svelte";
@@ -53,14 +55,9 @@
 						>
 					</Field.Field>
 					<Field.Field>
-						<Button type="submit" disabled={!!login.pending}>
-							{#if login.pending}
-								<Spinner data-icon="inline-start" />
-								{m.auth_signing_in()}
-							{:else}
-								{m.auth_sign_in()}
-							{/if}
-						</Button>
+						<SubmitButton pending={login.pending}>
+							{login.pending ? m.auth_signing_in() : m.auth_sign_in()}
+						</SubmitButton>
 					</Field.Field>
 				</Field.FieldGroup>
 			</form>

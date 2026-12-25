@@ -30,7 +30,7 @@ function show(form: HTMLFormElement) {
 		const within = (selector: string) =>
 			problem.matches(selector) ? problem : field?.querySelector<HTMLElement>(selector);
 		let target = within(CHOSEN) ?? within(CONTROL);
-		if (!target && field) {
+		if (!target) {
 			// Nothing to correct it with (yet): what's wrong is read instead.
 			target = within(ERROR);
 			target?.setAttribute("tabindex", "-1");

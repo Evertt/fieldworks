@@ -2,7 +2,7 @@
 	@component
 	The tab bar at the foot of a phone shell, as a phone app's: the customer's, the engineer's and the
 	planner's. Give it the shell's tabs. A tab is marked on its page and those under it, unless it says
-	itself when (`current`, with `under()`). It stays at the foot while the page scrolls, above a phone's
+	itself when (`current`, with `at()` or `under()`). It stays at the foot while the page scrolls, above a phone's
 	home indicator (`--safe-area-bottom`), as high as `--tab-bar-height` (`layout.css`). A `raised` tab
 	(the customer's scanner, in the middle) stands out over the bar.
 -->
@@ -20,9 +20,21 @@
 		raised?: boolean;
 	}
 
+	/** The page shown and `href` as paths: a server-rendered `resolve()` is relative to the page. */
+	const paths = (href: string) =>
+		[page.url.pathname, new URL(href, page.url.href).pathname] as const;
+
+	/** Whether the page shown is `href`'s. */
+	export function at(href: string) {
+		const [shown, path] = paths(href);
+		return shown === path;
+	}
+
 	/** Whether the page shown is `href`'s or one under it. */
-	export const under = (href: string) =>
-		page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
+	export function under(href: string) {
+		const [shown, path] = paths(href);
+		return shown === path || shown.startsWith(`${path}/`);
+	}
 </script>
 
 <script lang="ts">

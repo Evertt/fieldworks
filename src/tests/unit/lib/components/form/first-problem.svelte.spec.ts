@@ -34,7 +34,8 @@ test.each([
 	["its control of choice, not a hidden input of a list screens long", "Units", "Add units"],
 	["a pad to draw on", "Signature", "Signature"],
 	["what's wrong, without a control to correct it with", "Site", "Site is wrong"],
-])("in a field of more than one control it's %s", async (_, refused, focused) => {
+	["what's wrong with the form as a whole", "Version", "Version is wrong"],
+])("beyond a field with one control it's %s", async (_, refused, focused) => {
 	render(Harness, { refused: [refused], answered: Promise.resolve() });
 
 	await save().click();

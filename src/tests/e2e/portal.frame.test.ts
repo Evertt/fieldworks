@@ -88,7 +88,7 @@ describe("the engineer portal on a desk's screen", () => {
 			const [shown, tabs] = await Promise.all([box(toast), box(page.locator("[data-tab-bar]"))]);
 			return shown.y + shown.height <= tabs.y;
 		};
-		expect(await clearOfTabs()).toBe(true);
+		await expect.poll(clearOfTabs).toBe(true);
 		// Pointed at, it stays while the window becomes a phone's, where it's at the window's foot.
 		await toast.hover();
 		await onPhone(page, () => expect.poll(clearOfTabs).toBe(true));

@@ -6,7 +6,6 @@
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
-	import { page } from "$app/state";
 	import BuildingIcon from "@lucide/svelte/icons/building-2";
 	import CalendarIcon from "@lucide/svelte/icons/calendar-days";
 	import InboxIcon from "@lucide/svelte/icons/inbox";
@@ -20,7 +19,7 @@
 	import { undo } from "../(app)/undo.remote.ts";
 	import { getViewAs } from "../demo.remote.ts";
 	import PhoneShell from "../phone-shell.svelte";
-	import TabBar, { type Tab } from "../tab-bar.svelte";
+	import TabBar, { at, type Tab } from "../tab-bar.svelte";
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
 	import NotificationBell from "./notification-bell.svelte";
@@ -44,7 +43,7 @@
 			label: m.portal_planner_to_do(),
 			href: home,
 			icon: InboxIcon,
-			current: page.url.pathname === home,
+			current: at(home),
 		},
 		{
 			id: "day",

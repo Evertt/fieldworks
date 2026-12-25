@@ -13,6 +13,8 @@
 	import StatTile from "#lib/components/stat-tile.svelte";
 	import { getTimeZone } from "#lib/dates.ts";
 	import { formatCents, formatDate, formatNumber } from "#lib/i18n/index.ts";
+	import { attentionStatuses } from "#lib/models.ts";
+	import { isOneOf } from "#lib/one-of.ts";
 
 	import { type getCustomer, getCustomerRevenue } from "../customers.remote.ts";
 
@@ -21,9 +23,7 @@
 	const customer = $derived(data.customer);
 	const stats = $derived(data.stats);
 	const needsAttention = $derived(
-		customer.equipment.filter(
-			(unit) => unit.status === "needs_service" || unit.status === "out_of_service",
-		).length,
+		customer.equipment.filter((unit) => isOneOf(attentionStatuses, unit.status)).length,
 	);
 	const revenue = $derived(await getCustomerRevenue(customer.code));
 </script>

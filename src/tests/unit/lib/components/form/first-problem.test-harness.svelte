@@ -46,5 +46,6 @@
 		<button type="button" disabled>Choose a customer first</button>
 		<Field.FieldError errors={issues("Site")} />
 	</Field.Field>
+	<Field.FieldError errors={issues("Version")} />
 	<SubmitButton {pending}>Save</SubmitButton>
 </form>

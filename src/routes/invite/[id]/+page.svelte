@@ -7,6 +7,7 @@
 	import { resolve } from "$app/paths";
 
 	import { invitedAsText, loginUrl } from "#lib/auth/index.ts";
+	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { formatDate, messageParts } from "#lib/i18n/index.ts";
 
 	import PublicShell from "../../public-shell.svelte";
@@ -112,12 +113,9 @@
 						<input {...acceptInvitation.fields.id.as("hidden", invitation.id)} />
 						<Field.FieldGroup>
 							<Field.FieldError errors={acceptInvitation.fields.allIssues()} />
-							<Button type="submit" disabled={!!acceptInvitation.pending}>
-								{#if acceptInvitation.pending}
-									<Spinner data-icon="inline-start" />
-								{/if}
+							<SubmitButton pending={acceptInvitation.pending}>
 								{m.auth_invite_join({ organization: invitation.organization })}
-							</Button>
+							</SubmitButton>
 						</Field.FieldGroup>
 					</form>
 				{:else if invitation.signedInAs}
@@ -172,12 +170,9 @@
 								<Input id={confirmId} autocomplete="new-password" {..._confirm.as("password")} />
 								<Field.FieldError errors={_confirm.issues()} />
 							</Field.Field>
-							<Button type="submit" disabled={!!createAccount.pending}>
-								{#if createAccount.pending}
-									<Spinner data-icon="inline-start" />
-								{/if}
+							<SubmitButton pending={createAccount.pending}>
 								{m.auth_invite_create_and_join()}
-							</Button>
+							</SubmitButton>
 						</Field.FieldGroup>
 					</form>
 				{/if}

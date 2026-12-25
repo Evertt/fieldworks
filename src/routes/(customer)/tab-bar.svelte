@@ -7,14 +7,13 @@
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
-	import { page } from "$app/state";
 	import BuildingIcon from "@lucide/svelte/icons/building-2";
 	import ClipboardListIcon from "@lucide/svelte/icons/clipboard-list";
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 	import HouseIcon from "@lucide/svelte/icons/house";
 	import ScanLineIcon from "@lucide/svelte/icons/scan-line";
 
-	import TabBar, { type Tab, under } from "../tab-bar.svelte";
+	import TabBar, { at, type Tab, under } from "../tab-bar.svelte";
 
 	const home = resolve("/(customer)/portal");
 	const tabs = $derived<Tab[]>([
@@ -23,7 +22,7 @@
 			label: m.client_nav_home(),
 			href: home,
 			icon: HouseIcon,
-			current: page.url.pathname === home || page.url.pathname.startsWith(`${home}/report`),
+			current: at(home) || under(`${home}/report`),
 		},
 		{
 			id: "orders",
