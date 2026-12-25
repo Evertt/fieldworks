@@ -49,13 +49,8 @@
 	const form = $derived(completeWork.for(`${orderId}/${customerId}`));
 	const fields = $derived(form.fields);
 
-	// Ticked for the address that was there: another one is chosen again.
-	let offered = untrack(() => email);
-	$effect(() => {
-		if (email === offered) return;
-		offered = email;
-		fields.mailCustomer.set(false);
-	});
+	/** The customer's address, once ticked: another one that comes in its place isn't. */
+	let mailTo = $state<string>();
 
 	// `partsChanged` as it was when the form was last sent: once it's changed, the refusal is outdated.
 	let sentAt = $state(0);
@@ -123,7 +118,12 @@
 	<fieldset class="flex flex-col gap-3">
 		<legend class="mb-2 font-semibold">{m.orders_mail_copy()}</legend><Field.FieldGroup>
 			{#if email}
-				<CheckboxField field={fields.mailCustomer} label={email} />
+				<CheckboxField
+					field={fields.mailCustomer}
+					label={email}
+					checked={mailTo === email}
+					onvalue={(checked) => (mailTo = checked ? email : undefined)}
+				/>
 				<input {...fields.address.as("hidden", email)} />
 			{/if}
 			<input {...fields.customerId.as("hidden", String(customerId))} />
