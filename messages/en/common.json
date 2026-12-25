@@ -59,6 +59,7 @@
 	"common_restore_changed": "{label} can't be restored: the app has changed since, and what was kept no longer fits",
 	"common_error_unexpected": "An unexpected error occurred.",
 	"common_error_back_to_dashboard": "Back to the dashboard",
+	"common_error_back_to_start": "Back to the start",
 	"common_error_back_to_my_work": "Back to my work",
 	"common_error_not_signed_in": "Not signed in",
 	"common_error_no_organization": "You're not a member of any organization",

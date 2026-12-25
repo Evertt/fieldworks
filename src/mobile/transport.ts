@@ -8,6 +8,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 import { loginUrl } from "#lib/auth/index.ts";
+import { batchUrl, mayBeBatch, payloadsIn, requestOf } from "#lib/batch-query.ts";
 import { APP_OUTDATED_CODE, APP_OUTDATED_STATUS } from "#lib/mobile-app.ts";
 
 import { scriptCookies } from "./cookies.ts";
@@ -16,6 +17,7 @@ import {
 	backOnline,
 	forgetAnswer,
 	forgetAnswers,
+	forgetOldAnswers,
 	isUnreached,
 	keepAnswer,
 	outdatedBy,
@@ -142,6 +144,19 @@ function refusalOf(status: number, text: string) {
 	}
 }
 
+/**
+ * What a query's answer is kept under: its path, or a batch query's own (`batchUrl()`). None for a
+ * change, or a live query.
+ */
+function keyOf(path: string, init: RequestInit) {
+	const headers = new Headers(init.headers);
+	const method = init.method ?? "GET";
+	if (method === "GET") return headers.get("accept") === "text/event-stream" ? undefined : path;
+	if (typeof init.body !== "string" || !mayBeBatch(method, path, headers)) return undefined;
+	const payloads = payloadsIn(init.body);
+	return payloads && batchUrl(path, payloads);
+}
+
 let leaving = false;
 
 /**
@@ -149,17 +164,15 @@ let leaving = false;
  * (`offline.ts`). A live query's stream passes as it is.
  */
 async function callRemote(path: string, init: RequestInit = {}): Promise<Response> {
-	const isQuery =
-		(init.method ?? "GET") === "GET" &&
-		new Headers(init.headers).get("accept") !== "text/event-stream";
+	const key = keyOf(path, init);
 	const recall = async () => {
-		const kept = await recallAnswer(path).catch(() => null);
+		const kept = key ? await recallAnswer(key).catch(() => null) : null;
 		return kept === null
 			? null
 			: new Response(kept, { headers: { "content-type": "application/json" } });
 	};
 	// Not another wait for each part of a page: the server is being tried already.
-	const known = isQuery && isUnreached() && (await recall());
+	const known = key && isUnreached() && (await recall());
 	if (known) return known;
 
 	const asked = askedAt();
@@ -167,7 +180,7 @@ async function callRemote(path: string, init: RequestInit = {}): Promise<Respons
 	try {
 		response = await fetchBackend(path, init);
 	} catch (error) {
-		if (!(error instanceof Unreached) || !isQuery) throw error;
+		if (!(error instanceof Unreached) || !key) throw error;
 		serverUnreached(() => fetchBackend(path, init));
 		const kept = await recall();
 		if (kept) return kept;
@@ -188,21 +201,16 @@ async function callRemote(path: string, init: RequestInit = {}): Promise<Respons
 		}
 		return never();
 	}
-	if (refusal === undefined) void keep(path, text, response.headers, { isQuery, asked });
-	else if (isQuery && (refusal === 403 || refusal === 404)) void forgetAnswer(path).catch(() => {});
+	if (refusal === undefined) void keep(key, text, response.headers, asked);
+	else if (key && (refusal === 403 || refusal === 404)) void forgetAnswer(key).catch(() => {});
 	return new Response(bodiless.has(response.status) ? null : text, response);
 }
 
 /** Keeps a query's answer, or asks again for the kept ones a change has outdated. */
-async function keep(
-	path: string,
-	text: string,
-	headers: Headers,
-	{ isQuery, asked }: { isQuery: boolean; asked: number },
-) {
+async function keep(key: string | undefined, text: string, headers: Headers, asked: number) {
 	try {
-		if (isQuery) await keepAnswer(path, text, headers, asked);
-		else await Promise.all((await outdatedBy(text)).map((outdated) => callRemote(outdated)));
+		if (key) await keepAnswer(key, text, headers, asked);
+		else await Promise.all((await outdatedBy(text)).map((old) => callRemote(...requestOf(old))));
 	} catch (error) {
 		// Without it the app works as before, but for what it shows offline.
 		console.warn("An answer couldn't be kept", error);
@@ -212,6 +220,7 @@ async function keep(
 /** Gives the page's `fetch` the server's remote functions, and leaves the rest to it. */
 export async function connectBackend() {
 	await invoke("backend_cancel_all");
+	void forgetOldAnswers().catch((error: unknown) => console.warn(error));
 	// Back to a page the webview kept as it was: it may be of who was signed in before.
 	addEventListener("pageshow", (event) => event.persisted && location.reload());
 	const own = window.fetch;

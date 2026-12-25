@@ -83,6 +83,9 @@ pub struct Backend {
     /// None until it could be read from the vault, which a locked phone may refuse.
     jar: Mutex<Option<Cookies>>,
     vault: Vault,
+    /// The cookies of the page's scripts, as its last request named them: a file is in the page's
+    /// language and time zone too.
+    scripts: Mutex<Vec<(String, String)>>,
     /// The requests under way, by the page's id: dropping one's sender stops it.
     running: Mutex<HashMap<u64, oneshot::Sender<()>>>,
 }
@@ -105,19 +108,21 @@ pub struct Head {
 }
 
 /// Whether `path` is a file of the server's: of one of `FILE_ROUTES`, with an id or a record's number
-/// for each of its parameters.
+/// (`[number]`, which may have letters) for each of its parameters.
 fn is_file(path: &str) -> bool {
-    let is_value = |part: &str| {
-        !part.is_empty()
-            && part
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
+    let is_value = |parameter: &str, given: &str| {
+        !given.is_empty()
+            && given.bytes().all(|byte| {
+                byte.is_ascii_digit()
+                    || parameter == "[number]"
+                        && (byte.is_ascii_alphabetic() || b"-_".contains(&byte))
+            })
     };
     FILE_ROUTES.iter().any(|route| {
         route.split('/').count() == path.split('/').count()
             && route.split('/').zip(path.split('/')).all(|(part, given)| {
                 if part.starts_with('[') {
-                    is_value(given)
+                    is_value(part, given)
                 } else {
                     part == given
                 }
@@ -181,6 +186,7 @@ impl Backend {
             client,
             jar: Mutex::default(),
             vault,
+            scripts: Mutex::default(),
             running: Mutex::default(),
         })
     }
@@ -306,8 +312,9 @@ impl Backend {
             return Err(format!("Not a file of the server's: {path}"));
         }
         let url = Url::parse(&format!("{BACKEND}{path}")).map_err(|error| error.to_string())?;
+        let scripts = self.scripts.lock().unwrap().clone();
         let response = self
-            .send(Method::GET, url, HeaderMap::new(), &[], Vec::new())
+            .send(Method::GET, url, HeaderMap::new(), &scripts, Vec::new())
             .await?;
         let header = |name| {
             response
@@ -390,6 +397,7 @@ pub async fn backend_fetch(
         None => Vec::new(),
     };
 
+    backend.scripts.lock().unwrap().clone_from(&request.cookies);
     let (stop, mut stopped) = oneshot::channel::<()>();
     backend.running.lock().unwrap().insert(request.id, stop);
     let sent = tokio::select! {
@@ -503,10 +511,7 @@ mod tests {
         for path in ["/_app/remote/abc/getMyOrder?payload=x", "/q/token"] {
             assert!(target(&Method::GET, path).is_some(), "{path}");
         }
-        for path in [
-            "/_app/remote/abc/login",
-            "/login?/remote=abc%2FsignOut",
-        ] {
+        for path in ["/_app/remote/abc/login", "/login?/remote=abc%2FsignOut"] {
             assert!(target(&Method::POST, path).is_some(), "{path}");
         }
         for path in [
@@ -549,6 +554,8 @@ mod tests {
         assert!(!is_file("/documents/order/") && !is_file("/documents/other/12"));
         assert!(is_file("/invoices/2026-0012/pdf") && is_file("/partners/photos/3/4"));
         assert!(!is_file("/invoices/2026-0012") && !is_file("/invoices/../pdf"));
+        assert!(!is_file("/photos/abc") && !is_file("/documents/location"));
+        assert!(!is_file("/partners/photos/a/4"));
         assert!(!is_file("/invoices/a%2Fb/pdf") && !is_file("/invoices//pdf"));
     }
 

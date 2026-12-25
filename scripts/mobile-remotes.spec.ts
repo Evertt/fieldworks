@@ -18,7 +18,10 @@ test("the server still has each remote function that installed mobile apps call"
 		const [file, name] = remote.split("#");
 		const path = join(root, file);
 		return (
-			!existsSync(path) || !new RegExp(`export const ${name}\\b`).test(readFileSync(path, "utf8"))
+			!existsSync(path) ||
+			!new RegExp(`export (?:const ${name}\\b|\\{[^}]*\\b${name}\\s*[,}])`).test(
+				readFileSync(path, "utf8"),
+			)
 		);
 	});
 	expect(

@@ -52,8 +52,8 @@ opdracht** (of **klant**) de volledige pagina op kantoor.
 Eén iPhone-app heeft de pagina's voor de telefoon: wie zich aanmeldt bepaalt of hij het
 monteursportaal, het klantportaal of de pagina's van de planner opent. De pagina's van het kantoor
 staan er ook in, onder de tab **Meer** van de planner, en de tabs blijven daar onderaan het scherm
-staan. Voor printen en het bewaren van de uren als spreadsheet is een browser nodig, en voor deze
-wiki ook; een factuur opent als pdf. De eigen pagina's van de monteur blijven voor wie aan een
+staan. Voor afdrukken, het bewaren van de uren als spreadsheet, het melden van een fout en deze wiki is
+een browser nodig; een factuur opent als pdf. De eigen pagina's van de monteur blijven voor wie aan een
 monteur is gekoppeld: een eigenaar die zelf ook klussen doet, koppelt zijn eigen account op de
 pagina van die monteur.
 

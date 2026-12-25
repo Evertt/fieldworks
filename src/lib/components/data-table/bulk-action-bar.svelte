@@ -25,6 +25,7 @@
 	import XIcon from "@lucide/svelte/icons/x";
 	import type { RowData } from "@tanstack/svelte-table";
 
+	import { footBar } from "#lib/components/foot-bar.ts";
 	import { ran } from "#lib/components/form/submitted.ts";
 	import { toastBulkResult } from "#lib/components/undo/undo-toast.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
@@ -193,6 +194,7 @@
 		aria-label={m.common_bulk_toolbar()}
 		data-slot="bulk-action-bar"
 		class="sticky bottom-[calc(var(--tab-bar-height)+0.5rem)] z-40 flex flex-wrap items-center gap-2 rounded-lg border bg-background p-2 shadow-md"
+		{@attach footBar}
 		onkeydown={(event) => {
 			if (event.key === "Escape" && !event.defaultPrevented) clear();
 		}}

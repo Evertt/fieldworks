@@ -98,6 +98,32 @@ describe("the answers the mobile app keeps", () => {
 		vi.useRealTimers();
 	});
 
+	test("an old one is thrown away when the app starts, a newer one stays", async () => {
+		await app.keepAnswer("/old", answer(1), whose("north"), app.askedAt());
+		vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 8 * 24 * 60 * 60 * 1000 });
+		await app.keepAnswer("/new", answer(2), whose("north"), app.askedAt());
+		await app.forgetOldAnswers();
+		vi.useRealTimers();
+		// Back in time, where the old one would still be shown.
+		expect(await app.recallAnswer("/old")).toBeNull();
+		expect(await app.recallAnswer("/new")).toBe(answer(2));
+	});
+
+	test("offers and what the search found aren't kept", async () => {
+		for (const name of ["getOpenOffers", "findRecords", "getOrder"]) {
+			await app.keepAnswer(
+				`/_app/remote/abc/${name}?payload=x`,
+				answer(1),
+				whose("north"),
+				app.askedAt(),
+			);
+		}
+		const recall = (name: string) => app.recallAnswer(`/_app/remote/abc/${name}?payload=x`);
+		expect(await recall("getOpenOffers")).toBeNull();
+		expect(await recall("findRecords")).toBeNull();
+		expect(await recall("getOrder")).not.toBeNull();
+	});
+
 	test("a query's answer lists the query itself; a redirect or an error isn't kept", async () => {
 		const keep = (path: string, text: string) =>
 			app.keepAnswer(path, text, whose("north"), app.askedAt());
@@ -109,6 +135,20 @@ describe("the answers the mobile app keeps", () => {
 		for (const path of ["/failed", "/redirect", "/refused"]) {
 			expect(await app.recallAnswer(path)).toBeNull();
 		}
+	});
+
+	test("a batch query's is kept by what it asked, till one of those is refused", async () => {
+		const path = "/_app/remote/abc/getOrder?payloads=%5B%22x%22%2C%22y%22%5D";
+		const keep = (...results: object[]) =>
+			app.keepAnswer(path, answer(results), whose("north"), app.askedAt());
+		const good = { type: "result", data: { type: "error" } };
+		await keep(good, good);
+		expect(await app.recallAnswer(path)).not.toBeNull();
+		const changed = { "abc/getOrder/y": { v: 2 }, "abc/getOrders/x": { v: 2 } };
+		expect(await app.outdatedBy(answer(null, { q: changed }))).toEqual([path]);
+		expect(await app.outdatedBy(answer(null, { q: { "abc/getOrder/z": { v: 2 } } }))).toEqual([]);
+		await keep(good, { type: "error", error: { status: 404 } });
+		expect(await app.recallAnswer(path)).toBeNull();
 	});
 
 	test("a change names the kept queries it refreshed", async () => {

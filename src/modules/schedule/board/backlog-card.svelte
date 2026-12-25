@@ -23,7 +23,7 @@
 	size="sm"
 	role="region"
 	aria-label={m.schedule_backlog()}
-	class="lg:sticky lg:top-4 lg:max-h-[calc(100svh-2rem)] lg:desktop:max-h-full"
+	class="lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)] lg:max-h-[calc(100svh-var(--app-bar-height)-var(--tab-bar-height)-2rem)] lg:desktop:max-h-full"
 >
 	<Card.Header>
 		<Card.Title>{m.schedule_backlog()}</Card.Title>

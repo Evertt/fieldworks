@@ -40,6 +40,8 @@
 import { assets, immutable } from "$app/manifest";
 import { self } from "$app/service-worker";
 
+import { batchPayloads, batchUrl, mayBeBatch, payloadsIn, requestOf } from "#lib/batch-query.ts";
+
 import type { PageMessage, WorkerMessage } from "./protocol.ts";
 
 /**
@@ -144,47 +146,10 @@ function remoteName(url: URL) {
 	return { hash, name };
 }
 
-/**
- * The URL the worker keeps a batch query's answer under: its own, with the payloads it asks for
- * (`?payloads=["…"]`), which no request of SvelteKit's has.
- */
-function batchUrl(url: URL, payloads: string[]) {
-	const keyed = new URL(url);
-	keyed.search = "";
-	keyed.searchParams.set("payloads", JSON.stringify(payloads));
-	return keyed;
-}
-
-/** The payloads of a batch query's URL (`batchUrl`), if it is one. */
-function batchPayloads(url: URL): string[] | undefined {
-	const payloads = url.searchParams.get("payloads");
-	return payloads === null ? undefined : (JSON.parse(payloads) as string[]);
-}
-
 /** The request that asks the server for `url`: a batch query's is a `POST` of its payloads. */
 function requestFor(url: URL) {
-	const payloads = batchPayloads(url);
-	if (!payloads) return new Request(url, { credentials: "same-origin" });
-	return new Request(new URL(url.pathname, url), {
-		method: "POST",
-		body: JSON.stringify({ payloads }),
-		headers: { "Content-Type": "application/json" },
-		credentials: "same-origin",
-	});
-}
-
-/**
- * Whether a request may be a batch query's (`query.batch`): a `POST` of JSON to a remote function
- * without the page's path, which a command's request has (`x-sveltekit-pathname`). Its body says
- * for sure (`answerBatch`).
- */
-function mayBeBatch(request: Request, url: URL) {
-	return (
-		request.method === "POST" &&
-		url.pathname.startsWith(remotePath) &&
-		request.headers.get("content-type") === "application/json" &&
-		!request.headers.has("x-sveltekit-pathname")
-	);
+	const [to, init] = requestOf(url.href);
+	return new Request(to, { ...init, credentials: "same-origin" });
 }
 
 /** Whether an answer asked for at `askedAt` may predate a change to what `url` answers. */
@@ -281,7 +246,7 @@ function storable(url: URL, body: string) {
 		const answer = JSON.parse(body) as { type?: string; data?: string };
 		if (answer.type !== "result" || answer.data?.startsWith('[{"redirect":')) return false;
 		// A batch query answers each payload, some maybe with an error (e.g. a 404): not kept.
-		return !batchPayloads(url) || !answer.data?.includes('"error":');
+		return !batchPayloads(url.href) || !answer.data?.includes('"error":');
 	} catch {
 		return false;
 	}
@@ -423,16 +388,12 @@ async function answerQuery(event: FetchEvent, url: URL): Promise<Response> {
  * turns out to be something else is passed on, as a change.
  */
 async function answerBatch(event: FetchEvent, url: URL): Promise<Response> {
-	const body = (await event.request
-		.clone()
-		.json()
-		.catch(() => undefined)) as { payloads?: unknown } | undefined;
-	const { payloads } = body ?? {};
-	if (!Array.isArray(payloads) || !payloads.every((payload) => typeof payload === "string")) {
+	const payloads = payloadsIn(await event.request.clone().text());
+	if (!payloads) {
 		noteChange(url);
 		return fetch(event.request);
 	}
-	return answerQuery(event, batchUrl(url, payloads));
+	return answerQuery(event, new URL(batchUrl(url.href, payloads)));
 }
 
 /** Notes a request that may change what the queries answer (see the module's comment). */
@@ -541,7 +502,7 @@ async function answerFile(request: Request) {
 self.addEventListener("fetch", (event) => {
 	const url = new URL(event.request.url);
 	if (url.origin !== self.location.origin) return;
-	if (mayBeBatch(event.request, url)) {
+	if (mayBeBatch(event.request.method, url.pathname, event.request.headers)) {
 		event.respondWith(answerBatch(event, url));
 		return;
 	}

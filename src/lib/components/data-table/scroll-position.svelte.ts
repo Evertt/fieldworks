@@ -70,10 +70,13 @@ export function tableScrolling(
 			(row) => row.dataset.rowId !== undefined && row.dataset.group === undefined,
 		);
 
-	/** Where the rows' visible part starts: under the sticky header, or the top of the screen. */
+	/** Where the rows' visible part starts: under the sticky header, or the top of the
+	 * screen, but for what stays there (the page's `scroll-padding`). */
 	function visibleTop(table: HTMLTableElement) {
 		const container = scroller(table);
-		if (!container) return 0;
+		if (!container) {
+			return Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+		}
 		// The header cells stick (not the header itself, which scrolls away).
 		return container.getBoundingClientRect().top + (table.tHead?.offsetHeight ?? 0);
 	}
@@ -232,7 +235,7 @@ export function tableScrolling(
 			const container = scroller(table);
 			if (container) container.scrollTop = 0;
 			else {
-				const top = table.getBoundingClientRect().top;
+				const top = table.getBoundingClientRect().top - visibleTop(table);
 				if (top < 0) globalThis.scrollBy(0, top);
 			}
 		}

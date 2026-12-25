@@ -55,8 +55,8 @@ and admins, the settings. From an order or a customer there, **Everything about 
 
 One iPhone app has the pages for a phone: who signs in decides whether it opens the engineer portal,
 the customer portal or the planner's pages. The office's pages are in it too, under the planner's **More** tab,
-and the tabs stay at the foot of the screen there. Printing and saving the hours as a spreadsheet
-need a browser, and so does this wiki; an invoice opens as a PDF. The engineer's own pages are
+and the tabs stay at the foot of the screen there. Printing, saving the hours as a spreadsheet,
+reporting a bug and this wiki need a browser; an invoice opens as a PDF. The engineer's own pages are
 still for who is linked to an engineer: an owner who also does jobs links their own account on the
 engineer's page.
 

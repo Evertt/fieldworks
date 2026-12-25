@@ -146,11 +146,31 @@ describe("in the mobile app", () => {
 		);
 	});
 
-	test("a location's document is a file, a page isn't", () => {
-		for (const path of ["/documents/3", "/documents/location/12", "/documents/order/12"]) {
+	test("a document, a photo and a PDF are files, a page or anything under one isn't", () => {
+		for (const path of [
+			"/documents/3",
+			"/documents/location/12",
+			"/documents/order/12",
+			"/photos/7",
+			"/invoices/2026-0012/pdf",
+			"/invoices/credit-notes/C-3/pdf",
+			"/partners/photos/3/0",
+		]) {
 			expect(isFile(path), path).toBe(true);
 		}
-		for (const path of ["/documents/", "/documents/location/", "/documents/x/1", "/photos/1/2"]) {
+		for (const path of [
+			"/documents/",
+			"/documents/location/",
+			"/documents/x/1",
+			"/photos/1/2",
+			"/photos/abc",
+			"/documents/location",
+			"/invoices/2026-0012",
+			"/invoices/2026-0012/pdf/x",
+			"/invoices/../pdf",
+			"/invoices/%2e%2e/pdf",
+			"/x/invoices/1/pdf",
+		]) {
 			expect(isFile(path), path).toBe(false);
 		}
 	});

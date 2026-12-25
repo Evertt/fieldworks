@@ -82,9 +82,10 @@
 		<AppHeader />
 		<!-- Shrinks to the screen's height, but not below what its table needs at least (a table that
 			fills the viewport counts as only its minimum height), so the page scrolls instead and keeps
-			its padding under the table. -->
+			its padding under the table. Isolated, so nothing in the page, nor the skeleton over it, covers
+			the app's header and tab bar. -->
 		<div
-			class="relative flex min-h-0 flex-1 flex-col gap-6 p-4 md:p-6 print:block desktop:has-[[data-slot=data-table][data-fill-viewport]]:min-h-auto"
+			class="relative isolate flex min-h-0 flex-1 flex-col gap-6 p-4 md:p-6 print:block desktop:has-[[data-slot=data-table][data-fill-viewport]]:min-h-auto"
 		>
 			{@render children()}
 			<NavigationSkeleton group="/(app)" class="p-4 md:p-6">

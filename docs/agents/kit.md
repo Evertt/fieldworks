@@ -298,7 +298,7 @@ log on the parent and the files' one way in it. `fields` are its columns besides
   schemas of `documentSchemas(parent, fields)` (`#lib/document-schemas.ts`);
 - its card is a `<DocumentsCard>` (`#lib/components/documents-card.svelte`): the `fields` snippet
   adds its inputs, `beside` says something at a document, `rows` lists them another way;
-- its route `src/routes/documents/<kind>/[id]/+server.ts` serves it, its folder in
+- its route `src/routes/documents/<kind>/[id]/+server.ts` serves it, its route in
   `src/mobile/files.json` opens it in the mobile app, and `daily.ts` sweeps it.
 
 `src/tests/unit/documents.spec.ts` refuses a hand-written service, schema or card, and a kind that

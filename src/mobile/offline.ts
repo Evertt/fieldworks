@@ -5,11 +5,13 @@
  *
  * An answer is kept with whose it is (the server's `APP_SCOPE_HEADER`) and what else shaped it (the
  * language, the time zone, the app's version), and is only given back to the same: two
- * organizations may each have an order 123. What's kept goes when that changes, or at signing out.
+ * organizations may each have an order 123. What's kept goes when that changes, at signing out, or
+ * when it's a week old.
  */
 import { version } from "$app/env";
 import { refreshAll } from "$app/navigation";
 
+import { batchPayloads } from "#lib/batch-query.ts";
 import { formatDateTime } from "#lib/i18n/format.ts";
 import { APP_SCOPE_HEADER } from "#lib/mobile-app.ts";
 import { m } from "#lib/paraglide/messages.js";
@@ -29,6 +31,13 @@ const scopeKey = "offline-scope";
 
 /** The oldest answer still shown: someone whose access ended isn't told without a connection. */
 const longestKept = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The queries whose answers aren't kept: offers are only good for the moment they're asked for, and
+ * the search's, one for each few letters typed, would pile up. (The web's: `uncached` in
+ * `src/service-worker/index.ts`.)
+ */
+const unkept = new Set(["getOpenOffers", "findRecords"]);
 
 const settled = <T>(request: IDBRequest<T>) =>
 	new Promise<T>((resolve, reject) => {
@@ -82,6 +91,11 @@ function parts(text: string) {
 		isPlain: Object.keys(root).every((key) => key === "_" || key === "q"),
 		queries: Object.keys(queries),
 		hasError: Object.values(queries).some((at) => "e" in (values[at] as object)),
+		/** Whether a batch query's answer has an error for one of what it asked. */
+		hasRefusal: () =>
+			(values[root._] as number[]).some(
+				(at) => values[(values[at] as { type: number }).type] === "error",
+			),
 	};
 }
 
@@ -90,9 +104,11 @@ function parts(text: string) {
  * it, or has an error in it: that belongs to its moment.
  */
 export async function keepAnswer(path: string, text: string, headers: Headers, asked: number) {
+	if (unkept.has(/^\/_app\/remote\/[^/]+\/(\w+)/.exec(path)?.[1] ?? "")) return;
 	const whose = headers.get(APP_SCOPE_HEADER);
 	const answer = parts(text);
 	if (!whose || !answer?.isPlain || answer.hasError) return;
+	if (batchPayloads(path) && answer.hasRefusal()) return forgetAnswer(path);
 	const scope = JSON.stringify([whose, ...context()]);
 	if (scope !== localStorage.getItem(scopeKey)) {
 		if (asked !== changes) return;
@@ -100,6 +116,15 @@ export async function keepAnswer(path: string, text: string, headers: Headers, a
 	}
 	const kept: Kept = { text, scope, at: Date.now() };
 	await settled((await answers("readwrite")).put(kept, path));
+}
+
+/** Forgets the answers too old to show, which nothing asked for again since. */
+export async function forgetOldAnswers() {
+	const store = await answers("readwrite");
+	for (const path of await settled(store.getAllKeys())) {
+		const kept = (await settled(store.get(path))) as Kept | undefined;
+		if (kept && Date.now() - kept.at > longestKept) await settled(store.delete(path));
+	}
 }
 
 /** Forgets the answer to the query at `path`: the server refuses it now, e.g. an order reassigned. */
@@ -123,13 +148,20 @@ export async function recallAnswer(path: string): Promise<string | null> {
  * results, and what's kept of them is from before it.
  */
 export async function outdatedBy(text: string): Promise<string[]> {
-	const paths = (parts(text)?.queries ?? []).map((key) => {
+	const refreshed = (parts(text)?.queries ?? []).map((key) => {
 		const at = key.lastIndexOf("/");
-		const payload = key.slice(at + 1);
-		return `/_app/remote/${key.slice(0, at)}${payload && `?payload=${payload}`}`;
+		return { path: `/_app/remote/${key.slice(0, at)}`, payload: key.slice(at + 1) };
 	});
-	const kept = await settled((await answers("readonly")).getAllKeys());
-	return paths.filter((path) => kept.includes(path));
+	if (!refreshed.length) return [];
+	const kept = (await settled((await answers("readonly")).getAllKeys())) as string[];
+	return kept.filter((key) => {
+		const asked = batchPayloads(key);
+		return refreshed.some(({ path, payload }) =>
+			asked
+				? key.startsWith(`${path}?`) && asked.includes(payload)
+				: key === path + (payload && `?payload=${payload}`),
+		);
+	});
 }
 
 /** The bar at the bottom while the server can't be reached, and the timer that tries it again. */
@@ -146,8 +178,9 @@ export function serverUnreached(retry: () => Promise<unknown>) {
 	if (bar) return;
 	const element = document.createElement("p");
 	element.setAttribute("role", "status");
+	// Over the tabs and a form's buttons, which have the home indicator's room when they're there.
 	element.className =
-		"fixed inset-x-0 bottom-0 z-50 bg-foreground px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-center text-sm text-background";
+		"fixed inset-x-0 bottom-(--foot-height) z-50 bg-foreground px-4 pt-3 pb-[calc(max(0px,var(--safe-area-bottom)-var(--foot-height))+0.75rem)] text-center text-sm text-background";
 	element.textContent = m.common_app_offline();
 	document.body.append(element);
 	const attempt = () => void retry().then(backOnline, () => {});

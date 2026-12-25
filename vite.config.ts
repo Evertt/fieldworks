@@ -138,8 +138,8 @@ const isolatedServerSpecs = nodeSpecs
 	.map(({ file }) => file);
 
 /**
- * The mobile app's bundle (`ADAPTER=mobile`, `pnpm build:mobile`): one empty page and the engineer
- * portal's scripts, which run in the app's webview and call the server at `MOBILE_BACKEND`. See
+ * The mobile app's bundle (`ADAPTER=mobile`, `pnpm build:mobile`): one empty page and the
+ * scripts of the portals and the office, which run in the app's webview and call the server at `MOBILE_BACKEND`. See
  * docs/agents/mobile.md.
  */
 const mobile =

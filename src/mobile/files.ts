@@ -11,9 +11,12 @@ import { m } from "#lib/paraglide/messages.js";
 
 import routes from "./files.json" with { type: "json" };
 
-/** What a route's parameter may be: an id or a record's number (`is_file()` in `backend.rs` too). */
-const parameter = "[A-Za-z0-9_-]+";
-const files = routes.map((route) => new RegExp(`^${route.replaceAll(/\[\w+\]/g, parameter)}$`));
+/**
+ * What a route's parameter may be: a record's number for `[number]`, which may have letters, else an
+ * id (`is_file()` in `backend.rs` too).
+ */
+const pattern = (parameter: string) => (parameter === "[number]" ? "[A-Za-z0-9_-]+" : "[0-9]+");
+const files = routes.map((route) => new RegExp(`^${route.replaceAll(/\[\w+\]/g, pattern)}$`));
 
 /** Whether `path` is a file of the server's. */
 export const isFile = (path: string) => files.some((file) => file.test(path));

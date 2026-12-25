@@ -128,7 +128,7 @@ interface DocumentKind<T extends DocumentTable, Parent, Field> {
  * ```
  *
  * A kind is complete with its rule in the registry, a route in `src/routes/documents/` that
- * `serve`s it, its folder in `src/mobile/files.json`, its `sweep` in the daily run, and a
+ * `serve`s it, its route in `src/mobile/files.json`, its `sweep` in the daily run, and a
  * `<DocumentsCard>`; `src/tests/unit/documents.spec.ts` checks these.
  */
 export function defineDocuments<

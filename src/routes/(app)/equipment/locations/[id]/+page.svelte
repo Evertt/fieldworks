@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
-	import PrinterIcon from "@lucide/svelte/icons/printer";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
+	import PrintButton from "#lib/components/print-button.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { CustomerLink } from "#lib/customers/components.ts";
 	import {
@@ -47,10 +47,7 @@
 	subject={{ type: "location", id: location.id }}
 >
 	{#snippet actions()}
-		<Button variant="outline" href={labelsHref}>
-			<PrinterIcon data-icon="inline-start" />
-			{m.equipment_labels_print()}
-		</Button>
+		<PrintButton label={m.equipment_labels_print()} variant="outline" href={labelsHref} />
 		<Button variant="outline" onclick={() => (editing = true)}>
 			<PencilIcon data-icon="inline-start" />
 			{m.common_edit()}

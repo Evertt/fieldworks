@@ -59,6 +59,7 @@
 	"common_restore_changed": "{label} kan niet terug: de app is sindsdien veranderd en de bewaarde gegevens passen niet meer",
 	"common_error_unexpected": "Er is een onverwachte fout opgetreden.",
 	"common_error_back_to_dashboard": "Terug naar het dashboard",
+	"common_error_back_to_start": "Terug naar het begin",
 	"common_error_back_to_my_work": "Terug naar mijn werk",
 	"common_error_not_signed_in": "Niet ingelogd",
 	"common_error_no_organization": "Je bent geen lid van een organisatie",

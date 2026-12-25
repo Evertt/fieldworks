@@ -1,6 +1,6 @@
 <!--
 	@component
-	Errors outside the app shell, e.g. unknown URLs.
+	Errors outside the app shell, e.g. unknown URLs. `/` leads each role to its own first page.
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
@@ -14,5 +14,5 @@
 </svelte:head>
 
 <div class="flex min-h-svh items-center justify-center p-6">
-	<ErrorView home={resolve("/(app)/(dashboard)")} homeLabel={m.common_error_back_to_dashboard()} />
+	<ErrorView home={resolve("/(app)/(dashboard)")} homeLabel={m.common_error_back_to_start()} />
 </div>

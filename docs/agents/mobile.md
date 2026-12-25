@@ -1,7 +1,7 @@
 # The mobile app
 
-Read before you change `src-tauri/`, `src/mobile/`, or what the engineer and customer portals ask of the server
-outside their remote functions.
+Read before you change `src-tauri/`, `src/mobile/`, or a `*.remote.ts` or file route that a bundled
+page calls: the engineer and customer portals', the planner's, and the office's and its modules'.
 
 A test app (Tauri 2) of the engineer portal, the customer portal, the planner's pages for a phone
 (`src/routes/(planner)`) and, under their More tab, the office's: who signs in decides which one opens
@@ -36,7 +36,7 @@ hosted site in a webview. The data is the server's, through the same remote func
   there (`src/tests/unit/documents.spec.ts` compares them). Installed apps know the routes they
   were built with.
 - **Without a connection** (`src/mobile/offline.ts`) the app shows the server's last answer to each
-  query, at most a week old, with a bar that says since when. Only what was opened before is there,
+  query (but offers and the search's), at most a week old, with a bar that says since when. Only what was opened before is there,
   photos and documents aren't. Only the installed engineer app's explicit note queue stores writes. See [offline notes](../plans/my24service/offline.md). The server says whose an answer is
   (`x-app-scope`, `#lib/server/mobile-app.ts`), so another user's or organization's never shows.
 
@@ -74,7 +74,7 @@ adds. The phone's `localhost` is led to this Mac's (`adb reverse`). It was tried
 
 ## Not there yet
 
-The wiki, changes made without a connection (but notes), push (it needs
+The wiki, reporting a bug, changes made without a connection (but notes), push (it needs
 a paid Apple team), and signing for a store. Elsewhere than on iOS the session is a plain
 file, and a PDF shows in the page.
 
