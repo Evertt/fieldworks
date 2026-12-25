@@ -107,9 +107,9 @@ sleutel, dan antwoorden de trefwoordregels (`urgencyOf()`). De beoordeling kan o
 
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={27}><code>requestOrder()</code></SourceLink>
 - <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={265}><code>reportBreakdown</code></SourceLink>
-- <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={39}><code>acceptReportedOrder</code></SourceLink>
-  en <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={65}><code>rejectReportedOrder</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={254} symbol="orderRequest"><code>order_request</code></SourceLink>
+- <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={35}><code>acceptReportedOrder</code></SourceLink>
+  en <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={280} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={77}><code>reportOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/triage.ts" line={487}><code>triageReport()</code></SourceLink>
 

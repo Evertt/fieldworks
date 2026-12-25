@@ -14,7 +14,7 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets a link to the signed work order. Each recipient needs access to the order in the customer portal. The office can send the link again beside the signatures. Whoever sends it is told if the email didn't go out.
+From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets the work order by email. It’s attached as a [PDF](/wiki/orders/service-report), so nobody needs an account. The office can send it again beside the signatures. Whoever sends it is told if the email didn't go out.
 
 Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
 
@@ -27,7 +27,9 @@ When the work is done, the order keeps a **work record** of it:
 - the **notes** the engineer wrote on the way ("gate code changed", "needs a new motor next time");
 - the **time** worked: per visit when the engineer started and stopped, their travel, and any extra
   work;
-- the **sign-off**: who signed for the customer, the engineer's own signature, and when.
+- the **sign-off**: who signed for the customer, the engineer's own signature, and when. If the
+  customer can't sign, the engineer says why instead ("Nobody was there"), and still signs. The reason
+  stands where the customer's signature would.
 
 Four screens show it, and none shows quite the same thing:
 
@@ -88,7 +90,8 @@ the access registry for the order's condition (`visibleOrNone("order", …)`), s
 - `await officeOrder(number)`: the tenant's order;
 - `await engineerWork(ref)`: the engineer's own;
 - `await customerWork(access, number)`: the customer's, with only the units at the contact's sites;
-- `await printedWorkOrder(number, viewer)`: the office's any; a contact's, done orders only.
+- `await printedWorkOrder(ref, viewer)`: the office's any; an engineer's own and a contact's, done
+  orders only.
 
 An order the scope doesn't reach reads as `undefined`, and the caller answers a 404 with its own
 message.
@@ -112,7 +115,7 @@ findings as data and writes the verdict, the reasons and the follow-up. Without 
 answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={75}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={318}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={156} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={224} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={377}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={178} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={247} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

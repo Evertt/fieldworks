@@ -18,16 +18,16 @@ covers: [domain:orders]
 An order is work for a customer: a repair, an inspection, an installation. From the first quote to
 the invoice it has one **status**, and the status says what may happen to it next.
 
-| Status                  | What it means                                                         |
-| ----------------------- | --------------------------------------------------------------------- |
-| **Awaiting acceptance** | A customer reported it in their portal. A planner hasn't decided yet. |
-| **Quote**               | Accepted, or made in the office. Not planned yet.                     |
-| **Scheduled**           | Planned: an engineer, a day and a time.                               |
-| **On the way**          | The engineer has set out; the customer reads "Engineer on the way".   |
-| **In progress**         | The engineer has started the job.                                     |
-| **Completed**           | Done. When the engineer completes it, the customer has signed.        |
-| **Invoiced**            | On an invoice that was sent. The order is frozen.                     |
-| **Cancelled**           | Won't happen, or a customer's report that was rejected.               |
+| Status                  | What it means                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| **Awaiting acceptance** | A customer reported it in their portal. A planner hasn't decided yet.                    |
+| **Quote**               | Accepted, or made in the office. Not planned yet.                                        |
+| **Scheduled**           | Planned: an engineer, a day and a time.                                                  |
+| **On the way**          | The engineer has set out; the customer reads "Engineer on the way".                      |
+| **In progress**         | The engineer has started the job.                                                        |
+| **Completed**           | Done. When the engineer completes it, the customer signed, or the engineer said why not. |
+| **Invoiced**            | On an invoice that was sent. The order is frozen.                                        |
+| **Cancelled**           | Won't happen, or a customer's report that was rejected.                                  |
 
 Orders made in the office start as quotes. Only a customer's report starts as awaiting acceptance
 (see [Orders awaiting acceptance](/wiki/orders/awaiting-acceptance)).
@@ -47,7 +47,7 @@ The moves have a name, a **verb**, and a person who makes them:
   reads in their portal.
 - **The engineer** _departs_ for a scheduled job (**On my way** in the engineer portal: it's then on
   the way, and the customer is told), _starts_ a scheduled job or one on the way, and _completes_
-  the job in progress, with the customer's signature.
+  the job in progress, with the customer's signature or why there is none.
 - **Invoicing** makes a completed order _invoiced_ when an invoice for it is issued, and completed
   again if that invoice is voided.
 - **The office** can also _set_ a status by hand: in the order form, on its page, in the list's
@@ -126,9 +126,9 @@ of its own. Creating an order (`createOrders()`), deleting it and assigning it k
 checks; they aren't transitions.
 
 - <SourceLink path="src/lib/orders/lifecycle.ts" line={69}><code>orderTransitions</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={150}><code>transitionOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={273}><code>beginOrderChange()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={121}><code>restoreDecision()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={160}><code>transitionOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={284}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={131}><code>restoreDecision()</code></SourceLink>
 - <SourceLink path="src/lib/models.ts">the status sets</SourceLink> (<code>openOrderStatuses</code>,
   <code>doneOrderStatuses</code>, …)
 

@@ -19,6 +19,7 @@ export { default as OrderPhotos } from "./ui/order-photos.svelte";
 export { default as OrderTags } from "./ui/order-tags.svelte";
 export { default as SignOff } from "./ui/sign-off.svelte";
 export { default as TypeLabel } from "./ui/type-label.svelte";
+export { default as WorkOrderLink } from "./ui/work-order-link.svelte";
 export { default as WorkUnits } from "./ui/work-units.svelte";
 export { default as OrderPhotosCard } from "./ui/order-photos-card.svelte";
 export { default as PhotoCount } from "./ui/photo-count.svelte";

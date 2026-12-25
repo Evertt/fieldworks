@@ -54,7 +54,7 @@ helpers are in `src/lib/server/auth/session.ts`:
   wallet) are the customer's, whatever sites the contact sees: they have no site, and the wallet's
   entries name the shop orders. The office
   invites them from the customer's page (`portal-access.remote.ts`: better-auth's invitation with
-  the role `customer`; accepting it links the contact to the account, `/invite/[id]`), and they're
+  the role `customer`; accepting it links the contact to the account, `/invite/[key]`), and they're
   not on the members page. A QR code (`/q/<token>`) leads them to "report a breakdown" when it's on
   their customer's unit or location at a site they see, and is a 404 otherwise
   (`resolveQrCode()`).

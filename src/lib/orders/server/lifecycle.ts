@@ -45,10 +45,18 @@ export type OrderTransition =
 	| {
 			verb: "complete";
 			id: number;
-			/** The work order's sign-off: the customer's name and signature, and the engineer's. */
-			signoff: { signerName: string; signature: string; engineerSignature: string };
+			signoff: SignedWork;
 	  }
 	| InvoicingTransition;
+
+/**
+ * The work order's sign-off: the customer's name and signature, or why they didn't sign, and the
+ * engineer's signature.
+ */
+export type SignedWork = { engineerSignature: string } & (
+	| { signerName: string; signature: string; unsignedReason?: null }
+	| { signerName: null; signature: null; unsignedReason: string }
+);
 
 /** A move of one order (all but invoicing's). */
 type SingleTransition = Exclude<OrderTransition, InvoicingTransition>;
@@ -67,6 +75,8 @@ export interface OrderPlan {
 	day: Temporal.PlainDate;
 	/** `HH:MM`, in the user's time zone. */
 	time: string;
+	/** The last day of a job of several, `null` for one of a day; without it, it keeps its length. */
+	until?: Temporal.PlainDate | null;
 }
 
 type Order = typeof order.$inferSelect;
@@ -194,8 +204,8 @@ export async function transitionOrder(
 		before: found,
 		after: {
 			...values,
-			// Who signed it off for the customer.
-			...(transition.verb === "complete" && { signedBy: transition.signoff.signerName }),
+			// Who signed it off for the customer, or why nobody did.
+			...(transition.verb === "complete" && signedBy(transition.signoff)),
 		},
 		// The completion date follows from the status.
 		...(completedAt !== undefined && { ignore: ["completedAt"] }),
@@ -234,13 +244,14 @@ async function target(tx: Transaction, transition: SingleTransition, found: Orde
 		case "complete":
 			return { status: orderTransitions[transition.verb].to[0], columns: {} };
 		case "plan": {
-			const { engineerId, day, time } = transition;
+			const { engineerId, day, time, until } = transition;
 			if (engineerId !== null) {
 				const problem = await assigneeProblem(engineerId, tx);
 				if (problem) throw new Refused({ message: problem, path: ["engineerId"] });
 			}
 			const status = orderTransitions.plan.to(found.status, engineerId);
-			return { status, columns: { engineerId, ...moveWindow(found, appointment(day, time)) } };
+			const window = moveWindow(found, appointment(day, time), until);
+			return { status, columns: { engineerId, ...window } };
 		}
 		default: {
 			const unknown: never = transition;
@@ -380,19 +391,21 @@ function completion(
 	return isDoneOrder(status) ? (current ?? at) : null;
 }
 
+/** What the activity log keeps of a sign-off. */
+const signedBy = ({ signerName, unsignedReason }: SignedWork) =>
+	signerName === null ? { unsignedReason } : { signedBy: signerName };
+
 /**
  * Stores the work order's sign-off of a completed order, signed at `at`: the customer's name and
- * signature, and the engineer's, in their name as the tenant knows them (not one the form sent).
+ * signature (or why there's none), and the engineer's, in their name as the tenant knows them (not
+ * one the form sent).
  */
-async function signOff(
-	tx: Transaction,
-	orderId: number,
-	signed: { signerName: string; signature: string; engineerSignature: string },
-	at: Temporal.Instant,
-) {
+async function signOff(tx: Transaction, orderId: number, signed: SignedWork, at: Temporal.Instant) {
 	const { organizationId, user } = currentTenant();
 	const signoff = {
 		...signed,
+		// Signed after all, when it's completed again: the reason goes.
+		unsignedReason: signed.unsignedReason ?? null,
 		engineerName: (await currentEngineer()).name,
 		userId: user.id,
 		signedAt: at,

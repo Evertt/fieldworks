@@ -26,6 +26,11 @@ direct na Opdrachten.
   een datum en een tijd, die de problemen van de opdracht bij de velden toont. Op een smal scherm,
   waar je kaarten niet kunt slepen, plan je zo. De pagina van een opdracht opent dezelfde dialoog,
   met **Inplannen** of **Verplaatsen**.
+- **Klussen van meerdere dagen.** Vul in de dialoog de laatste dag in, dan staat de klus op elk van die
+  dagen op het bord ("dag 2 van 3"), in de maand, op de telefoon van de planner en in **Mijn werk** van
+  de monteur. Sleep je een van de kaarten, dan verschuift de hele klus. Met **Dagen kiezen** op de
+  opdrachtpagina zeg je op welke van die dagen elke monteur eraan werkt: alleen dan heeft hij hem, en
+  op de andere dagen is hij vrij voor ander werk.
 - **Ongedaan maken.** Na het slepen of de dialoog kun je de wijziging binnen 30 seconden
   [ongedaan maken](/wiki/across/undo) met de knop in de melding. De monteur, de datum, de tijd en de
   status gaan dan terug, dus een opdracht uit Nog in te plannen komt daar weer te staan. Heeft een
@@ -57,6 +62,12 @@ Kies **Volgorde** bij een monteur met minstens twee open bezoeken op één dag. 
 
 De tabel `schedule_stop` bewaart de volgorde per dag en monteur. De opdracht bepaalt wie toegang heeft. De app leest alleen de eigen volgorde via `portal.visitSequence`.
 
+De dagen van een klus lopen van `scheduledFor` tot `scheduledUntil` van de opdracht (`jobSpan()`).
+Iemands eigen dagen zijn rijen in `order_worker_days`, geteld vanaf de eerste dag van de klus, dus ze
+schuiven mee. Queries over een dag gebruiken `plannedOn()`, en `crewOf()` met `crewOn()` zeggen
+wie er dan is. `movedWindow()` is de ene regel om een klus te verplaatsen: die houdt het aantal dagen en de
+eindtijd.
+
 De gegevens van het bord komen uit twee queries in `schedule.remote.ts`. `getSchedule` geeft de
 monteurs, de opdrachten die in de week van maandag tot zondag zijn ingepland en wat nog ingepland
 moet worden; `getScheduleMonth` geeft de zes weken van een maand, die de server vastlegt zodat geen
@@ -78,9 +89,9 @@ slepen is van de client zelf: die voert de verplaatsing optimistisch uit en draa
 fout (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/schedule">de map van de module</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={113}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={198}>moveOrder()</SourceLink>: de
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={115}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={190}>moveOrder()</SourceLink>: de
   gegevens en de wijziging.
-- <SourceLink path="src/lib/orders/server/operations.ts" line={108}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
+- <SourceLink path="src/lib/orders/server/operations.ts" line={98}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:
   slepen.
 

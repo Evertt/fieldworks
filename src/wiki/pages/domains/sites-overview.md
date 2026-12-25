@@ -73,8 +73,8 @@ from (`refreshOnActivity()` with the answer's `watches`). The portal's feed watc
 type, and tells a contact only what they may read.
 
 - <SourceLink path="src/lib/customers/extensions.ts" line={117}><code>siteSummary</code></SourceLink>
-- <SourceLink path="src/lib/customers/server/site-summary.ts" line={253}><code>summarizeSites()</code></SourceLink>
-  and <SourceLink path="src/lib/customers/server/site-summary.ts" line={289}><code>siteOverview()</code></SourceLink>
+- <SourceLink path="src/lib/customers/server/site-summary.ts" line={256}><code>summarizeSites()</code></SourceLink>
+  and <SourceLink path="src/lib/customers/server/site-summary.ts" line={292}><code>siteOverview()</code></SourceLink>
 - <SourceLink path="src/lib/customers/sites/figures.ts" line={57}><code>worstFirst()</code></SourceLink>
 - <SourceLink path="src/modules/condition/server/site-summary.ts" line={39}><code>conditionSiteSummary()</code></SourceLink>
 - <SourceLink path="src/modules/energy/server/site-summary.ts" line={23}><code>energySiteSummary()</code></SourceLink>

@@ -4,9 +4,22 @@ import type { equipment } from "./people.ts";
 import type { Plan } from "./plan.ts";
 import { group, hundredths, lookup, required, scaled, unitPrice } from "./source.ts";
 
+const units: Record<string, (typeof materialUnits)[number]> = {
+	meter: "m",
+	"per meter": "m",
+	liter: "l",
+	"per liter": "l",
+	kilo: "kg",
+};
+/** What a source unit counts in: free text there, mostly pieces or the size of a pack. */
+function unitOf(raw: string) {
+	const text = raw?.trim().toLowerCase();
+	return materialUnits.find((u) => u === text) ?? units[text] ?? "pcs";
+}
+
 export function materials(
 	p: Plan,
-	units: ReturnType<typeof equipment>["units"],
+	equipped: ReturnType<typeof equipment>["units"],
 	{ jobs, assignment }: ReturnType<typeof orders>,
 ) {
 	const places = new Map<string, number | null>();
@@ -28,14 +41,20 @@ export function materials(
 		places.set(r.id, r.id === warehouse ? null : p.id("stock_location", r.id, { name, active: 1 }));
 	});
 	const place = (id: string) => (id ? lookup(places, id, "stock location") : null);
+	const skus = new Set<string>();
 	const balances = group(p.source.data.inventory_stocklocationinventory, "material_id");
 	const catalog = new Map<
 		string,
 		{ id: number; stock: number; price: number; unit: string; opening: Map<string, number> }
 	>();
 	p.each("inventory_material", (r) => {
-		const sku = r.identifier || "MY24-" + r.id;
-		const unit = materialUnits.find((u) => u === r.unit?.toLowerCase()) ?? "pcs";
+		let sku = r.identifier || "MY24-" + r.id;
+		if (skus.has(sku)) {
+			sku += "-" + r.id;
+			p.review.push("material " + r.id + " shares its article number, source ID added");
+		}
+		skus.add(sku);
+		const unit = unitOf(r.unit);
 		if (unit !== r.unit?.toLowerCase()) p.review.push("material " + r.id + " check piece unit");
 		const price = unitPrice(r, "price_selling");
 		const opening = new Map<string, number>([["", 0]]);
@@ -51,7 +70,7 @@ export function materials(
 			throw Error("invalid stock");
 		const id = p.id("material", r.id, {
 			sku,
-			name: required(r.name, "material name"),
+			name: r.name?.trim() ? r.name : sku,
 			unit,
 			unit_price: price,
 			stock: stock / 100,
@@ -77,8 +96,13 @@ export function materials(
 			const mobile = table === "mobile_assignedordermaterial";
 			const job = lookup(jobs, mobile ? assignment(r).order_id : r.order_id, "order");
 			const key = table + ":" + r.id;
-			if (r.equipment_id) {
-				const unit = lookup(units, r.equipment_id, "unit");
+			let other = "";
+			const unit = r.equipment_id ? lookup(equipped, r.equipment_id, "unit") : null;
+			if (unit && unit.customer !== job.customer) {
+				// Since the order the unit moved to another customer, whose unit the order can't show.
+				other = unit.name;
+				p.review.push(key + " unit belongs to another customer now, kept as a note");
+			} else if (unit) {
 				const pair = job.id + ":" + unit.id;
 				if (!attached.has(pair)) {
 					const position = positions.get(job.id) ?? 0;
@@ -103,13 +127,14 @@ export function materials(
 			if (material) lookup(catalog, material, "material");
 			if (r.price_selling) unitPrice(r, "price_selling");
 			const note = [
+				other,
 				r.product,
 				r.location,
 				r.remarks,
 				r.material_name,
 				r.material_identifier,
-				!material && r.amount,
-				!material && r.price_selling,
+				!material && Number(r.amount) && r.amount,
+				!material && Number(r.price_selling) && r.price_selling,
 			]
 				.filter(Boolean)
 				.join(" · ");
@@ -123,8 +148,9 @@ export function materials(
 			}
 			const part = lookup(catalog, material, "material");
 			if (mobile) p.review.push(key + " uses catalog price, verify against planned lines");
-			if (amount < 0 || (part.unit === "pcs" && amount % 100))
-				throw Error("invalid material quantity");
+			if (amount < 0) throw Error("invalid material quantity");
+			if (part.unit === "pcs" && amount % 100)
+				p.review.push(key + " counts a part of a piece, check the material's unit");
 			if (r.mutation_simple_id) {
 				const signature = [job.id, part.id, amount, locationId].join("/");
 				const prior = mutations.get(r.mutation_simple_id);

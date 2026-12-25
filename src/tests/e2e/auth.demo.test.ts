@@ -1,11 +1,11 @@
 /**
  * The login page's one-click demo sign-in (`src/routes/demo.remote.ts`; the user menus' "View as"
  * is `auth.view-as.test.ts`'s): on the lanes' servers, which have `DEMO_SIGN_IN=true`, and on one
- * of this file's own without it.
+ * of this file's own without it; and one that refuses the demo users' published password.
  */
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 
-import { demoOrganizations, HEAD_OFFICE } from "#lib/server/db/demo.ts";
+import { DEMO_PASSWORD, demoOrganizations, HEAD_OFFICE } from "#lib/server/db/demo.ts";
 
 import { baseURL, rows, useApp } from "./app.ts";
 import { startServer } from "./global-setup.ts";
@@ -213,6 +213,41 @@ describe("with DEMO_SIGN_IN", () => {
 		expect(response.status).toBe(403);
 		expect(await rows("select id from session order by id")).toEqual(before);
 		expect(signsIn(response)).toBe(false);
+	});
+});
+
+describe("with REFUSE_DEMO_PASSWORD, as on staging", () => {
+	let server: Awaited<ReturnType<typeof startServer>>;
+
+	beforeAll(async () => {
+		server = await startServer(lane.databaseURL, `${lane.outbox}.no-password`, {
+			REFUSE_DEMO_PASSWORD: "true",
+		});
+	}, 90_000);
+
+	afterAll(async () => {
+		await server?.stop();
+	});
+
+	const signIn = (origin: string, email: string) =>
+		fetch(new URL("/api/auth/sign-in/email", origin), {
+			method: "POST",
+			headers: { origin, "content-type": "application/json" },
+			body: JSON.stringify({ email, password: DEMO_PASSWORD }),
+		});
+
+	test("the published password signs in no demo user", async () => {
+		// The lane's own server takes it, so it's this setting that refuses it.
+		expect(signsIn(await signIn(baseURL, "owner@shltr.example"))).toBe(true);
+		for (const email of ["owner@shltr.example", "admin@fieldworks.example", "jan@shltr.example"]) {
+			const response = await signIn(server.baseURL, email);
+			expect(response.status).toBe(401);
+			expect(signsIn(response)).toBe(false);
+		}
+	});
+
+	test("the demo buttons still sign in", async () => {
+		expect(signsIn(await post(server.baseURL, "planner"))).toBe(true);
 	});
 });
 

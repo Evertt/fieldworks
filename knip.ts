@@ -44,7 +44,7 @@ const config: KnipConfig = {
 		"src/tests/mutation/{vite.config,seed}.ts",
 		// The Worker on Cloudflare (`wrangler.jsonc`'s `main`), its migrations' config (run by
 		// drizzle-kit through `scripts/db-generate.ts`) and its export script, run by hand.
-		"cloudflare/{entry,drizzle.config,export-database}.ts",
+		"cloudflare/{entry,drizzle.config,export-database,upload-database}.ts",
 		// The mobile app's hooks and routes, SvelteKit's only in a mobile build (`vite.config.ts`).
 		"src/mobile/hooks.{client,server}.ts",
 		"src/mobile/routes/**/+*.{ts,svelte}",

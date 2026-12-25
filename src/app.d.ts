@@ -18,6 +18,8 @@ declare global {
 			session?: Session & { activeOrganizationId?: string | null };
 			/** The organization the user works in; see `requireMember()`. */
 			tenant?: Tenant;
+			/** Set while a demo button signs in, which may use the demo password anywhere. */
+			demoSignIn?: true;
 		}
 
 		interface Error {

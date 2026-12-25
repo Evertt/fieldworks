@@ -265,6 +265,8 @@ prices, and where the lines are in its form (`at`). Another write of them is ref
 
 **Mail** (`#lib/server/mail`; `hand-written.spec.ts` refuses `sendMail()` and `ORIGIN` elsewhere):
 
+- A file goes along in the mail's `attachments`; make it in the function given to `mailAfterCommit()`.
+- A PDF is drawn with `pdfSheet()` and answered with `pdfResponse()` (`#lib/server/pdf.ts`).
 - A mail about a change is `mailAfterCommit(mails)`, called in its transaction. It answers a function
   that says, once the transaction is done, whether all of it went out. Where a person pressed Send,
   return that from the form and tell them; a courtesy (`tellReporter()`) ignores it.

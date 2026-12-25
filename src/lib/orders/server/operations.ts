@@ -15,6 +15,7 @@ import { defineOperation, type Operation } from "#lib/server/undo/operation.ts";
 import { restoreRows } from "#lib/server/undo/rows.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 
+import { appointment, jobSpan, movedWindow, type Planned } from "../appointment.ts";
 import { can, plannedStatus } from "../lifecycle.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import {
@@ -87,16 +88,19 @@ export const orderAssign = defineOperation<
 /** Whether planning `found` as `plan` says leaves it as it is, to the minute (as `time` has it). */
 function planned(
 	found: typeof order.$inferSelect,
-	{ engineerId, day, time }: Omit<OrderPlan, "id">,
+	{ engineerId, day, time, until }: Omit<OrderPlan, "id">,
 ) {
-	const at = found.scheduledFor?.toZonedDateTimeISO(getTimeZone());
+	const to = movedWindow(found, appointment(day, time), until);
+	const minute = (at: Temporal.Instant | null) =>
+		at?.round({ smallestUnit: "minute", roundingMode: "floor" }).toString();
+	const last = ({ scheduledFor: at, scheduledUntil }: Planned) =>
+		at && jobSpan(at, scheduledUntil).until.toString();
 	return (
 		can("plan", found.status) &&
 		plannedStatus(found.status, engineerId) === found.status &&
 		found.engineerId === engineerId &&
-		at !== undefined &&
-		at.toPlainDate().equals(day) &&
-		at.toPlainTime().toString({ smallestUnit: "minute" }) === time
+		minute(found.scheduledFor) === minute(to.scheduledFor) &&
+		last(found) === last(to)
 	);
 }
 
@@ -106,15 +110,26 @@ function planned(
  * read back, as another engineer can also schedule a quote or take the seconds off the appointment.
  */
 export const orderPlan = defineOperation<
-	{ id: number; engineerId: number | null; day: string; time: string; version?: number },
+	{
+		id: number;
+		engineerId: number | null;
+		day: string;
+		time: string;
+		until?: string | null;
+		version?: number;
+	},
 	OrderDecision
 >({
 	name: "orders.plan",
 	type: "order",
-	async apply(tx, { id, day, version, ...to }) {
+	async apply(tx, { id, day, until, version, ...to }) {
 		const found = await findOrder(tx, id);
 		if (version !== undefined) await refuseIfChanged(tx, { type: "order", id }, version);
-		const plan = { ...to, day: Temporal.PlainDate.from(day) };
+		const plan = {
+			...to,
+			day: Temporal.PlainDate.from(day),
+			until: until == null ? until : Temporal.PlainDate.from(until),
+		};
 		if (planned(found, plan)) return;
 		await transitionOrder(tx, { verb: "plan", id, ...plan });
 		const now = decisionOf(await findOrder(tx, id));

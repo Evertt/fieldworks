@@ -7,6 +7,9 @@
  * sweep deletes those no row points to any more (`sweepFiles()`). So staging's demo documents and
  * photos (the seed's, `src/lib/server/db/seed/`) are there as they are locally.
  *
+ * With `?append` the tables keep their rows and get the export's: how a database too large for one
+ * request comes in parts (`upload-database.ts`).
+ *
  * Apart from `entry.ts`, which needs Cloudflare's runtime, so a spec runs it in Node.
  */
 import type { Bucket } from "../src/lib/server/db/durable.ts";
@@ -34,8 +37,8 @@ export interface DatabaseExport {
 interface Importing {
 	token: string | undefined;
 	photos: Bucket;
-	/** Replaces the tables' data (`AppDatabase.import()`), answering what it did. */
-	importTables: (tables: DatabaseExport["tables"]) => Promise<object>;
+	/** Replaces the tables' data, or adds to it (`AppDatabase.import()`), answering what it did. */
+	importTables: (tables: DatabaseExport["tables"], append: boolean) => Promise<object>;
 }
 
 /** Whether `request` carries the ops token, compared in constant time (in Node too, for the spec). */
@@ -89,7 +92,8 @@ export async function answerImport(
 		for (const { key, contentType, base64 } of files) {
 			await photos.put(key, bytesOf(base64), { httpMetadata: { contentType } });
 		}
-		return Response.json({ ...(await importTables(tables)), files: files.length });
+		const append = new URL(request.url).searchParams.has("append");
+		return Response.json({ ...(await importTables(tables, append)), files: files.length });
 	} catch (error) {
 		return new Response(error instanceof Error ? error.message : String(error), { status: 500 });
 	}

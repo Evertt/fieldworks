@@ -1,5 +1,9 @@
 # Signed service reports as PDFs
 
+Built in December 2026, differently: `src/lib/orders/server/work-order-pdf.ts` draws the PDF in code
+(`#lib/server/pdf.ts`) when it's asked for, without Browser Rendering, and mails it as an attachment. It
+isn't stored: keeping the version that was signed is still open.
+
 An idea of 23 October 2026 (Cloudflare features worth using), not grilled yet. It's one of three,
 with [email-to-order.md](email-to-order.md) and [voice-notes.md](voice-notes.md).
 

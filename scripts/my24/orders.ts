@@ -3,15 +3,32 @@ import { importCode } from "./code.ts";
 import { conditions } from "./conditions.ts";
 import { address, country, type OwnerOf, type Worker } from "./people.ts";
 import type { Plan } from "./plan.ts";
-import { day, flag, group, instant, local, lookup, required, scaled, type Row } from "./source.ts";
+import {
+	day,
+	flag,
+	group,
+	instant,
+	local,
+	lookup,
+	minute,
+	required,
+	scaled,
+	type Row,
+} from "./source.ts";
 import { activity } from "./time.ts";
 
 function statuses(p: Plan, ownerOf: OwnerOf) {
 	const customers = new Map<string, number>();
+	const sharing = group(p.source.data.customer_customer, "customer_id");
 	p.each("customer_customer", (r) => {
-		if (r.customer_id) customers.set(r.customer_id, ownerOf({ customer_id: r.id }).customer);
+		// A shared code can't say which customer a rule is about.
+		if (r.customer_id && sharing.get(r.customer_id)?.length === 1)
+			customers.set(r.customer_id, ownerOf({ customer_id: r.id }).customer);
 	});
-	const codes = new Map<string, { id: number; roles: string[]; end: number; start: number }>();
+	const codes = new Map<
+		string,
+		{ id: number; name: string; roles: string[]; end: number; start: number }
+	>();
 	const partners = new Set(p.source.data.partner_partner.map((r) => r.id));
 	const roles = group(p.source.data.statuscode_statuscoderole, "statuscode_id");
 	p.each("statuscode_statuscode", (r) => {
@@ -26,6 +43,7 @@ function statuses(p: Plan, ownerOf: OwnerOf) {
 		});
 		codes.set(r.id, {
 			id,
+			name: r.statuscode,
 			roles: [r.settings_key, ...(roles.get(r.id) ?? []).map((role) => role.settings_key)],
 			end: flag(r.end_order),
 			start: flag(r.start_order),
@@ -107,9 +125,12 @@ export function orders(
 		const number = importCode(r.order_id, "order");
 		if (r.start_date && !r.start_time)
 			p.review.push("order " + r.id + " date-only start at local midnight");
-		const start = local(r.start_date, r.start_time, manifest.zone);
-		const end = r.end_time ? local(r.end_date, r.end_time, manifest.zone) : null;
-		if (end !== null && (start === null || end <= start)) throw Error("invalid planned window");
+		const start = local(r.start_date, minute(r.start_time), manifest.zone);
+		let end = r.end_time ? local(r.end_date, minute(r.end_time), manifest.zone) : null;
+		if (end !== null && (start === null || end <= start)) {
+			p.review.push("order " + r.id + " planned end isn't after its start, end omitted");
+			end = null;
+		}
 		if (r.end_date && !r.end_time) {
 			day(r.end_date);
 			p.review.push("order " + r.id + " end day without clock omitted");
@@ -154,6 +175,7 @@ export function orders(
 			completed = Math.max(...tasks.map((a) => instant(a.ended)));
 		}
 		let rejected = false;
+		let cancelled = false;
 		let last = 0;
 		for (const event of events) {
 			const code = codes.get(event.statuscode_id);
@@ -162,14 +184,24 @@ export function orders(
 			last = at;
 			if (code?.roles.includes("order_rejected_status")) rejected = true;
 			if (code?.roles.includes("order_accepted_status")) rejected = false;
+			// A tenant names its own cancelled status, which has no role to know it by.
+			cancelled = /^((order|opdracht) )?(geannuleerd|cancell?ed)\b/i.test(
+				event.status?.trim() || code?.name || "",
+			);
 			if (code?.end && !tasks.some((a) => !a.ended)) {
 				completed = completed ?? at;
 				status = "completed";
 			} else if (code?.start && !completed) status = "in_progress";
 		}
 		flag(r.customer_order_accepted);
-		if (rejected) status = "cancelled";
+		if (rejected || cancelled) status = "cancelled";
 		else if (r.customer_order_accepted === "false") status = "awaiting_acceptance";
+		else if (status !== "completed" && manifest.day && r.end_date && r.end_date < manifest.day) {
+			// My24 has no closing step: an order is past once its last day is (OrderManager.get_all_past).
+			p.review.push("order " + r.id + " closed from " + status + ", its last day is past");
+			status = "completed";
+			completed = Math.max(created, end ?? local(r.end_date, "12:00", manifest.zone)!);
+		}
 		if (status !== "completed") completed = null;
 		if (status === "quote" || status === "scheduled")
 			p.review.push("order " + r.id + " inferred " + status + " from schedule and crew");
@@ -263,36 +295,44 @@ export function orders(
 		lookup(jobs, r.order_id, "order");
 		if (r.started) instant(r.started);
 		if (r.ended && instant(r.ended) < (r.started ? instant(r.started) : -Infinity))
-			throw Error("assignment ends before start");
+			p.review.push("assignment " + r.id + " ends before it starts");
 	});
 	p.each("mobile_assignedorderactivity", (r) => {
 		assignment(r);
 	});
+	let legacy: number | undefined;
+	let uncoded = 0;
 	p.each("order_status", (r) => {
 		const job = lookup(jobs, r.order_id, "order");
 		const known = codes.get(r.statuscode_id);
-		if (!known) p.review.push("status " + r.id + " missing code, preserved privately");
-		const status =
-			known?.id ??
-			p.id("progress_status", "legacy:" + r.id, {
-				name: "My24 #" + r.id,
-				position: scaled(r.id),
-				tone: "neutral",
-				active: 0,
-				customers: 0,
-				engineers: 0,
-			});
-		const task = assignments.get(r.assignedorder_id);
+		if (!known) uncoded++;
+		// Most of the history is text without a code. The text is the note, under one status of its own.
+		legacy ??= known
+			? undefined
+			: p.id("progress_status", "legacy", {
+					name: "My24",
+					position: 0,
+					tone: "neutral",
+					active: 0,
+					customers: 0,
+					engineers: 0,
+				});
+		const status = known?.id ?? legacy!;
+		let task = assignments.get(r.assignedorder_id);
 		if (!task && r.assignedorder_id && r.assignedorder_id !== "0")
 			p.review.push("status " + r.id + " unresolved assignment");
-		if (task && task.order_id !== r.order_id) throw Error("assignment belongs to another order");
+		if (task && task.order_id !== r.order_id) {
+			p.review.push("status " + r.id + " assignment belongs to another order, name omitted");
+			task = undefined;
+		}
 		p.put("order_progress", r.id, {
 			order_id: job.id,
 			status_id: status,
-			note: required(r.status, "rendered status"),
+			note: r.status?.trim() ? r.status : (known?.name ?? "My24 #" + r.id),
 			user_name: task?.username || "My24",
 			created_at: instant(r.created),
 		});
 	});
+	if (uncoded) p.review.push(uncoded + " statuses without a code, kept as text for the office");
 	return { jobs, assignment };
 }

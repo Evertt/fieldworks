@@ -27,6 +27,11 @@ export const variables = defineEnvVars({
 		description: "Optional. The sender of the app's mail, e.g. `Fieldworks <noreply@example.com>`.",
 		schema: (value) => value || "Fieldworks <noreply@fieldworks.example>",
 	},
+	MAIL_REDIRECT_TO: {
+		description:
+			"Optional, for staging. Every mail goes to this address instead of to whom it's for, whose address the subject then names: a deployment with real customers' data can't mail them.",
+		schema: (value) => value || undefined,
+	},
 	MAIL_OUTBOX: {
 		description:
 			"Optional, for tests. A file that mail is appended to (one JSON object per line) instead of being sent or logged.",
@@ -40,6 +45,11 @@ export const variables = defineEnvVars({
 	DEMO_SIGN_IN: {
 		description:
 			"Optional, for local development and staging only, never in production. `true` shows the login page's demo buttons, which sign in as SHLTR's demo users without a password, and the user menus' 'View as' in SHLTR, which switches between them (`src/routes/demo.remote.ts`); anything else, or unset, hides them and refuses their sign-in.",
+		schema: (value) => value === "true",
+	},
+	REFUSE_DEMO_PASSWORD: {
+		description:
+			"Optional, for staging. `true` refuses the demo users' password, which the README publishes, on the login page: for a deployment with real customers' data next to the demo's. The demo buttons (`DEMO_SIGN_IN`) keep working; another demo user needs a new password first (Forgot your password).",
 		schema: (value) => value === "true",
 	},
 	BUG_REPORT_EMAIL: {

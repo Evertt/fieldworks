@@ -101,7 +101,7 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 };
 
 /**
- * Paths anyone may open: the login page, choosing a new password (`/password`), invitations (`/invite/[id]`), better-auth's endpoints,
+ * Paths anyone may open: the login page, choosing a new password (`/password`), invitations (`/invite/[key]`), better-auth's endpoints,
  * SvelteKit's own assets, the wiki (`/wiki`, public and tenantless: signed-in members read it too,
  * and the guard leaves it alone for them), and the operations endpoints (`/_ops/daily`), which
  * check a token of their own instead of a session. By path, as some have no route.
@@ -127,13 +127,15 @@ const isIntegration = (routeId: string | null) => routeId?.startsWith("/(api)/")
  * Pages of every signed-in role, each with a gate of its own: their account (`/account`), the bug reports' upload (`/bug-reports`,
  * the office's and the engineer portal's record button), the orders' photos (`/photos/<id>`, for
  * whoever may read the order, in every shell: `servePhoto()`), the records' documents
- * (`/documents/…`, for whoever may read each: `defineDocuments()`) and the developers'
+ * (`/documents/…`, for whoever may read each: `defineDocuments()`), the orders' work
+ * orders as a PDF (`/work-orders/<id>`: `serveWorkOrder()`) and the developers'
  * pages (`/ops/…`, `forDevelopers`, a 404 for everyone else). The guard leaves them to it.
  */
 const isForAnyRole = (routeId: string | null) =>
 	routeId === "/account" ||
 	routeId === "/bug-reports" ||
 	routeId === "/photos/[id]" ||
+	routeId === "/work-orders/[id]" ||
 	(routeId?.startsWith("/documents/") ?? false) ||
 	(routeId?.startsWith("/(ops)/") ?? false);
 

@@ -15,8 +15,10 @@
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { formatCents } from "#lib/i18n/index.ts";
 
+	import type { DaySpan } from "../appointment.ts";
 	import type { getOrder } from "../order.remote.ts";
 	import { setOrderColleagues } from "./colleagues.remote.ts";
+	import WorkerDaysList from "./worker-days.svelte";
 
 	type Data = Awaited<ReturnType<typeof getOrder>>;
 
@@ -26,6 +28,8 @@
 		engineer,
 		colleagues,
 		choices,
+		job,
+		crew,
 	}: {
 		orderId: number;
 		version: number;
@@ -33,6 +37,9 @@
 		colleagues: Data["colleagues"];
 		/** The engineers to choose from; none while the order can't be changed. */
 		choices?: readonly { id: number; name: string }[];
+		/** The first and last day of the job, if it takes several. */
+		job?: DaySpan;
+		crew: Data["crew"];
 	} = $props();
 
 	const shown = new ShownRecord(() => ({ version, orderId, engineer, colleagues, options }));
@@ -133,6 +140,9 @@
 					<Field.FieldError errors={form.fields.engineerIds.issues()} />
 				</fieldset>
 			</FormDialog>
+		{/if}
+		{#if job && crew.length}
+			<WorkerDaysList {orderId} {version} {job} {crew} canEdit={!!choices} />
 		{/if}
 	</Card.Content>
 </Card.Root>

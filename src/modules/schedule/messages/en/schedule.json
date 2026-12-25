@@ -40,6 +40,8 @@
 	"schedule_field_engineer": "Engineer",
 	"schedule_field_date": "Date",
 	"schedule_field_time": "Time",
+	"schedule_field_until": "Until (last day)",
+	"schedule_field_until_description": "Only for a job of several days. It’s then on the board on each of them.",
 	"schedule_scheduled": "{number} scheduled",
 	"schedule_scheduled_for": "{number} scheduled for {date}",
 	"schedule_week_required": "Choose a week",

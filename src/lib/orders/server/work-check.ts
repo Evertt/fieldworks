@@ -182,7 +182,7 @@ async function checkFacts(number: string) {
 		order: found,
 		units,
 		notes: record?.notes ?? [],
-		signed: !!record?.signoff,
+		signed: !!record?.signoff?.signature,
 		benchmark,
 		price,
 		findings: answers.flatMap((answer) => answer.get(found.id) ?? []),

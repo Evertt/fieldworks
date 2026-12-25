@@ -15,12 +15,12 @@
 
 	let {
 		order,
-		engineer,
+		engineers,
 		compact = false,
 	}: {
 		order: ScheduleMonthOrder;
-		/** The engineer's name, if the order has one. */
-		engineer?: string;
+		/** Who works on it that day, by name. */
+		engineers: readonly string[];
 		compact?: boolean;
 	} = $props();
 
@@ -28,6 +28,7 @@
 	const color = $derived(typeColors[order.type]);
 	// Its first unit and how many more, e.g. "Deur 07 +14".
 	const units = $derived(unitsSummary(order.unit, order.unitCount));
+	const engineer = $derived(engineers.join(", "));
 	const details = $derived(
 		[order.number, order.customer.name, type.label, units, order.description, engineer]
 			.filter(Boolean)
@@ -66,7 +67,7 @@
 		{#if compact}
 			<!-- Initials where they fit; screen readers get the name. -->
 			<span class="ms-auto hidden shrink-0 text-[0.625rem] opacity-70 xl:inline" aria-hidden="true">
-				{initials(engineer)}
+				{engineers.map(initials).join(" ")}
 			</span>
 			<span class="sr-only">, {engineer}</span>
 		{:else}

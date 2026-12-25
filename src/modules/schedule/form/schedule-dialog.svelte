@@ -14,6 +14,7 @@
 	import { AvailabilityWarning } from "#lib/engineers/components.ts";
 	import { fittingFirst, engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { formatDate } from "#lib/i18n/index.ts";
+	import { lastDayFrom, workerSpan } from "#lib/orders/index.ts";
 
 	import { DEFAULT_TIME, parseDay } from "../board/board.ts";
 	import { getSchedule, scheduleOrder } from "../schedule.remote.ts";
@@ -47,6 +48,11 @@
 	const form = $derived(scheduleOrder.for(shown.key));
 	// When the order is planned now, on the user's clock.
 	const scheduled = $derived(order.scheduledFor?.toZonedDateTimeISO(getTimeZone()));
+	const started = $derived(
+		parseDay(form.fields.day.value() ?? (scheduled?.toPlainDate() ?? defaultDay).toString()),
+	);
+	/** Its last day, if it takes several: it moves along with the first, until another is chosen. */
+	const last = $derived(lastDayFrom(order, started));
 
 	// Those who service the order's units' categories first, first unit first.
 	const engineerOptions = $derived(
@@ -60,10 +66,17 @@
 		})),
 	);
 
+	/** The days the chosen engineer would work on it: those they have of their own, or all. */
+	const theirs = $derived.by(() => {
+		if (!started) return undefined;
+		const until = parseDay(form.fields.until.value() ?? last);
+		const job = {
+			from: started,
+			until: until && Temporal.PlainDate.compare(until, started) > 0 ? until : started,
+		};
+		return workerSpan(job, order.crew.find((member) => String(member.id) === chosen)?.days);
+	});
 	const chosen = $derived(form.fields.engineerId.value() ?? String(order.engineerId ?? ""));
-	const date = $derived(
-		parseDay(form.fields.day.value() ?? (scheduled?.toPlainDate() ?? defaultDay).toString()),
-	);
 
 	function saved(answer: typeof form.result, sentAt: number) {
 		const day = parseDay(form.fields.day.value());
@@ -115,6 +128,17 @@
 				value={scheduled?.toPlainTime().toString({ smallestUnit: "minute" }) ?? DEFAULT_TIME}
 			/>
 		</div>
-		<AvailabilityWarning engineerId={chosen} day={date?.toString()} />
+		<TextField
+			field={form.fields.until}
+			label={m.schedule_field_until()}
+			description={m.schedule_field_until_description()}
+			type="date"
+			value={last}
+		/>
+		<AvailabilityWarning
+			engineerId={chosen}
+			day={theirs?.from.toString()}
+			until={theirs?.until.toString()}
+		/>
 	</Field.FieldGroup>
 </FormDialog>

@@ -1,9 +1,9 @@
 ---
 title: The service report
-summary: The signed work order a customer keeps of a finished job. It prints today; a PDF that is mailed and stored is planned.
+summary: The signed work order a customer keeps of a finished job. It’s a PDF, attached to the mail the customer gets.
 section: orders
 order: 5
-status: partly built
+status: built
 covers: []
 ---
 
@@ -16,10 +16,27 @@ covers: []
 
 When a job is done, the customer expects something they can keep: what was done, by whom, and
 both signatures. In the Dutch trade it is the **werkbon**; here it is the **work order**, and it
-doubles as the service report. The printed work order exists. Rendering it to a PDF, keeping the PDF and mailing it to the
-customer is only a plan.
+doubles as the service report. Every completed order has one as a PDF.
 
-## What exists
+## The PDF
+
+The engineer chooses at completion who gets the work order by email; the PDF is attached, so the
+customer needs no account. The office can mail it again from the order's page, also for an order it
+completed itself. If the order or the customer’s address changed after the page was opened, the app
+asks to look again first, because a sent mail can’t be taken back. **Work order (PDF)** opens it on the order's page in the office, in the engineer
+portal and in the customer portal. It holds:
+
+- the company's logo and details, from **Settings**;
+- the customer, the sites, the description and the remarks for the customer;
+- the units, the time worked (also when only a total was entered) and the engineers;
+- the materials used, without prices, and the completed checklists, when those modules are on;
+- both signatures, or why the customer didn't sign.
+
+It's made when someone opens or mails it, from the order as it is then. A copy isn't kept, so after
+a correction the office can send a new one. A contact opens only their finished orders, with only the
+units at their sites. The mailed PDF shows all the order's units.
+
+## The page to print
 
 For an order with checklists (filled in or not), the order's page has a **Work order** button. It opens the
 work order laid out for A4, without the app's menu, with a **Print** button that uses the browser's
@@ -35,27 +52,17 @@ them: only the units at their sites, no engineer's notes, and for the office's p
 only that the office completed it. A contact can open the work order of a finished order only.
 
 It belongs to the **Work orders** module (`checklists`), because the checklists are what most of
-the page is. Without that module an order has its sign-off on its page, but no printable work
-order.
+the page is. Without that module an order has the PDF.
 
 <TryIt as="planner" /> <TryIt as="customer" />
-
-## What is planned
-
-The plan for the PDF (linked below) is
-to produce the PDF when an order is completed, so the customer doesn't have to print anything:
-render the same work order to a PDF, store it, mail it to the customer's contact, and show it in
-both portals. Because the PDF is a record of what was signed, it wouldn't change when the order is
-edited later. The plan has not been decided, and has open questions about who receives it and how
-it is sent.
 
 <HowItWorks />
 
 **The data is the work record.** The work order is built from the order's work record (see
-[The work record](/wiki/orders/work-record)): `loadWorkOrder(number, viewer)` in the checklists
-module takes the scope from `printedWorkOrder(number, viewer)` (the office's any order; a contact's
-their done orders, with only the units at their sites), reads the record with `readWorkRecord()`,
-the order and its customer beside it, and every checklist of the units shown. That one function
+[The work record](/wiki/orders/work-record)): `readPrintedOrder(ref, viewer)` takes the scope from
+`printedWorkOrder(ref, viewer)` (the office's any order; a contact's their done orders, with only the
+units at their sites) and reads the order, its customer and the record. `loadWorkOrder(number,
+viewer)` in the checklists module adds every checklist of the units shown. That one function
 serves two pages, so the office's and the customer's versions come from the same rules.
 
 **The page** is `detail/work-order.svelte`, wrapped in `PrintSheet` with the page's print styles.
@@ -65,14 +72,17 @@ Both are linked from the checklists' card in a slot on the order's page. In the 
 (`orders.detail.side`) the card shows when the order has checklists, filled in or not. In the
 portal (`client.order`) it shows the completed ones, and has the button once the order is done.
 
-**What the plan would change.** It moves the work order out of the checklists module into core,
-with checklists filling a slot, so every order has one. The PDF would be rendered by Cloudflare's
-Browser Rendering after the completion's transaction, never inside it, stored in R2, and mailed
-with `sendMail()`. Until then, print it from the browser.
+**The PDF** starts from the same `readPrintedOrder()`: `readWorkOrder(id, viewer)` reads it, and
+`workOrderPdf()` draws it. Modules add their
+parts through `orders.workOrderParts`: materials what was used, checklists the completed ones of the
+units shown. It draws with `pdfSheet()`, which invoices use too, so it needs no browser on the server.
+`signedMail()` reads it with the addresses, in the transaction, and draws it once that is saved, and
+`/work-orders/[id]` serves it to whoever `printedWorkOrder()` lets read it.
 
-- <SourceLink path="src/modules/checklists/server/work-order.ts" line={22}><code>loadWorkOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={157}><code>printedWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={19}><code>workOrderPdf()</code></SourceLink>
+- <SourceLink path="src/lib/server/pdf.ts" line={40}><code>pdfSheet()</code></SourceLink>
+- <SourceLink path="src/modules/checklists/server/work-order.ts" line={21}><code>loadWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={158}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">the printed page</SourceLink>
-- <SourceLink path="docs/plans/service-report-pdf.md">the plan for the PDF</SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

@@ -131,7 +131,10 @@ reageert niet"). Martijn is linked to its first engineer. The data is in
 AMEX Logistics is a haulier with a depot, for the transport and warehouse module, the only one it has
 on. Its data is in `src/lib/server/db/seed/amex/` and the module's `server/seed.ts`.
 
-These are local demo accounts; don't seed them into a real deployment.
+These are local demo accounts; don't seed them into a real deployment. Staging has them next to real
+data, so there `REFUSE_DEMO_PASSWORD=true` refuses this password: the buttons below work, and for
+another demo user you choose a new password with "Forgot your password?" (staging's mail all goes to
+`MAIL_REDIRECT_TO`).
 
 **One-click demo sign-in.** With `DEMO_SIGN_IN=true`, the login page shows "Log in as:" under its
 form, with four buttons that sign in to the SHLTR demo at once, without typing: **Planner** as
@@ -165,7 +168,7 @@ nobody changes or removes themselves, and the last owner stays. Customers' conta
 they're invited, listed and revoked under **Portal access** on their customer's page, with the role
 `customer`, for all of the customer's sites or some.
 
-The invitation email links to `/invite/<id>`, valid for 7 days. Someone who has an account signs
+The invitation email links to `/invite/<key>` (the invitation's id, signed, so only the mail has it), valid for 7 days. Someone who has an account signs
 in and joins; someone new sets their name and password there, which creates an account for exactly
 the invited address (there's no other way to sign up).
 
@@ -215,21 +218,22 @@ The app deploys to Cloudflare Workers: `ADAPTER=cloudflare` builds with `adapter
 Environment variables (see `.env.example` and `src/env.ts`). On Cloudflare `wrangler.jsonc`'s `vars`, or secrets
 (`wrangler secret put`); locally `.env` (`.dev.vars` for `pnpm dev:cloudflare`).
 
-| Variable              | Required      | What for                                                                                           |
-| --------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`        | locally       | The database: a file, or a Turso database (`libsql://<name>.turso.io`); unused on Cloudflare       |
-| `DATABASE_AUTH_TOKEN` | with Turso    | The Turso database's access token                                                                  |
-| `ORIGIN`              | yes           | The public URL, e.g. `https://fieldworks.example.com`: sign-in and links in emails                 |
-| `BETTER_AUTH_SECRET`  | yes           | Signs sessions; 32+ random characters, e.g. from `openssl rand -base64 32`                         |
-| `SMTP_URL`            | no            | Sends mail, e.g. `smtp://user:password@smtp.example.com:587`; otherwise it's logged                |
-| `MAIL_FROM`           | no            | The sender, e.g. `Fieldworks <noreply@example.com>`                                                |
-| `OPS_TOKEN`           | on Cloudflare | Also starts the daily jobs; on Cloudflare it also guards `/_ops/import`                            |
-| `DEMO_SIGN_IN`        | no            | `true` for the login page's demo buttons (see "Demo login"); never in production                   |
-| `BUG_REPORT_EMAIL`    | no            | Gets a mail for each bug report (the headers' record button); otherwise it's logged                |
-| `DEVELOPER_EMAILS`    | no            | Comma-separated: who may use `/ops`: bug reports, and every organization's deleted records         |
-| `BUG_REPORTS_DIR`     | no            | Where bug reports' recordings go (`.bug-reports`); on Cloudflare the `BUG_REPORTS` R2 bucket       |
-| `PHOTOS_DIR`          | no            | Where the orders' photos and units' documents go (`.photos`); on Cloudflare the `PHOTOS` R2 bucket |
-| `BODY_SIZE_LIMIT`     | with Node     | adapter-node's largest request, 512 KB unless set: set `26M` for photos sent without JS            |
+| Variable               | Required      | What for                                                                                           |
+| ---------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | locally       | The database: a file, or a Turso database (`libsql://<name>.turso.io`); unused on Cloudflare       |
+| `DATABASE_AUTH_TOKEN`  | with Turso    | The Turso database's access token                                                                  |
+| `ORIGIN`               | yes           | The public URL, e.g. `https://fieldworks.example.com`: sign-in and links in emails                 |
+| `BETTER_AUTH_SECRET`   | yes           | Signs sessions; 32+ random characters, e.g. from `openssl rand -base64 32`                         |
+| `SMTP_URL`             | no            | Sends mail, e.g. `smtp://user:password@smtp.example.com:587`; otherwise it's logged                |
+| `MAIL_FROM`            | no            | The sender, e.g. `Fieldworks <noreply@example.com>`                                                |
+| `OPS_TOKEN`            | on Cloudflare | Also starts the daily jobs; on Cloudflare it also guards `/_ops/import`                            |
+| `DEMO_SIGN_IN`         | no            | `true` for the login page's demo buttons (see "Demo login"); never in production                   |
+| `REFUSE_DEMO_PASSWORD` | no            | `true` refuses the demo users' published password on the login page (staging)                      |
+| `BUG_REPORT_EMAIL`     | no            | Gets a mail for each bug report (the headers' record button); otherwise it's logged                |
+| `DEVELOPER_EMAILS`     | no            | Comma-separated: who may use `/ops`: bug reports, and every organization's deleted records         |
+| `BUG_REPORTS_DIR`      | no            | Where bug reports' recordings go (`.bug-reports`); on Cloudflare the `BUG_REPORTS` R2 bucket       |
+| `PHOTOS_DIR`           | no            | Where the orders' photos and units' documents go (`.photos`); on Cloudflare the `PHOTOS` R2 bucket |
+| `BODY_SIZE_LIMIT`      | with Node     | adapter-node's largest request, 512 KB unless set: set `26M` for photos sent without JS            |
 
 Check who `DEVELOPER_EMAILS` lists before you deploy: they can restore any organization's deleted
 records and delete them for good.
@@ -328,8 +332,9 @@ first organization (or the demo data) in a local file and import that; to move f
 Turso's. Name the file store's folder after the database (`PHOTOS_DIR`, `.photos` by default) and
 the export carries its files too (the orders' photos, the units' documents, the defects' photos),
 which the import puts in the `PHOTOS` bucket under the same keys; files already there stay, and the
-daily sweep skips files still referenced by live or kept rows. CI imports the demo data into staging so, with the
-documents and photos the seed stores (`cloudflare/import.ts`).
+daily sweep skips files still referenced by live or kept rows. CI can import the demo data into staging so, with the
+documents and photos the seed stores (`cloudflare/import.ts`). A database too large for one request goes
+in parts: `OPS_TOKEN=… node cloudflare/upload-database.ts start.db .photos https://<worker>`.
 
 ```sh
 DATABASE_URL=file:start.db pnpm db:migrate
@@ -340,8 +345,10 @@ curl -X POST https://<worker>/_ops/import -H "Authorization: Bearer $OPS_TOKEN" 
 
 CI deploys `main` to the Worker above, and every push to `develop` to staging,
 `fieldworks-staging` (`wrangler.jsonc`'s `staging` environment, https://fieldworks-staging.devign.workers.dev),
-once the checks and tests pass. Staging has a database of its own, which CI fills with the demo
-data (see "Demo login") on every deploy, so what's done there doesn't last; its login page has the
+once the checks and tests pass. Staging has a database of its own, which a
+deploy keeps: it holds the demo organizations (see "Demo login") and My24Service's real ones. Running the
+workflow by hand on `develop` with `reseed_staging` replaces all of it with the demo data. All its mail
+goes to the address in its `MAIL_REDIRECT_TO` secret, without which CI doesn't deploy it; its login page has the
 one-click demo sign-in (`DEMO_SIGN_IN` in its vars), production's hasn't. Its auth secret is made
 on the first deploy; its ops token anew on every deploy, used only by CI.
 

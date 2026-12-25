@@ -56,7 +56,7 @@ pagina's van de modules die de organisatie heeft (**Ritten**, **Uren**) en **Sca
 
 Bij een ingeplande opdracht tikt de monteur op **Ik ben onderweg** als hij vertrekt; de klant leest
 dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), registreert hij zijn tijd, voegt hij notities en foto's toe en rondt hij de klus
-af: de klant tekent op het scherm, en de monteur ook. Wie de QR-code van een apparaat of een plek
+af: de klant tekent op het scherm (of de monteur noteert waarom dat niet kan), en de monteur ook. Wie de QR-code van een apparaat of een plek
 scant, opent die in dit portaal, met de open opdrachten van de monteur ervoor, een apparaat ook
 met zijn handleidingen en documenten om ter plekke te openen en zijn tijdlijn (zie
 [De tijdlijn van een apparaat](/wiki/domains/unit-timeline)): met de camera van de telefoon, of met
@@ -182,7 +182,7 @@ klantcontact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> en <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">de rollen</SourceLink>, met <code>isFieldEngineer()</code> en
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={153}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={155}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">de kaarten hierboven</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">het telefoonkader</SourceLink> en
   <SourceLink path="src/lib/themes/touch.css">de tikmaten</SourceLink>

@@ -155,6 +155,10 @@ beforeAll(async () => {
 		engineer,
 	]);
 	await rows(
+		"insert into order_worker_days(organization_id,order_id,engineer_id,from_day,until_day) values(?,?,?,0,1)",
+		[org, work, engineer],
+	);
+	await rows(
 		"insert into schedule_stop(organization_id,order_id,engineer_id,day,position) values(?,?,?,'2026-01-01',1)",
 		[org, work, engineer],
 	);

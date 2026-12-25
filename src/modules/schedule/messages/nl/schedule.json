@@ -40,6 +40,8 @@
 	"schedule_field_engineer": "Monteur",
 	"schedule_field_date": "Datum",
 	"schedule_field_time": "Tijd",
+	"schedule_field_until": "Tot en met (laatste dag)",
+	"schedule_field_until_description": "Alleen voor een opdracht van meerdere dagen. Die staat dan op elke dag op het bord.",
 	"schedule_scheduled": "{number} ingepland",
 	"schedule_scheduled_for": "{number} ingepland op {date}",
 	"schedule_week_required": "Kies een week",

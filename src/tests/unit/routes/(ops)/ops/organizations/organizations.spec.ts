@@ -1,13 +1,14 @@
 /** Adding an organization: who may, and that its owner is mailed the way in. */
 import { beforeEach, expect, test, vi } from "vite-plus/test";
 
+import { invitationKey } from "#lib/server/auth/index.ts";
 import type { Mail } from "#lib/server/mail/index.ts";
 import {
 	addOrganization,
 	resendOwner,
 	getInstallation,
 } from "#routes/(ops)/ops/organizations/organizations.remote.ts";
-import { getInvitation } from "#routes/invite/[id]/invite.remote.ts";
+import { getInvitation } from "#routes/invite/[key]/invite.remote.ts";
 import {
 	as,
 	call,
@@ -50,8 +51,8 @@ test("a new organization's owner is invited by mail, and its short name is its o
 		await as(developer, () => submit(addOrganization, { name: "Acmé Service", owner }));
 	}
 	expect(sent.map(({ to }) => to)).toEqual(["one@acme.example", "two@acme.example"]);
-	const id = /\/invite\/([\w-]+)/.exec(sent[0].text)![1];
-	expect(await signedOut(() => data(getInvitation, id))).toMatchObject({
+	const key = /\/invite\/([\w.-]+)/.exec(sent[0].text)![1];
+	expect(await signedOut(() => data(getInvitation, key))).toMatchObject({
 		organization: "Acmé Service",
 		state: "pending",
 		roles: ["owner"],
@@ -95,7 +96,9 @@ test("mail failure leaves one recoverable organization, resend replaces the invi
 		data: { sent: true },
 	});
 	expect(sent.map((m) => m.to)).toEqual([input.owner]);
-	expect(await signedOut(() => data(getInvitation, previous))).toMatchObject({ state: "canceled" });
+	expect(await signedOut(() => data(getInvitation, invitationKey(previous)))).toMatchObject({
+		state: "canceled",
+	});
 	expect(
 		await value("select count(*) from invitation where organization_id=? and status='pending'", [
 			pending.id,

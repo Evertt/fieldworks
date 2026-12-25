@@ -11,7 +11,7 @@ import type { SelectedFields } from "drizzle-orm/sqlite-core";
 
 import { withUnitDetails } from "#lib/equipment/server/index.ts";
 import { currentTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList, insertRows } from "#lib/server/db/parameters.ts";
 import { equipment, order, orderUnit } from "#lib/server/db/schema.ts";
 
@@ -29,7 +29,7 @@ export interface ListedUnit {
 /** The ids of the units of these orders of the tenant's, in their order, by order id. */
 export async function unitIdsOf(
 	orderIds: readonly number[],
-	tx: Transaction | typeof db = db,
+	tx: Runner = db,
 ): Promise<Map<number, number[]>> {
 	const ids = [...new Set(orderIds)];
 	const units = new Map(ids.map((id) => [id, [] as number[]]));
@@ -64,7 +64,7 @@ interface UnitsOptions<C extends SelectedFields> {
 	columns?: C;
 	/** Of the units, only those this holds for (on `equipment`), e.g. a contact's sites. */
 	where?: SQL;
-	tx?: Transaction;
+	tx?: Runner;
 }
 
 /**

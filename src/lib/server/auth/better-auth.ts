@@ -1,6 +1,7 @@
-import { ORIGIN, BETTER_AUTH_SECRET } from "$app/env/private";
+import { ORIGIN, BETTER_AUTH_SECRET, REFUSE_DEMO_PASSWORD } from "$app/env/private";
 import { getRequestEvent } from "$app/server";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { organization } from "better-auth/plugins/organization";
 import { adminAc, memberAc, ownerAc } from "better-auth/plugins/organization/access";
@@ -10,8 +11,11 @@ import { and, eq, like, sql } from "drizzle-orm";
 import { INVITATION_EXPIRES_IN } from "#lib/auth/index.ts";
 import type { MemberRole } from "#lib/auth/index.ts";
 import * as authSchema from "#lib/server/db/auth.schema.ts";
+import { DEMO_PASSWORD } from "#lib/server/db/demo.ts";
 import { db } from "#lib/server/db/index.ts";
 import { invitationMail, passwordMail, sendMail } from "#lib/server/mail/index.ts";
+
+import { invitationKey } from "./invitation-key.ts";
 
 /**
  * The organization a user works in when they sign in: the first one they joined, or none yet (e.g.
@@ -53,7 +57,7 @@ export const auth = betterAuth({
 	// (`migrations.spec.ts`) checks the tables against the schema instead.
 	advanced: { database: { validateSchema: false } },
 	// Accounts are created by the seed, `pnpm run org:create` and accepting an invitation
-	// (`/invite/[id]`), not by sign-up.
+	// (`/invite/[key]`), not by sign-up.
 	emailAndPassword: {
 		enabled: true,
 		disableSignUp: true,
@@ -65,13 +69,26 @@ export const auth = betterAuth({
 				await sendMail(passwordMail({ to: user.email, name: user.name, url: url.href }), {
 					requireTransport: true,
 				});
-			} catch {
-				// The library logs rejected callbacks verbatim. Keep transport details private.
-				console.error("Password reset delivery failed");
+			} catch (error) {
+				// The library logs rejected callbacks verbatim. Keep transport details private, but for the
+				// kind of failure.
+				const { code, responseCode } = error as { code?: string; responseCode?: number };
+				console.error(
+					["Password reset delivery failed", code, responseCode].filter(Boolean).join(" "),
+				);
 			}
 		},
 		revokeSessionsOnPasswordReset: true,
 		onPasswordReset: ({ user }) => forgetResetLinks(user.id),
+	},
+	hooks: {
+		// The demo users' password is in the README. Where real data is next to the demo's, it signs in
+		// nobody but through the demo buttons, whose accounts are fixed (`demo.remote.ts`).
+		before: createAuthMiddleware(async ({ path, body }) => {
+			if (!REFUSE_DEMO_PASSWORD || path !== "/sign-in/email") return;
+			if (body?.password !== DEMO_PASSWORD || getRequestEvent().locals.demoSignIn) return;
+			throw new APIError("UNAUTHORIZED", { message: "Invalid email or password" });
+		}),
 	},
 	databaseHooks: {
 		session: {
@@ -90,7 +107,7 @@ export const auth = betterAuth({
 	},
 	plugins: [
 		// Tenants. Organizations are created by the seed and `pnpm run org:create`, not by users.
-		// Owners and admins invite people by email; see `settings/members` and `/invite/[id]`.
+		// Owners and admins invite people by email; see `settings/members` and `/invite/[key]`.
 		organization({
 			allowUserToCreateOrganization: false,
 			disableOrganizationDeletion: true,
@@ -111,7 +128,7 @@ export const auth = betterAuth({
 						organization: organization.name,
 						inviter: inviter.user.name,
 						role,
-						url: accountLink(`/invite/${id}`).href,
+						url: accountLink(`/invite/${invitationKey(id)}`).href,
 						expiresAt: invitation.expiresAt,
 					}),
 				);

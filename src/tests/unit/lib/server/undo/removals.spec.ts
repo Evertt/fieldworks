@@ -217,6 +217,10 @@ test("engineer with driver certificate", () =>
 			[id, org],
 		);
 		await rows(
+			'insert into order_worker_days(organization_id,order_id,engineer_id,from_day,until_day) select organization_id,id,?,0,1 from "order" where organization_id=? limit 1',
+			[id, org],
+		);
+		await rows(
 			`insert into schedule_stop(organization_id,engineer_id,order_id,day,position) select organization_id,?,id,'2026-03-10',1 from "order" where organization_id=? limit 1`,
 			[id, org],
 		);

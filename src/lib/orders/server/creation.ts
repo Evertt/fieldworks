@@ -5,6 +5,7 @@
  */
 
 import { orderSubject } from "#lib/activity/index.ts";
+import { formatNumber } from "#lib/i18n/index.ts";
 import type { OrderPriority, OrderStatus, OrderType } from "#lib/models.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { currentTenant, idsInTenant } from "#lib/server/auth/index.ts";
@@ -20,6 +21,7 @@ import {
 import { nextNumber } from "#lib/server/numbering.ts";
 import { Refused } from "#lib/server/refused.ts";
 
+import { jobSpan, MAX_JOB_DAYS, movedWindow, type Planned, spanLength } from "../appointment.ts";
 import { orderCreated } from "./hooks.ts";
 import { setOrderUnits } from "./units.ts";
 
@@ -53,22 +55,31 @@ export interface OrderDraft {
 	laborHours?: number;
 }
 
-export function checkWindow(start?: Temporal.Instant | null, end?: Temporal.Instant | null) {
-	if (end && (!start || Temporal.Instant.compare(end, start) <= 0))
-		throw new Refused({ path: ["scheduledUntil"], message: m.orders_window_invalid() });
+export function checkWindow(
+	start?: Temporal.Instant | null,
+	end?: Temporal.Instant | null,
+	field: "scheduledUntil" | "until" = "scheduledUntil",
+) {
+	if (!end) return;
+	if (!start || Temporal.Instant.compare(end, start) <= 0)
+		throw new Refused({ path: [field], message: m.orders_window_invalid() });
+	if (spanLength(jobSpan(start, end)) > MAX_JOB_DAYS)
+		throw new Refused({
+			path: [field],
+			message: m.orders_window_too_long({ days: formatNumber(MAX_JOB_DAYS) }),
+		});
 }
 
-/** Moving a start preserves elapsed time, even across a clock change. */
+/** The window of an order planned from `start` (`movedWindow()`), refused if it can't be one. */
 export function moveWindow(
-	previous: Pick<typeof order.$inferSelect, "scheduledFor" | "scheduledUntil">,
-	scheduledFor: Temporal.Instant | null,
+	previous: Planned,
+	start: Temporal.Instant | null,
+	until?: Temporal.PlainDate | null,
 ) {
-	const scheduledUntil =
-		scheduledFor && previous.scheduledFor && previous.scheduledUntil
-			? scheduledFor.add(previous.scheduledFor.until(previous.scheduledUntil))
-			: null;
-	checkWindow(scheduledFor, scheduledUntil);
-	return { scheduledFor, scheduledUntil };
+	if (!start) return { scheduledFor: null, scheduledUntil: null };
+	const window = movedWindow(previous, start, until);
+	checkWindow(start, window.scheduledUntil, until ? "until" : "scheduledUntil");
+	return window;
 }
 
 export async function setMeetingSite(

@@ -64,6 +64,11 @@ describe("groupByDay", () => {
 			)[0].orders.map((o) => o.id),
 		).toEqual(["7-8", "7-14"]);
 	});
+	test("work more than a year ahead isn't left over", () => {
+		const far = at("2028-01-03 09:00");
+		const groups = groupByDay([{ id: "far", scheduledFor: far }], today);
+		expect(groups.map((group) => String(group.day))).toEqual(["2028-01-03"]);
+	});
 	test("nothing planned is no groups", () => {
 		expect(groupByDay([], today)).toEqual([]);
 	});
@@ -126,8 +131,25 @@ describe("signature", () => {
 		expect(parse("javascript:alert(1)")).toEqual({ issue: "The signature isn't an image" });
 	});
 
+	test("is whole: one cut short can't be shown", () => {
+		const [head, data] = drawn.split(",");
+		const cut = `${head},${data.slice(0, 40)}`;
+		const damaged = `${head},${data.slice(0, 60)}${data[60] === "A" ? "B" : "A"}${data.slice(61)}`;
+		const header = `${head},A${data.slice(1)}`;
+		for (const broken of [
+			cut,
+			damaged,
+			header,
+			`${head},iVB===`,
+			`${head},iVBORw0KGgoA`,
+			`${head},AAAA`,
+		]) {
+			expect(parse(broken)).toEqual({ issue: "The signature isn't an image" });
+		}
+	});
+
 	test("isn't too large", () => {
-		const large = `data:image/png;base64,${"A".repeat(MAX_SIGNATURE_LENGTH)}`;
+		const large = `data:image/png;base64,iVBORw0KGgo${"A".repeat(MAX_SIGNATURE_LENGTH)}`;
 		expect(parse(large)).toEqual({
 			issue: "The signature is too large; clear it and sign again",
 		});

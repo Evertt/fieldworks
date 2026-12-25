@@ -22,7 +22,8 @@
 	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
-	import { OrderDocuments, SignOff, WorkUnits } from "#lib/orders/components.ts";
+	import { isDoneOrder } from "#lib/models.ts";
+	import { OrderDocuments, SignOff, WorkOrderLink, WorkUnits } from "#lib/orders/components.ts";
 	import { plannedUntil } from "#lib/orders/index.ts";
 
 	import { clientStatus, clientStatusDisplay } from "../../client-status.ts";
@@ -157,13 +158,17 @@
 
 		<ExtensionSlot point={orderParts} props={{ number: order.number }} />
 
-		{#if data.signoff}
+		{#if isDoneOrder(order.status)}
+			<WorkOrderLink orderId={order.id} size="lg" />
+		{/if}
+
+		{#if data.signoff ?? data.unsigned}
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{m.client_signoff_title()}</Card.Title>
 				</Card.Header>
 				<Card.Content>
-					<SignOff signoff={data.signoff} />
+					<SignOff signoff={(data.signoff ?? data.unsigned)!} />
 				</Card.Content>
 			</Card.Root>
 		{/if}

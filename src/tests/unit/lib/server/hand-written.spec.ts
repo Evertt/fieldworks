@@ -168,7 +168,6 @@ describe("refusals", () => {
 			"src/modules/partner-programme/years.remote.ts",
 			"src/modules/parts-shop/suggestions/suggested-parts.remote.ts",
 			"src/routes/(app)/settings/settings.remote.ts",
-			"src/routes/(field)/my/portal.remote.ts",
 		];
 		const holding = appFiles.filter(
 			(file) => file.endsWith(".remote.ts") && /\.transaction\(/.test(code(file)),
@@ -301,15 +300,31 @@ describe("units by audience", () => {
 	});
 });
 
+it("asks for a day's orders with plannedOn() or plannedIn(): a job may take several", () => {
+	const pattern =
+		/\b(?:gte|gt|lte|lt|between|inDays)\(\s*order\.scheduled(?:For|Until)\b|\bdayOf\(\s*[\w.]+\.scheduledFor!?\s*\)\s*\.equals\(/;
+	expect(
+		offenders(pattern, [
+			"src/lib/orders/server/crew.ts",
+			// By the hour, for what's free.
+			"src/lib/orders/server/availability.ts",
+			// Each counts once: in the period it starts.
+			"src/lib/customers/server/budget.ts",
+			// What is still to start, or has ended.
+			"src/routes/(app)/(dashboard)/dashboard.remote.ts",
+			"src/routes/(planner)/planner/planner.remote.ts",
+			"src/modules/trips/server/read.ts",
+			"src/modules/trips/server/seed.ts",
+			// Whether a card is dropped on the cell it came from.
+			"src/modules/schedule/board/board-drag.svelte.ts",
+		]),
+		"use plannedOn() from #lib/orders/server/index.ts, and crewOn() for who is there",
+	).toEqual([]);
+});
+
 it("writes order appointments only in Orders, through appointment and moveWindow", () => {
 	const outside = appFiles.filter((file) => !file.startsWith("src/lib/orders/"));
-	// The installed field app's legacy logHours writes only laborHours.
-	const legacy = "src/routes/(field)/my/portal.remote.ts";
-	expect(outside.filter((file) => /\.(?:update|insert)\(order\)/.test(code(file)))).toEqual([
-		legacy,
-	]);
-	expect(code(legacy)).toContain("const after = { laborHours: input.laborHours }");
-	expect(code(legacy)).not.toMatch(/\.update\(order\)\.set\((?!after\))/);
+	expect(outside.filter((file) => /\.(?:update|insert)\(order\)/.test(code(file)))).toEqual([]);
 	expect(
 		appFiles.filter(
 			(file) =>

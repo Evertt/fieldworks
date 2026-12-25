@@ -90,6 +90,8 @@ onderhoudt: elke schakelkast, Wheel-Lok, sleutelinterlock en elk dockverkeerslic
 van een klant heeft een QR-code. Er zijn geen knoppen: log in met het wachtwoord
 `fieldworks-demo`, als planner (`planner@salvo.example`) of als contactpersoon van
 Distributiecentrum Lelystad (`facilitair@dclelystad.example`), dat 20 Salvo-apparaten heeft.
+Staging weigert dit wachtwoord (`REFUSE_DEMO_PASSWORD`), omdat daar ook gegevens van echte klanten
+staan.
 
 1. Open als contactpersoon **Apparaat** en een van de apparaten: de handleidingen, het
    keuringsrapport, de geschiedenis en het volgende onderhoud, zoals een scan van de QR-code ze

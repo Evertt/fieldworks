@@ -2,11 +2,13 @@
 	@component
 	Completes a job with the work order's sign-off: the engineer's signature, under their name as the
 	office knows them (shown, not sent), then the name of who signs for the customer and their
-	signature. Both signatures are required. A refusal of the order as a whole (e.g. a checklist that
+	signature. Where the customer can't sign, the engineer ticks that and says why, in place of both. The
+	engineer always signs. A refusal of the order as a whole (e.g. a checklist that
 	isn't completed) shows until the modules' cards change what the order may do (`partsChanged`).
 -->
 <script lang="ts">
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
+	import { untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
@@ -19,12 +21,14 @@
 	import { completeWork } from "../portal.remote.ts";
 
 	let {
+		customerId,
 		email,
 		orderId,
 		contactName,
 		engineerName,
 		partsChanged,
 	}: {
+		customerId: number;
 		email: string;
 		orderId: number;
 		contactName: string;
@@ -34,7 +38,19 @@
 
 	let signature = $state("");
 	let engineerSignature = $state("");
-	const fields = $derived(completeWork.fields);
+	/** The customer can't sign: the engineer says why instead. */
+	let unsigned = $state(false);
+	/** Hides what the customer signed with, and lets go of it: the pad comes back empty. */
+	function setUnsigned(checked: boolean) {
+		unsigned = checked;
+		signature = "";
+	}
+	// Of this order and customer: a form keeps what was typed, also when it's drawn again.
+	const form = $derived(completeWork.for(`${orderId}/${customerId}`));
+	const fields = $derived(form.fields);
+
+	/** The customer's address, once ticked: another one that comes in its place isn't. */
+	let mailTo = $state<string>();
 
 	// `partsChanged` as it was when the form was last sent: once it's changed, the refusal is outdated.
 	let sentAt = $state(0);
@@ -42,7 +58,7 @@
 </script>
 
 <form
-	{...completeWork.enhance(async (instance) => {
+	{...form.enhance(async (instance) => {
 		sentAt = partsChanged;
 		if (!(await submitted(instance.submit))) return;
 		if (instance.result === false) toast.warning(m.portal_job_completed_no_mail());
@@ -73,21 +89,44 @@
 	</fieldset>
 	<fieldset class="flex flex-col gap-4" data-signature="customer">
 		<legend class="mb-2 text-sm font-semibold">{m.portal_customer_signature()}</legend>
-		<TextField
-			field={fields.signerName}
-			label={m.portal_signed_by()}
-			value={contactName}
-			autocomplete="off"
-			description={m.portal_signed_by_description()}
+		<CheckboxField
+			field={fields.unsigned}
+			label={m.portal_unsigned()}
+			checked={unsigned}
+			onvalue={setUnsigned}
 		/>
-		<SignaturePad bind:value={signature} invalid={!!fields.signature.issues()?.length} />
-		<input {...fields.signature.as("hidden", signature)} />
-		<Field.FieldError errors={fields.signature.issues()} />
+		{#if unsigned}
+			<TextField
+				field={fields.unsignedReason}
+				label={m.portal_unsigned_reason()}
+				description={m.portal_unsigned_reason_description()}
+			/>
+		{:else}
+			<TextField
+				field={fields.signerName}
+				label={m.portal_signed_by()}
+				value={contactName}
+				autocomplete="off"
+				description={m.portal_signed_by_description()}
+			/>
+			<SignaturePad bind:value={signature} invalid={!!fields.signature.issues()?.length} />
+			<input {...fields.signature.as("hidden", signature)} />
+			<Field.FieldError errors={fields.signature.issues()} />
+		{/if}
 	</fieldset>
 	<Field.FieldError errors={refusal} />
 	<fieldset class="flex flex-col gap-3">
 		<legend class="mb-2 font-semibold">{m.orders_mail_copy()}</legend><Field.FieldGroup>
-			{#if email}<CheckboxField field={fields.mailCustomer} label={email} />{/if}
+			{#if email}
+				<CheckboxField
+					field={fields.mailCustomer}
+					label={email}
+					checked={mailTo === email}
+					onvalue={(checked) => (mailTo = checked ? email : undefined)}
+				/>
+				<input {...fields.address.as("hidden", email)} />
+			{/if}
+			<input {...fields.customerId.as("hidden", String(customerId))} />
 			<TextField
 				field={fields.recipients}
 				label={m.orders_mail_extra()}
@@ -95,12 +134,7 @@
 			/>
 		</Field.FieldGroup>
 	</fieldset>
-	<SubmitButton
-		size="lg"
-		class="h-12 text-base"
-		icon={CircleCheckIcon}
-		pending={completeWork.pending}
-	>
+	<SubmitButton size="lg" class="h-12 text-base" icon={CircleCheckIcon} pending={form.pending}>
 		{m.portal_complete_job()}
 	</SubmitButton>
 </form>

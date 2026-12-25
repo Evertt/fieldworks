@@ -29,7 +29,7 @@ import {
 	sameTenant,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
 	customer,
@@ -150,17 +150,24 @@ export const customerWork = async (access: CustomerAccess, number: string) =>
 	);
 
 /**
- * The order `number` as it prints (its work order), as `viewer` may have it: the office's any of
- * the tenant's, a customer's contact's their done orders only (a work order is what the engineer
- * signed off), with only the units at their sites. Anyone else's: none.
+ * The order `ref` as it prints (its work order), as `viewer` may have it: the office's any of the
+ * tenant's, an engineer's their own done orders, a customer's contact's their done orders only (a
+ * work order is what the engineer signed off), with only the units at their sites. Anyone else's:
+ * none.
  */
-export async function printedWorkOrder(number: string, viewer: Viewer) {
-	const named = eq(order.number, number);
+export async function printedWorkOrder(ref: OrderRef, viewer: Viewer) {
+	const named = orderNamed(ref);
 	if (viewer.audience === "customer") {
 		return scope(
 			"workOrder",
 			and(named, await ordersOf(viewer), inList(order.status, doneOrderStatuses))!,
 			atSites(viewer.access, equipment.siteId),
+		);
+	}
+	if (viewer.audience === "engineer") {
+		return scope(
+			"workOrder",
+			and(named, await ordersOf(viewer), inList(order.status, doneOrderStatuses))!,
 		);
 	}
 	if (viewer.audience === "office") {
@@ -169,9 +176,45 @@ export async function printedWorkOrder(number: string, viewer: Viewer) {
 	return scope("workOrder", sql`0`);
 }
 
+/**
+ * The order `ref` as it prints, for whoever `printedWorkOrder()` lets have it: what heads it, and its
+ * work record, in one transaction: who may have it holds for all of it. What the page to print and the
+ * PDF are both made from.
+ */
+export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Transaction) {
+	const scope = await printedWorkOrder(ref, viewer);
+	const [[job], record] = await Promise.all([
+		runner
+			.select({
+				id: order.id,
+				number: order.number,
+				type: order.type,
+				status: order.status,
+				description: order.description,
+				scheduledFor: order.scheduledFor,
+				scheduledUntil: order.scheduledUntil,
+				completedAt: order.completedAt,
+				customerReference: order.customerReference,
+				customerRemarks: order.customerRemarks,
+				laborHours: order.laborHours,
+				customerId: order.customerId,
+				customer: {
+					name: customer.name,
+					code: customer.code,
+					contactName: customer.contactName,
+				},
+			})
+			.from(order)
+			.innerJoin(...tenantJoin(customer, order.customerId))
+			.where(scope.where),
+		readWorkRecord(scope, runner),
+	]);
+	return job && record ? { job, record } : undefined;
+}
+
 /** The sites of these customers as `audience` sees them, for the orders without units. */
-const customerSitesOf = (customerIds: number[], audience: UnitAudience) =>
-	db
+const customerSitesOf = (customerIds: number[], audience: UnitAudience, runner: Runner) =>
+	runner
 		.select({ customerId: customerSite.customerId, site: siteColumnsOf(audience) })
 		.from(customerSite)
 		.innerJoin(...tenantJoin(customer, customerSite.customerId))
@@ -241,8 +284,8 @@ export async function workSitesOf(ids: readonly number[], tx?: Transaction) {
 }
 
 /** The orders' notes, oldest first, with who wrote them. */
-const notesOf = (orderIds: number[]) =>
-	db
+const notesOf = (orderIds: number[], runner: Runner) =>
+	runner
 		.select({
 			orderId: orderNote.orderId,
 			id: orderNote.id,
@@ -256,12 +299,13 @@ const notesOf = (orderIds: number[]) =>
 		.orderBy(asc(orderNote.createdAt), asc(orderNote.id));
 
 /** The orders' sign-offs, with who in the office took each. */
-const signoffsOf = (orderIds: number[], runner: Transaction | typeof db = db) =>
+const signoffsOf = (orderIds: number[], runner: Runner) =>
 	runner
 		.select({
 			orderId: orderSignoff.orderId,
 			signerName: orderSignoff.signerName,
 			signature: orderSignoff.signature,
+			unsignedReason: orderSignoff.unsignedReason,
 			engineerName: orderSignoff.engineerName,
 			engineerSignature: orderSignoff.engineerSignature,
 			signedAt: orderSignoff.signedAt,
@@ -283,7 +327,18 @@ const byOrder = <T extends { orderId: number }>(rows: T[]) =>
 	grouped(rows.map(({ orderId, ...row }) => [orderId, row] as const));
 
 type Note = Omit<Awaited<ReturnType<typeof notesOf>>[number], "orderId">;
-type Signoff = Omit<Awaited<ReturnType<typeof signoffsOf>>[number], "orderId" | "collectedBy">;
+type StoredSignoff = Omit<
+	Awaited<ReturnType<typeof signoffsOf>>[number],
+	"orderId" | "collectedBy"
+>;
+/** A sign-off the customer signed. */
+type Signoff = StoredSignoff & { signerName: string; signature: string };
+/** One without the customer's signature. */
+type Unsigned = StoredSignoff & { signerName: null; signature: null };
+/** With who in the office took it, for an audience that's told. */
+type Collected<A extends Audience> = PolicyOf<A>["collectedBy"] extends true
+	? { collectedBy: string | null }
+	: {};
 
 /** Time registered on an order, as `timeOf()` reads it. */
 export type TimeEntry = Omit<Awaited<ReturnType<typeof timeOf>>[number], "orderId">;
@@ -299,9 +354,13 @@ export type WorkRecord<A extends Audience> = {
 	units: UnitOf<UnitsOf<A>>[];
 	/** Where the work is: the units' sites or the chosen site, with a single-site fallback. */
 	sites: SiteOf<UnitsOf<A>>[];
-	signoff:
-		| (Signoff & (PolicyOf<A>["collectedBy"] extends true ? { collectedBy: string | null } : {}))
-		| null;
+	/** The sign-off with the customer's signature, or null. */
+	signoff: (Signoff & Collected<A>) | null;
+	/**
+	 * The sign-off the customer didn't sign, or null: apart, as installed apps show a `signoff` as a
+	 * signed one.
+	 */
+	unsigned: (Unsigned & Collected<A>) | null;
 } & (A extends "office" ? { siteId: number | null } : {}) &
 	(PolicyOf<A>["notes"] extends true ? { notes: Note[] } : {}) &
 	(PolicyOf<A>["colleagues"] extends "omit"
@@ -317,8 +376,9 @@ export type WorkRecord<A extends Audience> = {
 /** The work record the scope's audience sees, or `undefined` (the caller 404s, with its message). */
 export async function readWorkRecord<A extends Audience>(
 	scope: WorkScope<A>,
+	runner: Runner = db,
 ): Promise<WorkRecord<A> | undefined> {
-	const [record] = (await readWorkRecords(scope)).values();
+	const [record] = (await readWorkRecords(scope, runner)).values();
 	return record;
 }
 
@@ -328,9 +388,10 @@ export async function readWorkRecord<A extends Audience>(
  */
 export async function readWorkRecords<A extends Audience>(
 	scope: WorkScope<A>,
+	runner: Runner = db,
 ): Promise<Map<string, WorkRecord<A>>> {
 	const policy: Policy = audiences[scope.audience];
-	const found = await db
+	const found = await runner
 		.select({
 			id: order.id,
 			number: order.number,
@@ -345,14 +406,14 @@ export async function readWorkRecords<A extends Audience>(
 	if (!found.length) return new Map();
 	const ids = found.map((one) => one.id);
 	const [units, customerSites, notes, time, colleagues, signoffs] = await Promise.all([
-		listedUnitsOf(ids, { columns: unitColumns(policy.units), where: scope.unitsAt }),
-		customerSitesOf([...new Set(found.map((one) => one.customerId))], policy.units).then((rows) =>
-			grouped(rows.map((row) => [row.customerId, row.site] as const)),
+		listedUnitsOf(ids, { columns: unitColumns(policy.units), where: scope.unitsAt, tx: runner }),
+		customerSitesOf([...new Set(found.map((one) => one.customerId))], policy.units, runner).then(
+			(rows) => grouped(rows.map((row) => [row.customerId, row.site] as const)),
 		),
-		policy.notes ? notesOf(ids).then(byOrder) : undefined,
-		policy.time ? timeOf(ids).then(byOrder) : undefined,
-		policy.colleagues === "omit" ? undefined : colleaguesOf(ids).then(byOrder),
-		signoffsOf(ids).then(byOrder),
+		policy.notes ? notesOf(ids, runner).then(byOrder) : undefined,
+		policy.time ? timeOf(ids, runner).then(byOrder) : undefined,
+		policy.colleagues === "omit" ? undefined : colleaguesOf(ids, runner).then(byOrder),
+		signoffsOf(ids, runner).then(byOrder),
 	]);
 	return new Map(
 		found.map((one) => {
@@ -372,7 +433,8 @@ export async function readWorkRecords<A extends Audience>(
 			const record: Record<string, unknown> = {
 				units: own,
 				sites,
-				signoff,
+				signoff: signed?.signature ? signoff : null,
+				unsigned: signed && !signed.signature ? signoff : null,
 			};
 			if (scope.audience === "office") record.siteId = one.siteId;
 			if (notes) record.notes = notes.get(one.id) ?? [];

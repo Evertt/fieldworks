@@ -2,7 +2,7 @@
  * A customer's portal access, on the customer's page: the contacts who sign in to the customer
  * portal for them, all of the customer's sites or some. Every office member sees who has access;
  * owners and admins invite a contact by email (better-auth's invitation with the role `customer`,
- * which links their account to the contact when they accept it, see `/invite/[id]`) and revoke
+ * which links their account to the contact when they accept it, see `/invite/[key]`) and revoke
  * access (their membership goes, or the invitation is cancelled). Logged on the customer.
  */
 import { getRequestEvent } from "$app/server";

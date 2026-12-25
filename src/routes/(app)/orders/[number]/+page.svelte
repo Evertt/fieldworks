@@ -33,10 +33,12 @@
 	} from "#lib/orders/components.ts";
 	import { points } from "#lib/orders/extensions.ts";
 	import {
+		jobSpan,
 		mayAddPhotos,
 		mayDeleteOrder,
 		mayEditOrder,
 		orderPriorityDisplay,
+		spanLength,
 	} from "#lib/orders/index.ts";
 	import {
 		deleteOrder,
@@ -69,6 +71,7 @@
 	const editable = $derived(mayEditOrder(order.status));
 
 	let acceptance = $state<ReturnType<typeof AcceptanceActions>>();
+	const span = $derived(order.scheduledFor && jobSpan(order.scheduledFor, order.scheduledUntil));
 </script>
 
 <!-- The cards that may be empty. -->
@@ -187,8 +190,10 @@
 		<WorkReport
 			id={order.id}
 			email={order.customer.email}
+			version={order.version}
 			notes={data.notes}
-			signoff={data.signoff}
+			signoff={data.signoff ?? data.unsigned}
+			done={isDoneOrder(order.status)}
 		/>
 		<CustomerCard customer={order.customer} title={m.orders_customer()} />
 		{#each data.sites as site (site.id)}
@@ -200,6 +205,8 @@
 			engineer={order.engineer}
 			colleagues={data.colleagues}
 			choices={editable ? engineers : undefined}
+			job={span && spanLength(span) > 1 ? span : undefined}
+			crew={data.crew}
 		/>
 	{/snippet}
 </RecordPage>

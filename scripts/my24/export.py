@@ -30,6 +30,9 @@ media_fields = {
 }
 
 
+missing = set()
+
+
 def copy_media(key):
     # The operator supplies a frozen tenant-only tree. Never follow symlinks.
     if not key:
@@ -43,7 +46,8 @@ def copy_media(key):
         if source.is_symlink():
             raise ValueError("Media symlink")
     if not source.is_file():
-        raise ValueError("Missing media file")
+        missing.add(key)
+        return
     target = args.folder / "files" / key
     if not target.exists():
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -57,7 +61,7 @@ with psycopg.connect("") as conn:
     conn.execute("SET LOCAL TIME ZONE 'UTC'")
     conn.execute("SET LOCAL search_path TO pg_catalog")
     tenant = conn.execute(
-        "SELECT member_id, extract(year from current_timestamp at time zone %s)::integer "
+        "SELECT member_id, (current_timestamp at time zone %s)::date "
         "FROM public.member_tenant WHERE schema_name=%s", (str(args.zone), args.schema)
     ).fetchone()
     if not tenant:
@@ -87,6 +91,8 @@ with psycopg.connect("") as conn:
                     for key in media_fields[table]:
                         copy_media(row[key])
     # Written last. An interrupted snapshot is never importable.
-    manifest = dict(version=1, member=str(tenant[0]), schema=args.schema, year=tenant[1],
-                    zone=str(args.zone), counts=counts)
+    manifest = dict(version=1, member=str(tenant[0]), schema=args.schema, year=tenant[1].year, day=str(tenant[1]),
+                    zone=str(args.zone), counts=counts, missing=sorted(missing))
     (args.folder / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+if missing:
+    print(f"{len(missing)} referenced files are not in the media folder. See the manifest's missing list.")

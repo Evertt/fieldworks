@@ -6,7 +6,7 @@ import * as v from "valibot";
 
 import { invitationState, isCustomerContact, parseRoles, shellOf } from "#lib/auth/index.ts";
 import { recordActivityAfter } from "#lib/server/activity/index.ts";
-import { auth, currentUser } from "#lib/server/auth/index.ts";
+import { auth, currentUser, invitationIdOf } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { invitation, member, organization, portalContact, user } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -15,10 +15,12 @@ import { forAnyone, forUsers } from "#lib/server/remote-functions.ts";
 import { newPassword } from "../../new-password.ts";
 
 /**
- * An invitation, looked up by its id from the emailed link. Anyone with the link may open it, so
- * this is the one lookup that isn't scoped to a tenant: the id (random, unguessable) is the key.
+ * An invitation, looked up by the key in the emailed link (`invitationKey()`). Anyone with the link
+ * may open it, so this is the one lookup that isn't scoped to a tenant: the signed key is the proof.
  */
-async function findInvitation(id: string) {
+async function findInvitation(key: string) {
+	const id = invitationIdOf(key);
+	if (!id) return;
 	const [found] = await db
 		.select({
 			id: invitation.id,
@@ -38,18 +40,17 @@ async function findInvitation(id: string) {
 }
 
 /** What the invitation page shows: who is invited where, and whether it can still be accepted. */
-export const getInvitation = forAnyone.query(v.string(), async (id) => {
-	const found = await findInvitation(id);
+export const getInvitation = forAnyone.query(v.string(), async (key) => {
+	const found = await findInvitation(key);
 	if (!found) return null;
 	const { organization, inviter, state } = found;
-	if (state !== "pending") return { id, organization, inviter, state } as const;
+	if (state !== "pending") return { organization, inviter, state } as const;
 
 	const existing = await db.query.user.findFirst({
 		columns: { id: true },
 		where: eq(user.email, found.email),
 	});
 	return {
-		id,
 		organization,
 		inviter,
 		state,
@@ -63,8 +64,8 @@ export const getInvitation = forAnyone.query(v.string(), async (id) => {
 });
 
 /** The invitation, if it can still be accepted; otherwise the form says why not. */
-async function pendingInvitation(id: string) {
-	const found = await findInvitation(id);
+async function pendingInvitation(key: string) {
+	const found = await findInvitation(key);
 	if (found?.state !== "pending") throw new Refused(m.auth_invite_no_longer());
 	return found;
 }
@@ -120,9 +121,9 @@ const startPage = (found: { role: string | null }) =>
 	shellOf(parseRoles(found.role ?? "member")).home;
 
 /** Accepts the invitation as the signed-in user, who then works in its organization. */
-export const acceptInvitation = forUsers.form(v.object({ id: v.string() }), async ({ id }) => {
+export const acceptInvitation = forUsers.form(v.object({ key: v.string() }), async ({ key }) => {
 	const signedIn = currentUser();
-	const found = await pendingInvitation(id);
+	const found = await pendingInvitation(key);
 	if (found.email !== signedIn.email.toLowerCase()) {
 		throw new Refused(m.auth_invite_wrong_email({ email: found.email, current: signedIn.email }));
 	}
@@ -137,15 +138,15 @@ export const acceptInvitation = forUsers.form(v.object({ id: v.string() }), asyn
  */
 export const createAccount = forAnyone.form(
 	v.object({
-		id: v.string(),
+		key: v.string(),
 		name: v.pipe(v.string(), v.trim(), v.nonEmpty(m.auth_invite_name_required)),
 		// The leading underscores keep the passwords out of the page after a failed submission.
 		_password: newPassword(),
 		_confirm: v.string(),
 	}),
-	async ({ id, name, _password, _confirm }, issue) => {
+	async ({ key, name, _password, _confirm }, issue) => {
 		if (_password !== _confirm) invalid(issue._confirm(m.auth_invite_passwords_differ()));
-		const found = await pendingInvitation(id);
+		const found = await pendingInvitation(key);
 		const { email } = found;
 		const existing = await db.query.user.findFirst({
 			columns: { id: true },
@@ -182,7 +183,10 @@ export const createAccount = forAnyone.form(
 );
 
 /** Signs out someone who opened an invitation for another address, so the right person can. */
-export const signOutForInvitation = forAnyone.form(v.object({ id: v.string() }), async ({ id }) => {
-	await auth.api.signOut({ headers: getRequestEvent().request.headers });
-	redirect(303, `/invite/${encodeURIComponent(id)}`);
-});
+export const signOutForInvitation = forAnyone.form(
+	v.object({ key: v.string() }),
+	async ({ key }) => {
+		await auth.api.signOut({ headers: getRequestEvent().request.headers });
+		redirect(303, `/invite/${encodeURIComponent(key)}`);
+	},
+);

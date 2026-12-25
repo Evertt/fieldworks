@@ -125,6 +125,63 @@ describe("an engineer's work", () => {
 		expect(await snapshot(own.id)).toEqual(before);
 	});
 
+	test("needs the customer's name and signature, or why they can't sign", async () => {
+		const before = await snapshot(own.id);
+		const names = async (fields: Record<string, unknown>) =>
+			(
+				await as(erik, () =>
+					submit(completeWork, { id: String(own.id), engineerSignature: drawn, ...fields }),
+				)
+			).issues?.map(({ name, message }) => [name, message]);
+		expect(await names({})).toEqual([
+			["signerName", "Enter the name of who signs"],
+			["signature", "Ask the customer to sign"],
+		]);
+		expect(await names({ unsigned: true, unsignedReason: " " })).toEqual([
+			["unsignedReason", "Say why the customer can't sign"],
+		]);
+		expect(await snapshot(own.id)).toEqual(before);
+	});
+
+	test("is completed without the customer's signature, with the reason", async () => {
+		const [job] = await rows<Order>(
+			`select id, number from "order" where engineer_id = ? and id <> ? and status = 'scheduled' limit 1`,
+			[mine, own.id],
+		);
+		await rows(`update "order" set status = 'in_progress' where id = ?`, [job.id]);
+		const answer = await as(erik, () =>
+			submit(completeWork, {
+				id: String(job.id),
+				engineerSignature: drawn,
+				unsigned: true,
+				unsignedReason: "Nobody was there",
+				// What was typed before the box was ticked doesn't count.
+				signerName: "Robin Customer",
+			}),
+		);
+		expect(answer).toMatchObject({ status: 200 });
+		const { order, signoff, unsigned } = await as(erik, () => data(getMyOrder, job.number));
+		expect(order.status).toBe("completed");
+		expect(signoff).toBeNull();
+		expect(unsigned).toMatchObject({
+			signerName: null,
+			signature: null,
+			unsignedReason: "Nobody was there",
+			engineerSignature: drawn,
+		});
+		expect(
+			await value(
+				`select changes from activity where subject_type = 'order' and subject_id = ? order by id desc limit 1`,
+				[String(job.id)],
+			),
+		).toBe(
+			JSON.stringify({
+				status: ["in_progress", "completed"],
+				unsignedReason: [null, "Nobody was there"],
+			}),
+		);
+	});
+
 	test("is signed off in their own name, whatever name the form sends", async () => {
 		const answer = await as(erik, () =>
 			submit(completeWork, {

@@ -38,8 +38,9 @@
 	},
 	"env": {
 		// Staging, the deploy of `develop` (`wrangler deploy --env staging`, from CI): a Worker of its
-		// own, `fieldworks-staging`, with its own Durable Object and so its own database, which CI fills
-		// with the demo data on every deploy. Bindings and vars aren't inherited, so they're repeated.
+		// own, `fieldworks-staging`, with its own Durable Object and so its own database, which a
+		// deploy keeps (CI fills it with the demo data only when asked to). `MAIL_REDIRECT_TO`, a secret,
+		// gets all its mail: it holds real customers' data. Bindings and vars aren't inherited, so they're repeated.
 		"staging": {
 			"name": "fieldworks-staging",
 			"durable_objects": { "bindings": [{ "name": "APP_DATABASE", "class_name": "AppDatabase" }] },
@@ -50,12 +51,14 @@
 				{ "binding": "PHOTOS", "bucket_name": "fieldworks-staging-photos" },
 			],
 			// `DEMO_SIGN_IN`: the login page's one-click demo sign-in (README "Demo login"), passwordless,
-			// so here only, never in the top-level vars above (production). `TIMING_LOGS`: a timing line
+			// so here only, never in the top-level vars above (production). `REFUSE_DEMO_PASSWORD`: the
+			// README's demo password signs nobody in, as real customers' data is here too. `TIMING_LOGS`: a timing line
 			// per request (`src/lib/server/logs/timing.ts`), here only, so production's log volume stays known.
 			"vars": {
 				"ORIGIN": "https://fieldworks-staging.devign.workers.dev",
 				"MAIL_FROM": "Fieldworks (staging) <noreply@devign.nl>",
 				"DEMO_SIGN_IN": "true",
+				"REFUSE_DEMO_PASSWORD": "true",
 				"TIMING_LOGS": "1",
 			},
 			"triggers": { "crons": ["0 4 * * *", "*/15 * * * *"] },

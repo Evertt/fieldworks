@@ -132,6 +132,28 @@ export const orderColleague = tenantTable(
 );
 
 /**
+ * The days of a job of several days that one of its engineers (its own or a colleague) works on it,
+ * when that isn't all of them: counted from its first day (0), so they move along with the order.
+ */
+export const orderWorkerDays = tenantTable(
+	"order_worker_days",
+	{
+		orderId: integer("order_id").notNull(),
+		engineerId: integer("engineer_id").notNull(),
+		fromDay: integer("from_day").notNull(),
+		untilDay: integer("until_day").notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.orderId, table.engineerId] }),
+		index("order_worker_days_organization_order").on(table.organizationId, table.orderId),
+		index("order_worker_days_engineer").on(table.organizationId, table.engineerId),
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+		tenantRef(table, table.engineerId, engineer, { onDelete: "cascade" }),
+	],
+	{ key: "own" },
+);
+
+/**
  * What a tenant changed about one of the order types, which managers keep on the settings page
  * (`#lib/orders/types.ts`): its own names, by language, and whether the order form leaves it out.
  * A type without a row is as standard. Loaded with the tenant, once per request (`loadTenant()`).
@@ -218,15 +240,19 @@ export const orderTime = tenantTable(
 
 /**
  * The sign-off of a completed order, the work order's signatures: who signed for the customer and
- * their signature as drawn on the engineer's screen (a PNG data URL), and the engineer's own. One
- * per order; completing it again replaces it.
+ * their signature as drawn on the engineer's screen (a PNG data URL), and the engineer's own. A
+ * job can also be completed without the customer's (nobody was there, say): then `unsignedReason`
+ * says why. One per order; completing it again replaces it.
  */
 export const orderSignoff = tenantTable(
 	"order_signoff",
 	{
 		orderId: integer("order_id").primaryKey(),
-		signerName: text("signer_name").notNull(),
-		signature: text("signature").notNull(),
+		/** Who signed for the customer, and their signature: both, or neither (`unsignedReason`). */
+		signerName: text("signer_name"),
+		signature: text("signature"),
+		/** Why the customer didn't sign, which they read too; empty when they did. */
+		unsignedReason: text("unsigned_reason"),
 		/**
 		 * The engineer's own signature on the work order, besides the customer's: their name and
 		 * drawing. None on the sign-offs from before engineers signed too.

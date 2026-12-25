@@ -11,7 +11,10 @@ import {
 	formatWeekDay,
 	formatWeek,
 	groupByCell,
+	leadSpan,
 	load,
+	movedOrder,
+	namesOn,
 	parseDay,
 	weekDays,
 } from "#modules/schedule/board/board.ts";
@@ -50,16 +53,19 @@ describe("the board", () => {
 	/** An hour of a day of October 2026. */
 	const on = (date: number, hours: number) =>
 		at(`2026-10-${String(date).padStart(2, "0")} ${String(hours).padStart(2, "0")}:00`);
+	/** Its engineer, there every day. */
+	const led = (engineerId: number) => [{ id: engineerId, days: null }];
+	const week = { from: day("2026-10-05"), until: day("2026-10-11") };
 	const orders = [
-		{ id: 1, engineerId: 7, scheduledFor: on(6, 14) },
-		{ id: 2, engineerId: 7, scheduledFor: on(6, 8) },
-		{ id: 3, engineerId: null, scheduledFor: on(6, 9) },
-		{ id: 4, engineerId: 9, scheduledFor: on(7, 9) },
-		{ id: 5, engineerId: 7, scheduledFor: null },
+		{ id: 1, engineerId: 7, crew: led(7), scheduledFor: on(6, 14) },
+		{ id: 2, engineerId: 7, crew: led(7), scheduledFor: on(6, 8) },
+		{ id: 3, engineerId: null, crew: [], scheduledFor: on(6, 9) },
+		{ id: 4, engineerId: 9, crew: led(9), scheduledFor: on(7, 9) },
+		{ id: 5, engineerId: 7, crew: led(7), scheduledFor: null },
 	];
 
 	test("groups orders by engineer and day, by time", () => {
-		const cells = groupByCell(orders, [7, 9]);
+		const cells = groupByCell(orders, [7, 9], week);
 		expect([...cells.keys()].sort()).toEqual([
 			"7/2026-10-06",
 			"9/2026-10-07",
@@ -69,8 +75,36 @@ describe("the board", () => {
 		expect(cells.get(cellKey("unassigned", day("2026-10-06")))!.map((o) => o.id)).toEqual([3]);
 	});
 
+	test("a job of several days is on each, for a colleague on the days they work on it", () => {
+		const long = {
+			id: 6,
+			engineerId: 7,
+			crew: [...led(7), { id: 9, days: { fromDay: 1, untilDay: 1 } }],
+			scheduledFor: on(6, 8),
+			scheduledUntil: on(8, 17),
+		};
+		expect([...groupByCell([long], [7, 9], week).keys()].sort()).toEqual([
+			"7/2026-10-06",
+			"7/2026-10-07",
+			"7/2026-10-08",
+			"9/2026-10-07",
+		]);
+		// Only the days shown, and by name who is there on one.
+		const wednesday = { from: day("2026-10-07"), until: day("2026-10-07") };
+		expect(groupByCell([long], [7, 9], wednesday).size).toBe(2);
+		const names = new Map([
+			[7, "Eli"],
+			[9, "Noa"],
+		]);
+		expect(namesOn(long, day("2026-10-06"), names)).toEqual(["Eli"]);
+		expect(namesOn(long, day("2026-10-07"), names)).toEqual(["Eli", "Noa"]);
+		// Until midnight isn't the day after.
+		const evening = { ...long, crew: led(7), scheduledUntil: on(7, 0) };
+		expect([...groupByCell([evening], [7], week).keys()]).toEqual(["7/2026-10-06"]);
+	});
+
 	test("orders of an engineer without a row count as unassigned", () => {
-		const cells = groupByCell(orders, [7]);
+		const cells = groupByCell(orders, [7], week);
 		expect(cells.get("unassigned/2026-10-07")!.map((o) => o.id)).toEqual([4]);
 	});
 
@@ -120,6 +154,7 @@ describe("planning an order", () => {
 		status,
 		scheduledFor,
 		engineerId: scheduledFor ? 7 : null,
+		crew: scheduledFor ? [{ id: 7, days: null }] : [],
 	});
 	const schedule = {
 		start,
@@ -138,7 +173,13 @@ describe("planning an order", () => {
 		});
 		expect(moved.orders).toEqual([
 			schedule.orders[1],
-			{ ...schedule.orders[0], engineerId: null, scheduledFor: at("2026-10-09 10:00") },
+			{
+				...schedule.orders[0],
+				engineerId: null,
+				crew: [],
+				scheduledFor: at("2026-10-09 10:00"),
+				scheduledUntil: null,
+			},
 		]);
 		expect(moved.backlog).toEqual(schedule.backlog);
 	});
@@ -154,7 +195,9 @@ describe("planning an order", () => {
 			id: 3,
 			status: "scheduled",
 			engineerId: 9,
+			crew: [{ id: 9, days: null }],
 			scheduledFor: at("2026-10-08 09:00"),
+			scheduledUntil: null,
 		});
 	});
 
@@ -165,6 +208,26 @@ describe("planning an order", () => {
 			scheduledFor: at("2026-10-12 08:00"),
 		});
 		expect(moved.orders.map((o) => o.id)).toEqual([1]);
+	});
+
+	test("whoever gets it works on all its days, a colleague on the ones they have", () => {
+		const long = {
+			...schedule.orders[0],
+			scheduledUntil: at("2026-10-08 17:00"),
+			crew: [
+				{ id: 7, days: null },
+				{ id: 9, days: { fromDay: 1, untilDay: 1 } },
+			],
+		};
+		const saturday = at("2026-10-10 10:00");
+		expect(leadSpan(movedOrder(long, { engineerId: 8, scheduledFor: saturday }))).toEqual({
+			from: day("2026-10-10"),
+			until: day("2026-10-12"),
+		});
+		expect(leadSpan(movedOrder(long, { engineerId: 9, scheduledFor: saturday }))).toEqual({
+			from: day("2026-10-11"),
+			until: day("2026-10-11"),
+		});
 	});
 
 	test("an unknown order changes nothing", () => {

@@ -30,6 +30,7 @@ import { appointment } from "./appointment.ts";
 import { orderFields } from "./form/order-schema.ts";
 import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
 import { checkWindow, createOrders, setMeetingSite } from "./server/creation.ts";
+import { crewOf } from "./server/crew.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
 import { beginOrderChange } from "./server/lifecycle.ts";
 import { orderByNumber } from "./server/lookup.ts";
@@ -72,7 +73,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 		hourlyRate: one.engineer?.hourlyRate,
 	}));
 	const decider = alias(user, "decider");
-	const [prices, tags, requests, photos] = await Promise.all([
+	const [prices, tags, requests, photos, crews] = await Promise.all([
 		priceOrders(facts, { items: true }),
 		tagOrders(facts),
 		// Reported in the customer portal: by whom, and what a planner decided.
@@ -99,6 +100,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 					)
 			: [],
 		photosOf(found.map((one) => one.id)),
+		crewOf(ids),
 	]);
 	const notFound = (number: string) => m.orders_not_found({ number });
 	const find = byKey(found, (one) => one.number, notFound);
@@ -108,7 +110,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 		const one = find(number);
 		const i = found.indexOf(one);
 		const record = orNotFound(records.get(number), notFound(number));
-		const { units, sites, notes, time, colleagues, signoff } = record;
+		const { units, sites, notes, time, colleagues, signoff, unsigned } = record;
 		return {
 			order: { ...one, siteId: record.siteId, units, version: versions.get(one.id) ?? 0 },
 			sites,
@@ -118,7 +120,10 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 			time,
 			/** Who works on it besides its engineer. */
 			colleagues,
+			/** Its engineer and colleagues, with the days of a job of several they work on it. */
+			crew: crews.get(one.id) ?? [],
 			signoff,
+			unsigned,
 			totals: { ...prices[i], laborRate: one.engineer?.hourlyRate ?? STANDARD_HOURLY_RATE },
 			/** From the tenant's modules, e.g. a response time about to be missed. */
 			tags: tags[i],

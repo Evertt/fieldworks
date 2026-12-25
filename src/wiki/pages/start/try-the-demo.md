@@ -86,7 +86,8 @@ A second demo organization, Salvo Connect, shows SHLTR servicing Castell's Salvo
 systems: every control cabinet, Wheel-Lok, key interlock and dock light at a customer's docks has a
 QR code. It has no buttons: sign in with the password `fieldworks-demo`, as the planner
 (`planner@salvo.example`) or as the contact of Distributiecentrum Lelystad
-(`facilitair@dclelystad.example`), which has 20 Salvo assets.
+(`facilitair@dclelystad.example`), which has 20 Salvo assets. Staging refuses this password (`REFUSE_DEMO_PASSWORD`),
+as real customers' data is there too.
 
 1. As the contact, open **Equipment** and one of the assets: its manuals, keuring report, history
    and next service, as a scan of its QR code shows them.

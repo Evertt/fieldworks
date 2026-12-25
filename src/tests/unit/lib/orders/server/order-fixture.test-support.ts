@@ -60,8 +60,8 @@ const tables = `
 		rejection_reason text, fault text, via text
 	);
 	create table order_signoff (
-		order_id integer primary key, organization_id text not null, signer_name text not null,
-		signature text not null, engineer_name text, engineer_signature text, user_id text,
+		order_id integer primary key, organization_id text not null, signer_name text,
+		signature text, unsigned_reason text, engineer_name text, engineer_signature text, user_id text,
 		signed_at integer not null
 	);
 `;

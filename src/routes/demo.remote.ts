@@ -44,15 +44,19 @@ async function checkedAccount(role: unknown) {
  * password isn't the demo's any more), which leaves the request's own session as it was.
  */
 async function signInAs(account: { email: string }) {
+	const { locals, request } = getRequestEvent();
+	locals.demoSignIn = true;
 	try {
 		// Sets the session cookie through the `sveltekitCookies` plugin.
 		await auth.api.signInEmail({
 			body: { email: account.email, password: DEMO_PASSWORD },
-			headers: getRequestEvent().request.headers,
+			headers: request.headers,
 		});
 	} catch (e) {
 		if (isAPIError(e) && e.statusCode < 500) error(404, m.auth_demo_unavailable());
 		throw e;
+	} finally {
+		delete locals.demoSignIn;
 	}
 }
 

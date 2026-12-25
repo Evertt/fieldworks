@@ -23,6 +23,7 @@ import type { Component } from "svelte";
 import { parseRoles } from "#lib/auth/index.ts";
 import {
 	formatCents,
+	formatDate,
 	formatMinutes,
 	formatNumber,
 	formatStoredDay,
@@ -170,6 +171,13 @@ const hiddenColumns = (value: unknown) =>
 		.join(", ") || "—";
 /** A number of hours, e.g. "2.5 h". */
 const hours = (value: unknown) => m.common_count_hours_short({ count: Number(value) });
+/** Someone's days on a job of several, as `setWorkerDays()` logs them: "Erik: 5–6 Oct 2026". */
+const workerDays = (value: unknown) => {
+	// Written out, as they were logged at first.
+	if (typeof value === "string") return value;
+	const { name, from, until } = value as { name: string; from: string; until: string };
+	return `${name}: ${formatDate.range(Temporal.PlainDate.from(from), Temporal.PlainDate.from(until))}`;
+};
 /** A number of minutes, e.g. "1 hr, 30 min". */
 const duration = (value: unknown) => formatMinutes(Number(value));
 /** A member's roles as stored (`owner,engineer`), e.g. "Owner, Field engineer". */
@@ -305,6 +313,7 @@ export const coreSubjectTypes = {
 			engineerId: { ref: "engineer" },
 			// Who works on it besides its engineer: the log names those added and removed.
 			colleagueIds: { label: m.activity_field_colleagues, ref: "engineer", set: true },
+			workerDays: { label: m.orders_days_title, format: workerDays },
 			type: { format: labelled("orderType") },
 			status: { format: labelled("orderStatus") },
 			priority: { format: labelled("orderPriority") },

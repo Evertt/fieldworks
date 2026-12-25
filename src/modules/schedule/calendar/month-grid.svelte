@@ -8,6 +8,7 @@
 	import { resolve } from "$app/paths";
 
 	import { formatLongDay, formatNumber, formatWeekday } from "#lib/i18n/index.ts";
+	import { crewOn } from "#lib/orders/index.ts";
 	import { cn } from "#lib/utils.ts";
 
 	import {
@@ -83,7 +84,7 @@
 					{#each orders.slice(0, shown) as order (order.id)}
 						<MonthEntry
 							{order}
-							engineer={order.engineerId ? names.get(order.engineerId) : undefined}
+							engineers={crewOn(order, order.crew, day).map((one) => names.get(one.id) ?? "")}
 							compact
 						/>
 					{/each}

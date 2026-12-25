@@ -1,37 +1,11 @@
-import { inflateSync } from "node:zlib";
-
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, test } from "vite-plus/test";
 
 import { formatCents } from "#lib/i18n/index.ts";
 import type { BillingDocument } from "#modules/invoices/document.ts";
 import { documentPdf } from "#modules/invoices/server/document-pdf.ts";
+import { pdfTexts } from "#unit/pdf.test-support.ts";
 import { day } from "#unit/temporal-support.ts";
-
-/** The texts a PDF shows, in order: its content streams' strings, as pdf-lib writes them. */
-async function textOf(bytes: Uint8Array) {
-	const raw = Buffer.from(bytes);
-	const texts: string[] = [];
-	let at = 0;
-	for (;;) {
-		const start = raw.indexOf("stream", at);
-		if (start < 0) break;
-		const from = raw[start + 6] === 0x0d ? start + 8 : start + 7;
-		const end = raw.indexOf("endstream", from);
-		at = end + 9;
-		let content: string;
-		try {
-			content = inflateSync(raw.subarray(from, end)).toString("latin1");
-		} catch {
-			content = raw.subarray(from, end).toString("latin1");
-		}
-		for (const [, hex] of content.matchAll(/<([0-9A-Fa-f]+)> Tj/g)) {
-			// WinAnsi, the standard fonts' encoding: Latin-1 but for the euro sign.
-			texts.push(Buffer.from(hex, "hex").toString("latin1").replaceAll("\x80", "€"));
-		}
-	}
-	return texts;
-}
 
 const customer = {
 	code: "CUST-0001",
@@ -92,7 +66,7 @@ const credit: BillingDocument & { kind: "creditNote" } = {
 
 describe("an invoice's PDF", () => {
 	test("prints the company address and tax details", async () => {
-		const texts = await textOf(
+		const texts = pdfTexts(
 			await documentPdf(document, {
 				address: "Example 1",
 				email: null,
@@ -107,7 +81,7 @@ describe("an invoice's PDF", () => {
 	});
 	test("is headed as an invoice, with what to pay", async () => {
 		const bytes = await documentPdf(document);
-		const texts = await textOf(bytes);
+		const texts = pdfTexts(bytes);
 		expect(texts).toEqual(
 			expect.arrayContaining(["INVOICE", "INV-2026-00012", "PAID", formatCents(12_100)]),
 		);
@@ -119,7 +93,7 @@ describe("an invoice's PDF", () => {
 describe("a credit note's PDF", () => {
 	test("is headed as a credit note, with the invoice it credits, its reason and negative amounts", async () => {
 		const bytes = await documentPdf(credit);
-		const texts = await textOf(bytes);
+		const texts = pdfTexts(bytes);
 		expect(texts).toEqual(
 			expect.arrayContaining([
 				"CREDIT NOTE",
@@ -141,7 +115,7 @@ describe("a credit note's PDF", () => {
 	});
 
 	test("says when it was settled, as settled rather than paid", async () => {
-		const texts = await textOf(
+		const texts = pdfTexts(
 			await documentPdf({ ...credit, status: "paid", settledOn: day("2026-10-02") }),
 		);
 		expect(texts).toEqual(expect.arrayContaining(["SETTLED", "Settled"]));
@@ -153,7 +127,7 @@ describe("a credit note's PDF", () => {
 		const before = getLocale;
 		overwriteGetLocale(() => "nl");
 		try {
-			const texts = await textOf(await documentPdf(credit));
+			const texts = pdfTexts(await documentPdf(credit));
 			expect(texts).toEqual(expect.arrayContaining(["CREDITNOTA", "Crediteert factuur"]));
 		} finally {
 			overwriteGetLocale(before);

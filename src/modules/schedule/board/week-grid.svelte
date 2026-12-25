@@ -160,17 +160,16 @@
 					{#each orders as order (order.id)}
 						<!-- In a colleague's row it names its engineer, whose card is the one to drag. -->
 						{@const lead =
-							typeof row.id === "number" && order.colleagueIds.includes(row.id)
-								? order.engineerId
-								: null}
+							typeof row.id === "number" && order.engineerId !== row.id ? order.engineerId : null}
 						<OrderCard
 							position={stops.length > 1 && typeof row.id === "number"
 								? stops.indexOf(order) + 1
 								: 0}
 							{order}
+							{day}
 							engineer={lead ? rows.find((each) => each.id === lead)?.name : undefined}
 							pending={drag.isMoving(order)}
-							ondragstart={lead ? undefined : (event) => drag.start(event, order)}
+							ondragstart={lead ? undefined : (event) => drag.start(event, order, day)}
 							ondragend={drag.end}
 							onschedule={() => onschedule(order)}
 						/>

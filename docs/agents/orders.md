@@ -120,6 +120,33 @@ their own time, completes. A query about the engineers of an order asks `worksOn
 `order.engineerId`. The board and phone day show a visit for every colleague. Pricing and assigning go by the lead. The log's `colleagueIds` tells
 those added and removed, in the bell and on their open page.
 
+## Jobs of several days
+
+A job's days run from `scheduledFor` to `scheduledUntil` (`jobSpan()`, `../appointment.ts`), at most
+`MAX_JOB_DAYS`. An engineer's own days on it, the lead's too, are `order_worker_days` rows, counted from
+its first day (`setWorkerDays()`, `src/lib/orders/server/crew.ts`); no row means every day.
+
+- **A day's orders**: select with `plannedOn({ from, until })` (a filter's ranges: `plannedIn()`), never
+  by `order.scheduledFor` alone: `hand-written.spec.ts` refuses it.
+- **Who is there**: `crewOf(ids)` reads each order's engineer and colleagues with their days, and
+  `crewOn(order, crew, day)` picks who works on it that day, in the browser too. Don't join
+  `order_colleague` and `order_worker_days` by hand.
+- **Moving**: `movedWindow(previous, start, until?)` is the one rule, for the server (`moveWindow()`
+  checks it too) and what a page shows before the answer: a job of several days keeps how many and the
+  time it ends, one within a day how long it takes. A plan names a last day with `OrderPlan.until`.
+
+## The work order as a PDF
+
+`readWorkOrder(id, viewer)` (`src/lib/orders/server/work-order.ts`) reads a done order's, and
+`workOrderPdf()` (`work-order-pdf.ts`) draws it: what `signedMail()` attaches and `/work-orders/<id>`
+serves (`serveWorkOrder()`). The page to print starts from the same `readPrintedOrder()`. A module adds a
+part with `contribute(workOrderParts, …)`, reading through the `runner` it gets: the customer reads it, so no
+prices and nothing internal. The mail reads it in its transaction, with the addresses, and draws it after
+the commit; what draws is imported dynamically (it brings pdf-lib). A form that mails sends the customer and
+address it showed (`signedMailFields`), and the office's the order's version. An installed app from before
+the attachment sends no customer: its recipients get the link only. An unsigned sign-off is the record's
+`unsigned`, not `signoff`, which older apps show as signed.
+
 ## Photos
 
 An order's photos are `order_photo` rows (`src/lib/orders/server/photos.ts`), their files in the
@@ -181,7 +208,7 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   the order's condition from the access registry (`visibleOrNone("order", …)`, `#lib/server/access`),
   so a page, a list and `mayRead()` agree. `await officeOrder(number)` (the tenant's),
   `await engineerWork(ref)` (the engineer's own), `await customerWork(access, number)` (with only the units
-  at the contact's sites, `atSites()`) and `await printedWorkOrder(number, await viewer())` (the
+  at the contact's sites, `atSites()`) and `await printedWorkOrder(ref, await viewer())` (the
   office's any, a contact's done orders only: that rule lives there). An order the scope doesn't
   reach reads as `undefined`: the caller 404s with its own message (`engineerOrderNotFound()` on
   the portal). A batch query reads several in as many statements as one:
@@ -193,7 +220,7 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
 - **Job details** live on `order`. The form defaults the site to the first chosen unit.
   Contact fields fall back individually to the site then customer. Keep planning remarks, PO
   and overrides out of customer queries and print. Use `appointment(day, time)` for the start and end, and `moveWindow(previous, start)`
-  for a move. It preserves elapsed duration and clears both ends for a null start. Partners exchange
+  for a move (see "Jobs of several days"). It clears both ends for a null start. Partners exchange
   calendar days in Europe/Amsterdam, including when reconstructing the receiving office's start. The document access rule checks sharing on both list and file requests.
 - **Showing it**: `<WorkUnits units href? showSite? />` (`#lib/orders/components.ts`) lays the
   units out in every shell, each a `<UnitRow>` (`#lib/equipment/components.ts`) linked to its page

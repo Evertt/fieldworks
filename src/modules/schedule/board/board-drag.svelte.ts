@@ -19,16 +19,19 @@ import { applyMove, DEFAULT_TIME, formatDay, type RowId, type ScheduleOrder } fr
 export function createBoardDrag(options: {
 	week: () => string;
 	names: () => Map<number, string>;
-	warn?: (order: ScheduleOrder, id: number, day: Temporal.PlainDate) => boolean;
+	warn?: (order: ScheduleOrder, id: number, day: Temporal.PlainDate) => Promise<boolean>;
 	settled?: () => void;
 }) {
-	let dragging = $state.raw<ScheduleOrder>();
+	/** The order, and which of its days (from 0) the card dragged is on. */
+	let dragging = $state.raw<{ order: ScheduleOrder; nth: number }>();
 	let target = $state<string>();
 	const moving = new SvelteSet<number>();
 	/** How many moves have started: a refresh that a move overlapped may answer from before it. */
 	let started = 0;
 
 	async function move(order: ScheduleOrder, engineerId: number | null, day: Temporal.PlainDate) {
+		// A move of it is on its way: this one was dragged from where it no longer is.
+		if (moving.has(order.id)) return;
 		// Its own cell. Not by the time below: that has lost the order's seconds, if it had any.
 		if (
 			order.engineerId === engineerId &&
@@ -36,7 +39,16 @@ export function createBoardDrag(options: {
 			dayOf(order.scheduledFor).equals(day)
 		)
 			return;
-		if (engineerId && options.warn?.(order, engineerId, day)) return;
+		// Held from here, also while it's asked who is away.
+		moving.add(order.id);
+		let warned = true;
+		await ran(
+			async () => {
+				warned = !!engineerId && !!(await options.warn?.(order, engineerId, day));
+			},
+			m.schedule_move_failed({ number: order.number }),
+		);
+		if (warned) return release(order);
 		// Moves keep the time of day; orders from the backlog start at the default time.
 		const timeZone = getTimeZone();
 		const time =
@@ -46,7 +58,6 @@ export function createBoardDrag(options: {
 				.toString({ smallestUnit: "minute" }) ?? DEFAULT_TIME;
 		const scheduledFor = appointment(day, time);
 
-		moving.add(order.id);
 		started++;
 		const sentAt = Date.now();
 		let answer: Awaited<ReturnType<typeof moveOrder>> | undefined;
@@ -71,6 +82,10 @@ export function createBoardDrag(options: {
 				},
 			);
 		}
+		release(order);
+	}
+
+	function release(order: ScheduleOrder) {
 		moving.delete(order.id);
 		if (!moving.size) options.settled?.();
 	}
@@ -91,10 +106,12 @@ export function createBoardDrag(options: {
 			return started;
 		},
 
-		start(event: DragEvent, order: ScheduleOrder) {
+		/** `day` is the one of the card's cell, if it's planned: a job of several days has one on each. */
+		start(event: DragEvent, order: ScheduleOrder, day?: Temporal.PlainDate) {
 			event.dataTransfer?.setData("text/plain", order.number);
 			if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-			dragging = order;
+			const nth = day && order.scheduledFor ? dayOf(order.scheduledFor).until(day).days : 0;
+			dragging = { order, nth };
 		},
 		end() {
 			dragging = target = undefined;
@@ -112,9 +129,12 @@ export function createBoardDrag(options: {
 		/** Moves the dragged order to the engineer of `row` (or nobody) on `day`. */
 		async drop(event: DragEvent, row: RowId, day: Temporal.PlainDate) {
 			event.preventDefault();
-			const order = dragging;
+			const dropped = dragging;
 			dragging = target = undefined;
-			if (order) await move(order, row === "unassigned" ? null : row, day);
+			if (!dropped) return;
+			// Its second day dropped on Thursday: it starts on Wednesday.
+			const start = day.subtract({ days: dropped.nth });
+			await move(dropped.order, row === "unassigned" ? null : row, start);
 		},
 	};
 }

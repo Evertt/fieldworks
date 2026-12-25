@@ -7,12 +7,12 @@
 	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 
 	import ToolbarBand, { bandButton } from "#lib/components/toolbar-band.svelte";
-	import { currentDay, dayOf, mondayOf } from "#lib/dates.ts";
+	import { currentDay, mondayOf } from "#lib/dates.ts";
 	import { formatLongDay, formatMonth, formatNumber } from "#lib/i18n/index.ts";
-	import { formatWeek } from "#modules/schedule/board/board.ts";
+	import { daysOf, memberSpan } from "#lib/orders/index.ts";
+	import { formatWeek, takes } from "#modules/schedule/board/board.ts";
 	import ScheduleBoard from "#modules/schedule/board/schedule-board.svelte";
 	import {
-		inMonth,
 		periodOf,
 		type ScheduleView,
 		shiftPeriod,
@@ -49,13 +49,12 @@
 	/** The orders planned in the period shown: the band's pill. */
 	const planned = $derived.by(() => {
 		if (month) {
-			return month.orders.filter((order) => inMonth(dayOf(order.scheduledFor!), start)).length;
+			const shown = { from: start, until: periodOf(view, start).end };
+			return month.orders.filter((order) => daysOf(memberSpan(order)!, shown).length).length;
 		}
 		if (!schedule) return 0;
 		if (view === "week") return schedule.orders.length;
-		return schedule.orders.filter(
-			(order) => order.scheduledFor && dayOf(order.scheduledFor).equals(start),
-		).length;
+		return schedule.orders.filter((order) => takes(order, start)).length;
 	});
 
 	const description = $derived.by(() => {

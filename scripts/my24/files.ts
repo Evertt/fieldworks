@@ -43,13 +43,23 @@ export function files(
 	publish: boolean,
 ) {
 	const root = inside(p.source.folder, "files");
+	const absent = new Set(p.source.manifest.missing);
+	/** The file, or why it can't come along: lost before the export, or of a kind or size we refuse. */
 	function load(file: string) {
 		const path = inside(root, file);
+		if (absent.has(file)) return "missing file";
+		const { size } = lstatSync(path);
+		if (!size || size > MAX_DOCUMENT_BYTES) return "empty or too large file";
 		const bytes = read(path);
 		const type = sniffType(bytes, Object.keys(documentTypes) as DocumentType[]);
-		if (!type) throw Error("unsupported file signature");
-		return { type, bytes, path };
+		return type ? { type, bytes, path } : "unsupported file type";
 	}
+	const picture = (file: string) => {
+		const found = load(file);
+		return typeof found !== "string" && found.type === "image/png"
+			? "data:image/png;base64," + found.bytes.toString("base64")
+			: null;
+	};
 	const positions = new Map<number, number>();
 	function attach(
 		key: string,
@@ -64,7 +74,12 @@ export function files(
 			p.skip("empty file", key + " empty file field");
 			return;
 		}
-		const { type, bytes, path } = load(file);
+		const found = load(file);
+		if (typeof found === "string") {
+			p.skip(found, key + " " + found);
+			return;
+		}
+		const { type, bytes, path } = found;
 		const digest = hash(bytes);
 		const photo = kind === "mobile" && type.startsWith("image/") && publish;
 		if (kind === "mobile" && !photo && type.startsWith("image/"))
@@ -162,23 +177,19 @@ export function files(
 		const customer = r.signature_customer;
 		const signedAt = p.source.manifest.signedAt?.[r.id];
 		const canSign =
-			signedAt &&
 			customer &&
 			r.signature_name_customer &&
 			task.ended &&
 			order.status === "completed" &&
 			!signed.has(order.id);
-		if (
-			canSign &&
-			load(customer).type === "image/png" &&
-			(!worker || load(worker).type === "image/png")
-		) {
-			const data = (file: string) => "data:image/png;base64," + load(file).bytes.toString("base64");
+		const signature = signedAt && canSign ? picture(customer) : null;
+		const countersigned = canSign && worker ? picture(worker) : null;
+		if (signedAt && signature && (!worker || countersigned)) {
 			p.put("order_signoff", key, {
 				order_id: order.id,
 				signer_name: r.signature_name_customer,
-				signature: data(customer),
-				engineer_signature: worker ? data(worker) : null,
+				signature,
+				engineer_signature: countersigned,
 				engineer_name: worker
 					? r.signature_name_user || r.signature_name_engineer || task.username || null
 					: null,

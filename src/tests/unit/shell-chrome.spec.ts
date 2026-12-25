@@ -56,7 +56,7 @@ describe("a shell's chrome", () => {
 			offenders(app(), /auth\.api\.signOut\(/, [
 				"src/lib/auth/session.remote.ts",
 				// Signs out to stay on the invitation, for the person it's for to accept it.
-				"src/routes/invite/[id]/invite.remote.ts",
+				"src/routes/invite/[key]/invite.remote.ts",
 			]),
 		).toEqual([]);
 	});

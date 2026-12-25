@@ -54,8 +54,10 @@ export interface Result {
 	hours: number;
 	photos: number[];
 	signoff: {
-		signerName: string;
-		signature: string;
+		signerName: string | null;
+		signature: string | null;
+		/** Not on results sent before a job could be completed without the customer's signature. */
+		unsignedReason?: string | null;
 		engineerName: string | null;
 		engineerSignature: string | null;
 		signedAt: string;

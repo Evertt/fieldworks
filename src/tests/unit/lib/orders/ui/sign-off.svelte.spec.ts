@@ -37,3 +37,15 @@ test("says who in the office collected it, when the sign-off has it", async () =
 
 	await expect.element(page.getByText("Collected by Pieter Bakker")).toBeVisible();
 });
+
+test("of a job the customer didn't sign for, says why and shows only the engineer's", async () => {
+	render(SignOff, {
+		signoff: { ...signoff, signerName: null, signature: null, unsignedReason: "Nobody was there" },
+	});
+
+	await expect
+		.element(page.getByText(/^Completed on .*2026.* without the customer's signature: Nobody/))
+		.toBeVisible();
+	await expect.element(page.getByRole("img", { name: "Signature of Erik Jansen" })).toBeVisible();
+	expect(page.getByRole("img").elements()).toHaveLength(1);
+});
