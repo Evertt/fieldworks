@@ -1,26 +1,31 @@
 <!--
 	@component
 	The invoices module's card on an order's page (`orders.detail.side`, `#lib/orders/extensions.ts`):
-	the invoice the order is on, or, once it's completed, a way to bill it. Nothing for a cancelled
-	order that was never invoiced.
+	the invoice the order is on, or, once it's completed, a way to bill it. Nothing before that.
 -->
 <script lang="ts">
-	import { resolve } from "$app/paths";
 	import PlusIcon from "@lucide/svelte/icons/plus";
 
+	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatDate, messageParts } from "#lib/i18n/index.ts";
 
 	import { invoiceStateDisplay } from "../../display.ts";
 	import { getOrderInvoice } from "../../invoices.remote.ts";
 	import InvoiceLink from "../../ui/invoice-link.svelte";
+	import { newInvoiceHref } from "../../ui/new-invoice.ts";
 
-	let { number }: { number: string } = $props();
+	let { number, id }: { number: string; id: number } = $props();
 
 	const data = $derived(await getOrderInvoice(number));
+	// Whether it can be billed follows its status.
+	refreshOnRecordChange(
+		() => ({ type: "order", id }),
+		() => getOrderInvoice(number).refresh(),
+	);
 </script>
 
-{#if data.invoice || data.status !== "cancelled"}
+{#if data.invoice || data.voided.length || data.status === "completed"}
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{m.invoices_column_invoice()}</Card.Title>
@@ -53,18 +58,10 @@
 					</p>
 				{/if}
 				{#if !data.invoice && data.status === "completed"}
-					<Button
-						variant="outline"
-						size="sm"
-						href="{resolve('/(app)/(modules)/invoices/new')}?customer={encodeURIComponent(
-							data.customerCode,
-						)}"
-					>
+					<Button variant="outline" size="sm" href={newInvoiceHref(data.customerCode)}>
 						<PlusIcon data-icon="inline-start" />
 						{m.invoices_new_for_customer()}
 					</Button>
-				{:else if !data.invoice}
-					<p class="text-muted-foreground">{m.invoices_once_completed()}</p>
 				{/if}
 			</Card.Content>
 		{/if}

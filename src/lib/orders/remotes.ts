@@ -8,3 +8,6 @@ export * from "./photos.remote.ts";
 export * from "./time/time.remote.ts";
 export * from "./assistant/assistant.remote.ts";
 export * from "./detail/triage.remote.ts";
+export { getOrderDocuments } from "./documents/documents.remote.ts";
+export { getOfficeThread } from "./messages/messages.remote.ts";
+export { getSupplierCosts } from "./supplier-costs/supplier-costs.remote.ts";

@@ -78,5 +78,7 @@
 	"schedule_later": "Zet {number} later",
 	"schedule_keep_times": "De afspraaktijden blijven gelijk.",
 	"schedule_arranged": "Volgorde opgeslagen",
-	"schedule_stop_log": "{name} · Stop {position}"
+	"schedule_stop_log": "{name} · Stop {position}",
+	"schedule_plan": "Inplannen",
+	"schedule_replan": "Verplaatsen"
 }

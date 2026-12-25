@@ -213,7 +213,6 @@
 	"materials_order_line_quantity": "Quantity",
 	"materials_parts_title": "Parts used",
 	"materials_parts_description": "The materials on this unit's completed orders.",
-	"materials_parts_empty": "No materials used on this unit yet.",
 	"materials_parts_orders": [
 		{
 			"declarations": [

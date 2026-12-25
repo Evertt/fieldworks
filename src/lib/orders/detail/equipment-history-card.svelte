@@ -1,6 +1,6 @@
 <!--
 	@component
-	Other orders for the same units as an order (any of them), for context.
+	Other orders for the same units as an order (any of them), for context: at least one.
 -->
 <script lang="ts">
 	import EnumBadge from "#lib/components/enum-badge.svelte";
@@ -31,44 +31,29 @@
 		</Card.Description>
 	</Card.Header>
 	<Card.Content>
-		{#if history.length}
-			<Table.Root>
-				<Table.Header>
+		<Table.Root>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>{m.orders_column_order()}</Table.Head>
+					<Table.Head>{m.orders_column_type()}</Table.Head>
+					<Table.Head>{m.orders_column_status()}</Table.Head>
+					<Table.Head class="text-right">{m.orders_column_created()}</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each history as other (other.id)}
 					<Table.Row>
-						<Table.Head>{m.orders_column_order()}</Table.Head>
-						<Table.Head>{m.orders_column_type()}</Table.Head>
-						<Table.Head>{m.orders_column_status()}</Table.Head>
-						<Table.Head class="text-right">{m.orders_column_created()}</Table.Head>
+						<Table.Cell>
+							<OrderLink number={other.number} />
+						</Table.Cell>
+						<Table.Cell><TypeLabel type={other.type} /></Table.Cell>
+						<Table.Cell><EnumBadge display={orderStatusDisplay} value={other.status} /></Table.Cell>
+						<Table.Cell class="text-right tabular-nums">
+							{formatDate(other.createdAt)}
+						</Table.Cell>
 					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each history as other (other.id)}
-						<Table.Row>
-							<Table.Cell>
-								<OrderLink number={other.number} />
-							</Table.Cell>
-							<Table.Cell><TypeLabel type={other.type} /></Table.Cell>
-							<Table.Cell
-								><EnumBadge display={orderStatusDisplay} value={other.status} /></Table.Cell
-							>
-							<Table.Cell class="text-right tabular-nums">
-								{formatDate(other.createdAt)}
-							</Table.Cell>
-						</Table.Row>
-					{/each}
-				</Table.Body>
-			</Table.Root>
-		{:else}
-			<Empty.Root class="p-6">
-				<Empty.Header>
-					<Empty.Title>{m.orders_history_empty_title()}</Empty.Title>
-					<Empty.Description>
-						{units.length === 1
-							? m.orders_history_empty_description()
-							: m.orders_history_empty_units_description()}
-					</Empty.Description>
-				</Empty.Header>
-			</Empty.Root>
-		{/if}
+				{/each}
+			</Table.Body>
+		</Table.Root>
 	</Card.Content>
 </Card.Root>

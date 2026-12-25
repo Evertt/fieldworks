@@ -145,6 +145,34 @@ describe("in North", () => {
 	/** The first order on it. */
 	let first: string;
 
+	test("an order completed on its page can be invoiced at once, on its own", async () => {
+		const { page } = app;
+		const [order] = await rows<{ id: number; number: string }>(
+			`select id, number from "order" where organization_id = ? and status = 'in_progress'
+			 order by id limit 1`,
+			[north.id],
+		);
+		await app.go(`/orders/${order.number}`);
+		const invoice = page.locator("[data-next-step]").getByRole("link", { name: "Invoice" });
+		expect(await invoice.count()).toBe(0);
+		const status = (label: string) =>
+			page.getByRole("button", { name: `Change status of ${order.number}: ${label}` });
+		await status("In progress").click();
+		await page.getByRole("option", { name: "Completed" }).click();
+		await card("Invoice").waitFor();
+		await invoice.click();
+		await page.waitForURL((url) => url.pathname === "/invoices/new");
+		await quiet(page);
+		await expect.poll(() => values(orderBoxes(), true)).toEqual([String(order.id)]);
+		expect(await values(itemBoxes(), true)).toEqual([]);
+
+		// As it was: the tests after this count what's billable.
+		await app.go(`/orders/${order.number}`);
+		await status("Completed").click();
+		await page.getByRole("option", { name: "In progress" }).click();
+		await invoice.waitFor({ state: "detached" });
+	});
+
 	test("an order that isn't invoiced offers a new invoice for its customer", async () => {
 		const { page } = app;
 		[{ number: first }] = await billableOrders(customer.id);
@@ -270,7 +298,7 @@ describe("in North", () => {
 		const { page } = app;
 		await app.go(`/orders/${first}`);
 		expect(await page.getByRole("link", { name: "Edit" }).count()).toBe(0);
-		expect(await page.getByRole("button", { name: "Delete" }).count()).toBe(0);
+		expect(await page.getByRole("button", { name: "More actions" }).count()).toBe(0);
 		await app.go(`/orders/${first}/edit`);
 		await page.getByText(`${first} is invoiced`).waitFor();
 		expect(await page.getByRole("button", { name: "Save order" }).count()).toBe(0);

@@ -6,7 +6,16 @@
  */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
-import { countIn, isRemote, organizations, rows, useApp, value, quiet } from "#e2e/app.ts";
+import {
+	askToDelete,
+	countIn,
+	isRemote,
+	organizations,
+	rows,
+	useApp,
+	value,
+	quiet,
+} from "#e2e/app.ts";
 
 import {
 	activeContract,
@@ -156,7 +165,7 @@ describe("in North", () => {
 
 	test("deleting it returns to the list without it, and Undo puts it back", async () => {
 		const { page } = app;
-		await page.getByRole("button", { name: "Delete" }).click();
+		await askToDelete(page);
 		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/contracts");
 		await quiet(page);

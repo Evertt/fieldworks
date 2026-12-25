@@ -15,7 +15,7 @@ import {
 	deleteEquipmentCategory,
 	getCategorySettings,
 } from "#lib/equipment/categories/categories.remote.ts";
-import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
+import { setOrderStatus } from "#lib/orders/order-status.remote.ts";
 import { getOrder } from "#lib/orders/order.remote.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import {

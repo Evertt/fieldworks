@@ -67,7 +67,8 @@ test("an open portal shows what the office assigns, changes and cancels, without
 		await editOrder(office, number, async (form) => {
 			await form.getByLabel("Status").selectOption("cancelled");
 		});
-		await card.waitFor({ state: "detached" });
+		// All its cards: a job of several days has one for each.
+		await expect.poll(() => card.count()).toBe(0);
 	} finally {
 		await office.context().close();
 	}

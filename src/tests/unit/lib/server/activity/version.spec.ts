@@ -17,7 +17,7 @@ import { getEquipment, updateEquipment } from "#lib/equipment/equipment.remote.t
 import { bulkSetEquipmentStatus } from "#lib/equipment/list/equipment-list.remote.ts";
 import { failedFormPart } from "#lib/extensions/form-part-key.ts";
 import { setOrderColleagues } from "#lib/orders/detail/colleagues.remote.ts";
-import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
+import { setOrderStatus } from "#lib/orders/order-status.remote.ts";
 import { getOrder, updateOrder } from "#lib/orders/order.remote.ts";
 import { addPhotos } from "#lib/orders/photos.remote.ts";
 import type { ActivityRecord } from "#lib/server/activity/index.ts";

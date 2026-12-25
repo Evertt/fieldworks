@@ -74,7 +74,6 @@
 	"docks_simulation_title": "Salvo simulation",
 	"docks_card_title": "Docks",
 	"docks_card_description": "This customer's dock positions and their live state.",
-	"docks_card_empty": "No docks at this customer's sites.",
 	"docks_add": "Add dock",
 	"docks_edit": "Edit dock",
 	"docks_edit_named": "Edit {code}",
@@ -189,5 +188,6 @@
 	"docks_component_storage": "Keeps the Salvo keys of free docks. Taking one out is recorded and linked to the driver, the plate and the load.",
 	"docks_component_beacon_title": "Beacon",
 	"docks_component_beacon": "The dock's status on the spot: red (do not enter), orange (waiting for the lock), green (safe to load), off (dock free).",
-	"docks_components_note": "The process stays as it is: check in → lock → door open → check out. Salvo adds key-bound safeguarding, so each step is physically enforced."
+	"docks_components_note": "The process stays as it is: check in → lock → door open → check out. Salvo adds key-bound safeguarding, so each step is physically enforced.",
+	"docks_add_first": "Dock"
 }

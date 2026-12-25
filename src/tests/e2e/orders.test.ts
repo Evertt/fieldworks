@@ -153,7 +153,7 @@ describe("in North", () => {
 			const { page } = app;
 			await app.go(`/orders/${invoiced.number}`);
 			expect(await page.getByRole("link", { name: "Edit" }).count()).toBe(0);
-			expect(await page.getByRole("button", { name: "Delete" }).count()).toBe(0);
+			expect(await page.getByRole("button", { name: "More actions" }).count()).toBe(0);
 
 			await app.go(`/orders/${invoiced.number}/edit`);
 			await page.getByText(`${invoiced.number} is invoiced`).waitFor();

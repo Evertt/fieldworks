@@ -81,6 +81,7 @@ test("a record's points are named alike for every domain, with the list's it ask
 		detail: {
 			main: { id: "orders.detail.main", kind: "slot" },
 			side: { id: "orders.detail.side", kind: "slot" },
+			add: { id: "orders.detail.add", kind: "slot" },
 		},
 		list: { bulk: { id: "orders.list.bulk", kind: "bulk" } },
 	});

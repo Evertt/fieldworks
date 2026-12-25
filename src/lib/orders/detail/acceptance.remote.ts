@@ -18,7 +18,11 @@ import { getOrder } from "../order.remote.ts";
 import { orderCommitted } from "../server/hooks.ts";
 import { transitionOrder } from "../server/lifecycle.ts";
 
-/** The engineers an accepted order can be planned for: the tenant's active ones. */
+/**
+ * The engineers an accepted order can be planned for: the tenant's active ones. The pages take them
+ * from `getAssignableEngineers()`; this stays for the mobile apps installed before that.
+ * @public
+ */
 export const getAcceptanceOptions = forMembers.query(async () => ({
 	engineers: await db
 		.select({ id: engineer.id, name: engineer.name, specialty: engineer.specialty })

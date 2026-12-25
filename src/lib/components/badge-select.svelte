@@ -98,9 +98,6 @@
 	/** A split badge, which the list lines up with rather than with the arrow. */
 	let anchor = $state<HTMLElement | null>(null);
 
-	// Follows `current`, and holds the value chosen until the caller passes it (or goes back).
-	let selected = $derived(current.value);
-
 	const takeFocus: Attachment<HTMLElement> = (element) => {
 		if (focused) element.focus();
 		focused = false;
@@ -130,7 +127,8 @@
 <!-- The select, or until it's needed, a plain button that looks the same. -->
 {#snippet chooser(classes: string, content: Snippet)}
 	{#if active}
-		<SelectPrimitive.Root type="single" bind:value={selected} bind:open onValueChange={choose}>
+		<!-- Always `current`'s: a change that's refused leaves nothing to take back. -->
+		<SelectPrimitive.Root type="single" bind:value={() => current.value, choose} bind:open>
 			<SelectPrimitive.Trigger
 				class={classes}
 				aria-label={name}

@@ -12,7 +12,7 @@ material in `node_modules/.mockup/presentation-files/`:
 
 - the brand philosophy
 - the NL and EN presentations
-- the proposals to Riedel Ede and SOLOFY/Salvo
+- the proposals to a customer and to a manufacturer
 - the Partner Bonus brochure
 - the documents on the app's parts
 
@@ -24,7 +24,7 @@ system, My24Service, does.
 Every claim carries its basis:
 
 - **[S]** stated in his material, with the source: CO = Connect-onderdelen, EN = EN presentation,
-  RIE = Riedel proposal, SOL = SOLOFY proposal, PB = Partner Bonus brochure, PR = NL presentation,
+  CUS = customer proposal, MAN = manufacturer proposal, PB = Partner Bonus brochure, PR = NL presentation,
   MF = brand philosophy, My24 = My24Service.
 - **[I]** inferred from it.
 - **[G]** a guess.
@@ -32,6 +32,8 @@ Every claim carries its basis:
 The guesses are collected under "Questions for the real product owner": a short list that's worth
 his ten minutes. The role-player's notes, with quotes, are kept outside the repo (session
 scratchpad).
+
+_Customers' names, usage figures and prices were left out of this version._
 
 ## 0. Version 1: what My24Service changes
 
@@ -48,14 +50,11 @@ are tagged [S: My24 …]. The sections below are corrected where version 1 contr
 - **Three clients:** a Vue web app (planners, admins, customers); the Flutter `my24app` for every
   role, engineers included; and `shltr_flutter` (since 2024) for customers' staff and planners.
 - **"SHLTR Connect" already exists.** It's the `shltr` product family: its own theme and app,
-  served on shltr-connect.com, with 9 tenants.
-- **About 24 real tenants.** The heaviest isn't SHLTR but **Rite-Hite**, a dock and door company:
-  in 15 days it had 129 orders, 93 signed work orders, 176 material lines and 126 photos. In the
-  same period `shltr-installation` had 19 orders and 7 signed work orders. **Selling to other
-  companies isn't a future plan; it's the current business.**
+  served on shltr-connect.com, with several tenants.
+- **Many real tenants.** The heaviest user isn't SHLTR but **another service company**. **Selling to other companies isn't a future plan; it's the current business.**
 - **How SHLTR is set up:**
-  - Each SHLTR customer (Riedel, Amex, Poelgeest, Smurfit, …) is a tenant with branches.
-  - Their orders are copied to SHLTR's maintenance tenant (10 partners, 187 copied orders).
+  - Each SHLTR customer is a tenant with branches.
+  - Their orders are copied to SHLTR's maintenance tenant.
   - A planner accepts or rejects each order, and the answer goes back to the customer's
     original.
 - **What it tracks and does:**
@@ -71,14 +70,13 @@ are tagged [S: My24 …]. The sections below are corrected where version 1 contr
 - **The engineer app** registers start and end codes, hours and km (travel, extra and unforeseen
   work), materials from a stock location, photos, files, and an extra order from the field. The
   engineer and the customer sign, and that emails the work-order PDF. **It works online only.**
-- **Invoices and quotations exist but are hardly used:** 3 invoices and 13 quotations across all
-  real tenants.
+- **Invoices and quotations exist but are hardly used.**
 - **Checklists were specified in 2019 and never built.** They covered fire doors, dock levellers
   and overhead doors: good / fault / n.a. / quote, a sticker, and "order parts for dock no. (photo
   of the old part)", estimated at 84 hours. It's **the oldest unmet need**. [S: My24
   my24service/TODO.md]
-- **Customers mostly read.** At Riedel in 15 days: 167 equipment reads, 83 document reads, 58
-  schedule views, 3 orders created and 7 QR scans.
+- **Customers mostly read:** units first, then documents and the schedule. Creating orders and
+  scanning QR codes are rare.
 - **The mockup partly reskins version 1.** The customer card's floor area, parking and
   workstations, and the Technical/Facility documents come from the existing shltr dashboard. The
   webshop and 3D module were tried as iframes and are switched on for no one.
@@ -109,7 +107,6 @@ are tagged [S: My24 …]. The sections below are corrected where version 1 contr
 - Contracts that only count visits become a schedule of due inspections and visits per unit.
 - Customers can't browse their units in the app ("binnenkort", coming soon).
 - The engineer app gains offline work.
-- Feature gating is enforced only in the browser; status logic is matched by regex.
 - Quotes and invoices: decide whether they belong at all.
 
 **Missing from the presentations, but users depend on it:**
@@ -133,7 +130,7 @@ are tagged [S: My24 …]. The sections below are corrected where version 1 contr
   existing tenants too**, not a system for SHLTR alone. The first thing to ship stands (checklist
   per unit plus status), but **inside the existing order, work-order and QR flow**.
 - **Two hats.** SHLTR still decides the product's direction, but **the existing tenants' daily
-  work (Rite-Hite's above all) is a guard rail** it can't overrule.
+  work (the heaviest user's above all) is a guard rail** it can't overrule.
 - **Personas (2).**
   - Planner: the accept step and the dispatch board are now confirmed.
   - Engineer: phone app, online only; hours, km, materials, photos and signatures already go into
@@ -167,15 +164,15 @@ are tagged [S: My24 …]. The sections below are corrected where version 1 contr
   dezelfde status voor servicedesk en klant". A signal is a bad condition, an expired inspection
   or a breakdown. [S: CO p5]
 - **Commercial half.** Move from selling once to lasting customer value: per-asset subscriptions,
-  parts linked to findings, and a Partner Bonus wallet that keeps customers buying. [S: EN p22, RIE
+  parts linked to findings, and a Partner Bonus wallet that keeps customers buying. [S: EN p22, CUS
   p12, PB]
 - **Who feels it.**
   - **SHLTR's planners and servicedesk:** hardest, every day. [I]
-  - **Customers' facility managers:** strongly, in peaks: audits, breakdowns, budget. [S: RIE p2]
+  - **Customers' facility managers:** strongly, in peaks: audits, breakdowns, budget. [S: CUS p2]
   - **The owner:** constantly, as reactive revenue. [S/I: EN p22]
   - **Engineers:** on every job, a missing history and not knowing the part. [I/G]
   - **Manufacturers:** strategically, because they lose sight of their products after delivery.
-    [S: EN p22, SOL p2]
+    [S: EN p22, MAN p2]
 - **Current alternatives.** My24Service runs orders, the planning board, QR breakdown reports by
   customers, a planner's acceptance step, and one signed PDF per order. But it has:
   - free-text unit states
@@ -194,14 +191,14 @@ are tagged [S: My24 …]. The sections below are corrected where version 1 contr
   - The office plans from "kritiek/aandacht" (critical / needs attention).
   - The customer sees the same status.
 
-  Everything else hangs off this. [I: RIE p9–12, CO p2–5]
+  Everything else hangs off this. [I: CUS p9–12, CO p2–5]
 
 - **What it is not.**
   - Not a safety system. [S: EN p23]
   - Not a ledger: "de administratie van SHLTR is leidend". [S: PB p10]
   - Not a CRM, or AI that acts on its own. [S: Focus AI "pas uitvoeren nadat jij akkoord geeft"]
   - Not a building-management platform.
-  - Not custom per customer. [I: SOL p4]
+  - Not custom per customer. [I: MAN p4]
 - **Two hats.** When SHLTR-the-user and SHLTR-the-seller conflict, **SHLTR's own daily use wins**.
   It's "the proven base" he sells [S: EN p21]. But nothing SHLTR-specific is hard-coded: name,
   bonus percentages and product groups are settings, for a white label ("own logo, own customer
@@ -260,35 +257,35 @@ wins. [I: CO p3, p5; My24]
 - **Caveat.** The owner's picture, as their employer; the material barely mentions them. **The
   weakest persona: validate it first.**
 
-### C. The customer's facility manager (e.g. Riedel Ede)
+### C. The customer's facility manager
 
 - **Role and context.** Answers for safety inspections, breakdowns and costs (energy included) at
-  one or more sites. [S: RIE p2]
+  one or more sites. [S: CUS p2]
 - **Use.** An **occasional visitor**: a few times a month, around a breakdown, an audit or a
-  budget meeting. The proposal says "dagelijks" (daily); weekly is more realistic. [S: RIE p11; G]
-  **Mostly a reader:** at Riedel, 15 days held 167 equipment reads, 83 document reads and 58
-  schedule views, against 3 orders and 7 QR scans. [S: My24 prod-logs]
+  budget meeting. The proposal says "dagelijks" (daily); weekly is more realistic. [S: CUS p11; G]
+  **Mostly a reader:** the logs show far more reading of units, documents and the schedule than
+  orders or QR scans. [S: My24 prod-logs]
 - **Setting.** An office PC, or a phone on the shop floor; reports breakdowns by the QR code on the
   unit. [S: My24]
 - **Sophistication.** Must understand the status "in één oogopslag" (at a glance). [S: CO p2]
 - **Frustrations.** Data, inspections and reports are scattered across suppliers; energy shows up
-  only on the invoice; proving compliance to an auditor takes days. [S: RIE p2; I]
+  only on the invoice; proving compliance to an auditor takes days. [S: CUS p2; I]
 - **Goals.**
   - Functional: one register, everything inspected, fast repairs.
   - Emotional: safe and covered.
   - Social: in control in front of the director or an inspector, with a clean PDF "voor overleg
-    en rapportage" (for meetings and reporting). [S: RIE p8]
+    en rapportage" (for meetings and reporting). [S: CUS p8]
 - **Quote.** "I want to open it and see: everything green, or what you're already doing about it."
 
 ### Deliberately secondary
 
-| Who                                            | Minimum need                                                                                                                                            |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Customer's purchasing / partner contact        | Partner level, progress and Wallet, read-only and honest; order parts with Parts Credit; never an "expected" amount shown as spendable. [S: PB p6, p10] |
-| Dock planner / driver at the customer          | Live dock status and escalation (Salvo); a later phase. [S: EN p14–17]                                                                                  |
-| Manufacturer's account manager (Salvo/Castell) | Their branding; their connected assets, service and parts requests, recurring revenue. Not their own workflows. [S: SOL p18, p26]                       |
-| SHLTR management                               | KPIs: connected assets, MRR, overdue inspections, parts sold. [S: SOL p18]                                                                              |
-| Energy users                                   | The energy module as it is; it doesn't shape the core. [I]                                                                                              |
+| Who                                     | Minimum need                                                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customer's purchasing / partner contact | Partner level, progress and Wallet, read-only and honest; order parts with Parts Credit; never an "expected" amount shown as spendable. [S: PB p6, p10] |
+| Dock planner / driver at the customer   | Live dock status and escalation; a later phase. [S: EN p14–17]                                                                                          |
+| Manufacturer's account manager          | Their branding; their connected assets, service and parts requests, recurring revenue. Not their own workflows. [S: MAN p18, p26]                       |
+| SHLTR management                        | KPIs: connected assets, MRR, overdue inspections, parts sold. [S: MAN p18]                                                                              |
+| Energy users                            | The energy module as it is; it doesn't shape the core. [I]                                                                                              |
 
 ## 3. Jobs to be done
 
@@ -327,20 +324,20 @@ Emotional and social jobs:
 | ---------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
 | Planner          | My24Service, plus Excel, email, phone and memory                                            | Orders, the planning board, signatures and QR reporting all work, and customers are onboarded | Free-text states, no checklists, no ranking, no part links | High: customers, QR codes, the app and history all live there     |
 | Engineer         | My24Service app (hours, km, materials, photos, signatures; online only), checks from memory | Familiar; signing works                                                                       | Free text, no checklist                                    | The new tool must be at least as fast                             |
-| Facility manager | Supplier PDFs, Excel, email                                                                 | —                                                                                             | Nothing is in one place                                    | Low, if SHLTR fills the data (it does the inventory) [S: RIE p11] |
+| Facility manager | Supplier PDFs, Excel, email                                                                 | —                                                                                             | Nothing is in one place                                    | Low, if SHLTR fills the data (it does the inventory) [S: CUS p11] |
 
 ## 4. Journeys
 
 ### (a) The planner's morning, with a breakdown call
 
-| Phase           | Today                                                                                                                                           | Desired                                                                                                                                                                                                                                                         |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 7:30 Open       | My24Service on one screen, an Excel inspection list on the other; "what's due" lives in Excel and his head (15 min). Neutral, slightly anxious. | **One "needs attention today" view**: orders to accept, critical units (condition <40% or inspection expired) [S: CO p3], inspections and visits due, overdue on top. "That's my day." In control.                                                              |
-| Accept          | One by one, free-text "deur sluit niet" (door doesn't close); calls the customer to ask which door and how urgent (10–30 min).                  | Accept with the unit, its history and the likely part already attached; fewer calls.                                                                                                                                                                            |
-| Find what's due | Filters Excel, cross-checks "N visits per year" against what's done (30+ min). Frustrated.                                                      | No separate step: it's in the first view.                                                                                                                                                                                                                       |
-| Plan            | Drags to engineers; WhatsApps "spring package on the van?", checks stock with the warehouse (≈30 min).                                          | Plans criticals straight from the list; the suggested part shows stock and is **reserved in the same step** [S: CO p3, p5].                                                                                                                                     |
-| 9:10 Breakdown  | Amex: dock 6 stuck open, trucks waiting. Drops everything, phones engineers, reshuffles the board, calls back (20–40 min). **Peak stress.**     | The order is already in from the QR scan on that unit, with its last checklist; he sees who's nearest with a free slot and reassigns; the customer sees "gepland, monteur X, ±11:00" (planned, engineer X, around 11:00) **without a callback**. Back in 5 min. |
-| Resume          | Lost his place in Excel; one critical unit slips to next week.                                                                                  | **The list kept its place**; ends with zero criticals unplanned.                                                                                                                                                                                                |
+| Phase           | Today                                                                                                                                              | Desired                                                                                                                                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7:30 Open       | My24Service on one screen, an Excel inspection list on the other; "what's due" lives in Excel and his head (15 min). Neutral, slightly anxious.    | **One "needs attention today" view**: orders to accept, critical units (condition <40% or inspection expired) [S: CO p3], inspections and visits due, overdue on top. "That's my day." In control.                                                              |
+| Accept          | One by one, free-text "deur sluit niet" (door doesn't close); calls the customer to ask which door and how urgent (10–30 min).                     | Accept with the unit, its history and the likely part already attached; fewer calls.                                                                                                                                                                            |
+| Find what's due | Filters Excel, cross-checks "N visits per year" against what's done (30+ min). Frustrated.                                                         | No separate step: it's in the first view.                                                                                                                                                                                                                       |
+| Plan            | Drags to engineers; WhatsApps "spring package on the van?", checks stock with the warehouse (≈30 min).                                             | Plans criticals straight from the list; the suggested part shows stock and is **reserved in the same step** [S: CO p3, p5].                                                                                                                                     |
+| 9:10 Breakdown  | A customer's dock 6 stuck open, trucks waiting. Drops everything, phones engineers, reshuffles the board, calls back (20–40 min). **Peak stress.** | The order is already in from the QR scan on that unit, with its last checklist; he sees who's nearest with a free slot and reassigns; the customer sees "gepland, monteur X, ±11:00" (planned, engineer X, around 11:00) **without a callback**. Back in 5 min. |
+| Resume          | Lost his place in Excel; one critical unit slips to next week.                                                                                     | **The list kept its place**; ends with zero criticals unplanned.                                                                                                                                                                                                |
 
 Times and feelings are [G]; the My24Service steps are [S].
 
@@ -363,8 +360,8 @@ Times and feelings are [G]; the My24Service steps are [S].
 
 | Phase          | Today                                                                                                                                                                          | Desired                                                                                                                                                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Arrive         | Opens the order in the app; the unit's history is hard to see (5–10 min).                                                                                                      | **Scans the unit's QR code** (or picks it from the order), and sees the unit card: last inspection, open findings, condition [S: SOL p6].                                            |
-| Inspect        | NEN checks from memory or paper; gloves, ladder, cold (20–30 min).                                                                                                             | The fixed checklist for the unit's type, **one point at a time, big goed / afkeur / n.v.t. (good / rejected / not applicable) buttons**, **fully offline**. [S: RIE p10; I: offline] |
+| Arrive         | Opens the order in the app; the unit's history is hard to see (5–10 min).                                                                                                      | **Scans the unit's QR code** (or picks it from the order), and sees the unit card: last inspection, open findings, condition [S: MAN p6].                                            |
+| Inspect        | NEN checks from memory or paper; gloves, ladder, cold (20–30 min).                                                                                                             | The fixed checklist for the unit's type, **one point at a time, big goed / afkeur / n.v.t. (good / rejected / not applicable) buttons**, **fully offline**. [S: CUS p10; I: offline] |
 | Rejected point | Cables frayed at the drum, none on the van; a photo in the app and a free-text note, linked to nothing (no part, no follow-up). "Hopefully someone follows this up." [S: My24] | One tap: afkeur, a photo and a short note; **the matching part is suggested** and becomes a follow-up for the office [S: PB p7]. Relieved.                                           |
 | Sign           | Hunts for the contact; both sign one PDF for the whole order (5–15 min).                                                                                                       | The customer signs once for the visit; the report shows per unit what was checked and rejected; condition, inspection date and status update by themselves [S: CO p2].               |
 | Leave          | Phones the office about the part.                                                                                                                                              | No call needed.                                                                                                                                                                      |
@@ -386,7 +383,7 @@ Times and feelings are [G]; the My24Service steps are [S].
 | Breaks   | Dock 6 won't close; walks over, scans the QR code (if they remember) or phones. Anxious: trucks waiting, the cold store open.                                                   | Scans the QR code: the unit is already identified; two taps: storing (breakdown), a photo, "trucks waiting".                                                                |
 | Waits    | Until the planner accepts it, **silence**; after that, status emails and the order with its date in the portal [S: My24]. Calls when it takes long. Smaller than first thought. | **Follows it like a parcel**: received → accepted → planned (engineer, time) → on the way → done, with a notification at each step. Reassured. [I: CO p5 "dezelfde status"] |
 | Resolved | The engineer fixes it; they sign; a PDF arrives by mail into a folder. Will it recur? Unknown.                                                                                  | The report sits on the unit's card; rejected parts show as "aandacht" with advice and a price to approve [S: EN p24–25].                                                    |
-| Audit    | Two weeks of collecting PDFs from email and suppliers into Excel. Anxious, days of work.                                                                                        | Open the site, filter fire doors: all green or "gepland"; **one PDF per site with the history per year**; 10 minutes [S: RIE p9–10]. Safe, competent.                       |
+| Audit    | Two weeks of collecting PDFs from email and suppliers into Excel. Anxious, days of work.                                                                                        | Open the site, filter fire doors: all green or "gepland"; **one PDF per site with the history per year**; 10 minutes [S: CUS p9–10]. Safe, competent.                       |
 
 - **Make-or-break.** The first breakdown after go-live: if they report it in the portal and still
   have to phone to learn anything, they never use the portal again.
@@ -404,17 +401,17 @@ Times and feelings are [G]; the My24Service steps are [S].
   - Planners have dropped Excel and stopped saying "I'll check and call you back".
   - Every inspection is done on the checklist, and findings are per unit, not free text.
   - Customers report in the portal and stop phoning about status.
-  - Riedel renews and adds assets, and audits are no stress.
+  - The pilot customer renews and adds assets, and audits are no stress.
   - Parts sales come from findings.
-  - There's a real reference to show Salvo. [I; S: EN p21, RIE p11–14]
+  - There's a real reference to show manufacturers. [I; S: EN p21, CUS p11–14]
 - **North star.** **Connected units with a valid inspection (last 12 months) done on the digital
   checklist.** Each one is:
-  - licence revenue [S: RIE p12, €3.50 per asset]
+  - licence revenue [S: CUS p12, per asset]
   - proof the engineer used the checklist
   - a status the customer can trust.
 
   Baseline: 0 (My24Service has no checklists). Target [G]: 80% of contract units within 6 months,
-  100% at Riedel. The total number of units is unknown.
+  100% at the pilot customer. The total number of units is unknown.
 
 - **Guard rails (must not get worse)** [I]:
   - planner time per order
@@ -425,11 +422,11 @@ Times and feelings are [G]; the My24Service steps are [S].
   - **wrong statuses: a false "in orde" (all clear) on a fire door is a safety and liability
     risk**
   - an unspendable bonus shown as spendable [S: PB p6]
-  - **existing tenants' daily flows keep working**: Rite-Hite's work orders, hours and materials
-    above all [S: My24 prod-logs]
+  - **existing tenants' daily flows keep working**: the heaviest user's work orders, hours
+    and materials above all [S: My24 prod-logs]
   - the QR stickers already on site keep resolving
   - copying orders between partners, with accept/reject, keeps working
-- **Leading indicators** [S: SOL p18; I: the selection]:
+- **Leading indicators** [S: MAN p18; I: the selection]:
   - units registered with a type and checklist
   - visits closed with a completed checklist
   - criticals planned within 5 working days [S: CO p3]
@@ -441,7 +438,7 @@ Times and feelings are [G]; the My24Service steps are [S].
   - The owner sits with the planners in the first weeks, plus a weekly 15-minute "what annoyed
     you" session.
   - The engineers' Monday briefing, plus a few ride-alongs.
-  - Direct contact with Riedel and the pilots, and a thumbs up or down on each closed breakdown.
+  - Direct contact with the pilot customers, and a thumbs up or down on each closed breakdown.
   - The owner decides, with one planner as key user. [G: not organised yet]
 
 Telemetry events weren't specified; the indicators above can be counted from the data the product
@@ -493,7 +490,7 @@ How this discovery answers the open points of [ui-consistency.md](../plans/ui-co
 - **Decision A (hero banners): drop them.** The owner calls the big teal banner headers "demo
   only". `PageHeader` everywhere.
 - **The dock and truck drawings and the energy simulation are demo material.** Building energy and
-  Salvo docks are real ideas, but modules for specific customers. Keep their illustrations
+  connected docks are real ideas, but modules for specific customers. Keep their illustrations
   contained, and none of it shapes the core design.
 - **The theme's colours change direction.** Lagoon's teal comes from Lovable's default, not the
   brand.
@@ -534,11 +531,11 @@ How this discovery answers the open points of [ui-consistency.md](../plans/ui-co
 - **The planner's day is inferred** from the business and from My24Service, not observed.
 - **Facility managers come weekly at most, mostly to read** (section 0). Whether condition and
   inspection status will draw them in more often is unknown.
-- **Selling to installers is already the business** (about 24 tenants, Rite-Hite the heaviest),
+- **Selling to installers is already the business** (other companies are tenants too),
   but the presentations only cover manufacturers. The successor must win existing tenants over, not
   only SHLTR's customers.
-- **The numbers are partly unknown:** units under contract, engineers and planners. SHLTR's own
-  volume in version 1 is low (19 orders in 15 days), which is unexplained.
+- **The numbers are partly unknown:** units under contract, engineers and planners. How much
+  SHLTR itself uses version 1 isn't explained either.
 - **Three product names** (Installation Suite, SHLTR Connect, SOLOFY Connect) and the scope drift
   (energy, AI, sales pipeline) are the owner's own tensions.
 
@@ -547,15 +544,15 @@ How this discovery answers the open points of [ui-consistency.md](../plans/ui-co
 Ten minutes with him would settle the biggest guesses. Version 1 answered some of the first list
 in part (section 0); what's left, and what it raised:
 
-1. How many units do you maintain under contract, with how many planners and engineers? And why is
-   SHLTR's own volume in My24Service low: do the engineers work outside it, or through partners?
+1. How many units do you maintain under contract, with how many planners and engineers? Do the
+   engineers also work outside My24Service, or through partners?
 2. Do your engineers need to work offline (cold stores, steel halls), and what do they still do
    outside the app (paper checklists)?
 3. Can we spend half a day with a planner and ride along with an engineer for one morning?
 4. Would condition and inspection status make customers come to the portal more often than they
    read it now?
-5. How much do Rite-Hite and the other `default`-family tenants matter? Must the successor serve
-   them from day one, and is the manufacturer route (Salvo) next to that or instead?
+5. How much do the `default`-family tenants matter? Must the successor serve
+   them from day one, and is the manufacturer route next to that or instead?
 6. "SHLTR Connect" is already the name and the domain. Is SOLOFY Connect the white label? Must the
    QR stickers on site keep resolving forever?
 7. The brand is night blue, white and mint. Should the office app wear it, or only the customer

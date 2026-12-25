@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import FileTextIcon from "@lucide/svelte/icons/file-text";
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
@@ -19,15 +20,20 @@
 		getEquipment,
 		getEquipmentFacets,
 		getEquipmentList,
+		getUnitDocuments,
 	} from "#lib/equipment/remotes.ts";
 
 	import type { PageProps } from "./$types";
 
 	let { params }: PageProps = $props();
 
-	const unit = $derived((await getEquipment(params.serial)).unit);
+	const [{ unit }, { documents }] = $derived(
+		await Promise.all([getEquipment(params.serial), getUnitDocuments(params.serial)]),
+	);
 	const name = $derived(unitTitle(unit));
 </script>
+
+{#snippet unitDocuments()}<DocumentsCard serial={unit.serialNumber} />{/snippet}
 
 <!-- The cards packed into columns: the timeline first, two columns wide, the others beside and
 	under it. -->
@@ -49,6 +55,16 @@
 	subject={{ type: "equipment", id: unit.id }}
 	slots={points.detail}
 	slotProps={{ serialNumber: unit.serialNumber }}
+	cards={[
+		{
+			id: "documents",
+			empty: !documents.length,
+			add: { label: m.equipment_add_document(), icon: FileTextIcon },
+			column: "side",
+			follow: { refresh: () => getUnitDocuments(params.serial).refresh() },
+			card: unitDocuments,
+		},
+	]}
 >
 	{#snippet badges()}
 		<EnumBadge display={equipmentStatusDisplay} value={unit.status} />
@@ -82,6 +98,5 @@
 				site: String(unit.site.id),
 			})}?unit={encodeURIComponent(unit.serialNumber)}"
 		/>
-		<DocumentsCard serial={unit.serialNumber} />
 	{/snippet}
 </RecordPage>

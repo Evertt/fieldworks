@@ -12,4 +12,5 @@ export default defineModule({
 	portal: { label: m.invoices_title, icon: ReceiptTextIcon },
 	subjects: invoicesSubjects,
 	actions: invoicesActions,
+	orderStatuses: ["invoiced"],
 });

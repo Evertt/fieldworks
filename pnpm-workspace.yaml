@@ -14,25 +14,20 @@ patchedDependencies:
   # `invalidateAll()` reconnects the live queries with `void resource.reconnect()`, whose promise
   # rejects when the page is being left (signing out from the live dashboard): an unhandled
   # rejection. Caught; see docs/upstream-bugs/README.md (9). Drop it once SvelteKit catches it.
+  # Also: a query the page was rendered with is its state's first value, not a write after it, which
+  # Svelte 5.63 hid from other updates: the query ran again and again; see (22). Still in 3.7.0.
   "@sveltejs/kit@3.0.0": patches/@sveltejs__kit@3.0.0.patch
   "@tanstack/svelte-table@9.2.5": patches/@tanstack__svelte-table@9.2.5.patch
+  # A stacked bar's segment of nothing, less the space between segments, got a negative height, which
+  # the browser reports as an error for each. Now 0, as its other sizes already are; see
+  # docs/upstream-bugs/README.md (19). Still in 2.17.1.
+  layerchart@2.5.2: patches/layerchart@2.5.2.patch
   mdsvex@0.12.8: patches/mdsvex@0.12.8.patch
   "svelte-sonner@1.2.1": patches/svelte-sonner@1.2.1.patch
-  # Hydration skipped past the end of an async block that holds a `<svelte:boundary>` that failed
-  # on the server (`skip_nodes` didn't count its `<!--[?…-->` marker as an opening), so the page
-  # failed to hydrate; see `extension-slot.svelte`. Still in 5.57.2: drop it once Svelte fixes it.
-  # Also: the dev-only "Batch has scheduled effects" invariant warns instead of throwing; thrown
-  # mid-commit it froze the page (a module skeleton coming in during the sign-in navigation, see
-  # "Skeletons" in AGENTS.md). Production builds skip that check.
-  # Also: a derived computed while another batch is pending (a preload fork, an update awaiting a
-  # query) stays dirty, and was computed anew on every read, with all it reads: a resize across the
-  # sidebar's breakpoint froze the dashboard's charts for 7 s. Now computed once until a dependency
-  # changes (`fresh_deriveds`); see docs/upstream-bugs/README.md (10). Still in 5.57.2.
-  # Also: rebasing a fork (a hover preload) on a committed batch left marks in the fork's skipped
-  # branches, and nothing under them ran again: a record page froze after a command refreshed its
-  # query while a link on it was preloaded. Reset as `#process` does; see
-  # docs/upstream-bugs/README.md (12). Still in 5.57.2.
-  svelte@5.57.1: patches/svelte@5.57.1.patch
+  # An `{#each}` in a branch that an update takes away read its list all the same, which may be gone
+  # in that update: switching the schedule to the month threw. Now it's left alone, as `{#if}` does;
+  # see docs/upstream-bugs/README.md (21).
+  svelte@5.63.0: patches/svelte@5.63.0.patch
   # Reading a module back from `fsModuleCache`, Vitest took its inline source map out with the
   # regular expression `base64,(.+)`, which overflowed the stack on Paraglide's messages (an 8 MB
   # map): "Maximum call stack size exceeded" for the server-shared specs on the first run after a

@@ -7,6 +7,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import {
+	askToDelete,
 	afresh,
 	countIn,
 	nextCode,
@@ -280,7 +281,7 @@ describe("in North", () => {
 		const before = await countIn("material", north.id);
 		await app.go("/materials");
 		await page.getByRole("link", { name: testName }).click();
-		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await askToDelete(page);
 		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/materials");
 		await expect.poll(() => app.rowCount()).toBe(before - 1);

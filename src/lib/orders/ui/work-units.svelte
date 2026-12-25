@@ -20,7 +20,7 @@
 		title,
 		children,
 	}: {
-		units: U[];
+		units: readonly U[];
 		/** Each unit's page in this shell. */
 		href?: (unit: U) => string;
 		/** Whether each line names its unit's site; by default, when they're at more than one. */

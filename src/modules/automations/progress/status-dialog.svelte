@@ -4,6 +4,8 @@
 	in their app. `form` is the remote function of whoever gives it.
 -->
 <script lang="ts">
+	import type { Snippet } from "svelte";
+
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
@@ -14,13 +16,15 @@
 		form,
 		orderId,
 		choices,
-		size = "sm",
+		trigger,
+		open = $bindable(false),
 	}: {
 		form: ReturnType<(typeof giveOrderStatus | typeof giveFieldStatus)["for"]>;
 		orderId: number;
 		choices: { id: number; name: string }[];
-		/** `lg` for a thumb. */
-		size?: "sm" | "lg";
+		/** The button that opens it, if it's not opened from outside (`open`); spread `props` on it. */
+		trigger?: Snippet<[Record<string, unknown>]>;
+		open?: boolean;
 	} = $props();
 </script>
 
@@ -32,17 +36,9 @@
 	reset
 	done={m.automations_given()}
 	class="sm:max-w-md"
+	{trigger}
+	bind:open
 >
-	{#snippet trigger(props)}
-		<Button
-			{...props}
-			variant="outline"
-			{size}
-			class={size === "lg" ? "h-12 w-full" : "self-start"}
-		>
-			{m.automations_give()}
-		</Button>
-	{/snippet}
 	<Field.FieldGroup>
 		<SelectField
 			field={form.fields.statusId}

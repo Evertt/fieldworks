@@ -24,7 +24,8 @@ direct na Opdrachten.
   je een andere kiest.
 - **Plannen met een dialoog.** Elke kaart heeft ook **Inplannen…**, een dialoog met een monteur,
   een datum en een tijd, die de problemen van de opdracht bij de velden toont. Op een smal scherm,
-  waar je kaarten niet kunt slepen, plan je zo.
+  waar je kaarten niet kunt slepen, plan je zo. De pagina van een opdracht opent dezelfde dialoog,
+  met **Inplannen** of **Verplaatsen**.
 - **Klussen van meerdere dagen.** Vul in de dialoog de laatste dag in, dan staat de klus op elk van die
   dagen op het bord ("dag 2 van 3"), in de maand, op de telefoon van de planner en in **Mijn werk** van
   de monteur. Sleep je een van de kaarten, dan verschuift de hele klus. Met **Dagen kiezen** op de
@@ -88,9 +89,9 @@ slepen is van de client zelf: die voert de verplaatsing optimistisch uit en draa
 fout (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/schedule">de map van de module</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={115}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={190}>moveOrder()</SourceLink>: de
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={116}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={207}>moveOrder()</SourceLink>: de
   gegevens en de wijziging.
-- <SourceLink path="src/lib/orders/server/operations.ts" line={98}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
+- <SourceLink path="src/lib/orders/server/operations.ts" line={111}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:
   slepen.
 

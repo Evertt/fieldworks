@@ -291,4 +291,32 @@ describe("in North", () => {
 		await cell("Unassigned", weekday(0)).waitFor();
 		expect(await dialog.isVisible()).toBe(false);
 	});
+
+	test("an order's own page plans it, and then moves it", async () => {
+		const { page } = app;
+		const [order] = await rows<{ number: string }>(
+			`select number from "order" where organization_id = ? and status = 'quote'
+			 order by id desc limit 1`,
+			[north.id],
+		);
+		await app.go(`/orders/${order.number}`);
+		const next = page.locator("[data-next-step]");
+		await next.getByRole("button", { name: "Schedule", exact: true }).click();
+		const dialog = page.getByRole("dialog");
+		await dialog.getByLabel("Engineer", { exact: true }).selectOption({ label: engineers[0].name });
+		await dialog.getByLabel("Date").fill(dayKey(weekday(9)));
+		await app.submit(dialog.getByRole("button", { name: "Schedule" }));
+		await next.getByRole("button", { name: "Reschedule" }).waitFor();
+		expect(await page.locator("[data-progress-engineer]").innerText()).toContain(engineers[0].name);
+		expect((await orderByNumber(order.number, north.id)).status).toBe("scheduled");
+
+		await next.getByRole("button", { name: "Reschedule" }).click();
+		const again = dialog.getByLabel("Engineer", { exact: true });
+		expect(await again.inputValue()).toBe(String(engineers[0].id));
+		await again.selectOption({ label: engineers[1].name });
+		await app.submit(dialog.getByRole("button", { name: "Schedule" }));
+		await expect
+			.poll(() => page.locator("[data-progress-engineer]").innerText())
+			.toContain(engineers[1].name);
+	});
 });

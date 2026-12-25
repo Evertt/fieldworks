@@ -150,6 +150,7 @@ describe("elsewhere", () => {
 		await app.go(`/customers/${riedel.customer}`);
 		const log = app.page.locator("[data-service-history]");
 		await log.getByText("What happened to Riedel B.V.'s units lately.").waitFor();
+		await log.getByRole("button", { name: "Show all 10" }).click();
 		const entries = await log.locator("[data-activity] > p:first-child").allInnerTexts();
 		expect(entries.length).toBe(10);
 		expect(entries.some((entry) => /recorded the condition .+ on equipment /.test(entry))).toBe(

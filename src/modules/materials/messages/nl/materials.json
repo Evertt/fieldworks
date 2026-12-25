@@ -213,7 +213,6 @@
 	"materials_order_line_quantity": "Aantal",
 	"materials_parts_title": "Onderdelen",
 	"materials_parts_description": "De materialen op de afgeronde opdrachten van dit apparaat.",
-	"materials_parts_empty": "Nog geen materialen gebruikt op dit apparaat.",
 	"materials_parts_orders": [
 		{
 			"declarations": [

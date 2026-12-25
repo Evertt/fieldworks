@@ -95,6 +95,7 @@
 					{size}
 					class={size === "lg" ? "h-12 w-full" : undefined}
 					onclick={add}
+					data-start
 				>
 					<ClockIcon data-icon="inline-start" />
 					{m.orders_time_add()}

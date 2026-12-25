@@ -4,6 +4,7 @@
  * a report rejected or an order cancelled, received and that end. Pure: `<OrderTimeline>` words and
  * draws them.
  */
+import type { StepState } from "#lib/components/steps.ts";
 import type { OrderStatus } from "#lib/models.ts";
 
 import { clientStatus } from "../../client-status.ts";
@@ -16,9 +17,6 @@ export type TimelineStepKey =
 	| "resolved"
 	| "rejected"
 	| "cancelled";
-
-/** Where a step stands: behind the order, where it is now, still to come, or where it ended. */
-export type StepState = "done" | "current" | "upcoming" | "ended";
 
 /** What a step says under its title, besides when it happened. */
 export type StepDetail =

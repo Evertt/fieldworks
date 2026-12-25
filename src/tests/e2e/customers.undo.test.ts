@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
-import { fixture, nextCode, organizations, useApp, users } from "./app.ts";
+import { askToDelete, fixture, nextCode, organizations, useApp, users } from "./app.ts";
 
 const app = useApp({ user: users.planner });
 
@@ -22,7 +22,7 @@ test("Undo puts the customer back in the list and opens it with its site from th
 		await app.go("/customers");
 		await row.getByRole("link", { name: "AAA Undo Depot" }).click();
 		await page.getByText("Undo warehouse", { exact: true }).first().waitFor();
-		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await askToDelete(page);
 		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/customers");
 		const toast = page.locator("[data-sonner-toast]");

@@ -29,7 +29,7 @@ schreef**.
   voor elke nieuwe.
 - Op de pagina van de opdracht zegt een kaart wie hem meldde en wanneer, en wat voor storing de
   klant koos; de foto's die hij meestuurde staan op de fotokaart van de pagina (zie
-  [Foto's bij een opdracht](/wiki/orders/photos)). De kaart heeft twee knoppen:
+  [Foto's bij een opdracht](/wiki/orders/photos)). Bovenaan de pagina staan twee knoppen:
   - **Accepteren.** De opdracht krijgt de status Nieuw. Of vul een monteur, een dag en een tijd in,
     dan is hij meteen ingepland, alsof hij in dezelfde stap werd ingepland.
   - **Afwijzen.** Een reden is verplicht. De opdracht wordt geannuleerd en de klant leest de reden.
@@ -107,8 +107,8 @@ sleutel, dan antwoorden de trefwoordregels (`urgencyOf()`). De beoordeling kan o
 
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={27}><code>requestOrder()</code></SourceLink>
 - <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={265}><code>reportBreakdown</code></SourceLink>
-- <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={35}><code>acceptReportedOrder</code></SourceLink>
-  en <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
+- <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={39}><code>acceptReportedOrder</code></SourceLink>
+  en <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={65}><code>rejectReportedOrder</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={280} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={77}><code>reportOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/triage.ts" line={487}><code>triageReport()</code></SourceLink>

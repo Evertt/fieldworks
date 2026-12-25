@@ -28,6 +28,72 @@ index 344b1021f3189fac14ea51918a8d179ab41a7857..c934e7ff0d9b5eb0e1a538bb83006905
  			current_history_index = history_index;
  			current_navigation_index = navigation_index;
  			current_reset_index = reset_index;
+diff --git a/src/runtime/client/remote-functions/query/instance.svelte.js b/src/runtime/client/remote-functions/query/instance.svelte.js
+index 3936ac92d0b238c3e6495bd305910b2e554ed462..d934474cb0d2ab336c2a5d489d983affb935014f 100644
+--- a/src/runtime/client/remote-functions/query/instance.svelte.js
++++ b/src/runtime/client/remote-functions/query/instance.svelte.js
+@@ -18,16 +18,17 @@ export class Query {
+ 
+ 	/** @type {() => Promise<T>} */
+ 	#fn;
+-	#loading = $state(true);
++	/** @type {boolean} */
++	#loading;
+ 	/** @type {Array<(value: undefined) => void>} */
+ 	#latest = [];
+ 
+ 	/** @type {boolean} */
+-	#ready = $state(false);
++	#ready;
+ 	/** @type {T | undefined} */
+-	#raw = $state.raw();
++	#raw;
+ 	/** @type {Promise<void> | null} */
+-	#promise = $state.raw(null);
++	#promise;
+ 	/** @type {Array<(old: T) => T>} */
+ 	#overrides = $state([]);
+ 
+@@ -40,7 +41,7 @@ export class Query {
+ 	});
+ 
+ 	/** @type {App.Error | undefined} */
+-	#error = $state.raw(undefined);
++	#error;
+ 
+ 	/** @type {Promise<T>['then']} */
+ 	// @ts-expect-error TS doesn't understand that the promise returns something
+@@ -75,16 +76,20 @@ export class Query {
+ 		this.#key = key;
+ 		this.#fn = fn;
+ 
+-		if (Object.hasOwn(query_responses, key)) {
+-			const node = query_responses[key];
+-			delete query_responses[key];
+-
+-			if (node.e) {
+-				this.fail(new HandledHttpError(node.e));
+-			} else {
+-				this.set(/** @type {T} */ (node.v));
+-			}
+-		}
++		// (Patched) What the page was rendered with is the state's first value, not a write after it:
++		// Svelte (5.63) hides a pending batch's writes from the others, which took the query for one
++		// that never ran, and ran it again and again (`effect_update_depth_exceeded`).
++		const node = Object.hasOwn(query_responses, key) ? query_responses[key] : undefined;
++		delete query_responses[key];
++		const failed = node?.e ? new HandledHttpError(node.e) : undefined;
++		const promise = failed ? Promise.reject(failed) : node ? Promise.resolve() : null;
++		promise?.catch(noop);
++
++		this.#loading = $state(!node);
++		this.#ready = $state(!!node && !failed);
++		this.#raw = $state.raw(node && !failed ? /** @type {T} */ (node.v) : undefined);
++		this.#error = $state.raw(failed?.body);
++		this.#promise = $state.raw(promise);
+ 	}
+ 
+ 	#get_promise() {
 diff --git a/src/runtime/client/remote-functions/shared.svelte.js b/src/runtime/client/remote-functions/shared.svelte.js
 index 354da4230d10cd430079f38fb226b2432edbac08..ac935dd2baf0a252e2fd5389a454563ccaf60040 100644
 --- a/src/runtime/client/remote-functions/shared.svelte.js

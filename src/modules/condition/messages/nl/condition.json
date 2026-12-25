@@ -67,7 +67,6 @@
 	"condition_parts_hint": "Gebruikte onderdelen staan bij de opdrachten van het apparaat.",
 	"condition_components_title": "Onderdelen",
 	"condition_components_description": "De onderdelen van het apparaat: de conditie van elk, uit de gebreken op de checklistpunten die het controleren, de status en het artikel.",
-	"condition_components_none": "Nog geen onderdelen: de conditie van het apparaat telt als geheel.",
 	"condition_component_add": "Onderdeel toevoegen",
 	"condition_component_add_title": "Onderdeel toevoegen aan {unit}",
 	"condition_component_edit_title": "{number} bewerken",
@@ -244,5 +243,6 @@
 		}
 	],
 	"condition_timeline_status": "{status}, was {was}",
-	"condition_timeline_figure": "Conditie (NEN 2767)"
+	"condition_timeline_figure": "Conditie (NEN 2767)",
+	"condition_component_add_first": "Onderdeel"
 }

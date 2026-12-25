@@ -10,6 +10,7 @@ import {
 	listedUnitsOf,
 	orderPlan,
 	type OrderPlan,
+	orderByNumber,
 	plannedOn,
 	withFirstUnit,
 } from "#lib/orders/server/index.ts";
@@ -141,6 +142,22 @@ export const getSchedule = query(date(m.schedule_week_required), async (day) => 
 		backlog: backlog.sort(byPriorityThenAge),
 		readAt: readTime,
 	};
+});
+
+/** One of the tenant's orders as the schedule dialog plans it, from the order's own page. */
+export const getScheduleOrder = query(v.string(), async (number) => {
+	const [team, found] = await Promise.all([
+		engineers(),
+		orderByNumber(number, (where) =>
+			db
+				.select(cardColumns())
+				.from(order)
+				.innerJoin(...tenantJoin(customer, order.customerId))
+				.where(where)
+				.then(forBoard),
+		),
+	]);
+	return { engineers: team, order: found };
 });
 
 /**

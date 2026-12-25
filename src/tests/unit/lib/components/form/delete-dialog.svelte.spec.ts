@@ -10,6 +10,7 @@ import DeleteDialog from "#lib/components/form/delete-dialog.svelte";
 import { toastChange } from "#lib/components/undo/undo-toast.ts";
 import { resetHistoryDialogs } from "#unit/lib/components/fake-history-dialog.svelte.ts";
 
+import DeleteDialogHarness from "./delete-dialog.test-harness.svelte";
 import { fakeIdForm } from "./fake-form.ts";
 
 // The dialog opens with a history entry of its own, through SvelteKit's router, which a component
@@ -103,6 +104,16 @@ test("the confirm button is disabled while deleting", async () => {
 	await expect.element(confirm.getByRole("status")).toBeInTheDocument();
 });
 
+test("a trigger of its own opens the question, in place of the button", async () => {
+	render(DeleteDialogHarness, { form: fakeIdForm(), ...props });
+	expect(page.getByRole("button", { name: "Delete" }).elements()).toHaveLength(0);
+
+	await page.getByRole("button", { name: "Ask" }).click();
+	await expect
+		.element(page.getByRole("alertdialog").getByText("Delete this customer?"))
+		.toBeVisible();
+});
+
 describe("a deletion that can be undone", () => {
 	const undo = { token: "t", records: 1, runsFor: 30_000 };
 	const undoable = { done: "ORD-1 deleted", updates: () => [] };
@@ -147,6 +158,16 @@ describe("a deletion that can be undone", () => {
 		expect(goto).not.toHaveBeenCalled();
 		expect(toastChange).not.toHaveBeenCalled();
 		await expect.element(button()).toBeEnabled();
+	});
+
+	test("a trigger of its own deletes, in place of the button", async () => {
+		const onsubmit = vi.fn();
+		render(DeleteDialogHarness, { form: undoableForm({ onsubmit }), id: "42", undoable });
+		expect(button().elements()).toHaveLength(0);
+
+		await page.getByRole("button", { name: "Ask" }).click();
+		await expect.poll(() => vi.mocked(goto).mock.calls).toEqual([["/orders"]]);
+		expect(Object.fromEntries(onsubmit.mock.calls[0][0])).toEqual({ id: "42" });
 	});
 
 	test("without a script its button does nothing, as nothing would offer Undo", async () => {
