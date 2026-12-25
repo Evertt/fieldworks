@@ -14,16 +14,16 @@ summary: De statussen die een opdracht doorloopt, wie hem van de ene naar de vol
 Een opdracht is werk voor een klant: een reparatie, een inspectie, een installatie. Van nieuw tot
 gefactureerd heeft hij steeds één **status**, en die zegt wat er daarna mee mag gebeuren.
 
-| Status                    | Wat het betekent                                                            |
-| ------------------------- | --------------------------------------------------------------------------- |
-| **Nieuw (te accepteren)** | Een klant heeft hem in zijn portaal gemeld. Een planner moet nog beslissen. |
-| **Nieuw**                 | Geaccepteerd, of op kantoor gemaakt. Nog niet ingepland.                    |
-| **Ingepland**             | Er is een monteur, een dag en een tijd.                                     |
-| **Onderweg**              | De monteur is vertrokken; de klant leest "Monteur onderweg".                |
-| **In behandeling**        | De monteur is aan de klus begonnen.                                         |
-| **Afgerond**              | Klaar. Als de monteur hem afrondt, heeft de klant getekend.                 |
-| **Gefactureerd**          | Op een factuur die is verstuurd. De opdracht ligt vast.                     |
-| **Geannuleerd**           | Gaat niet door, of een melding van een klant die is afgewezen.              |
+| Status                    | Wat het betekent                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| **Nieuw (te accepteren)** | Een klant heeft hem in zijn portaal gemeld. Een planner moet nog beslissen.                |
+| **Nieuw**                 | Geaccepteerd, of op kantoor gemaakt. Nog niet ingepland.                                   |
+| **Ingepland**             | Er is een monteur, een dag en een tijd.                                                    |
+| **Onderweg**              | De monteur is vertrokken; de klant leest "Monteur onderweg".                               |
+| **In behandeling**        | De monteur is aan de klus begonnen.                                                        |
+| **Afgerond**              | Klaar. Als de monteur hem afrondt, heeft de klant getekend, of zei de monteur waarom niet. |
+| **Gefactureerd**          | Op een factuur die is verstuurd. De opdracht ligt vast.                                    |
+| **Geannuleerd**           | Gaat niet door, of een melding van een klant die is afgewezen.                             |
 
 Opdrachten die op kantoor worden gemaakt, beginnen als Nieuw. Alleen een melding van een klant
 begint als Nieuw (te accepteren): zie [Te accepteren opdrachten](/wiki/orders/awaiting-acceptance).
@@ -45,7 +45,7 @@ Elke stap heeft een naam, een **werkwoord** (in de code een _verb_), en iemand d
   wordt hij Geannuleerd, met een reden die de klant in zijn portaal leest.
 - **De monteur** _vertrekt_ naar een ingeplande klus (**Ik ben onderweg** in het monteursportaal:
   hij is dan Onderweg, en de klant hoort het), _start_ een ingeplande klus of een waar hij naar
-  onderweg is, en _rondt_ de klus die in behandeling is _af_, met de handtekening van de klant.
+  onderweg is, en _rondt_ de klus die in behandeling is _af_, met de handtekening van de klant of de reden waarom die er niet is.
 - **Facturatie** maakt een afgeronde opdracht _Gefactureerd_ als er een factuur voor wordt
   verstuurd, en weer Afgerond als die factuur wordt geannuleerd.
 - **Het kantoor** kan een status ook met de hand _zetten_: in het opdrachtformulier, in de statuskolom
@@ -120,9 +120,9 @@ een eigen update van `order.status`. Een opdracht aanmaken (`createOrders()`), v
 toewijzen houden hun eigen controles; dat zijn geen statusovergangen.
 
 - <SourceLink path="src/lib/orders/lifecycle.ts" line={69}><code>orderTransitions</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={150}><code>transitionOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={273}><code>beginOrderChange()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={121}><code>restoreDecision()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={160}><code>transitionOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={284}><code>beginOrderChange()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/lifecycle.ts" line={131}><code>restoreDecision()</code></SourceLink>
 - <SourceLink path="src/lib/models.ts">de statussets</SourceLink> (<code>openOrderStatuses</code>,
   <code>doneOrderStatuses</code>, …)
 

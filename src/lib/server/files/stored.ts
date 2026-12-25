@@ -24,6 +24,7 @@ import { db, type Transaction } from "#lib/server/db/index.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { heldKeys } from "#lib/server/undo/rows.ts";
 
+import { dispositionHeader } from "./disposition.ts";
 import type { FileStore } from "./store.ts";
 
 /** A file to put in a store, under the key it will have. */
@@ -154,14 +155,6 @@ interface FileRow {
 	 */
 	disposition?: { filename: string; inline: boolean };
 }
-
-/** `filename` as a header's quoted string: ASCII only, without quotes or backslashes. */
-const asciiName = (filename: string) =>
-	filename.normalize("NFKD").replace(/[^\x20-\x7e]|["\\]/g, "_");
-
-/** The `Content-Disposition` of `disposition`, with the name in UTF-8 too (RFC 6266). */
-const dispositionHeader = ({ filename, inline }: NonNullable<FileRow["disposition"]>) =>
-	`${inline ? "inline" : "attachment"}; filename="${asciiName(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 
 /**
  * The stored file of `subject` (whose id is a row's, from a URL), for a signed-in member who may

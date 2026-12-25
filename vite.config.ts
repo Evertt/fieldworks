@@ -124,7 +124,7 @@ const harnessServerSpecs = nodeSpecs
 
 /**
  * The other Node specs that need modules of their own: those that replace a module with
- * `vi.mock()` (or friends). Most specs share their worker's modules (the `server-shared` project),
+ * `vi.mock()` (or friends), themselves or in a `*.mocks.test-support.ts` they import. Most specs share their worker's modules (the `server-shared` project),
  * but a mock reaches only what imports the mocked module after it's registered: in a shared worker
  * an earlier file has already imported those against the real one, so the mock would miss, and it
  * would leak into the next file. Found from the source, so a new spec lands in the right project.
@@ -132,7 +132,8 @@ const harnessServerSpecs = nodeSpecs
 const isolatedServerSpecs = nodeSpecs
 	.filter(
 		({ file, code }) =>
-			/\bvi\.(mock|doMock|unmock|resetModules)\(/.test(code) && !harnessServerSpecs.includes(file),
+			/\bvi\.(mock|doMock|unmock|resetModules)\(|\.mocks\.test-support\.ts"/.test(code) &&
+			!harnessServerSpecs.includes(file),
 	)
 	.map(({ file }) => file);
 

@@ -8,6 +8,7 @@ export interface Mail {
 	subject: string;
 	text: string;
 	html?: string;
+	attachments?: { filename: string; contentType: string; content: Uint8Array }[];
 }
 
 let transport: Transporter | undefined;
@@ -28,15 +29,18 @@ let transport: Transporter | undefined;
  * `deliverMail()` or `mailAfterCommit()` (`./deliver.ts`), which log a failure instead of throwing.
  */
 export async function sendMail(mail: Mail, { requireTransport = false } = {}): Promise<boolean> {
-	const message = { from: MAIL_FROM, ...mail };
+	const { attachments = [], ...content } = mail;
+	const message = { from: MAIL_FROM, ...content };
 	if (MAIL_REDIRECT_TO) {
 		message.to = MAIL_REDIRECT_TO;
 		message.subject = `[${mail.to}] ${mail.subject}`;
 	}
 	if (MAIL_OUTBOX) {
+		// Of an attachment only what it is: a test reads its mail, not a file's bytes.
+		const attached = attachments.map(({ filename, contentType }) => ({ filename, contentType }));
 		await appendFile(
 			MAIL_OUTBOX,
-			`${JSON.stringify({ ...message, sentAt: new Date().toISOString() })}\n`,
+			`${JSON.stringify({ ...message, ...(attached.length && { attachments: attached }), sentAt: new Date().toISOString() })}\n`,
 		);
 	} else if (SMTP_URL) {
 		if (!transport) {
@@ -44,12 +48,17 @@ export async function sendMail(mail: Mail, { requireTransport = false } = {}): P
 			const { createTransport } = await import("nodemailer");
 			transport = createTransport(SMTP_URL);
 		}
-		await transport.sendMail(message);
+		await transport.sendMail({
+			...message,
+			...(attachments.length && {
+				attachments: attachments.map((each) => ({ ...each, content: Buffer.from(each.content) })),
+			}),
+		});
 	} else if (requireTransport) {
 		throw new Error("Mail transport unavailable");
 	} else {
 		console.info(
-			`[mail] SMTP_URL isn't set, so this wasn't sent:\nFrom: ${message.from}\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n`,
+			`[mail] SMTP_URL isn't set, so this wasn't sent:\nFrom: ${message.from}\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n${attachments.map(({ filename }) => `[attached: ${filename}]\n`).join("")}`,
 		);
 		return false;
 	}

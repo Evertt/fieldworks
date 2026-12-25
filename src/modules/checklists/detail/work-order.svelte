@@ -29,18 +29,19 @@
 	} = $props();
 
 	const order = $derived(data.order);
+	const signoff = $derived(data.signoff ?? data.unsigned);
 	const signatures = $derived([
 		{
 			key: "engineer",
 			title: m.checklists_signature_engineer(),
-			name: data.signoff?.engineerName ?? null,
-			image: data.signoff?.engineerSignature ?? null,
+			name: signoff?.engineerName ?? null,
+			image: signoff?.engineerSignature ?? null,
 		},
 		{
 			key: "customer",
 			title: m.checklists_signature_customer(),
-			name: data.signoff?.signerName ?? null,
-			image: data.signoff?.signature ?? null,
+			name: signoff?.signerName ?? null,
+			image: signoff?.signature ?? null,
 		},
 	]);
 </script>
@@ -200,15 +201,18 @@
 					/>
 					<p>
 						<span class="font-medium">{signature.name}</span>
-						{#if data.signoff}
+						{#if signoff}
 							<span class="text-muted-foreground tabular-nums">
-								· {formatDateTime(data.signoff.signedAt)}</span
+								· {formatDateTime(signoff.signedAt)}</span
 							>
 						{/if}
 					</p>
 				{:else}
 					<div class="h-28 rounded border border-dashed"></div>
-					<p class="text-muted-foreground">{m.checklists_not_signed()}</p>
+					<p class="text-muted-foreground">
+						{m.checklists_not_signed()}{#if signature.key === "customer" && signoff?.unsignedReason}:
+							{signoff.unsignedReason}{/if}
+					</p>
 				{/if}
 			</div>
 		{/each}

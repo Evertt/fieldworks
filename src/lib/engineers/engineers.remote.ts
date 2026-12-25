@@ -1,10 +1,11 @@
 import { error, redirect } from "@sveltejs/kit";
-import { and, asc, count, desc, eq, gte, isNotNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import * as v from "valibot";
 
-import { getTimeZone } from "#lib/dates.ts";
+import { currentDay } from "#lib/dates.ts";
 import { doneOrderStatuses, openOrderStatuses } from "#lib/models.ts";
-import { laborCost } from "#lib/orders/server/index.ts";
+import { crewOn } from "#lib/orders/index.ts";
+import { crewOf, laborCost, plannedOn } from "#lib/orders/server/index.ts";
 import { hiddenInt, id, recordId } from "#lib/schema.ts";
 import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
 import { refuseIfChanged, versionsOf } from "#lib/server/activity/version.ts";
@@ -81,20 +82,31 @@ export const getEngineer = forMembers.query.batch(v.string(), async (params) => 
 	const found = ids.length
 		? await db.query.engineer.findMany({ where: idsInTenant(engineer, ids) })
 		: [];
-	const zone = getTimeZone();
-	const today = Temporal.Now.plainDateISO(zone);
-	const [start, end] = [today, today.add({ days: 1 })].map((day) =>
-		day.toZonedDateTime(zone).toInstant(),
-	);
+	const today = currentDay();
+	// Theirs as colleagues too, on the days they work on them.
+	const planned = found.length
+		? await db
+				.select({
+					id: order.id,
+					scheduledFor: order.scheduledFor,
+					scheduledUntil: order.scheduledUntil,
+				})
+				.from(order)
+				.where(
+					and(
+						inTenant(order),
+						inList(order.status, workStatuses),
+						plannedOn({ from: today, until: today }),
+					),
+				)
+		: [];
+	const crews = await crewOf(planned.map((job) => job.id));
+	const there = planned.flatMap((job) => crewOn(job, crews.get(job.id) ?? [], today));
 	const counts = found.length
 		? await db
 				.select({
 					engineerId: order.engineerId,
 					openOrders: sql<number>`coalesce(sum(${inList(order.status, openOrderStatuses)}), 0)`,
-					today: sql<number>`coalesce(sum(${and(
-						gte(order.scheduledFor, start),
-						lt(order.scheduledFor, end),
-					)}), 0)`,
 				})
 				.from(order)
 				.where(
@@ -123,7 +135,7 @@ export const getEngineer = forMembers.query.batch(v.string(), async (params) => 
 			engineer: { ...one, version: versions.get(one.id) ?? 0 },
 			counts: {
 				openOrders: Number(counted?.openOrders ?? 0),
-				today: Number(counted?.today ?? 0),
+				today: there.filter((member) => member.id === one.id).length,
 			},
 		};
 	};

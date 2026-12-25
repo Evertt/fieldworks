@@ -7,6 +7,7 @@
 	import { resolve } from "$app/paths";
 
 	import { formatLongDay } from "#lib/i18n/index.ts";
+	import { crewOn } from "#lib/orders/index.ts";
 
 	import { inMonth, monthWeeks, type ScheduleMonthOrder, viewSearch } from "./calendar.ts";
 	import MonthEntry from "./month-entry.svelte";
@@ -54,7 +55,10 @@
 				</span>
 			</h2>
 			{#each orders as order (order.id)}
-				<MonthEntry {order} engineer={order.engineerId ? names.get(order.engineerId) : undefined} />
+				<MonthEntry
+					{order}
+					engineers={crewOn(order, order.crew, day).map((one) => names.get(one.id) ?? "")}
+				/>
 			{/each}
 		</section>
 	{:else}

@@ -28,6 +28,8 @@ import {
 	pendingOrderStatuses,
 } from "#lib/models.ts";
 import { isOneOf } from "#lib/one-of.ts";
+import { inSpan, memberSpan } from "#lib/orders/index.ts";
+import { plannedOn } from "#lib/orders/server/index.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -128,6 +130,7 @@ export async function ordersAtSites(siteIds: readonly number[], period: SitePeri
 			createdAt: order.createdAt,
 			completedAt: order.completedAt,
 			scheduledFor: order.scheduledFor,
+			scheduledUntil: order.scheduledUntil,
 			siteId: equipment.siteId,
 			equipmentId: equipment.id,
 		})
@@ -143,7 +146,7 @@ export async function ordersAtSites(siteIds: readonly number[], period: SitePeri
 					inList(order.status, pendingOrderStatuses),
 					inPeriod(order.createdAt),
 					inPeriod(order.completedAt),
-					and(gte(order.scheduledFor, start), lt(order.scheduledFor, end)),
+					plannedOn({ from: period.from, until: period.to }),
 				),
 			),
 		);
@@ -170,7 +173,6 @@ function averageHours(resolved: readonly OrderAtSite[]) {
 async function coreSummary({ siteIds, period, today, units }: SiteSummaryQuery) {
 	const rows = await ordersAtSites(siteIds, period);
 	const moments = momentsOf(period);
-	const todays = momentsOf({ from: today, to: today });
 	const section = m.customers_overview_section_work();
 	const figure = (
 		id: string,
@@ -201,9 +203,10 @@ async function coreSummary({ siteIds, period, today, units }: SiteSummaryQuery) 
 			figure(
 				"scheduledToday",
 				m.customers_overview_scheduled_today(),
-				count(
-					(row) => isOneOf(engineerWorkStatuses, row.status) && within(row.scheduledFor, todays),
-				),
+				count((row) => {
+					const span = isOneOf(engineerWorkStatuses, row.status) && memberSpan(row);
+					return !!span && inSpan(span, today);
+				}),
 				{ chip: "info" },
 			),
 			figure(

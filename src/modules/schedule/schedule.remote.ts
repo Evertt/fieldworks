@@ -4,11 +4,13 @@ import * as v from "valibot";
 import { mondayOf } from "#lib/dates.ts";
 import { absencesBetween } from "#lib/engineers/server/index.ts";
 import { openOrderStatuses } from "#lib/models.ts";
+import type { DaySpan } from "#lib/orders/index.ts";
 import {
-	colleaguesOf,
+	crewOf,
 	listedUnitsOf,
 	orderPlan,
 	type OrderPlan,
+	plannedOn,
 	withFirstUnit,
 } from "#lib/orders/server/index.ts";
 import { date, hiddenInt, id } from "#lib/schema.ts";
@@ -17,12 +19,12 @@ import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, equipmentCategory, order } from "#lib/server/db/schema.ts";
-import { inDays, refreshRequested } from "#lib/server/lists/index.ts";
+import { refreshRequested } from "#lib/server/lists/index.ts";
 import { live, readAt } from "#lib/server/live.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 
 import { byPriorityThenAge } from "./board/board.ts";
-import { monthRange } from "./calendar/calendar.ts";
+import { monthSpan } from "./calendar/calendar.ts";
 import { moveFields, scheduleFields } from "./form/schedule-schema.ts";
 import { command, form, query } from "./remote-functions.ts";
 import { arrange, positions } from "./server/stops.ts";
@@ -38,6 +40,7 @@ const cardColumns = () => ({
 	description: order.description,
 	engineerId: order.engineerId,
 	scheduledFor: order.scheduledFor,
+	scheduledUntil: order.scheduledUntil,
 	createdAt: order.createdAt,
 	customer: { id: customer.id, name: customer.name },
 });
@@ -63,9 +66,9 @@ const engineers = () =>
  */
 async function forBoard<T extends { id: number }>(orders: T[]) {
 	const ids = orders.map((row) => row.id);
-	const [units, colleagues] = await Promise.all([
+	const [units, crews] = await Promise.all([
 		listedUnitsOf(ids, { columns: { specialty: equipmentCategory.specialty } }),
-		ids.length ? colleaguesOf(ids) : [],
+		crewOf(ids),
 	]);
 	return orders.map((row) => {
 		const own = units.get(row.id) ?? [];
@@ -78,15 +81,15 @@ async function forBoard<T extends { id: number }>(orders: T[]) {
 			...row,
 			unit: first ?? null,
 			unitCount: own.length,
-			/** Who works on it besides its engineer: it's in their rows too. */
-			colleagueIds: colleagues.filter((one) => one.orderId === row.id).map((one) => one.id),
+			/** Who works on it, and on which of its days: it's in their rows. */
+			crew: crews.get(row.id) ?? [],
 			specialties: own.map((unit) => unit.specialty),
 		};
 	});
 }
 
-/** The tenant's orders scheduled on the days `from` to `to` (`yyyy-mm-dd`), except cancelled ones. */
-const scheduledIn = (days: { from: string; to: string }) =>
+/** The tenant's orders that take one of `days`, except cancelled ones. */
+const scheduledIn = (days: DaySpan) =>
 	db
 		.select(cardColumns())
 		.from(order)
@@ -95,7 +98,7 @@ const scheduledIn = (days: { from: string; to: string }) =>
 			and(
 				inTenant(order),
 				// The days in the user's time zone.
-				inDays(order.scheduledFor, [days]),
+				plannedOn(days),
 				ne(order.status, "cancelled"),
 			),
 		)
@@ -112,7 +115,7 @@ const boardTypes = ["order", "engineer", "customer"] as const;
 export const getSchedule = query(date(m.schedule_week_required), async (day) => {
 	const readTime = readAt();
 	const start = mondayOf(day);
-	const week = { from: start.toString(), to: start.add({ days: 6 }).toString() };
+	const week = { from: start, until: start.add({ days: 6 }) };
 
 	const [team, orders, backlog] = await Promise.all([
 		engineers(),
@@ -147,8 +150,10 @@ export const getSchedule = query(date(m.schedule_week_required), async (day) => 
  */
 export const getScheduleMonth = query(date(m.schedule_date_required), async (day) => {
 	const readTime = readAt();
-	const range = monthRange(day);
-	const [team, orders] = await Promise.all([engineers(), scheduledIn(range).then(withFirstUnit)]);
+	const range = monthSpan(day);
+	const [team, planned] = await Promise.all([engineers(), scheduledIn(range).then(withFirstUnit)]);
+	const crews = await crewOf(planned.map((row) => row.id));
+	const orders = planned.map((row) => ({ ...row, crew: crews.get(row.id) ?? [] }));
 	return { month: day.with({ day: 1 }), engineers: team, orders, readAt: readTime };
 });
 
@@ -164,8 +169,12 @@ export const watchSchedule = query.live(() => live(boardTypes));
  * wrong (it isn't open, the engineer, a shortage of stock); a 404 if there's no such order. Answers
  * whether that changed it, with its Undo or why there's none.
  */
-const plan = ({ day, ...input }: OrderPlan & { version?: number }) =>
-	runOperation(orderPlan, { ...input, day: day.toString() });
+const plan = ({ day, until, ...input }: OrderPlan & { version?: number }) =>
+	runOperation(orderPlan, {
+		...input,
+		day: day.toString(),
+		...(until !== undefined && { until: until?.toString() ?? null }),
+	});
 
 /** The schedule dialog: plans an order, with the problems shown at its fields. */
 export const scheduleOrder = form(

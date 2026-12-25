@@ -3,7 +3,9 @@
 	import CalendarCheckIcon from "@lucide/svelte/icons/calendar-check";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
-	import { formatDate, formatNumber } from "#lib/i18n/index.ts";
+	import { currentDay } from "#lib/dates.ts";
+	import { formatDate, formatNumber, formatTime } from "#lib/i18n/index.ts";
+	import { dayOfJob } from "#lib/orders/index.ts";
 
 	import WorkCard from "../../work-card.svelte";
 	import { getMyWork } from "./portal.remote.ts";
@@ -24,7 +26,10 @@
 <h1 class="text-2xl font-semibold tracking-tight">{m.portal_title()}</h1>
 
 {#each days as group (group.day?.toString() ?? group.label)}
-	{@const next = group.orders.find((order) => order.id === work.next?.id)}
+	<!-- Only today: a job of several days is under the later ones as well. -->
+	{@const next = group.day?.equals(currentDay())
+		? group.orders.find((order) => order.id === work.next?.id)
+		: undefined}
 	<section class="flex flex-col gap-3" aria-label={group.label}>
 		<h2 class="text-sm font-medium text-muted-foreground">
 			{group.label}
@@ -42,7 +47,12 @@
 				when={order.scheduledFor &&
 					(group.day && group.orders.length > 1
 						? m.portal_stop({ position: formatNumber(i + 1) }) + " · "
-						: "") + plannedTime(order.scheduledFor)}
+						: "") +
+						(group.day
+							? [formatTime(order.scheduledFor), dayOfJob(order, group.day)]
+									.filter(Boolean)
+									.join(" · ")
+							: plannedTime(order.scheduledFor))}
 			/>
 		{/each}
 	</section>

@@ -6,6 +6,7 @@
  */
 import * as v from "valibot";
 
+import { formatKilometres, formatMinutes } from "#lib/i18n/index.ts";
 import {
 	date,
 	hiddenInt,
@@ -141,4 +142,46 @@ export function suggestEntry(
 		workEnd: roundedTime(until, timeZone),
 		travelToMinutes: Math.max(0, travelled),
 	};
+}
+
+/** Travel in one line, e.g. "35 min · 24 km"; empty without any. */
+export const travelLine = (minutes: number, distance: number) =>
+	[
+		...(minutes ? [formatMinutes(minutes)] : []),
+		...(distance ? [formatKilometres(distance)] : []),
+	].join(" · ");
+
+/** What an entry says under its day and who worked: when, their travel, extra work, a correction. */
+export function timeLines(
+	entry: Durations & {
+		workStart: string | null;
+		workEnd: string | null;
+		breakMinutes: number;
+		extraDescription: string | null;
+		extraUnforeseen: boolean;
+	},
+) {
+	const { workStart, workEnd } = entry;
+	const travel = travelLine(
+		entry.travelToMinutes + entry.travelBackMinutes,
+		entry.distanceTo + entry.distanceBack,
+	);
+	const lines: string[] = [];
+	if (workStart && workEnd) {
+		const pause = entry.breakMinutes
+			? ` · ${m.orders_time_with_break({ minutes: formatMinutes(entry.breakMinutes) })}`
+			: "";
+		lines.push(m.orders_time_times({ start: workStart, end: workEnd }) + pause);
+	}
+	if (travel) lines.push(`${m.orders_time_travel()}: ${travel}`);
+	if (entry.extraMinutes) {
+		const unforeseen = entry.extraUnforeseen ? ` (${m.orders_time_unforeseen()})` : "";
+		const what = entry.extraDescription ? ` · ${entry.extraDescription}` : "";
+		lines.push(
+			`${m.orders_time_extra_title()}: ${formatMinutes(entry.extraMinutes)}${unforeseen}${what}`,
+		);
+	}
+	if (entry.correctionMinutes)
+		lines.push(`${m.orders_time_corrected()}: ${formatMinutes(entry.correctionMinutes)}`);
+	return lines;
 }

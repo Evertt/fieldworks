@@ -12,7 +12,7 @@
 	import RecordForm from "#lib/components/form/record-form.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
-	import { getTimeZone } from "#lib/dates.ts";
+	import { getTimeZone, isDay } from "#lib/dates.ts";
 	import { AvailabilityWarning } from "#lib/engineers/components.ts";
 	import { fittingFirst, engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import type { FormPartsFields } from "#lib/extensions/form-parts.ts";
@@ -55,6 +55,15 @@
 	// When the order is scheduled for, on the user's clock.
 	const scheduled = $derived(order?.scheduledFor?.toZonedDateTimeISO(getTimeZone()));
 	const until = $derived(order?.scheduledUntil?.toZonedDateTimeISO(getTimeZone()));
+
+	/** Its last day as filled in: until midnight doesn't take the day that starts then. */
+	const lastDay = $derived.by(() => {
+		const day = fields.scheduledUntil.value() ?? until?.toPlainDate().toString();
+		const time = fields.untilTime.value() ?? until?.toPlainTime().toString();
+		if (!isDay(day) || !time) return day;
+		const end = Temporal.PlainDate.from(day);
+		return (time.startsWith("00:00") ? end.subtract({ days: 1 }) : end).toString();
+	});
 
 	// The units are the chosen customer's (also when the snapshot brings one back).
 	let customerId = $derived(fields.customerId.value() ?? (order ? String(order.customerId) : ""));
@@ -206,6 +215,7 @@
 		<AvailabilityWarning
 			engineerId={fields.engineerId.value() ?? String(order?.engineerId ?? "")}
 			day={fields.scheduledFor.value() ?? scheduled?.toPlainDate().toString()}
+			until={lastDay}
 		/>
 		<div class="grid grid-cols-2 gap-4">
 			<TextField

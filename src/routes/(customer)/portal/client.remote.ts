@@ -32,6 +32,7 @@ import {
 	customerWork,
 	listedUnitsOf,
 	photosOf,
+	plannedOn,
 	plannedPerDay,
 	readWorkRecord,
 	reportOrder,
@@ -48,7 +49,6 @@ import {
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { activity, customerSite, equipment, order, orderRequest } from "#lib/server/db/schema.ts";
-import { inDays } from "#lib/server/lists/index.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { forCustomers } from "#lib/server/remote-functions.ts";
@@ -134,12 +134,11 @@ export const getPortalOrders = forCustomers.query(async () => {
 /** Count just the visible weeks. Fetch details only for the chosen day, without the inbox cap. */
 export const getPortalCalendar = forCustomers.query(date(), async (day) => {
 	const access = await currentCustomer();
-	const on = day.toString();
 	const [counts, visits] = await Promise.all([
 		plannedPerDay(day),
 		ordersWhere(
 			access,
-			and(ne(order.status, "cancelled"), inDays(order.scheduledFor, [{ from: on, to: on }])),
+			and(ne(order.status, "cancelled"), plannedOn({ from: day, until: day })),
 			-1,
 		),
 	]);
@@ -162,7 +161,7 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 		readWorkRecord(scope),
 	]);
 	if (!found || !record) error(404, m.client_order_not_found({ number }));
-	const { engineer, units, signoff } = record;
+	const { engineer, units, signoff, unsigned } = record;
 	const photos = (await photosOf([found.id])).get(found.id) ?? [];
 	// For its timeline: who received it, and when the engineer set out for it.
 	const progress = { organization: currentTenant().name, departedAt: await departedAt(found.id) };
@@ -170,6 +169,7 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 		order: { ...found, engineer, units, photos, ...progress },
 		sites: record.sites,
 		signoff,
+		unsigned,
 	};
 });
 

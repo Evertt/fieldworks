@@ -64,6 +64,23 @@ test("with SMTP_URL, mail goes through SMTP", async () => {
 	expect(smtp.sendMail).toHaveBeenCalledWith({ from: env.MAIL_FROM, ...mail });
 });
 
+test("a file goes along through SMTP, and only by its name to the outbox and the log", async () => {
+	const content = new TextEncoder().encode("%PDF-");
+	const attachments = [{ filename: "ORD-1.pdf", contentType: "application/pdf", content }];
+	env.SMTP_URL = "smtp://localhost:2525";
+	await sendMail({ ...mail, attachments });
+	expect(smtp.sendMail).toHaveBeenLastCalledWith(
+		expect.objectContaining({
+			attachments: [{ ...attachments[0], content: Buffer.from("%PDF-") }],
+		}),
+	);
+	env.MAIL_OUTBOX = join(folder, "outbox.jsonl");
+	await sendMail({ ...mail, attachments });
+	expect(JSON.parse(readFileSync(env.MAIL_OUTBOX, "utf8")).attachments).toEqual([
+		{ filename: "ORD-1.pdf", contentType: "application/pdf" },
+	]);
+});
+
 test("with MAIL_REDIRECT_TO, mail goes there only, and says who it was for", async () => {
 	env.SMTP_URL = "smtp://localhost:2525";
 	env.MAIL_REDIRECT_TO = "tester@example.com";

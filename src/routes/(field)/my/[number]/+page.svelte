@@ -22,7 +22,8 @@
 	import { SiteCard } from "#lib/customers/components.ts";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
-	import { formatHours, formatTime } from "#lib/i18n/index.ts";
+	import { formatDate, formatHours, formatTime } from "#lib/i18n/index.ts";
+	import { isDoneOrder } from "#lib/models.ts";
 	import {
 		OrderDocuments,
 		JobDetails,
@@ -30,8 +31,9 @@
 		OrderThread,
 		SignOff,
 		TimeCard,
+		WorkOrderLink,
 	} from "#lib/orders/components.ts";
-	import { fieldActions, plannedUntil } from "#lib/orders/index.ts";
+	import { fieldActions, jobSpan, plannedUntil, workerSpan } from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
 
 	import ContactButtons from "../../../contact-buttons.svelte";
@@ -55,6 +57,12 @@
 		phone: order.contactPhone ?? customer.phone,
 		email: order.contactEmail ?? customer.email,
 	});
+	/** Their days of a job of several, if they aren't on it all the time. */
+	const myDays = $derived(
+		data.workerDays && order.scheduledFor
+			? workerSpan(jobSpan(order.scheduledFor, order.scheduledUntil), data.workerDays)
+			: undefined,
+	);
 	const actions = $derived(fieldActions(order.status));
 
 	// How often the modules' cards changed what the order may do (`changed()` of `portal.order`).
@@ -117,7 +125,11 @@
 			{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}{plannedUntil(
 				order.scheduledFor,
 				order.scheduledUntil,
-			)}
+			)}{#if myDays}
+				<span class="block font-medium text-foreground" data-my-days>
+					{m.portal_my_days({ days: formatDate.range(myDays.from, myDays.until) })}
+				</span>
+			{/if}
 		{:else}
 			{m.portal_no_time()}
 		{/if}
@@ -270,24 +282,31 @@
 					<p>{m.portal_time_first()}</p>
 				</Callout>
 			{/if}
-			<CompleteForm
-				email={customer.email}
-				orderId={order.id}
-				contactName={customer.contactName}
-				engineerName={me.name}
-				{partsChanged}
-			/>
+			<!-- Another order, or another customer by now: what was signed and who it goes to were not for them. -->
+			{#key `${order.id}/${order.customerId}`}
+				<CompleteForm
+					customerId={order.customerId}
+					email={customer.email}
+					orderId={order.id}
+					contactName={customer.contactName}
+					engineerName={me.name}
+					{partsChanged}
+				/>
+			{/key}
 		</Card.Content>
 	</Card.Root>
-{:else if data.signoff}
+{:else if data.signoff ?? data.unsigned}
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{m.portal_signed_off()}</Card.Title>
 		</Card.Header>
 		<Card.Content>
-			<SignOff signoff={data.signoff} />
+			<SignOff signoff={(data.signoff ?? data.unsigned)!} />
 		</Card.Content>
 	</Card.Root>
+{/if}
+{#if isDoneOrder(order.status)}
+	<WorkOrderLink orderId={order.id} size="lg" />
 {/if}
 
 <FollowUp kind="order" id={order.id} context={customer.name} />

@@ -25,11 +25,13 @@
 	} from "#lib/orders/components.ts";
 	import { points } from "#lib/orders/extensions.ts";
 	import {
+		jobSpan,
 		mayAddPhotos,
 		mayDeleteOrder,
 		mayEditOrder,
 		orderPriorityDisplay,
 		orderStatusDisplay,
+		spanLength,
 	} from "#lib/orders/index.ts";
 	import {
 		deleteOrder,
@@ -46,6 +48,7 @@
 
 	const data = $derived(await getOrder(params.number));
 	const order = $derived(data.order);
+	const span = $derived(order.scheduledFor && jobSpan(order.scheduledFor, order.scheduledUntil));
 </script>
 
 <!-- An invoiced order stays as it was invoiced; one awaiting acceptance is accepted first. -->
@@ -112,8 +115,10 @@
 		<WorkReport
 			id={order.id}
 			email={order.customer.email}
+			version={order.version}
 			notes={data.notes}
-			signoff={data.signoff}
+			signoff={data.signoff ?? data.unsigned}
+			done={isDoneOrder(order.status)}
 		/>
 		<CustomerCard customer={order.customer} title={m.orders_customer()} />
 		{#each data.sites as site (site.id)}
@@ -124,6 +129,8 @@
 			orderId={order.id}
 			engineer={order.engineer}
 			colleagues={data.colleagues}
+			job={span && spanLength(span) > 1 ? span : undefined}
+			crew={data.crew}
 			choices={mayEditOrder(order.status) ? await getAssignableEngineers() : undefined}
 		/>
 	{/snippet}

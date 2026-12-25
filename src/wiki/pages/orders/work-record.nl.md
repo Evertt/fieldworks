@@ -10,7 +10,7 @@ summary: Wat er op de locatie van een opdracht is gedaan, op één plek gelezen,
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het kantoor beoordeelt de aanvraag, tenzij een beheerder bij het opdrachttype in de instellingen zelf inplannen toestaat. Kies bij afronding wie een link naar de ondertekende werkbon krijgt. Iedere ontvanger heeft toegang tot de opdracht in het klantportaal nodig. Het kantoor kan de link bij de handtekeningen opnieuw versturen. Wie hem verstuurt, krijgt een melding als de e-mail niet is verstuurd.
+Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het kantoor beoordeelt de aanvraag, tenzij een beheerder bij het opdrachttype in de instellingen zelf inplannen toestaat. Kies bij afronding wie de werkbon per e-mail krijgt. Hij zit er als [pdf](/wiki/orders/service-report) bij, dus niemand heeft een account nodig. Het kantoor kan hem bij de handtekeningen opnieuw versturen. Wie hem verstuurt, krijgt een melding als de e-mail niet is verstuurd.
 
 Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebruik die van het eerste apparaat. Vul alleen de afwijkende contactgegevens voor de opdracht in. Geef zowel de einddatum als de eindtijd op om de geplande periode te tonen.
 
@@ -23,7 +23,9 @@ Als het werk klaar is, houdt de opdracht er een **werkverslag** van bij:
 - de **notities** die de monteur onderweg schreef ("poortcode gewijzigd", "volgende keer een nieuwe
   motor nodig");
 - de gewerkte **tijd**: per bezoek wanneer de monteur begon en klaar was, de reistijd en het meerwerk;
-- de **aftekening**: wie voor de klant tekende, de handtekening van de monteur zelf, en wanneer.
+- de **aftekening**: wie voor de klant tekende, de handtekening van de monteur zelf, en wanneer. Kan
+  de klant niet tekenen, dan schrijft de monteur op waarom ("Er was niemand") en tekent hij zelf wel.
+  De reden staat op de plek van de handtekening van de klant.
 
 Vier schermen tonen het, en geen twee precies hetzelfde:
 
@@ -91,8 +93,8 @@ dat zegt wie welke gegevens mag lezen of wijzigen) om de voorwaarde voor de opdr
 - `await engineerWork(ref)`: de eigen opdracht van de monteur;
 - `await customerWork(access, number)`: die van de klant, met alleen de apparaten op de vestigingen
   van het klantcontact;
-- `await printedWorkOrder(number, viewer)`: voor het kantoor elke opdracht; voor een klantcontact
-  alleen afgeronde.
+- `await printedWorkOrder(ref, viewer)`: voor het kantoor elke opdracht; voor een monteur en een
+  klantcontact alleen hun eigen afgeronde opdrachten.
 
 Een opdracht die de scope niet bereikt, leest als `undefined`, en de aanroeper antwoordt met een 404
 met een eigen melding.
@@ -119,7 +121,7 @@ vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()`
 via `createOrders()`, dat het vastlegt in het logboek.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={75}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={318}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={156} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={224} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={377}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={178} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={247} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

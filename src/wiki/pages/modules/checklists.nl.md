@@ -41,7 +41,7 @@ staat in de zijbalk direct na Apparatuur.
   het **Geen keuring**. De status staat als kolom in de apparatenlijst, en op de pagina van het
   apparaat, met de datum tot wanneer hij geldig is.
 - **De werkbon op papier.** De checklists van een opdracht worden afgedrukt als werkbon, met de
-  handtekeningen van de monteur en de klant.
+  handtekeningen van de monteur en de klant. De afgeronde staan ook in de [pdf van de werkbon](/wiki/orders/service-report).
 
 ### Waar je het ziet
 

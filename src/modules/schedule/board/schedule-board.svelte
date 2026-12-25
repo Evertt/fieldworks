@@ -14,10 +14,11 @@
 	import { MediaQuery } from "svelte/reactivity";
 
 	import { historyDialog } from "#lib/components/history-dialog.svelte.ts";
-	import { getTimeZone, currentDay, dayOf } from "#lib/dates.ts";
+	import { getTimeZone, currentDay } from "#lib/dates.ts";
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
+	import { getAbsences } from "#lib/engineers/remotes.ts";
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
-	import { appointment } from "#lib/orders/index.ts";
+	import { appointment, daysOf, inSpan } from "#lib/orders/index.ts";
 
 	import { viewSearch } from "../calendar/calendar.ts";
 	import ScheduleDialog from "../form/schedule-dialog.svelte";
@@ -29,6 +30,9 @@
 		boardEngineers,
 		absentOn,
 		groupByCell,
+		leadSpan,
+		movedOrder,
+		takes,
 		type RowId,
 		type Schedule,
 		type ScheduleOrder,
@@ -75,13 +79,14 @@
 		groupByCell(
 			schedule.orders,
 			engineers.map((engineer) => engineer.id),
+			{ from: days[0], until: days.at(-1)! },
 			schedule.stops,
 		),
 	);
 	const names = $derived(new Map(schedule.engineers.map((e) => [e.id, e.name])));
 	const ordersOn = (day: Temporal.PlainDate) =>
 		schedule.orders
-			.filter((order) => order.scheduledFor && dayOf(order.scheduledFor).equals(day))
+			.filter((order) => takes(order, day))
 			.sort((a, b) => Temporal.Instant.compare(a.scheduledFor!, b.scheduledFor!));
 
 	// Live: when someone changes an order, an engineer or a customer, the board asks for the week
@@ -112,20 +117,21 @@
 	const drag = createBoardDrag({
 		week: () => week,
 		names: () => names,
-		warn: (order, id, day) => {
-			const away = absentOn(schedule.absences, day).find((a) => a.engineerId === id);
-			if (!away) return false;
-			openDialog(
-				{
-					...order,
-					engineerId: id,
-					scheduledFor: appointment(
-						day,
-						order.scheduledFor?.toZonedDateTimeISO(getTimeZone()).toPlainTime() ?? "09:00",
-					),
-				},
-				true,
+		warn: async (order, id, day) => {
+			const time = order.scheduledFor?.toZonedDateTimeISO(getTimeZone()).toPlainTime() ?? "09:00";
+			const moved = movedOrder(order, { engineerId: id, scheduledFor: appointment(day, time) });
+			const theirs = leadSpan(moved)!;
+			// Days outside the week shown: the server knows who's away then.
+			const shown = { from: schedule.start, until: schedule.start.add({ days: 6 }) };
+			const absences =
+				inSpan(shown, theirs.from) && inSpan(shown, theirs.until)
+					? schedule.absences
+					: await getAbsences({ from: theirs.from.toString(), until: theirs.until.toString() });
+			const away = daysOf(theirs, theirs).some((each) =>
+				absentOn(absences, each).some((a) => a.engineerId === id),
 			);
+			if (!away) return false;
+			openDialog(moved, true);
 			return true;
 		},
 		settled: () => {

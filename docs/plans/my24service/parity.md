@@ -8,7 +8,7 @@ The state on 24 December 2026, by what people do rather than by model. The data'
 | In My24Service                                                 | In Fieldworks                                                                                                                                  |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `shltr` app: report a malfunction on equipment, follow orders  | The app's customer portal: report (also from a unit's QR code), follow, bell and mail                                                          |
-| `my24` app: assigned orders, start, end, work order, signature | The same app's engineer portal: on my way, start, both signatures, the work order by mail                                                      |
+| `my24` app: assigned orders, start, end, work order, signature | The same app's engineer portal: on my way, start, both signatures (or why the customer didn't sign), the work order by mail as a PDF           |
 | Accepting and rejecting customers' orders                      | "Awaiting acceptance", with planning in the same step                                                                                          |
 | Order activity: work, travel, distance, extra work, correction | Time on the order, per engineer and visit                                                                                                      |
 | Several engineers on an order                                  | Colleagues on an order                                                                                                                         |
@@ -25,6 +25,7 @@ The state on 24 December 2026, by what people do rather than by model. The data'
 | Visit calendars                                                | Customers see scheduled visits at permitted sites. Planners see the tenant’s appointments. Both can select a day on the month grid.            |
 | Buildings and locations                                        | Named places at sites, optional building, documents, unit list and printable QR for portal access and fault reports. Free text still works.    |
 | Annual budget                                                  | Office forecasts per customer and company from contract months, other maintenance, replacements and work. Managers set independent limits.     |
+| Jobs over several days, an engineer per day                    | A job is on the board and in **My work** on each of its days; the office chooses which of them each engineer works                             |
 | Trips                                                          | The Trips module: a round of visits with a crew that signs up                                                                                  |
 | Account managers                                               | Chosen per customer, with **My customers** in the office and the planner\'s app                                                                |
 | Android app                                                    | The same app, `pnpm mobile:android`                                                                                                            |
@@ -48,7 +49,6 @@ The state on 24 December 2026, by what people do rather than by model. The data'
   Everything else is in the browser.
 - An order's status is a fixed set that the app understands (scheduled, on the way, in progress, …).
   A tenant's own statuses come beside it, so renaming one never breaks the workflow.
-- A mailed work order is a link that needs portal access, not a PDF with signatures anyone can forward.
 
 ## Not there yet
 
@@ -63,5 +63,5 @@ The state on 24 December 2026, by what people do rather than by model. The data'
 | Student roles, own trip statuses         | A trip has a crew that signs up. There is no separate student workflow, and its statuses are fixed                                  |
 | Sales limited to their own customers     | Medium for who relies on it. **My customers** filters, but doesn't restrict                                                         |
 | Finalized invoices in the migration      | Only draft invoices come over; the rest needs its payment history reconciled                                                        |
-| General staff chat and live tracking     | Chat is tied to orders. Live tracking needs a privacy decision.                                                                     |
+| General staff chat and live tracking     | Chat is tied to orders. Decided: an engineer's last position may be kept, taken when they open their list of orders. Not built yet. |
 | Teamleader, BIM and the web shop's links | Only for tenants that use them. The Parts shop is there                                                                             |

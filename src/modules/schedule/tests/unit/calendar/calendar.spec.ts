@@ -7,7 +7,7 @@ import {
 	groupByDay,
 	initials,
 	inMonth,
-	monthRange,
+	monthSpan,
 	monthWeeks,
 	periodOf,
 	shiftPeriod,
@@ -101,14 +101,23 @@ describe("a month's calendar", () => {
 		expect(weeks.every((week) => week[0].dayOfWeek === 1)).toBe(true);
 		expect(String(weeks[0][0])).toBe("2026-07-27");
 		expect(String(weeks[5][6])).toBe("2026-09-06");
-		expect(monthRange(day("2026-08-01"))).toEqual({ from: "2026-07-27", to: "2026-09-06" });
+		expect(monthSpan(day("2026-08-01"))).toEqual({
+			from: day("2026-07-27"),
+			until: day("2026-09-06"),
+		});
 	});
 
 	test("starts on the 1st when that's a Monday, and has six weeks even for a short February", () => {
 		// February 2027 starts on a Monday and has four weeks of its own.
-		expect(monthRange(day("2027-02-10"))).toEqual({ from: "2027-02-01", to: "2027-03-14" });
+		expect(monthSpan(day("2027-02-10"))).toEqual({
+			from: day("2027-02-01"),
+			until: day("2027-03-14"),
+		});
 		// November 2026 starts on a Sunday: the first row is almost all October.
-		expect(monthRange(day("2026-11-01"))).toEqual({ from: "2026-10-26", to: "2026-12-06" });
+		expect(monthSpan(day("2026-11-01"))).toEqual({
+			from: day("2026-10-26"),
+			until: day("2026-12-06"),
+		});
 	});
 
 	test("its days follow each other through the clock changes", () => {
@@ -146,6 +155,7 @@ describe("a month's calendar", () => {
 describe("orders by day", () => {
 	afterEach(() => overwriteGetTimeZone(() => runtimeTimeZone));
 
+	const year = { from: day("2026-01-01"), until: day("2026-12-31") };
 	const order = (id: number, iso: string | null) => ({
 		id,
 		scheduledFor: iso ? Temporal.Instant.from(iso) : null,
@@ -164,7 +174,7 @@ describe("orders by day", () => {
 			order(6, "2026-03-29T23:30:00+02:00"),
 			order(7, null),
 		];
-		const days = groupByDay(orders);
+		const days = groupByDay(orders, year);
 		expect([...days.keys()].toSorted()).toEqual(["2026-03-29", "2026-10-25", "2026-10-26"]);
 		expect(days.get("2026-10-25")!.map((o) => o.id)).toEqual([2, 3, 1]);
 		expect(days.get("2026-10-26")!.map((o) => o.id)).toEqual([4]);
@@ -174,8 +184,8 @@ describe("orders by day", () => {
 	test("a moment's day depends on the zone", () => {
 		const late = [order(1, "2026-08-03T23:30:00Z")];
 		overwriteGetTimeZone(() => "Europe/Amsterdam");
-		expect([...groupByDay(late).keys()]).toEqual(["2026-08-04"]);
+		expect([...groupByDay(late, year).keys()]).toEqual(["2026-08-04"]);
 		overwriteGetTimeZone(() => "America/New_York");
-		expect([...groupByDay(late).keys()]).toEqual(["2026-08-03"]);
+		expect([...groupByDay(late, year).keys()]).toEqual(["2026-08-03"]);
 	});
 });

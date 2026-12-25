@@ -176,7 +176,7 @@ en <SourceLink path="src/lib/server/activity/version.ts" line={196}>newestEntry<
 
 **Opdrachten.** Status, monteur en afspraak gaan samen terug, via `restoreDecision()`. Dat mailt
 niemand. Zie <SourceLink path="src/lib/orders/server/operations.ts" line={46}>orderStatus</SourceLink>
-en <SourceLink path="src/lib/orders/server/lifecycle.ts" line={121}>restoreDecision</SourceLink>.
+en <SourceLink path="src/lib/orders/server/lifecycle.ts" line={131}>restoreDecision</SourceLink>.
 
 **Verwijderen is echt verwijderen.** De rijen gaan meteen weg, dus geen enkele query hoeft verborgen
 rijen over te slaan. Vlak daarvoor, in dezelfde transactie, volgt `captureRows()` de foreign keys,
@@ -218,7 +218,7 @@ doet.
 **Opruimen.** Verlopen stappen en kopieën verdwijnen bij de volgende wijziging die ongedaan kan, of bij
 de dagelijkse run. Die ruimt ook de bestanden op: alles ouder dan een dag waar geen rij en geen
 bewaarde kopie nog naar verwijst. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={398}>deleteOldDeletions</SourceLink>
-en <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
+en <SourceLink path="src/lib/server/files/stored.ts" line={134}>sweepFiles</SourceLink>.
 
 **Live pagina's.** Ook terugzetten en definitief verwijderen gaan mee op de
 [feed](/wiki/across/live-updates). Een lijst luistert naar haar eigen type record, de planning naar

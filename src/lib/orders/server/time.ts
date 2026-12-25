@@ -212,12 +212,12 @@ export const removeTime = (id: number, version?: number) =>
 	});
 
 /** The time registered on the orders, oldest first, each with whether the viewer may change it. */
-export async function timeOf(orderIds: number[]) {
+export async function timeOf(orderIds: number[], runner: Runner = db) {
 	const [seen, changed] = await Promise.all([
 		visibleOrNone("order_time"),
 		visible("order_time", "change"),
 	]);
-	const rows = await db
+	const rows = await runner
 		.select({
 			orderId: orderTime.orderId,
 			id: orderTime.id,

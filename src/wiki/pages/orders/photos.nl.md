@@ -90,12 +90,12 @@ documenten met `<tenant>/equipment/`, dus de ene opruimronde ziet de bestanden v
 - <SourceLink path="src/lib/orders/server/photos.ts" line={190}><code>addPhotosLater()</code></SourceLink>
   en <SourceLink path="src/lib/orders/server/photos.ts" line={208}><code>removeOrderPhoto()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={106}><code>withStoredPhotos()</code></SourceLink>
-- <SourceLink path="src/lib/server/files/stored.ts" line={89}><code>withStoredFiles()</code></SourceLink>
+- <SourceLink path="src/lib/server/files/stored.ts" line={90}><code>withStoredFiles()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={276}><code>sweepOrderPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={297}><code>servePhoto()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={137}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   en <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={296} symbol="orderPhoto"><code>order_photo</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={322} symbol="orderPhoto"><code>order_photo</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Photos" />

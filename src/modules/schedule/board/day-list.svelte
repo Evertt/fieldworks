@@ -8,7 +8,7 @@
 
 	import type { ScheduleOrder } from "./board.ts";
 	import { absentOn, type Schedule } from "./board.ts";
-	import { cellKey, visits } from "./board.ts";
+	import { cellKey, namesOn, visits } from "./board.ts";
 	import OrderCard from "./order-card.svelte";
 	import Sequence from "./sequence.svelte";
 	let {
@@ -62,7 +62,8 @@
 			{#each orders as order (order.id)}
 				<OrderCard
 					{order}
-					engineer={order.engineerId ? names.get(order.engineerId) : m.common_unassigned()}
+					{day}
+					engineer={namesOn(order, day, names).join(", ")}
 					onschedule={() => onschedule(order)}
 				/>
 			{:else}

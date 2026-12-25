@@ -532,6 +532,7 @@ mod tests {
     #[test]
     fn serves_only_files() {
         assert!(is_file("/documents/order/12") && is_file("/documents/location/12"));
+        assert!(is_file("/work-orders/12"));
         assert!(is_file("/photos/12") && is_file("/documents/3") && is_file("/condition/photos/4"));
         assert!(!is_file("/photos/") && !is_file("/photos/12/../..") && !is_file("/my"));
         assert!(!is_file("/documents/order/") && !is_file("/documents/other/12"));

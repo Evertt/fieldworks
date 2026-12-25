@@ -28,6 +28,10 @@ Orders.
 - **Planning with a dialog.** Every card also has **Schedule...**, a dialog with an engineer, a date
   and a time, which shows the problems of the order at its fields. On a narrow screen, where cards
   cannot be dragged, it is the way to plan.
+- **Jobs of several days.** Give the last day in the dialog, and the job is on the board on each of
+  them ("day 2 of 3"), in the month, on the planner's phone and in the engineer's **My work**. Dragging
+  any of its cards moves the whole job. On the order's page, **Choose days** says which of those days
+  each engineer works on it: they have it only then, and are free for other work on the rest.
 - **Undo.** After a drag or the dialog, the toast offers [Undo](/wiki/across/undo) for up to 30
   seconds. It puts back the engineer, the date, the time and the status, so an order that came from
   the backlog returns to it. If a customer reported the order, a new status, date or time is final,
@@ -58,6 +62,11 @@ With two or more open visits in an engineer’s day, choose **Stop order**. Move
 
 The `schedule_stop` table records positions by day and engineer. Each order controls its own access. The app reads only the engineer’s own positions through `portal.visitSequence`.
 
+A job's days run from the order's `scheduledFor` to its `scheduledUntil` (`jobSpan()`). Someone's own
+days are rows of `order_worker_days`, counted from the job's first day, so they move along with it.
+Queries of a day ask `plannedOn()`, and `crewOf()` with `crewOn()` say who is there. `movedWindow()` is
+the one rule for moving a job: it keeps how many days it takes and the time it ends.
+
 The board's data comes from two queries in `schedule.remote.ts`. `getSchedule` returns the engineers,
 the orders scheduled in the Monday-to-Sunday week and the backlog; `getScheduleMonth` returns the
 six weeks of a month, which the server sets so no request loads more. Each order is joined to its
@@ -76,9 +85,9 @@ client's own: it applies the move optimistically and takes it back on an error
 (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/schedule">the module's folder</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={112}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={181}>moveOrder()</SourceLink>: the
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={115}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={190}>moveOrder()</SourceLink>: the
   data and the change.
-- <SourceLink path="src/lib/orders/server/operations.ts" line={95}>orderPlan</SourceLink>: the operation, with its undo.
+- <SourceLink path="src/lib/orders/server/operations.ts" line={98}>orderPlan</SourceLink>: the operation, with its undo.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:
   drag and drop.
 

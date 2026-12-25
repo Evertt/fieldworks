@@ -90,6 +90,7 @@ const fieldLabels: Record<string, Text> = {
 	productsWithoutTax: m.customers_products_without_tax,
 	completedAt: m.activity_field_completed_at,
 	signedBy: m.activity_field_signed_by,
+	unsignedReason: m.activity_field_unsigned_reason,
 	laborHours: m.activity_field_labor_hours,
 	notes: m.activity_field_notes,
 	siteId: m.activity_field_site,

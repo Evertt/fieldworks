@@ -235,7 +235,7 @@ export function anyOf(expression: SQLWrapper, values: readonly unknown[]) {
 
 /**
  * A date range filter's condition (`dateRange`): the rows whose `column` is on one of the days of
- * any of the ranges, both ends included, e.g. `filter: (ranges) => inDays(order.scheduledFor,
+ * any of the ranges, both ends included, e.g. `filter: (ranges) => inDays(order.createdAt,
  * ranges)`. A day column (`day`) is compared as days; a moment's (`moment`) from the start of the
  * first day to the end of the last in the user's time zone (`getTimeZone()`). Rows without a date
  * are in no range; `null` among the ranges (`orNone(dateRange)`, `none` in the URL) keeps them.

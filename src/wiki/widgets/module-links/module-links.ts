@@ -114,6 +114,7 @@ export const hookNames: Record<string, () => string> = {
 	timeline: m.wiki_hook_timeline,
 	siteSummary: m.wiki_hook_site,
 	costs: m.wiki_hook_costs,
+	workOrderParts: m.wiki_hook_work_order,
 	adjustPrices: m.wiki_hook_prices,
 	billableItems: m.wiki_hook_billable,
 	spreadsheets: m.wiki_hook_imports,

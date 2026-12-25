@@ -40,7 +40,7 @@ const ownTerms = {
 		text: m.wiki_term_engineer_text,
 		pages: ["domains/engineers"],
 		source: "src/lib/server/auth/engineer.ts",
-		tables: ["engineer", "order_colleague"],
+		tables: ["engineer", "order_colleague", "order_worker_days"],
 	},
 	planner: {
 		title: m.wiki_term_planner,

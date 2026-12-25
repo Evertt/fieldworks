@@ -1,6 +1,6 @@
-import { and, eq, gt, gte, lt, or } from "drizzle-orm";
+import { and, gt, gte, lt, or } from "drizzle-orm";
 
-import { dayOf } from "#lib/dates.ts";
+import { dayOf, startOfDay } from "#lib/dates.ts";
 import {
 	reservations,
 	type ReservationQuery,
@@ -9,15 +9,26 @@ import {
 import { absentOn } from "#lib/engineers/index.ts";
 import { absencesBetween } from "#lib/engineers/server/index.ts";
 import { engineerWorkStatuses } from "#lib/models.ts";
-import { inTenant, sameTenant } from "#lib/server/auth/index.ts";
+import { inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList, notInList } from "#lib/server/db/parameters.ts";
-import { order, orderColleague } from "#lib/server/db/schema.ts";
+import { order } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 
-import { JOB_HOURS, jobEnd } from "../appointment.ts";
+import { JOB_HOURS, jobEnd, jobSpan, type WorkerDays, workerSpan } from "../appointment.ts";
+import { crewOf } from "./crew.ts";
 
 const lastDay = (end: Temporal.Instant) => dayOf(end.subtract({ nanoseconds: 1 }));
+
+/** The part of a job from `at` until `until` that someone with `days` of their own works on it. */
+function ownWindow(at: Temporal.Instant, until: Temporal.Instant | null, days: WorkerDays | null) {
+	const job = jobSpan(at, until);
+	const span = workerSpan(job, days);
+	return {
+		start: span.from.equals(job.from) ? at : startOfDay(span.from),
+		end: span.until.equals(job.until) ? jobEnd(at, until) : startOfDay(span.until.add({ days: 1 })),
+	};
+}
 
 /** Load once per planning range. Count actual jobs only, including colleagues, and check half-open windows. */
 export async function engineerAvailability(
@@ -29,24 +40,18 @@ export async function engineerAvailability(
 	const reserved = (await collect(reservations, query)).flat();
 	const planned = await (tx ?? db)
 		.select({
+			id: order.id,
 			number: order.number,
-			lead: order.engineerId,
-			other: orderColleague.engineerId,
 			at: order.scheduledFor,
 			until: order.scheduledUntil,
 		})
 		.from(order)
-		.leftJoin(
-			orderColleague,
-			and(sameTenant(order, orderColleague), eq(orderColleague.orderId, order.id)),
-		)
 		.where(
 			and(
 				inTenant(order),
 				inList(order.status, engineerWorkStatuses),
 				lt(order.scheduledFor, until),
 				notInList(order.id, excludeOrderIds),
-				or(inList(order.engineerId, engineerIds), inList(orderColleague.engineerId, engineerIds)),
 				or(
 					gte(order.scheduledFor, from.subtract({ hours: JOB_HOURS })),
 					gt(order.scheduledUntil, from),
@@ -54,21 +59,24 @@ export async function engineerAvailability(
 			),
 		);
 
-	const jobs = new Map<number, Map<string, Reservation>>();
-	for (const { number, lead, other, at, until } of planned) {
+	const crews = await crewOf(
+		planned.map((job) => job.id),
+		tx,
+	);
+	const jobs = new Map<number, Reservation[]>();
+	for (const { id, number, at, until } of planned) {
 		if (!at) continue;
-		for (const engineerId of [lead, other]) {
-			if (engineerId === null) continue;
-			const worker = jobs.get(engineerId) ?? new Map<string, Reservation>();
-			worker.set(number, { engineerId, start: at, end: jobEnd(at, until), source: number });
-			jobs.set(engineerId, worker);
+		for (const { id: engineerId, days } of crews.get(id) ?? []) {
+			if (!engineerIds.includes(engineerId)) continue;
+			const job = { engineerId, ...ownWindow(at, until, days), source: number };
+			jobs.set(engineerId, [...(jobs.get(engineerId) ?? []), job]);
 		}
 	}
 	const blocks = Map.groupBy(reserved, (r) => r.engineerId);
 	return (id: number, start: Temporal.Instant, end: Temporal.Instant) => {
 		const overlaps = (r: Reservation) =>
 			Temporal.Instant.compare(r.start, end) < 0 && Temporal.Instant.compare(r.end, start) > 0;
-		const booked = [...(jobs.get(id)?.values() ?? [])].filter(overlaps);
+		const booked = (jobs.get(id) ?? []).filter(overlaps);
 		const busy = blocks.get(id)?.find(overlaps) ?? booked[0];
 		const absent = absentOn(away, dayOf(start), lastDay(end)).some((a) => a.engineerId === id);
 		return { absent, busy: busy?.source, jobs: booked.length };

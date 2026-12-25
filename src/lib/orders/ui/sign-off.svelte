@@ -1,7 +1,7 @@
 <!--
 	@component
 	An order's sign-off, as the office and both portals show it: who signed off for the customer and
-	when, then the customer's and the engineer's signatures side by side (stacked where the card is
+	when (or that they didn't sign, and why), then the customer's and the engineer's signatures side by side (stacked where the card is
 	narrow: on a phone, in the office's side column), and who in the office collected it when the
 	sign-off says (the office's).
 -->
@@ -12,8 +12,10 @@
 		signoff,
 	}: {
 		signoff: {
-			signerName: string;
-			signature: string;
+			signerName: string | null;
+			signature: string | null;
+			/** Why the customer didn't sign, when they didn't. */
+			unsignedReason?: string | null;
 			engineerName: string | null;
 			engineerSignature: string | null;
 			signedAt: Temporal.Instant;
@@ -23,7 +25,9 @@
 	} = $props();
 
 	const signatures = $derived([
-		{ key: "customer", name: signoff.signerName, image: signoff.signature },
+		...(signoff.signerName && signoff.signature
+			? [{ key: "customer", name: signoff.signerName, image: signoff.signature }]
+			: []),
 		// The engineer's own, on sign-offs since engineers sign too.
 		...(signoff.engineerName && signoff.engineerSignature
 			? [{ key: "engineer", name: signoff.engineerName, image: signoff.engineerSignature }]
@@ -33,10 +37,17 @@
 
 <div class="@container flex flex-col gap-4" data-signoff>
 	<p class="text-sm">
-		{m.orders_signoff_signed({
-			name: signoff.signerName,
-			date: formatDateTime(signoff.signedAt),
-		})}
+		{#if signoff.signerName}
+			{m.orders_signoff_signed({
+				name: signoff.signerName,
+				date: formatDateTime(signoff.signedAt),
+			})}
+		{:else}
+			{m.orders_signoff_unsigned({
+				reason: signoff.unsignedReason ?? "",
+				date: formatDateTime(signoff.signedAt),
+			})}
+		{/if}
 	</p>
 	<div class="grid gap-4 @sm:grid-cols-2">
 		{#each signatures as signature (signature.key)}

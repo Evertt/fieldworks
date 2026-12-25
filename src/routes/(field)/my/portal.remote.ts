@@ -7,35 +7,30 @@ import { invalid } from "@sveltejs/kit";
 import { and, asc, desc, isNotNull } from "drizzle-orm";
 import * as v from "valibot";
 
-import { everyLoggedType, orderSubject } from "#lib/activity/index.ts";
+import { everyLoggedType } from "#lib/activity/index.ts";
 import { directionsTo } from "#lib/customers/index.ts";
 import { currentDay, dayOf } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
-	signedMail,
+	completeJob,
+	moveJob,
+	setHours,
+	type SignedWork,
 	signedMailFields,
 	alongside,
 	engineerWork,
 	writeFieldNote,
-	findEngineerOrder,
-	hasTime,
+	myDaysOn,
 	orderCommitted,
 	photosOf,
 	readWorkRecord,
-	transitionOrder,
 	visitOf,
 } from "#lib/orders/server/index.ts";
 import { visitSequence } from "#lib/portal/extensions.ts";
-import { id, laborHours, text } from "#lib/schema.ts";
+import { id, laborHours, omittableText, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
-import { recordActivity } from "#lib/server/activity/index.ts";
-import {
-	noteOwner,
-	engineerOrderNotFound,
-	idInTenant,
-	tenantJoin,
-} from "#lib/server/auth/index.ts";
+import { noteOwner, engineerOrderNotFound, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
@@ -43,7 +38,7 @@ import { collect } from "#lib/server/extensions.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
-import { groupByDay, signature } from "./work.ts";
+import { groupByDay, optionalSignature, signature } from "./work.ts";
 
 /** The columns of an order in the lists. */
 const listColumns = {
@@ -54,6 +49,7 @@ const listColumns = {
 	priority: order.priority,
 	description: order.description,
 	scheduledFor: order.scheduledFor,
+	scheduledUntil: order.scheduledUntil,
 	completedAt: order.completedAt,
 	customer: { name: customer.name, city: customer.city },
 };
@@ -76,22 +72,19 @@ export const getMyWork = forEngineers.query(async () => {
 			.orderBy(desc(order.completedAt))
 			.limit(10),
 	]);
-	const ranks = new Map(
-		(
-			await collect(
-				visitSequence,
-				open.map((job) => job.id),
-			)
-		)
-			.flat()
-			.map((stop) => [stop.orderId, stop]),
-	);
+	const ids = open.map((job) => job.id);
+	const [stops, ownDays] = await Promise.all([collect(visitSequence, ids), myDaysOn(ids)]);
+	const placesOf = Map.groupBy(stops.flat(), (stop) => stop.orderId);
 	const visits = open.map((job) => {
-		const stop = ranks.get(job.id);
+		const places = (placesOf.get(job.id) ?? []).map(({ day, position }) => ({ day, position }));
+		const first = job.scheduledFor && dayOf(job.scheduledFor);
 		return {
 			...job,
-			position:
-				stop && job.scheduledFor && dayOf(job.scheduledFor).equals(stop.day) ? stop.position : null,
+			/** The days of it that are theirs, if not all. */
+			workerDays: ownDays.get(job.id) ?? null,
+			places,
+			/** Its place on its first day: what an installed app from before `places` reads. */
+			position: places.find(({ day }) => first?.equals(day))?.position ?? null,
 		};
 	});
 	const today = currentDay();
@@ -128,15 +121,18 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		readWorkRecord(scope),
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
-	const { units, sites, notes, time, signoff } = record;
-	const [photos, visit, colleagues] = await Promise.all([
+	const { units, sites, notes, time, signoff, unsigned } = record;
+	const [photos, visit, colleagues, ownDays] = await Promise.all([
 		photosOf([found.id]),
 		visitOf(found),
 		alongside(found.id),
+		myDaysOn([found.id]),
 	]);
 	return {
 		noteOwner: noteOwner(),
 		order: { ...found, units },
+		/** The days of a job of several that are theirs, if not all. */
+		workerDays: ownDays.get(found.id) ?? null,
 		sites,
 		notes,
 		time,
@@ -145,6 +141,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		/** When they set out and started, to suggest the time of a new entry. */
 		visit,
 		signoff,
+		unsigned,
 		photos: photos.get(found.id) ?? [],
 	};
 });
@@ -176,18 +173,12 @@ function refreshMyOrder(number: string) {
  * (and is told of, see `tellReporter()`).
  */
 export const setOut = forEngineers.form(v.object({ id: id() }), async (input) => {
-	const { number } = await db.transaction((tx) =>
-		transitionOrder(tx, { verb: "depart", id: input.id }),
-	);
-	refreshMyOrder(number);
+	refreshMyOrder(await moveJob(input.id, "depart"));
 });
 
 /** Starts a scheduled job (on the way to it or not): it's then in progress. */
 export const startWork = forEngineers.form(v.object({ id: id() }), async (input) => {
-	const { number } = await db.transaction((tx) =>
-		transitionOrder(tx, { verb: "start", id: input.id }),
-	);
-	refreshMyOrder(number);
+	refreshMyOrder(await moveJob(input.id, "start"));
 });
 
 /**
@@ -198,19 +189,8 @@ export const logHours = forEngineers.form(
 	v.object({ id: id(), laborHours: laborHours() }),
 	async (input, issue) => {
 		if (input.laborHours > 24 * 14) invalid(issue.laborHours(m.portal_hours_too_many()));
-		const number = await db.transaction(async (tx) => {
-			const found = await findEngineerOrder(tx, { id: input.id }, "work");
-			if (await hasTime(tx, found.id)) invalid(issue.laborHours(m.portal_hours_from_time()));
-			const after = { laborHours: input.laborHours };
-			await tx.update(order).set(after).where(idInTenant(order, found.id));
-			await recordActivity(tx, {
-				action: "updated",
-				subject: orderSubject(found),
-				before: found,
-				after,
-			});
-			return found.number;
-		});
+		const number = await setHours(input.id, input.laborHours);
+		if (!number) invalid(issue.laborHours(m.portal_hours_from_time()));
 		refreshMyOrder(number);
 	},
 );
@@ -244,30 +224,64 @@ export const sendQueuedNote = forEngineers.command(
 	},
 );
 
+const completeFields = v.object({
+	...signedMailFields,
+	signerName: omittableText(200),
+	signature: optionalSignature(),
+	/** The customer couldn't sign, for `unsignedReason`. */
+	unsigned: v.optional(v.boolean(), false),
+	unsignedReason: omittableText(300),
+	engineerSignature: signature(m.portal_engineer_signature_required),
+});
+
 /**
- * Completes a job under way with the work order's sign-off: the customer's name and signature, and
- * the engineer's own signature, in their name as the tenant knows them (not one the form could
- * send). A module may refuse it, e.g. while a checklist isn't completed. Logged with who signed
- * for the customer, once the sign-off is in (`transitionOrder()`'s `complete`). Answers whether the
- * signed work order went out to everyone it was to be mailed to.
+ * Completes a job under way with the work order's sign-off: the customer's name and signature, or
+ * why they couldn't sign, and the engineer's own signature, in their name as the tenant knows them
+ * (not one the form could send). A module may refuse it, e.g. while a checklist isn't completed.
+ * Logged with who signed for the customer (or why nobody did), once the sign-off is in
+ * (`transitionOrder()`'s `complete`). Answers whether the work order went out to everyone it was to
+ * be mailed to.
  */
 export const completeWork = forEngineers.form(
-	v.object({
-		...signedMailFields,
-		signerName: text(m.portal_signer_required),
-		signature: signature(),
-		engineerSignature: signature(m.portal_engineer_signature_required),
-	}),
-	async ({ id, mailCustomer, recipients, ...signoff }) => {
-		const { number, delivered } = await db.transaction(async (tx) => {
-			const finished = await transitionOrder(tx, { verb: "complete", id, signoff });
-			const mailing = mailCustomer || recipients.length > 0;
-			return {
-				number: finished.number,
-				delivered: mailing ? await signedMail(tx, id, mailCustomer, recipients) : () => true,
-			};
-		});
+	v.pipe(
+		completeFields,
+		// Who signs and their signature are both there, unless the customer couldn't sign.
+		v.forward(
+			v.partialCheck(
+				[["unsigned"], ["signerName"]],
+				(input) => input.unsigned || !!input.signerName,
+				m.portal_signer_required,
+			),
+			["signerName"],
+		),
+		v.forward(
+			v.partialCheck(
+				[["unsigned"], ["signature"]],
+				(input) => input.unsigned || !!input.signature,
+				m.portal_signature_required,
+			),
+			["signature"],
+		),
+		v.forward(
+			v.partialCheck(
+				[["unsigned"], ["unsignedReason"]],
+				(input) => !input.unsigned || !!input.unsignedReason,
+				m.portal_unsigned_reason_required,
+			),
+			["unsignedReason"],
+		),
+		v.transform(
+			({ signerName, signature, unsigned, unsignedReason, engineerSignature, ...mail }) => ({
+				...mail,
+				signoff: (unsigned
+					? { engineerSignature, signerName: null, signature: null, unsignedReason }
+					: { engineerSignature, signerName, signature }) as SignedWork,
+			}),
+		),
+	),
+	async ({ id, signoff, ...mail }) => {
+		const { number, delivered } = await completeJob(id, signoff, mail);
 		refreshMyOrder(number);
-		return delivered();
+		return delivered;
 	},
 );

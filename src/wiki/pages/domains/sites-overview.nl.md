@@ -74,8 +74,8 @@ waaruit de cijfers gelezen zijn (`refreshOnActivity()` met de `watches` van het 
 van het portaal volgt elke gelogde soort, en meldt een klantcontact alleen wat hij mag lezen.
 
 - <SourceLink path="src/lib/customers/extensions.ts" line={117}><code>siteSummary</code></SourceLink>
-- <SourceLink path="src/lib/customers/server/site-summary.ts" line={253}><code>summarizeSites()</code></SourceLink>
-  en <SourceLink path="src/lib/customers/server/site-summary.ts" line={289}><code>siteOverview()</code></SourceLink>
+- <SourceLink path="src/lib/customers/server/site-summary.ts" line={256}><code>summarizeSites()</code></SourceLink>
+  en <SourceLink path="src/lib/customers/server/site-summary.ts" line={292}><code>siteOverview()</code></SourceLink>
 - <SourceLink path="src/lib/customers/sites/figures.ts" line={57}><code>worstFirst()</code></SourceLink>
 - <SourceLink path="src/modules/condition/server/site-summary.ts" line={39}><code>conditionSiteSummary()</code></SourceLink>
 - <SourceLink path="src/modules/energy/server/site-summary.ts" line={23}><code>energySiteSummary()</code></SourceLink>

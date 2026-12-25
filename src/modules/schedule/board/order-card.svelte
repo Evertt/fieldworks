@@ -11,6 +11,7 @@
 	import { isOpenOrder, type OrderPriority } from "#lib/models.ts";
 	import { OrderLink } from "#lib/orders/components.ts";
 	import {
+		dayOfJob,
 		orderPriorityDisplay,
 		orderStatusDisplay,
 		orderTypeDisplay,
@@ -24,6 +25,7 @@
 
 	let {
 		order,
+		day,
 		engineer,
 		pending = false,
 		ondragstart,
@@ -32,6 +34,8 @@
 		position,
 	}: {
 		order: Order;
+		/** The day it's shown on, to say which of a job of several days it is. */
+		day?: Temporal.PlainDate;
 		position?: number;
 		/** The engineer's name, where the card isn't in the engineer's row. */
 		engineer?: string;
@@ -42,6 +46,7 @@
 		onschedule?: () => void;
 	} = $props();
 
+	const ofJob = $derived(day ? dayOfJob(order, day) : "");
 	const open = $derived(isOpenOrder(order.status));
 	const priority = $derived(orderPriorityDisplay[order.priority]);
 	const status = $derived(orderStatusDisplay[order.status]);
@@ -132,6 +137,7 @@
 		<!-- The prefix is the same on every card; the rest fits a narrow column. -->
 		<span class="sr-only">{prefix}</span>{order.number.slice(prefix.length)}
 	</OrderLink>
+	{#if ofJob}<span class="truncate font-medium" data-day-of-job>{ofJob}</span>{/if}
 	<span class="truncate" title={order.customer.name}>{order.customer.name}</span>
 	{#if units}
 		<span class="truncate text-muted-foreground" title={units} data-units>{units}</span>

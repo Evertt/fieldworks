@@ -225,7 +225,7 @@ describe("the customer portal", () => {
 		expect(text).toContain(done.signer_name);
 		expect(text).toContain(done.engineer_name);
 		await app.page.locator("[data-client-checklists] [data-checklist]").first().waitFor();
-		await app.page.getByRole("link", { name: "Work order" }).click();
+		await app.page.getByRole("link", { name: "Work order", exact: true }).click();
 		await app.page.waitForURL(
 			(url) => url.pathname === `/checklists/portal/work-orders/${done.number}`,
 		);

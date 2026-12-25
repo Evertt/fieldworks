@@ -64,6 +64,7 @@ export const tableNotes: Record<string, () => string> = {
 	notification_seen: m.wiki_table_notification_seen,
 	order: m.wiki_table_order,
 	order_colleague: m.wiki_table_order_colleague,
+	order_worker_days: m.wiki_table_order_worker_days,
 	order_document: m.wiki_table_order_document,
 	order_line: m.wiki_table_order_line,
 	order_line_location: m.wiki_table_order_line_location,

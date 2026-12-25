@@ -5,135 +5,32 @@
  * touches, with a made-up module that records what it's asked to save (and refuses when told to),
  * and the activity log recorded rather than run.
  */
-import { isHttpError } from "@sveltejs/kit";
+// First: what it mocks is imported below.
+import "./lifecycle.mocks.test-support.ts";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 
-import { overwriteGetTimeZone } from "#lib/dates.ts";
 import { type OrderStatus, orderStatuses } from "#lib/models.ts";
-import type { ModuleId } from "#lib/modules/ids.ts";
-import { saving } from "#lib/orders/extensions.ts";
 import { beginOrderChange, transitionOrder } from "#lib/orders/server/lifecycle.ts";
-import type { Tenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { order, orderRequest, orderSignoff } from "#lib/server/db/schema.ts";
-import { contribute, defineServerModule, type ServerModule } from "#lib/server/extensions.ts";
-import { type Problem, Refused } from "#lib/server/refused.ts";
+import { order } from "#lib/server/db/schema.ts";
+import { Refused } from "#lib/server/refused.ts";
 
-const locals: { user?: { id: string; name: string }; tenant?: Tenant } = {};
-const logged = vi.fn();
-/** What the made-up module saves of each change, and the problems it answers (none: it saves). */
-const parts = vi.fn(async (_change: unknown): Promise<Problem[] | undefined> => undefined);
-// The made-up module instead of the ones in `src/modules` (see `hooks.spec.ts`).
-const registry = vi.hoisted(() => ({ modules: [] as ServerModule[] }));
-vi.mock("#lib/server/modules/hooks.gen.ts", () => ({
-	generatedServerModules: () => registry.modules,
-}));
-
-vi.mock("$app/server", () => ({ getRequestEvent: () => ({ locals }) }));
-vi.mock("#lib/server/activity/index.ts", () => ({
-	recordActivity: (_tx: unknown, record: unknown) => logged(record),
-}));
-// What the reporter is told of each move (the mail itself: `customer-notifications.spec.ts`).
-const told = vi.fn();
-vi.mock("#lib/orders/server/reporter-mail.ts", async (importOriginal) => ({
-	...(await importOriginal<object>()),
-	tellReporter: (orderId: number, update: string) => told(orderId, update),
-}));
-
-vi.mock("#lib/server/db/index.ts", async () => {
-	const { openOrderFixture } = await import("./order-fixture.test-support.ts");
-	return openOrderFixture(`
-		insert into engineer (id, organization_id, name, active, user_id) values
-			(1, 'north', 'Eli', 1, 'e1'), (2, 'south', 'Sam', 1, null), (3, 'north', 'Ina', 0, null),
-			(4, 'north', 'Noa', 1, 'e4');
-	`);
-});
-
-registry.modules = [
-	defineServerModule("spy" as ModuleId, [contribute(saving, (change) => parts(change))]),
-];
-
-const tenant = (organizationId: string, roles = ["member"]): Tenant => ({
-	organizationId,
-	name: organizationId,
-	slug: organizationId,
-	roles,
-	modules: ["spy"],
-});
-
-overwriteGetTimeZone(() => "Europe/Amsterdam");
-
-beforeEach(async () => {
-	locals.user = { id: "u1", name: "Jo" };
-	locals.tenant = tenant("north");
-	logged.mockClear();
-	told.mockClear();
-	parts.mockClear();
-	parts.mockImplementation(async () => undefined);
-	await db.delete(orderSignoff);
-	await db.delete(orderRequest);
-	await db.delete(order);
-});
-
-let numbers = 0;
-
-/** An order of North's (or `organizationId`'s) in `status`. */
-async function orderIn(
-	status: OrderStatus,
-	{
-		organizationId = "north",
-		completedAt = null as Temporal.Instant | null,
-		engineerId = null as number | null,
-	}: {
-		organizationId?: string;
-		completedAt?: Temporal.Instant | null;
-		engineerId?: number | null;
-	} = {},
-) {
-	const number = `O-${++numbers}`;
-	const [created] = await db
-		.insert(order)
-		.values({
-			organizationId,
-			number,
-			customerId: 1,
-			type: "repair",
-			status,
-			priority: "normal",
-			description: "Deur klemt",
-			completedAt,
-			engineerId,
-		})
-		.returning({ id: order.id, number: order.number });
-	return created;
-}
-
-const stored = async (id: number) =>
-	(
-		await db
-			.select({
-				status: order.status,
-				completedAt: order.completedAt,
-				engineerId: order.engineerId,
-				scheduledFor: order.scheduledFor,
-			})
-			.from(order)
-			.where(eq(order.id, id))
-	)[0];
-
-/** The reasons a move was refused for, its HTTP status, or what else it threw. */
-async function refusal(move: () => Promise<unknown>) {
-	try {
-		await move();
-	} catch (error) {
-		if (error instanceof Refused) return error.problems.map((problem) => problem.message);
-		if (isHttpError(error)) return error.status;
-		// Anything else is no refusal the caller can show.
-		return { thrown: String(error) };
-	}
-	return [];
-}
+import {
+	locals,
+	logged,
+	parts,
+	told,
+	tenant,
+	orderIn,
+	stored,
+	refusal,
+	reported,
+	decision,
+	asEngineer,
+	signoff,
+	storedSignoff,
+} from "./lifecycle.mocks.test-support.ts";
 
 describe("set: the office gives an order a status by hand", () => {
 	test("stores it with its completion date, asks the modules, and logs it as updated", async () => {
@@ -309,27 +206,6 @@ describe("plan: the planner gives an open order an engineer and a time", () => {
 	});
 });
 
-/** A breakdown a customer's contact (Cas) reported in the portal, awaiting acceptance. */
-async function reported() {
-	const created = await orderIn("awaiting_acceptance");
-	await db
-		.insert(orderRequest)
-		.values({ orderId: created.id, organizationId: "north", userId: "c1", reporterName: "Cas" });
-	return created;
-}
-
-const decision = async (id: number) =>
-	(
-		await db
-			.select({
-				decidedAt: orderRequest.decidedAt,
-				decidedBy: orderRequest.decidedBy,
-				rejectionReason: orderRequest.rejectionReason,
-			})
-			.from(orderRequest)
-			.where(eq(orderRequest.orderId, id))
-	)[0];
-
 describe("accept: a planner accepts a customer's report", () => {
 	test("makes it a quote, with the modules following, notes who decided, and logs it", async () => {
 		const { id, number } = await reported();
@@ -407,60 +283,6 @@ describe("reject: a planner rejects a customer's report", () => {
 	});
 });
 
-/** Makes the requests the engineer's: Eli de Vries's account, linked to engineer 1 (Eli). */
-function asEngineer(userId = "e1", name = "Eli de Vries") {
-	locals.user = { id: userId, name };
-	locals.tenant = tenant("north", ["engineer"]);
-}
-
-describe("depart: the engineer sets out for a scheduled job", () => {
-	test("it's then on the way, with the modules following; logged as departed, the reporter told", async () => {
-		const { id, number } = await orderIn("scheduled", { engineerId: 1 });
-		asEngineer();
-		expect(await db.transaction((tx) => transitionOrder(tx, { verb: "depart", id }))).toEqual({
-			id,
-			number,
-		});
-		expect(await stored(id)).toMatchObject({ status: "on_the_way", completedAt: null });
-		expect(parts).toHaveBeenCalledWith(
-			expect.objectContaining({
-				kind: "decision",
-				before: { status: "scheduled" },
-				status: "on_the_way",
-			}),
-		);
-		expect(logged).toHaveBeenCalledWith(
-			expect.objectContaining({ action: "departed", after: { status: "on_the_way" } }),
-		);
-		expect(told).toHaveBeenCalledWith(id, "on_the_way");
-	});
-
-	test("then they start it as before", async () => {
-		const { id } = await orderIn("on_the_way", { engineerId: 1 });
-		asEngineer();
-		await db.transaction((tx) => transitionOrder(tx, { verb: "start", id }));
-		expect(await stored(id)).toMatchObject({ status: "in_progress" });
-		// Starting isn't a change the customer follows.
-		expect(told).not.toHaveBeenCalled();
-	});
-
-	test("only a scheduled job, and only their own", async () => {
-		const { id } = await orderIn("in_progress", { engineerId: 1 });
-		asEngineer();
-		expect(
-			await refusal(() => db.transaction((tx) => transitionOrder(tx, { verb: "depart", id }))),
-		).toEqual(["This order is in progress; it can't be changed here"]);
-		const others = await orderIn("scheduled", { engineerId: 4 });
-		expect(
-			await refusal(() =>
-				db.transaction((tx) => transitionOrder(tx, { verb: "depart", id: others.id })),
-			),
-		).toBe(404);
-		expect(await stored(others.id)).toMatchObject({ status: "scheduled" });
-		expect(told).not.toHaveBeenCalled();
-	});
-});
-
 describe("what the reporter is told", () => {
 	test("accepted; rejected; cancelled; completed by hand; not invoicing's moves", async () => {
 		const accepted = await orderIn("awaiting_acceptance");
@@ -517,85 +339,6 @@ describe("what the reporter is told", () => {
 			[quote.id, "planned"],
 			[report.id, "planned"],
 		]);
-	});
-});
-
-describe("start: the engineer starts a scheduled job", () => {
-	test("it's then in progress, with the modules following; logged as work started", async () => {
-		const { id, number } = await orderIn("scheduled", { engineerId: 1 });
-		asEngineer();
-		expect(await db.transaction((tx) => transitionOrder(tx, { verb: "start", id }))).toEqual({
-			id,
-			number,
-		});
-		expect(await stored(id)).toMatchObject({ status: "in_progress", completedAt: null });
-		expect(parts).toHaveBeenCalledWith(expect.objectContaining({ status: "in_progress" }));
-		expect(logged).toHaveBeenCalledWith(
-			expect.objectContaining({ action: "work_started", after: { status: "in_progress" } }),
-		);
-	});
-
-	test("a job under way can't be started again", async () => {
-		const { id } = await orderIn("in_progress", { engineerId: 1 });
-		asEngineer();
-		expect(
-			await refusal(() => db.transaction((tx) => transitionOrder(tx, { verb: "start", id }))),
-		).toEqual(["This order is in progress; it can't be changed here"]);
-	});
-});
-
-const signoff = {
-	signerName: "Mo Visser",
-	signature: "data:image/png;base64,mo",
-	engineerSignature: "data:image/png;base64,eli",
-};
-
-const storedSignoff = async (orderId: number) =>
-	(await db.select().from(orderSignoff).where(eq(orderSignoff.orderId, orderId)))[0];
-
-describe("complete: the engineer completes the job under way, with the sign-off", () => {
-	test("it's completed when it's signed, the sign-off stored, logged as completed with the signer", async () => {
-		const { id } = await orderIn("in_progress", { engineerId: 1 });
-		asEngineer();
-		await db.transaction((tx) => transitionOrder(tx, { verb: "complete", id, signoff }));
-		const after = await stored(id);
-		expect(after.status).toBe("completed");
-		expect(await storedSignoff(id)).toMatchObject({
-			organizationId: "north",
-			signerName: "Mo Visser",
-			engineerName: "Eli",
-			engineerSignature: "data:image/png;base64,eli",
-			userId: "e1",
-			signedAt: after.completedAt,
-		});
-		expect(parts).toHaveBeenCalledWith(expect.objectContaining({ status: "completed" }));
-		expect(logged).toHaveBeenCalledWith(
-			expect.objectContaining({
-				action: "completed",
-				after: expect.objectContaining({ status: "completed", signedBy: "Mo Visser" }),
-			}),
-		);
-	});
-
-	test("a job that isn't started yet is started first", async () => {
-		const { id } = await orderIn("scheduled", { engineerId: 1 });
-		asEngineer();
-		expect(
-			await refusal(() =>
-				db.transaction((tx) => transitionOrder(tx, { verb: "complete", id, signoff })),
-			),
-		).toEqual(["Start the job first"]);
-		expect(await storedSignoff(id)).toBeUndefined();
-	});
-
-	test("is completed at the moment it's signed, whatever date it had", async () => {
-		const stale = Temporal.Instant.from("2026-09-01T08:00:00Z");
-		const { id } = await orderIn("in_progress", { engineerId: 1, completedAt: stale });
-		asEngineer();
-		await db.transaction((tx) => transitionOrder(tx, { verb: "complete", id, signoff }));
-		const after = await stored(id);
-		expect(after.completedAt).not.toEqual(stale);
-		expect(after.completedAt).toEqual((await storedSignoff(id)).signedAt);
 	});
 });
 

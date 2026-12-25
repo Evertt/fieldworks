@@ -168,7 +168,7 @@ and <SourceLink path="src/lib/server/activity/version.ts" line={196}>newestEntry
 
 **Orders.** Status, engineer and appointment go back together, through `restoreDecision()`. It mails
 nobody. See <SourceLink path="src/lib/orders/server/operations.ts" line={46}>orderStatus</SourceLink>
-and <SourceLink path="src/lib/orders/server/lifecycle.ts" line={121}>restoreDecision</SourceLink>.
+and <SourceLink path="src/lib/orders/server/lifecycle.ts" line={131}>restoreDecision</SourceLink>.
 
 **Deletes are real.** The rows go at once, so no query has to leave out hidden ones. Just before
 that, in the same transaction, `captureRows()` follows the foreign keys and copies to `deletion_row`
@@ -207,7 +207,7 @@ with it.
 **Cleaning up.** Expired steps and copies are deleted by the next change that can be undone, or by the
 daily run. That run also sweeps the files: it deletes those older than a day that neither a row nor
 a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={398}>deleteOldDeletions</SourceLink>
-and <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
+and <SourceLink path="src/lib/server/files/stored.ts" line={134}>sweepFiles</SourceLink>.
 
 **Live pages.** Undo, restore and permanent deletion all go out on the
 [feed](/wiki/across/live-updates). A list listens for its own type of record, the schedule for those
