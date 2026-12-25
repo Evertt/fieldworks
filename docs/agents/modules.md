@@ -319,13 +319,12 @@ migration committed.
   (`load: () => import(…)`), and the office layout loads its tenant's after it mounts
   (`loadModuleSkeletons()`, in `onMount`) into a plain `Map` that `PageSkeleton` reads.
   So a tenant downloads only its modules' skeletons, and only once the office is open; until one is
-  in, its page gets the guessed outline. Known issue (Svelte 5.57): in a dev build, a skeleton that
-  arrives while a navigation is pending (a click within a split second of signing in) trips Svelte's
-  dev-only "Batch has scheduled effects" invariant, whose throw froze the page;
-  `patches/svelte@5.57.1.patch` makes it a console warning, and production builds skip the check.
-  An opt-in e2e test reproduces it (`REPRO_SKELETONS=1 REPRO_CPU_RATE=1 pnpm vp test run --project
-e2e src/tests/e2e/skeletons.repro.test.ts`; it counts page errors, and the race needs a dev build:
-  retest without the patch after upgrading Svelte). To feel a slow database by hand,
+  in, its page gets the guessed outline. On Svelte 5.57, in a dev build, a skeleton that arrived while
+  a navigation was pending (a click within a split second of signing in) tripped Svelte's dev-only
+  "Batch has scheduled effects" invariant, whose throw froze the page. It's gone in 5.63; an opt-in
+  e2e test looks for it (`REPRO_SKELETONS=1 REPRO_CPU_RATE=1 pnpm vp test run --project e2e
+src/tests/e2e/skeletons.repro.test.ts`; it counts page errors, and the race needs a dev build:
+  `NODE_ENV` in `global-setup.ts`). To feel a slow database by hand,
   `DEV_REMOTE_DELAY_MS=<ms> pnpm dev` holds up each remote function call (`delayRemoteCalls` in
   `src/hooks.server.ts`).
 - **The customer portal** (`src/routes/(customer)/portal`, for customers' contacts, see

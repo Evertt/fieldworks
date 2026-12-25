@@ -14,6 +14,8 @@ Already reported: the `$effect.pending()` leak, https://github.com/sveltejs/svel
 
 ## 1. Svelte: hydration skips past a failed boundary inside an async block
 
+**Fixed in Svelte** (we're on 5.63.0, which has the same check): nothing to report. Our patch is gone.
+
 - **Versions:** svelte 5.57.1 and 5.57.2, with `experimental.async`.
 - **What happens:** a `<svelte:boundary>` with a `failed` snippet that fails during SSR (with a
   `transformError`, as SvelteKit 3 always passes) is written behind a `<!--[?{json}-->` marker.
@@ -86,10 +88,8 @@ Already reported: the `$effect.pending()` leak, https://github.com/sveltejs/svel
   a few rounds in 50 alone, 27 in 50 beside three other e2e files. The check is `DEV`-only
   (`batch.js` `#commit`, "Batch has scheduled effects"); its throw aborts the commit with the other
   batch still active, followed by `effect_update_depth_exceeded` and a frozen page. Production
-  builds were clean (0 in 50, twice). Worked around in `patches/svelte@5.57.1.patch` (a warning
-  instead of the throw). The question for upstream: why a started batch still has scheduled
-  effects (and no decrement queued) when another batch commits, i.e. whether the check is wrong
-  or the scheduling is.
+  builds were clean (0 in 50, twice). On svelte 5.63.0 a dev build was clean too (0 in 50, alone), so
+  the patch that made the throw a warning is gone. Try the first trigger on 5.63 before reporting it.
 
 ## 5. Svelte (with layerchart): the tab freezes when a `pending` boundary hydrates slow work
 
@@ -201,6 +201,9 @@ Already reported: the `$effect.pending()` leak, https://github.com/sveltejs/svel
 
 ## 10. Svelte: a derived read while another batch is pending is computed anew on every read
 
+**Fixed in Svelte** (5.58.1 and 5.60.0, which no longer compute deriveds again and again while another
+batch is pending): nothing to report. Our patch is gone; the test below passes without it.
+
 - **Versions:** svelte 5.57.1 and 5.57.2 (same code), with `experimental.async`.
 - **What happens:** on the dashboard, resizing the window from below 768 px to 768 px or wider
   (where the sidebar comes in) blocked the main thread for 7 s in a production build, 2–3 s per
@@ -257,6 +260,9 @@ Already reported: the `$effect.pending()` leak, https://github.com/sveltejs/svel
   map is ~8 MB in two projects plus a browser project.
 
 ## 12. Svelte: rebasing a fork leaves marks in its skipped branches, and the page stops updating
+
+**Fixed in Svelte** (its batches were rewritten in 5.58 to 5.62): nothing to report. Our patch is gone;
+the credit notes' test below passes without it.
 
 - **Versions:** svelte 5.57.1 and 5.57.2 (same code), with `experimental.async`; SvelteKit 3.0.0
   with `experimental.forkPreloads`.
@@ -438,3 +444,29 @@ Already reported: the `$effect.pending()` leak, https://github.com/sveltejs/svel
 - **Reproduction:** `src/tests/e2e/edit-forms.test.ts` ("keeps what was typed when it's left again
   before the form is back") without the patch, with the browser's CPU slowed 8 times
   (`Emulation.setCPUThrottlingRate`): it fails about once in twelve runs. Not minimized yet.
+
+## 19. LayerChart: a stacked bar's empty segment gets a negative height
+
+- **Versions:** layerchart 2.5.2 and 2.17.1 (same code). Seen since svelte 5.63.0.
+- **What happens:** with `seriesLayout="stack"` and `stackPadding={2}`, a segment whose value is 0 is
+  drawn with a height of -1 or -2, and the browser logs `<rect> attribute height: A negative value is
+not valid` for each. The dashboard's orders per week logged fifty.
+- **Cause:** `createDimensionGetter()` in `dist/utils/rect.svelte.js` takes the space between segments
+  (the insets) off the height without stopping at 0. It does stop there for a band scale's width and
+  height.
+- **Fix (our patch):** `patches/layerchart@2.5.2.patch` puts `Math.max(0, …)` around the others too.
+- **Reproduction:** not cut down yet. A `BarChart` with two stacked series, one of them 0, and
+  `stackPadding`.
+
+## 20. Svelte: updates that overlap left part of the page never updating again
+
+**Fixed in Svelte** (between 5.57.2 and 5.63.0): nothing to report. Kept because it's why the app needs
+at least 5.63.
+
+- **What happened:** on 5.57.1, accepting a reported order now and then left its page half updated: the
+  order was accepted, the page kept showing the request, and a query's `null` was read as an order. The
+  command's own refreshes and the feed's each start a batch, and when one committed, the others were
+  gone over again with their pending effects thrown away (`batch.#traverse(root, [], [])` in
+  `Batch.#commit()`), so those effects never ran.
+- **How often:** 2 to 6 in 90 with the CPU slowed 1 and 4 times, with the order's page of pull request 7;
+  none in 96 on 5.63.0.

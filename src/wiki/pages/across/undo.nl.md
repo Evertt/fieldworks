@@ -175,7 +175,7 @@ gemaakt, telt daarbij niet mee. Dan draait de `undo` van de operation, krijgt de
 en <SourceLink path="src/lib/server/activity/version.ts" line={196}>newestEntry</SourceLink>.
 
 **Opdrachten.** Status, monteur en afspraak gaan samen terug, via `restoreDecision()`. Dat mailt
-niemand. Zie <SourceLink path="src/lib/orders/server/operations.ts" line={46}>orderStatus</SourceLink>
+niemand. Zie <SourceLink path="src/lib/orders/server/operations.ts" line={51}>orderStatus</SourceLink>
 en <SourceLink path="src/lib/orders/server/lifecycle.ts" line={131}>restoreDecision</SourceLink>.
 
 **Verwijderen is echt verwijderen.** De rijen gaan meteen weg, dus geen enkele query hoeft verborgen

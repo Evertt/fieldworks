@@ -89,9 +89,9 @@ slepen is van de client zelf: die voert de verplaatsing optimistisch uit en draa
 fout (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/schedule">de map van de module</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={115}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={190}>moveOrder()</SourceLink>: de
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={116}>getSchedule()</SourceLink> en <SourceLink path="src/modules/schedule/schedule.remote.ts" line={207}>moveOrder()</SourceLink>: de
   gegevens en de wijziging.
-- <SourceLink path="src/lib/orders/server/operations.ts" line={98}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
+- <SourceLink path="src/lib/orders/server/operations.ts" line={111}>orderPlan</SourceLink>: de operation, en hoe die teruggaat.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:
   slepen.
 

@@ -23,7 +23,7 @@
 	`handleError` (so the server logs it, and `failed` gets an `App.Error`). SvelteKit also takes it
 	as the page's error: a page whose part failed on the server is answered with that status (500),
 	and `page.error` is set, though the page renders as usual. Hydrating a part that failed on the
-	server needs the fix in `patches/svelte@5.57.1.patch`.
+	server needs Svelte 5.63.
 -->
 <script lang="ts" generics="Props extends Record<string, unknown>">
 	import { browser } from "$app/env";
