@@ -1,8 +1,11 @@
 [
-	"/photos/",
-	"/documents/",
-	"/documents/location/",
-	"/documents/order/",
-	"/condition/photos/",
-	"/work-orders/"
+	"/photos/[id]",
+	"/documents/[id]",
+	"/documents/location/[id]",
+	"/documents/order/[id]",
+	"/condition/photos/[id]",
+	"/partners/photos/[share]/[photo]",
+	"/work-orders/[id]",
+	"/invoices/[number]/pdf",
+	"/invoices/credit-notes/[number]/pdf"
 ]

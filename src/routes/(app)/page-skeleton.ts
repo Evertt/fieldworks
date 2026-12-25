@@ -8,6 +8,8 @@ export type PageShape = "dashboard" | "list" | "detail" | "form" | "cards";
 /** Pages whose shape their route doesn't tell. */
 const shapes: Record<string, PageShape> = {
 	"/(app)/(dashboard)": "dashboard",
+	// Where the mobile app has it.
+	"/(app)/dashboard": "dashboard",
 	"/(app)/settings": "cards",
 	"/(app)/(modules)/invoices/settings": "form",
 };

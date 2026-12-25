@@ -6,9 +6,9 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import type { RouteParams } from "$app/types";
-	import PrinterIcon from "@lucide/svelte/icons/printer";
 
 	import AppBar from "#lib/client/app-bar.svelte";
+	import PrintButton from "#lib/components/print-button.svelte";
 	import PrintSheet from "#lib/components/print-sheet.svelte";
 	import { getClientWorkOrder } from "#modules/checklists/client/client-checklists.remote.ts";
 	import WorkOrder from "#modules/checklists/detail/work-order.svelte";
@@ -29,14 +29,7 @@
 	}}
 >
 	{#snippet actions()}
-		<Button
-			variant="ghost"
-			size="icon"
-			onclick={() => window.print()}
-			aria-label={m.checklists_print()}
-		>
-			<PrinterIcon class="size-5" />
-		</Button>
+		<PrintButton label={m.checklists_print()} variant="ghost" icon />
 	{/snippet}
 </AppBar>
 

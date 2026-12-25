@@ -75,6 +75,14 @@
 	overflow-y: auto;
 }
 
+/* So does what a sheet from the side holds. (The sidebar's keeps clear itself: `nav-sidebar.svelte`.) */
+[data-touch] [data-slot="sheet-content"] {
+	padding-block: var(--safe-area-top) var(--safe-area-bottom);
+}
+[data-touch] [data-slot="sheet-content"] > [data-slot="sheet-close"] {
+	top: calc(var(--safe-area-top) + 0.5rem);
+}
+
 /* A field's label over it is its section's label: small capitals. */
 [data-touch] [data-slot="field"]:not([data-orientation="horizontal"]) > [data-slot="field-label"],
 [data-touch] [data-slot="field-legend"] {

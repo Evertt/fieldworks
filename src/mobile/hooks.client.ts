@@ -13,6 +13,8 @@ import { connectBackend } from "./transport.ts";
 export { handleError } from "../hooks.client.ts";
 
 export const init: ClientInit = async () => {
+	// The whole app has a phone's tap sizes, the office's pages and what opens over them too.
+	document.body.dataset.touch = "";
 	keepCookies();
 	await connectBackend();
 	sendPlainForms();

@@ -192,7 +192,7 @@
 		role="region"
 		aria-label={m.common_bulk_toolbar()}
 		data-slot="bulk-action-bar"
-		class="sticky bottom-2 z-40 flex flex-wrap items-center gap-2 rounded-lg border bg-background p-2 shadow-md"
+		class="sticky bottom-[calc(var(--tab-bar-height)+0.5rem)] z-40 flex flex-wrap items-center gap-2 rounded-lg border bg-background p-2 shadow-md"
 		onkeydown={(event) => {
 			if (event.key === "Escape" && !event.defaultPrevented) clear();
 		}}

@@ -56,9 +56,9 @@ const SCRIPT_COOKIES: [&str; 2] = ["PARAGLIDE_LOCALE", "TIME_ZONE"];
 /// whichever it's on: `src/mobile/forms.ts` says why.
 const FORM_PAGE: &str = "/login";
 
-/// The folders of the server's files, each named by its id: the list `src/mobile/files.ts` goes by.
-static FILE_FOLDERS: LazyLock<Vec<String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../src/mobile/files.json")).expect("a list of folders")
+/// The routes of the server's files (`/photos/[id]`): the list `src/mobile/files.ts` goes by.
+static FILE_ROUTES: LazyLock<Vec<String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../src/mobile/files.json")).expect("a list of routes")
 });
 
 /// A cookie of the server's, with when it ends (seconds since 1970), if it said so.
@@ -104,12 +104,25 @@ pub struct Head {
     headers: Vec<(String, String)>,
 }
 
-/// Whether `path` is a file of the server's: an id in one of `FILE_FOLDERS`.
+/// Whether `path` is a file of the server's: of one of `FILE_ROUTES`, with an id or a record's number
+/// for each of its parameters.
 fn is_file(path: &str) -> bool {
-    FILE_FOLDERS
-        .iter()
-        .filter_map(|folder| path.strip_prefix(folder.as_str()))
-        .any(|id| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit()))
+    let is_value = |part: &str| {
+        !part.is_empty()
+            && part
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
+    };
+    FILE_ROUTES.iter().any(|route| {
+        route.split('/').count() == path.split('/').count()
+            && route.split('/').zip(path.split('/')).all(|(part, given)| {
+                if part.starts_with('[') {
+                    is_value(given)
+                } else {
+                    part == given
+                }
+            })
+    })
 }
 
 /// Where the page's request goes, if it may send it: a remote function's, a plain form's or a QR
@@ -534,6 +547,9 @@ mod tests {
         assert!(is_file("/photos/12") && is_file("/documents/3") && is_file("/condition/photos/4"));
         assert!(!is_file("/photos/") && !is_file("/photos/12/../..") && !is_file("/my"));
         assert!(!is_file("/documents/order/") && !is_file("/documents/other/12"));
+        assert!(is_file("/invoices/2026-0012/pdf") && is_file("/partners/photos/3/4"));
+        assert!(!is_file("/invoices/2026-0012") && !is_file("/invoices/../pdf"));
+        assert!(!is_file("/invoices/a%2Fb/pdf") && !is_file("/invoices//pdf"));
     }
 
     fn open(folder: &Path) -> Backend {

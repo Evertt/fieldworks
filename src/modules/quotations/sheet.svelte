@@ -2,6 +2,7 @@
 	import { tick, type Snippet } from "svelte";
 
 	import { Letterhead } from "#lib/company/components.ts";
+	import PrintButton from "#lib/components/print-button.svelte";
 	import PrintSheet from "#lib/components/print-sheet.svelte";
 	import {
 		formatDate,
@@ -108,9 +109,11 @@
 		{/if}
 		<div class="flex flex-wrap gap-2 print:hidden">
 			{@render children?.()}
-			{#if children && !__MOBILE_BACKEND__}<Button variant="outline" onclick={print}
-					>{m.quotations_print()}</Button
-				>{/if}
+			{#if children}<PrintButton
+					label={m.quotations_print()}
+					variant="outline"
+					onclick={print}
+				/>{/if}
 		</div>
 	</PrintSheet>
 </article>

@@ -11,7 +11,11 @@ import type { Plugin } from "vite-plus";
 
 import { APP_API } from "../src/lib/mobile-app.ts";
 
-/** What the app bundles of `src/routes`: the root layout, signing in, both portals and the planner's pages. */
+/**
+ * What the app bundles of `src/routes`: the root layout, signing in, both portals, the planner's pages
+ * and the office's. Those are linked one by one: the app starts at `/` itself, so the dashboard, which
+ * is there on the web, is at `/dashboard` (`dashboardHref` in `src/routes/(app)/office-nav.ts`).
+ */
 const bundled = [
 	"+layout.svelte",
 	"+error.svelte",
@@ -31,6 +35,13 @@ export function linkMobileRoutes(root: string) {
 	const link = (from: string, name: string) =>
 		symlinkSync(join(root, from, name), join(root, target, name));
 	for (const name of bundled) link("src/routes", name);
+	mkdirSync(join(root, target, "(app)"));
+	for (const name of readdirSync(join(root, "src/routes/(app)"))) {
+		symlinkSync(
+			join(root, "src/routes/(app)", name),
+			join(root, target, "(app)", name === "(dashboard)" ? "dashboard" : name),
+		);
+	}
 	for (const name of readdirSync(join(root, "src/mobile/routes"))) link("src/mobile/routes", name);
 	return target;
 }

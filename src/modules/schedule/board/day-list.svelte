@@ -40,7 +40,7 @@
 		<section aria-label={formatLongDay(day)} class="flex flex-col gap-2">
 			<!-- Sticks to the top while its day's orders scroll by, opaque above them. -->
 			<h2
-				class="sticky top-0 z-10 -my-1.5 flex items-center gap-2 bg-background py-1.5 text-sm font-medium"
+				class="sticky top-(--app-bar-height) z-10 -my-1.5 flex items-center gap-2 bg-background py-1.5 text-sm font-medium"
 				aria-current={isToday ? "date" : undefined}
 			>
 				{formatLongDay(day)}

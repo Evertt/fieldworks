@@ -6,8 +6,8 @@
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
-	import PrinterIcon from "@lucide/svelte/icons/printer";
 
+	import PrintButton from "#lib/components/print-button.svelte";
 	import { LabelSheet } from "#lib/equipment/components.ts";
 	import { getLabelSheet } from "#lib/equipment/remotes.ts";
 
@@ -47,10 +47,7 @@
 				<ArrowLeftIcon data-icon="inline-start" />
 				{m.equipment_labels_back()}
 			</Button>
-			<Button onclick={() => window.print()} disabled={!count}>
-				<PrinterIcon data-icon="inline-start" />
-				{m.equipment_labels_print()}
-			</Button>
+			<PrintButton label={m.equipment_labels_print()} disabled={!count} />
 		</div>
 	</header>
 

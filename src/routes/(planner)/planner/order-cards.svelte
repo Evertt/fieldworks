@@ -46,9 +46,12 @@
 			/>
 		{/each}
 		{#if total > orders.length}
-			<p class="text-sm text-muted-foreground">
+			<a
+				href={resolve("/(app)/orders")}
+				class="flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4"
+			>
 				{m.portal_planner_more({ count: formatNumber(total - orders.length) })}
-			</p>
+			</a>
 		{/if}
 	</section>
 {/if}

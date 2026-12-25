@@ -4,11 +4,11 @@
 	import BanIcon from "@lucide/svelte/icons/ban";
 	import CircleCheckBigIcon from "@lucide/svelte/icons/circle-check-big";
 	import FileDownIcon from "@lucide/svelte/icons/file-down";
-	import PrinterIcon from "@lucide/svelte/icons/printer";
 	import SendIcon from "@lucide/svelte/icons/send";
 
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import PrintButton from "#lib/components/print-button.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { formatDate, formatDateTime } from "#lib/i18n/index.ts";
 	import BillingDocument from "#modules/invoices/detail/billing-document.svelte";
@@ -39,10 +39,7 @@
 		<EnumBadge display={invoiceStateDisplay} value={invoice.state} />
 	{/snippet}
 	{#snippet actions()}
-		<Button variant="outline" onclick={() => window.print()}>
-			<PrinterIcon data-icon="inline-start" />
-			{m.invoices_print()}
-		</Button>
+		<PrintButton label={m.invoices_print()} variant="outline" />
 		<Button
 			variant="outline"
 			href={resolve("/(app)/(modules)/invoices/[number]/pdf", { number: invoice.number })}

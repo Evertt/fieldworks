@@ -1,6 +1,7 @@
 <!--
 	@component
-	The app shell (sidebar and header) for everything behind the login.
+	The app shell (sidebar and header) for everything behind the login. In the mobile app, where the
+	office starts in the planner's pages, their tab bar stays at its foot, as the way back to them.
 -->
 <script lang="ts">
 	import { type Component, onMount } from "svelte";
@@ -12,6 +13,7 @@
 	import UndoShortcut from "#lib/components/undo/undo-shortcut.svelte";
 	import { provideUndo, showOpenOffers } from "#lib/components/undo/undo-toast.ts";
 
+	import PlannerTabBar from "../(planner)/tab-bar.svelte";
 	import NavigationSkeleton from "../navigation-skeleton.svelte";
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
@@ -91,5 +93,8 @@
 				{/snippet}
 			</NavigationSkeleton>
 		</div>
+		{#if __MOBILE_BACKEND__}
+			<PlannerTabBar />
+		{/if}
 	</Sidebar.Inset>
 </Sidebar.Provider>

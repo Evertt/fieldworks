@@ -2,8 +2,8 @@
 	import { resolve } from "$app/paths";
 	import type { RouteParams } from "$app/types";
 	import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
-	import PrinterIcon from "@lucide/svelte/icons/printer";
 
+	import PrintButton from "#lib/components/print-button.svelte";
 	import PrintSheet from "#lib/components/print-sheet.svelte";
 	import { getWorkOrder } from "#modules/checklists/checklists.remote.ts";
 	import WorkOrder from "#modules/checklists/detail/work-order.svelte";
@@ -28,10 +28,7 @@
 		<ArrowLeftIcon data-icon="inline-start" />
 		{data.order.number}
 	</Button>
-	<Button onclick={() => window.print()}>
-		<PrinterIcon data-icon="inline-start" />
-		{m.checklists_print()}
-	</Button>
+	<PrintButton label={m.checklists_print()} />
 </div>
 
 <PrintSheet>
