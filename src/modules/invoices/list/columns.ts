@@ -35,7 +35,11 @@ export const columns = withListColumns(invoicesList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.invoices_column_customer, alsoSearch: (row: InvoiceRow) => row.customer.code },
+		meta: {
+			card: "plain",
+			label: m.invoices_column_customer,
+			alsoSearch: (row: InvoiceRow) => row.customer.code,
+		},
 	}),
 	// The status, with sent invoices past their due date as overdue.
 	status: column.enum("state", {
@@ -44,7 +48,7 @@ export const columns = withListColumns(invoicesList, {
 		display: invoiceStateDisplay,
 		// In the order an invoice goes through them rather than alphabetically.
 		sortByOrder: true,
-		meta: { label: m.invoices_column_status },
+		meta: { card: "corner", label: m.invoices_column_status },
 	}),
 	// Drafts have no dates yet; `undefined` sorts them last.
 	issuedOn: column.accessor((row) => row.issuedOn ?? undefined, {
@@ -68,7 +72,8 @@ export const columns = withListColumns(invoicesList, {
 		meta: { label: m.invoices_column_total, align: "end", groupSum: (sum) => formatCents(sum) },
 	}),
 	// What its issued credit notes took off; the total stays what the invoice billed.
-	credited: column.accessor("credited", {
+	credited: column.accessor((row) => row.credited || null, {
+		id: "credited",
 		cell: ({ getValue }) => renderComponent(CreditedCell, { value: getValue() }),
 		enableGlobalFilter: false,
 		meta: {

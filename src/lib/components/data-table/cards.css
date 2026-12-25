@@ -1,0 +1,189 @@
+/*
+ * A data table on a phone: each row is a card of the same cells, and the header a line of the
+ * columns to sort by, which scrolls sideways. All in CSS, so the page is right before its scripts
+ * run; what needs to know which of the two it is asks `cards.ts`.
+ *
+ * Keyed by `data-slot`, and by the place `data-table.svelte` gives each cell (`data-card`, from the
+ * column's `meta.card`):
+ *
+ * - on the first line: `select` (the checkbox), `title` (what identifies the row), `corner` (its
+ *   status) and `actions` (its menu),
+ * - under it, two to a line: `label` (a value after its column's name) and `plain` (a value alone),
+ * - `empty` (no value to show): off the screen, but still in the table, so that a screen reader's
+ *   cells stay under their headers. For the same reason the cells keep the table's order in the
+ *   page (and under the Tab key), whatever line they're on.
+ *
+ * Unlayered, so it wins over the table's and a theme's utilities. Only on a screen: paper gets the
+ * table. The width is Tailwind's `max-sm`, below which nothing is pinned either.
+ */
+@media screen and (width < 40rem) {
+	[data-slot="data-table"] {
+		--card-row: 0.5rem;
+		--card-cell: 0.25rem;
+
+		[data-table-density="compact"] & {
+			--card-row: 0.125rem;
+			--card-cell: 0.125rem;
+		}
+
+		& [data-slot="table"] {
+			display: flex;
+			flex-direction: column;
+		}
+		& :is(thead, tbody) {
+			display: block;
+		}
+		/* The widths of a table's columns. */
+		& :is(colgroup, tfoot) {
+			display: none;
+		}
+		& caption {
+			order: 1;
+			display: block;
+		}
+
+		/* The line to sort by: "select all" stays in view, and its end fades while there's more. */
+		& thead tr {
+			position: relative;
+			display: flex;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		& thead tr[data-fade-end] {
+			mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
+		}
+		& thead th {
+			display: flex;
+			flex-shrink: 0;
+			align-items: center;
+		}
+		& thead th[data-card="select"] {
+			left: 0;
+			z-index: 21;
+		}
+
+		/* A row of one cell: the empty state. */
+		& tbody tr:not([data-row-id]) > td {
+			display: block;
+		}
+
+		/* A group's row: one line, or more for a long name. */
+		& tr[data-group] {
+			display: flex;
+			align-items: center;
+
+			& > td:last-child {
+				flex: 1;
+				min-width: 0;
+				white-space: normal;
+				overflow-wrap: anywhere;
+			}
+		}
+
+		/* A card. */
+		& tr[data-row-id]:not([data-group]) {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			padding-block: var(--card-row);
+
+			/* Breaks the line after the first cells. */
+			&::before {
+				content: "";
+				order: 4;
+				flex-basis: 100%;
+			}
+		}
+		& td[data-card] {
+			padding-block: var(--card-cell);
+			padding-inline-end: 0.125rem;
+
+			/* A badge too long for its place wraps. */
+			& [data-slot="badge"] {
+				height: auto;
+				min-height: 1.25rem;
+				flex-shrink: 1;
+				white-space: normal;
+			}
+		}
+		& td[data-card="title"] {
+			order: 1;
+			flex: 1;
+			min-width: 0;
+			font-size: 0.9375rem;
+			overflow-wrap: anywhere;
+
+			/* In full, on more lines if need be: it's what tells the cards apart. */
+			&,
+			& * {
+				white-space: normal;
+			}
+		}
+		& td[data-card="corner"] {
+			order: 2;
+			max-width: 45%;
+			padding-inline: 0.125rem 0.5rem;
+		}
+		& td[data-card="actions"] {
+			order: 3;
+			padding-inline: 0 0.25rem;
+		}
+		& td:is([data-card="select"], [data-card="actions"]) {
+			flex-shrink: 0;
+		}
+
+		/* Half a line, or as much as a longer value takes: an amount, a date or a badge is never cut. */
+		& td[data-card="label"] {
+			order: 5;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			align-self: flex-start;
+			column-gap: 0.25rem;
+			min-width: 50%;
+			max-width: 100%;
+			white-space: normal;
+			overflow-wrap: anywhere;
+
+			&::before {
+				content: attr(data-label);
+				/* Not read out: the column's header is. */
+				content: attr(data-label) / "";
+				flex-shrink: 0;
+				font-size: 0.75rem;
+				color: var(--muted-foreground);
+			}
+			& > * {
+				min-width: 0;
+				justify-content: flex-start;
+				text-align: left;
+			}
+		}
+
+		/* Half a line; a longer name ends in an ellipsis, as in the table (the card opens it). */
+		& td[data-card="plain"] {
+			order: 5;
+			display: block;
+			align-self: flex-start;
+			width: 50%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+
+			& > *,
+			& > * > * {
+				min-width: 0;
+			}
+		}
+
+		& :is(td, th)[data-card="empty"] {
+			position: absolute;
+			display: block;
+			width: 1px;
+			height: 1px;
+			min-width: 0;
+			padding: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+}

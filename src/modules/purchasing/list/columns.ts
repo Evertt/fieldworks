@@ -22,7 +22,7 @@ export const columns = withListColumns(purchasesList, {
 		id: "supplier",
 		// By the supplier's id, e.g. `?supplier=3`.
 		getGroupingValue: (row) => row.supplier.id,
-		meta: { label: m.purchasing_supplier },
+		meta: { card: "plain", label: m.purchasing_supplier },
 	}),
 	reference: column.accessor("reference", {
 		cell: ({ getValue }) => getValue() || "—",
@@ -33,7 +33,7 @@ export const columns = withListColumns(purchasesList, {
 		display: purchaseStatusDisplay,
 		sortByOrder: true,
 		enableGlobalFilter: false,
-		meta: { label: m.purchasing_status },
+		meta: { card: "corner", label: m.purchasing_status },
 	}),
 	expectedOn: column.accessor("expectedOn", {
 		cell: ({ cell }) => renderComponent(cell.DateCell),

@@ -31,7 +31,7 @@ export const columns = withListColumns(partnersList, {
 		id: "level",
 		cell: ({ row }) =>
 			renderComponent(LevelBadge, { level: row.original.level, colour: row.original.colour }),
-		meta: { label: m.partners_column_level, none: m.partners_no_level },
+		meta: { card: "corner", label: m.partners_column_level, none: m.partners_no_level },
 	}),
 	revenue: column.accessor("revenue", {
 		cell: ({ cell }) => renderComponent(cell.CurrencyCell),

@@ -8,6 +8,8 @@
  * - **Where it is** in the URL (`?row=`, see `TableUrlSync.keepPosition`): the index of the first
  *   row in view, among all those that match, kept up to date a moment after scrolling stops, and
  *   scrolled back to when the table opens (a link, a reload, coming back to the page).
+ * - **The same rows in view** when the screen's width changes how they're laid out (a phone turned:
+ *   cards or a table).
  * - **Back to the top** when the rows are for another search, filter, sorting or grouping.
  *
  * The rows scroll inside the table on larger screens (`fillViewport`) and with the page on
@@ -16,6 +18,7 @@
 import { tick } from "svelte";
 import type { Attachment } from "svelte/attachments";
 
+import { rowsAreCards } from "./cards.ts";
 import type { ScrollWindow } from "./scroll-window.svelte.ts";
 import type { TableUrlSync } from "./url-sync.svelte.ts";
 
@@ -164,9 +167,20 @@ export function tableScrolling(
 		};
 	});
 
+	/** How the rows are laid out: as cards or not, and what scrolls them. */
+	const layoutOf = (table: HTMLTableElement) =>
+		`${rowsAreCards(table) ? "cards" : "table"} ${scroller(table) ? "inside" : "page"}`;
+	/** The first row in view and the layout it was in, once scrolled (none at the top). */
+	let inView: { id: string | undefined; layout: string } | undefined;
+
 	$effect(() => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const onresize = () => {
+			// Before the scroll events the new layout causes.
+			if (element && inView && inView.layout !== layoutOf(element)) {
+				inView.layout = layoutOf(element);
+				if (inView.id) rowById(element, inView.id)?.scrollIntoView({ block: "start" });
+			}
 			clearTimeout(timer);
 			timer = setTimeout(() => resized++, 200);
 		};
@@ -242,6 +256,9 @@ export function tableScrolling(
 		const onscroll = (event: Event) => {
 			const target = event.target;
 			if (target !== document && target !== scroller(table)) return;
+			const first = firstVisible(table);
+			const scrolled = first && first !== rowElements(table)[0];
+			inView = { id: scrolled ? first.dataset.rowId : undefined, layout: layoutOf(table) };
 			clearTimeout(timer);
 			timer = setTimeout(keep, positionDelay);
 		};

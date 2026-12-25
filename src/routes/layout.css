@@ -8,6 +8,8 @@
 @import "@fontsource-variable/space-grotesk";
 /* The portals' tap sizes (`data-touch`). */
 @import "../lib/themes/touch.css";
+/* The data tables' rows as cards on a phone. */
+@import "../lib/components/data-table/cards.css";
 
 @custom-variant dark (&:is(.dark *));
 
