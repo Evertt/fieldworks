@@ -133,8 +133,8 @@ export function materials(
 				r.remarks,
 				r.material_name,
 				r.material_identifier,
-				!material && r.amount,
-				!material && r.price_selling,
+				!material && Number(r.amount) && r.amount,
+				!material && Number(r.price_selling) && r.price_selling,
 			]
 				.filter(Boolean)
 				.join(" · ");

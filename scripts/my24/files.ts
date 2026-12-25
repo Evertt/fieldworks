@@ -177,15 +177,14 @@ export function files(
 		const customer = r.signature_customer;
 		const signedAt = p.source.manifest.signedAt?.[r.id];
 		const canSign =
-			signedAt &&
 			customer &&
 			r.signature_name_customer &&
 			task.ended &&
 			order.status === "completed" &&
 			!signed.has(order.id);
-		const signature = canSign ? picture(customer) : null;
+		const signature = signedAt && canSign ? picture(customer) : null;
 		const countersigned = canSign && worker ? picture(worker) : null;
-		if (signature && (!worker || countersigned)) {
+		if (signedAt && signature && (!worker || countersigned)) {
 			p.put("order_signoff", key, {
 				order_id: order.id,
 				signer_name: r.signature_name_customer,
