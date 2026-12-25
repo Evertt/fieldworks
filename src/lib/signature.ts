@@ -7,6 +7,9 @@ import * as v from "valibot";
  */
 export const MAX_SIGNATURE_LENGTH = 200_000;
 
+/** What every PNG starts with. */
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
 /** The largest side a drawing may have, in pixels: a pad's is some hundreds, times the screen's density. */
 const MAX_SIDE = 10_000;
 
@@ -28,7 +31,7 @@ function isDrawing(url: string) {
 	const [, data] = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(url) ?? [];
 	if (!data || data.length % 4) return false;
 	const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
-	if (bytes.length < 45 || String.fromCharCode(...bytes.subarray(1, 4)) !== "PNG") return false;
+	if (bytes.length < 45 || PNG.some((byte, at) => bytes[at] !== byte)) return false;
 	const view = new DataView(bytes.buffer);
 	const sides = [view.getUint32(16), view.getUint32(20)];
 	if (sides.some((side) => side < 1 || side > MAX_SIDE)) return false;

@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
+	import { untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
@@ -47,6 +48,14 @@
 	// Of this order and customer: a form keeps what was typed, also when it's drawn again.
 	const form = $derived(completeWork.for(`${orderId}/${customerId}`));
 	const fields = $derived(form.fields);
+
+	// Ticked for the address that was there: another one is chosen again.
+	let offered = untrack(() => email);
+	$effect(() => {
+		if (email === offered) return;
+		offered = email;
+		fields.mailCustomer.set(false);
+	});
 
 	// `partsChanged` as it was when the form was last sent: once it's changed, the refusal is outdated.
 	let sentAt = $state(0);

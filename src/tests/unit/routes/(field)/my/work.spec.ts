@@ -135,7 +135,15 @@ describe("signature", () => {
 		const [head, data] = drawn.split(",");
 		const cut = `${head},${data.slice(0, 40)}`;
 		const damaged = `${head},${data.slice(0, 60)}${data[60] === "A" ? "B" : "A"}${data.slice(61)}`;
-		for (const broken of [cut, damaged, `${head},iVB===`, `${head},iVBORw0KGgoA`, `${head},AAAA`]) {
+		const header = `${head},A${data.slice(1)}`;
+		for (const broken of [
+			cut,
+			damaged,
+			header,
+			`${head},iVB===`,
+			`${head},iVBORw0KGgoA`,
+			`${head},AAAA`,
+		]) {
 			expect(parse(broken)).toEqual({ issue: "The signature isn't an image" });
 		}
 	});

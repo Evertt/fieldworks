@@ -282,8 +282,8 @@
 					<p>{m.portal_time_first()}</p>
 				</Callout>
 			{/if}
-			<!-- Another customer by now: what was signed and who it goes to were not for them. -->
-			{#key order.customerId}
+			<!-- Another order, or another customer by now: what was signed and who it goes to were not for them. -->
+			{#key `${order.id}/${order.customerId}`}
 				<CompleteForm
 					customerId={order.customerId}
 					email={customer.email}

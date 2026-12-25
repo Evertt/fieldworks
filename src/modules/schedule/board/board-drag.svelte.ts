@@ -30,6 +30,8 @@ export function createBoardDrag(options: {
 	let started = 0;
 
 	async function move(order: ScheduleOrder, engineerId: number | null, day: Temporal.PlainDate) {
+		// A move of it is on its way: this one was dragged from where it no longer is.
+		if (moving.has(order.id)) return;
 		// Its own cell. Not by the time below: that has lost the order's seconds, if it had any.
 		if (
 			order.engineerId === engineerId &&
@@ -37,7 +39,7 @@ export function createBoardDrag(options: {
 			dayOf(order.scheduledFor).equals(day)
 		)
 			return;
-		// Held from here: a second drag while it's asked who is away would be overtaken by this one.
+		// Held from here, also while it's asked who is away.
 		moving.add(order.id);
 		let warned = true;
 		await ran(
