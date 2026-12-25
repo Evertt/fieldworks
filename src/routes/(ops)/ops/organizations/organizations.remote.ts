@@ -52,7 +52,6 @@ export const getInstallation = forDevelopers.query(async () => {
 	const memberCounts = new Map(members.map((r) => [r.id, r.count]));
 	const work = new Map(orders.map((r) => [r.id, r]));
 	const enabled = new Map(modules.map((r) => [r.id, r.count]));
-	// No invitation id in the overview. It is also the secret for accepting it.
 	const invitations = new Map(
 		pending.map((r) => [r.organizationId, { email: r.email, expires: r.expires.getTime() }]),
 	);

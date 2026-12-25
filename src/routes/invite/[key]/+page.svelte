@@ -21,7 +21,7 @@
 
 	let { params }: PageProps = $props();
 
-	const invitation = $derived(await getInvitation(params.id));
+	const invitation = $derived(await getInvitation(params.key));
 
 	const nameId = $props.id();
 	const emailId = `${nameId}-email`;
@@ -46,7 +46,7 @@
 			}),
 		);
 
-	const loginHref = $derived(loginUrl(`/invite/${params.id}`));
+	const loginHref = $derived(loginUrl(`/invite/${params.key}`));
 </script>
 
 <svelte:head>
@@ -110,7 +110,7 @@
 			<Card.Content>
 				{#if invitation.signedInAs === invitation.email}
 					<form {...acceptInvitation}>
-						<input {...acceptInvitation.fields.id.as("hidden", invitation.id)} />
+						<input {...acceptInvitation.fields.key.as("hidden", params.key)} />
 						<Field.FieldGroup>
 							<Field.FieldError errors={acceptInvitation.fields.allIssues()} />
 							<SubmitButton pending={acceptInvitation.pending}>
@@ -120,7 +120,7 @@
 					</form>
 				{:else if invitation.signedInAs}
 					<form {...signOutForInvitation}>
-						<input {...signOutForInvitation.fields.id.as("hidden", invitation.id)} />
+						<input {...signOutForInvitation.fields.key.as("hidden", params.key)} />
 						<Field.FieldGroup>
 							<p class="text-sm text-muted-foreground">
 								{m.auth_invite_signed_in_as({
@@ -143,7 +143,7 @@
 				{:else}
 					<!-- novalidate: show our own, themed messages rather than the browser's. -->
 					<form {...createAccount} novalidate>
-						<input {...createAccount.fields.id.as("hidden", invitation.id)} />
+						<input {...createAccount.fields.key.as("hidden", params.key)} />
 						<Field.FieldGroup>
 							<Field.FieldDescription>{m.auth_invite_create_description()}</Field.FieldDescription>
 							<Field.FieldError errors={createAccount.fields.issues()} />
