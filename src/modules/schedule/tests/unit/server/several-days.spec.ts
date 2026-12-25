@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeAll, expect, test } from "vite-plus/test";
 
 import { periodOf, summarizeSites } from "#lib/customers/server/site-summary.ts";
-import { currentDay, dayOf, getTimeZone } from "#lib/dates.ts";
+import { dayOf } from "#lib/dates.ts";
 import { getEngineer } from "#lib/engineers/remotes.ts";
 import { getOrder, setOrderColleagues, setOrderDays } from "#lib/orders/remotes.ts";
 import { engineerAvailability, plannedIn } from "#lib/orders/server/index.ts";
@@ -36,6 +36,9 @@ import {
 	value,
 } from "#unit/lib/server/harness/index.ts";
 import { day } from "#unit/temporal-support.ts";
+
+/** The time zone the harness makes its requests in, wherever the tests run. */
+const zone = "Europe/Amsterdam";
 
 // Far from the seeded orders: Monday to Wednesday.
 const [mon, tue, wed, thu] = [18, 19, 20, 21].map((date) => day(`2038-01-${date}`));
@@ -109,7 +112,7 @@ test("a last day before the first is refused, and one after it ends the job ther
 	expect((await plan(tue, mon.toString())).status).toBe(400);
 	expect(await plan(mon, wed.toString())).toMatchObject({ status: 200 });
 	const { order } = await as(north.member, () => data(getOrder, job.number));
-	const until = order.scheduledUntil!.toZonedDateTimeISO(getTimeZone());
+	const until = order.scheduledUntil!.toZonedDateTimeISO(zone);
 	expect(until.toPlainDateTime().toString()).toBe("2038-01-20T17:00:00");
 	expect(await onBoard(lead)).toEqual([mon, tue, wed].map(String));
 });
@@ -148,7 +151,7 @@ test("a colleague has it on their own days: the board, their portal, the phone, 
 
 	const free = await as(north.member, async () => {
 		const at = (on: Temporal.PlainDate, time: string) =>
-			on.toZonedDateTime({ timeZone: getTimeZone(), plainTime: time }).toInstant();
+			on.toZonedDateTime({ timeZone: zone, plainTime: time }).toInstant();
 		const check = await engineerAvailability({
 			from: at(mon, "00:00"),
 			until: at(thu, "00:00"),
@@ -170,7 +173,7 @@ test("each day has a sequence of its own", async () => {
 		`select id from "order" where organization_id = 'org-north' and status = 'scheduled' and id <> ? limit 1`,
 		[job.id],
 	);
-	const nine = tue.toZonedDateTime({ timeZone: getTimeZone(), plainTime: "09:00" });
+	const nine = tue.toZonedDateTime({ timeZone: zone, plainTime: "09:00" });
 	await rows(
 		`update "order" set engineer_id = ?, scheduled_for = ?, scheduled_until = ? where id = ?`,
 		[lead, nine.epochMilliseconds / 1000, nine.add({ days: 1 }).epochMilliseconds / 1000, other.id],
@@ -227,7 +230,7 @@ test("the other readers have it on its later days: the office's list, the engine
 		`select id, number from "order" where organization_id = 'org-north' and customer_id = ? limit 1`,
 		[contact.customerId],
 	);
-	const eight = start.toZonedDateTime({ timeZone: getTimeZone(), plainTime: "08:00" });
+	const eight = start.toZonedDateTime({ timeZone: zone, plainTime: "08:00" });
 	await rows(
 		`update "order" set status = 'scheduled', scheduled_for = ?, scheduled_until = ? where id = ?`,
 		[eight.epochMilliseconds / 1000, eight.add({ days: 2 }).epochMilliseconds / 1000, theirs.id],
@@ -237,7 +240,7 @@ test("the other readers have it on its later days: the office's list, the engine
 });
 
 test("one that goes on today counts as today's: for a colleague, and at its site", async () => {
-	const today = currentDay();
+	const today = Temporal.Now.plainDateISO(zone);
 	const [here] = await rows<{ id: number; siteId: number }>(
 		`select o.id, e.site_id as siteId from "order" o join order_unit u on u.order_id = o.id
 		 join equipment e on e.id = u.equipment_id where o.organization_id = 'org-north' and o.id <> ?
@@ -259,7 +262,7 @@ test("one that goes on today counts as today's: for a colleague, and at its site
 			};
 		});
 	const at = (day: Temporal.PlainDate) =>
-		day.toZonedDateTime({ timeZone: getTimeZone(), plainTime: "09:00" }).epochMilliseconds / 1000;
+		day.toZonedDateTime({ timeZone: zone, plainTime: "09:00" }).epochMilliseconds / 1000;
 	const put = (from: Temporal.PlainDate, until: Temporal.PlainDate) =>
 		rows(
 			`update "order" set status = 'scheduled', scheduled_for = ?, scheduled_until = ? where id = ?`,
