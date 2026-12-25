@@ -30,6 +30,10 @@ jobs:
     name: Check, knip and unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The demo organizations' zone, which the tests read "today" in: in UTC some failed every night
+    # between midnight there and midnight here.
+    env:
+      TZ: Europe/Amsterdam
     steps:
       - uses: actions/checkout@v7
       # Node, pnpm (package.json's devEngines), the dependency cache and `vp install`.
@@ -53,6 +57,8 @@ jobs:
     name: End-to-end tests (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      TZ: Europe/Amsterdam
     strategy:
       fail-fast: false
       matrix:

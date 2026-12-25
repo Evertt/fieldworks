@@ -203,6 +203,8 @@ TEST_NOW=2027-03-28T02:30 pnpm exec vp test run --project 'server-*' src/tests/u
   do the e2e browser contexts. Not for the component tests (`client`). Through `pnpm test` (both
   of its runs start at `TEST_NOW`), `vp test run` and `pnpm test:e2e`, but not `vp run test`
   (`vpr test`): Vite Task gives a script only the common variables.
+- The tests expect the demo organizations' time zone, Amsterdam's. CI sets it (`TZ`); on a machine in
+  another zone, set `TZ=Europe/Amsterdam` too, or some fail while it's another day there.
 - What moves (`src/tests/clock/clock.ts`): `Date` and `Temporal.Now` in each Node process
   (`installTestClock()`, which the global setups and the first setup file call, and which
   `NODE_OPTIONS` loads into each Node process they start), SQLite's clock (`'now'`, `unixepoch()`,
