@@ -1,6 +1,7 @@
 /**
  * One way for each piece of a shell's chrome (the office's, the portals', the developers' and the
  * public pages'): `signOut` (`#lib/auth/session.remote.ts`) and `<SignOutButton>` to sign out,
+ * `<OrganizationChoices>` to switch organization,
  * `<BrandMark>` for the square icon tile before a shell's name, `<AppearanceSwitchers>` for the
  * language, theme and mode, `useTenantOrderTypes()` for the tenant's order type names, and
  * `<PhoneShell>` for the phone shells of the engineer and the planner, and `<SiteCard directions>` for
@@ -64,6 +65,12 @@ describe("a shell's chrome", () => {
 	it("submits signOut with <SignOutButton> only", () => {
 		expect(
 			offenders(app(), /\bsignOut\.(?:action|method)\b/, ["src/routes/sign-out-button.svelte"]),
+		).toEqual([]);
+	});
+
+	it("submits switchOrganization with <OrganizationChoices> only", () => {
+		expect(
+			offenders(app(), /\bswitchOrganization\.for\(/, ["src/routes/organization-choices.svelte"]),
 		).toEqual([]);
 	});
 

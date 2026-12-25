@@ -34,7 +34,6 @@
 		/** Where the name leads: the shell's first page. */
 		home: string;
 		icon: Component<{ class?: string }>;
-		me: { name: string; organization: string };
 		/** Beside the header's menu: the bell, and what else has a state to see at a glance. */
 		actions: Snippet;
 		/** Between the header and the page. */
@@ -42,7 +41,7 @@
 		/** A bar that stays at the screen's foot. */
 		foot?: Snippet;
 		children: Snippet;
-	} & Pick<ComponentProps<typeof HeaderMenu>, "viewAs" | "other"> = $props();
+	} & Pick<ComponentProps<typeof HeaderMenu>, "me" | "viewAs" | "other"> = $props();
 </script>
 
 <PhoneFrame {caption}>
@@ -62,7 +61,7 @@
 				<div class="flex shrink-0 items-center">
 					{@render actions()}
 					<!-- In the desktop phone frame its menus open in the phone's screen (`BitsConfig`). -->
-					<HeaderMenu name={me.name} organization={me.organization} {viewAs} {other} />
+					<HeaderMenu {me} {viewAs} {other} />
 				</div>
 			</div>
 		</header>

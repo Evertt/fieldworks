@@ -1,6 +1,6 @@
 import { getRequestEvent } from "$app/server";
 import { error, redirect } from "@sveltejs/kit";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import * as v from "valibot";
 
 import { PLANNER_HOME, shellOf, shells } from "#lib/auth/index.ts";
@@ -17,18 +17,28 @@ import { db } from "#lib/server/db/index.ts";
 import { member, organization } from "#lib/server/db/schema.ts";
 import { forAnyone, forAnyRole, forUsers } from "#lib/server/remote-functions.ts";
 
+/** The organizations a user is a member of, by name: those they can switch between. */
+const organizationsOf = (userId: string) =>
+	db
+		.select({ id: organization.id, name: organization.name })
+		.from(member)
+		.innerJoin(organization, eq(member.organizationId, organization.id))
+		.where(eq(member.userId, userId))
+		.orderBy(sql`${organization.name} collate nocase`, asc(organization.id));
+
 /**
  * Who is signed in, as every shell shows them (the office's user menu and dashboard, the portals'
- * headers): their name, email and avatar, the organization they work in and, for a customer's
- * contact, their customer. A field engineer's name is their engineer record's, as the tenant knows
+ * headers): their name, email and avatar, the organization they work in, those they can switch to
+ * and, for a customer's contact, their customer. A field engineer's name is their engineer record's, as the tenant knows
  * them: the name their work orders are signed in, which their account's may differ from.
  */
 export const getCurrentUser = forAnyRole.query(async () => {
-	const { user, roles, name: organization } = currentTenant();
+	const { user, roles, organizationId, name: organization } = currentTenant();
 	const shell = shellOf(roles).name;
-	const [engineer, access] = await Promise.all([
+	const [engineer, access, organizations] = await Promise.all([
 		shell === "engineer" ? currentEngineer() : null,
 		shell === "customer" ? currentCustomer() : null,
+		organizationsOf(user.id),
 	]);
 	return {
 		noteOwner: engineer ? noteOwner() : null,
@@ -36,6 +46,8 @@ export const getCurrentUser = forAnyRole.query(async () => {
 		email: user.email,
 		image: user.image ?? null,
 		organization,
+		organizationId,
+		organizations,
 		customer: access?.customer.name ?? null,
 		/** Whether they plan the work (the office), and whether they do jobs themselves. */
 		plans: shell === "office",
@@ -53,12 +65,6 @@ export const getCurrentTenant = forAnyRole.query(async () => {
 	// (client-side, which the guard in `hooks.server.ts` doesn't see) go to their portal instead.
 	const shell = shellOf(tenant.roles);
 	if (shell.name !== "office") redirect(303, shell.home);
-	const organizations = await db
-		.select({ id: organization.id, name: organization.name })
-		.from(member)
-		.innerJoin(organization, eq(member.organizationId, organization.id))
-		.where(eq(member.userId, tenant.user.id))
-		.orderBy(asc(member.createdAt));
 	return {
 		userId: tenant.user.id,
 		organizationId: tenant.organizationId,
@@ -66,7 +72,7 @@ export const getCurrentTenant = forAnyRole.query(async () => {
 		slug: tenant.slug,
 		roles: tenant.roles,
 		modules: tenant.modules,
-		organizations,
+		organizations: await organizationsOf(tenant.user.id),
 	};
 });
 
