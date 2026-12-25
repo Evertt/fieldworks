@@ -24,10 +24,14 @@ function fileOf(href: string) {
 /** `convertFileSrc()` encodes the whole path; the native side reads it as one. */
 const nativeUrl = (path: string) => convertFileSrc(path, "backend");
 
+/** Whether the file at `path` is a document, not a picture. */
+const isDocument = (path: string) =>
+	path.startsWith("/documents/") || path.startsWith("/work-orders/");
+
 /** Opens the file at `path`: a document in the phone's own viewer, if it has one for it. */
 async function openFile(path: string) {
 	const shown =
-		path.startsWith("/documents/") &&
+		isDocument(path) &&
 		(await invoke<boolean>("preview_file", { path }).catch((error: unknown) => {
 			console.error(error);
 			return false;
@@ -44,7 +48,7 @@ function showInPage(path: string) {
 	close.className = "min-h-11 self-end px-4 font-medium text-white outline-none";
 	close.textContent = m.common_close();
 	close.addEventListener("click", () => dialog.close());
-	const file = document.createElement(path.startsWith("/documents/") ? "iframe" : "img");
+	const file = document.createElement(isDocument(path) ? "iframe" : "img");
 	file.src = nativeUrl(path);
 	file.className = "min-h-0 w-full flex-1 object-contain";
 	dialog.append(close, file);

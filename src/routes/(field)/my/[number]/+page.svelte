@@ -23,6 +23,7 @@
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatHours, formatTime } from "#lib/i18n/index.ts";
+	import { isDoneOrder } from "#lib/models.ts";
 	import {
 		OrderDocuments,
 		JobDetails,
@@ -30,6 +31,7 @@
 		OrderThread,
 		SignOff,
 		TimeCard,
+		WorkOrderLink,
 	} from "#lib/orders/components.ts";
 	import { fieldActions, plannedUntil } from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
@@ -286,6 +288,9 @@
 		</Card.Header>
 		<Card.Content>
 			<SignOff signoff={data.signoff} />
+			{#if isDoneOrder(order.status)}
+				<div class="mt-4 flex flex-col"><WorkOrderLink orderId={order.id} size="lg" /></div>
+			{/if}
 		</Card.Content>
 	</Card.Root>
 {/if}

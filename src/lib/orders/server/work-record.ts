@@ -150,17 +150,24 @@ export const customerWork = async (access: CustomerAccess, number: string) =>
 	);
 
 /**
- * The order `number` as it prints (its work order), as `viewer` may have it: the office's any of
- * the tenant's, a customer's contact's their done orders only (a work order is what the engineer
- * signed off), with only the units at their sites. Anyone else's: none.
+ * The order `ref` as it prints (its work order), as `viewer` may have it: the office's any of the
+ * tenant's, an engineer's their own done orders, a customer's contact's their done orders only (a
+ * work order is what the engineer signed off), with only the units at their sites. Anyone else's:
+ * none.
  */
-export async function printedWorkOrder(number: string, viewer: Viewer) {
-	const named = eq(order.number, number);
+export async function printedWorkOrder(ref: OrderRef, viewer: Viewer) {
+	const named = orderNamed(ref);
 	if (viewer.audience === "customer") {
 		return scope(
 			"workOrder",
 			and(named, await ordersOf(viewer), inList(order.status, doneOrderStatuses))!,
 			atSites(viewer.access, equipment.siteId),
+		);
+	}
+	if (viewer.audience === "engineer") {
+		return scope(
+			"workOrder",
+			and(named, await ordersOf(viewer), inList(order.status, doneOrderStatuses))!,
 		);
 	}
 	if (viewer.audience === "office") {

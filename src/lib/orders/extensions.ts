@@ -148,6 +148,28 @@ export const findings = defineCollector<{ orders: OrderFacts[] }, Map<number, st
 	{ onError: "skip" },
 );
 
+/** A part of the work order as a PDF: a heading, and lines of what was done or found. */
+export interface WorkOrderPart {
+	heading: string;
+	/** A line under the heading, e.g. the norm a unit was inspected by. */
+	detail?: string;
+	/** Each with what it came to on the right, and a remark below it. */
+	lines: { text: string; value?: string; remark?: string | null }[];
+	/** Written below the lines, e.g. the engineer's advice. */
+	closing?: string | null;
+}
+
+/**
+ * What a module puts on an order's work order (`server/work-order-pdf.ts`), which the customer
+ * reads: e.g. the materials used, without their prices, or a unit's checklist. Only about the units
+ * asked for, the ones its reader may see. A module that fails fails the work order: it mustn't go
+ * out with a part missing.
+ */
+export const workOrderParts = defineCollector<
+	{ orderId: number; unitIds: readonly number[] },
+	WorkOrderPart[]
+>("orders.workOrderParts", { onError: "fail" });
+
 /**
  * Core has saved an order. A module refreshes its own queries about it (e.g. what its card on the
  * order's page shows), so they come back with the save, like core's.

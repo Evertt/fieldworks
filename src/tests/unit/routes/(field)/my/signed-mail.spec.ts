@@ -13,7 +13,7 @@ vi.mock("#lib/server/mail/send.ts", () => ({
 		return !failing.has(mail.to);
 	},
 }));
-test("signed links go separately, once per address, and can be requested again by the office", async () => {
+test("the work order goes as a PDF, separately, once per address, and can be requested again by the office", async () => {
 	const erik = north.engineer;
 	const mine = await value<number>(
 		"select engineer.id from engineer join user on user.id=engineer.user_id where engineer.organization_id='org-north' and user.email=?",
@@ -46,6 +46,11 @@ test("signed links go separately, once per address, and can be requested again b
 	expect(sent.find((mail) => mail.to === "extra@example.org")?.text).toContain(
 		"/portal/orders/" + job.number,
 	);
+	const attached = sent.find((mail) => mail.to === "extra@example.org")?.attachments;
+	expect(attached).toEqual([
+		{ filename: `${job.number}.pdf`, contentType: "application/pdf", content: expect.anything() },
+	]);
+	expect(Buffer.from(attached![0].content).subarray(0, 5).toString()).toBe("%PDF-");
 	const resend = () => as(north.member, () => submit(resendSigned, { id, recipients }));
 	expect(await resend()).toMatchObject({ status: 200, data: true });
 	expect(
@@ -77,4 +82,18 @@ test("the engineer hears that the signed work order wasn't mailed, and the job i
 	);
 	expect(answer).toMatchObject({ status: 200, data: false });
 	expect(await value('select status from "order" where id = ?', [job.id])).toBe("completed");
+});
+
+test("the office mails the work order of an order it completed itself, but not of an open one", async () => {
+	const [open] = await rows<{ id: number }>(
+		`select id from "order" where organization_id = 'org-north' and status = 'scheduled' limit 1`,
+	);
+	const send = () =>
+		as(north.member, () =>
+			submit(resendSigned, { id: String(open.id), recipients: "unsigned@example.org" }),
+		);
+	expect((await send()).status).toBe(400);
+	await rows(`update "order" set status = 'completed' where id = ?`, [open.id]);
+	expect(await send()).toMatchObject({ status: 200, data: true });
+	expect(sent.filter((mail) => mail.to === "unsigned@example.org")).toHaveLength(1);
 });

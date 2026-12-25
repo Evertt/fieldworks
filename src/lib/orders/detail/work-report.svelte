@@ -1,8 +1,8 @@
 <!--
 	@component
 	What the engineer recorded on an order in the field: the sign-off (the customer's signature and,
-	since engineers sign too, the engineer's, with who in the office collected it) and work notes.
-	Nothing while there's neither.
+	since engineers sign too, the engineer's, with who in the office collected it) and work notes; and
+	of a done order its work order, to open or mail. Nothing while there's none of it.
 -->
 <script lang="ts">
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
@@ -12,6 +12,7 @@
 	import type { getOrder } from "../order.remote.ts";
 	import NotesList from "../ui/notes-list.svelte";
 	import SignOff from "../ui/sign-off.svelte";
+	import WorkOrderLink from "../ui/work-order-link.svelte";
 	import { resendSigned } from "./resend.remote.ts";
 
 	type Order = Awaited<ReturnType<typeof getOrder>>;
@@ -21,11 +22,12 @@
 		signoff,
 		id,
 		email,
-	}: Pick<Order, "notes" | "signoff"> & { id: number; email: string } = $props();
+		done,
+	}: Pick<Order, "notes" | "signoff"> & { id: number; email: string; done: boolean } = $props();
 	const fields = $derived(resendSigned.fields);
 </script>
 
-{#if signoff || notes.length}
+{#if signoff || notes.length || done}
 	<Card.Root data-slot="work-report">
 		<Card.Header>
 			<Card.Title>{m.orders_report_title()}</Card.Title>
@@ -34,6 +36,9 @@
 		<Card.Content class="flex flex-col gap-4">
 			{#if signoff}
 				<SignOff {signoff} />
+			{/if}
+			{#if done}
+				<WorkOrderLink orderId={id} />
 				<FormDialog
 					form={resendSigned}
 					hidden={{ id: String(id) }}

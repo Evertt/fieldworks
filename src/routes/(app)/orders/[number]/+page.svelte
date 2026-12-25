@@ -114,6 +114,7 @@
 			email={order.customer.email}
 			notes={data.notes}
 			signoff={data.signoff}
+			done={isDoneOrder(order.status)}
 		/>
 		<CustomerCard customer={order.customer} title={m.orders_customer()} />
 		{#each data.sites as site (site.id)}

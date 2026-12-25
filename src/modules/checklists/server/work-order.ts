@@ -20,7 +20,7 @@ import { checklist } from "./schema.ts";
  * office's any, a contact's their done orders' with only the units at their sites), or nothing.
  */
 export async function loadWorkOrder(number: string, viewer: Viewer) {
-	const scope = await printedWorkOrder(number, viewer);
+	const scope = await printedWorkOrder({ number }, viewer);
 	const [[found], record] = await Promise.all([
 		db
 			.select({

@@ -242,7 +242,7 @@ describe("the printed work order", () => {
 		as(actor, async () =>
 			readWorkRecord(
 				await printedWorkOrder(
-					number,
+					{ number },
 					access ? { audience: "customer", access } : { audience: "office", manager: false },
 				),
 			),
