@@ -52,13 +52,20 @@ export const invoiceSubject = (found: { id: number; number: string }): Subject =
 
 /** The lines for a customer's chosen orders and items; refuses any that can't be billed. */
 async function billableLines(customerId: number, chosen: { orderIds: number[]; items: string[] }) {
-	const { lines, unknownOrders, unknownItems } = await linesFor(
+	const { lines, unknownOrders, openOrders, unknownItems } = await linesFor(
 		customerId,
 		chosen.orderIds,
 		chosen.items,
 	);
 	if (unknownOrders.length) {
 		throw new Refused({ path: ["orderIds"], message: m.invoices_only_billable_orders() });
+	}
+	if (openOrders.length) {
+		const [{ number, open }] = openOrders;
+		throw new Refused({
+			path: ["orderIds"],
+			message: m.invoices_order_open({ number, why: open ?? "" }),
+		});
 	}
 	if (unknownItems.length) {
 		throw new Refused({ path: ["items"], message: m.invoices_only_billable_items() });

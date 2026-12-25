@@ -52,6 +52,26 @@ export const orderLine = tenantTable(
 );
 
 /**
+ * A part used on an order that isn't in the catalogue (bought on the way, an odd size), so without
+ * stock. An engineer adds it without a price, which the office gives it (`./loose-parts.ts`).
+ */
+export const loosePart = tenantTable(
+	"loose_part",
+	{
+		orderId: integer("order_id").notNull(),
+		name: text("name").notNull(),
+		quantity: real("quantity").notNull(),
+		unit: text("unit", { enum: materialUnits }).notNull(),
+		/** In cents; none until the office priced it. */
+		unitPrice: integer("unit_price"),
+	},
+	(table) => [
+		index("loose_part_order").on(table.organizationId, table.orderId),
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+	],
+);
+
+/**
  * The stock ledger: every change to a material's stock, signed (positive adds, negative takes),
  * in the material's unit. `material.stock` is the cached balance and always equals the sum of the
  * material's movements: change it only through `moveStock` in `./stock.ts`, which writes

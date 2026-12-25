@@ -7,10 +7,14 @@
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 
 	import { formatQuantity } from "../../display.ts";
+	import { deleteFieldPart, saveFieldPart } from "../../loose/loose-parts.remote.ts";
+	import LooseParts from "../../loose/loose-parts.svelte";
 	import FieldMaterialsForm from "../../portal/field-materials-form.svelte";
 	import { getFieldMaterials } from "../../portal/field-materials.remote.ts";
 
 	let { number, id }: { number: string; id: number } = $props();
+
+	let looseParts = $state<ReturnType<typeof LooseParts>>();
 
 	const data = $derived(await getFieldMaterials(number));
 	// The order's lines saved, here or by the office.
@@ -27,9 +31,13 @@
 			{data.canChange ? m.materials_portal_work() : m.materials_portal_done()}
 		</Card.Description>
 	</Card.Header>
-	<Card.Content>
+	<Card.Content class="flex flex-col gap-4">
 		{#if data.canChange}
-			<FieldMaterialsForm orderId={data.orderId} lines={data.lines} />
+			<FieldMaterialsForm
+				orderId={data.orderId}
+				lines={data.lines}
+				onoutside={(name) => looseParts?.add(name)}
+			/>
 		{:else if data.lines.length}
 			<ul class="flex flex-col divide-y">
 				{#each data.lines as line (line.id)}
@@ -46,8 +54,25 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}
+		{:else if !data.loose.length}
 			<p class="text-sm text-muted-foreground">{m.materials_portal_none()}</p>
+		{/if}
+		{#if data.canChange || data.loose.length}
+			<section class="flex flex-col gap-2 border-t pt-4">
+				<h3 class="font-medium">{m.materials_loose_title()}</h3>
+				{#if data.canChange}
+					<p class="text-sm text-muted-foreground">{m.materials_loose_portal_description()}</p>
+				{/if}
+				<LooseParts
+					bind:this={looseParts}
+					orderId={data.orderId}
+					parts={data.loose}
+					canChange={data.canChange}
+					save={saveFieldPart}
+					remove={deleteFieldPart}
+					size="lg"
+				/>
+			</section>
 		{/if}
 	</Card.Content>
 </Card.Root>

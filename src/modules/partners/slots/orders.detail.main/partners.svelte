@@ -194,7 +194,9 @@
 							{#each row.result.parts as part, i (i)}
 								<p>
 									{formatNumber(part.quantity)}
-									{part.unit === "pcs" ? m.partnerships_pieces() : part.unit} · {part.name} ({part.sku})
+									{part.unit === "pcs" ? m.partnerships_pieces() : part.unit} · {part.name}{part.sku
+										? ` (${part.sku})`
+										: ""}
 								</p>
 							{/each}
 						</div>

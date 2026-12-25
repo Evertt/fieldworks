@@ -12,11 +12,13 @@ import { orderLines } from "../form/order-lines-schema.ts";
 import { forEngineers } from "../remote-functions.ts";
 import { saveFieldLines } from "../server/field-lines.ts";
 import { ofLine } from "../server/lines.ts";
+import { loosePartsOn } from "../server/loose-parts.ts";
 import { stockByPlace, theirPlaces } from "../server/places.ts";
 import { lineLocation, material, orderLine, stockLocation } from "../server/schema.ts";
 
 /**
- * The materials used on one of the engineer's orders (by its number), and whether they can change
+ * The materials used on one of the engineer's orders (by its number), the parts that aren't in the
+ * catalogue (`loose`), and whether they can change
  * them (while it's in progress); a 404 for anyone else's.
  */
 export const getFieldMaterials = forEngineers.query(v.string(), async (number) => {
@@ -37,7 +39,9 @@ export const getFieldMaterials = forEngineers.query(v.string(), async (number) =
 		.innerJoin(...tenantJoin(material, orderLine.materialId))
 		.where(and(eq(orderLine.orderId, found.id), inTenant(orderLine)))
 		.orderBy(asc(orderLine.id));
-	return { orderId: found.id, canChange: fieldActions(found.status).work, lines };
+	// What the office asks for them isn't the engineer's to see.
+	const loose = (await loosePartsOn(found.id)).map(({ unitPrice: _price, ...part }) => part);
+	return { orderId: found.id, canChange: fieldActions(found.status).work, lines, loose };
 });
 
 /** The materials an engineer can use on a job, by name. */

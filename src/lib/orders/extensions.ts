@@ -55,6 +55,11 @@ export interface OrderCost {
 	items?: OrderCostItem[];
 	/** Shown in place of the items when there are none, e.g. "No materials on this order." */
 	empty?: string;
+	/**
+	 * Why the amount isn't final yet, e.g. a part without a price. Invoicing refuses the
+	 * order until it is.
+	 */
+	open?: string;
 }
 
 /** One of the things a cost is made of, as an order's page lists it. In cents. */
@@ -71,7 +76,8 @@ export interface OrderCostItem {
 	subject?: { type: string; id: string; label: string };
 	/** Formatted with its unit, e.g. "2.5 m". */
 	quantity: string;
-	unitPrice: number;
+	/** None while it has no price yet; it then counts for nothing. */
+	unitPrice: number | null;
 	amount: number;
 }
 

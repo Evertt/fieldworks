@@ -56,6 +56,7 @@ export const tableNotes: Record<string, () => string> = {
 	invoice_line: m.wiki_table_invoice_line,
 	invoicing_settings: m.wiki_table_invoicing_settings,
 	location_document: m.wiki_table_location_document,
+	loose_part: m.wiki_table_loose_part,
 	maintenance_plan: m.wiki_table_maintenance_plan,
 	maintenance_settings: m.wiki_table_maintenance_settings,
 	material: m.wiki_table_material,

@@ -30,6 +30,8 @@ export interface BillableOrder {
 	completedAt: Temporal.Instant | null;
 	lines: LineDraft[];
 	total: number;
+	/** Why it can't be billed yet: what of its price isn't known (`OrderCost.open`). None if it can. */
+	open: string | null;
 }
 
 /**
@@ -88,6 +90,7 @@ async function billableOrders(customerId: number): Promise<BillableOrder[]> {
 		completedAt: row.completedAt,
 		lines: orderLines(row, prices[i], orderLineDetail(prices[i].costs)),
 		total: prices[i].total,
+		open: prices[i].costs.find((cost) => cost.open)?.open ?? null,
 	}));
 }
 
@@ -142,7 +145,7 @@ export async function billableFor(customerId: number, at = currentDay()) {
 /**
  * The lines for the chosen orders and items of what the customer can be billed for. Lists what
  * was chosen but can't be billed (another tenant's or customer's, not completed, already billed,
- * or made up).
+ * or made up), and the chosen orders whose price isn't known yet (`openOrders`).
  */
 export async function linesFor(customerId: number, orderIds: number[], references: string[]) {
 	const { orders, items } = await billableFor(customerId);
@@ -151,6 +154,7 @@ export async function linesFor(customerId: number, orderIds: number[], reference
 	return {
 		lines: [...chosenOrders.flatMap((o) => o.lines), ...chosenItems.map(itemLine)],
 		unknownOrders: orderIds.filter((id) => !chosenOrders.some((o) => o.id === id)),
+		openOrders: chosenOrders.filter((o) => o.open !== null),
 		unknownItems: references.filter((ref) => !chosenItems.some((item) => item.reference === ref)),
 	};
 }

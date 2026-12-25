@@ -70,7 +70,12 @@ describe("the engineer portal's materials card", () => {
 		const lines = await lineCount(job.id);
 		await page.getByRole("button", { name: "Add material" }).click();
 		const line = page.locator("[data-line]").last();
-		await line.getByLabel("Material", { exact: true }).selectOption(String(part.id));
+		// A new line opens the search: by words of the name or the number, in any order.
+		const search = page.getByPlaceholder("Search by name or number…");
+		const sku = await value<string>(`select sku from material where id = ?`, [part.id]);
+		await search.fill(`${sku} ${part.name.split(" ")[0].toUpperCase()}`);
+		await page.getByRole("option", { name: part.name }).click();
+		await line.getByRole("combobox", { name: `Material: ${part.name}` }).waitFor();
 		await line.getByLabel("Quantity").fill("2");
 		await page.getByRole("button", { name: "Save materials" }).click();
 		await app.toast("Materials saved");
@@ -94,5 +99,29 @@ describe("the engineer portal's materials card", () => {
 		expect(await app.issues()).toEqual([`Only ${part.stock} pcs of ${part.name} in stock`]);
 		expect(await stockOf(part.id)).toBe(part.stock - 2);
 		expect((await movements(job.number)).slice(before.length)).toHaveLength(1);
+	});
+
+	test("a part that isn't in the list is added by the name they looked for", async () => {
+		const { page } = app;
+		await app.go(`/my/${job.number}`);
+		const lines = await page.locator("[data-line]").count();
+		await page.getByRole("button", { name: "Add material" }).click();
+		await page.getByPlaceholder("Search by name or number…").fill("Odd hinge bolt");
+		await page.getByText("No material found.").waitFor();
+		await page.getByRole("option", { name: "Add “Odd hinge bolt”" }).click();
+
+		const dialog = page.getByRole("dialog", { name: "Part outside the catalogue" });
+		expect(await dialog.getByLabel("Part", { exact: true }).inputValue()).toBe("Odd hinge bolt");
+		// The price is the office's.
+		expect(await dialog.getByText("€").count()).toBe(0);
+		await dialog.getByLabel("Quantity").fill("3");
+		await dialog.getByRole("button", { name: "Save" }).click();
+		await app.toast("Part saved");
+		await page.locator("[data-loose-part]", { hasText: "Odd hinge bolt" }).waitFor();
+		// The line they were filling in was only there to look it up.
+		expect(await page.locator("[data-line]").count()).toBe(lines);
+		expect(
+			await rows(`select name, quantity, unit_price from loose_part where order_id = ?`, [job.id]),
+		).toEqual([{ name: "Odd hinge bolt", quantity: 3, unit_price: null }]);
 	});
 });

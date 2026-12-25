@@ -186,6 +186,7 @@ export const parts: readonly Part[] = [
 			"material",
 			"order_line",
 			"order_line_location",
+			"loose_part",
 			"stock_location",
 			"stock_movement",
 			"stock_movement_location",

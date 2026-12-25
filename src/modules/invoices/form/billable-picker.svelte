@@ -57,7 +57,11 @@
 				<Field.Field orientation="horizontal" class="items-start px-4 py-3">
 					{@render checkbox(
 						id,
-						orderIds.as("checkbox", String(order.id), only ? order.number === only : checked),
+						orderIds.as(
+							"checkbox",
+							String(order.id),
+							!order.open && (only ? order.number === only : checked),
+						),
 					)}
 					<Field.FieldContent>
 						<Field.FieldLabel for={id} class="flex-wrap gap-x-2">
@@ -72,6 +76,9 @@
 								· {line.description}: {formatCents(line.amount)}
 							{/each}
 						</Field.FieldDescription>
+						{#if order.open}
+							<Field.FieldDescription class="text-warning">{order.open}</Field.FieldDescription>
+						{/if}
 					</Field.FieldContent>
 					<span class="text-sm whitespace-nowrap tabular-nums">{formatCents(order.total)}</span>
 				</Field.Field>
