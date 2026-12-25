@@ -73,7 +73,7 @@ For the customer's own contacts, on a phone: a phone app like the engineer porta
 phone on a desk's screen. Each page has a bar at the top in the organization's colour, with the
 page's title, what it's about (a unit, an order's number), a back arrow and the bell, and a tab bar
 at the foot: Home, Orders, Scan, Equipment and More. More holds the organization's modules' pages
-(energy, the parts shop, the partner bonus), the language and appearance, and signing out.
+(energy, the parts shop, the partner bonus), the language and appearance, switching organization, and signing out.
 
 Home is `/portal`: a button to report a breakdown, the customer's open orders (also those not
 accepted yet) and their latest finished work. Besides that, pages for their orders, units and
@@ -120,6 +120,13 @@ under Portal access.
 Everyone has **Your account** in their menu, whatever their role: their name, and their password. Changing
 it signs you out everywhere else. **Forgot your password?** on the sign-in page mails a link to choose
 a new one. The link works once for an hour. Each account gets up to three requests per hour. A successful reset invalidates all links and signs you out on every device.
+
+## More than one organization
+
+Someone in several organizations works in one at a time, and may have another role in each, so
+switching can bring them to another shell. In the office, the organization's name at the top of the
+sidebar opens the list. On the phone pages, **Switch organization** is in the menu at the top right,
+and in the customer portal it's on the More tab. Who has one organization doesn't see it there.
 
 ## And a fourth place: /ops
 
