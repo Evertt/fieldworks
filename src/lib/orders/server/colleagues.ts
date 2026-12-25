@@ -18,8 +18,8 @@ import {
 	isOn,
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction, type Runner } from "#lib/server/db/index.ts";
-import { inList, insertRows } from "#lib/server/db/parameters.ts";
-import { engineer, order, orderColleague } from "#lib/server/db/schema.ts";
+import { inList, insertRows, notInList } from "#lib/server/db/parameters.ts";
+import { engineer, order, orderColleague, orderWorkerDays } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -55,6 +55,18 @@ export const alongside = async (orderId: number) =>
 		.where(and(idInTenant(order, orderId), not(await engineersOwn(engineer.id))))
 		.orderBy(asc(engineer.name));
 
+/** The order, if the office may change who does it and when; `version` is the one it was shown at. */
+export async function editableOrder(tx: Transaction, id: number, version?: number) {
+	const found = orNotFound(
+		await tx.query.order.findFirst({ where: idInTenant(order, id) }),
+		m.orders_not_found_plain(),
+	);
+	if (isAwaitingAcceptance(found.status)) throw new Refused(acceptFirst(found.number));
+	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
+	if (version !== undefined) await refuseIfChanged(tx, { type: "order", id }, version);
+	return found;
+}
+
 /** Sets who works on the order besides its engineer. Answers its number. */
 export const setColleagues = (id: number, engineerIds: readonly number[], version?: number) =>
 	db.transaction((tx) => setOrderColleagues(tx, id, engineerIds, version));
@@ -66,16 +78,7 @@ export async function setOrderColleagues(
 	version?: number,
 ) {
 	const { organizationId } = currentTenant();
-	const found = orNotFound(
-		await tx.query.order.findFirst({
-			columns: { id: true, number: true, status: true, engineerId: true },
-			where: idInTenant(order, id),
-		}),
-		m.orders_not_found_plain(),
-	);
-	if (isAwaitingAcceptance(found.status)) throw new Refused(acceptFirst(found.number));
-	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
-	if (version !== undefined) await refuseIfChanged(tx, { type: "order", id }, version);
+	const found = await editableOrder(tx, id, version);
 	const chosen = [...new Set(engineerIds)]
 		.filter((one) => one !== found.engineerId)
 		.sort((a, b) => a - b);
@@ -100,6 +103,17 @@ export async function setOrderColleagues(
 		orderColleague,
 		chosen.map((engineerId) => ({ organizationId, orderId: id, engineerId })),
 	);
+	// Whoever comes back later works on it every day, until someone says otherwise.
+	const stay = [...chosen.filter((one) => had.includes(one)), found.engineerId ?? 0];
+	await tx
+		.delete(orderWorkerDays)
+		.where(
+			and(
+				eq(orderWorkerDays.orderId, id),
+				inTenant(orderWorkerDays),
+				notInList(orderWorkerDays.engineerId, stay),
+			),
+		);
 	await recordActivity(tx, {
 		action: "updated",
 		subject: orderSubject(found),

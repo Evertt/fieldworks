@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { unitTitle } from "#lib/equipment/index.ts";
 import { formatDate } from "#lib/i18n/index.ts";
 import type { WorkOrderPart } from "#lib/orders/extensions.ts";
+import type { Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 
 import { outcome } from "../display.ts";
@@ -17,9 +18,11 @@ import { checklist } from "./schema.ts";
 export async function checklistWorkOrderParts({
 	orderId,
 	unitIds,
+	runner,
 }: {
 	orderId: number;
 	unitIds: readonly number[];
+	runner: Runner;
 }): Promise<WorkOrderPart[]> {
 	const records = await checklistRecords(
 		and(
@@ -27,6 +30,7 @@ export async function checklistWorkOrderParts({
 			eq(checklist.status, "completed"),
 			inList(checklist.equipmentId, unitIds),
 		),
+		runner,
 	);
 	return records.map((each) => ({
 		heading: `${unitTitle(each.unit)}: ${outcome(each).label}`,

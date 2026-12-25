@@ -114,7 +114,7 @@ export const orderPlan = defineOperation<
 		const plan = {
 			...to,
 			day: Temporal.PlainDate.from(day),
-			until: until ? Temporal.PlainDate.from(until) : (until as null | undefined),
+			until: until == null ? until : Temporal.PlainDate.from(until),
 		};
 		if (planned(found, plan)) return;
 		await transitionOrder(tx, { verb: "plan", id, ...plan });

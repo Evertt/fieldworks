@@ -61,7 +61,7 @@ counts the building's own days, as its own report does.
 their navigation off the paper, and the period's form and buttons hide in print.
 
 - <SourceLink path="src/lib/customers/server/site-report.ts" line={91}><code>siteReport()</code></SourceLink>
-- <SourceLink path="src/lib/customers/server/site-summary.ts" line={58}><code>periodOf()</code></SourceLink>
+- <SourceLink path="src/lib/customers/server/site-summary.ts" line={60}><code>periodOf()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/server/site-summary.ts" line={40}><code>checklistSiteSummary()</code></SourceLink>
 - <SourceLink path="src/modules/maintenance/server/site-summary.ts" line={41}><code>maintenanceSiteSummary()</code></SourceLink>
 

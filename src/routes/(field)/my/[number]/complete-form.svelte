@@ -37,6 +37,11 @@
 	let engineerSignature = $state("");
 	/** The customer can't sign: the engineer says why instead. */
 	let unsigned = $state(false);
+	/** Hides what the customer signed with, and lets go of it: the pad comes back empty. */
+	function setUnsigned(checked: boolean) {
+		unsigned = checked;
+		signature = "";
+	}
 	const fields = $derived(completeWork.fields);
 
 	// `partsChanged` as it was when the form was last sent: once it's changed, the refusal is outdated.
@@ -80,7 +85,7 @@
 			field={fields.unsigned}
 			label={m.portal_unsigned()}
 			checked={unsigned}
-			onvalue={(checked) => (unsigned = checked)}
+			onvalue={setUnsigned}
 		/>
 		{#if unsigned}
 			<TextField
@@ -104,7 +109,10 @@
 	<Field.FieldError errors={refusal} />
 	<fieldset class="flex flex-col gap-3">
 		<legend class="mb-2 font-semibold">{m.orders_mail_copy()}</legend><Field.FieldGroup>
-			{#if email}<CheckboxField field={fields.mailCustomer} label={email} />{/if}
+			{#if email}
+				<CheckboxField field={fields.mailCustomer} label={email} />
+				<input {...fields.address.as("hidden", email)} />
+			{/if}
 			<TextField
 				field={fields.recipients}
 				label={m.orders_mail_extra()}

@@ -34,6 +34,16 @@ test("a job planned until Wednesday is on each day, moves as one, and its engine
 	await card(3).getByText("day 3 of 3").waitFor();
 	expect(await card(0).count()).toBe(0);
 
+	// Moved in the dialog, its last day goes along.
+	const again = await openDialog(job.number);
+	await again.getByLabel("Date", { exact: true }).fill(dayKey(on(2)));
+	expect(await again.getByLabel("Until (last day)").inputValue()).toBe(dayKey(on(4)));
+	await app.submit(again.getByRole("button", { name: "Schedule", exact: true }));
+	await card(4).getByText("day 3 of 3").waitFor();
+	expect(await card(1).count()).toBe(0);
+	await drag(card(2), cell(engineer.name, on(1)));
+	await card(3).getByText("day 3 of 3").waitFor();
+
 	await app.go(`/orders/${job.number}`);
 	await page.getByRole("button", { name: "Choose days" }).click();
 	const days = page.getByRole("dialog");

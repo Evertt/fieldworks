@@ -8,17 +8,16 @@ import * as v from "valibot";
 
 import { startOfDay } from "#lib/dates.ts";
 import { engineerWorkStatuses, orderPriorities, orderTypes } from "#lib/models.ts";
-import { inSpan, jobSpan, workerSpan } from "#lib/orders/index.ts";
+import { crewOn } from "#lib/orders/index.ts";
 import { getOrder } from "#lib/orders/remotes.ts";
 import {
-	colleaguesOf,
+	crewOf,
 	orderByNumber,
 	orderCommitted,
 	orderPlan,
 	plannedOn,
 	plannedPerDay,
 	quickOrder,
-	workerDaysOf,
 } from "#lib/orders/server/index.ts";
 import {
 	customerCode,
@@ -115,24 +114,16 @@ export const getPlannerDay = forMembers.query(date(), async (day) => {
 		)
 		.orderBy(asc(order.scheduledFor), asc(order.id));
 	const ids = planned.map((job) => job.id);
-	const [others, workerDays] = await Promise.all([colleaguesOf(ids), workerDaysOf(ids)]);
-	const colleagues = Map.groupBy(others, (c) => c.orderId);
-	const isThere = (job: (typeof planned)[number]) => {
-		const own = workerDays.find(
-			(days) => days.orderId === job.id && days.engineerId === job.engineerId,
-		);
-		return inSpan(workerSpan(jobSpan(job.scheduledFor!, job.scheduledUntil), own), day);
-	};
-	return planned
-		.flatMap((job) => [
-			job,
-			...(colleagues.get(job.id) ?? []).map((c) => ({
-				...job,
-				engineerId: c.id,
-				engineer: c.name,
-			})),
-		])
-		.filter(isThere);
+	const crews = await crewOf(ids);
+	// Nobody's yet, and everyone's who works on it that day.
+	return planned.flatMap((job) => [
+		...(job.engineerId === null ? [job] : []),
+		...crewOn(job, crews.get(job.id) ?? [], day).map((member) => ({
+			...job,
+			engineerId: member.id,
+			engineer: member.name,
+		})),
+	]);
 });
 
 /** How many orders are planned on each day of `day`'s month, and of the weeks it starts and ends in. */

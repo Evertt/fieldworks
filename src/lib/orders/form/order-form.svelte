@@ -206,6 +206,7 @@
 		<AvailabilityWarning
 			engineerId={fields.engineerId.value() ?? String(order?.engineerId ?? "")}
 			day={fields.scheduledFor.value() ?? scheduled?.toPlainDate().toString()}
+			until={fields.scheduledUntil.value() ?? until?.toPlainDate().toString()}
 		/>
 		<div class="grid grid-cols-2 gap-4">
 			<TextField

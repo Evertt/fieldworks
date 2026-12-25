@@ -29,7 +29,7 @@ import { Refused } from "#lib/server/refused.ts";
 import { appointment } from "../appointment.ts";
 import type { OrderFormParts } from "../extensions.ts";
 import { can, orderTransitions, type TransitionRule } from "../lifecycle.ts";
-import { moveWindow, planWindow } from "./creation.ts";
+import { moveWindow } from "./creation.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import { assigneeProblem } from "./order-changes.ts";
 import { customerUpdate, type OrderMove, tellReporter } from "./reporter-mail.ts";
@@ -53,7 +53,7 @@ export type OrderTransition =
  * The work order's sign-off: the customer's name and signature, or why they didn't sign, and the
  * engineer's signature.
  */
-type SignedWork = { engineerSignature: string } & (
+export type SignedWork = { engineerSignature: string } & (
 	| { signerName: string; signature: string; unsignedReason?: null }
 	| { signerName: null; signature: null; unsignedReason: string }
 );
@@ -250,9 +250,7 @@ async function target(tx: Transaction, transition: SingleTransition, found: Orde
 				if (problem) throw new Refused({ message: problem, path: ["engineerId"] });
 			}
 			const status = orderTransitions.plan.to(found.status, engineerId);
-			const start = appointment(day, time);
-			const window =
-				until === undefined ? moveWindow(found, start) : planWindow(found, start, until);
+			const window = moveWindow(found, appointment(day, time), until);
 			return { status, columns: { engineerId, ...window } };
 		}
 		default: {

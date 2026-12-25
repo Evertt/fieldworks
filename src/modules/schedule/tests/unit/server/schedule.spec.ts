@@ -14,7 +14,7 @@ import { mondayOf } from "#lib/dates.ts";
 import { withFirstUnit } from "#lib/orders/server/index.ts";
 import { announceChange } from "#lib/server/changes.ts";
 import { db } from "#lib/server/db/index.ts";
-import { monthRange } from "#modules/schedule/calendar/calendar.ts";
+import { monthSpan } from "#modules/schedule/calendar/calendar.ts";
 import {
 	getSchedule,
 	getScheduleMonth,
@@ -119,14 +119,8 @@ describe("North's board", () => {
 	test("its month is six weeks of orders, the days around the month included", async () => {
 		const month = await as(north.member, () => data(getScheduleMonth, today.toString()));
 		expect(month.month.equals(today.with({ day: 1 }))).toBe(true);
-		const range = monthRange(today);
-		expect(numbers(month.orders)).toEqual(
-			await scheduledIn(
-				northId,
-				Temporal.PlainDate.from(range.from),
-				Temporal.PlainDate.from(range.to),
-			),
-		);
+		const range = monthSpan(today);
+		expect(numbers(month.orders)).toEqual(await scheduledIn(northId, range.from, range.until));
 	});
 });
 
@@ -222,12 +216,8 @@ describe("South, with the schedule switched on", () => {
 
 	test("its month shows its own orders, and none of North's", async () => {
 		const month = await as(south.owner, () => data(getScheduleMonth, today.toString()));
-		const range = monthRange(today);
-		const own = await scheduledIn(
-			southId,
-			Temporal.PlainDate.from(range.from),
-			Temporal.PlainDate.from(range.to),
-		);
+		const range = monthSpan(today);
+		const own = await scheduledIn(southId, range.from, range.until);
 		expect(own.length).toBeGreaterThan(0);
 		expect(numbers(month.orders)).toEqual(own);
 		for (const order of month.orders) expect(order.customer.id).toBeGreaterThan(0);

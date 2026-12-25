@@ -298,11 +298,11 @@
 		</Card.Header>
 		<Card.Content>
 			<SignOff signoff={data.signoff} />
-			{#if isDoneOrder(order.status)}
-				<div class="mt-4 flex flex-col"><WorkOrderLink orderId={order.id} size="lg" /></div>
-			{/if}
 		</Card.Content>
 	</Card.Root>
+{/if}
+{#if isDoneOrder(order.status)}
+	<WorkOrderLink orderId={order.id} size="lg" />
 {/if}
 
 <FollowUp kind="order" id={order.id} context={customer.name} />

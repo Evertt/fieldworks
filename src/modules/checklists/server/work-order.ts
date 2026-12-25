@@ -6,11 +6,9 @@
  */
 import { eq } from "drizzle-orm";
 
-import { printedWorkOrder, readWorkRecord } from "#lib/orders/server/index.ts";
+import { readPrintedOrder } from "#lib/orders/server/index.ts";
 import type { Viewer } from "#lib/server/access/viewer.ts";
-import { currentTenant, tenantJoin } from "#lib/server/auth/index.ts";
-import { db } from "#lib/server/db/index.ts";
-import { customer, order } from "#lib/server/db/schema.ts";
+import { currentTenant } from "#lib/server/auth/index.ts";
 
 import { checklistRecords } from "./records.ts";
 import { checklist } from "./schema.ts";
@@ -20,34 +18,9 @@ import { checklist } from "./schema.ts";
  * office's any, a contact's their done orders' with only the units at their sites), or nothing.
  */
 export async function loadWorkOrder(number: string, viewer: Viewer) {
-	const scope = await printedWorkOrder({ number }, viewer);
-	const [[found], record] = await Promise.all([
-		db
-			.select({
-				id: order.id,
-				number: order.number,
-				type: order.type,
-				status: order.status,
-				description: order.description,
-				scheduledFor: order.scheduledFor,
-				scheduledUntil: order.scheduledUntil,
-				customerReference: order.customerReference,
-				customerRemarks: order.customerRemarks,
-				completedAt: order.completedAt,
-				laborHours: order.laborHours,
-				customerId: order.customerId,
-				customer: {
-					name: customer.name,
-					code: customer.code,
-					contactName: customer.contactName,
-				},
-			})
-			.from(order)
-			.innerJoin(...tenantJoin(customer, order.customerId))
-			.where(scope.where),
-		readWorkRecord(scope),
-	]);
-	if (!found || !record) return undefined;
+	const printed = await readPrintedOrder({ number }, viewer);
+	if (!printed) return undefined;
+	const { job: found, record } = printed;
 	const { units, sites, time, colleagues, signoff, engineer } = record;
 	const checklists = await checklistRecords(eq(checklist.orderId, found.id));
 	const shown = new Set(units.map((unit) => unit.id));

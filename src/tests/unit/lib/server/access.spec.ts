@@ -443,10 +443,6 @@ describe("managers by one function", () => {
  * each does. Not a place to add a read: a read that picks records for the viewer asks the registry.
  */
 const tenantOnly: Record<string, { times: number; why: string }> = {
-	"src/routes/(field)/my/portal.remote.ts: idInTenant(order, …)": {
-		times: 1,
-		why: "writes the order it found through the engineer's scope (`idInTenant(order, found.id)`)",
-	},
 	"src/modules/materials/portal/field-materials.remote.ts: inTenant(orderLine, …)": {
 		times: 1,
 		why: "the lines of the order it found through the engineer's scope; the `order_line` rule is the office's only (access.ts there), so it can't be asked for them",

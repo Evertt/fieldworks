@@ -1,6 +1,28 @@
-import { viewer } from "#lib/server/access/viewer.ts";
-import { requireTenant } from "#lib/server/auth/index.ts";
+import { letterhead } from "#lib/company/server/index.ts";
+import { isDoneOrder } from "#lib/models.ts";
+import { type Viewer, viewer } from "#lib/server/access/viewer.ts";
+import { currentTenant, requireTenant } from "#lib/server/auth/index.ts";
+import { db, type Runner } from "#lib/server/db/index.ts";
+import { collect } from "#lib/server/extensions.ts";
 import { orNotFound } from "#lib/server/records.ts";
+
+import { workOrderParts } from "../extensions.ts";
+import { readPrintedOrder } from "./work-record.ts";
+
+/**
+ * What the work order of the done order `id` says now, as `reader` may have it, or nothing: read in
+ * one go, so that the mail with it can take it in the transaction that decides who gets it.
+ */
+export async function readWorkOrder(id: number, reader: Viewer, runner: Runner = db) {
+	const printed = await readPrintedOrder({ id }, reader, runner);
+	if (!printed || !isDoneOrder(printed.job.status)) return undefined;
+	const unitIds = printed.record.units.map((unit) => unit.id);
+	const [parts, company] = await Promise.all([
+		collect(workOrderParts, { orderId: id, unitIds, runner }),
+		letterhead(runner),
+	]);
+	return { ...printed, parts: parts.flat(), company, organization: currentTenant().name };
+}
 
 /**
  * The work order of order `id` as a PDF, for whoever may have it, in every shell; a 404 for anyone
@@ -12,9 +34,9 @@ export async function serveWorkOrder(id: string) {
 		import("./work-order-pdf.ts"),
 		import("#lib/server/pdf.ts"),
 	]);
-	const { bytes, number } = orNotFound(
-		/^[1-9]\d{0,14}$/.test(id) ? await workOrderPdf(Number(id), await viewer()) : undefined,
+	const found = orNotFound(
+		/^[1-9]\d{0,14}$/.test(id) ? await readWorkOrder(Number(id), await viewer()) : undefined,
 		m.common_error_not_found(),
 	);
-	return pdfResponse(bytes, number);
+	return pdfResponse(await workOrderPdf(found), found.job.number);
 }

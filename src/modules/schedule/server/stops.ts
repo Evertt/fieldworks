@@ -2,8 +2,8 @@ import { and, asc, eq, or } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
 import { engineerWorkStatuses } from "#lib/models.ts";
-import { jobSpan, spanLength } from "#lib/orders/index.ts";
-import { plannedOn, thereOn } from "#lib/orders/server/index.ts";
+import { crewOn, jobSpan, spanLength } from "#lib/orders/index.ts";
+import { crewOf, plannedOn } from "#lib/orders/server/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { currentTenant, idInTenant, inTenant, worksOn } from "#lib/server/auth/index.ts";
 import { db, type Transaction, type Runner } from "#lib/server/db/index.ts";
@@ -77,7 +77,13 @@ async function sequence(
 			),
 		)
 		.orderBy(asc(order.scheduledFor), asc(order.id));
-	const jobs = await thereOn(planned, engineerId, day, tx);
+	const crews = await crewOf(
+		planned.map((job) => job.id),
+		tx,
+	);
+	const jobs = planned.filter((job) =>
+		crewOn(job, crews.get(job.id) ?? [], day).some((member) => member.id === engineerId),
+	);
 	const known = new Map(jobs.map((job) => [job.id, job]));
 	const ranks = new Map(
 		(await positions(tx, [...known.keys()]))

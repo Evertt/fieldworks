@@ -8,6 +8,8 @@ import { type PDFFont, type PDFImage, PDFDocument, rgb, StandardFonts } from "pd
 
 import { companyLines, type Letterhead } from "#lib/company/index.ts";
 
+import { dispositionHeader } from "./files/disposition.ts";
+
 const A4 = { width: 595.28, height: 841.89 };
 const MARGIN = 50;
 export const colors = {
@@ -53,7 +55,9 @@ export async function pdfSheet({ title, author, continued }: SheetOptions) {
 			return base && base.replace(/./gsu, (c) => (fits(c) ? "" : "?")) === "" ? base : "?";
 		});
 
-	let page = pdf.addPage([A4.width, A4.height]);
+	const pages = [pdf.addPage([A4.width, A4.height])];
+	/** Which of the pages is written on. */
+	let at = 0;
 
 	const sheet = {
 		left: MARGIN,
@@ -67,7 +71,7 @@ export async function pdfSheet({ title, author, continued }: SheetOptions) {
 			const { size = 10, align = "left" } = options;
 			const font = fontOf(options);
 			const content = clean(value);
-			page.drawText(content, {
+			pages[at].drawText(content, {
 				x: align === "right" ? x - font.widthOfTextAtSize(content, size) : x,
 				y: sheet.y,
 				size,
@@ -82,7 +86,7 @@ export async function pdfSheet({ title, author, continued }: SheetOptions) {
 			const font = fontOf(options);
 			const lines: string[] = [];
 			let current = "";
-			for (let word of clean(value).split(/\s+/)) {
+			for (let word of value.trim().split(/\s+/).map(clean)) {
 				while (font.widthOfTextAtSize(word, size) > width) {
 					if (current) lines.push(current);
 					current = "";
@@ -110,7 +114,7 @@ export async function pdfSheet({ title, author, continued }: SheetOptions) {
 			{ x = MARGIN, width, ...options }: TextOptions & { x?: number; width?: number } = {},
 		) {
 			const { size = 10 } = options;
-			for (const part of value.split("\n")) {
+			for (const part of value.split(/\r?\n/)) {
 				for (const row of sheet.wrap(part, width ?? sheet.right - x, options)) {
 					sheet.ensure(size + 3);
 					sheet.text(row, x, options);
@@ -121,7 +125,7 @@ export async function pdfSheet({ title, author, continued }: SheetOptions) {
 
 		/** A line across the page. */
 		rule() {
-			page.drawLine({
+			pages[at].drawLine({
 				start: { x: MARGIN, y: sheet.y },
 				end: { x: sheet.right, y: sheet.y },
 				thickness: 0.5,
@@ -132,17 +136,38 @@ export async function pdfSheet({ title, author, continued }: SheetOptions) {
 		/** Starts a new page if less than `needed` points are left. Answers whether it did. */
 		ensure(needed: number) {
 			if (sheet.y - needed >= MARGIN) return false;
-			page = pdf.addPage([A4.width, A4.height]);
 			sheet.y = A4.height - MARGIN;
+			at++;
+			// There already, where the column beside this one went on.
+			if (at < pages.length) {
+				sheet.y -= 28;
+				return true;
+			}
+			pages.push(pdf.addPage([A4.width, A4.height]));
 			sheet.text(continued, MARGIN, { size: 9, muted: true });
 			sheet.y -= 28;
 			return true;
 		},
 
+		/** Writes `columns` beside each other, each at its `x`; goes on under the longest. */
+		async columns(...columns: ((x: number, width: number) => void | Promise<void>)[]) {
+			const start = { at, y: sheet.y };
+			let end = start;
+			const width = sheet.width / columns.length;
+			for (const [index, write] of columns.entries()) {
+				({ at } = start);
+				sheet.y = start.y;
+				await write(MARGIN + index * width, width - 20);
+				if (at > end.at || (at === end.at && sheet.y < end.y)) end = { at, y: sheet.y };
+			}
+			({ at } = end);
+			sheet.y = end.y;
+		},
+
 		/** Draws `image` with its top left corner at `x` and `top`, as large as fits. */
 		image(image: PDFImage, x: number, top: number, width: number, height: number) {
 			const size = image.scaleToFit(width, height);
-			page.drawImage(image, { x, y: top - size.height, ...size });
+			pages[at].drawImage(image, { x, y: top - size.height, ...size });
 			return size;
 		},
 
@@ -162,7 +187,38 @@ export async function pdfSheet({ title, author, continued }: SheetOptions) {
 			sheet.y = Math.min(sheet.y, start - (size?.height ?? 0));
 		},
 
-		embedPng: (data: string) => pdf.embedPng(data),
+		/**
+		 * Draws a signature as large as fits: a PNG, as the signature pad makes them, or the lines of an
+		 * SVG, as the demos' are. Answers whether it could: an unreadable one mustn't take the document
+		 * down with it, but the caller has to say that there was one.
+		 */
+		async signature(data: string, x: number, top: number, width: number, height: number) {
+			try {
+				const [, svg] = /^data:image\/svg\+xml;base64,(.+)$/.exec(data) ?? [];
+				if (!svg) {
+					sheet.image(await pdf.embedPng(data), x, top, width, height);
+					return true;
+				}
+				const drawing = atob(svg);
+				const [, w, h] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(drawing) ?? [];
+				const scale = Math.min(width / Number(w), height / Number(h));
+				const lines = [...drawing.matchAll(/<path d="([^"]+)"/g)];
+				if (!lines.length || !Number.isFinite(scale)) return false;
+				for (const [, line] of lines) {
+					pages[at].drawSvgPath(line, {
+						x,
+						y: top,
+						scale,
+						borderColor: colors.black,
+						borderWidth: 2,
+					});
+				}
+				return true;
+			} catch (error) {
+				console.error("A signature can't be drawn:", error);
+				return false;
+			}
+		},
 		save: () => pdf.save(),
 	};
 	return sheet;
@@ -173,7 +229,7 @@ export function pdfResponse(pdf: Uint8Array, name: string, { download = false } 
 	return new Response(pdf as Uint8Array<ArrayBuffer>, {
 		headers: {
 			"content-type": "application/pdf",
-			"content-disposition": `${download ? "attachment" : "inline"}; filename="${name}.pdf"`,
+			"content-disposition": dispositionHeader({ filename: `${name}.pdf`, inline: !download }),
 			"cache-control": "private, no-store",
 			"x-content-type-options": "nosniff",
 		},

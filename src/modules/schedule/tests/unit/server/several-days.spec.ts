@@ -3,11 +3,17 @@
  * the engineers' portal and on the planner's phone on each of them, for a colleague on the days they
  * have; it moves in one piece, and South can't touch it.
  */
+import { and, eq } from "drizzle-orm";
 import { beforeAll, expect, test } from "vite-plus/test";
 
-import { dayOf, getTimeZone } from "#lib/dates.ts";
+import { periodOf, summarizeSites } from "#lib/customers/server/site-summary.ts";
+import { currentDay, dayOf, getTimeZone } from "#lib/dates.ts";
+import { getEngineer } from "#lib/engineers/remotes.ts";
 import { getOrder, setOrderColleagues, setOrderDays } from "#lib/orders/remotes.ts";
-import { engineerAvailability } from "#lib/orders/server/index.ts";
+import { engineerAvailability, plannedIn } from "#lib/orders/server/index.ts";
+import { inTenant } from "#lib/server/auth/index.ts";
+import { db } from "#lib/server/db/index.ts";
+import { order } from "#lib/server/db/schema.ts";
 import { groupByCell } from "#modules/schedule/board/board.ts";
 import {
 	arrangeVisits,
@@ -15,6 +21,7 @@ import {
 	moveOrder,
 	scheduleOrder,
 } from "#modules/schedule/schedule.remote.ts";
+import { getPortalCalendar } from "#routes/(customer)/portal/client.remote.ts";
 import { getMyOrder, getMyWork } from "#routes/(field)/my/portal.remote.ts";
 import { groupByDay } from "#routes/(field)/my/work.ts";
 import { getPlannerDay, getPlannerMonth } from "#routes/(planner)/planner/planner.remote.ts";
@@ -67,19 +74,31 @@ const plan = async (from: Temporal.PlainDate, until: string) => {
 		}),
 	);
 };
-const setDays = (actor: typeof north.member, from: Temporal.PlainDate, until: Temporal.PlainDate) =>
-	as(actor, () =>
+/** The version of the order that its page shows the office. */
+const shownVersion = async () =>
+	String((await as(north.member, () => data(getOrder, job.number))).order.version);
+const setDays = async (
+	actor: typeof north.member,
+	from: Temporal.PlainDate,
+	until: Temporal.PlainDate,
+	version?: string,
+) => {
+	const shown = version ?? (await shownVersion());
+	return as(actor, () =>
 		submit(setOrderDays, {
 			id: String(job.id),
+			version: shown,
 			days: [{ engineerId: String(me), from: from.toString(), until: until.toString() }],
 		}),
 	);
+};
 /** The days `engineerId` has it on the board of `on`'s week. */
 const onBoard = async (engineerId: number, on = mon) => {
 	const { orders } = await as(north.member, () => data(getSchedule, on.toString()));
 	const cells = groupByCell(
 		orders.filter((one) => one.id === job.id),
 		[me, lead],
+		{ from: on, until: on.add({ days: 6 }) },
 	);
 	return [...cells.keys()]
 		.filter((key) => key.startsWith(`${engineerId}/`))
@@ -167,7 +186,7 @@ test("each day has a sequence of its own", async () => {
 	expect(await arrange(tue, [job.id, other.id], [other.id, job.id])).toMatchObject({ status: 200 });
 	expect(await arrange(wed, [job.id, other.id], [job.id, other.id])).toMatchObject({ status: 200 });
 	const { orders, stops } = await as(north.member, () => data(getSchedule, mon.toString()));
-	const cells = groupByCell(orders, [me, lead], stops);
+	const cells = groupByCell(orders, [me, lead], { from: mon, until: mon.add({ days: 6 }) }, stops);
 	const on = (each: Temporal.PlainDate) =>
 		cells.get(`${lead}/${each.toString()}`)?.map((one) => one.id);
 	expect(on(tue)).toEqual([other.id, job.id]);
@@ -184,4 +203,120 @@ test("moved, it keeps its length and everyone's days; planned without a last day
 	const { order } = await as(north.member, () => data(getOrder, job.number));
 	expect([dayOf(order.scheduledFor!), order.scheduledUntil]).toEqual([next, null]);
 	expect(await onBoard(me, next)).toEqual([next.toString()]);
+});
+
+test("the other readers have it on its later days: the office's list, the engineer, the customer", async () => {
+	const start = mon.add({ days: 14 });
+	const second = start.add({ days: 1 }).toString();
+	expect(await plan(start, start.add({ days: 2 }).toString())).toMatchObject({ status: 200 });
+	const listed = (on: string) =>
+		as(north.member, () =>
+			db
+				.select({ id: order.id })
+				.from(order)
+				.where(and(inTenant(order), plannedIn([{ from: on, to: on }]), eq(order.id, job.id))),
+		);
+	expect(await listed(second)).toHaveLength(1);
+	expect(await listed(start.add({ days: 3 }).toString())).toHaveLength(0);
+
+	const [contact] = await rows<{ customerId: number }>(
+		`select c.customer_id as customerId from portal_contact c join user u on u.id = c.user_id where u.email = ?`,
+		[north.customer.email],
+	);
+	const [theirs] = await rows<{ id: number; number: string }>(
+		`select id, number from "order" where organization_id = 'org-north' and customer_id = ? limit 1`,
+		[contact.customerId],
+	);
+	const eight = start.toZonedDateTime({ timeZone: getTimeZone(), plainTime: "08:00" });
+	await rows(
+		`update "order" set status = 'scheduled', scheduled_for = ?, scheduled_until = ? where id = ?`,
+		[eight.epochMilliseconds / 1000, eight.add({ days: 2 }).epochMilliseconds / 1000, theirs.id],
+	);
+	const calendar = await as(north.customer, () => data(getPortalCalendar, second));
+	expect(JSON.stringify(calendar)).toContain(theirs.number);
+});
+
+test("one that goes on today counts as today's: for a colleague, and at its site", async () => {
+	const today = currentDay();
+	const [here] = await rows<{ id: number; siteId: number }>(
+		`select o.id, e.site_id as siteId from "order" o join order_unit u on u.order_id = o.id
+		 join equipment e on e.id = u.equipment_id where o.organization_id = 'org-north' and o.id <> ?
+		 and o.engineer_id = ? and e.site_id is not null limit 1`,
+		[job.id, lead],
+	);
+	const counts = () =>
+		as(north.member, async () => {
+			const sites = await summarizeSites({
+				siteIds: [here.siteId],
+				period: periodOf({}),
+				today,
+				units: false,
+			});
+			const figures = sites.figures.get(here.siteId) ?? [];
+			return {
+				mine: (await data(getEngineer, String(me))).counts.today,
+				site: figures.find((one) => one.id === "core.scheduledToday")?.value ?? 0,
+			};
+		});
+	const at = (day: Temporal.PlainDate) =>
+		day.toZonedDateTime({ timeZone: getTimeZone(), plainTime: "09:00" }).epochMilliseconds / 1000;
+	const put = (from: Temporal.PlainDate, until: Temporal.PlainDate) =>
+		rows(
+			`update "order" set status = 'scheduled', scheduled_for = ?, scheduled_until = ? where id = ?`,
+			[at(from), at(until), here.id],
+		);
+	await rows("delete from order_colleague where order_id = ?", [here.id]);
+	await rows(
+		"insert into order_colleague (organization_id, order_id, engineer_id) values ('org-north', ?, ?)",
+		[here.id, me],
+	);
+	await put(today.add({ days: 30 }), today.add({ days: 31 }));
+	const before = await counts();
+	await put(today.subtract({ days: 1 }), today.add({ days: 1 }));
+	expect(await counts()).toEqual({ mine: before.mine + 1, site: before.site + 1 });
+});
+
+test("a year too far is refused, and so are days set from an order that changed since", async () => {
+	expect((await plan(mon, "9999-01-20")).status).toBe(400);
+	const stale = await shownVersion();
+	expect(await plan(mon, wed.toString())).toMatchObject({ status: 200 });
+	expect((await setDays(north.member, tue, tue, stale)).status).not.toBe(200);
+	expect(await setDays(north.member, tue, tue)).toMatchObject({ status: 200 });
+});
+
+test("a colleague who comes back works on it every day again", async () => {
+	const colleagues = (engineerIds: string[]) =>
+		as(north.member, () => submit(setOrderColleagues, { id: String(job.id), engineerIds }));
+	expect(await onBoard(me)).toEqual([tue.toString()]);
+	await colleagues([]);
+	expect(await onBoard(me)).toEqual([]);
+	await colleagues([String(me)]);
+	expect(await onBoard(me)).toHaveLength(3);
+});
+
+test("swapping the days of two engineers with the same name is a change like any other", async () => {
+	await rows("update engineer set name = 'Jan' where id in (?, ?)", [me, lead]);
+	const swap = async (first: number, last: number) => {
+		const version = await shownVersion();
+		return as(north.member, () =>
+			submit(setOrderDays, {
+				id: String(job.id),
+				version,
+				days: [
+					{ engineerId: String(first), from: mon.toString(), until: mon.toString() },
+					{ engineerId: String(last), from: wed.toString(), until: wed.toString() },
+				],
+			}),
+		);
+	};
+	const logged = () =>
+		value<number>(
+			`select count(*) from activity where subject_type = 'order' and changes like '%workerDays%'`,
+		);
+	expect(await swap(me, lead)).toMatchObject({ status: 200 });
+	const before = await logged();
+	expect(await swap(lead, me)).toMatchObject({ status: 200 });
+	expect(await logged()).toBe(before + 1);
+	expect(await onBoard(lead)).toEqual([mon.toString()]);
+	expect(await onBoard(me)).toEqual([wed.toString()]);
 });

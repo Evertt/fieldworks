@@ -6,7 +6,7 @@
 
 import { currentDay, dayOf } from "#lib/dates.ts";
 import { formatLongDay, formatShortDay, formatTime } from "#lib/i18n/index.ts";
-import { daysOf, jobSpan, type WorkerDays, workerSpan } from "#lib/orders/index.ts";
+import { daysOf, jobSpan, MAX_JOB_DAYS, type WorkerDays, workerSpan } from "#lib/orders/index.ts";
 
 /**
  * When an order is planned, as a card in its day's group shows it: the time, with the day too if
@@ -62,9 +62,10 @@ export function groupByDay<
 			continue;
 		}
 		const job = jobSpan(order.scheduledFor, order.scheduledUntil);
-		const ahead = daysOf(workerSpan(job, order.workerDays)).filter(
-			(day) => Temporal.PlainDate.compare(day, today) >= 0,
-		);
+		const ahead = daysOf(workerSpan(job, order.workerDays), {
+			from: today,
+			until: today.add({ days: MAX_JOB_DAYS }),
+		});
 		if (!ahead.length) left.push(order);
 		for (const each of ahead) {
 			const day = each.toString();

@@ -17,7 +17,7 @@
 	import { getTimeZone, currentDay } from "#lib/dates.ts";
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
-	import { appointment } from "#lib/orders/index.ts";
+	import { appointment, movedWindow } from "#lib/orders/index.ts";
 
 	import { viewSearch } from "../calendar/calendar.ts";
 	import ScheduleDialog from "../form/schedule-dialog.svelte";
@@ -76,6 +76,7 @@
 		groupByCell(
 			schedule.orders,
 			engineers.map((engineer) => engineer.id),
+			{ from: days[0], until: days.at(-1)! },
 			schedule.stops,
 		),
 	);
@@ -114,19 +115,14 @@
 		week: () => week,
 		names: () => names,
 		warn: (order, id, day) => {
-			const away = absentOn(schedule.absences, day).find((a) => a.engineerId === id);
-			if (!away) return false;
-			openDialog(
-				{
-					...order,
-					engineerId: id,
-					scheduledFor: appointment(
-						day,
-						order.scheduledFor?.toZonedDateTimeISO(getTimeZone()).toPlainTime() ?? "09:00",
-					),
-				},
-				true,
+			const time = order.scheduledFor?.toZonedDateTimeISO(getTimeZone()).toPlainTime() ?? "09:00";
+			const moved = { ...order, engineerId: id, ...movedWindow(order, appointment(day, time)) };
+			const away = weekDays(schedule.start).some(
+				(each) =>
+					takes(moved, each) && absentOn(schedule.absences, each).some((a) => a.engineerId === id),
 			);
+			if (!away) return false;
+			openDialog(moved, true);
 			return true;
 		},
 		settled: () => {

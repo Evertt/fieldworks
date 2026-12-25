@@ -6,62 +6,23 @@
  * `/work-orders/<id>`. Made when it's asked for, from the order as it is then, in the request's
  * language; never in a transaction, which holds every other request.
  */
-import { letterhead } from "#lib/company/server/index.ts";
 import { siteAddressLine } from "#lib/customers/index.ts";
 import { unitLine, unitTitle } from "#lib/equipment/index.ts";
-import {
-	formatDate,
-	formatDateTime,
-	formatKilometres,
-	formatMinutes,
-	label,
-} from "#lib/i18n/index.ts";
-import type { Viewer } from "#lib/server/access/viewer.ts";
-import { currentTenant, tenantJoin } from "#lib/server/auth/index.ts";
-import { db } from "#lib/server/db/index.ts";
-import { customer, order } from "#lib/server/db/schema.ts";
-import { collect } from "#lib/server/extensions.ts";
+import { formatDate, formatDateTime, formatHours, formatMinutes, label } from "#lib/i18n/index.ts";
 import { pdfSheet } from "#lib/server/pdf.ts";
 
 import { plannedUntil } from "../display.ts";
-import { workOrderParts } from "../extensions.ts";
-import { payableMinutes, timeTotals } from "../time/time.ts";
-import { printedWorkOrder, readWorkRecord } from "./work-record.ts";
+import { payableMinutes, timeLines, timeTotals } from "../time/time.ts";
+import type { readWorkOrder } from "./work-order.ts";
 
-/** The work order of order `id` as `reader` may have it (`printedWorkOrder()`), or nothing. */
-async function loadPrinted(id: number, reader: Viewer) {
-	const scope = await printedWorkOrder({ id }, reader);
-	const [[job], record] = await Promise.all([
-		db
-			.select({
-				id: order.id,
-				number: order.number,
-				type: order.type,
-				description: order.description,
-				scheduledFor: order.scheduledFor,
-				scheduledUntil: order.scheduledUntil,
-				completedAt: order.completedAt,
-				customerReference: order.customerReference,
-				customerRemarks: order.customerRemarks,
-				customer: { name: customer.name, contactName: customer.contactName },
-			})
-			.from(order)
-			.innerJoin(...tenantJoin(customer, order.customerId))
-			.where(scope.where),
-		readWorkRecord(scope),
-	]);
-	if (!job || !record) return undefined;
-	const unitIds = record.units.map((unit) => unit.id);
-	const parts = (await collect(workOrderParts, { orderId: job.id, unitIds })).flat();
-	return { job, record, parts };
-}
-
-/** The work order of order `id` as a PDF, as `reader` may have it, or nothing. */
-export async function workOrderPdf(id: number, reader: Viewer) {
-	const [printed, company] = await Promise.all([loadPrinted(id, reader), letterhead()]);
-	if (!printed) return undefined;
-	const { job, record, parts } = printed;
-	const organization = currentTenant().name;
+/** A work order as a PDF. */
+export async function workOrderPdf({
+	job,
+	record,
+	parts,
+	company,
+	organization,
+}: NonNullable<Awaited<ReturnType<typeof readWorkOrder>>>) {
 	const title = m.orders_pdf_title({ number: job.number });
 	const sheet = await pdfSheet({
 		title,
@@ -69,22 +30,32 @@ export async function workOrderPdf(id: number, reader: Viewer) {
 		continued: `${organization} · ${title}`,
 	});
 	const { left, right, width, text, wrap } = sheet;
-	const half = width / 2;
 
 	const heading = (value: string, needed = 40) => {
 		sheet.y -= 12;
-		sheet.ensure(needed);
-		text(value, left, { size: 12, bold: true });
-		sheet.y -= 7;
+		const style = { size: 12, bold: true };
+		sheet.ensure((wrap(value, width, style).length - 1) * 15 + needed);
+		sheet.paragraph(value, style);
+		sheet.y += 8;
 		sheet.rule();
 		sheet.y -= 15;
 	};
-	/** Texts on the left, with `value` on the right of the first line. */
-	const row = (value: string, end?: string, below?: string | null) => {
-		const room = end ? width - 130 : width;
-		sheet.ensure(wrap(value, room).length * 13);
-		if (end) text(end, right, { align: "right" });
+	/** Texts on the left, with `value` on the right of them. */
+	const row = (value: string, end?: string | null, below?: string | null) => {
+		const room = end ? width - 150 : width;
+		const ends = end ? wrap(end, 130) : [];
+		sheet.ensure(Math.max(wrap(value, room).length, ends.length) * 13);
+		const top = sheet.y;
+		for (const part of ends) {
+			text(part, right, { align: "right" });
+			sheet.y -= 13;
+		}
+		const bottom = sheet.y;
+		sheet.y = top;
 		sheet.paragraph(value, { width: room });
+		// Beside a long value on the right, before what's below goes on to a next page.
+		if (!below) sheet.y = Math.min(sheet.y, bottom);
+		else if (sheet.y > bottom) sheet.y = bottom;
 		if (below) sheet.paragraph(below, { size: 9, muted: true, width: room });
 		sheet.y -= 3;
 	};
@@ -98,18 +69,6 @@ export async function workOrderPdf(id: number, reader: Viewer) {
 
 	// --- Customer and job -----------------------------------------------------------------------
 	sheet.y -= 34;
-	const top = sheet.y;
-	text(m.orders_customer(), left, { size: 9, muted: true });
-	sheet.y -= 15;
-	sheet.paragraph(job.customer.name, { bold: true, width: half - 20 });
-	if (job.customer.contactName) sheet.paragraph(job.customer.contactName, { width: half - 20 });
-	for (const site of record.sites) {
-		sheet.y -= 4;
-		sheet.paragraph(site.name, { width: half - 20 });
-		sheet.paragraph(siteAddressLine(site), { width: half - 20, size: 9, muted: true });
-	}
-	const bottom = sheet.y;
-	sheet.y = top;
 	const workers = [record.engineer, ...record.colleagues.map((one) => one.name)];
 	const facts: [string, string | null | undefined][] = [
 		[m.orders_column_type(), label("orderType", job.type)],
@@ -122,13 +81,27 @@ export async function workOrderPdf(id: number, reader: Viewer) {
 		[m.orders_pdf_engineers(), workers.filter(Boolean).join(", ")],
 		[m.orders_customer_reference(), job.customerReference],
 	];
-	for (const [name, value] of facts) {
-		if (!value) continue;
-		text(name, left + half, { size: 9, muted: true });
-		sheet.paragraph(value, { x: left + half + 85 });
-		sheet.y -= 2;
-	}
-	sheet.y = Math.min(sheet.y, bottom);
+	await sheet.columns(
+		(x, column) => {
+			text(m.orders_customer(), x, { size: 9, muted: true });
+			sheet.y -= 15;
+			sheet.paragraph(job.customer.name, { x, bold: true, width: column });
+			if (job.customer.contactName) sheet.paragraph(job.customer.contactName, { x, width: column });
+			for (const site of record.sites) {
+				sheet.y -= 4;
+				sheet.paragraph(site.name, { x, width: column });
+				sheet.paragraph(siteAddressLine(site), { x, width: column, size: 9, muted: true });
+			}
+		},
+		(x) => {
+			for (const [name, value] of facts) {
+				if (!value) continue;
+				text(name, x, { size: 9, muted: true });
+				sheet.paragraph(value, { x: x + 85 });
+				sheet.y -= 2;
+			}
+		},
+	);
 
 	heading(m.orders_field_description());
 	sheet.paragraph(job.description);
@@ -154,25 +127,11 @@ export async function workOrderPdf(id: number, reader: Viewer) {
 	}
 	if (record.time.length) {
 		heading(m.orders_time_title(), 60);
-		const travel = (minutes: number, distance: number) =>
-			[minutes && formatMinutes(minutes), distance && formatKilometres(distance)]
-				.filter(Boolean)
-				.join(" · ");
 		for (const entry of record.time) {
-			const times =
-				entry.workStart && entry.workEnd
-					? ` · ${m.orders_time_times({ start: entry.workStart, end: entry.workEnd })}`
-					: "";
-			const way = travel(
-				entry.travelToMinutes + entry.travelBackMinutes,
-				entry.distanceTo + entry.distanceBack,
-			);
 			row(
-				`${formatDate(entry.day)} · ${entry.worker}${times}`,
+				`${formatDate(entry.day)} · ${entry.worker}`,
 				formatMinutes(payableMinutes(entry)),
-				[way && `${m.orders_time_travel()}: ${way}`, entry.extraDescription]
-					.filter(Boolean)
-					.join(" · "),
+				timeLines(entry).join("\n"),
 			);
 		}
 		const totals = timeTotals(record.time);
@@ -180,44 +139,37 @@ export async function workOrderPdf(id: number, reader: Viewer) {
 		text(m.orders_time_total(), left, { bold: true });
 		text(formatMinutes(totals.payable), right, { bold: true, align: "right" });
 		sheet.y -= 16;
+	} else if (job.laborHours) {
+		// Entered as one number, not per visit.
+		heading(m.orders_time_title());
+		row(m.orders_time_total(), formatHours(job.laborHours));
 	}
 
 	// --- Signatures -----------------------------------------------------------------------------
 	const { signoff } = record;
 	if (signoff) {
 		heading(m.orders_pdf_signatures(), 150);
-		const start = sheet.y;
-		let end = start;
-		const signatures = [
-			[m.orders_customer(), signoff.signerName, signoff.signature],
-			[m.orders_engineer(), signoff.engineerName, signoff.engineerSignature],
-		] as const;
-		for (const [index, [who, name, image]] of signatures.entries()) {
-			const x = left + index * half;
-			sheet.y = start;
-			text(who, x, { size: 9, muted: true });
-			if (image) {
-				sheet.image(await sheet.embedPng(image), x, sheet.y - 6, half - 30, 70);
-				sheet.y -= 92;
-				sheet.paragraph(name ?? "", { x, width: half - 30 });
-				sheet.paragraph(formatDateTime(signoff.signedAt), {
-					x,
-					width: half - 30,
-					size: 9,
-					muted: true,
-				});
-			} else {
+		const signed =
+			(who: string, name: string | null, image: string | null, reason?: string | null) =>
+			async (x: number, column: number) => {
+				text(who, x, { size: 9, muted: true });
 				sheet.y -= 16;
-				const reason = index === 0 && signoff.unsignedReason;
-				sheet.paragraph(
-					reason ? m.orders_pdf_unsigned_because({ reason }) : m.orders_pdf_unsigned(),
-					{ x, width: half - 30 },
-				);
-			}
-			end = Math.min(end, sheet.y);
-		}
-		sheet.y = end;
+				if (!image) {
+					const why = reason ? m.orders_pdf_unsigned_because({ reason }) : m.orders_pdf_unsigned();
+					sheet.paragraph(why, { x, width: column });
+					return;
+				}
+				if (await sheet.signature(image, x, sheet.y + 10, column, 70)) sheet.y -= 76;
+				else sheet.paragraph(m.orders_pdf_signature_unreadable(), { x, width: column });
+				sheet.paragraph(name ?? "", { x, width: column });
+				const at = formatDateTime(signoff.signedAt);
+				sheet.paragraph(at, { x, width: column, size: 9, muted: true });
+			};
+		await sheet.columns(
+			signed(m.orders_customer(), signoff.signerName, signoff.signature, signoff.unsignedReason),
+			signed(m.orders_engineer(), signoff.engineerName, signoff.engineerSignature),
+		);
 	}
 
-	return { number: job.number, bytes: await sheet.save() };
+	return sheet.save();
 }

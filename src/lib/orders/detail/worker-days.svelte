@@ -11,14 +11,14 @@
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { formatDate } from "#lib/i18n/index.ts";
 
-	import { type DaySpan, type WorkerDays, workerSpan } from "../appointment.ts";
+	import { type CrewMember, type DaySpan, workerSpan } from "../appointment.ts";
 	import { setOrderDays } from "./colleagues.remote.ts";
 
 	let {
 		orderId,
 		version,
 		job,
-		team,
+		crew,
 		canEdit,
 	}: {
 		orderId: number;
@@ -26,18 +26,18 @@
 		/** The job's first and last day. */
 		job: DaySpan;
 		/** Who works on it, its engineer first, with their own days if they have any. */
-		team: readonly { id: number; name: string; days?: WorkerDays }[];
+		crew: readonly (CrewMember & { name: string })[];
 		canEdit: boolean;
 	} = $props();
 
-	const shown = new ShownRecord(() => ({ version, orderId, job, team }));
+	const shown = new ShownRecord(() => ({ version, orderId, job, crew }));
 	const form = $derived(setOrderDays.for(shown.key));
 </script>
 
 <div class="flex flex-col gap-1" data-worker-days>
 	<h3 class="text-xs text-muted-foreground">{m.orders_days_title()}</h3>
 	<ul class="flex flex-col gap-1 text-sm">
-		{#each team as { id, name, days } (id)}
+		{#each crew as { id, name, days } (id)}
 			{@const span = workerSpan(job, days)}
 			<li>{name}: {days ? formatDate.range(span.from, span.until) : m.orders_days_all()}</li>
 		{/each}
@@ -62,7 +62,7 @@
 			</Button>
 		{/snippet}
 		<Field.FieldGroup>
-			{#each shown.record.team as { id, name, days }, i (id)}
+			{#each shown.record.crew as { id, name, days }, i (id)}
 				{@const span = workerSpan(shown.record.job, days)}
 				<input {...form.fields.days[i].engineerId.as("hidden", String(id))} />
 				<div class="grid grid-cols-2 gap-4">

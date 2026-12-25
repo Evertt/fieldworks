@@ -14,17 +14,28 @@ test("a job is completed without the customer's signature, and its work order op
 	);
 	await rows(`update "order" set status = 'in_progress' where id = ?`, [job.id]);
 	await app.go(`/my/${job.number}`);
-	await page.getByLabel("The customer can't sign").check();
+	const sign = async (label: string) => {
+		const pad = page.getByLabel(label);
+		await pad.scrollIntoViewIfNeeded();
+		const box = (await pad.boundingBox())!;
+		await page.mouse.move(box.x + 20, box.y + 40);
+		await page.mouse.down();
+		for (let i = 1; i <= 10; i++)
+			await page.mouse.move(box.x + 20 + i * 20, box.y + (i % 2 ? 20 : 70));
+		await page.mouse.up();
+	};
+	// A signature that was hidden is gone: the pad comes back empty, and nothing is sent.
+	const cannot = page.getByLabel("The customer can't sign");
+	const customers = page.locator('input[name="signature"]');
+	await sign("Customer's signature");
+	await expect.poll(() => customers.inputValue()).toMatch(/^data:image/);
+	await cannot.check();
+	await cannot.uncheck();
+	expect(await customers.inputValue()).toBe("");
+	await cannot.check();
 	expect(await page.getByLabel("Signed by").count()).toBe(0);
 	await page.getByLabel("Why not?").fill("Nobody was there");
-	const pad = page.getByLabel("Engineer's signature");
-	await pad.scrollIntoViewIfNeeded();
-	const box = (await pad.boundingBox())!;
-	await page.mouse.move(box.x + 20, box.y + 40);
-	await page.mouse.down();
-	for (let i = 1; i <= 10; i++)
-		await page.mouse.move(box.x + 20 + i * 20, box.y + (i % 2 ? 20 : 70));
-	await page.mouse.up();
+	await sign("Engineer's signature");
 	await page.getByRole("button", { name: "Complete job" }).click();
 	await app.toast("Job completed");
 	const [signoff] = await rows(

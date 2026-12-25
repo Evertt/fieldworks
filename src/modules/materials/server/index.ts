@@ -13,7 +13,7 @@ import { accessRules } from "#lib/access/extensions.ts";
 import { spreadsheets } from "#lib/imports/extensions.ts";
 import { costs, saving, workOrderParts } from "#lib/orders/extensions.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import type { Runner } from "#lib/server/db/index.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { restoring } from "#lib/undo/extensions.ts";
 import { articles } from "#modules/condition/api/extensions.ts";
@@ -29,7 +29,7 @@ import { material, orderLine } from "./schema.ts";
 import { materialSheet } from "./sheet.ts";
 
 /** What was used on an order, without what it cost. */
-const materialsUsed = (runner: Transaction | typeof db, orderId: number) =>
+const materialsUsed = (runner: Runner, orderId: number) =>
 	runner
 		.select({
 			name: material.name,
@@ -50,8 +50,8 @@ export default defineServerModule("materials", [
 	contribute(saving, saveOrderMaterials),
 	contribute(articles, materialArticles),
 	contribute(partsUsed, ({ tx, orderId }) => materialsUsed(tx, orderId)),
-	contribute(workOrderParts, async ({ orderId }) => {
-		const used = await materialsUsed(db, orderId);
+	contribute(workOrderParts, async ({ orderId, runner }) => {
+		const used = await materialsUsed(runner, orderId);
 		if (!used.length) return [];
 		const lines = used.map(({ name, sku, quantity, unit }) => ({
 			text: `${name} (${sku})`,

@@ -6,8 +6,8 @@ import { forMembers } from "#lib/server/remote-functions.ts";
 
 import { getOrder } from "../order.remote.ts";
 import { setColleagues } from "../server/colleagues.ts";
+import { setWorkerDays } from "../server/crew.ts";
 import { orderCommitted } from "../server/hooks.ts";
-import { setWorkerDays } from "../server/work-days.ts";
 
 export const setOrderColleagues = forMembers.form(
 	v.object({
@@ -26,7 +26,7 @@ export const setOrderColleagues = forMembers.form(
 export const setOrderDays = forMembers.form(
 	v.object({
 		id: id(),
-		version: v.optional(hiddenInt()),
+		version: hiddenInt(),
 		days: v.array(v.object({ engineerId: id(), from: date(), until: date() })),
 	}),
 	async (input) => {

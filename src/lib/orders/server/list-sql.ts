@@ -23,6 +23,7 @@ import {
 } from "#lib/server/lists/index.ts";
 
 import { ordersList } from "../list/orders-list.ts";
+import { plannedIn } from "./crew.ts";
 import { priceOrders } from "./pricing.ts";
 import { withUnitIds } from "./units.ts";
 
@@ -217,7 +218,8 @@ export const ordersSql = (): ListSql<typeof ordersList.columns> => ({
 		scheduledFor: {
 			sort: order.scheduledFor,
 			nullsLast: true,
-			filter: (ranges) => inDays(order.scheduledFor, ranges),
+			// On any of its days, as the board has it.
+			filter: plannedIn,
 		},
 		createdAt: { sort: order.createdAt, filter: (ranges) => inDays(order.createdAt, ranges) },
 		total: { match: withTotalIn },

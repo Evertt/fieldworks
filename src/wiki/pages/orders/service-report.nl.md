@@ -18,12 +18,14 @@ tegelijk het servicerapport. Elke afgeronde opdracht heeft er een als pdf.
 
 De monteur kiest bij het afronden wie de werkbon per e-mail krijgt; de pdf zit erbij, dus de klant
 heeft geen account nodig. Het kantoor kan hem vanaf de opdrachtpagina opnieuw mailen, ook van een
-opdracht die het zelf heeft afgerond. **Werkbon (pdf)** opent hem op de opdrachtpagina van kantoor, in
+opdracht die het zelf heeft afgerond. Is de opdracht of het adres van de klant veranderd nadat de pagina
+werd geopend, dan vraagt de app eerst opnieuw te kijken, want een verstuurde mail kun je niet
+terughalen. **Werkbon (pdf)** opent hem op de opdrachtpagina van kantoor, in
 het monteursportaal en in het klantportaal. Erop staan:
 
 - het logo en de gegevens van het bedrijf, uit **Instellingen**;
 - de klant, de vestigingen, de omschrijving en de opmerkingen voor de klant;
-- de apparaten, de gewerkte tijd en de monteurs;
+- de apparaten, de gewerkte tijd (ook als alleen een totaal is ingevuld) en de monteurs;
 - de gebruikte materialen, zonder prijzen, en de afgeronde checklists, als die modules aanstaan;
 - beide handtekeningen, of waarom de klant niet tekende.
 
@@ -57,11 +59,11 @@ pagina zijn. Zonder die module heeft een opdracht de pdf.
 <HowItWorks />
 
 **De gegevens zijn het werkverslag.** De werkbon wordt gebouwd uit het werkverslag van de opdracht
-(zie [wat er van het werk wordt bijgehouden](/wiki/orders/work-record)): `loadWorkOrder(number, viewer)`
-in de checklistsmodule neemt het bereik van `printedWorkOrder(ref, viewer)` (voor kantoor elke
-opdracht; voor een klantcontact diens afgeronde opdrachten, met alleen de apparaten op zijn
-vestigingen), leest het verslag met `readWorkRecord()`, de opdracht en de klant ernaast, en elke
-checklist van de getoonde apparaten. Die ene functie bedient twee pagina's, dus de versie van
+(zie [wat er van het werk wordt bijgehouden](/wiki/orders/work-record)): `readPrintedOrder(ref, viewer)`
+neemt het bereik van `printedWorkOrder(ref, viewer)` (voor kantoor elke opdracht; voor een
+klantcontact diens afgeronde opdrachten, met alleen de apparaten op zijn vestigingen) en leest de
+opdracht, de klant en het verslag. `loadWorkOrder(number, viewer)` in de checklistsmodule voegt elke
+checklist van de getoonde apparaten toe. Die ene functie bedient twee pagina's, dus de versie van
 kantoor en die van de klant komen uit dezelfde regels.
 
 **De pagina** is `detail/work-order.svelte`, verpakt in `PrintSheet` met de printstijlen van de
@@ -72,15 +74,16 @@ kan neerzetten) op de pagina van de opdracht. Op kantoor (`orders.detail.side`) 
 als de opdracht checklists heeft, ingevuld of niet. In het portaal (`client.order`) toont hij de
 afgeronde checklists, en krijgt hij de knop zodra de opdracht klaar is.
 
-**De pdf** is `workOrderPdf(id, viewer)` in de kern, op hetzelfde bereik en verslag. Modules voegen hun
+**De pdf** begint met dezelfde `readPrintedOrder()`: `readWorkOrder(id, viewer)` leest hem en
+`workOrderPdf()` tekent hem. Modules voegen hun
 deel toe via `orders.workOrderParts`: materialen wat er is gebruikt, checklists de afgeronde van de
 getoonde apparaten. Hij wordt getekend met `pdfSheet()`, net als facturen, dus de server heeft er
-geen browser voor nodig. `signedMail()` maakt hem nadat de wijziging is bewaard, nooit in de
-transactie, en `/work-orders/[id]` geeft hem aan wie hem van `printedWorkOrder()` mag lezen.
+geen browser voor nodig. `signedMail()` leest hem samen met de adressen, in de transactie, en
+tekent hem als die is bewaard, en `/work-orders/[id]` geeft hem aan wie hem van `printedWorkOrder()` mag lezen.
 
-- <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={60}><code>workOrderPdf()</code></SourceLink>
-- <SourceLink path="src/lib/server/pdf.ts" line={38}><code>pdfSheet()</code></SourceLink>
-- <SourceLink path="src/modules/checklists/server/work-order.ts" line={22}><code>loadWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={19}><code>workOrderPdf()</code></SourceLink>
+- <SourceLink path="src/lib/server/pdf.ts" line={40}><code>pdfSheet()</code></SourceLink>
+- <SourceLink path="src/modules/checklists/server/work-order.ts" line={20}><code>loadWorkOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={158}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">de afgedrukte pagina</SourceLink>
 

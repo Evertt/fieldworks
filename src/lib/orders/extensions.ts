@@ -18,7 +18,7 @@ import {
 import type { FormPartsOutput } from "#lib/extensions/form-parts.ts";
 import type { OrderStatus, OrderType } from "#lib/models.ts";
 // Only the types: this file is isomorphic.
-import type { Transaction } from "#lib/server/db/index.ts";
+import type { Runner, Transaction } from "#lib/server/db/index.ts";
 import type { Problem } from "#lib/server/refused.ts";
 
 /** An order as a module's bulk action sees a selected row of the orders list. */
@@ -166,7 +166,7 @@ export interface WorkOrderPart {
  * out with a part missing.
  */
 export const workOrderParts = defineCollector<
-	{ orderId: number; unitIds: readonly number[] },
+	{ orderId: number; unitIds: readonly number[]; runner: Runner },
 	WorkOrderPart[]
 >("orders.workOrderParts", { onError: "fail" });
 

@@ -1,10 +1,16 @@
 import { expect, test, vi } from "vite-plus/test";
 
 import { resendSigned } from "#lib/orders/detail/resend.remote.ts";
+import { getOrder } from "#lib/orders/remotes.ts";
 import type { Mail } from "#lib/server/mail/index.ts";
 import { completeWork } from "#routes/(field)/my/portal.remote.ts";
-import { as, north, rows, submit, value } from "#unit/lib/server/harness/index.ts";
+import { as, data, north, rows, submit, value } from "#unit/lib/server/harness/index.ts";
 import { drawn } from "#unit/signature.test-support.ts";
+/** The version of order `id` that the office's page shows. */
+const shownVersion = async (id: number | string) => {
+	const number = await value<string>('select number from "order" where id = ?', [id]);
+	return String((await as(north.member, () => data(getOrder, number))).order.version);
+};
 const sent = vi.hoisted(() => [] as Mail[]);
 const failing = vi.hoisted(() => new Set<string>());
 vi.mock("#lib/server/mail/send.ts", () => ({
@@ -51,11 +57,17 @@ test("the work order goes as a PDF, separately, once per address, and can be req
 		{ filename: `${job.number}.pdf`, contentType: "application/pdf", content: expect.anything() },
 	]);
 	expect(Buffer.from(attached![0].content).subarray(0, 5).toString()).toBe("%PDF-");
-	const resend = () => as(north.member, () => submit(resendSigned, { id, recipients }));
+	const resend = async () => {
+		const version = await shownVersion(id);
+		return as(north.member, () => submit(resendSigned, { id, version, recipients }));
+	};
 	expect(await resend()).toMatchObject({ status: 200, data: true });
 	expect(
-		(await as(north.member, () => submit(resendSigned, { id: String(southern.id), recipients })))
-			.status,
+		(
+			await as(north.member, () =>
+				submit(resendSigned, { id: String(southern.id), version: "0", recipients }),
+			)
+		).status,
 	).toBe(404);
 	expect(sent.filter((mail) => mail.to === "extra@example.org")).toHaveLength(2);
 	// Whoever sends it hears that it didn't reach everyone.
@@ -88,12 +100,32 @@ test("the office mails the work order of an order it completed itself, but not o
 	const [open] = await rows<{ id: number }>(
 		`select id from "order" where organization_id = 'org-north' and status = 'scheduled' limit 1`,
 	);
-	const send = () =>
-		as(north.member, () =>
-			submit(resendSigned, { id: String(open.id), recipients: "unsigned@example.org" }),
+	const send = async () => {
+		const version = await shownVersion(open.id);
+		return as(north.member, () =>
+			submit(resendSigned, { id: String(open.id), version, recipients: "unsigned@example.org" }),
 		);
+	};
 	expect((await send()).status).toBe(400);
 	await rows(`update "order" set status = 'completed' where id = ?`, [open.id]);
 	expect(await send()).toMatchObject({ status: 200, data: true });
 	expect(sent.filter((mail) => mail.to === "unsigned@example.org")).toHaveLength(1);
+});
+
+test("nothing goes to an address the sender didn't see, or of an order that changed since", async () => {
+	const [done] = await rows<{ id: number; email: string }>(
+		`select o.id, c.email from "order" o join customer c on c.id = o.customer_id
+		 where o.organization_id = 'org-north' and o.status = 'completed' and c.email <> '' limit 1`,
+	);
+	const before = sent.length;
+	const send = (version: string, address: string) =>
+		as(north.member, () =>
+			submit(resendSigned, { id: String(done.id), version, address, mailCustomer: true }),
+		);
+	const version = await shownVersion(done.id);
+	expect((await send(version, "someone@else.example")).status).not.toBe(200);
+	expect((await send("0", done.email)).status).not.toBe(200);
+	expect(sent).toHaveLength(before);
+	expect(await send(version, done.email)).toMatchObject({ status: 200, data: true });
+	expect(sent.at(-1)?.to).toBe(done.email.toLowerCase());
 });

@@ -106,7 +106,7 @@ sleutel, dan antwoorden de trefwoordregels (`urgencyOf()`). De beoordeling kan o
 **De telling.** `awaitingAcceptance(organizationId)` telt de opdrachten voor de badge in het menu.
 
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={27}><code>requestOrder()</code></SourceLink>
-- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={265}><code>reportBreakdown</code></SourceLink>
+- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={264}><code>reportBreakdown</code></SourceLink>
 - <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={35}><code>acceptReportedOrder</code></SourceLink>
   en <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={61}><code>rejectReportedOrder</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={280} symbol="orderRequest"><code>order_request</code></SourceLink>

@@ -218,7 +218,7 @@ doet.
 **Opruimen.** Verlopen stappen en kopieën verdwijnen bij de volgende wijziging die ongedaan kan, of bij
 de dagelijkse run. Die ruimt ook de bestanden op: alles ouder dan een dag waar geen rij en geen
 bewaarde kopie nog naar verwijst. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={398}>deleteOldDeletions</SourceLink>
-en <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
+en <SourceLink path="src/lib/server/files/stored.ts" line={134}>sweepFiles</SourceLink>.
 
 **Live pagina's.** Ook terugzetten en definitief verwijderen gaan mee op de
 [feed](/wiki/across/live-updates). Een lijst luistert naar haar eigen type record, de planning naar

@@ -22,12 +22,13 @@ doubles as the service report. Every completed order has one as a PDF.
 
 The engineer chooses at completion who gets the work order by email; the PDF is attached, so the
 customer needs no account. The office can mail it again from the order's page, also for an order it
-completed itself. **Work order (PDF)** opens it on the order's page in the office, in the engineer
+completed itself. If the order or the customer’s address changed after the page was opened, the app
+asks to look again first, because a sent mail can’t be taken back. **Work order (PDF)** opens it on the order's page in the office, in the engineer
 portal and in the customer portal. It holds:
 
 - the company's logo and details, from **Settings**;
 - the customer, the sites, the description and the remarks for the customer;
-- the units, the time worked and the engineers;
+- the units, the time worked (also when only a total was entered) and the engineers;
 - the materials used, without prices, and the completed checklists, when those modules are on;
 - both signatures, or why the customer didn't sign.
 
@@ -58,10 +59,10 @@ the page is. Without that module an order has the PDF.
 <HowItWorks />
 
 **The data is the work record.** The work order is built from the order's work record (see
-[The work record](/wiki/orders/work-record)): `loadWorkOrder(number, viewer)` in the checklists
-module takes the scope from `printedWorkOrder(ref, viewer)` (the office's any order; a contact's
-their done orders, with only the units at their sites), reads the record with `readWorkRecord()`,
-the order and its customer beside it, and every checklist of the units shown. That one function
+[The work record](/wiki/orders/work-record)): `readPrintedOrder(ref, viewer)` takes the scope from
+`printedWorkOrder(ref, viewer)` (the office's any order; a contact's their done orders, with only the
+units at their sites) and reads the order, its customer and the record. `loadWorkOrder(number,
+viewer)` in the checklists module adds every checklist of the units shown. That one function
 serves two pages, so the office's and the customer's versions come from the same rules.
 
 **The page** is `detail/work-order.svelte`, wrapped in `PrintSheet` with the page's print styles.
@@ -71,15 +72,16 @@ Both are linked from the checklists' card in a slot on the order's page. In the 
 (`orders.detail.side`) the card shows when the order has checklists, filled in or not. In the
 portal (`client.order`) it shows the completed ones, and has the button once the order is done.
 
-**The PDF** is `workOrderPdf(id, viewer)` in core, on the same scope and record. Modules add their
+**The PDF** starts from the same `readPrintedOrder()`: `readWorkOrder(id, viewer)` reads it, and
+`workOrderPdf()` draws it. Modules add their
 parts through `orders.workOrderParts`: materials what was used, checklists the completed ones of the
 units shown. It draws with `pdfSheet()`, which invoices use too, so it needs no browser on the server.
-`signedMail()` makes it after the change is saved, never in the transaction, and
+`signedMail()` reads it with the addresses, in the transaction, and draws it once that is saved, and
 `/work-orders/[id]` serves it to whoever `printedWorkOrder()` lets read it.
 
-- <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={60}><code>workOrderPdf()</code></SourceLink>
-- <SourceLink path="src/lib/server/pdf.ts" line={38}><code>pdfSheet()</code></SourceLink>
-- <SourceLink path="src/modules/checklists/server/work-order.ts" line={22}><code>loadWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={19}><code>workOrderPdf()</code></SourceLink>
+- <SourceLink path="src/lib/server/pdf.ts" line={40}><code>pdfSheet()</code></SourceLink>
+- <SourceLink path="src/modules/checklists/server/work-order.ts" line={20}><code>loadWorkOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={158}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">the printed page</SourceLink>
 

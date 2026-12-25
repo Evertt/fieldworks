@@ -11,7 +11,7 @@
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
 
 	import { getScheduleMonth, watchSchedule } from "../schedule.remote.ts";
-	import { groupByDay, type ScheduleMonth } from "./calendar.ts";
+	import { groupByDay, monthSpan, type ScheduleMonth } from "./calendar.ts";
 	import MonthGrid from "./month-grid.svelte";
 	import MonthList from "./month-list.svelte";
 	import TypeLegend from "./type-legend.svelte";
@@ -19,7 +19,7 @@
 	let { schedule }: { schedule: ScheduleMonth } = $props();
 
 	const today = currentDay();
-	const days = $derived(groupByDay(schedule.orders));
+	const days = $derived(groupByDay(schedule.orders, monthSpan(schedule.month)));
 	const names = $derived(new Map(schedule.engineers.map((e) => [e.id, e.name])));
 
 	// Its first answer too, if it's later than the month's read (`readAt`): see the board's.

@@ -1,5 +1,5 @@
 import { isHttpError } from "@sveltejs/kit";
-import { beforeAll, describe, expect, test } from "vite-plus/test";
+import { beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
 import { GET } from "#routes/work-orders/[id]/+server.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
@@ -20,7 +20,11 @@ const opened = (actor: Actor, id: number | string) =>
 			const get = GET as (event: { params: { id: string } }) => Promise<Response>;
 			const response = await get({ params: { id: String(id) } });
 			const bytes = new Uint8Array(await response.arrayBuffer());
-			return { type: response.headers.get("content-type"), text: pdfTexts(bytes).join(" ") };
+			return {
+				type: response.headers.get("content-type"),
+				file: response.headers.get("content-disposition"),
+				text: pdfTexts(bytes).join(" "),
+			};
 		} catch (thrown) {
 			if (isHttpError(thrown)) return thrown.status;
 			throw thrown;
@@ -75,6 +79,45 @@ describe("an order's work order as a PDF", () => {
 		}
 		expect(text).toContain("Not signed: Nobody was there");
 		expect(text).not.toContain("€");
+	});
+
+	test("shows a drawn signature of the demos, and says so of one it can't read", async () => {
+		const svg = btoa(`<svg viewBox="0 0 300 100"><path d="M10 60 C20 30 30 90 40 60"/></svg>`);
+		const sign = (signature: string) =>
+			rows("update order_signoff set engineer_signature = ? where order_id = ?", [
+				signature,
+				job.id,
+			]);
+		await sign(`data:image/svg+xml;base64,${svg}`);
+		expect(((await opened(north.member, job.id)) as { text: string }).text).not.toContain(
+			"can’t be shown",
+		);
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await sign("data:image/png;base64,AAAA");
+		const { text } = (await opened(north.member, job.id)) as { text: string };
+		expect(text).toContain("Signed, but the signature");
+		await sign(drawn);
+	});
+
+	test("has the hours entered without visits, and all of a long unit's name and what follows", async () => {
+		await rows("delete from order_time where order_id = ?", [job.id]);
+		await rows(`update "order" set labor_hours = 3.5 where id = ?`, [job.id]);
+		await rows(
+			`update equipment set name = ? where id = (select equipment_id from order_unit where order_id = ? order by position limit 1)`,
+			[`${"Sectionaaldeur ".repeat(300)}EINDE`, job.id],
+		);
+		const { text } = (await opened(north.member, job.id)) as { text: string };
+		expect(text).toContain("3 hrs 30 mins");
+		expect(text).toContain("EINDE");
+		expect(text).toContain("Not signed: Nobody was there");
+	});
+
+	test("downloads under a name of any script", async () => {
+		await rows(`update "order" set number = 'Ż-工单-1' where id = ?`, [job.id]);
+		expect(await opened(north.member, job.id)).toMatchObject({
+			file: expect.stringContaining(encodeURIComponent("Ż-工单-1.pdf")),
+		});
+		await rows(`update "order" set number = ? where id = ?`, [job.number, job.id]);
 	});
 
 	test("is the engineer's own once it's done", async () => {

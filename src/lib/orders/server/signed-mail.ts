@@ -3,6 +3,7 @@ import * as v from "valibot";
 import { isDoneOrder } from "#lib/models.ts";
 import { email, id, textMax } from "#lib/schema.ts";
 import { viewer } from "#lib/server/access/viewer.ts";
+import { outdated, refuseIfChanged } from "#lib/server/activity/version.ts";
 import { idInTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
@@ -10,9 +11,13 @@ import { mailAfterCommit, mailLink } from "#lib/server/mail/index.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
+import { readWorkOrder } from "./work-order.ts";
+
 export const signedMailFields = {
 	id: id(),
 	mailCustomer: v.optional(v.boolean(), false),
+	/** The customer's address the form showed, for `mailCustomer`; apps from before this send none. */
+	address: v.optional(v.string()),
 	recipients: v.optional(
 		v.pipe(
 			v.string(),
@@ -30,6 +35,14 @@ export const signedMailFields = {
 	),
 };
 
+/** Whom to mail the work order of an order to, as a form with `signedMailFields` has it. */
+export interface SignedMail {
+	id: number;
+	mailCustomer: boolean;
+	address?: string;
+	recipients: string[];
+}
+
 /**
  * Mails the work order of the done order `id` to `recipients`, and to the customer's address, once
  * `tx` has committed: as a PDF, which needs no account, with a link to the order in the portal for
@@ -38,9 +51,7 @@ export const signedMailFields = {
  */
 export async function signedMail(
 	tx: Transaction,
-	id: number,
-	mailCustomer: boolean,
-	recipients: string[],
+	{ id, mailCustomer, address: shown, recipients }: SignedMail,
 ) {
 	const job = orNotFound(
 		await tx
@@ -53,6 +64,8 @@ export async function signedMail(
 	if (!isDoneOrder(job.status)) throw new Refused(m.orders_mail_not_done());
 	const to = new Set(recipients);
 	if (mailCustomer) {
+		// The attachment can't be taken back: only to the address whoever sends it saw.
+		if (shown !== undefined && shown !== job.address) throw outdated(m.common_save_changed());
 		const address = v.safeParse(email(), job.address);
 		if (!address.success) throw new Refused(m.validation_email_invalid());
 		to.add(address.output);
@@ -62,20 +75,24 @@ export async function signedMail(
 	const subject = m.orders_mail_subject({ number: job.number });
 	const text = m.orders_mail_body() + "\n\n" + link;
 	const reader = await viewer();
+	// Read with the addresses, so what goes out is the order that was theirs; drawn after the commit.
+	const found = orNotFound(await readWorkOrder(id, reader, tx), m.orders_not_found_plain());
 	return mailAfterCommit(async () => {
 		// Only loaded when it's used: it brings what makes PDFs.
 		const { workOrderPdf } = await import("./work-order-pdf.ts");
-		const pdf = await workOrderPdf(id, reader);
-		if (!pdf) throw new Error(`No work order to mail of order ${job.number}`);
+		const content = await workOrderPdf(found);
 		const attachments = [
-			{ filename: `${pdf.number}.pdf`, contentType: "application/pdf", content: pdf.bytes },
+			{ filename: `${job.number}.pdf`, contentType: "application/pdf", content },
 		];
 		return [...to].map((recipient) => ({ to: recipient, subject, text, attachments }));
 	});
 }
 
 /** Mails the work order again, or one the office completed. Answers whether it went out to everyone. */
-export async function resendWorkOrder(id: number, mailCustomer: boolean, recipients: string[]) {
-	const delivered = await db.transaction((tx) => signedMail(tx, id, mailCustomer, recipients));
+export async function resendWorkOrder(mail: SignedMail, version: number) {
+	const delivered = await db.transaction(async (tx) => {
+		await refuseIfChanged(tx, { type: "order", id: mail.id }, version);
+		return signedMail(tx, mail);
+	});
 	return delivered();
 }

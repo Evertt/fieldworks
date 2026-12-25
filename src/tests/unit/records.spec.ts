@@ -52,8 +52,8 @@ const exceptions: Record<string, string[]> = {
 	"lib/equipment/server/operations.ts": ["update equipment"],
 	"lib/equipment/server/sheet.ts": ["update equipment"],
 	"lib/orders/server/creation.ts": ["insert order"],
+	"lib/orders/server/field.ts": ["update order"],
 	"lib/orders/server/order-changes.ts": ["update order", "update order"],
-	"routes/(field)/my/portal.remote.ts": ["update order"],
 	// File upload and time totals. Installed mobile clients can omit the time version.
 	"lib/orders/server/photos.ts": ["insert orderPhoto"],
 	"lib/orders/server/time.ts": ["update orderTime", "insert orderTime"],
@@ -111,6 +111,7 @@ const dialogs: Record<string, string[]> = {
 	],
 	"lib/equipment/locations/location-dialog.svelte": ["editLocation", "addLocation"],
 	"lib/orders/detail/engineer-card.svelte": ["setOrderColleagues"],
+	"lib/orders/detail/work-report.svelte": ["resendSigned"],
 	"lib/orders/detail/worker-days.svelte": ["setOrderDays"],
 	"lib/orders/supplier-costs/supplier-costs-card.svelte": ["saveSupplierCost"],
 	"lib/orders/time/time-card.svelte": ["saveOrderTime"],

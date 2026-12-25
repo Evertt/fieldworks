@@ -207,7 +207,7 @@ with it.
 **Cleaning up.** Expired steps and copies are deleted by the next change that can be undone, or by the
 daily run. That run also sweeps the files: it deletes those older than a day that neither a row nor
 a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={398}>deleteOldDeletions</SourceLink>
-and <SourceLink path="src/lib/server/files/stored.ts" line={133}>sweepFiles</SourceLink>.
+and <SourceLink path="src/lib/server/files/stored.ts" line={134}>sweepFiles</SourceLink>.
 
 **Live pages.** Undo, restore and permanent deletion all go out on the
 [feed](/wiki/across/live-updates). A list listens for its own type of record, the schedule for those

@@ -64,7 +64,8 @@ The `schedule_stop` table records positions by day and engineer. Each order cont
 
 A job's days run from the order's `scheduledFor` to its `scheduledUntil` (`jobSpan()`). Someone's own
 days are rows of `order_worker_days`, counted from the job's first day, so they move along with it.
-Queries of a day ask `plannedOn()`.
+Queries of a day ask `plannedOn()`, and `crewOf()` with `crewOn()` say who is there. `movedWindow()` is
+the one rule for moving a job: it keeps how many days it takes and the time it ends.
 
 The board's data comes from two queries in `schedule.remote.ts`. `getSchedule` returns the engineers,
 the orders scheduled in the Monday-to-Sunday week and the backlog; `getScheduleMonth` returns the
@@ -84,7 +85,7 @@ client's own: it applies the move optimistically and takes it back on an error
 (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/schedule">the module's folder</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={121}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={194}>moveOrder()</SourceLink>: the
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={115}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={190}>moveOrder()</SourceLink>: the
   data and the change.
 - <SourceLink path="src/lib/orders/server/operations.ts" line={98}>orderPlan</SourceLink>: the operation, with its undo.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:

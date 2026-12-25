@@ -295,7 +295,7 @@ describe("crediting a paid invoice in part, in North", () => {
 		expect(await as(north.owner, () => pdfOf(number))).toEqual({
 			status: 200,
 			type: "application/pdf",
-			disposition: `attachment; filename="${number}.pdf"`,
+			disposition: `attachment; filename="${number}.pdf"; filename*=UTF-8''${number}.pdf`,
 		});
 	});
 });

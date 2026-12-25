@@ -5,8 +5,8 @@ import { visibleOrNone } from "#lib/server/access/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { order } from "#lib/server/db/schema.ts";
 
-import { daysOf, inSpan, jobSpan } from "../appointment.ts";
-import { plannedOn } from "./work-days.ts";
+import { daysOf, jobSpan } from "../appointment.ts";
+import { plannedOn } from "./crew.ts";
 
 /**
  * How many of the orders the viewer may read are planned on each day (a job of several on each of its own) of `day`'s month, and of the
@@ -22,9 +22,7 @@ export async function plannedPerDay(day: Temporal.PlainDate) {
 		.select({ from: order.scheduledFor, until: order.scheduledUntil })
 		.from(order)
 		.where(and(await visibleOrNone("order"), plannedOn(shown), ne(order.status, "cancelled")));
-	const days = planned
-		.flatMap(({ from, until }) => daysOf(jobSpan(from!, until)))
-		.filter((each) => inSpan(shown, each));
+	const days = planned.flatMap(({ from, until }) => daysOf(jobSpan(from!, until), shown));
 	const byDay = Map.groupBy(days, (each) => each.toString());
 	return [...byDay].map(([on, { length }]) => ({ on, count: length }));
 }

@@ -6,7 +6,7 @@
 import { and, asc, eq, type SQL, sql } from "drizzle-orm";
 
 import { inTenant, tenantJoin, sameTenant } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db, type Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
 	engineer,
@@ -22,7 +22,7 @@ import { pointArticles } from "../api/extensions.ts";
 import { checklist, checklistResult } from "./schema.ts";
 
 /** The tenant's checklists that `where` picks (a condition on `checklist` or its order), in their orders' unit order. */
-export async function checklistRecords(where: SQL | undefined, tx: Transaction | typeof db = db) {
+export async function checklistRecords(where: SQL | undefined, tx: Runner = db) {
 	const found = await tx
 		.select({
 			id: checklist.id,

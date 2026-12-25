@@ -7,11 +7,11 @@ import * as v from "valibot";
  */
 export const MAX_SIGNATURE_LENGTH = 200_000;
 
-/** What a drawing from the signature pad is: a PNG image as a data URL, or nothing yet. */
+/** What a drawing from the signature pad is: a PNG (by its first bytes) as a data URL, or nothing yet. */
 const drawing = () =>
 	[
 		v.check<string, () => string>(
-			(value) => value === "" || /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value),
+			(value) => value === "" || /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(value),
 			m.portal_signature_not_image,
 		),
 		v.maxLength<string, number, () => string>(MAX_SIGNATURE_LENGTH, m.portal_signature_too_large),

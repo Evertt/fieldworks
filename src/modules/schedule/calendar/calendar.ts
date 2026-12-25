@@ -8,7 +8,7 @@
  * without a date, a view shows today's month or day.
  */
 import { currentDay, mondayOf } from "#lib/dates.ts";
-import { daysOf, jobSpan } from "#lib/orders/index.ts";
+import { type DaySpan, daysOf, jobSpan } from "#lib/orders/index.ts";
 
 import { parseDay } from "../board/board.ts";
 import type { getScheduleMonth } from "../schedule.remote.ts";
@@ -103,10 +103,10 @@ export function monthWeeks(day: Temporal.PlainDate) {
 	);
 }
 
-/** The first and last day of the calendar of `day`'s month (`yyyy-mm-dd`), as the server loads it. */
-export function monthRange(day: Temporal.PlainDate) {
+/** The first and last day of the calendar of `day`'s month, as the server loads it. */
+export function monthSpan(day: Temporal.PlainDate): DaySpan {
 	const weeks = monthWeeks(day);
-	return { from: weeks[0][0].toString(), to: weeks[5][6].toString() };
+	return { from: weeks[0][0], until: weeks[5][6] };
 }
 
 /** Whether `day` is in the same month as `month` (any day of it). */
@@ -120,11 +120,11 @@ export const inMonth = (day: Temporal.PlainDate, month: Temporal.PlainDate) =>
  */
 export function groupByDay<
 	T extends { scheduledFor: Temporal.Instant | null; scheduledUntil?: Temporal.Instant | null },
->(orders: T[]) {
+>(orders: T[], shown: DaySpan) {
 	const days = new Map<string, T[]>();
 	for (const order of orders) {
 		if (!order.scheduledFor) continue;
-		for (const day of daysOf(jobSpan(order.scheduledFor, order.scheduledUntil))) {
+		for (const day of daysOf(jobSpan(order.scheduledFor, order.scheduledUntil), shown)) {
 			const key = day.toString();
 			days.set(key, [...(days.get(key) ?? []), order]);
 		}

@@ -115,6 +115,7 @@
 		<WorkReport
 			id={order.id}
 			email={order.customer.email}
+			version={order.version}
 			notes={data.notes}
 			signoff={data.signoff}
 			done={isDoneOrder(order.status)}
@@ -129,7 +130,7 @@
 			engineer={order.engineer}
 			colleagues={data.colleagues}
 			job={span && spanLength(span) > 1 ? span : undefined}
-			workerDays={data.workerDays}
+			crew={data.crew}
 			choices={mayEditOrder(order.status) ? await getAssignableEngineers() : undefined}
 		/>
 	{/snippet}

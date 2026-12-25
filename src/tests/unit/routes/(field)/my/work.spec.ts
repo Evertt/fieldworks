@@ -127,7 +127,7 @@ describe("signature", () => {
 	});
 
 	test("isn't too large", () => {
-		const large = `data:image/png;base64,${"A".repeat(MAX_SIGNATURE_LENGTH)}`;
+		const large = `data:image/png;base64,iVBORw0KGgo${"A".repeat(MAX_SIGNATURE_LENGTH)}`;
 		expect(parse(large)).toEqual({
 			issue: "The signature is too large; clear it and sign again",
 		});

@@ -7,36 +7,30 @@ import { invalid } from "@sveltejs/kit";
 import { and, asc, desc, isNotNull } from "drizzle-orm";
 import * as v from "valibot";
 
-import { everyLoggedType, orderSubject } from "#lib/activity/index.ts";
+import { everyLoggedType } from "#lib/activity/index.ts";
 import { directionsTo } from "#lib/customers/index.ts";
 import { currentDay, dayOf } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
-	signedMail,
+	completeJob,
+	moveJob,
+	setHours,
+	type SignedWork,
 	signedMailFields,
 	alongside,
 	engineerWork,
 	writeFieldNote,
-	findEngineerOrder,
-	hasTime,
 	myDaysOn,
 	orderCommitted,
 	photosOf,
 	readWorkRecord,
-	transitionOrder,
 	visitOf,
 } from "#lib/orders/server/index.ts";
 import { visitSequence } from "#lib/portal/extensions.ts";
 import { id, laborHours, omittableText, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
-import { recordActivity } from "#lib/server/activity/index.ts";
-import {
-	noteOwner,
-	engineerOrderNotFound,
-	idInTenant,
-	tenantJoin,
-} from "#lib/server/auth/index.ts";
+import { noteOwner, engineerOrderNotFound, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
@@ -178,18 +172,12 @@ function refreshMyOrder(number: string) {
  * (and is told of, see `tellReporter()`).
  */
 export const setOut = forEngineers.form(v.object({ id: id() }), async (input) => {
-	const { number } = await db.transaction((tx) =>
-		transitionOrder(tx, { verb: "depart", id: input.id }),
-	);
-	refreshMyOrder(number);
+	refreshMyOrder(await moveJob(input.id, "depart"));
 });
 
 /** Starts a scheduled job (on the way to it or not): it's then in progress. */
 export const startWork = forEngineers.form(v.object({ id: id() }), async (input) => {
-	const { number } = await db.transaction((tx) =>
-		transitionOrder(tx, { verb: "start", id: input.id }),
-	);
-	refreshMyOrder(number);
+	refreshMyOrder(await moveJob(input.id, "start"));
 });
 
 /**
@@ -200,19 +188,8 @@ export const logHours = forEngineers.form(
 	v.object({ id: id(), laborHours: laborHours() }),
 	async (input, issue) => {
 		if (input.laborHours > 24 * 14) invalid(issue.laborHours(m.portal_hours_too_many()));
-		const number = await db.transaction(async (tx) => {
-			const found = await findEngineerOrder(tx, { id: input.id }, "work");
-			if (await hasTime(tx, found.id)) invalid(issue.laborHours(m.portal_hours_from_time()));
-			const after = { laborHours: input.laborHours };
-			await tx.update(order).set(after).where(idInTenant(order, found.id));
-			await recordActivity(tx, {
-				action: "updated",
-				subject: orderSubject(found),
-				before: found,
-				after,
-			});
-			return found.number;
-		});
+		const number = await setHours(input.id, input.laborHours);
+		if (!number) invalid(issue.laborHours(m.portal_hours_from_time()));
 		refreshMyOrder(number);
 	},
 );
@@ -292,26 +269,18 @@ export const completeWork = forEngineers.form(
 			),
 			["unsignedReason"],
 		),
+		v.transform(
+			({ signerName, signature, unsigned, unsignedReason, engineerSignature, ...mail }) => ({
+				...mail,
+				signoff: (unsigned
+					? { engineerSignature, signerName: null, signature: null, unsignedReason }
+					: { engineerSignature, signerName, signature }) as SignedWork,
+			}),
+		),
 	),
-	async ({ id, mailCustomer, recipients, ...signed }) => {
-		const { engineerSignature } = signed;
-		const signoff = signed.unsigned
-			? {
-					engineerSignature,
-					signerName: null,
-					signature: null,
-					unsignedReason: signed.unsignedReason!,
-				}
-			: { engineerSignature, signerName: signed.signerName!, signature: signed.signature };
-		const { number, delivered } = await db.transaction(async (tx) => {
-			const finished = await transitionOrder(tx, { verb: "complete", id, signoff });
-			const mailing = mailCustomer || recipients.length > 0;
-			return {
-				number: finished.number,
-				delivered: mailing ? await signedMail(tx, id, mailCustomer, recipients) : () => true,
-			};
-		});
+	async ({ id, signoff, ...mail }) => {
+		const { number, delivered } = await completeJob(id, signoff, mail);
 		refreshMyOrder(number);
-		return delivered();
+		return delivered;
 	},
 );

@@ -11,8 +11,9 @@
 	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { toastChange } from "#lib/components/undo/undo-toast.ts";
-	import { currentDay, getTimeZone } from "#lib/dates.ts";
+	import { currentDay, getTimeZone, isDay } from "#lib/dates.ts";
 	import { AvailabilityWarning } from "#lib/engineers/components.ts";
+	import { lastDayFrom } from "#lib/orders/index.ts";
 	import { getAssignableEngineers } from "#lib/orders/remotes.ts";
 
 	import { planFromPhone } from "./planner.remote.ts";
@@ -26,6 +27,7 @@
 			description: string;
 			engineerId: number | null;
 			scheduledFor: Temporal.Instant | null;
+			scheduledUntil: Temporal.Instant | null;
 		};
 	} = $props();
 
@@ -35,6 +37,7 @@
 	const form = $derived(planFromPhone.for(shown.key));
 	const planned = $derived(order.scheduledFor?.toZonedDateTimeISO(getTimeZone()));
 	const day = $derived((planned?.toPlainDate() ?? currentDay()).toString());
+	const chosenDay = $derived(form.fields.day.value() ?? day);
 	const engineer = $derived(order.engineerId ? String(order.engineerId) : "");
 </script>
 
@@ -75,7 +78,8 @@
 		/>
 		<AvailabilityWarning
 			engineerId={form.fields.engineerId.value() ?? engineer}
-			day={form.fields.day.value() ?? day}
+			day={chosenDay}
+			until={isDay(chosenDay) ? lastDayFrom(order, Temporal.PlainDate.from(chosenDay)) : undefined}
 		/>
 	</Field.FieldGroup>
 </FormDialog>

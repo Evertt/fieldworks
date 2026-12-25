@@ -2,8 +2,21 @@
 	import { isDay } from "#lib/dates.ts";
 
 	import { getAbsences } from "./availability.remote.ts";
-	let { engineerId, day }: { engineerId?: string; day?: string } = $props();
-	const rows = $derived(engineerId && isDay(day) ? await getAbsences(day) : []);
+	let {
+		engineerId,
+		day,
+		until,
+	}: {
+		engineerId?: string;
+		day?: string;
+		/** The last day, for a job of several. */
+		until?: string;
+	} = $props();
+	const rows = $derived(
+		engineerId && isDay(day)
+			? await getAbsences(isDay(until) && until > day ? { from: day, until } : day)
+			: [],
+	);
 </script>
 
 {#each rows.filter((row) => String(row.engineerId) === engineerId) as row}

@@ -11,12 +11,14 @@ import {
 	type OrderStatus,
 } from "#lib/models.ts";
 import {
+	type CrewMember,
+	crewOn,
+	type DaySpan,
 	daysOf,
 	inSpan,
-	jobSpan,
+	memberSpan,
+	movedWindow,
 	plannedStatus,
-	type WorkerDays,
-	workerSpan,
 } from "#lib/orders/index.ts";
 
 import type { getSchedule } from "../schedule.remote.ts";
@@ -75,45 +77,45 @@ interface Placed {
 	engineerId: number | null;
 	scheduledFor: Temporal.Instant | null;
 	scheduledUntil?: Temporal.Instant | null;
-	/** Who works on it besides its engineer. */
-	colleagueIds?: readonly number[];
-	/** Who works on it on some of its days only. */
-	workerDays?: readonly (WorkerDays & { engineerId: number })[];
+	/** Who works on it, and on which of its days. */
+	crew: readonly CrewMember[];
 }
 
 /** The days of the board an order takes: a job of several is on each of them. */
-export const takes = (order: Placed, day: Temporal.PlainDate) =>
-	!!order.scheduledFor && inSpan(jobSpan(order.scheduledFor, order.scheduledUntil), day);
+export const takes = (order: Placed, day: Temporal.PlainDate) => {
+	const span = memberSpan(order);
+	return !!span && inSpan(span, day);
+};
 
-/** The days engineer `id` works on a planned order. */
-const daysFor = (order: Placed, id: number | null) =>
-	daysOf(
-		workerSpan(
-			jobSpan(order.scheduledFor!, order.scheduledUntil),
-			order.workerDays?.find((one) => one.engineerId === id),
-		),
-	);
+/** Who works on an order on `day`, by name; that nobody leads it yet, if so. */
+export const namesOn = (order: Placed, day: Temporal.PlainDate, names: Map<number, string>) => [
+	...(order.engineerId === null ? [m.common_unassigned()] : []),
+	...crewOn(order, order.crew, day).map((member) => names.get(member.id) ?? ""),
+];
 
 /**
- * Orders by the cell they're in, each cell sorted by time. Orders without a date are left out, and
- * orders of an engineer who isn't on the board (`rows`) count as unassigned. An order is in its
- * colleagues' cells as well, and one of several days in each day's that they work on it.
+ * Orders by the cell they're in on the days `shown`, each cell sorted by time. Orders without a date
+ * are left out, and orders of an engineer who isn't on the board (`rows`) count as unassigned. An
+ * order is in its colleagues' cells as well, and one of several days in each day's that they work on
+ * it.
  */
 export function groupByCell<T extends Placed>(
 	orders: T[],
 	rows: RowId[],
+	shown: DaySpan,
 	stops: Schedule["stops"] = [],
 ) {
 	const known = new Set(rows);
 	const cells = new Map<string, T[]>();
 	for (const order of orders) {
-		if (!order.scheduledFor) continue;
-		const row: RowId =
-			order.engineerId !== null && known.has(order.engineerId) ? order.engineerId : "unassigned";
-		const others = (order.colleagueIds ?? []).filter((id) => id !== row && known.has(id));
-		for (const each of [row, ...others]) {
-			for (const day of daysFor(order, each === "unassigned" ? order.engineerId : each)) {
-				const key = cellKey(each, day);
+		const nobody: CrewMember[] = order.engineerId === null ? [{ id: 0, days: null }] : [];
+		for (const member of [...nobody, ...order.crew]) {
+			const lead = member.id === (order.engineerId ?? 0);
+			if (!lead && !known.has(member.id)) continue;
+			const row: RowId = known.has(member.id) ? member.id : "unassigned";
+			const span = memberSpan(order, member);
+			for (const day of span ? daysOf(span, shown) : []) {
+				const key = cellKey(row, day);
 				cells.set(key, [...(cells.get(key) ?? []), order]);
 			}
 		}
@@ -142,11 +144,8 @@ export const boardEngineers = <E extends { id: number; active: boolean }>(
 	orders: Placed[],
 	days: Temporal.PlainDate[],
 ) => {
-	const busy = new Set(
-		orders
-			.filter((order) => days.some((day) => takes(order, day)))
-			.flatMap((order) => [order.engineerId, ...(order.colleagueIds ?? [])]),
-	);
+	const there = days.flatMap((day) => orders.flatMap((order) => crewOn(order, order.crew, day)));
+	const busy = new Set(there.map((member) => member.id));
 	return engineers.filter((engineer) => engineer.active || busy.has(engineer.id));
 };
 
@@ -174,6 +173,14 @@ interface Movable extends Placed {
 	status: OrderStatus;
 }
 
+/** An order's crew once `engineerId` leads it: the others stay, whoever led it doesn't. */
+const ledBy = ({ crew, engineerId: was }: Placed, engineerId: number | null): CrewMember[] => [
+	...(engineerId === null
+		? []
+		: [crew.find((member) => member.id === engineerId) ?? { id: engineerId, days: null }]),
+	...crew.filter((member) => member.id !== was && member.id !== engineerId),
+];
+
 /**
  * The board's data after an order moved to `engineerId` at `scheduledFor`, for showing a move
  * before the server confirms it: the order leaves the backlog, and stays on the board only if it's
@@ -189,12 +196,8 @@ export function applyMove<
 	const moved = {
 		...order,
 		engineerId: move.engineerId,
-		scheduledFor: move.scheduledFor,
-		// As long as it was (`moveWindow()`).
-		...(order.scheduledFor &&
-			order.scheduledUntil && {
-				scheduledUntil: move.scheduledFor.add(order.scheduledFor.until(order.scheduledUntil)),
-			}),
+		...movedWindow(order, move.scheduledFor),
+		crew: ledBy(order, move.engineerId),
 		status: plannedStatus(order.status, move.engineerId),
 	};
 	const inWeek = weekDays(schedule.start).some((day) => takes(moved, day));

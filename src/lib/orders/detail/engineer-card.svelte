@@ -29,7 +29,7 @@
 		colleagues,
 		choices,
 		job,
-		workerDays,
+		crew,
 	}: {
 		orderId: number;
 		version: number;
@@ -39,18 +39,11 @@
 		choices?: readonly { id: number; name: string }[];
 		/** The first and last day of the job, if it takes several. */
 		job?: DaySpan;
-		workerDays: Data["workerDays"];
+		crew: Data["crew"];
 	} = $props();
 
 	const shown = new ShownRecord(() => ({ version, orderId, engineer, colleagues, options }));
 	const form = $derived(setOrderColleagues.for(shown.key));
-	const team = $derived(
-		[...(engineer ? [engineer] : []), ...colleagues].map(({ id, name }) => ({
-			id,
-			name,
-			days: workerDays.find((days) => days.engineerId === id),
-		})),
-	);
 	// Those on it who left the company can still be taken off.
 	const options = $derived([
 		...(choices ?? []).filter((one) => one.id !== engineer?.id),
@@ -148,8 +141,8 @@
 				</fieldset>
 			</FormDialog>
 		{/if}
-		{#if job && team.length}
-			<WorkerDaysList {orderId} {version} {job} {team} canEdit={!!choices} />
+		{#if job && crew.length}
+			<WorkerDaysList {orderId} {version} {job} {crew} canEdit={!!choices} />
 		{/if}
 	</Card.Content>
 </Card.Root>

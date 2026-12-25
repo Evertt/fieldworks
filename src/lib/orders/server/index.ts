@@ -1,6 +1,7 @@
 export * from "./acceptance.ts";
 export * from "./colleagues.ts";
 export * from "./creation.ts";
+export * from "./crew.ts";
 export * from "./field.ts";
 export { orderDocuments } from "./documents.ts";
 export * from "./lifecycle.ts";
@@ -16,7 +17,6 @@ export { customerTriage } from "./triage.ts";
 export * from "./time.ts";
 export * from "./types.ts";
 export * from "./units.ts";
-export * from "./work-days.ts";
 export { serveWorkOrder } from "./work-order.ts";
 export * from "./work-record.ts";
 export * from "./signed-mail.ts";
