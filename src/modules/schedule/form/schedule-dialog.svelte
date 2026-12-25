@@ -14,6 +14,7 @@
 	import { AvailabilityWarning } from "#lib/engineers/components.ts";
 	import { fittingFirst, engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { formatDate } from "#lib/i18n/index.ts";
+	import { jobSpan, spanLength } from "#lib/orders/index.ts";
 
 	import { DEFAULT_TIME, parseDay } from "../board/board.ts";
 	import { getSchedule, scheduleOrder } from "../schedule.remote.ts";
@@ -47,6 +48,9 @@
 	const form = $derived(scheduleOrder.for(shown.key));
 	// When the order is planned now, on the user's clock.
 	const scheduled = $derived(order.scheduledFor?.toZonedDateTimeISO(getTimeZone()));
+	const span = $derived(order.scheduledFor && jobSpan(order.scheduledFor, order.scheduledUntil));
+	/** Its last day, if it takes several. */
+	const last = $derived(span && spanLength(span) > 1 ? span.until.toString() : "");
 
 	// Those who service the order's units' categories first, first unit first.
 	const engineerOptions = $derived(
@@ -115,6 +119,13 @@
 				value={scheduled?.toPlainTime().toString({ smallestUnit: "minute" }) ?? DEFAULT_TIME}
 			/>
 		</div>
+		<TextField
+			field={form.fields.until}
+			label={m.schedule_field_until()}
+			description={m.schedule_field_until_description()}
+			type="date"
+			value={last}
+		/>
 		<AvailabilityWarning engineerId={chosen} day={date?.toString()} />
 	</Field.FieldGroup>
 </FormDialog>

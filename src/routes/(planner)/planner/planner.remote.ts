@@ -3,19 +3,22 @@
  * planning or making an order on the go. An order's and a customer's own data are the office's
  * (`getOrder`, `getCustomer`).
  */
-import { and, asc, count, desc, eq, isNull, lt, ne, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, lt, lte, ne, or, type SQL } from "drizzle-orm";
 import * as v from "valibot";
 
 import { startOfDay } from "#lib/dates.ts";
 import { engineerWorkStatuses, orderPriorities, orderTypes } from "#lib/models.ts";
+import { inSpan, jobSpan, workerSpan } from "#lib/orders/index.ts";
 import { getOrder } from "#lib/orders/remotes.ts";
 import {
 	colleaguesOf,
 	orderByNumber,
 	orderCommitted,
 	orderPlan,
+	plannedOn,
 	plannedPerDay,
 	quickOrder,
+	workerDaysOf,
 } from "#lib/orders/server/index.ts";
 import {
 	customerCode,
@@ -33,7 +36,7 @@ import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, order } from "#lib/server/db/schema.ts";
-import { inDays, searchMatch } from "#lib/server/lists/index.ts";
+import { searchMatch } from "#lib/server/lists/index.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 
@@ -47,6 +50,7 @@ const listColumns = {
 	priority: order.priority,
 	description: order.description,
 	scheduledFor: order.scheduledFor,
+	scheduledUntil: order.scheduledUntil,
 	createdAt: order.createdAt,
 	customer: { name: customer.name, city: customer.city },
 	engineer: engineer.name,
@@ -88,7 +92,12 @@ export const getPlannerWork = forMembers.query(date(), async (today) => {
 			asc(order.createdAt),
 		),
 		orders(
-			and(inList(order.status, engineerWorkStatuses), lt(order.scheduledFor, startOfDay(today))),
+			and(
+				inList(order.status, engineerWorkStatuses),
+				lt(order.scheduledFor, startOfDay(today)),
+				// Not a job of several days that is still going on.
+				or(isNull(order.scheduledUntil), lte(order.scheduledUntil, startOfDay(today))),
+			),
 		),
 	]);
 	return { accept, plan, late };
@@ -96,28 +105,34 @@ export const getPlannerWork = forMembers.query(date(), async (today) => {
 
 /** The orders planned on `day`, by time, but the cancelled ones. */
 export const getPlannerDay = forMembers.query(date(), async (day) => {
-	const on = day.toString();
 	const planned = await db
 		.select(listColumns)
 		.from(order)
 		.innerJoin(...tenantJoin(customer, order.customerId))
 		.leftJoin(...tenantJoin(engineer, order.engineerId))
 		.where(
-			and(
-				inTenant(order),
-				inDays(order.scheduledFor, [{ from: on, to: on }]),
-				ne(order.status, "cancelled"),
-			),
+			and(inTenant(order), plannedOn({ from: day, until: day }), ne(order.status, "cancelled")),
 		)
 		.orderBy(asc(order.scheduledFor), asc(order.id));
-	const colleagues = Map.groupBy(
-		await colleaguesOf(planned.map((job) => job.id)),
-		(c) => c.orderId,
-	);
-	return planned.flatMap((job) => [
-		job,
-		...(colleagues.get(job.id) ?? []).map((c) => ({ ...job, engineerId: c.id, engineer: c.name })),
-	]);
+	const ids = planned.map((job) => job.id);
+	const [others, workerDays] = await Promise.all([colleaguesOf(ids), workerDaysOf(ids)]);
+	const colleagues = Map.groupBy(others, (c) => c.orderId);
+	const isThere = (job: (typeof planned)[number]) => {
+		const own = workerDays.find(
+			(days) => days.orderId === job.id && days.engineerId === job.engineerId,
+		);
+		return inSpan(workerSpan(jobSpan(job.scheduledFor!, job.scheduledUntil), own), day);
+	};
+	return planned
+		.flatMap((job) => [
+			job,
+			...(colleagues.get(job.id) ?? []).map((c) => ({
+				...job,
+				engineerId: c.id,
+				engineer: c.name,
+			})),
+		])
+		.filter(isThere);
 });
 
 /** How many orders are planned on each day of `day`'s month, and of the weeks it starts and ends in. */

@@ -305,6 +305,7 @@ export const coreSubjectTypes = {
 			engineerId: { ref: "engineer" },
 			// Who works on it besides its engineer: the log names those added and removed.
 			colleagueIds: { label: m.activity_field_colleagues, ref: "engineer", set: true },
+			workerDays: { label: m.orders_days_title },
 			type: { format: labelled("orderType") },
 			status: { format: labelled("orderStatus") },
 			priority: { format: labelled("orderPriority") },

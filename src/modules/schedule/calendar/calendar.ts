@@ -7,7 +7,8 @@
  * week without), a month as `?view=month&date=` any day of it, and a day as `?view=day&date=`;
  * without a date, a view shows today's month or day.
  */
-import { currentDay, dayOf, mondayOf } from "#lib/dates.ts";
+import { currentDay, mondayOf } from "#lib/dates.ts";
+import { daysOf, jobSpan } from "#lib/orders/index.ts";
 
 import { parseDay } from "../board/board.ts";
 import type { getScheduleMonth } from "../schedule.remote.ts";
@@ -113,15 +114,20 @@ export const inMonth = (day: Temporal.PlainDate, month: Temporal.PlainDate) =>
 	day.year === month.year && day.month === month.month;
 
 /**
- * Scheduled orders by their day (`yyyy-mm-dd`) in the user's time zone, each day sorted by time;
+ * Scheduled orders by their day (`yyyy-mm-dd`) in the user's time zone, each day sorted by time (a
+ * job of several days is on each);
  * orders without a date are left out.
  */
-export function groupByDay<T extends { scheduledFor: Temporal.Instant | null }>(orders: T[]) {
+export function groupByDay<
+	T extends { scheduledFor: Temporal.Instant | null; scheduledUntil?: Temporal.Instant | null },
+>(orders: T[]) {
 	const days = new Map<string, T[]>();
 	for (const order of orders) {
 		if (!order.scheduledFor) continue;
-		const key = dayOf(order.scheduledFor).toString();
-		days.set(key, [...(days.get(key) ?? []), order]);
+		for (const day of daysOf(jobSpan(order.scheduledFor, order.scheduledUntil))) {
+			const key = day.toString();
+			days.set(key, [...(days.get(key) ?? []), order]);
+		}
 	}
 	for (const list of days.values()) {
 		list.sort((a, b) => Temporal.Instant.compare(a.scheduledFor!, b.scheduledFor!));

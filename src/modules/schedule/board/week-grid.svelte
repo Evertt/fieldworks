@@ -168,9 +168,10 @@
 								? stops.indexOf(order) + 1
 								: 0}
 							{order}
+							{day}
 							engineer={lead ? rows.find((each) => each.id === lead)?.name : undefined}
 							pending={drag.isMoving(order)}
-							ondragstart={lead ? undefined : (event) => drag.start(event, order)}
+							ondragstart={lead ? undefined : (event) => drag.start(event, order, day)}
 							ondragend={drag.end}
 							onschedule={() => onschedule(order)}
 						/>

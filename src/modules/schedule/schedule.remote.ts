@@ -9,7 +9,9 @@ import {
 	listedUnitsOf,
 	orderPlan,
 	type OrderPlan,
+	plannedOn,
 	withFirstUnit,
+	workerDaysOf,
 } from "#lib/orders/server/index.ts";
 import { date, hiddenInt, id } from "#lib/schema.ts";
 import { editVersion } from "#lib/server/activity/version.ts";
@@ -17,7 +19,7 @@ import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, equipmentCategory, order } from "#lib/server/db/schema.ts";
-import { inDays, refreshRequested } from "#lib/server/lists/index.ts";
+import { refreshRequested } from "#lib/server/lists/index.ts";
 import { live, readAt } from "#lib/server/live.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 
@@ -38,6 +40,7 @@ const cardColumns = () => ({
 	description: order.description,
 	engineerId: order.engineerId,
 	scheduledFor: order.scheduledFor,
+	scheduledUntil: order.scheduledUntil,
 	createdAt: order.createdAt,
 	customer: { id: customer.id, name: customer.name },
 });
@@ -63,9 +66,10 @@ const engineers = () =>
  */
 async function forBoard<T extends { id: number }>(orders: T[]) {
 	const ids = orders.map((row) => row.id);
-	const [units, colleagues] = await Promise.all([
+	const [units, colleagues, workerDays] = await Promise.all([
 		listedUnitsOf(ids, { columns: { specialty: equipmentCategory.specialty } }),
 		ids.length ? colleaguesOf(ids) : [],
+		ids.length ? workerDaysOf(ids) : [],
 	]);
 	return orders.map((row) => {
 		const own = units.get(row.id) ?? [];
@@ -80,12 +84,14 @@ async function forBoard<T extends { id: number }>(orders: T[]) {
 			unitCount: own.length,
 			/** Who works on it besides its engineer: it's in their rows too. */
 			colleagueIds: colleagues.filter((one) => one.orderId === row.id).map((one) => one.id),
+			/** Whoever works on it on some of its days only. */
+			workerDays: workerDays.filter((one) => one.orderId === row.id),
 			specialties: own.map((unit) => unit.specialty),
 		};
 	});
 }
 
-/** The tenant's orders scheduled on the days `from` to `to` (`yyyy-mm-dd`), except cancelled ones. */
+/** The tenant's orders that take one of the days `from` to `to` (`yyyy-mm-dd`), except cancelled ones. */
 const scheduledIn = (days: { from: string; to: string }) =>
 	db
 		.select(cardColumns())
@@ -95,7 +101,10 @@ const scheduledIn = (days: { from: string; to: string }) =>
 			and(
 				inTenant(order),
 				// The days in the user's time zone.
-				inDays(order.scheduledFor, [days]),
+				plannedOn({
+					from: Temporal.PlainDate.from(days.from),
+					until: Temporal.PlainDate.from(days.to),
+				}),
 				ne(order.status, "cancelled"),
 			),
 		)
@@ -164,8 +173,12 @@ export const watchSchedule = query.live(() => live(boardTypes));
  * wrong (it isn't open, the engineer, a shortage of stock); a 404 if there's no such order. Answers
  * whether that changed it, with its Undo or why there's none.
  */
-const plan = ({ day, ...input }: OrderPlan & { version?: number }) =>
-	runOperation(orderPlan, { ...input, day: day.toString() });
+const plan = ({ day, until, ...input }: OrderPlan & { version?: number }) =>
+	runOperation(orderPlan, {
+		...input,
+		day: day.toString(),
+		...(until !== undefined && { until: until?.toString() ?? null }),
+	});
 
 /** The schedule dialog: plans an order, with the problems shown at its fields. */
 export const scheduleOrder = form(

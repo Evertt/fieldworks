@@ -10,6 +10,7 @@
 	"portal_nothing_planned_description": "The office hasn't planned any work for you yet.",
 	"portal_recent": "Recently completed",
 	"portal_no_time": "No time set",
+	"portal_my_days": "Your days: {days}",
 	"portal_job_started": "Job started",
 	"portal_start_job": "Start job",
 	"portal_on_my_way": "On my way",

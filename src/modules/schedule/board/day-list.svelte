@@ -62,6 +62,7 @@
 			{#each orders as order (order.id)}
 				<OrderCard
 					{order}
+					{day}
 					engineer={order.engineerId ? names.get(order.engineerId) : m.common_unassigned()}
 					onschedule={() => onschedule(order)}
 				/>

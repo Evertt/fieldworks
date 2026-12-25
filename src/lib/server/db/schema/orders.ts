@@ -132,6 +132,28 @@ export const orderColleague = tenantTable(
 );
 
 /**
+ * The days of a job of several days that one of its engineers (its own or a colleague) works on it,
+ * when that isn't all of them: counted from its first day (0), so they move along with the order.
+ */
+export const orderWorkerDays = tenantTable(
+	"order_worker_days",
+	{
+		orderId: integer("order_id").notNull(),
+		engineerId: integer("engineer_id").notNull(),
+		fromDay: integer("from_day").notNull(),
+		untilDay: integer("until_day").notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.orderId, table.engineerId] }),
+		index("order_worker_days_organization_order").on(table.organizationId, table.orderId),
+		index("order_worker_days_engineer").on(table.organizationId, table.engineerId),
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+		tenantRef(table, table.engineerId, engineer, { onDelete: "cascade" }),
+	],
+	{ key: "own" },
+);
+
+/**
  * What a tenant changed about one of the order types, which managers keep on the settings page
  * (`#lib/orders/types.ts`): its own names, by language, and whether the order form leaves it out.
  * A type without a row is as standard. Loaded with the tenant, once per request (`loadTenant()`).

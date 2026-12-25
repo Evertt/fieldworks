@@ -39,6 +39,7 @@ import { STANDARD_HOURLY_RATE, priceOrders } from "./server/pricing.ts";
 import { hasTime } from "./server/time.ts";
 import { tenantOrderTypes } from "./server/types.ts";
 import { onAnyUnit, setOrderUnits, unitIdsOf } from "./server/units.ts";
+import { workerDaysOf } from "./server/work-days.ts";
 import { officeOrders, readWorkRecords } from "./server/work-record.ts";
 import { offeredOrderTypes } from "./types.ts";
 
@@ -72,7 +73,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 		hourlyRate: one.engineer?.hourlyRate,
 	}));
 	const decider = alias(user, "decider");
-	const [prices, tags, requests, photos] = await Promise.all([
+	const [prices, tags, requests, photos, workerDays] = await Promise.all([
 		priceOrders(facts, { items: true }),
 		tagOrders(facts),
 		// Reported in the customer portal: by whom, and what a planner decided.
@@ -99,6 +100,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 					)
 			: [],
 		photosOf(found.map((one) => one.id)),
+		found.length ? workerDaysOf(ids) : [],
 	]);
 	const notFound = (number: string) => m.orders_not_found({ number });
 	const find = byKey(found, (one) => one.number, notFound);
@@ -118,6 +120,8 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 			time,
 			/** Who works on it besides its engineer. */
 			colleagues,
+			/** Whoever works on some of the days of a job of several. */
+			workerDays: workerDays.filter((days) => days.orderId === one.id),
 			signoff,
 			totals: { ...prices[i], laborRate: one.engineer?.hourlyRate ?? STANDARD_HOURLY_RATE },
 			/** From the tenant's modules, e.g. a response time about to be missed. */

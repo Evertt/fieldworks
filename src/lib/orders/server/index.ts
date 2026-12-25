@@ -16,6 +16,7 @@ export { customerTriage } from "./triage.ts";
 export * from "./time.ts";
 export * from "./types.ts";
 export * from "./units.ts";
+export * from "./work-days.ts";
 export * from "./work-record.ts";
 export * from "./signed-mail.ts";
 export * from "./follow-up.ts";

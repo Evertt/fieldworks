@@ -5,6 +5,7 @@
  */
 
 import { orderSubject } from "#lib/activity/index.ts";
+import { dayOf, getTimeZone } from "#lib/dates.ts";
 import type { OrderPriority, OrderStatus, OrderType } from "#lib/models.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { currentTenant, idsInTenant } from "#lib/server/auth/index.ts";
@@ -20,6 +21,7 @@ import {
 import { nextNumber } from "#lib/server/numbering.ts";
 import { Refused } from "#lib/server/refused.ts";
 
+import { appointment, jobSpan, spanLength } from "../appointment.ts";
 import { orderCreated } from "./hooks.ts";
 import { setOrderUnits } from "./units.ts";
 
@@ -69,6 +71,36 @@ export function moveWindow(
 			: null;
 	checkWindow(scheduledFor, scheduledUntil);
 	return { scheduledFor, scheduledUntil };
+}
+
+/** When a job of several days ends on its last, unless it had another time. */
+const DAY_ENDS = "17:00";
+
+/**
+ * A plan from `start` until the day `until` (`null`: on that day only). A job that took several days
+ * keeps the time it ends at; one that stays within a day its length.
+ */
+export function planWindow(
+	previous: Pick<typeof order.$inferSelect, "scheduledFor" | "scheduledUntil">,
+	start: Temporal.Instant,
+	until: Temporal.PlainDate | null,
+) {
+	const first = dayOf(start);
+	const span =
+		previous.scheduledFor && previous.scheduledUntil
+			? jobSpan(previous.scheduledFor, previous.scheduledUntil)
+			: undefined;
+	const wasLong = !!span && spanLength(span) > 1;
+	if (!until || until.equals(first))
+		return wasLong ? { scheduledFor: start, scheduledUntil: null } : moveWindow(previous, start);
+	if (Temporal.PlainDate.compare(until, first) < 0)
+		throw new Refused({ path: ["until"], message: m.orders_window_invalid() });
+	const ended = wasLong && previous.scheduledUntil!.toZonedDateTimeISO(getTimeZone());
+	// One that ended at midnight ends at the end of its last day again.
+	const at = ended && dayOf(previous.scheduledUntil!).equals(span.until) ? ended : undefined;
+	const scheduledUntil = appointment(until, at ? at.toPlainTime() : DAY_ENDS);
+	checkWindow(start, scheduledUntil);
+	return { scheduledFor: start, scheduledUntil };
 }
 
 export async function setMeetingSite(

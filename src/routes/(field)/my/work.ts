@@ -6,6 +6,7 @@
 
 import { currentDay, dayOf } from "#lib/dates.ts";
 import { formatLongDay, formatShortDay, formatTime } from "#lib/i18n/index.ts";
+import { daysOf, jobSpan, type WorkerDays, workerSpan } from "#lib/orders/index.ts";
 
 /**
  * When an order is planned, as a card in its day's group shows it: the time, with the day too if
@@ -34,10 +35,18 @@ export interface DayGroup<T> {
 
 /**
  * Open orders by the day they're planned for (in the user's time zone), today's first, soonest
- * first. What's left of earlier days comes right after today; orders without a date come last.
+ * first; a job of several days on each day still to come that the engineer works on it. What's left
+ * of earlier days comes right after today; orders without a date come last.
  */
 export function groupByDay<
-	T extends { position?: number | null; scheduledFor: Temporal.Instant | null },
+	T extends {
+		scheduledFor: Temporal.Instant | null;
+		scheduledUntil?: Temporal.Instant | null;
+		/** The engineer's own days on it, if not all. */
+		workerDays?: WorkerDays | null;
+		/** Its place among the day's visits, for each day the office arranged. */
+		places?: readonly { day: Temporal.PlainDate; position: number }[];
+	},
 >(orders: T[], today = currentDay()): DayGroup<T>[] {
 	const days = new Map<string, T[]>();
 	const left: T[] = [];
@@ -52,26 +61,27 @@ export function groupByDay<
 			undated.push(order);
 			continue;
 		}
-		const planned = dayOf(order.scheduledFor);
-		if (Temporal.PlainDate.compare(planned, today) < 0) {
-			left.push(order);
-			continue;
+		const job = jobSpan(order.scheduledFor, order.scheduledUntil);
+		const ahead = daysOf(workerSpan(job, order.workerDays)).filter(
+			(day) => Temporal.PlainDate.compare(day, today) >= 0,
+		);
+		if (!ahead.length) left.push(order);
+		for (const each of ahead) {
+			const day = each.toString();
+			days.set(day, [...(days.get(day) ?? []), order]);
 		}
-		const day = planned.toString();
-		days.set(day, [...(days.get(day) ?? []), order]);
 	}
 	// Days as `yyyy-mm-dd` sort as text.
 	const groups: DayGroup<T>[] = [...days]
 		.sort(([a], [b]) => (a < b ? -1 : 1))
 		.map(([text, dayOrders]) => {
 			const day = Temporal.PlainDate.from(text);
+			const place = (order: T) =>
+				order.places?.find((each) => each.day.equals(day))?.position ?? Number.MAX_SAFE_INTEGER;
 			return {
 				day,
 				label: dayLabel(day, today),
-				orders: dayOrders.sort(
-					(a, b) =>
-						(a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER),
-				),
+				orders: dayOrders.sort((a, b) => place(a) - place(b)),
 			};
 		});
 	if (left.length) {

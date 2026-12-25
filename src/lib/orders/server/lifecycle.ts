@@ -29,7 +29,7 @@ import { Refused } from "#lib/server/refused.ts";
 import { appointment } from "../appointment.ts";
 import type { OrderFormParts } from "../extensions.ts";
 import { can, orderTransitions, type TransitionRule } from "../lifecycle.ts";
-import { moveWindow } from "./creation.ts";
+import { moveWindow, planWindow } from "./creation.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import { assigneeProblem } from "./order-changes.ts";
 import { customerUpdate, type OrderMove, tellReporter } from "./reporter-mail.ts";
@@ -75,6 +75,8 @@ export interface OrderPlan {
 	day: Temporal.PlainDate;
 	/** `HH:MM`, in the user's time zone. */
 	time: string;
+	/** The last day of a job of several, `null` for one of a day; without it, it keeps its length. */
+	until?: Temporal.PlainDate | null;
 }
 
 type Order = typeof order.$inferSelect;
@@ -242,13 +244,16 @@ async function target(tx: Transaction, transition: SingleTransition, found: Orde
 		case "complete":
 			return { status: orderTransitions[transition.verb].to[0], columns: {} };
 		case "plan": {
-			const { engineerId, day, time } = transition;
+			const { engineerId, day, time, until } = transition;
 			if (engineerId !== null) {
 				const problem = await assigneeProblem(engineerId, tx);
 				if (problem) throw new Refused({ message: problem, path: ["engineerId"] });
 			}
 			const status = orderTransitions.plan.to(found.status, engineerId);
-			return { status, columns: { engineerId, ...moveWindow(found, appointment(day, time)) } };
+			const start = appointment(day, time);
+			const window =
+				until === undefined ? moveWindow(found, start) : planWindow(found, start, until);
+			return { status, columns: { engineerId, ...window } };
 		}
 		default: {
 			const unknown: never = transition;

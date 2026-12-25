@@ -10,6 +10,7 @@
 	"portal_nothing_planned_description": "Kantoor heeft nog geen werk voor je ingepland.",
 	"portal_recent": "Onlangs afgerond",
 	"portal_no_time": "Nog geen tijd",
+	"portal_my_days": "Jouw dagen: {days}",
 	"portal_job_started": "Klus gestart",
 	"portal_start_job": "Klus starten",
 	"portal_on_my_way": "Ik ben onderweg",

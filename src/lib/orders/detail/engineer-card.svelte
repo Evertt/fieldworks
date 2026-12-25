@@ -15,8 +15,10 @@
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { formatCents } from "#lib/i18n/index.ts";
 
+	import type { DaySpan } from "../appointment.ts";
 	import type { getOrder } from "../order.remote.ts";
 	import { setOrderColleagues } from "./colleagues.remote.ts";
+	import WorkerDaysList from "./worker-days.svelte";
 
 	type Data = Awaited<ReturnType<typeof getOrder>>;
 
@@ -26,6 +28,8 @@
 		engineer,
 		colleagues,
 		choices,
+		job,
+		workerDays,
 	}: {
 		orderId: number;
 		version: number;
@@ -33,10 +37,20 @@
 		colleagues: Data["colleagues"];
 		/** The engineers to choose from; none while the order can't be changed. */
 		choices?: readonly { id: number; name: string }[];
+		/** The first and last day of the job, if it takes several. */
+		job?: DaySpan;
+		workerDays: Data["workerDays"];
 	} = $props();
 
 	const shown = new ShownRecord(() => ({ version, orderId, engineer, colleagues, options }));
 	const form = $derived(setOrderColleagues.for(shown.key));
+	const team = $derived(
+		[...(engineer ? [engineer] : []), ...colleagues].map(({ id, name }) => ({
+			id,
+			name,
+			days: workerDays.find((days) => days.engineerId === id),
+		})),
+	);
 	// Those on it who left the company can still be taken off.
 	const options = $derived([
 		...(choices ?? []).filter((one) => one.id !== engineer?.id),
@@ -133,6 +147,9 @@
 					<Field.FieldError errors={form.fields.engineerIds.issues()} />
 				</fieldset>
 			</FormDialog>
+		{/if}
+		{#if job && team.length}
+			<WorkerDaysList {orderId} {version} {job} {team} canEdit={!!choices} />
 		{/if}
 	</Card.Content>
 </Card.Root>

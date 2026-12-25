@@ -60,6 +60,7 @@ import m0057 from './0057_automation-run-snapshot.sql';
 import m0058 from './0058_workforce-time-correction.sql';
 import m0059 from './0059_activity-versions.sql';
 import m0060 from './0060_unsigned-work-order.sql';
+import m0061 from './0061_days-per-engineer.sql';
 
   export default {
     journal,
@@ -124,7 +125,8 @@ m0056,
 m0057,
 m0058,
 m0059,
-m0060
+m0060,
+m0061
     }
   }
   

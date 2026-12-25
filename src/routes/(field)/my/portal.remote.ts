@@ -20,6 +20,7 @@ import {
 	writeFieldNote,
 	findEngineerOrder,
 	hasTime,
+	myDaysOn,
 	orderCommitted,
 	photosOf,
 	readWorkRecord,
@@ -54,6 +55,7 @@ const listColumns = {
 	priority: order.priority,
 	description: order.description,
 	scheduledFor: order.scheduledFor,
+	scheduledUntil: order.scheduledUntil,
 	completedAt: order.completedAt,
 	customer: { name: customer.name, city: customer.city },
 };
@@ -76,22 +78,19 @@ export const getMyWork = forEngineers.query(async () => {
 			.orderBy(desc(order.completedAt))
 			.limit(10),
 	]);
-	const ranks = new Map(
-		(
-			await collect(
-				visitSequence,
-				open.map((job) => job.id),
-			)
-		)
-			.flat()
-			.map((stop) => [stop.orderId, stop]),
-	);
+	const ids = open.map((job) => job.id);
+	const [stops, ownDays] = await Promise.all([collect(visitSequence, ids), myDaysOn(ids)]);
+	const placesOf = Map.groupBy(stops.flat(), (stop) => stop.orderId);
 	const visits = open.map((job) => {
-		const stop = ranks.get(job.id);
+		const places = (placesOf.get(job.id) ?? []).map(({ day, position }) => ({ day, position }));
+		const first = job.scheduledFor && dayOf(job.scheduledFor);
 		return {
 			...job,
-			position:
-				stop && job.scheduledFor && dayOf(job.scheduledFor).equals(stop.day) ? stop.position : null,
+			/** The days of it that are theirs, if not all. */
+			workerDays: ownDays.get(job.id) ?? null,
+			places,
+			/** Its place on its first day: what an installed app from before `places` reads. */
+			position: places.find(({ day }) => first?.equals(day))?.position ?? null,
 		};
 	});
 	const today = currentDay();
@@ -129,14 +128,17 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
 	const { units, sites, notes, time, signoff } = record;
-	const [photos, visit, colleagues] = await Promise.all([
+	const [photos, visit, colleagues, ownDays] = await Promise.all([
 		photosOf([found.id]),
 		visitOf(found),
 		alongside(found.id),
+		myDaysOn([found.id]),
 	]);
 	return {
 		noteOwner: noteOwner(),
 		order: { ...found, units },
+		/** The days of a job of several that are theirs, if not all. */
+		workerDays: ownDays.get(found.id) ?? null,
 		sites,
 		notes,
 		time,

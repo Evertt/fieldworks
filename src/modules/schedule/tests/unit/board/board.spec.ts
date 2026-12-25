@@ -69,6 +69,26 @@ describe("the board", () => {
 		expect(cells.get(cellKey("unassigned", day("2026-10-06")))!.map((o) => o.id)).toEqual([3]);
 	});
 
+	test("a job of several days is on each, for a colleague on the days they work on it", () => {
+		const long = {
+			id: 6,
+			engineerId: 7,
+			colleagueIds: [9],
+			workerDays: [{ engineerId: 9, fromDay: 1, untilDay: 1 }],
+			scheduledFor: on(6, 8),
+			scheduledUntil: on(8, 17),
+		};
+		expect([...groupByCell([long], [7, 9]).keys()].sort()).toEqual([
+			"7/2026-10-06",
+			"7/2026-10-07",
+			"7/2026-10-08",
+			"9/2026-10-07",
+		]);
+		// Until midnight isn't the day after.
+		const evening = { ...long, workerDays: [], colleagueIds: [], scheduledUntil: on(7, 0) };
+		expect([...groupByCell([evening], [7]).keys()]).toEqual(["7/2026-10-06"]);
+	});
+
 	test("orders of an engineer without a row count as unassigned", () => {
 		const cells = groupByCell(orders, [7]);
 		expect(cells.get("unassigned/2026-10-07")!.map((o) => o.id)).toEqual([4]);

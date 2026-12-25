@@ -1,6 +1,6 @@
 import { and, eq, gt, gte, lt, or } from "drizzle-orm";
 
-import { dayOf } from "#lib/dates.ts";
+import { dayOf, startOfDay } from "#lib/dates.ts";
 import {
 	reservations,
 	type ReservationQuery,
@@ -15,9 +15,20 @@ import { inList, notInList } from "#lib/server/db/parameters.ts";
 import { order, orderColleague } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 
-import { JOB_HOURS, jobEnd } from "../appointment.ts";
+import { JOB_HOURS, jobEnd, jobSpan, type WorkerDays, workerSpan } from "../appointment.ts";
+import { workerDaysOf } from "./work-days.ts";
 
 const lastDay = (end: Temporal.Instant) => dayOf(end.subtract({ nanoseconds: 1 }));
+
+/** The part of a job from `at` until `until` that someone with `days` of their own works on it. */
+function ownWindow(at: Temporal.Instant, until: Temporal.Instant | null, days: WorkerDays) {
+	const job = jobSpan(at, until);
+	const span = workerSpan(job, days);
+	return {
+		start: span.from.equals(job.from) ? at : startOfDay(span.from),
+		end: span.until.equals(job.until) ? jobEnd(at, until) : startOfDay(span.until.add({ days: 1 })),
+	};
+}
 
 /** Load once per planning range. Count actual jobs only, including colleagues, and check half-open windows. */
 export async function engineerAvailability(
@@ -29,6 +40,7 @@ export async function engineerAvailability(
 	const reserved = (await collect(reservations, query)).flat();
 	const planned = await (tx ?? db)
 		.select({
+			id: order.id,
 			number: order.number,
 			lead: order.engineerId,
 			other: orderColleague.engineerId,
@@ -54,13 +66,23 @@ export async function engineerAvailability(
 			),
 		);
 
+	const own = new Map(
+		(
+			await workerDaysOf(
+				planned.map((job) => job.id),
+				tx,
+			)
+		).map((days) => [`${days.orderId}/${days.engineerId}`, days]),
+	);
 	const jobs = new Map<number, Map<string, Reservation>>();
-	for (const { number, lead, other, at, until } of planned) {
+	for (const { id, number, lead, other, at, until } of planned) {
 		if (!at) continue;
 		for (const engineerId of [lead, other]) {
 			if (engineerId === null) continue;
 			const worker = jobs.get(engineerId) ?? new Map<string, Reservation>();
-			worker.set(number, { engineerId, start: at, end: jobEnd(at, until), source: number });
+			const days = own.get(`${id}/${engineerId}`);
+			const window = days ? ownWindow(at, until, days) : { start: at, end: jobEnd(at, until) };
+			worker.set(number, { engineerId, ...window, source: number });
 			jobs.set(engineerId, worker);
 		}
 	}

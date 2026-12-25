@@ -14,7 +14,7 @@
 	import { MediaQuery } from "svelte/reactivity";
 
 	import { historyDialog } from "#lib/components/history-dialog.svelte.ts";
-	import { getTimeZone, currentDay, dayOf } from "#lib/dates.ts";
+	import { getTimeZone, currentDay } from "#lib/dates.ts";
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
 	import { appointment } from "#lib/orders/index.ts";
@@ -32,6 +32,7 @@
 		type RowId,
 		type Schedule,
 		type ScheduleOrder,
+		takes,
 		weekDays,
 	} from "./board.ts";
 	import DayList from "./day-list.svelte";
@@ -81,7 +82,7 @@
 	const names = $derived(new Map(schedule.engineers.map((e) => [e.id, e.name])));
 	const ordersOn = (day: Temporal.PlainDate) =>
 		schedule.orders
-			.filter((order) => order.scheduledFor && dayOf(order.scheduledFor).equals(day))
+			.filter((order) => takes(order, day))
 			.sort((a, b) => Temporal.Instant.compare(a.scheduledFor!, b.scheduledFor!));
 
 	// Live: when someone changes an order, an engineer or a customer, the board asks for the week

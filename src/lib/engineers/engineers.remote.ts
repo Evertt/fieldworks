@@ -1,5 +1,5 @@
 import { error, redirect } from "@sveltejs/kit";
-import { and, asc, count, desc, eq, gte, isNotNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import * as v from "valibot";
 
 import { getTimeZone } from "#lib/dates.ts";
@@ -92,8 +92,8 @@ export const getEngineer = forMembers.query.batch(v.string(), async (params) => 
 					engineerId: order.engineerId,
 					openOrders: sql<number>`coalesce(sum(${inList(order.status, openOrderStatuses)}), 0)`,
 					today: sql<number>`coalesce(sum(${and(
-						gte(order.scheduledFor, start),
 						lt(order.scheduledFor, end),
+						or(gte(order.scheduledFor, start), gt(order.scheduledUntil, start)),
 					)}), 0)`,
 				})
 				.from(order)

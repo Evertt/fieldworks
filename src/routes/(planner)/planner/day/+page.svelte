@@ -11,6 +11,7 @@
 	import MonthCalendar from "#lib/components/month-calendar.svelte";
 	import { currentDay, isDay } from "#lib/dates.ts";
 	import { formatLongDay, formatTime } from "#lib/i18n/index.ts";
+	import { dayOfJob } from "#lib/orders/index.ts";
 
 	import OrderCards from "../order-cards.svelte";
 	import { getPlannerDay, getPlannerMonth } from "../planner.remote.ts";
@@ -90,7 +91,9 @@
 	<OrderCards
 		title={theirs[0].engineer ?? m.portal_planner_nobody()}
 		orders={theirs}
-		when={(order) => order.scheduledFor && formatTime(order.scheduledFor)}
+		when={(order) =>
+			order.scheduledFor &&
+			[formatTime(order.scheduledFor), dayOfJob(order, day)].filter(Boolean).join(" · ")}
 	/>
 {:else}
 	<Empty.Root class="border">

@@ -22,7 +22,8 @@ export function createBoardDrag(options: {
 	warn?: (order: ScheduleOrder, id: number, day: Temporal.PlainDate) => boolean;
 	settled?: () => void;
 }) {
-	let dragging = $state.raw<ScheduleOrder>();
+	/** The order, and which of its days (from 0) the card dragged is on. */
+	let dragging = $state.raw<{ order: ScheduleOrder; nth: number }>();
 	let target = $state<string>();
 	const moving = new SvelteSet<number>();
 	/** How many moves have started: a refresh that a move overlapped may answer from before it. */
@@ -91,10 +92,12 @@ export function createBoardDrag(options: {
 			return started;
 		},
 
-		start(event: DragEvent, order: ScheduleOrder) {
+		/** `day` is the one of the card's cell, if it's planned: a job of several days has one on each. */
+		start(event: DragEvent, order: ScheduleOrder, day?: Temporal.PlainDate) {
 			event.dataTransfer?.setData("text/plain", order.number);
 			if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-			dragging = order;
+			const nth = day && order.scheduledFor ? dayOf(order.scheduledFor).until(day).days : 0;
+			dragging = { order, nth };
 		},
 		end() {
 			dragging = target = undefined;
@@ -112,9 +115,12 @@ export function createBoardDrag(options: {
 		/** Moves the dragged order to the engineer of `row` (or nobody) on `day`. */
 		async drop(event: DragEvent, row: RowId, day: Temporal.PlainDate) {
 			event.preventDefault();
-			const order = dragging;
+			const dropped = dragging;
 			dragging = target = undefined;
-			if (order) await move(order, row === "unassigned" ? null : row, day);
+			if (!dropped) return;
+			// Its second day dropped on Thursday: it starts on Wednesday.
+			const start = day.subtract({ days: dropped.nth });
+			await move(dropped.order, row === "unassigned" ? null : row, start);
 		},
 	};
 }

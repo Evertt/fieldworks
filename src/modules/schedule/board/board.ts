@@ -2,7 +2,7 @@
  * Week maths and grouping for the dispatch board. Days are `Temporal.PlainDate`s, an order's the
  * day of its moment in the user's time zone, and weeks run Monday to Sunday.
  */
-import { dayOf, isDay } from "#lib/dates.ts";
+import { isDay } from "#lib/dates.ts";
 import { dateFormatter, formatDate } from "#lib/i18n/index.ts";
 import {
 	engineerWorkStatuses,
@@ -10,7 +10,14 @@ import {
 	orderPriorities,
 	type OrderStatus,
 } from "#lib/models.ts";
-import { plannedStatus } from "#lib/orders/index.ts";
+import {
+	daysOf,
+	inSpan,
+	jobSpan,
+	plannedStatus,
+	type WorkerDays,
+	workerSpan,
+} from "#lib/orders/index.ts";
 
 import type { getSchedule } from "../schedule.remote.ts";
 
@@ -67,14 +74,30 @@ interface Placed {
 	id?: number;
 	engineerId: number | null;
 	scheduledFor: Temporal.Instant | null;
+	scheduledUntil?: Temporal.Instant | null;
 	/** Who works on it besides its engineer. */
 	colleagueIds?: readonly number[];
+	/** Who works on it on some of its days only. */
+	workerDays?: readonly (WorkerDays & { engineerId: number })[];
 }
+
+/** The days of the board an order takes: a job of several is on each of them. */
+export const takes = (order: Placed, day: Temporal.PlainDate) =>
+	!!order.scheduledFor && inSpan(jobSpan(order.scheduledFor, order.scheduledUntil), day);
+
+/** The days engineer `id` works on a planned order. */
+const daysFor = (order: Placed, id: number | null) =>
+	daysOf(
+		workerSpan(
+			jobSpan(order.scheduledFor!, order.scheduledUntil),
+			order.workerDays?.find((one) => one.engineerId === id),
+		),
+	);
 
 /**
  * Orders by the cell they're in, each cell sorted by time. Orders without a date are left out, and
  * orders of an engineer who isn't on the board (`rows`) count as unassigned. An order is in its
- * colleagues' cells as well.
+ * colleagues' cells as well, and one of several days in each day's that they work on it.
  */
 export function groupByCell<T extends Placed>(
 	orders: T[],
@@ -87,11 +110,12 @@ export function groupByCell<T extends Placed>(
 		if (!order.scheduledFor) continue;
 		const row: RowId =
 			order.engineerId !== null && known.has(order.engineerId) ? order.engineerId : "unassigned";
-		const day = dayOf(order.scheduledFor);
 		const others = (order.colleagueIds ?? []).filter((id) => id !== row && known.has(id));
 		for (const each of [row, ...others]) {
-			const key = cellKey(each, day);
-			cells.set(key, [...(cells.get(key) ?? []), order]);
+			for (const day of daysFor(order, each === "unassigned" ? order.engineerId : each)) {
+				const key = cellKey(each, day);
+				cells.set(key, [...(cells.get(key) ?? []), order]);
+			}
 		}
 	}
 	const ranks = new Map(
@@ -118,10 +142,9 @@ export const boardEngineers = <E extends { id: number; active: boolean }>(
 	orders: Placed[],
 	days: Temporal.PlainDate[],
 ) => {
-	const shown = new Set(days.map(String));
 	const busy = new Set(
 		orders
-			.filter((order) => shown.has(String(order.scheduledFor && dayOf(order.scheduledFor))))
+			.filter((order) => days.some((day) => takes(order, day)))
 			.flatMap((order) => [order.engineerId, ...(order.colleagueIds ?? [])]),
 	);
 	return engineers.filter((engineer) => engineer.active || busy.has(engineer.id));
@@ -167,12 +190,14 @@ export function applyMove<
 		...order,
 		engineerId: move.engineerId,
 		scheduledFor: move.scheduledFor,
+		// As long as it was (`moveWindow()`).
+		...(order.scheduledFor &&
+			order.scheduledUntil && {
+				scheduledUntil: move.scheduledFor.add(order.scheduledFor.until(order.scheduledUntil)),
+			}),
 		status: plannedStatus(order.status, move.engineerId),
 	};
-	const day = dayOf(move.scheduledFor);
-	const inWeek =
-		Temporal.PlainDate.compare(day, schedule.start) >= 0 &&
-		Temporal.PlainDate.compare(day, schedule.start.add({ days: 7 })) < 0;
+	const inWeek = weekDays(schedule.start).some((day) => takes(moved, day));
 	return {
 		...schedule,
 		orders: [...schedule.orders.filter((o) => o.id !== move.id), ...(inWeek ? [moved] : [])],

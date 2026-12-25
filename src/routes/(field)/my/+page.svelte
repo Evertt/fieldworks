@@ -3,7 +3,8 @@
 	import CalendarCheckIcon from "@lucide/svelte/icons/calendar-check";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
-	import { formatDate, formatNumber } from "#lib/i18n/index.ts";
+	import { formatDate, formatNumber, formatTime } from "#lib/i18n/index.ts";
+	import { dayOfJob } from "#lib/orders/index.ts";
 
 	import WorkCard from "../../work-card.svelte";
 	import { getMyWork } from "./portal.remote.ts";
@@ -42,7 +43,12 @@
 				when={order.scheduledFor &&
 					(group.day && group.orders.length > 1
 						? m.portal_stop({ position: formatNumber(i + 1) }) + " · "
-						: "") + plannedTime(order.scheduledFor)}
+						: "") +
+						(group.day
+							? [formatTime(order.scheduledFor), dayOfJob(order, group.day)]
+									.filter(Boolean)
+									.join(" · ")
+							: plannedTime(order.scheduledFor))}
 			/>
 		{/each}
 	</section>

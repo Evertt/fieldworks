@@ -15,7 +15,13 @@ export const scheduleStop = tenantTable(
 	(t) => [
 		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
 		tenantRef(t, t.engineerId, engineer, { onDelete: "cascade" }),
-		uniqueIndex("schedule_stop_worker_order").on(t.organizationId, t.engineerId, t.orderId),
+		// A job of several days has a place in each day's sequence.
+		uniqueIndex("schedule_stop_worker_order_day").on(
+			t.organizationId,
+			t.engineerId,
+			t.orderId,
+			t.day,
+		),
 		index("schedule_stop_order").on(t.organizationId, t.orderId),
 	],
 );
