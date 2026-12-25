@@ -21,7 +21,7 @@
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
-	import { type ComponentProps, type Snippet, settled } from "svelte";
+	import { type ComponentProps, type Snippet, settled, untrack } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
 
 	import { ACCESS_REVOKED, isGone, type LoggedType } from "#lib/activity/index.ts";
@@ -113,11 +113,13 @@
 	 */
 	const opened = new SvelteSet<string>();
 	const keyOf = (card: OptionalCard) => `${subject.type}/${subject.id}/${card.id}`;
-	// `?add=photos` shows the card where the "Add" row can't: without JavaScript.
-	const onPage = (card: OptionalCard) =>
-		!card.empty ||
-		opened.has(keyOf(card)) ||
-		(!!card.add && page.url.searchParams.get("add") === card.id);
+	const onPage = (card: OptionalCard) => !card.empty || opened.has(keyOf(card));
+	// `?add=photos` shows the card where the "Add" row can't: without JavaScript. So it's read once:
+	// a page that follows its URL is drawn again whenever a dialog adds its history entry or goes back.
+	untrack(() => {
+		const asked = page.url.searchParams.get("add");
+		for (const card of cards) if (card.add && card.id === asked) opened.add(keyOf(card));
+	});
 	const addable = $derived(cards.filter((card) => card.add && !onPage(card)));
 	$effect(() => {
 		for (const card of cards) if (!card.empty) opened.add(keyOf(card));

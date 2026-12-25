@@ -54,17 +54,12 @@
 
 	let { params }: PageProps = $props();
 
-	const [data, history, engineers] = $derived(
+	// The cards' own queries too, to know which are empty: a card asks again for what's here already.
+	const [data, history, engineers, thread, documents, costs] = $derived(
 		await Promise.all([
 			getOrder(params.number),
 			getOrderHistory(params.number),
 			getAssignableEngineers(),
-		]),
-	);
-	// The cards' own queries, to know which are empty: a card asks again for what's here already.
-	// Apart from the order's, so that one of them asked again leaves the order as it is.
-	const [thread, documents, costs] = $derived(
-		await Promise.all([
 			getOfficeThread(params.number),
 			getOrderDocuments(params.number),
 			getSupplierCosts(params.number),
@@ -166,7 +161,7 @@
 	{#snippet summary()}
 		<OrderProgress {order}>
 			{#if isAwaitingAcceptance(order.status)}
-				<AcceptanceActions {order} bind:this={acceptance} />
+				<AcceptanceActions {order} {engineers} bind:this={acceptance} />
 			{/if}
 		</OrderProgress>
 	{/snippet}

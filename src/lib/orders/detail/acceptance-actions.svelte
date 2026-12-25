@@ -23,19 +23,19 @@
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { AvailabilityWarning } from "#lib/engineers/components.ts";
 
-	import {
-		acceptReportedOrder,
-		getAcceptanceOptions,
-		rejectReportedOrder,
-	} from "./acceptance.remote.ts";
+	import { acceptReportedOrder, rejectReportedOrder } from "./acceptance.remote.ts";
 
-	let { order }: { order: { id: number; number: string } } = $props();
+	let {
+		order,
+		engineers,
+	}: {
+		order: { id: number; number: string };
+		/** Whom it can be planned for when it's accepted. */
+		engineers: readonly { id: number; name: string }[];
+	} = $props();
 
 	let accepting = $state(false);
 	let rejecting = $state(false);
-
-	// Whom it can be planned for when it's accepted.
-	const options = $derived(await getAcceptanceOptions());
 
 	const accept = $derived(acceptReportedOrder.for(String(order.id)));
 	const reject = $derived(rejectReportedOrder.for(String(order.id)));
@@ -73,7 +73,7 @@
 			field={accept.fields.engineerId}
 			label={m.orders_accept_engineer()}
 			placeholder={m.orders_accept_no_engineer()}
-			options={options.engineers.map((each) => ({
+			options={engineers.map((each) => ({
 				value: String(each.id),
 				label: each.name,
 			}))}

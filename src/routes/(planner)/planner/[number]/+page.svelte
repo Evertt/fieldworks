@@ -58,7 +58,9 @@
 	<AcceptanceCard {order} request={data.request} onaccept={(visit) => acceptance?.propose(visit)} />
 {/if}
 {#if isAwaitingAcceptance(order.status)}
-	<div class="flex justify-end gap-2"><AcceptanceActions {order} bind:this={acceptance} /></div>
+	<div class="flex justify-end gap-2">
+		<AcceptanceActions {order} {engineers} bind:this={acceptance} />
+	</div>
 {/if}
 
 <Card.Root>
