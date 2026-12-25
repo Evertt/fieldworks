@@ -6,6 +6,7 @@
 	import { canManage } from "#lib/auth/can-manage.ts";
 	import IntegrationTokensCard from "#lib/modules/settings/integration-tokens-card.svelte";
 	import ModuleSettingsPage from "#lib/modules/settings/module-settings-page.svelte";
+	import { serverOrigin } from "#lib/server-origin.ts";
 	import { getEnergySettings } from "#modules/energy/settings/settings.remote.ts";
 
 	// The props the route passes; this page needs none of them.
@@ -13,7 +14,7 @@
 
 	const [settings, manager] = $derived(await Promise.all([getEnergySettings(), canManage()]));
 	// Where the gateways post their readings (`routes/(api)/ingest/+server.ts`).
-	const ingestUrl = $derived(new URL("/energy/ingest", page.url.origin).toString());
+	const ingestUrl = $derived(new URL("/energy/ingest", serverOrigin()).toString());
 </script>
 
 <ModuleSettingsPage

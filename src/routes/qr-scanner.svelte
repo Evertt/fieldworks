@@ -14,7 +14,6 @@
 	Its box is fixed to the screen (in the desk's phone, its screen: `phone-frame.svelte`).
 -->
 <script lang="ts">
-	import { page } from "$app/state";
 	import CameraOffIcon from "@lucide/svelte/icons/camera-off";
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
 	import ScanLineIcon from "@lucide/svelte/icons/scan-line";
@@ -22,6 +21,8 @@
 	import type { BarcodeDetector as Detector } from "barcode-detector/ponyfill";
 	import { AnimationFrames } from "runed";
 	import { onDestroy, onMount } from "svelte";
+
+	import { serverOrigin } from "#lib/server-origin.ts";
 
 	import { scannedPath, typedPath } from "./qr-scanner.ts";
 
@@ -46,7 +47,7 @@
 	let video = $state<HTMLVideoElement>();
 
 	/** The origin of our codes' URLs: the page's, or in the mobile app its server's. */
-	const origin = __MOBILE_BACKEND__ ?? page.url.origin;
+	const origin = serverOrigin();
 
 	let stream: MediaStream | null = null;
 	let detector: Detector | null = null;

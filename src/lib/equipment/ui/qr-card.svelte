@@ -4,10 +4,10 @@
 	its link to copy, and a button to print its label.
 -->
 <script lang="ts">
-	import { page } from "$app/state";
 	import PrinterIcon from "@lucide/svelte/icons/printer";
 
 	import QrCode from "#lib/components/qr-code.svelte";
+	import { serverOrigin } from "#lib/server-origin.ts";
 
 	import { qrUrl } from "../qr.ts";
 
@@ -23,7 +23,7 @@
 		printHref: string;
 	} = $props();
 
-	const url = $derived(qrUrl(page.url.origin, token));
+	const url = $derived(qrUrl(serverOrigin(), token));
 </script>
 
 <Card.Root data-testid="qr-card">

@@ -9,5 +9,5 @@
 /** A token as the app and the migrations make them: 24 hex digits (96 random bits). */
 export const qrTokenPattern = /^[0-9a-f]{24}$/;
 
-/** The URL a QR code holds, on the app at `origin` (e.g. `page.url.origin`). */
+/** The URL a QR code holds, on the app at `origin` (`serverOrigin()`). */
 export const qrUrl = (origin: string, token: string) => `${origin}/q/${token}`;

@@ -30,6 +30,8 @@ before writing the code.
   (`#lib/components/form/first-problem.svelte.ts`), so end every form with it, or with
   `<FormActions>`, which stays in view while a long form scrolls. A field of more than one control
   marks the one to focus with `data-problem-focus`.
+- **A button that prints the page** is a `<PrintButton>` (`#lib/components/print-button.svelte`), which
+  the mobile app, where nothing prints, leaves out.
 - **A bar at the foot of the screen** takes `{@attach footBar}` (`#lib/components/foot-bar.ts`), so
   that notifications and focused fields keep clear of it. The tab bar's height is
   `--tab-bar-height` (`src/routes/layout.css`).
@@ -66,6 +68,7 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`/`.add`, `.list.c
   - `<SignOutButton>`, using the one `signOut` in `#lib/auth/session.remote.ts`;
   - `<NavSidebar>` for a sidebar's navigation;
   - `<PhoneShell>` for the engineer's and the planner's phone pages (header, column);
+  - `<PhoneLinks>` for a phone shell's list of pages to go to (the More tabs);
   - `<TabBar>` for the tabs at a phone shell's foot, the customer portal's too;
   - `getCurrentUser` (in `#lib/auth/session.remote.ts`) for who's signed in;
   - `useTenantOrderTypes()` for a layout to name the order types.

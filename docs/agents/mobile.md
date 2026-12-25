@@ -3,16 +3,17 @@
 Read before you change `src-tauri/`, `src/mobile/`, or what the engineer and customer portals ask of the server
 outside their remote functions.
 
-A test app (Tauri 2) of the engineer portal, the customer portal and the planner's pages for a phone
-(`src/routes/(planner)`): who signs in decides which one opens (`getAppHome`). Its pages are
-in the app itself: a static build of `src/routes/(field)`, `src/routes/(customer)`, `src/routes/(planner)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
+A test app (Tauri 2) of the engineer portal, the customer portal, the planner's pages for a phone
+(`src/routes/(planner)`) and, under their More tab, the office's: who signs in decides which one opens
+(`getAppHome`). Its pages are in the app itself: a static build of `src/routes/(field)`,
+`src/routes/(customer)`, `src/routes/(planner)`, `src/routes/(app)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
 hosted site in a webview. The data is the server's, through the same remote functions.
 
 ## How it works
 
 - **Routes**: `scripts/mobile-routes.ts` links the bundled ones into `.svelte-kit/mobile-routes`,
-  with the app's own from `src/mobile/routes` (`/`, `/q/[token]`, and redirects of the office's order and customer pages, which shared cards link
-  to, to the planner's). A page elsewhere is a 404 in the app. Vite resolves the links, so remote functions keep their ids (a hash of the file's path).
+  with the app's own from `src/mobile/routes` (`/` and `/q/[token]`). As the app starts at `/` itself, the dashboard is at `/dashboard` there
+  (`dashboardHref`). A page elsewhere is a 404 in the app. Vite resolves the links, so remote functions keep their ids (a hash of the file's path).
 - **Hooks**: a mobile build has its own (`src/mobile/hooks.{client,server}.ts`). The server's run
   only while building, to render the one empty page.
 - **Requests**: SvelteKit calls `/_app/remote/…` on the page's origin, and its server refuses a call
@@ -23,10 +24,16 @@ hosted site in a webview. The data is the server's, through the same remote func
 - **Plain forms** (signing out, switching organization: not enhanced, so the page loads afresh) are
   all sent to `/login?/remote=…` (`src/mobile/forms.ts`), whichever page they're on: the only page
   `backend.rs` lets a form through to.
+- **The office's pages** are the office's own, on any screen. What differs in the app asks
+  `__MOBILE_BACKEND__`: the planner's tab bar at the foot, the header that stays at the top, and what a webview
+  can't do is left out (printing: `<PrintButton>`; saving a file the page makes; the wiki). `<body>` has
+  `data-touch`, so every page has a phone's tap sizes. A URL that's read outside the app (a QR code, an
+  integration's address) starts with `serverOrigin()` (`#lib/server-origin.ts`), never the page's origin.
+  What sticks to an edge of the screen keeps clear of the bars with `--app-bar-height` and `--tab-bar-height`.
 - **Files**: photos (`/photos/<id>`) load through the `backend:` scheme (`src/mobile/files.ts`); a
-  document (`/documents/…/<id>`) opens in the system's own viewer (`src-tauri/src/preview.rs`). Both
-  sides fetch only from the folders in `src/mobile/files.json`: a new route that serves files goes in
-  there (`src/tests/unit/documents.spec.ts` compares them). Installed apps know the folders they
+  document (`/documents/…/<id>`, `/invoices/<number>/pdf`) opens in the system's own viewer (`src-tauri/src/preview.rs`). Both
+  sides fetch only the routes in `src/mobile/files.json`: a new route that serves files goes in
+  there (`src/tests/unit/documents.spec.ts` compares them). Installed apps know the routes they
   were built with.
 - **Without a connection** (`src/mobile/offline.ts`) the app shows the server's last answer to each
   query, at most a week old, with a bar that says since when. Only what was opened before is there,

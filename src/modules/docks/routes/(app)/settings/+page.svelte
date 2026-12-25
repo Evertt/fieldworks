@@ -5,6 +5,7 @@
 	import { CustomerLink } from "#lib/customers/components.ts";
 	import IntegrationTokensCard from "#lib/modules/settings/integration-tokens-card.svelte";
 	import ModuleSettingsPage from "#lib/modules/settings/module-settings-page.svelte";
+	import { serverOrigin } from "#lib/server-origin.ts";
 	import { getDockSettings } from "#modules/docks/settings/settings.remote.ts";
 
 	// The props the route passes; this page needs none of them.
@@ -12,7 +13,7 @@
 
 	const settings = $derived(await getDockSettings());
 	// Where the Salvo integration posts its events (`routes/(api)/ingest/+server.ts`).
-	const ingestUrl = $derived(new URL("/docks/ingest", page.url.origin).toString());
+	const ingestUrl = $derived(new URL("/docks/ingest", serverOrigin()).toString());
 </script>
 
 <ModuleSettingsPage

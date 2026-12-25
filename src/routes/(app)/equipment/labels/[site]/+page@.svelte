@@ -29,7 +29,9 @@
 	<title>{m.equipment_labels_title({ site: sheet.site.name })}</title>
 </svelte:head>
 
-<main class="mx-auto flex max-w-5xl flex-col gap-6 p-6 print:max-w-none print:p-0">
+<main
+	class="mx-auto flex max-w-5xl flex-col gap-6 p-6 pt-[calc(1.5rem+var(--safe-area-top))] print:max-w-none print:p-0"
+>
 	<header class="flex flex-wrap items-start justify-between gap-4 print:hidden">
 		<div class="flex flex-col gap-1">
 			<h1 class="text-2xl font-semibold tracking-tight">
