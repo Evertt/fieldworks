@@ -60,7 +60,7 @@ test("without SMTP_URL, mail is logged instead of sent", async () => {
 test("with SMTP_URL, mail goes through SMTP", async () => {
 	env.SMTP_URL = "smtp://localhost:2525";
 	expect(await sendMail(mail)).toBe(true);
-	expect(smtp.createTransport).toHaveBeenCalledWith("smtp://localhost:2525");
+	expect(smtp.createTransport).toHaveBeenCalledWith({ url: "smtp://localhost:2525" });
 	expect(smtp.sendMail).toHaveBeenCalledWith({ from: env.MAIL_FROM, ...mail });
 });
 
@@ -92,6 +92,33 @@ test("with MAIL_REDIRECT_TO, mail goes there only, and says who it was for", asy
 		to: "tester@example.com",
 		subject: "[new@example.com] Hello",
 	});
+});
+
+test("on Cloudflare it connects to the server by its name", async () => {
+	vi.resetModules();
+	const { sendMail: send } = await import("#lib/server/mail/send.ts");
+	const { createServer } = await import("node:net");
+	const server = createServer((socket) => void socket.end()).listen(0);
+	await new Promise((resolve) => server.once("listening", resolve));
+	vi.stubGlobal("durableRequests", {});
+	try {
+		env.SMTP_URL = "smtp://localhost:2525";
+		await send(mail);
+		const { getSocket } = smtp.createTransport.mock.lastCall![0];
+		const { port } = server.address() as { port: number };
+		const connection = await new Promise((resolve, reject) =>
+			getSocket(
+				{ host: "localhost", port },
+				(error: Error | null, socket?: { connection: unknown }) =>
+					error ? reject(error) : resolve(socket!.connection),
+			),
+		);
+		expect(connection).toMatchObject({ remotePort: port });
+		(connection as { destroy(): void }).destroy();
+	} finally {
+		vi.unstubAllGlobals();
+		server.close();
+	}
 });
 
 test("a message SMTP refuses fails the call, for the caller to handle", async () => {

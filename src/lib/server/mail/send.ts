@@ -1,4 +1,5 @@
 import { appendFile } from "node:fs/promises";
+import type { Socket } from "node:net";
 
 import { MAIL_FROM, MAIL_OUTBOX, MAIL_REDIRECT_TO, SMTP_URL } from "$app/env/private";
 import type { Transporter } from "nodemailer";
@@ -12,6 +13,24 @@ export interface Mail {
 }
 
 let transport: Transporter | undefined;
+
+/**
+ * Connects to the SMTP server by its name. On its own nodemailer looks the name up and connects to the
+ * address, and Cloudflare checks the certificate against what was connected to: STARTTLS then closes
+ * the connection ("Connection closed unexpectedly"), whichever the server.
+ */
+async function socketByName(
+	{ host, port }: { host?: string; port?: number | string },
+	done: (error: Error | null, socket?: { connection: Socket }) => void,
+) {
+	const { connect } = await import("node:net");
+	const socket = connect({ host: host!, port: Number(port ?? 587) });
+	socket.once("error", done);
+	socket.once("connect", () => {
+		socket.off("error", done);
+		done(null, { connection: socket });
+	});
+}
 
 /**
  * Sends a message, depending on the environment (see "Deploying" in README.md):
@@ -46,7 +65,11 @@ export async function sendMail(mail: Mail, { requireTransport = false } = {}): P
 		if (!transport) {
 			// Only loaded when it's used.
 			const { createTransport } = await import("nodemailer");
-			transport = createTransport(SMTP_URL);
+			transport = createTransport({
+				url: SMTP_URL,
+				// Only there, where a TLS connection from the start (`smtps://`) can't be made anyway.
+				...(globalThis.durableRequests && { getSocket: socketByName }),
+			});
 		}
 		await transport.sendMail({
 			...message,

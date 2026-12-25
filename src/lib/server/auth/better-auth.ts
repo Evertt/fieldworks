@@ -65,9 +65,13 @@ export const auth = betterAuth({
 				await sendMail(passwordMail({ to: user.email, name: user.name, url: url.href }), {
 					requireTransport: true,
 				});
-			} catch {
-				// The library logs rejected callbacks verbatim. Keep transport details private.
-				console.error("Password reset delivery failed");
+			} catch (error) {
+				// The library logs rejected callbacks verbatim. Keep transport details private, but for the
+				// kind of failure.
+				const { code, responseCode } = error as { code?: string; responseCode?: number };
+				console.error(
+					["Password reset delivery failed", code, responseCode].filter(Boolean).join(" "),
+				);
 			}
 		},
 		revokeSessionsOnPasswordReset: true,
