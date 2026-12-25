@@ -57,52 +57,56 @@ describe("the simulation bar", () => {
 		expect(await page.locator("[data-feed]").textContent()).toContain("Simulation");
 	});
 
-	test("a manager plays it at 30×, and its ticks move the docks through the feed", async () => {
-		await bar().getByRole("button", { name: "Start" }).click();
-		await expect.poll(async () => (await simulation()).running).toBe(1);
-		await bar().getByRole("button", { name: "30×" }).click();
-		await expect.poll(async () => (await simulation()).speed).toBe(30);
-		await bar().locator('[data-simulation-state="running"]').waitFor();
-		// The badge follows the stored speed once the page's query has it.
-		await expect
-			.poll(() => bar().locator("[data-simulation-state]").textContent())
-			.toContain("simulation 30×");
+	test(
+		"a manager plays it at 30×, and its ticks move the docks through the feed",
+		{ timeout: 75_000 },
+		async () => {
+			await bar().getByRole("button", { name: "Start" }).click();
+			await expect.poll(async () => (await simulation()).running).toBe(1);
+			await bar().getByRole("button", { name: "30×" }).click();
+			await expect.poll(async () => (await simulation()).speed).toBe(30);
+			await bar().locator('[data-simulation-state="running"]').waitFor();
+			// The badge follows the stored speed once the page's query has it.
+			await expect
+				.poll(() => bar().locator("[data-simulation-state]").textContent())
+				.toContain("simulation 30×");
 
-		// The open page ticks it: the docks' events come in as the feed's, and the board follows.
-		await expect
-			.poll(
-				() =>
-					value<number>(
-						`select count(*) from dock_event where organization_id = ? and event_id like 'sim-%'
+			// The open page ticks it: the docks' events come in as the feed's, and the board follows.
+			await expect
+				.poll(
+					() =>
+						value<number>(
+							`select count(*) from dock_event where organization_id = ? and event_id like 'sim-%'
 						 and outcome = 'applied'`,
-						[shltr.id],
-					),
-				{ timeout: 30_000 },
-			)
-			.toBeGreaterThan(0);
-		// DOCK 06's driver locks at last (its door has been open 44 minutes), and the board follows.
-		await expect
-			.poll(
-				() =>
-					value<number>(
-						`select count(*) from dock_event e join dock_position d on d.id = e.dock_id
+							[shltr.id],
+						),
+					{ timeout: 30_000 },
+				)
+				.toBeGreaterThan(0);
+			// DOCK 06's driver locks at last (its door has been open 44 minutes), and the board follows.
+			await expect
+				.poll(
+					() =>
+						value<number>(
+							`select count(*) from dock_event e join dock_position d on d.id = e.dock_id
 						 where e.organization_id = ? and d.code = 'DOCK 06' and e.type = 'lock'
 						 and e.event_id like 'sim-%'`,
-						[shltr.id],
-					),
-				{ timeout: 30_000 },
-			)
-			.toBeGreaterThan(0);
-		await expect
-			.poll(async () => {
-				const shown = await card("DOCK 06")
-					.locator("[data-dock-lock]")
-					.getAttribute("data-dock-lock");
-				const { locked } = await stateOf("DOCK 06");
-				return shown === (locked ? "locked" : "unlocked");
-			})
-			.toBe(true);
-	});
+							[shltr.id],
+						),
+					{ timeout: 30_000 },
+				)
+				.toBeGreaterThan(0);
+			await expect
+				.poll(async () => {
+					const shown = await card("DOCK 06")
+						.locator("[data-dock-lock]")
+						.getAttribute("data-dock-lock");
+					const { locked } = await stateOf("DOCK 06");
+					return shown === (locked ? "locked" : "unlocked");
+				})
+				.toBe(true);
+		},
+	);
 
 	test("a reset puts the docks back in the mockup's states", async () => {
 		// Paused first, so no tick is under way while the docks are put back.

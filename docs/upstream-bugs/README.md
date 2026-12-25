@@ -470,3 +470,33 @@ at least 5.63.
   `Batch.#commit()`), so those effects never ran.
 - **How often:** 2 to 6 in 90 with the CPU slowed 1 and 4 times, with the order's page of pull request 7;
   none in 96 on 5.63.0.
+
+## 21. Svelte: an `{#each}` in a branch that's going away reads its list, which is gone
+
+- **Versions:** svelte 5.63.0, with `experimental.async`. Not in 5.57.
+- **What happens:** the schedule's page shows `{#if month}<MonthView …>{:else if schedule}<ScheduleBoard
+{schedule} …>{/if}`. Going from the day to the month makes `schedule` undefined and takes the board
+  away, and the board's `{#each}` threw "Cannot read properties of undefined (reading 'start')".
+- **Cause:** since 5.58 `each.js`'s `commit(batch)` reads the collection as the committing batch sees it
+  (`get(each_array)`), also when that batch skips a branch the block is in. `BranchManager.#commit` checks
+  `batch.is_skipped(block)` first; the each block doesn't.
+- **Fix (our patch):** `patches/svelte@5.63.0.patch` adds that check to `each.js`.
+- **Reproduction:** `src/modules/schedule/tests/e2e/schedule.calendar.test.ts` ("an order planned in the
+  day view shows on its day in the month") without the patch: every time. Not cut down yet. Likely: an
+  `{#if data}` around a component that loops over a derived of `data.items`, where the list changed in a
+  batch before `data` becomes undefined.
+
+## 22. SvelteKit: a query the page was rendered with runs again and again while hydration is pending
+
+- **Versions:** @sveltejs/kit 3.0.0 and 3.7.0 (same code), with svelte 5.63.0. Not with svelte 5.57.
+- **What happens:** opening an energy site's page of a tenant without a simulation logged
+  `effect_update_depth_exceeded`: `getEnergyOverview()`, whose answer came with the page, was run a
+  thousand times.
+- **Cause:** `Query`'s constructor writes the answer over its fields' first values (`#ready` false,
+  `#promise` null), and those writes belong to the batch that hydrates. Svelte shows another batch the
+  values from before a pending batch's writes, so there the query never ran: `#get_promise()` runs it,
+  which starts yet another batch, which sees null again.
+- **Fix (our patch):** `patches/@sveltejs__kit@3.0.0.patch` gives the fields the answer as their first
+  values, which every batch sees.
+- **Reproduction:** `src/modules/energy/tests/e2e/energy.simulation.test.ts` ("isn't on the page of a
+  tenant offered none") without the patch: every time. Not cut down yet.

@@ -225,7 +225,7 @@ describe("in North", () => {
 		const latest = await latestOrders(id);
 		expect(await activity()).toEqual(latest.slice(0, 5));
 		await page
-			.getByRole("button", { name: `Show all ${latest.length}`, exact: true })
+			.getByRole("button", { name: `Show all ${latest.length}: Recent activity` })
 			.first()
 			.click();
 		expect(await activity()).toEqual(latest);
