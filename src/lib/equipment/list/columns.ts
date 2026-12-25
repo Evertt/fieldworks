@@ -53,12 +53,12 @@ export const columns = withListColumns(equipmentList, {
 	category: column.accessor((row) => row.category.name, {
 		id: "category",
 		getGroupingValue: (row) => row.category.id,
-		meta: { label: m.equipment_column_category },
+		meta: { card: "plain", label: m.equipment_column_category },
 	}),
 	status: column.enum("status", {
 		values: equipmentStatuses,
 		display: equipmentStatusDisplay,
-		meta: { label: m.equipment_column_status },
+		meta: { card: "corner", label: m.equipment_column_status },
 	}),
 	customer: column.accessor((row) => row.customer.name, {
 		id: "customer",
@@ -70,7 +70,7 @@ export const columns = withListColumns(equipmentList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.equipment_column_customer },
+		meta: { card: "plain", label: m.equipment_column_customer },
 	}),
 	site: column.accessor((row) => row.site.name, {
 		id: "site",
@@ -83,7 +83,7 @@ export const columns = withListColumns(equipmentList, {
 					: row.original.site.city,
 			}),
 		enableGlobalFilter: false,
-		meta: { label: m.equipment_column_site },
+		meta: { card: "plain", label: m.equipment_column_site },
 	}),
 	// One of the site's locations, shown by name and filtered by id (`?location=12`, `none`).
 	location: column.accessor((row) => row.location?.name, {
@@ -98,7 +98,7 @@ export const columns = withListColumns(equipmentList, {
 		sortUndefined: "last",
 		enableGlobalFilter: false,
 		getGroupingValue: (row) => row.location?.id,
-		meta: { label: m.equipment_column_location, none: m.equipment_location_none },
+		meta: { card: "plain", label: m.equipment_column_location, none: m.equipment_location_none },
 	}),
 	installedAt: column.accessor("installedAt", {
 		cell: ({ cell }) => renderComponent(cell.DateCell),

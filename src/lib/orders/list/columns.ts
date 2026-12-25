@@ -41,7 +41,7 @@ export const columns = withListColumns(ordersList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001` (from a customer's page).
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.orders_column_customer },
+		meta: { card: "plain", label: m.orders_column_customer },
 	}),
 	equipment: column.accessor(
 		// By the first unit; `undefined` rather than `null`, so new installations sort last
@@ -58,7 +58,7 @@ export const columns = withListColumns(ordersList, {
 			sortUndefined: "last",
 			// By serial number, any of its units' (the server filters: the rows have the first).
 			getGroupingValue: (row) => row.equipment?.serialNumber,
-			meta: { label: m.orders_column_equipment, none: m.orders_new_installation },
+			meta: { card: "plain", label: m.orders_column_equipment, none: m.orders_new_installation },
 		},
 	),
 	type: column.enum("type", {
@@ -82,7 +82,7 @@ export const columns = withListColumns(ordersList, {
 				// Grouped by status, it's the group's heading, which changes no order.
 				fixed: column.getIsGrouped(),
 			}),
-		meta: { label: m.orders_column_status },
+		meta: { card: "corner", label: m.orders_column_status },
 	}),
 	priority: column.enum("priority", {
 		values: orderPriorities,
@@ -104,7 +104,7 @@ export const columns = withListColumns(ordersList, {
 		sortUndefined: "last",
 		// By id.
 		getGroupingValue: (row) => row.engineer?.id,
-		meta: { label: m.orders_column_engineer, none: m.common_unassigned },
+		meta: { card: "plain", label: m.orders_column_engineer, none: m.common_unassigned },
 	}),
 	scheduledFor: column.accessor((row) => row.scheduledFor ?? undefined, {
 		id: "scheduledFor",

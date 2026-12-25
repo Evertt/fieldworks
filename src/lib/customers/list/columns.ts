@@ -41,7 +41,7 @@ export const columns = withListColumns(customersList, {
 				primary: row.original.contactName,
 				secondary: row.original.email,
 			}),
-		meta: { label: m.customers_column_contact },
+		meta: { card: "plain", label: m.customers_column_contact },
 	}),
 	country: column.accessor("country", {
 		cell: ({ row }) =>
@@ -66,6 +66,7 @@ export const columns = withListColumns(customersList, {
 			) || a.original.city.localeCompare(b.original.city, intlLocale()),
 		// Grouped by country: the cell's city would be one customer's.
 		meta: {
+			card: "plain",
 			label: m.customers_column_location,
 			groupLabel: (country) => countryName(String(country)),
 		},
@@ -76,7 +77,7 @@ export const columns = withListColumns(customersList, {
 		// By size rather than alphabetically.
 		sortByOrder: true,
 		enableGlobalFilter: false,
-		meta: { label: m.customers_column_segment },
+		meta: { card: "corner", label: m.customers_column_segment },
 	}),
 	equipmentCount: column.accessor("equipmentCount", {
 		cell: ({ cell }) => renderComponent(cell.NumberCell),

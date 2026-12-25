@@ -41,7 +41,7 @@ export const columns = withListColumns(dueList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { label: m.maintenance_column_customer },
+		meta: { card: "plain", label: m.maintenance_column_customer },
 	}),
 	plan: column.accessor("description", {
 		id: "plan",
@@ -56,7 +56,7 @@ export const columns = withListColumns(dueList, {
 					columnId: "type",
 				},
 			}),
-		meta: { label: m.maintenance_column_plan },
+		meta: { card: "plain", label: m.maintenance_column_plan },
 	}),
 	// Hidden: for the order type filter.
 	type: column.enum("orderType", {

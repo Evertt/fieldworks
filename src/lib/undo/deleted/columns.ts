@@ -31,13 +31,16 @@ export function columns(types: readonly string[]) {
 			values: types,
 			display,
 			enableGlobalFilter: false,
-			meta: { label: m.settings_deleted_kind },
+			meta: { card: "corner", label: m.settings_deleted_kind },
 		}),
-		name: column.accessor("name", { enableHiding: false, meta: { label: m.settings_column_name } }),
+		name: column.accessor("name", {
+			enableHiding: false,
+			meta: { card: "title", label: m.settings_column_name },
+		}),
 		by: column.accessor("by", {
 			enableGlobalFilter: false,
 			cell: ({ getValue }) => (getValue() === null ? "—" : getValue() || m.activity_system_user()),
-			meta: { label: m.settings_deleted_by },
+			meta: { label: m.settings_deleted_by, none: m.activity_system_user },
 		}),
 		deletedOn: column.accessor("deletedOn", {
 			enableGlobalFilter: false,

@@ -48,7 +48,7 @@ export const columns = withListColumns(materialsList, {
 		cell: ({ row }) =>
 			renderComponent(StockCell, { stock: row.original.stock, unit: row.original.unit }),
 		enableGlobalFilter: false,
-		meta: { label: m.materials_stock, align: "end" },
+		meta: { card: "corner", label: m.materials_stock, align: "end" },
 	}),
 	// Not shown; the stock level filter filters on it, and the rows can be grouped by it.
 	stockLevel: column.enum((row) => stockLevel(row.stock, row.unit), {
