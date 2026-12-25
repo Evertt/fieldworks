@@ -112,7 +112,7 @@ describe("the dashboard and the equipment list, in North", () => {
 		const overview = app.page.locator("[data-maintenance-overview]");
 		await overview.waitFor();
 		expect(await overview.innerText()).toMatch(/Overdue\s+\d+[\s\S]*Due within 30 days\s+\d+/);
-		await overview.locator('[data-range="overdue"]').click();
+		await overview.getByRole("link", { name: /^Overdue/ }).click();
 		await app.page.waitForURL((url) => url.pathname === "/maintenance");
 		expect(new URL(app.page.url()).searchParams.get("due")).toBe("overdue");
 	});

@@ -6,44 +6,32 @@
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
-	import { page } from "$app/state";
 	import ClipboardListIcon from "@lucide/svelte/icons/clipboard-list";
 	import ScanLineIcon from "@lucide/svelte/icons/scan-line";
 
-	import { type AppModule, modulePages, modules } from "#lib/modules/manifests.ts";
-
-	import TabBar, { type Tab } from "../tab-bar.svelte";
+	import { portalModulePages } from "../module-pages.ts";
+	import TabBar, { type Tab, under } from "../tab-bar.svelte";
 
 	let { tenantModules }: { tenantModules: readonly string[] } = $props();
 
-	const path = $derived(page.url.pathname);
 	const home = resolve("/(field)/my");
 	const scan = resolve("/(field)/my/scan");
 
-	const moduleTabs = $derived(
-		(modules as readonly AppModule[]).flatMap(({ id, field }): Tab[] => {
-			const route = modulePages[id].field;
-			if (!field || !route || !tenantModules.includes(id)) return [];
-			const href = resolve(route);
-			return [{ id, label: field.label(), href, icon: field.icon, current: path.startsWith(href) }];
-		}),
-	);
 	const tabs = $derived<Tab[]>([
 		{
 			id: "work",
 			label: m.portal_title(),
 			href: home,
 			icon: ClipboardListIcon,
-			current: path === home || (path.startsWith(`${home}/`) && path !== scan),
+			current: under(home) && !under(scan),
 		},
-		...moduleTabs,
-		{
-			id: "scan",
-			label: m.common_scan_tab(),
-			href: scan,
-			icon: ScanLineIcon,
-			current: path === scan,
-		},
+		...portalModulePages("field", tenantModules).map(({ id, label, icon, route }) => ({
+			id,
+			label: label(),
+			icon,
+			href: resolve(route),
+		})),
+		{ id: "scan", label: m.common_scan_tab(), href: scan, icon: ScanLineIcon },
 	]);
 </script>
 

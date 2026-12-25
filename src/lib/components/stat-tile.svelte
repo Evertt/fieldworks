@@ -61,13 +61,20 @@
 		detail?: string;
 		/** The figure against the period before (see `compare()` in `stat-trend.ts`). */
 		trend?: StatTrend;
-		/** Where the whole tile leads: the records behind the number. Not with an `action`. */
-		href?: string;
-		/** At the top right, e.g. a button. */
-		action?: Snippet;
 		/** In the `card` layout's footer, after the detail: e.g. the figure by kind. */
 		children?: Snippet;
-	} = $props();
+	} & (
+		| {
+				/** Where the whole tile leads: the records behind the number. */
+				href?: string;
+				action?: never;
+		  }
+		| {
+				/** At the top right, e.g. a button: not in a tile that's a link itself. */
+				action?: Snippet;
+				href?: never;
+		  }
+	) = $props();
 
 	const tones: Record<StatTone, string> = {
 		neutral: "text-foreground",

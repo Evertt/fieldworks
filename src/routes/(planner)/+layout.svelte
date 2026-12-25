@@ -37,40 +37,32 @@
 	);
 
 	const home = resolve("/(planner)/planner");
-	const path = $derived(page.url.pathname);
-	/** A page under a tab marks it; an order's page is reached from any, and marks none. */
-	const under = (href: string) => path === href || path.startsWith(`${href}/`);
-	const day = resolve("/(planner)/planner/day");
-	const search = resolve("/(planner)/planner/search");
-	const customers = resolve("/(planner)/planner/customers");
+	// An order's page is reached from any tab, and marks none.
 	const tabs = $derived<Tab[]>([
 		{
 			id: "to-do",
 			label: m.portal_planner_to_do(),
 			href: home,
 			icon: InboxIcon,
-			current: path === home,
+			current: page.url.pathname === home,
 		},
 		{
 			id: "day",
 			label: m.portal_planner_day(),
-			href: day,
+			href: resolve("/(planner)/planner/day"),
 			icon: CalendarIcon,
-			current: under(day),
 		},
 		{
 			id: "search",
 			label: m.portal_planner_search(),
-			href: search,
+			href: resolve("/(planner)/planner/search"),
 			icon: SearchIcon,
-			current: under(search),
 		},
 		{
 			id: "customers",
 			label: m.customers_title(),
-			href: customers,
+			href: resolve("/(planner)/planner/customers"),
 			icon: BuildingIcon,
-			current: under(customers),
 		},
 	]);
 </script>

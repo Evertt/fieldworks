@@ -297,3 +297,18 @@ test("there's no Reload while the form is being saved, so its answer shows", asy
 	await expect.element(page.getByText("Changed by Pieter").last()).toBeVisible();
 	await expect.element(reloads().first()).toBeEnabled();
 });
+
+test("the bar counts the fields to correct, not a version that's outdated", async () => {
+	const issue = (path: string[]) => ({ path, message: "Wrong" });
+	const answers = [[issue(["version"])], [issue(["version"]), issue(["name"]), issue(["name"])]];
+	for (const [fields, issues] of answers.entries()) {
+		const { form } = versioned({ issues: ["Changed by Pieter"] });
+		Object.assign(form.fields, { allIssues: () => issues });
+		const { unmount } = await render(RecordForm, { form, record: { id: 7, version: 41 } });
+		await page.getByRole("button", { name: "Save" }).click();
+		await expect.element(page.getByText("Changed by Pieter")).toBeVisible();
+		const count = page.getByText("1 field needs attention");
+		expect(count.elements()).toHaveLength(fields);
+		await unmount();
+	}
+});

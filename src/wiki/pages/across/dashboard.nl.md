@@ -52,7 +52,7 @@ Kies een soort om alleen die opdrachten te zien.
 De pagina vraagt zijn gegevens op in twee queries, `getDashboard` (de tegels en de komende
 opdrachten) en `getCharts`, allebei achter de gate `forMembers`, en elke select
 erin is beperkt met `inTenant()`. De omzet is geen som in SQL: elke afgeronde opdracht wordt geprijsd
-met `priceOrders()`, omdat de modules prijzen aanpassen. Zie <SourceLink path="src/routes/(app)/(dashboard)/dashboard.remote.ts" line={25}>getDashboard</SourceLink>.
+met `priceOrders()`, omdat de modules prijzen aanpassen. Zie <SourceLink path="src/routes/(app)/(dashboard)/dashboard.remote.ts" line={30}>getDashboard</SourceLink>.
 
 Modules komen op de pagina via twee slots (plekken waar een module iets in kan zetten) in <SourceLink path="src/lib/dashboard/extensions.ts" line={9}>dashboard.stats</SourceLink> (elk een
 `StatTile`) en <SourceLink path="src/lib/dashboard/extensions.ts" line={17}>dashboard.cards</SourceLink>.

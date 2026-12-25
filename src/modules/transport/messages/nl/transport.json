@@ -121,7 +121,6 @@
 	"transport_intake_next_co2": "CO2 en weekoverzichten",
 	"transport_intake_next_co2_text": "Uitstoot per rit en klant, en weekrapporten per afdeling naar Excel.",
 	"transport_planning_title": "Ritplanning",
-	"transport_planning_description": "{day}",
 	"transport_planning_day": "Dag",
 	"transport_planning_no_driver": "{trip} heeft nog geen chauffeur: wijs toe vóór vertrek.",
 	"transport_planning_timeline": "Tijdlijn",

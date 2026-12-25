@@ -107,6 +107,12 @@
 	}
 
 	@media screen and (min-width: 1024px) and (pointer: fine) {
+		/* How far the portal's bars keep from the status bar and the home indicator. */
+		:global(:root:has([data-phone-frame])) {
+			--safe-area-top: 54px;
+			--safe-area-bottom: 22px;
+		}
+
 		.phone-stage {
 			/* The phone's size with its bezel, and how far it's scaled down to fit the window's height
 			   with room for the caption (`tan(atan2(a, b))` is a / b as a number). */
@@ -226,13 +232,11 @@
 		}
 
 		.phone-scroll {
-			/* How far the portal's bars keep from the status bar and the home indicator. */
-			--safe-area-top: 54px;
-			--safe-area-bottom: 22px;
 			display: block;
 			flex: 1;
 			min-height: 0;
 			overflow-y: auto;
+			scroll-padding-bottom: var(--foot-height);
 			overscroll-behavior: contain;
 			scrollbar-width: none;
 		}

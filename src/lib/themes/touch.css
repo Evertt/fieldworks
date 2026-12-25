@@ -11,11 +11,14 @@
  * the fields' look, so a page's own `class` still decides the rest.
  */
 
-[data-touch] {
-	/* How far bars keep from a phone's notch and home indicator (`viewport-fit=cover`); the desk's
-	   phone sets its own (`phone-frame.svelte`). */
+/* How far bars keep from a phone's notch and home indicator (`viewport-fit=cover`); the desk's phone
+   sets its own (`phone-frame.svelte`). On the root, which the bars' heights are worked out on. */
+:root {
 	--safe-area-top: env(safe-area-inset-top, 0px);
 	--safe-area-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+[data-touch] {
 	--touch-target: 2.75rem;
 	--touch-radius: calc(var(--radius) * 1.4);
 	-webkit-tap-highlight-color: transparent;

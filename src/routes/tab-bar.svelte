@@ -1,11 +1,13 @@
 <!--
 	@component
 	The tab bar at the foot of a phone shell, as a phone app's: the customer's, the engineer's and the
-	planner's. Give it the shell's tabs, the one of the page shown marked `current`. It stays at the
-	foot while the page scrolls, above a phone's home indicator (`--safe-area-bottom`). A `raised` tab
+	planner's. Give it the shell's tabs. A tab is marked on its page and those under it, unless it says
+	itself when (`current`, with `under()`). It stays at the foot while the page scrolls, above a phone's
+	home indicator (`--safe-area-bottom`), as high as `--tab-bar-height` (`layout.css`). A `raised` tab
 	(the customer's scanner, in the middle) stands out over the bar.
 -->
 <script lang="ts" module>
+	import { page } from "$app/state";
 	import type { Component } from "svelte";
 
 	export interface Tab {
@@ -13,9 +15,14 @@
 		label: string;
 		href: string;
 		icon: Component;
-		current: boolean;
+		/** Whether it's marked, where that's not on the pages under its `href`. */
+		current?: boolean;
 		raised?: boolean;
 	}
+
+	/** Whether the page shown is `href`'s or one under it. */
+	export const under = (href: string) =>
+		page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 </script>
 
 <script lang="ts">
@@ -23,19 +30,20 @@
 </script>
 
 <nav
-	class="tab-bar sticky bottom-0 z-20 border-t bg-card/95 pb-(--safe-area-bottom) backdrop-blur print:hidden"
+	class="tab-bar sticky bottom-0 z-20 h-(--tab-bar-height) border-t bg-card/95 pb-(--safe-area-bottom) backdrop-blur print:hidden"
 	aria-label={label}
 	data-tab-bar
 >
-	<ul class="grid auto-cols-fr grid-flow-col">
+	<ul class="grid h-full auto-cols-fr grid-flow-col">
 		{#each tabs as tab (tab.id)}
+			{@const current = tab.current ?? under(tab.href)}
 			<li class="flex min-w-0">
 				<a
 					href={tab.href}
-					aria-current={tab.current ? "page" : undefined}
+					aria-current={current ? "page" : undefined}
 					class={[
-						"flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 pt-1.5 pb-1 text-[0.6875rem] leading-none font-medium outline-none focus-visible:bg-muted",
-						tab.current ? "text-primary" : "text-muted-foreground",
+						"flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 pt-1.5 pb-1 text-[0.6875rem] leading-none font-medium outline-none focus-visible:bg-muted",
+						current ? "text-primary" : "text-muted-foreground",
 					]}
 					data-tab={tab.id}
 				>
@@ -46,7 +54,7 @@
 							<tab.icon class="size-6" aria-hidden="true" />
 						</span>
 					{:else}
-						<tab.icon class="size-6" aria-hidden="true" strokeWidth={tab.current ? 2.25 : 1.75} />
+						<tab.icon class="size-6" aria-hidden="true" strokeWidth={current ? 2.25 : 1.75} />
 					{/if}
 					<span class="max-w-full truncate">{tab.label}</span>
 				</a>

@@ -61,7 +61,7 @@
 	<TransportHeader
 		current="planning"
 		title={m.transport_planning_title()}
-		description={m.transport_planning_description({ day: formatLongDay(planning.day) })}
+		description={formatLongDay(planning.day)}
 	/>
 
 	<SegmentedNav label={m.transport_planning_day()} items={days} class="self-start" />

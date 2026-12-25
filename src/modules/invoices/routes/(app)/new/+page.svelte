@@ -4,7 +4,6 @@
 	import type { RouteParams } from "$app/types";
 	import { toast } from "svelte-sonner";
 
-	import { toFirstProblem } from "#lib/components/form/first-problem.svelte.ts";
 	import FormActions from "#lib/components/form/form-actions.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
@@ -46,7 +45,6 @@
 		// On success the server redirects to the draft; otherwise the form shows what's wrong.
 		if (await submitted(submit)) toast.success(m.invoices_draft_created());
 	})}
-	{@attach toFirstProblem(() => form.pending)}
 	class="flex flex-col gap-6"
 >
 	<Card.Root>

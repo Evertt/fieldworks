@@ -6,6 +6,7 @@ import {
 	formatCents,
 	formatDate,
 	formatDateTime,
+	formatHours,
 	formatLongDay,
 	formatMonth,
 	formatNumber,
@@ -192,6 +193,11 @@ describe("formatNumber", () => {
 		expect(formatNumber(1250, "nl")).toBe("1.250");
 		expect(formatNumber(2.5, "nl")).toBe("2,5");
 	});
+});
+
+test("formatHours says a fraction of an hour in minutes", () => {
+	expect(plain(formatHours(18.75))).toBe("18 hrs 45 mins");
+	expect(plain(formatHours(0.1))).toBe("6 mins");
 });
 
 describe("custom formatters", () => {

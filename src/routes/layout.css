@@ -182,6 +182,18 @@
 	--radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* What bars take at the foot of the screen, which notifications and a focused field keep clear of:
+   the tab bar (`routes/tab-bar.svelte`), which is as high as this says, and a bar over it
+   (`#lib/components/foot-bar.ts`). */
+:root {
+	--tab-bar-height: 0px;
+	--foot-height: calc(var(--tab-bar-height) + var(--foot-bar-height, 0px));
+	scroll-padding-bottom: var(--foot-height);
+}
+:root:has([data-tab-bar]) {
+	--tab-bar-height: calc(3.5rem + 1px + var(--safe-area-bottom));
+}
+
 @layer base {
 	:root.dark {
 		color-scheme: dark;

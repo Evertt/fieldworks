@@ -26,7 +26,7 @@
 	import { crashSwitches } from "#lib/errors/crash-switch.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatCents, formatDate, formatNumber } from "#lib/i18n/index.ts";
-	import { doneOrderStatuses, openOrderStatuses } from "#lib/models.ts";
+	import { attentionStatuses, doneOrderStatuses, openOrderStatuses } from "#lib/models.ts";
 	import { OrderLink } from "#lib/orders/components.ts";
 	import { unitsSummary, orderPriorityDisplay } from "#lib/orders/index.ts";
 
@@ -140,7 +140,7 @@
 		label={m.dashboard_attention()}
 		value={formatNumber(data.fleet.attention ?? 0)}
 		detail={m.dashboard_attention_of({ count: data.fleet.total })}
-		href="{resolve('/(app)/equipment')}?status=needs_service,out_of_service"
+		href="{resolve('/(app)/equipment')}?status={attentionStatuses.join(',')}"
 	/>
 	<ExtensionSlot point={stats} props={{}} />
 </div>

@@ -15,6 +15,7 @@
 
 	import AppBar from "#lib/client/app-bar.svelte";
 	import FilterChips from "#lib/components/filter-chips.svelte";
+	import { footBar } from "#lib/components/foot-bar.ts";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
@@ -178,6 +179,7 @@
 		<!-- At the foot, over the tab bar, in reach while the form scrolls. -->
 		<div
 			class="sticky bottom-(--tab-bar-height) z-10 -mx-4 mt-auto flex flex-col gap-2 bg-gradient-to-t from-background from-70% to-transparent px-4 pt-4 pb-3"
+			{@attach footBar}
 		>
 			<Field.FieldError errors={fields.issues()} />
 			<SubmitButton pending={reportBreakdown.pending} icon={SendIcon} class="primary-action">

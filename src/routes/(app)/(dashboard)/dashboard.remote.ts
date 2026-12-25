@@ -1,7 +1,12 @@
 import { and, asc, count, eq, gte, lt, min, ne, sql } from "drizzle-orm";
 
 import { currentDay, dayOf, mondayOf, startOfDay } from "#lib/dates.ts";
-import { doneOrderStatuses, openOrderStatuses, type OrderStatus } from "#lib/models.ts";
+import {
+	attentionStatuses,
+	doneOrderStatuses,
+	openOrderStatuses,
+	type OrderStatus,
+} from "#lib/models.ts";
 import { priceOrders, withFirstUnit, withUnitIds } from "#lib/orders/server/index.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -87,7 +92,7 @@ export const getDashboard = forMembers.query(async () => {
 	const [fleet] = await db
 		.select({
 			total: count(),
-			attention: sql<number>`sum(${equipment.status} in ('needs_service', 'out_of_service'))`,
+			attention: sql<number>`sum(${inList(equipment.status, attentionStatuses)})`,
 		})
 		.from(equipment)
 		.where(inTenant(equipment));

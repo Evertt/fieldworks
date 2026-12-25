@@ -204,6 +204,10 @@ export function formatMinutes(minutes: number, locale?: Locale) {
 	return minutes < 0 ? `−${text}` : text;
 }
 
+/** Formats hours with a fraction as `formatMinutes()` does, e.g. `18.75` → `18 hrs 45 mins`. */
+export const formatHours = (hours: number, locale?: Locale) =>
+	formatMinutes(Math.round(hours * 60), locale);
+
 const kilometreUnit = numberFormatter({ style: "unit", unit: "kilometer" });
 
 /** A distance in kilometres, e.g. `24 km`. */

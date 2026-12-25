@@ -94,8 +94,8 @@
 						{row.incoming ? m.partnerships_from(ref) : m.partnerships_to(ref)}
 					</p>
 					<p>
-						{progress(row.status)}{#if row.day}
-							· {formatDate(Temporal.PlainDate.from(row.day))}{/if}
+						{progress(row.status)}{#if row.day}{" · " +
+								formatDate(Temporal.PlainDate.from(row.day))}{/if}
 					</p>
 				</div>
 				{#if row.message}<p class="whitespace-pre-line">{row.message}</p>{/if}

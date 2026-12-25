@@ -3,7 +3,6 @@
 	import type { RouteParams } from "$app/types";
 	import { toast } from "svelte-sonner";
 
-	import { toFirstProblem } from "#lib/components/form/first-problem.svelte.ts";
 	import FormActions from "#lib/components/form/form-actions.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
@@ -38,7 +37,6 @@
 			// On success the server redirects to the draft; otherwise the form shows what's wrong.
 			if (await submitted(submit)) toast.success(m.invoices_credit_created());
 		})}
-		{@attach toFirstProblem(() => createInvoiceCredit.pending)}
 		class="flex flex-col gap-6"
 	>
 		<input {...createInvoiceCredit.fields.invoiceId.as("hidden", String(invoice.id))} />

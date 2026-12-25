@@ -74,8 +74,8 @@
 						<div class={{ "line-through": !item.active }}>
 							{item.name}
 							{#if leave}<p class="text-sm text-muted-foreground">
-									{item.paid ? m.workforce_paid() : m.workforce_unpaid()}{#if item.approval}
-										· {m.workforce_approval()}{/if}
+									{item.paid ? m.workforce_paid() : m.workforce_unpaid()}{#if item.approval}{" · " +
+											m.workforce_approval()}{/if}
 								</p>{/if}
 						</div>
 						{@render editor(leave, item)}

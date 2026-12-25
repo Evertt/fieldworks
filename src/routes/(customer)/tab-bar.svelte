@@ -14,7 +14,7 @@
 	import HouseIcon from "@lucide/svelte/icons/house";
 	import ScanLineIcon from "@lucide/svelte/icons/scan-line";
 
-	import TabBar, { type Tab } from "../tab-bar.svelte";
+	import TabBar, { type Tab, under } from "../tab-bar.svelte";
 
 	const home = resolve("/(customer)/portal");
 	const tabs = $derived<Tab[]>([
@@ -30,7 +30,6 @@
 			label: m.client_nav_orders(),
 			href: resolve("/(customer)/portal/orders"),
 			icon: ClipboardListIcon,
-			current: page.url.pathname.startsWith(`${home}/orders`),
 		},
 		{
 			id: "scan",
@@ -39,16 +38,13 @@
 			icon: ScanLineIcon,
 			// The camera: the app's main way in, a unit's code.
 			raised: true,
-			current: page.url.pathname.startsWith(`${home}/scan`),
 		},
 		{
 			id: "equipment",
 			label: m.client_tab_equipment(),
 			href: resolve("/(customer)/portal/equipment"),
 			icon: BuildingIcon,
-			current:
-				page.url.pathname.startsWith(`${home}/equipment`) ||
-				page.url.pathname.startsWith(`${home}/locations`),
+			current: under(`${home}/equipment`) || under(`${home}/locations`),
 		},
 		{
 			id: "more",
@@ -56,7 +52,7 @@
 			href: resolve("/(customer)/portal/more"),
 			icon: EllipsisIcon,
 			// Its own page, and the modules' pages, which are outside `/portal`.
-			current: page.url.pathname.startsWith(`${home}/more`) || !page.url.pathname.startsWith(home),
+			current: under(`${home}/more`) || !under(home),
 		},
 	]);
 </script>

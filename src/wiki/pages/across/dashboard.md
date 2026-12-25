@@ -51,7 +51,7 @@ busiest customers and what each engineer finished. Choose a type to see only its
 
 The page asks for its data in two queries, `getDashboard` (the tiles and the upcoming orders) and
 `getCharts`, both gated by `forMembers`, and every select in them is scoped with `inTenant()`. Revenue is not a SQL sum: each completed order is priced
-with `priceOrders()`, because the modules adjust prices. See <SourceLink path="src/routes/(app)/(dashboard)/dashboard.remote.ts" line={25}>getDashboard</SourceLink>.
+with `priceOrders()`, because the modules adjust prices. See <SourceLink path="src/routes/(app)/(dashboard)/dashboard.remote.ts" line={30}>getDashboard</SourceLink>.
 
 Modules reach the page through two slots in <SourceLink path="src/lib/dashboard/extensions.ts" line={9}>dashboard.stats</SourceLink> (a
 `StatTile` each) and <SourceLink path="src/lib/dashboard/extensions.ts" line={17}>dashboard.cards</SourceLink>.

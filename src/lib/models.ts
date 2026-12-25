@@ -33,6 +33,12 @@ export const equipmentStatuses = [
 ] as const;
 export type EquipmentStatus = (typeof equipmentStatuses)[number];
 
+/** The statuses of a unit that asks for work, which the dashboard counts. */
+export const attentionStatuses = [
+	"needs_service",
+	"out_of_service",
+] as const satisfies EquipmentStatus[];
+
 /**
  * What a unit's document is (`equipment_document`): its manual, a certificate (an inspection's,
  * say), a drawing, its declaration of performance or CE declaration, or something else.

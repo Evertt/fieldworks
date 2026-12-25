@@ -121,7 +121,6 @@
 	"transport_intake_next_co2": "CO2 and weekly overviews",
 	"transport_intake_next_co2_text": "Emissions per trip and customer, and weekly reports per department to Excel.",
 	"transport_planning_title": "Trip planning",
-	"transport_planning_description": "{day}",
 	"transport_planning_day": "Day",
 	"transport_planning_no_driver": "{trip} has no driver yet: assign one before departure.",
 	"transport_planning_timeline": "Timeline",
