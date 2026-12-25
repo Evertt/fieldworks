@@ -119,7 +119,7 @@
 	"condition_portal_advise": "Advies opslaan",
 	"condition_advised_toast": "Advies opgeslagen",
 	"condition_portal_components": "De onderdelen",
-	"condition_dashboard_title": "Apparaten met aandacht",
+	"condition_dashboard_title": "Conditie vraagt aandacht",
 	"condition_dashboard_detail": "{critical} kritiek · {attention} aandacht",
 	"condition_settings": "Instellingen",
 	"condition_settings_title": "Instellingen onderdelenbeheer",

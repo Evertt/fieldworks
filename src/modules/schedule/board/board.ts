@@ -37,6 +37,11 @@ const shortDay = dateFormatter({ weekday: "short", day: "numeric", month: "short
 /** A day in a column header, e.g. `Mon 5 Oct` (in Dutch `ma 5 okt`). */
 export const formatDay = (day: Temporal.PlainDate) => shortDay(day);
 
+const weekDay = dateFormatter({ weekday: "short", day: "numeric" });
+
+/** A day in the week board's narrow column, e.g. `Mon 5`: the week above it names the month. */
+export const formatWeekDay = (day: Temporal.PlainDate) => weekDay(day);
+
 /** The week starting at `start`, e.g. `5–11 Oct 2026`. */
 export const formatWeek = (start: Temporal.PlainDate) =>
 	formatDate.range(start, start.add({ days: 6 }));

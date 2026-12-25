@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import StatTile from "#lib/components/stat-tile.svelte";
-	import { formatCents, formatNumber } from "#lib/i18n/index.ts";
+	import { formatCents, formatHours, formatNumber } from "#lib/i18n/index.ts";
 
 	import { getEngineerWork } from "../engineers.remote.ts";
 	import EngineerOrders from "./engineer-orders.svelte";
@@ -21,11 +21,7 @@
 		label={m.engineers_stats_open_orders()}
 		value={formatNumber(work.stats.openOrders)}
 	/>
-	<StatTile
-		layout="card"
-		label={m.engineers_stats_hours()}
-		value={m.common_count_hours_short({ count: work.stats.hours })}
-	/>
+	<StatTile layout="card" label={m.engineers_stats_hours()} value={formatHours(work.stats.hours)} />
 	<StatTile
 		layout="card"
 		label={m.engineers_stats_revenue()}

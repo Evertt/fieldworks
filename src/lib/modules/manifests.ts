@@ -63,6 +63,11 @@ interface ModuleParts {
 	 */
 	portal?: { label: () => string; icon: Component };
 	/**
+	 * The tab of its page in the engineer portal (`routes/(field)/my/+page.svelte`, e.g. an engineer's
+	 * hours), as `portal` is for the customer portal's. A tab is narrow, so its label is a word.
+	 */
+	field?: { label: () => string; icon: Component };
+	/**
 	 * The order types the module makes orders of or works with (e.g. maintenance plans'), which a
 	 * tenant can't hide from the order form while the module is on (`requiredOrderTypes()` in
 	 * `#lib/orders/server/types.ts`).
@@ -105,13 +110,15 @@ type PagesOf<Kind extends string> = {
  * The pages of a module that the core links to, as route ids for `resolve()`, by where its
  * `routes/` has them (`modulePages()` in `scripts/modules/routes.ts`): its section
  * (`routes/(app)/+page.svelte`, the sidebar's entry), its settings (`routes/(app)/settings/`, which
- * the organization's settings link to while it's on; every member reads it, managers change it) and
- * its page in the customer portal (`routes/(customer)/portal/`, with `portal` for its entry).
+ * the organization's settings link to while it's on; every member reads it, managers change it),
+ * its page in the customer portal (`routes/(customer)/portal/`, with `portal` for its entry) and its
+ * page in the engineer portal (`routes/(field)/my/`, with `field` for its tab).
  */
 export interface ModulePages {
 	home?: PagesOf<"home">;
 	settings?: PagesOf<"settings">;
 	portal?: PagesOf<"portal">;
+	field?: PagesOf<"field">;
 }
 
 /** Each module's pages (see `ModulePages`), by its id. */

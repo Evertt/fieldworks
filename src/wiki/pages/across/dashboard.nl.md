@@ -11,17 +11,17 @@ summary: De startpagina van kantoor, met de cijfers van de dag, het eerstvolgend
 </script>
 
 Een planner komt na het inloggen op het dashboard. Het begint met een groet die past bij het
-moment van de dag, en een rij tegels:
+moment van de dag, en een rij tegels, elk met een link naar wat hij telt:
 
 - **Open opdrachten**: opdrachten met de status Nieuw, Ingepland of In behandeling, hoeveel daarvan nog
   geen monteur hebben, en hoeveel opdrachten er de laatste zeven dagen zijn gemaakt, tegenover de
   zeven dagen daarvoor.
-- **Te accepteren**: opdrachten die klanten in hun portaal hebben gemeld. De tegel is een link naar
-  de opdrachtenlijst, gefilterd op die opdrachten.
+- **Te accepteren**: opdrachten die klanten in hun portaal hebben gemeld, om te
+  accepteren of af te wijzen.
 - **Spoed**: open opdrachten met de prioriteit "spoed".
 - **Omzet**: het afgeronde werk van de laatste dertig dagen, geprijsd zoals overal, tegenover de
   dertig dagen daarvoor.
-- **Apparatuur die aandacht nodig heeft**: apparaten die onderhoud nodig hebben of buiten gebruik
+- **Onderhoud nodig of buiten gebruik**: apparaten die onderhoud nodig hebben of buiten gebruik
   zijn, van alle apparaten.
 
 Onder de tegels staan kaarten: de volgende zes ingeplande opdrachten met klant, apparaten, monteur
@@ -52,7 +52,7 @@ Kies een soort om alleen die opdrachten te zien.
 De pagina vraagt zijn gegevens op in twee queries, `getDashboard` (de tegels en de komende
 opdrachten) en `getCharts`, allebei achter de gate `forMembers`, en elke select
 erin is beperkt met `inTenant()`. De omzet is geen som in SQL: elke afgeronde opdracht wordt geprijsd
-met `priceOrders()`, omdat de modules prijzen aanpassen. Zie <SourceLink path="src/routes/(app)/(dashboard)/dashboard.remote.ts" line={25}>getDashboard</SourceLink>.
+met `priceOrders()`, omdat de modules prijzen aanpassen. Zie <SourceLink path="src/routes/(app)/(dashboard)/dashboard.remote.ts" line={30}>getDashboard</SourceLink>.
 
 Modules komen op de pagina via twee slots (plekken waar een module iets in kan zetten) in <SourceLink path="src/lib/dashboard/extensions.ts" line={9}>dashboard.stats</SourceLink> (elk een
 `StatTile`) en <SourceLink path="src/lib/dashboard/extensions.ts" line={17}>dashboard.cards</SourceLink>.

@@ -6,12 +6,10 @@
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
-	import { page } from "$app/state";
 	import BuildingIcon from "@lucide/svelte/icons/building-2";
 	import CalendarIcon from "@lucide/svelte/icons/calendar-days";
 	import InboxIcon from "@lucide/svelte/icons/inbox";
 	import SearchIcon from "@lucide/svelte/icons/search";
-	import type { Component } from "svelte";
 
 	import { getCurrentTenant, getCurrentUser } from "#lib/auth/session.remote.ts";
 	import { watchTenantChanges } from "#lib/components/activity/activity.remote.ts";
@@ -21,6 +19,7 @@
 	import { undo } from "../(app)/undo.remote.ts";
 	import { getViewAs } from "../demo.remote.ts";
 	import PhoneShell from "../phone-shell.svelte";
+	import TabBar, { at, type Tab } from "../tab-bar.svelte";
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
 	import NotificationBell from "./notification-bell.svelte";
@@ -37,30 +36,34 @@
 	);
 
 	const home = resolve("/(planner)/planner");
-	const tabs = $derived<{ label: string; href: string; icon: Component; under?: string }[]>([
-		{ label: m.portal_planner_to_do(), href: home, icon: InboxIcon },
+	// An order's page is reached from any tab, and marks none.
+	const tabs = $derived<Tab[]>([
 		{
+			id: "to-do",
+			label: m.portal_planner_to_do(),
+			href: home,
+			icon: InboxIcon,
+			current: at(home),
+		},
+		{
+			id: "day",
 			label: m.portal_planner_day(),
 			href: resolve("/(planner)/planner/day"),
 			icon: CalendarIcon,
 		},
 		{
+			id: "search",
 			label: m.portal_planner_search(),
 			href: resolve("/(planner)/planner/search"),
 			icon: SearchIcon,
 		},
 		{
+			id: "customers",
 			label: m.customers_title(),
 			href: resolve("/(planner)/planner/customers"),
 			icon: BuildingIcon,
 		},
 	]);
-	/** A page under a tab marks it; an order's page is reached from any, and marks none. */
-	const current = $derived(
-		tabs.findLast(({ href }) =>
-			href === home ? page.url.pathname === home : page.url.pathname.startsWith(href),
-		)?.href,
-	);
 </script>
 
 <PhoneShell
@@ -77,31 +80,6 @@
 		<NotificationBell />
 	{/snippet}
 	{#snippet foot()}
-		<nav
-			class="sticky bottom-0 z-20 border-t bg-card/95 pb-(--safe-area-bottom) backdrop-blur"
-			aria-label={m.portal_planner_title()}
-		>
-			<ul class="grid grid-cols-4">
-				{#each tabs as tab (tab.href)}
-					<li class="flex">
-						<a
-							href={tab.href}
-							aria-current={tab.href === current ? "page" : undefined}
-							class={[
-								"flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-1 pt-1.5 pb-1 text-[0.6875rem] leading-none font-medium outline-none focus-visible:bg-muted",
-								tab.href === current ? "text-primary" : "text-muted-foreground",
-							]}
-						>
-							<tab.icon
-								class="size-6"
-								aria-hidden="true"
-								strokeWidth={tab.href === current ? 2.25 : 1.75}
-							/>
-							<span class="max-w-full truncate">{tab.label}</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</nav>
+		<TabBar label={m.portal_planner_title()} {tabs} />
 	{/snippet}
 </PhoneShell>

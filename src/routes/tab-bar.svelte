@@ -1,0 +1,76 @@
+<!--
+	@component
+	The tab bar at the foot of a phone shell, as a phone app's: the customer's, the engineer's and the
+	planner's. Give it the shell's tabs. A tab is marked on its page and those under it, unless it says
+	itself when (`current`, with `at()` or `under()`). It stays at the foot while the page scrolls, above a phone's
+	home indicator (`--safe-area-bottom`), as high as `--tab-bar-height` (`layout.css`). A `raised` tab
+	(the customer's scanner, in the middle) stands out over the bar.
+-->
+<script lang="ts" module>
+	import { page } from "$app/state";
+	import type { Component } from "svelte";
+
+	export interface Tab {
+		id: string;
+		label: string;
+		href: string;
+		icon: Component;
+		/** Whether it's marked, where that's not on the pages under its `href`. */
+		current?: boolean;
+		raised?: boolean;
+	}
+
+	/** The page shown and `href` as paths: a server-rendered `resolve()` is relative to the page. */
+	const paths = (href: string) =>
+		[page.url.pathname, new URL(href, page.url.href).pathname] as const;
+
+	/** Whether the page shown is `href`'s. */
+	export function at(href: string) {
+		const [shown, path] = paths(href);
+		return shown === path;
+	}
+
+	/** Whether the page shown is `href`'s or one under it. */
+	export function under(href: string) {
+		const [shown, path] = paths(href);
+		return shown === path || shown.startsWith(`${path}/`);
+	}
+</script>
+
+<script lang="ts">
+	let { label, tabs }: { /** What the tabs are of. */ label: string; tabs: Tab[] } = $props();
+</script>
+
+<nav
+	class="tab-bar sticky bottom-0 z-20 h-(--tab-bar-height) border-t bg-card/95 pb-(--safe-area-bottom) backdrop-blur print:hidden"
+	aria-label={label}
+	data-tab-bar
+>
+	<ul class="grid h-full auto-cols-fr grid-flow-col">
+		{#each tabs as tab (tab.id)}
+			{@const current = tab.current ?? under(tab.href)}
+			<li class="flex min-w-0">
+				<a
+					href={tab.href}
+					aria-current={current ? "page" : undefined}
+					class={[
+						"flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 pt-1.5 pb-1 text-[0.6875rem] leading-none font-medium outline-none focus-visible:bg-muted",
+						current ? "text-primary" : "text-muted-foreground",
+					]}
+					data-tab={tab.id}
+				>
+					{#if tab.raised}
+						<span
+							class="-mt-6 flex size-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-card"
+						>
+							<tab.icon class="size-6" aria-hidden="true" />
+						</span>
+					{:else}
+						<tab.icon class="size-6" aria-hidden="true" strokeWidth={current ? 2.25 : 1.75} />
+					{/if}
+					<span class="max-w-full truncate">{tab.label}</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+</nav>

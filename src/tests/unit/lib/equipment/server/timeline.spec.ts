@@ -166,6 +166,14 @@ describe("the customer's contact", () => {
 
 describe("an engineer", () => {
 	test("reads the unit, but not orders that aren't theirs, and names by first name", async () => {
+		// On some days the seed plans Lev on an order for this unit: those go to the story's engineer.
+		await rows(
+			`update "order" set engineer_id = (select engineer_id from "order" where number = ? and organization_id = ?)
+			 where organization_id = ? and engineer_id = (select e.id from engineer e join user u on u.id = e.user_id
+			  where u.email = ? and e.organization_id = ?) and id in (select ou.order_id from order_unit ou
+			  join equipment q on q.id = ou.equipment_id where q.serial_number = ? and q.organization_id = ?)`,
+			[story.number, shltrId, shltrId, shltr.engineer.email, shltrId, serial, shltrId],
+		);
 		const page = await as(shltr.engineer, () => data(getFieldUnitTimeline, { serial }));
 		const entries = await wholeTimeline(shltr.engineer, getFieldUnitTimeline);
 		expect(ofStory(entries)).toEqual([]);

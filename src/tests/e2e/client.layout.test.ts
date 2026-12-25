@@ -97,6 +97,16 @@ describe("the customer portal on a phone", () => {
 		});
 	});
 
+	test("the server's own page marks the tab too, before the app starts", async () => {
+		const { page } = app;
+		const answer = await page.request.get(new URL("/portal/orders", page.url()).href);
+		const html = await answer.text();
+		const current = [...html.matchAll(/<a\b[^>]*data-tab="(\w+)"[^>]*>/g)]
+			.filter(([tag]) => tag.includes('aria-current="page"'))
+			.map(([, id]) => id);
+		expect(current).toEqual(["orders"]);
+	});
+
 	test("its controls are as large as a tap, the fields' text too large to zoom", async () => {
 		const { page } = app;
 		await app.go("/portal/report");

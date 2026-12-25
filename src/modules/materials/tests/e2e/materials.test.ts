@@ -141,7 +141,7 @@ describe("in North", () => {
 		await app.go("/");
 		const card = page.locator("[data-stat-tile]", { hasText: "Low stock" });
 		expect(await card.locator("[data-stat-value]").innerText()).toBe(String(low));
-		await card.getByRole("link", { name: "View" }).click();
+		await card.click();
 		await page.waitForURL(
 			(url) => url.pathname === "/materials" && url.search === "?stock=out,low",
 		);

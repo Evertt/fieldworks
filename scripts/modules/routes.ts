@@ -137,19 +137,21 @@ export const MODULE_PAGES = {
 	home: "(app)/+page.svelte",
 	settings: "(app)/settings/+page.svelte",
 	portal: "(customer)/portal/+page.svelte",
+	field: "(field)/my/+page.svelte",
 } as const;
 
 /**
  * The pages of a module that the core links to, by where its `routes/` has them (no `module.ts`
  * names them): its section (`MODULE_PAGES.home`, the sidebar's entry), its settings (`.settings`,
- * which the organization's settings link to) and its page in the customer portal (`.portal`, the
- * portal's entry). As route ids, for `resolve()`.
+ * which the organization's settings link to), its page in the customer portal (`.portal`, the
+ * portal's entry) and its page in the engineer portal (`.field`, a tab there). As route ids, for `resolve()`.
  */
 export function modulePages(module: Pick<ModuleFolder, "id" | "routeFiles">) {
 	const has = (file: string) => module.routeFiles.includes(file);
-	const pages: { home?: string; settings?: string; portal?: string } = {};
+	const pages: { home?: string; settings?: string; portal?: string; field?: string } = {};
 	if (has(MODULE_PAGES.home)) pages.home = `/(app)/${MODULES_GROUP}/${module.id}`;
 	if (has(MODULE_PAGES.settings)) pages.settings = `/(app)/${MODULES_GROUP}/${module.id}/settings`;
 	if (has(MODULE_PAGES.portal)) pages.portal = `/(customer)/${MODULES_GROUP}/${module.id}/portal`;
+	if (has(MODULE_PAGES.field)) pages.field = `/(field)/${MODULES_GROUP}/${module.id}/my`;
 	return pages;
 }

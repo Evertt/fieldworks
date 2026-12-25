@@ -119,7 +119,7 @@
 	"condition_portal_advise": "Save advice",
 	"condition_advised_toast": "Advice saved",
 	"condition_portal_components": "Its components",
-	"condition_dashboard_title": "Units needing attention",
+	"condition_dashboard_title": "Condition needs attention",
 	"condition_dashboard_detail": "{critical} critical · {attention} attention",
 	"condition_settings": "Settings",
 	"condition_settings_title": "Component settings",

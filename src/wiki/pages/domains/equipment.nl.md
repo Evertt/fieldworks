@@ -71,7 +71,7 @@ terug naar dezelfde code; iemand van een ander bedrijf, of een klant die het app
 klant scant, krijgt "niet gevonden", alsof de code niet bestaat.
 
 **Scannen in de portalen.** De camera-app van een telefoon leest de code, en de portalen zelf ook:
-de tab Scannen van het klantportaal en de scanknop in de kop van het monteursportaal openen de
+de tab Scannen van het klantportaal en die van het monteursportaal openen de
 camera op het hele scherm. Ze openen alleen de codes van deze app; van een andere code zeggen ze dat
 die niet van ons is, en ze gaan nooit naar een andere site. Zonder camera, of als de camera
 geweigerd is, kun je het serienummer typen dat onder de code staat, en dan opent dat apparaat.

@@ -26,6 +26,7 @@
 	import { crashSwitches } from "#lib/errors/crash-switch.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatCents, formatDate, formatNumber } from "#lib/i18n/index.ts";
+	import { attentionStatuses, doneOrderStatuses, openOrderStatuses } from "#lib/models.ts";
 	import { OrderLink } from "#lib/orders/components.ts";
 	import { unitsSummary, orderPriorityDisplay } from "#lib/orders/index.ts";
 
@@ -69,6 +70,8 @@
 		return { direction, tone, text: m.dashboard_trend_revenue({ change: formatShare(share) }) };
 	});
 
+	const orders = resolve("/(app)/orders");
+
 	// Live: when anyone changes something, the numbers, charts and recent activity are asked for
 	// again (once for a burst of changes). The modules' stat cards look after their own.
 	refreshOnActivity(() =>
@@ -99,22 +102,18 @@
 		value={formatNumber(data.open.total)}
 		detail={m.dashboard_without_engineer({ count: formatNumber(data.open.unassigned ?? 0) })}
 		trend={madeTrend}
+		href="{orders}?status={openOrderStatuses.join(',')}"
 	/>
 	<!-- The orders customers reported in their portal, to accept or reject: opens the list of them. -->
-	<a
-		href={`${resolve("/(app)/orders")}?status=awaiting_acceptance`}
-		class="flex rounded-lg transition-opacity *:flex-1 hover:opacity-80"
-		data-awaiting-link
-	>
-		<StatTile
-			layout="stacked"
-			icon={InboxIcon}
-			tone="info"
-			label={m.dashboard_awaiting_acceptance()}
-			value={formatNumber(data.awaiting)}
-			detail={m.dashboard_awaiting_acceptance_description()}
-		/>
-	</a>
+	<StatTile
+		layout="stacked"
+		icon={InboxIcon}
+		tone="info"
+		label={m.dashboard_awaiting_acceptance()}
+		value={formatNumber(data.awaiting)}
+		href="{orders}?status=awaiting_acceptance"
+		detail={m.dashboard_awaiting_acceptance_description()}
+	/>
 	<StatTile
 		layout="stacked"
 		icon={SirenIcon}
@@ -122,6 +121,7 @@
 		label={m.dashboard_urgent()}
 		value={formatNumber(data.open.urgent ?? 0)}
 		detail={m.dashboard_urgent_description()}
+		href="{orders}?status={openOrderStatuses.join(',')}&priority=urgent"
 	/>
 	<StatTile
 		layout="stacked"
@@ -131,6 +131,7 @@
 		value={formatCents(data.revenue.total)}
 		detail={m.dashboard_revenue_orders({ count: data.revenue.orders })}
 		trend={revenueTrend}
+		href="{orders}?status={doneOrderStatuses.join(',')}"
 	/>
 	<StatTile
 		layout="stacked"
@@ -139,6 +140,7 @@
 		label={m.dashboard_attention()}
 		value={formatNumber(data.fleet.attention ?? 0)}
 		detail={m.dashboard_attention_of({ count: data.fleet.total })}
+		href="{resolve('/(app)/equipment')}?status={attentionStatuses.join(',')}"
 	/>
 	<ExtensionSlot point={stats} props={{}} />
 </div>

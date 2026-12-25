@@ -1,0 +1,38 @@
+<!--
+	@component
+	The engineer portal's tab bar (`../tab-bar.svelte`): their work, the pages of the tenant's modules
+	(their hours, their trips) and the camera's QR scanner. A job, a unit or a location is under
+	their work.
+-->
+<script lang="ts">
+	import { resolve } from "$app/paths";
+	import ClipboardListIcon from "@lucide/svelte/icons/clipboard-list";
+	import ScanLineIcon from "@lucide/svelte/icons/scan-line";
+
+	import { portalModulePages } from "../module-pages.ts";
+	import TabBar, { type Tab, under } from "../tab-bar.svelte";
+
+	let { tenantModules }: { tenantModules: readonly string[] } = $props();
+
+	const home = resolve("/(field)/my");
+	const scan = resolve("/(field)/my/scan");
+
+	const tabs = $derived<Tab[]>([
+		{
+			id: "work",
+			label: m.portal_title(),
+			href: home,
+			icon: ClipboardListIcon,
+			current: under(home) && !under(scan),
+		},
+		...portalModulePages("field", tenantModules).map(({ id, label, icon, route }) => ({
+			id,
+			label: label(),
+			icon,
+			href: resolve(route),
+		})),
+		{ id: "scan", label: m.common_scan_tab(), href: scan, icon: ScanLineIcon },
+	]);
+</script>
+
+<TabBar label={m.portal_tabs()} {tabs} />

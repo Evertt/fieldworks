@@ -127,14 +127,12 @@
 			<div class="flex flex-wrap items-center gap-2 border-t pt-3 text-sm" data-absence={row.id}>
 				<div class="mr-auto">
 					<strong
-						>{#if !own}{name} ·
-						{/if}{type ?? m.workforce_sick()}</strong
+						>{#if !own}{name + " · "}{/if}{type ?? m.workforce_sick()}</strong
 					>
 					<p>
 						{row.kind === "leave" && !row.start.equals(row.lastDay)
 							? formatDate.range(row.start, row.lastDay)
-							: formatDate(row.start)}{#if row.minutes}
-							· {formatMinutes(row.minutes)}{/if}
+							: formatDate(row.start)}{#if row.minutes}{" · " + formatMinutes(row.minutes)}{/if}
 					</p>
 					<p class="text-muted-foreground">
 						{row.kind === "leave"

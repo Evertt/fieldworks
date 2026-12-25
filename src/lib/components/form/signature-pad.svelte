@@ -80,6 +80,8 @@
 		{@attach prepare}
 		aria-label={label}
 		aria-invalid={invalid || undefined}
+		tabindex="-1"
+		data-problem-focus
 		class={[
 			"h-48 w-full touch-none rounded-lg border-2 border-dashed bg-white",
 			invalid ? "border-destructive" : "border-input",

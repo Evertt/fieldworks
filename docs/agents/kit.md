@@ -17,8 +17,17 @@ before writing the code.
   (`#lib/server/activity/version.ts`). What a part of a form holds outside its fields (rows) comes
   back with the form's draft through `partSnapshot()` (`form-snapshot.ts`), never through
   SvelteKit's `snapshot()`. A key figure is a `<StatTile>` (`layout="card"` on a page,
-  `"figure"` in a card). `PageHeader` titles the tab, so no `<title>` beside it
+  `"figure"` in a card); with an `href` the whole tile opens the records behind the number. `PageHeader` titles the tab, so no `<title>` beside it
   (`src/tests/unit/record-pages.spec.ts`).
+- **A refused form shows its first problem**: `<SubmitButton>` does that for the form it's in
+  (`#lib/components/form/first-problem.svelte.ts`), so end every form with it, or with
+  `<FormActions>`, which stays in view while a long form scrolls. A field of more than one control
+  marks the one to focus with `data-problem-focus`.
+- **A bar at the foot of the screen** takes `{@attach footBar}` (`#lib/components/foot-bar.ts`), so
+  that notifications and focused fields keep clear of it. The tab bar's height is
+  `--tab-bar-height` (`src/routes/layout.css`).
+- **A dot at the start of an `{#if}`** is an expression, `{#if x}{" · " + x}{/if}`: Svelte drops
+  the space of a line break there (`src/tests/unit/separators.spec.ts`).
 - **A record's extension points** are one `defineRecordPoints("<domain>", { detail, listColumns,
 bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`, `.list.columns`, `.list.bulk`),
   passed to `RecordPage` as `slots={points.detail}`. A point's contributions (slots, bulk actions,
@@ -47,7 +56,8 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`, `.list.columns`
   - `<AppearanceSwitchers>` for the language, theme and mode;
   - `<SignOutButton>`, using the one `signOut` in `#lib/auth/session.remote.ts`;
   - `<NavSidebar>` for a sidebar's navigation;
-  - `<PhoneShell>` for the engineer's and the planner's phone pages (header, column, tab bar);
+  - `<PhoneShell>` for the engineer's and the planner's phone pages (header, column);
+  - `<TabBar>` for the tabs at a phone shell's foot, the customer portal's too;
   - `getCurrentUser` (in `#lib/auth/session.remote.ts`) for who's signed in;
   - `useTenantOrderTypes()` for a layout to name the order types.
 

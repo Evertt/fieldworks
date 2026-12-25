@@ -86,7 +86,7 @@ describe("checkModules", () => {
 
 	test("refuses a page that module.ts names, which is where routes/ has it", () => {
 		expect(check([module("a", { declaredPages: ["route", "settings"] })])).toEqual([
-			"src/modules/a/module.ts: route: is where routes/ has the page now (routes/(app)/+page.svelte, routes/(app)/settings/+page.svelte, routes/(customer)/portal/+page.svelte), so drop it.",
+			"src/modules/a/module.ts: route: is where routes/ has the page now (routes/(app)/+page.svelte, routes/(app)/settings/+page.svelte, routes/(customer)/portal/+page.svelte, routes/(field)/my/+page.svelte), so drop it.",
 			expect.stringMatching(
 				/^src\/modules\/a\/module\.ts: settings: is where routes\/ has the page/,
 			),
@@ -101,6 +101,17 @@ describe("checkModules", () => {
 		]);
 		expect(check([module("a", { declaresPortal: true })])).toEqual([
 			"src/modules/a/module.ts: portal: is the entry of the module's page in the customer portal, which is routes/(customer)/portal/+page.svelte; it has none.",
+		]);
+	});
+
+	test("asks a page in the engineer portal for its tab there, and back", () => {
+		const routeFiles = ["(field)/my/+page.svelte"];
+		expect(check([module("a", { routeFiles, declaresField: true })])).toEqual([]);
+		expect(check([module("a", { routeFiles })])).toEqual([
+			"src/modules/a/module.ts: the module has a page in the engineer portal (routes/(field)/my/+page.svelte), so it declares field: { label, icon } for the portal's navigation.",
+		]);
+		expect(check([module("a", { declaresField: true })])).toEqual([
+			"src/modules/a/module.ts: field: is the entry of the module's page in the engineer portal, which is routes/(field)/my/+page.svelte; it has none.",
 		]);
 	});
 

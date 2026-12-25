@@ -134,7 +134,7 @@
 		<Popover.Root>
 			<Popover.Trigger disabled={disabled || !units.length}>
 				{#snippet child({ props })}
-					<Button {...props} variant="outline" size="sm" class="self-start">
+					<Button {...props} variant="outline" size="sm" class="self-start" data-problem-focus>
 						<PlusIcon data-icon="inline-start" />
 						{m.orders_units_add()}
 					</Button>

@@ -1,6 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"workforce_title": "Hours and leave",
+	"workforce_tab": "Hours",
 	"workforce_description": "Weekly timesheets, leave requests and sickness reports.",
 	"workforce_option": "Project or leave type",
 	"workforce_contract": "Contract hours",

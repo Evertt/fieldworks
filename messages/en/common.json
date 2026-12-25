@@ -274,6 +274,20 @@
 			}
 		}
 	],
+	"common_form_problems": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} field needs attention",
+				"countPlural=*": "{countText} fields need attention"
+			}
+		}
+	],
 	"common_count_units": [
 		{
 			"declarations": [

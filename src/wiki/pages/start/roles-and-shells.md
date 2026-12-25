@@ -53,13 +53,15 @@ the customer portal or the planner's pages.
 For field engineers, on a phone: a phone app, with buttons, rows and fields as large as a thumb
 needs. On a desk's screen it shows inside a phone, as the engineer sees it. It starts at `/my`: the
 orders planned for the engineer, by day, and the recent ones. An order opens to what the engineer needs on site: the job, the units, the
-site and its access notes, the customer's contact with call and email buttons.
+site and its access notes, the customer's contact with call and email buttons. The tabs at the foot
+of the screen are **My work**, the pages of the modules the organization has (**Trips**, **Hours**)
+and **Scan**.
 
 On a scheduled order the engineer taps **On my way** when they set out, which the customer reads
 in their portal and is told of; then they start the job (or start it at once), register their time, adds notes and photos, and completes it: the customer
 signs on the screen, and so does the engineer. Scanning a unit's or a place's QR code opens it in
 this portal, with the engineer's open orders for it, a unit also with its manuals and documents
-to open on the spot and its timeline (see [A unit's timeline](/wiki/domains/unit-timeline)): with the phone's camera, or with the scan button in the portal's header,
+to open on the spot and its timeline (see [A unit's timeline](/wiki/domains/unit-timeline)): with the phone's camera, or with the **Scan** tab,
 which reads the code in the app.
 
 An engineer sees only the orders assigned to them. The role is `engineer`, and the account is

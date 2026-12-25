@@ -27,8 +27,8 @@
 			<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 				<Badge variant={i === 0 ? given.tone : "neutral"}>{given.name}</Badge>
 				<span class="text-xs text-muted-foreground tabular-nums">
-					{formatDateTime(given.at)}{#if given.by !== undefined}
-						· {given.by || m.automations_by_itself()}{/if}
+					{formatDateTime(given.at)}{#if given.by !== undefined}{" · " +
+							(given.by || m.automations_by_itself())}{/if}
 				</span>
 			</div>
 			{#if given.note}<p class="text-sm whitespace-pre-line">{given.note}</p>{/if}

@@ -154,20 +154,27 @@ export function checkModules(
 		for (const key of module.declaredPages ?? []) {
 			problems.push(
 				`${where}/module.ts: ${key}: is where routes/ has the page now (routes/${MODULE_PAGES.home}, ` +
-					`routes/${MODULE_PAGES.settings}, routes/${MODULE_PAGES.portal}), so drop it.`,
+					`routes/${MODULE_PAGES.settings}, routes/${MODULE_PAGES.portal}, ` +
+					`routes/${MODULE_PAGES.field}), so drop it.`,
 			);
 		}
-		const hasPortalPage = module.routeFiles.includes(MODULE_PAGES.portal);
-		if (hasPortalPage && !module.declaresPortal) {
-			problems.push(
-				`${where}/module.ts: the module has a page in the customer portal (routes/${MODULE_PAGES.portal}), ` +
-					`so it declares portal: { label, icon } for the portal's navigation.`,
-			);
-		} else if (module.declaresPortal && !hasPortalPage) {
-			problems.push(
-				`${where}/module.ts: portal: is the entry of the module's page in the customer portal, ` +
-					`which is routes/${MODULE_PAGES.portal}; it has none.`,
-			);
+		// A page in a portal has its entry in that portal's navigation, and the other way round.
+		for (const [key, portal, declared] of [
+			["portal", "the customer portal", module.declaresPortal],
+			["field", "the engineer portal", module.declaresField],
+		] as const) {
+			const hasPage = module.routeFiles.includes(MODULE_PAGES[key]);
+			if (hasPage && !declared) {
+				problems.push(
+					`${where}/module.ts: the module has a page in ${portal} (routes/${MODULE_PAGES[key]}), ` +
+						`so it declares ${key}: { label, icon } for the portal's navigation.`,
+				);
+			} else if (declared && !hasPage) {
+				problems.push(
+					`${where}/module.ts: ${key}: is the entry of the module's page in ${portal}, ` +
+						`which is routes/${MODULE_PAGES[key]}; it has none.`,
+				);
+			}
 		}
 
 		if (module.declaredId && module.declaredId !== module.id) {

@@ -1,6 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"portal_title": "My work",
+	"portal_tabs": "Engineer portal",
 	"portal_order_page_title": "{number} · My work",
 	"portal_today": "Today",
 	"portal_tomorrow": "Tomorrow",

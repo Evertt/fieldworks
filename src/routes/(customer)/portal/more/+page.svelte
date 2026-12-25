@@ -12,14 +12,14 @@
 
 	import AppearanceSwitchers from "../../../appearance-switchers.svelte";
 	import { getViewAs } from "../../../demo.remote.ts";
+	import { portalModulePages } from "../../../module-pages.ts";
 	import SignOutButton from "../../../sign-out-button.svelte";
 	import ViewAs from "../../../view-as.svelte";
-	import { portalModulePages } from "../../module-pages.ts";
 
 	const [me, tenantModules, viewAs] = $derived(
 		await Promise.all([getCurrentUser(), getTenantModules(), getViewAs()]),
 	);
-	const pages = $derived(portalModulePages(tenantModules));
+	const pages = $derived(portalModulePages("portal", tenantModules));
 	const initials = $derived(
 		me.name
 			.split(/\s+/)

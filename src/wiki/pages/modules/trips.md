@@ -13,7 +13,7 @@ Enable **Schedule** and **Trips**. In **New trip**, enter how many people you ne
 
 ## Join a trip
 
-Open **Trips** above your work and choose **I’m available**. You can withdraw until the office assigns you. The bell tells you when you join the crew. Open a stop to see the order or navigate to your next visit. You only see the stops you still work on.
+Open the **Trips** tab in the app and choose **I’m available**. You can withdraw until the office assigns you. The bell tells you when you join the crew. Open a stop to see the order or navigate to your next visit. You only see the stops you still work on.
 
 ## Assign people
 

@@ -20,7 +20,7 @@
 			}
 		}
 	],
-	"dashboard_attention": "Apparatuur die aandacht nodig heeft",
+	"dashboard_attention": "Onderhoud nodig of buiten gebruik",
 	"dashboard_attention_of": [
 		{
 			"declarations": [

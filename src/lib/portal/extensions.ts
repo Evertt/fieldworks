@@ -16,9 +16,6 @@ export const order = defineSlot<{ number: string; id: number; changed: () => voi
 	"portal.order",
 );
 
-/** Links to the engineer's own tools above the list of visits. */
-export const home = defineSlot<Record<string, never>>("portal.home");
-
 /** Order of the signed-in engineer's visits, within one local day. Defaults to appointment time. */
 export const visitSequence = defineCollector<
 	number[],

@@ -26,16 +26,6 @@
 			critical: formatNumber(data.critical),
 			attention: formatNumber(data.attention),
 		})}
-	>
-		{#snippet action()}
-			<!-- The Connect page, filtered to the units that need attention. -->
-			<Button
-				variant="outline"
-				size="sm"
-				href="{resolve('/(app)/(modules)/condition')}?status=critical,attention"
-			>
-				{m.common_view()}
-			</Button>
-		{/snippet}
-	</StatTile>
+		href="{resolve('/(app)/(modules)/condition')}?status=critical,attention"
+	/>
 </div>

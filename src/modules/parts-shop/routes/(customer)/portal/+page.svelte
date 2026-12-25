@@ -22,6 +22,7 @@
 	import AppBar from "#lib/client/app-bar.svelte";
 	import Callout from "#lib/components/callout.svelte";
 	import FilterChips from "#lib/components/filter-chips.svelte";
+	import { footBar } from "#lib/components/foot-bar.ts";
 	import { formatCents, formatDate, formatNumber } from "#lib/i18n/index.ts";
 	import Checkout from "#modules/parts-shop/client/checkout.svelte";
 	import { getClientShop } from "#modules/parts-shop/client/client-shop.remote.ts";
@@ -210,12 +211,14 @@
 </div>
 
 {#if count}
-	<a
-		href="#checkout"
-		class="sticky bottom-[calc(var(--tab-bar-height)+0.75rem)] z-10 flex min-h-13 items-center justify-between gap-3 self-stretch rounded-xl bg-primary px-5 py-3 text-base font-semibold text-primary-foreground shadow-lg"
-		data-cart-bar
-	>
-		<span>{m.shop_cart_count({ count })}</span>
-		<span class="tabular-nums">{formatCents(total)}</span>
-	</a>
+	<div class="sticky bottom-(--tab-bar-height) z-10 self-stretch pb-3" {@attach footBar}>
+		<a
+			href="#checkout"
+			class="flex min-h-13 items-center justify-between gap-3 rounded-xl bg-primary px-5 py-3 text-base font-semibold text-primary-foreground shadow-lg"
+			data-cart-bar
+		>
+			<span>{m.shop_cart_count({ count })}</span>
+			<span class="tabular-nums">{formatCents(total)}</span>
+		</a>
+	</div>
 {/if}

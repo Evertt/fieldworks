@@ -79,8 +79,16 @@ describe("a unit's timeline", () => {
 			await hydrated(page);
 			const timeline = page.locator("[data-unit-timeline]");
 			await timeline.locator("[data-timeline-entry]").first().waitFor();
-			// The unit's installation at least; the story's order isn't theirs.
-			expect((await entries(page)).join("\n")).toContain("Installed");
+			// The story's order isn't theirs, so the unit's installation is what's newest. On some days
+			// the seed plans them on another order for the unit: then its door's openings come first.
+			const theirs = await value<number>(
+				`select count(*) from order_unit ou join "order" o on o.id = ou.order_id
+				 join equipment q on q.id = ou.equipment_id join engineer e on e.id = o.engineer_id
+				 join user u on u.id = e.user_id
+				 where q.serial_number = ? and q.organization_id = ? and u.email = ?`,
+				[await serial(), shltr.id, users.shltrEngineer],
+			);
+			expect((await entries(page)).join("\n")).toContain(theirs ? "opened" : "Installed");
 			expect(await fitsWidth(page)).toBe(true);
 			if (shots) await page.screenshot({ path: `${shots}/engineer.png`, fullPage: true });
 		} finally {

@@ -168,7 +168,7 @@ describe("elsewhere", () => {
 		expect(await tile.innerText()).toContain(
 			`${counts.critical} critical · ${counts.attention} attention`,
 		);
-		await tile.getByRole("link", { name: "View" }).click();
+		await tile.getByRole("link").click();
 		await page.waitForURL((url) => url.pathname === "/condition");
 		await app.tableSettled();
 		// The rows that do: the components that do, and the units without components that do.

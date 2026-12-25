@@ -1,14 +1,13 @@
 <!--
 	@component
-	The engineer portal's shell (`../phone-shell.svelte`), made for a phone in the field: with the QR
-	scanner and the bell in its header.
+	The engineer portal's shell (`../phone-shell.svelte`), made for a phone in the field: with the bell in
+	its header, and its tabs (their work, the modules' pages, the QR scanner) at its foot.
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import HardHatIcon from "@lucide/svelte/icons/hard-hat";
-	import ScanLineIcon from "@lucide/svelte/icons/scan-line";
 
-	import { getCurrentUser } from "#lib/auth/session.remote.ts";
+	import { getCurrentUser, getTenantModules } from "#lib/auth/session.remote.ts";
 	import BugReportButton from "#lib/bug-reports/bug-report-button.svelte";
 	import { provideChangeFeed } from "#lib/components/activity/change-feed.svelte.ts";
 
@@ -19,6 +18,7 @@
 	import { watchFieldChanges } from "./my/portal.remote.ts";
 	import NoteOutbox from "./note-outbox.svelte";
 	import NotificationBell from "./notification-bell.svelte";
+	import TabBar from "./tab-bar.svelte";
 
 	let { children }: LayoutProps = $props();
 
@@ -28,7 +28,9 @@
 	const orderTypes = useTenantOrderTypes();
 
 	// The engineer by their name as the tenant knows them (their record's).
-	const [me, , viewAs] = $derived(await Promise.all([getCurrentUser(), orderTypes, getViewAs()]));
+	const [me, , viewAs, tenantModules] = $derived(
+		await Promise.all([getCurrentUser(), orderTypes, getViewAs(), getTenantModules()]),
+	);
 </script>
 
 <PhoneShell
@@ -47,17 +49,10 @@
 		<!-- Only while it records or waits to be sent (the menu starts it), and only its dot, no
 			time beside it: a phone's header has no room for it. -->
 		<BugReportButton compact whileActive />
-		<!-- A unit's or location's QR code, read with the camera (`qr-scanner.svelte`). -->
-		<Button
-			variant="ghost"
-			size="icon"
-			href={resolve("/(field)/my/scan")}
-			aria-label={m.common_scan_title()}
-			data-scan-button
-		>
-			<ScanLineIcon class="size-5" />
-		</Button>
 		<NotificationBell />
+	{/snippet}
+	{#snippet foot()}
+		<TabBar {tenantModules} />
 	{/snippet}
 	{#snippet banner()}
 		{#if __MOBILE_BACKEND__ && me.noteOwner}{#key me.noteOwner}<NoteOutbox

@@ -50,10 +50,11 @@ describe("an order", () => {
 
 	test("its edit form says when someone else changed it, without reloading", async () => {
 		// A quote, which no other test needs, and not the newest order: deleting that would free its
-		// number for the next one. Nor one shared with a partner, which stays.
+		// number for the next one. Nor one shared with a partner, which stays, nor one of the seed's
+		// call-outs (the newest breakdowns), whose response times the contracts' tests look for.
 		[{ number }] = await rows<{ number: string }>(
 			`select number from "order" where organization_id = ? and status = 'quote'
-			 and id not in (select order_id from partner_share) order by id desc limit 1 offset 1`,
+			 and type <> 'breakdown' and id not in (select order_id from partner_share) order by id desc limit 1 offset 1`,
 			[north.id],
 		);
 		await anouk.go(`/orders/${number}/edit`);

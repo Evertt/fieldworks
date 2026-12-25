@@ -97,7 +97,6 @@ export const placeNames: Record<string, () => string> = {
 	"orders.detail.side": m.wiki_place_order,
 	"orders.form": m.wiki_place_order_form,
 	"partner-programme.client.wallet": m.wiki_place_wallet,
-	"portal.home": m.wiki_place_engineer_home,
 	"portal.order": m.wiki_place_job,
 };
 

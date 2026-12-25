@@ -23,11 +23,6 @@
 		label={m.energy_dashboard_title()}
 		value={formatNumber(data.open)}
 		detail={m.energy_dashboard_detail({ active: formatNumber(data.active) })}
-	>
-		{#snippet action()}
-			<Button variant="outline" size="sm" href={resolve("/(app)/(modules)/energy")}>
-				{m.common_view()}
-			</Button>
-		{/snippet}
-	</StatTile>
+		href={resolve("/(app)/(modules)/energy")}
+	/>
 </div>

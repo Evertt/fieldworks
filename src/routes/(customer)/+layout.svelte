@@ -41,7 +41,7 @@
 	<!-- On paper only the page (e.g. a work order to print): no bars, and no flex layout, which would
 		keep a sheet's named @page (`<PrintSheet>`) from applying. -->
 	<div
-		class="customer-shell mx-auto flex min-h-svh w-full max-w-xl flex-col bg-background [--tab-bar-height:calc(3.5rem+1px+var(--safe-area-bottom))] print:block print:min-h-0"
+		class="customer-shell mx-auto flex min-h-svh w-full max-w-xl flex-col bg-background print:block print:min-h-0"
 		data-customer-portal
 	>
 		<main class="relative flex flex-1 flex-col gap-5 px-4 pb-8 print:block print:p-0">

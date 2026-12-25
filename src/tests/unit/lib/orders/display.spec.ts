@@ -26,7 +26,7 @@ describeBadges("order status badges", orderStatusDisplay, [
 
 describeBadges("order priority badges", orderPriorityDisplay, [
 	["low", "Low", "neutral"],
-	["normal", "Normal", "info"],
+	["normal", "Normal", "ghost"],
 	["high", "High", "warning"],
 	["urgent", "Urgent", "danger"],
 ]);

@@ -27,25 +27,15 @@
 				layout="card"
 				label={m.maintenance_dashboard_overdue()}
 				value={formatNumber(data.overdue)}
-			>
-				{#snippet action()}
-					<Button variant="outline" size="sm" href="{list}?due=overdue" data-range="overdue">
-						{m.common_view()}
-					</Button>
-				{/snippet}
-			</StatTile>
+				href="{list}?due=overdue"
+			/>
+			<!-- The due list's default range: overdue plus the next 30 days. -->
 			<StatTile
 				layout="card"
 				label={m.maintenance_dashboard_soon()}
 				value={formatNumber(data.soon)}
-			>
-				{#snippet action()}
-					<!-- The due list's default range: overdue plus the next 30 days. -->
-					<Button variant="outline" size="sm" href={list} data-range="30-days">
-						{m.common_view()}
-					</Button>
-				{/snippet}
-			</StatTile>
+				href={list}
+			/>
 		</div>
 	</Card.Content>
 </Card.Root>

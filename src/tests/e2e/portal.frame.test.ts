@@ -73,7 +73,7 @@ describe("the engineer portal on a desk's screen", () => {
 		await expect.poll(() => page.getByRole("menu").count()).toBe(0);
 	});
 
-	test("its notifications show inside the phone's screen", async () => {
+	test("its notifications show inside the phone's screen, above the tabs", async () => {
 		const { page } = app;
 		await page.locator("main a[data-order]").first().click();
 		await page.waitForURL((url) => /^\/my\/[^/]+$/.test(url.pathname));
@@ -84,6 +84,14 @@ describe("the engineer portal on a desk's screen", () => {
 		expect(await screen(page).locator("[data-sonner-toast]").count()).toBeGreaterThan(0);
 		// Once it has slid in.
 		await expect.poll(() => inside(toast, screen(page))).toBe(true);
+		const clearOfTabs = async () => {
+			const [shown, tabs] = await Promise.all([box(toast), box(page.locator("[data-tab-bar]"))]);
+			return shown.y + shown.height <= tabs.y;
+		};
+		await expect.poll(clearOfTabs).toBe(true);
+		// Pointed at, it stays while the window becomes a phone's, where it's at the window's foot.
+		await toast.hover();
+		await onPhone(page, () => expect.poll(clearOfTabs).toBe(true));
 		await app.toast("Note added");
 	});
 

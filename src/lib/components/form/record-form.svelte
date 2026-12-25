@@ -78,25 +78,34 @@
 	const reload = useReload();
 	// A remote form keeps its issues once the page is left or its form started afresh, so only
 	// those of a submission from this one count (or from the page the server answered with).
-	let answered = $state(isFirstPage());
+	let sent = $state(isFirstPage());
+	const answered = $derived(sent && !form.pending);
 	const outdated = $derived(answered ? form.fields.version?.issues() : undefined);
 
 	const checked = $derived(preflight ? form.preflight(preflight) : form);
+
+	/** What the form sends about the record itself, which is no field to correct. */
+	const ofRecord = ["id", "version"];
+	// How many fields were refused, for the bar at the foot.
+	const problems = $derived.by(() => {
+		if (!answered) return 0;
+		const paths = (form.fields.allIssues() ?? []).map(({ path }) => path.join("."));
+		return new Set(paths.filter((path) => path && !ofRecord.includes(path))).size;
+	});
 </script>
 
 <form
 	{...checked.enhance(async ({ submit }) => {
 		// On success the server redirects to the record; otherwise the fields show what's wrong.
-		answered = false;
 		if (reload) reload.saving = true;
 		const answeredDraft = draftSent();
 		const accepted = await submitted(submit);
 		answeredDraft(accepted);
 		if (reload) reload.saving = false;
-		answered = true;
 		if (!accepted) return;
 		toast.success(done);
 	})}
+	onsubmitcapture={() => (sent = true)}
 	inert={reload?.loading}
 	class="flex flex-col gap-6"
 >
@@ -128,5 +137,5 @@
 			{/if}
 		</div>
 	{/if}
-	<FormActions pending={form.pending} {submitLabel} {cancelHref} />
+	<FormActions pending={form.pending} {submitLabel} {cancelHref} {problems} />
 </form>

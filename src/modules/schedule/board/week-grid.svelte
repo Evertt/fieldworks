@@ -10,7 +10,14 @@
 	import { cn } from "#lib/utils.ts";
 
 	import type { createBoardDrag } from "./board-drag.svelte.ts";
-	import { type BoardRow, cellKey, formatDay, load, type ScheduleOrder } from "./board.ts";
+	import {
+		type BoardRow,
+		cellKey,
+		formatDay,
+		formatWeekDay,
+		load,
+		type ScheduleOrder,
+	} from "./board.ts";
 	import { absentOn, type Schedule } from "./board.ts";
 	import { visits } from "./board.ts";
 	import OrderCard from "./order-card.svelte";
@@ -75,11 +82,12 @@
 			>
 				<span
 					class={cn(
-						"font-medium",
+						"truncate font-medium",
 						isToday && "-mx-1.5 rounded-md bg-primary px-1.5 text-primary-foreground",
 					)}
+					title={formatLongDay(day)}
 				>
-					{formatDay(day)}
+					{single ? formatDay(day) : formatWeekDay(day)}
 				</span>
 				<span class="text-xs text-muted-foreground tabular-nums">{count || ""}</span>
 			</div>
@@ -129,23 +137,25 @@
 					ondragleave={(event) => drag.leave(event, key)}
 					ondrop={row.droppable ? (event) => drag.drop(event, row.id, day) : undefined}
 				>
-					{#each absentOn(absences, day).filter((a) => a.engineerId === row.id) as item}<strong
-							class="text-xs text-destructive">{item.label ?? m.engineers_away()}</strong
-						>{/each}
-					{#if orders.length && row.id !== "unassigned"}
-						<Badge
-							variant={loadVariant[level]}
-							class={cn(
-								"h-4 px-1 text-[0.625rem] tabular-nums",
-								single ? "col-span-full justify-self-end" : "self-end",
-							)}
-							title={level === "over" ? m.schedule_over_booked() : undefined}
+					{#each absentOn(absences, day).filter((a) => a.engineerId === row.id) as item}
+						<span
+							class="col-span-full truncate rounded-sm bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground"
+							>{item.label ?? m.engineers_away()}</span
 						>
-							{m.common_count_orders({ count: orders.length })}
-						</Badge>
-					{/if}
-					{#if stops.length > 1 && typeof row.id === "number"}
-						<Sequence orders={stops} engineerId={row.id} name={row.name} {day} />
+					{/each}
+					{#if orders.length && row.id !== "unassigned"}
+						<div class="col-span-full flex flex-wrap items-center justify-end gap-x-1">
+							{#if stops.length > 1 && typeof row.id === "number"}
+								<Sequence orders={stops} engineerId={row.id} name={row.name} {day} />
+							{/if}
+							<Badge
+								variant={loadVariant[level]}
+								class="h-4 px-1 text-[0.625rem] tabular-nums"
+								title={level === "over" ? m.schedule_over_booked() : undefined}
+							>
+								{m.common_count_orders({ count: orders.length })}
+							</Badge>
+						</div>
 					{/if}
 					{#each orders as order (order.id)}
 						<!-- In a colleague's row it names its engineer, whose card is the one to drag. -->

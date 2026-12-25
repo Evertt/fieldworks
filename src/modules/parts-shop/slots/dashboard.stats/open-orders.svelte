@@ -22,10 +22,5 @@
 	label={m.shop_dashboard_open()}
 	value={formatNumber(counts.open)}
 	detail={m.shop_dashboard_to_confirm({ count: counts.placed })}
->
-	{#snippet action()}
-		<Button variant="outline" size="sm" href={resolve("/(app)/(modules)/parts-shop")}>
-			{m.common_view()}
-		</Button>
-	{/snippet}
-</StatTile>
+	href={resolve("/(app)/(modules)/parts-shop")}
+/>

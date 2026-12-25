@@ -3,9 +3,7 @@
 	import CalendarCheckIcon from "@lucide/svelte/icons/calendar-check";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
-	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatNumber } from "#lib/i18n/index.ts";
-	import { home } from "#lib/portal/extensions.ts";
 
 	import WorkCard from "../../work-card.svelte";
 	import { getMyWork } from "./portal.remote.ts";
@@ -24,7 +22,6 @@
 </svelte:head>
 
 <h1 class="text-2xl font-semibold tracking-tight">{m.portal_title()}</h1>
-<ExtensionSlot point={home} props={{}} />
 
 {#each days as group (group.day?.toString() ?? group.label)}
 	{@const next = group.orders.find((order) => order.id === work.next?.id)}

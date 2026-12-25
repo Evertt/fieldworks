@@ -63,6 +63,19 @@ test("stacked: an action at the top right, and no trend line without a trend", a
 	expect(container.querySelector("[data-stat-trend]")).toBeNull();
 });
 
+test("with an href the whole tile is the link", async () => {
+	render(StatTile, {
+		label: "Low stock",
+		value: "4",
+		layout: "stacked",
+		href: "/materials?stock=low",
+	});
+
+	const link = page.getByRole("link", { name: /Low stock/ });
+	await expect.element(link).toHaveAttribute("href", "/materials?stock=low");
+	expect(link.element().querySelector("[data-stat-tile]")).not.toBeNull();
+});
+
 test("row: the label on the left, the value on the right in the tone's colour", async () => {
 	render(StatTile, {
 		label: "Open orders",
