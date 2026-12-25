@@ -1,6 +1,6 @@
 import { appendFile } from "node:fs/promises";
 
-import { MAIL_FROM, MAIL_OUTBOX, SMTP_URL } from "$app/env/private";
+import { MAIL_FROM, MAIL_OUTBOX, MAIL_REDIRECT_TO, SMTP_URL } from "$app/env/private";
 import type { Transporter } from "nodemailer";
 
 export interface Mail {
@@ -22,12 +22,19 @@ let transport: Transporter | undefined;
  * - neither: logs it to the server console, e.g. for local development, or with `requireTransport`
  *   throws (a mail whose link gives access, which a server's log mustn't hold).
  *
+ * With `MAIL_REDIRECT_TO` set, whichever it is goes to that address, and the subject says who it was
+ * for: staging holds real customers' data, and must not mail them.
+ *
  * Answers whether it went out: `false` if it was only logged. A mail about a change goes through
  * `deliverMail()` or `mailAfterCommit()` (`./deliver.ts`), which log a failure instead of throwing.
  */
 export async function sendMail(mail: Mail, { requireTransport = false } = {}): Promise<boolean> {
 	const { attachments = [], ...content } = mail;
 	const message = { from: MAIL_FROM, ...content };
+	if (MAIL_REDIRECT_TO) {
+		message.to = MAIL_REDIRECT_TO;
+		message.subject = `[${mail.to}] ${mail.subject}`;
+	}
 	if (MAIL_OUTBOX) {
 		// Of an attachment only what it is: a test reads its mail, not a file's bytes.
 		const attached = attachments.map(({ filename, contentType }) => ({ filename, contentType }));

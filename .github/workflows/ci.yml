@@ -1,11 +1,16 @@
 # The checks and the whole test suite on every push (a pull request's included), and once they pass
-# the deploy to Cloudflare: main to production, develop to staging (with the demo data). Agents
+# the deploy to Cloudflare: main to production, develop to staging (which keeps its data). Agents
 # run the tests of what they change; this runs everything.
 name: CI
 
 on:
   push:
   workflow_dispatch:
+    inputs:
+      reseed_staging:
+        description: "On develop: replace ALL of staging's data with the demo data"
+        type: boolean
+        default: false
 
 # The token reads the repository (checkout) and nothing else: no job comments, pushes or tags, and
 # the deploys use Cloudflare's token (secrets), not GitHub's.
@@ -122,9 +127,12 @@ jobs:
         env:
           BETTER_AUTH_SECRET: set-on-cloudflare
           ORIGIN: https://fieldworks-staging.devign.workers.dev
+      # Staging holds real customers' data: without this secret its mail would go to them.
+      - name: Check that staging's mail is redirected
+        run: vp exec wrangler secret list --env staging --format json | grep -q '"MAIL_REDIRECT_TO"'
       - run: vp exec wrangler deploy --env staging
       # Staging's own secrets: its auth secret made once (sessions survive the next deploy), an
-      # ops token made anew each time, which only this job uses, to import the demo data below.
+      # ops token made anew each time, for the daily jobs and the import below.
       - name: Set staging's secrets
         run: |
           if ! vp exec wrangler secret list --env staging --format json | grep -q '"BETTER_AUTH_SECRET"'; then
@@ -136,8 +144,10 @@ jobs:
           printf '%s' "$OPS_TOKEN" | vp exec wrangler secret put OPS_TOKEN --env staging
       # The demo data (README "Demo login"), seeded as locally and imported into staging's
       # Durable Object, replacing what was there; the files the seed stored (`.photos`: the units'
-      # demo documents, the story's photos) go to staging's PHOTOS bucket with it.
+      # demo documents, the story's photos) go to staging's PHOTOS bucket with it. Only when asked for
+      # (Run workflow): since December 2026 staging holds My24Service's data, which a deploy keeps.
       - name: Load the demo data
+        if: inputs.reseed_staging
         run: |
           cp .env.example .env
           sed -i -e "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=\"$(openssl rand -base64 32)\"|" .env
