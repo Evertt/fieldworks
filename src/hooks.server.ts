@@ -101,7 +101,7 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 };
 
 /**
- * Paths anyone may open: the login page, choosing a new password (`/password`), invitations (`/invite/[id]`), better-auth's endpoints,
+ * Paths anyone may open: the login page, choosing a new password (`/password`), invitations (`/invite/[key]`), better-auth's endpoints,
  * SvelteKit's own assets, the wiki (`/wiki`, public and tenantless: signed-in members read it too,
  * and the guard leaves it alone for them), and the operations endpoints (`/_ops/daily`), which
  * check a token of their own instead of a session. By path, as some have no route.

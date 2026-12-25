@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { INVITATION_EXPIRES_IN } from "#lib/auth/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { accountLink, currentTenant } from "#lib/server/auth/index.ts";
+import { accountLink, currentTenant, invitationKey } from "#lib/server/auth/index.ts";
 import { asDeveloperIn } from "#lib/server/bug-reports/developers.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { invitation, member, organization } from "#lib/server/db/schema.ts";
@@ -49,7 +49,7 @@ export async function deliver(
 				organization: name,
 				inviter,
 				role: invited.role,
-				url: accountLink(`/invite/${invited.id}`).href,
+				url: accountLink(`/invite/${invitationKey(invited.id)}`).href,
 				expiresAt: invited.expiresAt,
 			}),
 			{ requireTransport: true },

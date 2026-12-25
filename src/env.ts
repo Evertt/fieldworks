@@ -47,6 +47,11 @@ export const variables = defineEnvVars({
 			"Optional, for local development and staging only, never in production. `true` shows the login page's demo buttons, which sign in as SHLTR's demo users without a password, and the user menus' 'View as' in SHLTR, which switches between them (`src/routes/demo.remote.ts`); anything else, or unset, hides them and refuses their sign-in.",
 		schema: (value) => value === "true",
 	},
+	REFUSE_DEMO_PASSWORD: {
+		description:
+			"Optional, for staging. `true` refuses the demo users' password, which the README publishes, on the login page: for a deployment with real customers' data next to the demo's. The demo buttons (`DEMO_SIGN_IN`) keep working; another demo user needs a new password first (Forgot your password).",
+		schema: (value) => value === "true",
+	},
 	BUG_REPORT_EMAIL: {
 		description:
 			"Optional. Who gets an email for each bug report a user records (the record button in the headers), with a link to its replay page. Without it, the mail is logged to the server console instead.",

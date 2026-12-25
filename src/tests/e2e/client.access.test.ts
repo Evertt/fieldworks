@@ -72,7 +72,7 @@ describe("portal access", () => {
 		expect(await value(`select role from invitation where id = ?`, [stored.invitation_id])).toBe(
 			"customer",
 		);
-		expect(linkInMail(contact.email)).toBe(`${baseURL}/invite/${stored.invitation_id}`);
+		expect(linkInMail(contact.email)).toContain(`${baseURL}/invite/${stored.invitation_id}.`);
 		expect(sentMail(contact.email).at(-1)!.text).toContain("a customer contact");
 	});
 

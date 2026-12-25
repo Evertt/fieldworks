@@ -630,7 +630,7 @@ describe("no second contact lookup", () => {
 			source: hand.source,
 		};
 		const write = {
-			path: "src/routes/invite/[id]/invite.remote.ts",
+			path: "src/routes/invite/[key]/invite.remote.ts",
 			source: `tx.update(portalContact).set({})`,
 		};
 		const joined = {
