@@ -22,7 +22,7 @@ visit every so many months, and the module turns each visit that comes due into 
 
 - **Plans.** A plan belongs to a unit, and has a description, an **interval in months**, the day the
   next visit is due, an order type (**maintenance** or **inspection**) and a Paused switch. You add
-  them on the unit's page, in a Maintenance card, or on a contract's page.
+  them on the unit's page, under **Add** and then in its Maintenance card, or on a contract's page.
 - **The due list** at `/maintenance`: the visits that are due, filterable by Overdue, "Overdue and the
   next 30 days" or "Overdue and the next 90 days". Select plans and choose **Create orders**: each
   plan gets an order for its unit, and its next visit moves on by one interval.

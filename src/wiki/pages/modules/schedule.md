@@ -27,7 +27,7 @@ Orders.
   refused. A planned order gets the time 09:00 unless you choose another.
 - **Planning with a dialog.** Every card also has **Schedule...**, a dialog with an engineer, a date
   and a time, which shows the problems of the order at its fields. On a narrow screen, where cards
-  cannot be dragged, it is the way to plan.
+  cannot be dragged, it is the way to plan. An order's own page opens the same dialog, with **Schedule** or **Reschedule**.
 - **Jobs of several days.** Give the last day in the dialog, and the job is on the board on each of
   them ("day 2 of 3"), in the month, on the planner's phone and in the engineer's **My work**. Dragging
   any of its cards moves the whole job. On the order's page, **Choose days** says which of those days
@@ -85,9 +85,9 @@ client's own: it applies the move optimistically and takes it back on an error
 (`board-drag.svelte.ts`).
 
 - <SourceLink path="src/modules/schedule/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/schedule">the module's folder</SourceLink>.
-- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={115}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={190}>moveOrder()</SourceLink>: the
+- <SourceLink path="src/modules/schedule/schedule.remote.ts" line={116}>getSchedule()</SourceLink> and <SourceLink path="src/modules/schedule/schedule.remote.ts" line={207}>moveOrder()</SourceLink>: the
   data and the change.
-- <SourceLink path="src/lib/orders/server/operations.ts" line={98}>orderPlan</SourceLink>: the operation, with its undo.
+- <SourceLink path="src/lib/orders/server/operations.ts" line={111}>orderPlan</SourceLink>: the operation, with its undo.
 - <SourceLink path="src/modules/schedule/board/board-drag.svelte.ts">board-drag.svelte.ts</SourceLink>:
   drag and drop.
 

@@ -30,7 +30,7 @@ describe("in North, which has the module", () => {
 			[north.id],
 		);
 		await app.go(`/equipment/${own.serial_number}`);
-		await card().getByRole("button", { name: "Add plan" }).click();
+		await app.page.getByRole("button", { name: /^(Maintenance plan|Add plan)$/ }).click();
 		await dialog().getByLabel("Description").fill("Not ours");
 		await dialog()
 			.getByLabel("Next due on")

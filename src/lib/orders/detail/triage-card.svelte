@@ -18,6 +18,7 @@
 
 	import { orderPriorityDisplay } from "../display.ts";
 	import OrderLink from "../ui/order-link.svelte";
+	import type { ProposedVisit } from "./acceptance-actions.svelte";
 	import { getTriage } from "./triage.remote.ts";
 
 	let {
@@ -25,7 +26,7 @@
 		onapply,
 	}: {
 		number: string;
-		onapply: (slot: { engineerId: number; day: string; time: string }) => void;
+		onapply: (visit: ProposedVisit) => void;
 	} = $props();
 
 	const triage = $derived(await getTriage(number));

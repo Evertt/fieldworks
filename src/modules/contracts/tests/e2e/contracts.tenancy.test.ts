@@ -7,7 +7,7 @@
  */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
-import { countIn, organizations, rows, useApp, value, quiet } from "#e2e/app.ts";
+import { askToDelete, countIn, organizations, rows, useApp, value, quiet } from "#e2e/app.ts";
 
 import { activeContract, type ActiveContract, contractId, pageLocators, year } from "./helpers.ts";
 
@@ -135,7 +135,7 @@ describe("in South, with the module enabled", () => {
 	test("deleting South's contract and disabling the module restores the seeded state", async () => {
 		const { page } = app;
 		await app.go(`/contracts/${number}`);
-		await page.getByRole("button", { name: "Delete" }).click();
+		await askToDelete(page);
 		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/contracts");
 		expect(await countIn("contract", south.id)).toBe(0);

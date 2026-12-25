@@ -8,6 +8,8 @@
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import type { ComponentProps, Snippet } from "svelte";
 
+	import FirstFew from "#lib/components/first-few.svelte";
+
 	import SiteDialog from "../form/site-dialog.svelte";
 	import SiteRow from "./site-row.svelte";
 
@@ -43,12 +45,16 @@
 			</Button>
 		</Card.Action>
 	</Card.Header>
-	<Card.Content>
-		<ul class="divide-y">
-			{#each customer.sites as site (site.id)}
-				<SiteRow {site} {customer} {countries} {extra} />
-			{/each}
-		</ul>
+	<Card.Content class="flex flex-col gap-4">
+		<FirstFew items={customer.sites} label={m.customers_sites_title()}>
+			{#snippet children(sites)}
+				<ul class="divide-y">
+					{#each sites as site (site.id)}
+						<SiteRow {site} {customer} {countries} {extra} />
+					{/each}
+				</ul>
+			{/snippet}
+		</FirstFew>
 	</Card.Content>
 </Card.Root>
 

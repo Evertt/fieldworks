@@ -7,7 +7,7 @@
  */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
-import { setOrderStatus } from "#lib/orders/list/order-status.remote.ts";
+import { setOrderStatus } from "#lib/orders/order-status.remote.ts";
 import { createOrder, deleteOrder, updateOrder } from "#lib/orders/order.remote.ts";
 import {
 	getOrderTypeSetup,
@@ -96,6 +96,18 @@ describe("the list's status cell (`setOrderStatus`)", () => {
 		expect(latest.action).toBe("updated");
 		expect(JSON.parse(latest.changes!)).toEqual({ status: ["quote", "scheduled"] });
 		expect(latest.user_name).toBe(demoUsers[1].name);
+	});
+
+	test("refuses to change an order that moved on from the status the user saw", async () => {
+		const quote = await orderWith(northId, "quote");
+		await as(north.member, () => call(setOrderStatus, { id: quote.id, status: "completed" }));
+		const before = await snapshot(quote.id);
+		expect(
+			await as(north.member, () =>
+				call(setOrderStatus, { id: quote.id, from: "quote", status: "in_progress" }),
+			),
+		).toMatchObject({ status: 400, message: expect.stringContaining("completed by now") });
+		expect(await snapshot(quote.id)).toEqual(before);
 	});
 
 	test("refuses an invoiced order with a 400 that says why", async () => {

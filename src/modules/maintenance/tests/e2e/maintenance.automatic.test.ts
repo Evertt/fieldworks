@@ -15,7 +15,7 @@ import { dayKey, pageLocators, today, unitWithoutPlan } from "./helpers.ts";
 
 const { north } = organizations;
 const app = useApp();
-const { card, dialog } = pageLocators(app);
+const { dialog } = pageLocators(app);
 
 /** The settings page's parts. */
 const autoCreate = () => app.page.getByRole("checkbox", { name: "Create orders automatically" });
@@ -32,7 +32,7 @@ async function saveSettings() {
 async function addDuePlan(description: string) {
 	const unit = await unitWithoutPlan(north.id);
 	await app.go(`/equipment/${unit.serial_number}`);
-	await card().getByRole("button", { name: "Add plan" }).click();
+	await app.page.getByRole("button", { name: "Maintenance plan" }).click();
 	await dialog().getByLabel("Description").fill(description);
 	await dialog().getByLabel("Next due on").fill(dayKey(today));
 	await app.submit(dialog().getByRole("button", { name: "Save plan" }));

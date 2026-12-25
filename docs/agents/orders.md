@@ -67,6 +67,11 @@ of `order.status` of its own. Not transitions: creating an order (`createOrders(
 `requestOrder()`), deleting it (`removeOrder()`, in `operations.ts`) and assigning it
 (`assignOrder()`, in `order-changes.ts`), which keep their own checks.
 
+The top of the order's page (`<OrderProgress>`, `src/lib/orders/detail/`) shows the steps
+(`progressSteps()`), who does it and when, and one button for what comes next: accepting a report,
+or a module's (`orders.next`). The status beside its number is set there as in the list
+(`<StatusSelect>`, `changeOrderStatus()`).
+
 ## Orders awaiting acceptance
 
 An order a customer's contact reports in the customer portal (a breakdown) is made by
@@ -79,7 +84,7 @@ no open work (`openOrderStatuses` doesn't have it; `pendingOrderStatuses` is the
 what's still to be done): it's off the planning board and its backlog, holds no stock (materials'
 `holdsStock()`), gets no checklists, can't be given a status by hand (`statusChoices()` is empty),
 an engineer or a plan, or be edited (`mayEditOrder()` is false; the server refuses with
-`acceptFirst()`); it can be deleted. The office's order page accepts it (`transitionOrder()`'s
+`acceptFirst()`); it can be deleted. The office's order page and the planner's app accept it (`<AcceptanceActions>`, `transitionOrder()`'s
 `accept`: a quote, logged `accepted`; with an engineer and a day it's planned at once, `plan`,
 logged `scheduled`) or rejects it (`reject`: cancelled, logged `rejected` with the reason, which the
 customer reads). A contract's response time counts from the report (the order's creation), not

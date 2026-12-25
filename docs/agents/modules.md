@@ -133,7 +133,9 @@ detail?, tone? }`) is today's, from `from` (the start of the user's day) to `to`
   declared by one call in its owner's `extensions.ts`, named alike for every record:
   `export const points = defineRecordPoints("orders", { detail: slotProps<{ number: string }>(),
 bulk: bulkRows<OrderBulkRow>() })` declares the slots `orders.detail.main` and
-  `orders.detail.side` (cards in the columns of its `RecordPage`, given `detail`'s props) and, when
+  `orders.detail.side` (cards in the columns of its `RecordPage`, given `detail`'s props),
+  `orders.detail.add` (an `<AddFirst>` in the page's "Add" row, for a card that isn't there while it's
+  empty: `slots/equipment.detail.add/plan.svelte` of maintenance) and, when
   its options ask, `orders.list.columns` (`listColumns: true`, columns in its list) and
   `orders.list.bulk` (`bulk`, bulk actions on its list's selection). The generator reads the call
   like the other declarations, so a module contributes to `slots/orders.detail.main/`,
@@ -164,7 +166,8 @@ description, icon, `nav`, `subjects` (written `satisfies Record<string, SubjectT
 their names stay in the `LoggedType` union), `actions`, `orderTypes` (the types of the orders it
 makes or works with, which a tenant can't hide while it's on: a module that calls `createOrders()`
 declares every type it names, which `src/tests/unit/modules/order-types.spec.ts` checks),
-`liveTypes` (types it announces for its live pages but never logs, e.g. energy's readings), and
+`orderStatuses` (the statuses only it gives an order, e.g. invoicing's `invoiced`: a step on the order's
+page only while it's on), `liveTypes` (types it announces for its live pages but never logs, e.g. energy's readings), and
 `portal` (below); it is in every tenant's bundle, so it imports only messages, icons, types,
 `import()` loaders and its own small scripts),
 `server/` (`index.ts` with `defineServerModule()`, `schema.ts`, `seed.ts` with `defineSeed()`, which inserts with `insertRows()` and numbers its rows after
@@ -291,7 +294,10 @@ migration committed.
   slot's component must declare the slot's props (optional is fine): a component without them is
   refused by the type check at a slot that passes props. A record's page renders its slots through
   `<RecordPage slots={points.detail} slotProps={{ number }}>` (the main column's after its own
-  cards, the side column's before the activity card); any other page with
+  cards, the side column's before the activity card, the buttons in its "Add" row). A dialog that a
+  button of the "Add" row opens stays mounted when the button goes (the first one is saved), so it
+  closes as any other. The one button for what an order needs next is the slot `orders.next`
+  (`{ number, id, status }`, at the top of its page): the schedule plans there, invoicing bills. Any other page with
   `<ExtensionSlot point={…} props={…} />`. A table gets its contributed actions with
   `$derived(await loadContributions(bulkContributions, points.list.bulk, getTenantModules()))`
   (`#lib/extensions/define.ts`, which loads every kind of contribution, slots' and columns' too: a
@@ -313,13 +319,12 @@ migration committed.
   (`load: () => import(…)`), and the office layout loads its tenant's after it mounts
   (`loadModuleSkeletons()`, in `onMount`) into a plain `Map` that `PageSkeleton` reads.
   So a tenant downloads only its modules' skeletons, and only once the office is open; until one is
-  in, its page gets the guessed outline. Known issue (Svelte 5.57): in a dev build, a skeleton that
-  arrives while a navigation is pending (a click within a split second of signing in) trips Svelte's
-  dev-only "Batch has scheduled effects" invariant, whose throw froze the page;
-  `patches/svelte@5.57.1.patch` makes it a console warning, and production builds skip the check.
-  An opt-in e2e test reproduces it (`REPRO_SKELETONS=1 REPRO_CPU_RATE=1 pnpm vp test run --project
-e2e src/tests/e2e/skeletons.repro.test.ts`; it counts page errors, and the race needs a dev build:
-  retest without the patch after upgrading Svelte). To feel a slow database by hand,
+  in, its page gets the guessed outline. On Svelte 5.57, in a dev build, a skeleton that arrived while
+  a navigation was pending (a click within a split second of signing in) tripped Svelte's dev-only
+  "Batch has scheduled effects" invariant, whose throw froze the page. It's gone in 5.63; an opt-in
+  e2e test looks for it (`REPRO_SKELETONS=1 REPRO_CPU_RATE=1 pnpm vp test run --project e2e
+src/tests/e2e/skeletons.repro.test.ts`; it counts page errors, and the race needs a dev build:
+  `NODE_ENV` in `global-setup.ts`). To feel a slow database by hand,
   `DEV_REMOTE_DELAY_MS=<ms> pnpm dev` holds up each remote function call (`delayRemoteCalls` in
   `src/hooks.server.ts`).
 - **The customer portal** (`src/routes/(customer)/portal`, for customers' contacts, see

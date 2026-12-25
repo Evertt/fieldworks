@@ -74,7 +74,6 @@
 	"docks_simulation_title": "Salvo simulatie",
 	"docks_card_title": "Docks",
 	"docks_card_description": "De dockposities van deze klant en hun live status.",
-	"docks_card_empty": "Geen docks op de vestigingen van deze klant.",
 	"docks_add": "Dock toevoegen",
 	"docks_edit": "Dock bewerken",
 	"docks_edit_named": "{code} bewerken",
@@ -189,5 +188,6 @@
 	"docks_component_storage": "Bewaart de Salvo-sleutels van vrije docks. Uitname wordt geregistreerd en gekoppeld aan chauffeur, kenteken en lading.",
 	"docks_component_beacon_title": "Beacon",
 	"docks_component_beacon": "Visuele status bij het dock: rood (niet betreden), oranje (wacht op vergrendeling), groen (veilig laden), uit (dock vrij).",
-	"docks_components_note": "Het proces blijft ongewijzigd: aanmelden → vergrendelen → deur open → afmelden. Salvo voegt hier de sleutelgebonden borging aan toe, zodat elke stap fysiek afgedwongen wordt."
+	"docks_components_note": "Het proces blijft ongewijzigd: aanmelden → vergrendelen → deur open → afmelden. Salvo voegt hier de sleutelgebonden borging aan toe, zodat elke stap fysiek afgedwongen wordt.",
+	"docks_add_first": "Dock"
 }

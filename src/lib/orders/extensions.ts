@@ -13,6 +13,7 @@ import {
 	defineFormSlot,
 	defineRecordPoints,
 	defineSaveHook,
+	defineSlot,
 	slotProps,
 } from "#lib/extensions/define.ts";
 import type { FormPartsOutput } from "#lib/extensions/form-parts.ts";
@@ -267,3 +268,10 @@ export const points = defineRecordPoints("orders", {
 	detail: slotProps<{ number: string; id: number }>(),
 	bulk: bulkRows<OrderBulkRow>(),
 });
+
+/**
+ * The one button for what an order needs next, at the top of its page (`<OrderProgress>`): e.g. the
+ * schedule's to plan a new order, invoicing's to bill a completed one. Render nothing while the
+ * order's step isn't your module's.
+ */
+export const next = defineSlot<{ number: string; id: number; status: OrderStatus }>("orders.next");

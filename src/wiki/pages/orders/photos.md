@@ -38,7 +38,8 @@ Every photo added or deleted is in the order's activity, with who did it.
 
 ## Where photos show
 
-- The order's page in the office, with a photos card that adds and deletes them.
+- The order's page in the office, with a photos card that adds and deletes them. Until it has
+  photos, **Photos** is under **Add**.
 - The engineer's order, with the same card.
 - The customer's order page, on the card of their report.
 - A unit's timeline, in every shell: small thumbnails with the order's completion or with the

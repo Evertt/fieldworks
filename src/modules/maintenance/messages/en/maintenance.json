@@ -68,8 +68,6 @@
 	"maintenance_client_last": "Last maintenance",
 	"maintenance_client_last_none": "Not yet",
 	"maintenance_card_description": "Visits on a fixed interval.",
-	"maintenance_card_empty_title": "No maintenance plans",
-	"maintenance_card_empty_description": "Add a plan to service this unit on a fixed interval.",
 	"maintenance_add": "Add plan",
 	"maintenance_pause": "Pause",
 	"maintenance_resume": "Resume",
@@ -148,5 +146,6 @@
 	"maintenance_site_due": "Due",
 	"maintenance_site_overdue": "Overdue",
 	"maintenance_site_last": "Last maintenance",
-	"maintenance_site_next": "Next maintenance"
+	"maintenance_site_next": "Next maintenance",
+	"maintenance_add_first": "Maintenance plan"
 }

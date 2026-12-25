@@ -18,7 +18,7 @@ die nog wachten op acceptatie. Geaccepteerd werk gaat door en afgerond werk blij
 
 ## Een opdracht delen
 
-Kies **Naar partner sturen** op een open opdracht, kies een bedrijf en voeg eventueel een bericht
+Kies **Naar partner sturen** op een open opdracht (bij **Toevoegen**, of op de kaart met partners als hij al eens is verstuurd), kies een bedrijf en voeg eventueel een bericht
 toe. De partner krijgt de contactgegevens van de klant, de werkadressen, de apparaten en de
 werkomschrijving. Het afgesproken adres gaat ook mee als er geen apparaten zijn. Privénotities bij een locatie en andere vestigingen blijven bij jou. Op kantoor kunnen ze de opdracht accepteren, plannen of met een reden afwijzen.
 Je ziet hun opdrachtnummer en voortgang op je eigen opdracht. Intrekken kan zolang er nog geen monteur is vertrokken. Dit geldt ook voor doorgestuurde opdrachten.

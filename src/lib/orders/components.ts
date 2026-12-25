@@ -28,3 +28,6 @@ export { default as AssistantPage } from "./assistant/assistant-page.svelte";
 export { default as WorkCheckCard } from "./detail/work-check-card.svelte";
 export { default as SupplierCostsCard } from "./supplier-costs/supplier-costs-card.svelte";
 export { default as StatisticsPage } from "./statistics/statistics-page.svelte";
+export { default as AcceptanceActions } from "./detail/acceptance-actions.svelte";
+export { default as OrderProgress } from "./detail/order-progress.svelte";
+export { default as OrderStatus } from "./detail/order-status.svelte";

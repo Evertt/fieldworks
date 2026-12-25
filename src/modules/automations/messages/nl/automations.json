@@ -103,7 +103,6 @@
 	"automations_gives": "Status: {name}",
 	"automations_runs": "Laatst uitgevoerd",
 	"automations_progress": "Status",
-	"automations_no_progress": "Nog geen eigen status.",
 	"automations_field_description": "Laat kantoor weten waar de opdracht op wacht.",
 	"automations_give": "Status wijzigen",
 	"automations_give_title": "Status wijzigen",
@@ -131,5 +130,6 @@
 	"automations_stale_run": "De regel of opdracht is gewijzigd of de oorspronkelijke gegevens zijn niet meer te controleren.",
 	"automations_customers": "Klanten",
 	"automations_filters": "Kies per groep zoveel opties als je wilt. Een lege groep laat alles toe. De opdracht moet bij elke ingevulde groep passen.",
-	"automations_no_customers": "Alle gekozen klanten zijn verwijderd. De regel geldt nu nergens voor. Sla je op zonder klanten te kiezen, dan geldt de regel voor alle klanten."
+	"automations_no_customers": "Alle gekozen klanten zijn verwijderd. De regel geldt nu nergens voor. Sla je op zonder klanten te kiezen, dan geldt de regel voor alle klanten.",
+	"automations_give_first": "Eigen status"
 }

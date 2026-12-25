@@ -150,26 +150,19 @@ describe("the unit's cards", () => {
 	};
 
 	/** Some of what the modules add to the page, each card on its own (North has every module). */
-	const moduleCards = [
-		"Inspections and maintenance",
-		"Condition",
-		"Service contracts",
-		"Maintenance",
-		"Parts used",
-	];
+	const moduleCards = ["Inspections and maintenance", "Condition", "Service contracts"];
 
 	test("pack into three columns on a laptop, the timeline two wide and cards under it", async () => {
 		await app.go(`/equipment/${await quietUnit()}`);
 		const boxes = await packedBoxes(cards());
 		const titles = boxes.map((box) => box.title);
 		// In the page's order: the timeline, the unit's own cards, the modules' and the activity.
-		expect(titles.slice(0, 6)).toEqual([
+		expect(titles.slice(0, 5)).toEqual([
 			"What's happening",
 			"Specifications",
 			"Owner",
 			"Site",
 			"QR code",
-			"Documents",
 		]);
 		expect(titles.at(-1)).toBe("Activity");
 		expect(titles).toEqual(expect.arrayContaining(moduleCards));

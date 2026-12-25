@@ -1,6 +1,15 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { nextCode, organizations, rows, unbalancedStock, useApp, value, quiet } from "#e2e/app.ts";
+import {
+	askToDelete,
+	nextCode,
+	organizations,
+	rows,
+	unbalancedStock,
+	useApp,
+	value,
+	quiet,
+} from "#e2e/app.ts";
 import {
 	addUnits,
 	movementMark,
@@ -258,7 +267,7 @@ describe("in North, an order's materials", () => {
 			asked.push(Buffer.from(url.searchParams.get("payload") ?? "", "base64url").toString());
 		};
 		page.on("request", record);
-		await page.getByRole("button", { name: "Delete" }).click();
+		await askToDelete(page);
 		await page.waitForURL((url) => url.pathname === "/orders");
 		await page.getByLabel("Search orders…").waitFor();
 		await app.tableSettled();

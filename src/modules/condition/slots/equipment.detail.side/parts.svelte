@@ -3,7 +3,7 @@
 	The condition module's card of a unit's components on its page (`equipment.detail.side`,
 	`#lib/equipment/extensions.ts`): each component with its article, its condition, status and
 	advice, in their order; adding, editing, removing and ordering them, and recording a component's
-	condition as a correction.
+	condition as a correction. Nothing without components: the page's "Add" row offers the first.
 -->
 <script lang="ts">
 	import PlusIcon from "@lucide/svelte/icons/plus";
@@ -38,19 +38,19 @@
 	const recorded = $derived(data.components.find((part) => part.id === recording) ?? null);
 </script>
 
-<Card.Root data-unit-components>
-	<Card.Header>
-		<Card.Title>{m.condition_components_title()}</Card.Title>
-		<Card.Description>{m.condition_components_description()}</Card.Description>
-		<Card.Action>
-			<Button variant="outline" size="sm" onclick={() => (editing = "new")}>
-				<PlusIcon data-icon="inline-start" />
-				{m.condition_component_add()}
-			</Button>
-		</Card.Action>
-	</Card.Header>
-	<Card.Content>
-		{#if data.components.length}
+{#if data.components.length}
+	<Card.Root data-unit-components>
+		<Card.Header>
+			<Card.Title>{m.condition_components_title()}</Card.Title>
+			<Card.Description>{m.condition_components_description()}</Card.Description>
+			<Card.Action>
+				<Button variant="outline" size="sm" onclick={() => (editing = "new")}>
+					<PlusIcon data-icon="inline-start" />
+					{m.condition_component_add()}
+				</Button>
+			</Card.Action>
+		</Card.Header>
+		<Card.Content>
 			<ul class="flex flex-col divide-y">
 				{#each data.components as part, i (part.id)}
 					<ComponentRow
@@ -62,11 +62,9 @@
 					/>
 				{/each}
 			</ul>
-		{:else}
-			<p class="text-sm text-muted-foreground">{m.condition_components_none()}</p>
-		{/if}
-	</Card.Content>
-</Card.Root>
+		</Card.Content>
+	</Card.Root>
+{/if}
 
 {#if editing !== null}
 	{#key editing}

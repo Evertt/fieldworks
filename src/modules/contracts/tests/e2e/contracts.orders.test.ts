@@ -8,7 +8,7 @@
  */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
-import { cents, organizations, rows, useApp, value, quiet } from "#e2e/app.ts";
+import { askToDelete, cents, organizations, rows, useApp, value, quiet } from "#e2e/app.ts";
 import { priceOf, pricedOrders } from "#e2e/contracts-helpers.ts";
 import { addUnits } from "#e2e/orders-helpers.ts";
 
@@ -200,7 +200,7 @@ describe("in North, contracts count on orders", () => {
 			.toEqual(["Responded"]);
 
 		// As it was, for the files after this one on its database.
-		await page.getByRole("button", { name: "Delete" }).click();
+		await askToDelete(page);
 		await page.waitForURL((url) => url.pathname === "/orders");
 	});
 });

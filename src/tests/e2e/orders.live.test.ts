@@ -11,7 +11,7 @@
 import type { Page, Request } from "playwright";
 import { describe, expect, test } from "vite-plus/test";
 
-import { organizations, quiet, rows, userNames, users, useApp, value } from "./app.ts";
+import { askToDelete, organizations, quiet, rows, userNames, users, useApp, value } from "./app.ts";
 
 const { north } = organizations;
 /** Anouk, the admin, has the order open; Pieter, a planner, changes it. */
@@ -109,7 +109,7 @@ describe("an order", () => {
 		expect(await notice(anouk.page).count()).toBe(0);
 
 		await pieter.go(`/orders/${number}`);
-		await pieter.page.getByRole("button", { name: "Delete" }).click();
+		await askToDelete(pieter.page);
 		await pieter.page.waitForURL((url) => url.pathname === "/orders");
 		await quiet(pieter.page);
 

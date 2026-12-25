@@ -1,11 +1,17 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import ClockIcon from "@lucide/svelte/icons/clock";
+	import FileTextIcon from "@lucide/svelte/icons/file-text";
+	import ImageIcon from "@lucide/svelte/icons/image";
+	import MessageSquareIcon from "@lucide/svelte/icons/message-square";
+	import ReceiptIcon from "@lucide/svelte/icons/receipt";
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { CustomerCard, SiteCard } from "#lib/customers/components.ts";
-	import { isDoneOrder } from "#lib/models.ts";
+	import { isAwaitingAcceptance, isDoneOrder } from "#lib/models.ts";
 	import {
+		AcceptanceActions,
 		AcceptanceCard,
 		EngineerCard,
 		EquipmentHistoryCard,
@@ -14,6 +20,8 @@
 		OrderLinesCard,
 		SupplierCostsCard,
 		OrderPhotosCard,
+		OrderProgress,
+		OrderStatus,
 		OrderThread,
 		OrderTags,
 		ScheduleCard,
@@ -30,35 +38,69 @@
 		mayDeleteOrder,
 		mayEditOrder,
 		orderPriorityDisplay,
-		orderStatusDisplay,
 		spanLength,
 	} from "#lib/orders/index.ts";
 	import {
 		deleteOrder,
 		getAssignableEngineers,
+		getOfficeThread,
 		getOrder,
+		getOrderDocuments,
 		getOrderFacets,
 		getOrderHistory,
 		getOrders,
+		getSupplierCosts,
 	} from "#lib/orders/remotes.ts";
 
 	import type { PageProps } from "./$types";
 
 	let { params }: PageProps = $props();
 
-	const data = $derived(await getOrder(params.number));
+	// The cards' own queries too, to know which are empty: a card asks again for what's here already.
+	const [data, history, engineers, thread, documents, costs] = $derived(
+		await Promise.all([
+			getOrder(params.number),
+			getOrderHistory(params.number),
+			getAssignableEngineers(),
+			getOfficeThread(params.number),
+			getOrderDocuments(params.number),
+			getSupplierCosts(params.number),
+		]),
+	);
 	const order = $derived(data.order);
+	const editable = $derived(mayEditOrder(order.status));
+
+	let acceptance = $state<ReturnType<typeof AcceptanceActions>>();
 	const span = $derived(order.scheduledFor && jobSpan(order.scheduledFor, order.scheduledUntil));
 </script>
+
+<!-- The cards that may be empty. -->
+{#snippet messages()}<OrderThread number={order.number} />{/snippet}
+{#snippet orderDocuments()}<OrderDocuments number={order.number} office />{/snippet}
+{#snippet supplierCosts()}
+	<SupplierCostsCard number={order.number} />
+{/snippet}
+{#snippet photos()}
+	<OrderPhotosCard
+		orderId={order.id}
+		photos={data.photos}
+		canAdd={mayAddPhotos("office", order.status)}
+		description={m.orders_photos_description()}
+	/>
+{/snippet}
+{#snippet equipmentHistory()}
+	<EquipmentHistoryCard units={order.units} {history} />
+{/snippet}
+{#snippet time()}
+	<TimeCard {order} entries={data.time} canAdd={editable} {engineers} />
+{/snippet}
 
 <!-- An invoiced order stays as it was invoiced; one awaiting acceptance is accepted first. -->
 <RecordPage
 	title={order.number}
 	subtitle={order.description}
 	list={{ label: m.orders_title(), href: resolve("/(app)/orders") }}
-	edit={mayEditOrder(order.status)
-		? resolve("/(app)/orders/[number]/edit", { number: order.number })
-		: undefined}
+	edit={editable ? resolve("/(app)/orders/[number]/edit", { number: order.number }) : undefined}
 	remove={mayDeleteOrder(order.status)
 		? {
 				form: deleteOrder,
@@ -72,17 +114,68 @@
 	subject={{ type: "order", id: order.id }}
 	slots={points.detail}
 	slotProps={{ number: order.number, id: order.id }}
+	cards={[
+		{
+			id: "messages",
+			empty: !thread.messages.length,
+			add: { label: m.orders_add_message(), icon: MessageSquareIcon },
+			follow: { stream: "thread", refresh: () => getOfficeThread(params.number).refresh() },
+			card: messages,
+		},
+		{
+			id: "documents",
+			empty: !documents.documents.length,
+			add: { label: m.orders_add_document(), icon: FileTextIcon },
+			follow: { refresh: () => getOrderDocuments(params.number).refresh() },
+			card: orderDocuments,
+		},
+		{
+			id: "photos",
+			empty: !data.photos.length,
+			add: mayAddPhotos("office", order.status)
+				? { label: m.orders_add_photos(), icon: ImageIcon }
+				: undefined,
+			card: photos,
+		},
+		{
+			id: "time",
+			empty: !data.time.length,
+			add: editable ? { label: m.orders_add_time(), icon: ClockIcon } : undefined,
+			column: "side",
+			card: time,
+		},
+		{
+			id: "supplier-costs",
+			empty: !costs.costs.length,
+			add: { label: m.orders_add_supplier_cost(), icon: ReceiptIcon },
+			follow: { refresh: () => getSupplierCosts(params.number).refresh() },
+			card: supplierCosts,
+		},
+		{ id: "history", empty: !history.length, card: equipmentHistory },
+	]}
 >
 	{#snippet badges()}
-		<EnumBadge display={orderStatusDisplay} value={order.status} />
+		<OrderStatus {order} />
 		<OrderTags tags={data.tags} />
 		<EnumBadge display={orderPriorityDisplay} value={order.priority} />
 		<TypeLabel type={order.type} />
 	{/snippet}
 
+	{#snippet summary()}
+		<OrderProgress {order}>
+			{#if isAwaitingAcceptance(order.status)}
+				<AcceptanceActions {order} {engineers} bind:this={acceptance} />
+			{/if}
+		</OrderProgress>
+	{/snippet}
+
 	{#snippet main()}
 		{#if data.request}
-			<AcceptanceCard {order} request={data.request} />
+			<AcceptanceCard
+				{order}
+				request={data.request}
+				onaccept={(visit) => acceptance?.propose(visit)}
+			/>
 		{/if}
 		{#if isDoneOrder(order.status)}
 			<WorkCheckCard number={order.number} />
@@ -90,28 +183,10 @@
 		<JobDetails {order} site={data.sites[0]} contact />
 		<OrderLinesCard {order} totals={data.totals} />
 		<UnitsCard {order} />
-		<OrderThread number={order.number} />
-		<OrderDocuments number={order.number} office />
-		<SupplierCostsCard number={order.number} />
-		<OrderPhotosCard
-			orderId={order.id}
-			photos={data.photos}
-			canAdd={mayAddPhotos("office", order.status)}
-			description={m.orders_photos_description()}
-		/>
-		{#if order.units.length}
-			<EquipmentHistoryCard units={order.units} history={await getOrderHistory(order.number)} />
-		{/if}
 	{/snippet}
 
 	{#snippet side()}
 		<ScheduleCard {order} />
-		<TimeCard
-			{order}
-			entries={data.time}
-			canAdd={mayEditOrder(order.status)}
-			engineers={await getAssignableEngineers()}
-		/>
 		<WorkReport
 			id={order.id}
 			email={order.customer.email}
@@ -129,9 +204,9 @@
 			orderId={order.id}
 			engineer={order.engineer}
 			colleagues={data.colleagues}
+			choices={editable ? engineers : undefined}
 			job={span && spanLength(span) > 1 ? span : undefined}
 			crew={data.crew}
-			choices={mayEditOrder(order.status) ? await getAssignableEngineers() : undefined}
 		/>
 	{/snippet}
 </RecordPage>

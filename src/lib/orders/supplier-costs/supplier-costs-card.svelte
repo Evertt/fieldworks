@@ -19,10 +19,12 @@
 		() => ({ type: "order", id: data.id }),
 		() => getSupplierCosts(number).refresh(),
 	);
+
+	/** The dialog of a cost not there yet. */
+	const shown = new ShownRecord((): SupplierCost | undefined => undefined);
 </script>
 
-{#snippet dialog(latest?: SupplierCost)}
-	{@const shown = new ShownRecord(() => latest)}
+{#snippet dialog(shown: ShownRecord<SupplierCost | undefined>)}
 	{@const row = shown.record}
 	{@const form = saveSupplierCost.for(shown.key)}
 	{@const title = row ? m.orders_supplier_cost_edit() : m.orders_supplier_cost_add()}
@@ -34,8 +36,11 @@
 		hidden={{ version: shown.version, number, id: row ? String(row.id) : "" }}
 		reset
 	>
-		{#snippet trigger(props)}<Button {...props} variant="outline" size="sm"
-				>{row ? m.common_edit() : title}</Button
+		{#snippet trigger(props)}<Button
+				{...props}
+				variant="outline"
+				size="sm"
+				data-start={row ? undefined : ""}>{row ? m.common_edit() : title}</Button
 			>{/snippet}
 		<Field.FieldGroup>
 			<TextField
@@ -63,11 +68,12 @@
 	>
 	<Card.Content class="space-y-3">
 		{#each data.costs as item (item.id)}
+			{@const shown = new ShownRecord((): SupplierCost | undefined => item)}
 			<div class="flex flex-wrap items-center gap-2 text-sm">
 				<span class="mr-auto">{item.reference} · {item.supplier}</span><strong
 					>{formatCents(item.amount)}</strong
 				>
-				{@render dialog(item)}
+				{@render dialog(shown)}
 				<DeleteDialog
 					form={deleteSupplierCost.for(String(item.id))}
 					id={String(item.id)}
@@ -76,6 +82,6 @@
 				/>
 			</div>
 		{/each}
-		{@render dialog()}
+		{@render dialog(shown)}
 	</Card.Content>
 </Card.Root>

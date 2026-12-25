@@ -184,6 +184,7 @@ function pointsIn(root: string, file: string, owner: string): ExtensionPoint[] {
 				return [
 					member("detail.main", "slot"),
 					member("detail.side", "slot"),
+					member("detail.add", "slot"),
 					...(listColumns?.type === "Literal" && listColumns.value === true
 						? [member("list.columns", "columns")]
 						: []),

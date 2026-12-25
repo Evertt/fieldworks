@@ -18,6 +18,7 @@ import { monthSpan } from "#modules/schedule/calendar/calendar.ts";
 import {
 	getSchedule,
 	getScheduleMonth,
+	getScheduleOrder,
 	moveOrder,
 	scheduleOrder,
 	watchSchedule,
@@ -222,6 +223,25 @@ describe("South, with the schedule switched on", () => {
 		expect(numbers(month.orders)).toEqual(own);
 		for (const order of month.orders) expect(order.customer.id).toBeGreaterThan(0);
 		expect(month.engineers.map((engineer) => engineer.id)).toEqual(await engineersOf(southId));
+	});
+
+	test("an order's page gets that order and its own engineers to plan with, never North's", async () => {
+		const numberOf = async (organization: string) => {
+			const [{ number }] = await rows<{ number: string }>(
+				`select number from "order" where organization_id = ? order by number desc limit 1`,
+				[organization],
+			);
+			return number;
+		};
+		const own = await numberOf(southId);
+		const found = await as(south.owner, () => data(getScheduleOrder, own));
+		expect(found.order.number).toBe(own);
+		expect(found.engineers.map((engineer) => engineer.id)).toEqual(await engineersOf(southId));
+
+		const norths = await numberOf(northId);
+		expect(await as(south.owner, () => call(getScheduleOrder, norths))).toMatchObject({
+			status: 404,
+		});
 	});
 
 	test("can't schedule or move North's order by its id", async () => {

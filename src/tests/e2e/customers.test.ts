@@ -9,6 +9,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import {
+	askToDelete,
 	afresh,
 	baseURL,
 	countIn,
@@ -220,7 +221,14 @@ describe("in North", () => {
 			/^\/equipment\/[^/]+$/,
 		);
 		expect(orders).toBeGreaterThan(10);
-		expect(await activity()).toEqual(await latestOrders(id));
+		// The first few, and the rest on request.
+		const latest = await latestOrders(id);
+		expect(await activity()).toEqual(latest.slice(0, 5));
+		await page
+			.getByRole("button", { name: `Show all ${latest.length}: Recent activity` })
+			.first()
+			.click();
+		expect(await activity()).toEqual(latest);
 		expect(
 			await page.getByRole("link", { name: `View all ${orders} orders` }).getAttribute("href"),
 		).toBe(`/orders?customer=${code}`);
@@ -243,7 +251,7 @@ describe("in North", () => {
 	test("going back closes the delete dialog, and going forward opens it again", async () => {
 		const { page } = app;
 		const path = app.path();
-		await page.getByRole("button", { name: "Delete" }).click();
+		await askToDelete(page);
 		const dialog = page.getByRole("alertdialog");
 		await dialog.waitFor();
 		await page.goBack();
@@ -417,7 +425,7 @@ describe("in North", () => {
 		const { page } = app;
 		const made = code;
 		await app.go(`/customers/${made}`);
-		await page.getByRole("button", { name: "Delete" }).click();
+		await askToDelete(page);
 		await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 		await page.waitForURL((url) => url.pathname === "/customers");
 		expect(await customerId(made, north.id)).toBeUndefined();

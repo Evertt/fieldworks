@@ -7,7 +7,9 @@
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import { SiteCard } from "#lib/customers/components.ts";
 	import { formatDateTime } from "#lib/i18n/index.ts";
+	import { isAwaitingAcceptance } from "#lib/models.ts";
 	import {
+		AcceptanceActions,
 		AcceptanceCard,
 		JobDetails,
 		NotesList,
@@ -30,6 +32,7 @@
 		await Promise.all([getOrder(params.number), getAssignableEngineers()]),
 	);
 	const order = $derived(data.order);
+	let acceptance = $state<ReturnType<typeof AcceptanceActions>>();
 	const phone = $derived(order.contactPhone ?? data.sites[0]?.contactPhone ?? order.customer.phone);
 
 	refreshOnRecordChange(
@@ -51,7 +54,14 @@
 	tags={data.tags}
 />
 
-{#if data.request}<AcceptanceCard {order} request={data.request} />{/if}
+{#if data.request}
+	<AcceptanceCard {order} request={data.request} onaccept={(visit) => acceptance?.propose(visit)} />
+{/if}
+{#if isAwaitingAcceptance(order.status)}
+	<div class="flex justify-end gap-2">
+		<AcceptanceActions {order} {engineers} bind:this={acceptance} />
+	</div>
+{/if}
 
 <Card.Root>
 	<Card.Header><Card.Title>{m.orders_schedule()}</Card.Title></Card.Header>

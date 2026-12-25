@@ -29,8 +29,8 @@ describe("a unit's maintenance plans, in North", () => {
 	test("a plan is added on the unit's page, badged as overdue", async () => {
 		unit = await unitWithoutPlan(north.id);
 		await app.go(`/equipment/${unit.serial_number}`);
-		await card().getByText("No maintenance plans").waitFor();
-		await card().getByRole("button", { name: "Add plan" }).click();
+		expect(await card().count()).toBe(0);
+		await app.page.getByRole("button", { name: "Maintenance plan" }).click();
 		const form = dialog();
 		await form.getByLabel("Description").fill("Quarterly filter check");
 		await form.getByLabel("Order type").selectOption("inspection");

@@ -226,13 +226,22 @@ type ListPoints<Options extends RecordPointOptions> = (Options extends { listCol
 /** A core record's extension points, in one shape for every domain. */
 export interface RecordPoints<Props extends Record<string, unknown>, List> {
 	/** The two columns of its page (`RecordPage`): cards after its own, each column's. */
-	readonly detail: { readonly main: SlotPoint<Props>; readonly side: SlotPoint<Props> };
+	readonly detail: {
+		readonly main: SlotPoint<Props>;
+		readonly side: SlotPoint<Props>;
+		/**
+		 * The page's "Add" row: a small outline button, for what a card of the module's would only
+		 * offer to add. Nothing once the card has something in it.
+		 */
+		readonly add: SlotPoint<Props>;
+	};
 	readonly list: List;
 }
 
 /**
- * Declares a core record's extension points, named alike for every domain: `<owner>.detail.main`
- * and `<owner>.detail.side` (slots on its page, whose components get `detail`'s props), and, when
+ * Declares a core record's extension points, named alike for every domain: `<owner>.detail.main`,
+ * `<owner>.detail.side` (cards on its page) and `<owner>.detail.add` (buttons in its "Add" row),
+ * slots whose components get `detail`'s props, and, when
  * asked for, `<owner>.list.columns` (its list takes columns) and `<owner>.list.bulk` (its list's
  * selection takes bulk actions, for `bulk`'s rows):
  *
@@ -260,6 +269,7 @@ export function defineRecordPoints<
 		detail: {
 			main: defineSlot<Props>(`${owner}.detail.main`),
 			side: defineSlot<Props>(`${owner}.detail.side`),
+			add: defineSlot<Props>(`${owner}.detail.add`),
 		},
 		list: list as ListPoints<Options>,
 	};

@@ -2,12 +2,15 @@
 	@component
 	The docks module's card on a customer's page (`customers.detail.side`): the docks at the
 	customer's sites with their live state, linking to the board; managers add, edit and delete them
-	here. Nothing for a customer without docks, unless a manager may add one.
+	here. Nothing for a customer without docks: the page's "Add" row offers a manager the first.
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import PencilIcon from "@lucide/svelte/icons/pencil";
+	import PlusIcon from "@lucide/svelte/icons/plus";
 
 	import { canManage } from "#lib/auth/can-manage.ts";
+	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 
 	import { dockStateDisplay } from "../../display.ts";
@@ -19,6 +22,12 @@
 	let { code }: { code: string } = $props();
 
 	const [data, manager] = $derived(await Promise.all([getCustomerDocks(code), canManage()]));
+	const customerId = $derived(data.customer.id);
+	// Each dock is logged as a part of its customer.
+	refreshOnRecordChange(
+		() => ({ type: "customer", id: customerId }),
+		() => getCustomerDocks(code).refresh(),
+	);
 	const bySite = $derived(
 		data.sites
 			.map((site) => ({ site, docks: data.docks.filter((dock) => dock.siteId === site.id) }))
@@ -27,13 +36,22 @@
 	const boardHref = (siteId: number) => `${resolve("/(app)/(modules)/docks")}?site=${siteId}`;
 </script>
 
-{#if data.docks.length || (manager && data.sites.length)}
+{#if data.docks.length}
 	<Card.Root data-docks-card>
 		<Card.Header>
 			<Card.Title>{m.docks_card_title()}</Card.Title>
 			<Card.Description>{m.docks_card_description()}</Card.Description>
 			{#if manager}
-				<Card.Action><DockDialog {data} /></Card.Action>
+				<Card.Action>
+					<DockDialog {data}>
+						{#snippet trigger(props)}
+							<Button {...props} variant="outline" size="sm">
+								<PlusIcon data-icon="inline-start" />
+								{m.docks_add()}
+							</Button>
+						{/snippet}
+					</DockDialog>
+				</Card.Action>
 			{/if}
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-4">
@@ -64,7 +82,18 @@
 										<EnumBadge display={dockStateDisplay} value={state} data-dock-state={state} />
 									{/if}
 									{#if manager}
-										<DockDialog {data} {dock} />
+										<DockDialog {data} {dock}>
+											{#snippet trigger(props)}
+												<Button
+													{...props}
+													variant="ghost"
+													size="icon-sm"
+													aria-label={m.docks_edit_named({ code: dock.code })}
+												>
+													<PencilIcon />
+												</Button>
+											{/snippet}
+										</DockDialog>
 										<DeleteDock customer={data.customer.code} {dock} />
 									{/if}
 								</span>
@@ -72,8 +101,6 @@
 						{/each}
 					</ul>
 				</section>
-			{:else}
-				<p class="text-sm text-muted-foreground">{m.docks_card_empty()}</p>
 			{/each}
 		</Card.Content>
 	</Card.Root>
