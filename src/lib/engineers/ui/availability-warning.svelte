@@ -12,9 +12,11 @@
 		/** The last day, for a job of several. */
 		until?: string;
 	} = $props();
+	// Not awaited: that would hold the form's other fields back until the answer is in, such as the last
+	// day that moves along with the first.
 	const rows = $derived(
 		engineerId && isDay(day)
-			? await getAbsences(isDay(until) && until > day ? { from: day, until } : day)
+			? (getAbsences(isDay(until) && until > day ? { from: day, until } : day).current ?? [])
 			: [],
 	);
 </script>

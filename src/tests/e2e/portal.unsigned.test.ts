@@ -15,7 +15,7 @@ test("a job is completed without the customer's signature, and its work order op
 	await rows(`update "order" set status = 'in_progress' where id = ?`, [job.id]);
 	await app.go(`/my/${job.number}`);
 	const sign = async (label: string) => {
-		const pad = page.getByLabel(label);
+		const pad = page.getByLabel(label, { exact: true });
 		await pad.scrollIntoViewIfNeeded();
 		const box = (await pad.boundingBox())!;
 		await page.mouse.move(box.x + 20, box.y + 40);
@@ -26,8 +26,8 @@ test("a job is completed without the customer's signature, and its work order op
 	};
 	// A signature that was hidden is gone: the pad comes back empty, and nothing is sent.
 	const cannot = page.getByLabel("The customer can't sign");
-	const customers = page.locator('input[name="signature"]');
-	await sign("Customer's signature");
+	const customers = page.locator('[data-signature="customer"] input[type="hidden"]');
+	await sign("Signature");
 	await expect.poll(() => customers.inputValue()).toMatch(/^data:image/);
 	await cannot.check();
 	await cannot.uncheck();
