@@ -55,12 +55,13 @@ export interface DataTableColumnMeta {
 	 */
 	label?: string | (() => string);
 	/**
-	 * How it shows on a phone, where each row is a card (`card` in `table-classes.ts`): `corner`, on the
-	 * card's first line, across from what identifies the row (its status, one column at most); `plain`,
-	 * without its label, for values that speak for themselves (a customer, a type; `column.enum()`'s
-	 * default). Otherwise its value follows its label.
+	 * Its place on a phone, where each row is a card (see `cards.css`): `title`, what identifies the
+	 * row, if that isn't the first column; `corner`, across from it (the row's status, one column at
+	 * most); `plain`, without its label and cut off if it's long, for names that speak for themselves
+	 * (a customer, a type; `column.enum()`'s default). Otherwise its value follows its label, in full.
+	 * A cell without a value isn't shown, unless the column has a name for that (`none`).
 	 */
-	card?: "corner" | "plain";
+	card?: "title" | "corner" | "plain";
 	/** Right-align numeric columns. */
 	align?: "start" | "end";
 	/**

@@ -6,7 +6,7 @@
 import type { Page } from "playwright";
 import { expect, test } from "vite-plus/test";
 
-import { organizations, useApp } from "./app.ts";
+import { onPhone, organizations, useApp } from "./app.ts";
 
 const admin = useApp();
 
@@ -106,4 +106,23 @@ test("another organization's table never starts from the rows the first one kept
 	expect(before.some((key) => key.includes(north.id))).toBe(true);
 	expect((await keys()).filter((key) => key.includes(south.id))).toHaveLength(1);
 	await admin.switchOrganization(north.name);
+});
+
+test("a phone's cards, turned into a table, get a table's columns and stay where they were", async () => {
+	const { page } = admin;
+	const inView = (id: string) =>
+		page.locator(`tr[data-row-id="${id}"]`).evaluate((row) => {
+			const { top, bottom } = row.getBoundingClientRect();
+			return bottom > 0 && top < innerHeight;
+		});
+	const id = await onPhone(page, async () => {
+		await admin.go("/orders?row=1");
+		await loadMore(page);
+		const card = page.locator("tr[data-row-id]").nth(60);
+		await card.evaluate((row) => row.scrollIntoView({ block: "start" }));
+		await expect.poll(() => new URL(page.url()).searchParams.get("row")).toMatch(/^6\d$/);
+		return (await card.getAttribute("data-row-id"))!;
+	});
+	expect(await clipped(page)).toEqual([]);
+	await expect.poll(() => inView(id)).toBe(true);
 });

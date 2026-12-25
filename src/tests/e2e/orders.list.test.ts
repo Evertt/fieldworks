@@ -12,6 +12,7 @@ import {
 	countIn,
 	fitsWidth,
 	isRemote,
+	mobileViewport,
 	onPhone,
 	organizations,
 	rows,
@@ -92,6 +93,24 @@ describe("in North", () => {
 			expect(total.y).toBeGreaterThanOrEqual(number.y + number.height);
 			expect(total.x + total.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 			expect(await cell("total").getAttribute("data-label")).toBe("Total");
+
+			// Nothing runs over what's next to it, on a narrow phone neither.
+			await page.setViewportSize({ width: 320, height: 640 });
+			const firstLines = await page.locator("tr[data-row-id]").evaluateAll((cards) =>
+				cards.map((card) =>
+					["title", "corner", "actions"].map((place) => {
+						const range = document.createRange();
+						range.selectNodeContents(card.querySelector(`[data-card="${place}"]`)!);
+						const { left, right } = range.getBoundingClientRect();
+						return { left, right };
+					}),
+				),
+			);
+			for (const [title, corner, actions] of firstLines) {
+				expect(title.right).toBeLessThanOrEqual(corner.left);
+				expect(corner.right).toBeLessThanOrEqual(actions.left);
+			}
+			await page.setViewportSize(mobileViewport);
 
 			await page.getByRole("button", { name: "Customer", exact: true }).click();
 			await app.tableSettled();

@@ -48,7 +48,7 @@ export const creditNoteColumns = withListColumns(creditNotesList, {
 					: undefined,
 				fallback: m.invoices_credit_standalone(),
 			}),
-		meta: { label: m.invoices_column_invoice },
+		meta: { label: m.invoices_column_invoice, none: m.invoices_credit_standalone },
 	}),
 	reason: column.accessor("reason", {
 		meta: { label: m.invoices_credit_column_reason },

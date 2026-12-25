@@ -72,7 +72,8 @@ export const columns = withListColumns(invoicesList, {
 		meta: { label: m.invoices_column_total, align: "end", groupSum: (sum) => formatCents(sum) },
 	}),
 	// What its issued credit notes took off; the total stays what the invoice billed.
-	credited: column.accessor("credited", {
+	credited: column.accessor((row) => row.credited || null, {
+		id: "credited",
 		cell: ({ getValue }) => renderComponent(CreditedCell, { value: getValue() }),
 		enableGlobalFilter: false,
 		meta: {

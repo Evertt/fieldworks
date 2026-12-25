@@ -14,7 +14,7 @@
 	to is kept in the URL.
 
 	On a phone each row is a card of the same cells, and the header a line of the columns to sort by
-	(see `card` in `table-classes.ts`), all in CSS: the page is right before its scripts run.
+	(see `cards.css`).
 
 	The rows can be navigated with the keyboard (see `row-navigation.svelte.ts`), and are spaced as
 	the chosen density says (see `density.svelte.ts`).
@@ -40,6 +40,7 @@
 
 	import { columnWidths } from "./column-widths.svelte.ts";
 	import { ACTIONS_COLUMN, SELECT_COLUMN } from "./default-pinning.ts";
+	import { fadeEdges } from "./fade-edges.ts";
 	import { columnLabel } from "./features.ts";
 	import FilterValue from "./filter-value.svelte";
 	import { groupExpansion } from "./group-expansion.svelte.ts";
@@ -50,7 +51,7 @@
 	import { createRowNavigation } from "./row-navigation.svelte.ts";
 	import { tableScrolling } from "./scroll-position.svelte.ts";
 	import { scrollWindow } from "./scroll-window.svelte.ts";
-	import { card, compact, focusRing, opaque } from "./table-classes.ts";
+	import { compact, focusRing, opaque } from "./table-classes.ts";
 	import { useTableContext } from "./table.svelte.ts";
 	import { trackOverflow } from "./track-overflow.ts";
 	import { tableUrlSync } from "./url-sync.svelte.ts";
@@ -109,18 +110,21 @@
 	/** The selection column, when shown first (group rows have a checkbox in it). */
 	const selectColumn = $derived(columns[0]?.id === SELECT_COLUMN ? columns[0] : undefined);
 
-	/** The column that identifies the row, a card's title: the first after the checkbox. */
-	const title = $derived(columns.find((column) => column.id !== SELECT_COLUMN));
+	/** The column that identifies the row, a card's title: the one that says so, or the first. */
+	const title = $derived(
+		columns.find((column) => column.columnDef.meta?.card === "title") ??
+			columns.find((column) => column.id !== SELECT_COLUMN),
+	);
 
-	/** A cell's place in its row's card, on a phone (see `card`). */
-	function cardCell({ id, accessorFn, columnDef }: (typeof columns)[number], value: unknown) {
-		const { card: place, none } = columnDef.meta ?? {};
-		if (id === SELECT_COLUMN || id === ACTIONS_COLUMN) return card.side;
-		if (id === title?.id) return card.title;
-		const empty = !!accessorFn && !none && (value ?? "") === "";
-		if (empty) return card.empty;
-		if (place === "corner") return card.corner;
-		return [card.field, place !== "plain" && card.label];
+	/** A cell's place in its row's card, on a phone (see `cards.css`). */
+	function cardPlace({ id, accessorFn, columnDef }: (typeof columns)[number], value: unknown) {
+		const { card, none } = columnDef.meta ?? {};
+		if (id === SELECT_COLUMN) return "select";
+		if (id === ACTIONS_COLUMN) return "actions";
+		if (id === title?.id) return "title";
+		// Without a value there's nothing to say, unless the column has a name for that.
+		if (accessorFn && !none && (value ?? "") === "") return "empty";
+		return card ?? "label";
 	}
 
 	const pinning = createPinning(table);
@@ -201,7 +205,7 @@
 	</span>
 	<Table.Root
 		aria-describedby={hintId}
-		class={cn(card.table, widths.frozen && "table-fixed")}
+		class={cn(widths.frozen && "table-fixed")}
 		data-frozen={widths.frozen ? "" : undefined}
 		{@attach widths.attach}
 		{@attach scrolling.table}
@@ -212,7 +216,7 @@
 			<caption
 				data-slot="data-table-more"
 				aria-hidden="true"
-				class={cn(card.more, "py-3 text-sm text-muted-foreground")}
+				class={"py-3 text-sm text-muted-foreground"}
 				{@attach scrolling.sentinel}
 			>
 				<span class="inline-flex items-center gap-2">
@@ -234,23 +238,26 @@
 				{/each}
 			</colgroup>
 		{/if}
-		<Table.Header class={card.header}>
+		<Table.Header>
 			{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
 				<!-- The header cells inherit the header's background (see `opaque`) through the row. -->
-				<Table.Row class={cn(card.headerRow, "bg-inherit hover:bg-inherit")}>
+				<Table.Row class="bg-inherit hover:bg-inherit" {@attach fadeEdges}>
 					{#each headerGroup.headers.filter((header) => !header.column.getIsGrouped()) as header (header.id)}
 						{@const pin = pinned(header.column.id)}
 						<table.AppHeader {header}>
 							{#snippet children(h)}
 								<Table.Head
 									data-column-id={h.column.id}
+									data-card={h.column.id === SELECT_COLUMN
+										? "select"
+										: h.column.getCanSort()
+											? undefined
+											: "empty"}
 									data-pinned={pin["data-pinned"]}
 									style={pin.style}
 									class={cn(
 										"sticky top-0 z-20",
 										compact.head,
-										card.head,
-										h.column.id !== SELECT_COLUMN && !h.column.getCanSort() && "max-sm:hidden",
 										opaque,
 										pin.class,
 										pin["data-pinned"] && "z-30",
@@ -271,7 +278,7 @@
 		<!-- Dimmed while loading, after a moment (so a quick answer doesn't flicker); back at once. -->
 		<Table.Body
 			{...navigation.body}
-			class={cn(card.body, "transition-opacity", loading && "opacity-50 delay-150")}
+			class={cn("transition-opacity", loading && "opacity-50 delay-150")}
 		>
 			<!-- Keep open selects and menus with their record, even when a refresh moves it or
 			     replaces the row object. Removing the record closes them. -->
@@ -304,7 +311,7 @@
 			{/if}
 		</Table.Body>
 		<!-- The widest cells seen so far (see `column-widths.svelte.ts`): laid out, but not shown. -->
-		<tfoot inert aria-hidden="true" data-slot="data-table-hidden-rows" class={card.hiddenRows}>
+		<tfoot inert aria-hidden="true" data-slot="data-table-hidden-rows">
 			{#each widths.rows as row, index (index)}
 				<!-- Their cells clip what they hold, which would otherwise hang below the table and
 				     scroll it: positioned, so they clip what's positioned in them too (a cell's
@@ -337,7 +344,7 @@
 		data-state={row.getIsSelected() ? "selected" : undefined}
 		data-row-id={row.id}
 		tabindex={navigation.tabIndex(row.id)}
-		class={cn(focusRing, card.row)}
+		class={focusRing}
 	>
 		{#each row
 			.getVisibleCells()
@@ -349,6 +356,7 @@
 					{@const value = c.getValue()}
 					<Table.Cell
 						data-column-id={c.column.id}
+						data-card={cardPlace(c.column, value)}
 						data-label={columnLabel(c.column)}
 						data-pinned={pin["data-pinned"]}
 						style={pin.style}
@@ -358,7 +366,6 @@
 								? ["relative z-10", opaque]
 								: widths.frozen && "overflow-hidden text-ellipsis",
 							pin.class,
-							cardCell(c.column, value),
 						)}
 					>
 						{#if clickFilter && typeof value === "string"}
@@ -376,8 +383,8 @@
 {/snippet}
 
 {#snippet empty()}
-	<Table.Row class={card.only}>
-		<Table.Cell class={card.only} colspan={columns.length}>
+	<Table.Row>
+		<Table.Cell colspan={columns.length}>
 			<Empty.Root>
 				<Empty.Header>
 					<Empty.Title>{emptyTitle}</Empty.Title>

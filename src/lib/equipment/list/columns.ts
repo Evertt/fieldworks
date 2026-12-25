@@ -36,13 +36,12 @@ export const columns = withListColumns(equipmentList, {
 	// Hidden: makes serial numbers searchable.
 	serialNumber: column.accessor("serialNumber", {
 		enableHiding: false,
-		meta: { card: "plain", label: m.equipment_column_serial_number },
+		meta: { label: m.equipment_column_serial_number },
 	}),
 	// Hidden: for the manufacturer filter, and to group by.
 	manufacturer: column.accessor("manufacturer", {
 		enableHiding: false,
 		meta: {
-			card: "plain",
 			label: m.equipment_column_manufacturer,
 			// Imported units may have none.
 			none: m.equipment_manufacturer_none,

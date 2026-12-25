@@ -61,6 +61,7 @@ describe("pinned columns", () => {
 	});
 
 	test("the header row sticks to the top", async () => {
+		await page.viewport(800, 600);
 		render(Harness, { items });
 
 		await expect.element(page.getByText("Boiler service")).toBeInTheDocument();

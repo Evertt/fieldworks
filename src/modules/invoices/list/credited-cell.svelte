@@ -6,11 +6,9 @@
 <script lang="ts">
 	import { formatCents } from "#lib/i18n/index.ts";
 
-	let { value }: { value: number } = $props();
+	let { value }: { value: number | null } = $props();
 </script>
 
-{#if value}
-	<div class="text-right whitespace-nowrap text-muted-foreground tabular-nums">
-		{formatCents(value)}
-	</div>
-{/if}
+<div class="text-right whitespace-nowrap text-muted-foreground tabular-nums">
+	{value ? formatCents(value) : ""}
+</div>

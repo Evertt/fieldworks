@@ -6,6 +6,7 @@ import type { Attachment } from "svelte/attachments";
 import { getTimeZone, temporalReducers, temporalRevivers } from "#lib/dates.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
 
+import { rowsAreCards } from "./cards.ts";
 import { hiddenRows, learn, type Sample, widthContext, type WidthMemory } from "./column-widths.ts";
 import { tableDensity } from "./density.svelte.ts";
 import type { Features } from "./features.ts";
@@ -104,8 +105,6 @@ function cellMeasurer() {
 			Object.assign(box.style, { font, letterSpacing });
 			const copies = [...fresh.values()].map((cell) => {
 				const copy = cell.cloneNode(true) as HTMLElement;
-				// Its label is a phone's, where a row is a card.
-				copy.removeAttribute("data-label");
 				copy.style.cssText = "display:block;position:absolute;width:max-content";
 				return copy;
 			});
@@ -208,6 +207,8 @@ function candidatesOf<TData extends RowData>(
  * Columns whose values are known up front start right: their filter's options and dates (see
  * `knownValues`) are tried once in hidden rows (also when the server renders the table), in the
  * current language, and the widest kept.
+ *
+ * On a phone, where the rows are cards (see `cards.css`), there are no columns to measure or freeze.
  *
  * The memory starts over when columns are hidden or shown, or the density or language changes,
  * and lasts a visit: `key` (the table's and its owner's, so the rows of one organization or member
@@ -365,7 +366,9 @@ export function columnWidths<TData extends RowData>(
 		if (!current || started === undefined) return;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const frame = requestAnimationFrame(() => {
-			timer = setTimeout(() => learnFrom(current));
+			timer = setTimeout(() => {
+				if (!rowsAreCards(current)) learnFrom(current);
+			});
 		});
 		return () => {
 			cancelAnimationFrame(frame);
@@ -393,7 +396,7 @@ export function columnWidths<TData extends RowData>(
 		untrack(() => {
 			if (current.key !== laidOut.key) frozen = undefined;
 			else if ((growing || current.rows > laidOut.rows) && laidOut.rows > 0 && !frozen && element) {
-				frozen = headerWidths(element);
+				if (!rowsAreCards(element)) frozen = headerWidths(element);
 			}
 			laidOut = current;
 		});

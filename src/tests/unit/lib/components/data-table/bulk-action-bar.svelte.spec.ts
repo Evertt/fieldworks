@@ -9,7 +9,7 @@ import { leaves, resetHistoryDialogs } from "#unit/lib/components/fake-history-d
 import Harness, { type Job } from "./bulk-action-bar.test-harness.svelte";
 import { visits } from "./fake-navigation.svelte.ts";
 
-// Wider than a phone (but no wider than the test window, where clicks would miss), where the rows are cards (`card` in `table-classes.ts`).
+// Wider than a phone (but no wider than the test window, where clicks would miss), where the rows are cards (`cards.css`).
 beforeEach(() => page.viewport(800, 600));
 
 // Opening a page goes to a fake URL.

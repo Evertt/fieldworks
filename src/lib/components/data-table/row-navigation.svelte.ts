@@ -1,5 +1,7 @@
 import { type Attachment, createAttachmentKey } from "svelte/attachments";
 
+import { rowsAreCards } from "./cards.ts";
+
 /**
  * Keyboard navigation of a data table's rows, in a "row focus" model: each row shown can take
  * focus, one of them is in the tab order (the last one focused, else the first), and on a focused
@@ -8,11 +10,12 @@ import { type Attachment, createAttachmentKey } from "svelte/attachments";
  * - ↑/↓ move to the row above or below, Home/End to the first or last row loaded (the table loads
  *   more as the last comes into view, see `scroll-window.svelte.ts`),
  * - PageUp/PageDown move a screenful of rows up or down,
- * - Enter opens the row's page: it follows the row's first link (that of its identifying column),
+ * - Enter opens the row: it presses the control that opens its record in a dialog (`data-row-open`),
+ *   or follows the row's first link to a page of the app (that of its identifying column),
  * - Space selects or deselects the row, if the table has a selection column.
  *
- * On a phone, where a row is a card (see `table-classes.ts`), a tap anywhere on it but on a control
- * opens its page as Enter does.
+ * On a phone, where a row is a card (see `cards.css`), a tap anywhere on it but on a control opens it
+ * as Enter does, or, while rows are selected, selects it as Space does.
  *
  * When the rows are grouped (see `grouping.ts`), each group's header row (`data-group`) takes
  * part too, and Enter or Space on it clicks its toggle (`data-group-toggle`), showing or hiding
@@ -31,6 +34,7 @@ import { type Attachment, createAttachmentKey } from "svelte/attachments";
 interface NavigableRow {
 	id: string;
 	getCanSelect(): boolean;
+	getIsSelected(): boolean;
 	toggleSelected(value?: boolean): void;
 }
 
@@ -123,12 +127,24 @@ export function createRowNavigation(
 	}
 	$effect(restoreFocus);
 
-	/** How many rows fit in the table's scroll area (or the screen), less one: a "page" of them. */
-	function screenful(row: HTMLElement) {
+	/**
+	 * The index of the row a screenful below (`direction` 1) or above (-1) the one at `index`: as far
+	 * as the table's scroll area (or the screen) is high, less the row itself, and at least one row.
+	 * Rows differ in height (cards, groups' rows).
+	 */
+	function screenfulFrom(rows: HTMLElement[], index: number, direction: 1 | -1) {
 		const container = body?.closest<HTMLElement>("[data-slot=table-container]");
 		const scrolls = container && /auto|scroll/.test(getComputedStyle(container).overflowY);
 		const height = scrolls ? container.clientHeight : globalThis.innerHeight;
-		return Math.max(1, Math.floor(height / Math.max(row.offsetHeight, 1)) - 1);
+		const { offsetTop, offsetHeight } = rows[index];
+		let next = index + direction;
+		while (
+			rows[next + direction] &&
+			Math.abs(rows[next + direction].offsetTop - offsetTop) <= height - offsetHeight
+		) {
+			next += direction;
+		}
+		return next;
 	}
 
 	function onfocusin(event: FocusEvent) {
@@ -166,36 +182,45 @@ export function createRowNavigation(
 				focusRow(rows.length - 1);
 				break;
 			case "PageDown":
-				focusRow(index + screenful(element));
+				focusRow(screenfulFrom(rows, index, 1));
 				break;
 			case "PageUp":
-				focusRow(index - screenful(element));
+				focusRow(screenfulFrom(rows, index, -1));
 				break;
 			case "Enter":
 				open(element);
 				break;
-			case " ": {
-				const row = table.getRowModel().rows.find((row) => row.id === element.dataset.rowId);
-				const selectable = table
-					.getVisibleLeafColumns()
-					.some((column) => column.id === SELECT_COLUMN);
-				if (row && selectable && row.getCanSelect()) row.toggleSelected();
+			case " ":
+				select(element);
 				break;
-			}
 			default:
 				return;
 		}
 		event.preventDefault();
 	}
 
-	const open = (row: HTMLElement) => row.querySelector<HTMLAnchorElement>("a[href]")?.click();
+	function open(row: HTMLElement) {
+		const control =
+			row.querySelector<HTMLElement>("[data-row-open]") ??
+			// Not a mail address or a phone number.
+			row.querySelector<HTMLElement>('a[href^="/"]');
+		control?.click();
+	}
+
+	function select(element: HTMLElement) {
+		const row = table.getRowModel().rows.find((row) => row.id === element.dataset.rowId);
+		const selectable = table.getVisibleLeafColumns().some((column) => column.id === SELECT_COLUMN);
+		if (row && selectable && row.getCanSelect()) row.toggleSelected();
+	}
 
 	function onclick({ target }: MouseEvent) {
-		if (!(target instanceof Element) || !matchMedia("(width < 40rem)").matches) return;
+		if (!(target instanceof Element) || !body || !rowsAreCards(body.closest("table")!)) return;
 		if (target.closest("a, button, input, label, select, [role=menu], [role=listbox]")) return;
 		if (getSelection()?.toString()) return;
 		const row = target.closest<HTMLTableRowElement>("tr[data-row-id]:not([data-group])");
-		if (row && row.parentElement === body) open(row);
+		if (!row || row.parentElement !== body) return;
+		if (table.getRowModel().rows.some((row) => row.getIsSelected())) select(row);
+		else open(row);
 	}
 
 	return {

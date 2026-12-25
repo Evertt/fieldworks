@@ -27,7 +27,7 @@
 	const more = $derived(first ? Math.max(0, count - 1) : 0);
 </script>
 
-<div class="flex items-start gap-1.5 *:min-w-0">
+<div class="flex items-start gap-1.5">
 	{#if first}
 		<EquipmentLink
 			serialNumber={first.serialNumber}

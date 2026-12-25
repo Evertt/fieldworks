@@ -28,7 +28,7 @@ export const columns = withListColumns(suppliersList, {
 	}),
 	email: column.accessor("email", {
 		cell: ({ getValue }) => renderComponent(ContactLink, { scheme: "mailto", value: getValue() }),
-		meta: { card: "plain", label: m.purchasing_email },
+		meta: { label: m.purchasing_email },
 	}),
 	phone: column.accessor("phone", {
 		cell: ({ getValue }) => renderComponent(ContactLink, { scheme: "tel", value: getValue() }),

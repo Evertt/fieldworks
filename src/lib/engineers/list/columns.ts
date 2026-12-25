@@ -31,7 +31,7 @@ export const columns = withListColumns(engineersList, {
 	// Hidden; it lets the search find engineers by email address.
 	email: column.accessor("email", {
 		enableHiding: false,
-		meta: { card: "plain", label: m.engineers_column_email },
+		meta: { label: m.engineers_column_email },
 	}),
 	specialty: column.enum("specialty", {
 		values: engineerSpecialties,

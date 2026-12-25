@@ -30,7 +30,7 @@ opzet: ken je er één, dan ken je ze allemaal.
   wijzig hun status of verwijder ze. In een lange lijst kun je alles selecteren wat aan de filters
   voldoet, niet alleen de rijen op het scherm.
 - **Op een telefoon is elke rij een kaart**: bovenaan wat het is en de status, daaronder de rest, twee op een
-  regel, en een tik opent hem. Zoeken, filters, bewaarde weergaven en selecteren werken zoals op een
+  regel, en een tik opent hem (of selecteert hem, als je al andere hebt geselecteerd). Zoeken, filters, bewaarde weergaven en selecteren werken zoals op een
   computer, en met de regel boven de kaarten sorteer je ze. Een kolom die je onder Weergave verbergt, verdwijnt ook van de kaarten.
 - **Rijen laden terwijl je scrolt** in de lijsten die de server per pagina aanlevert (opdrachten,
   apparatuur, en bij de modules materialen, partners, apparaten naar conditie en onderhoud dat
