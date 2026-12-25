@@ -1,12 +1,11 @@
 /**
  * The parts on an order that aren't in the catalogue, on the seeded database: the engineer adds them
- * on a job under way without a price, which they never see; the office prices them; the order can't
- * be invoiced before that; and nobody reaches another's.
+ * on a job under way without a price, which they never see; the office prices them; and nobody
+ * reaches another's. That the order isn't invoiced before that is invoicing's (`open-costs.spec.ts`).
  */
 import { beforeAll, expect, test } from "vite-plus/test";
 
 import { getOrder } from "#lib/orders/order.remote.ts";
-import { createInvoice } from "#modules/invoices/invoices.remote.ts";
 import {
 	deleteFieldPart,
 	deleteOfficePart,
@@ -32,19 +31,13 @@ const northId = organizationId("north");
 interface Order {
 	id: number;
 	number: string;
-	customerId: number;
 }
 /** The engineer's order under way, and a colleague's. */
 let job: Order;
 let colleagues: Order;
 
 const orderWhere = async (where: string, args: (string | number)[]) =>
-	(
-		await rows<Order>(
-			`select id, number, customer_id as customerId from "order" where ${where} order by id limit 1`,
-			args,
-		)
-	)[0];
+	(await rows<Order>(`select id, number from "order" where ${where} order by id limit 1`, args))[0];
 
 const setStatus = (id: number, status: string) =>
 	rows(`update "order" set status = ?, completed_at = ? where id = ?`, [
@@ -136,31 +129,18 @@ test("refuses part of a piece, and a change from an outdated dialog", async () =
 	expect((await partsOn(job))[0].unitPrice).toBeNull();
 });
 
-test("an order isn't invoiced while a part has no price", async () => {
+test("once the job is done only the office changes them", async () => {
 	await setStatus(job.id, "completed");
-	const invoice = () =>
-		as(north.member, () =>
-			submit(createInvoice, {
-				customerId: String(job.customerId),
-				orderIds: [String(job.id)],
-				items: [],
-			}),
-		);
-	expect(JSON.stringify((await invoice()).issues)).toContain("Hinge bolt M16");
-	// Once done, it's no longer the engineer's to change; the office still can.
 	const [{ id, version }] = await partsOn(job);
 	const late = await as(north.engineer, () =>
 		submit(deleteFieldPart, { id: String(id), version: String(version) }),
 	);
 	expect(late.status).not.toBe(200);
-	expect(await partsOn(job)).toHaveLength(1);
-	await as(north.member, () =>
-		submit(
-			saveOfficePart,
-			part(job, { id: String(id), version: String(version), name: "Hinge bolt M16", unitPrice: 4 }),
-		),
-	);
-	expect(await invoice()).toMatchObject({ status: 303 });
+	const priced = part(job, { id: String(id), version: String(version), unitPrice: 4 });
+	expect(await as(north.member, () => submit(saveOfficePart, priced))).toMatchObject({
+		status: 200,
+	});
+	expect((await partsOn(job))[0].unitPrice).toBe(400);
 	await setStatus(job.id, "in_progress");
 });
 

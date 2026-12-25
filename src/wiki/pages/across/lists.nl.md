@@ -65,7 +65,7 @@ De onderdelen, in de volgorde waarin een lijst wordt gebouwd:
 4. **`<ListLayout>`** en **`<ListToolbar>`** tekenen de toolbar, de filters uit de definitie, de
    rijen en de balk met acties op de selectie.
 5. Op de server zet **`planList()`** de query uit de URL om in SQL voor de rijen, de aantallen en de
-   filteropties. Zie <SourceLink path="src/lib/server/lists/plan.ts" line={493}>planList</SourceLink>.
+   filteropties. Zie <SourceLink path="src/lib/server/lists/plan.ts" line={495}>planList</SourceLink>.
 
 De opdrachtenlijst (<SourceLink path="src/lib/orders/list/orders-list.ts">orders-list.ts</SourceLink>)
 is het voorbeeld voor de server, de klantenlijst
@@ -75,6 +75,6 @@ weigert een tabel of toolbar die met de hand is gebouwd, en noemt het bestand en
 
 Modules voegen kolommen toe aan een lijst van de kern (de apparatuurlijst krijgt de kolommen van de
 modules Onderdelenbeheer, Onderhoudsplannen en Werkbonnen, voor een organisatie die die modules
-heeft) via een extension point; zie [extension points](/wiki/internals/extension-points).
+heeft, de opdrachtenlijst je eigen statussen) via een extension point; zie [extension points](/wiki/internals/extension-points).
 
 <DocsPointer doc="docs/agents/lists.md" />

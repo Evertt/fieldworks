@@ -197,7 +197,8 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
 - **Who sees what** is the `audiences` table, the only place it's declared: `office` (the notes, the time,
   who in the office collected the sign-off, the engineer in full), `engineer` (the notes, the time, not who
   collected it, no engineer: it's them), `customer` (no notes or time, the engineer by first name) and
-  `workOrder` (no notes, the time, the engineer in full). Its units and their sites are as the units'
+  `workOrder` (no notes, the time, the engineer in full) and `colleague` (a done order of someone else,
+  see "Earlier work for a customer": the notes, no time, who did it). Its units and their sites are as the units'
   audience it names sees them (`units`, see "Units and locations" below): the office's and the
   engineer's (at their own order, so at its sites) with the sites' `onSite` columns, the customer's
   and the printed work order's with the address; only the office sees a unit's warranty date. A key
@@ -229,6 +230,16 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   by side, "collected by" when the sign-off has it) and `<NotesList notes empty? footer? />`, in
   `#lib/orders/components.ts`; a unit's line under its title is `unitLine(unit, { category, site,
 location })` (`#lib/equipment/index.ts`), the extras the page shows, always in that order.
+
+### Earlier work for a customer
+
+An engineer with an order for a customer reads what was done there before, by anyone:
+`earlierOrders(number, before?)` and `earlierOrder(number, earlier)` (`src/lib/orders/server/earlier.ts`,
+the portal's `/my/<number>/earlier`). Which orders is `doneAtCustomerOf(ref)`
+(`src/lib/server/auth/engineer.ts`): the done ones of the customer of an order that's theirs, asked
+again on every read. The registry's `order` rule stays the orders they work on, so those orders'
+photos, chat and changes stay closed to them. No prices and no signatures: the materials come from
+`orders.workOrderParts`, which has none.
 
 ## Units and locations
 
@@ -268,6 +279,9 @@ Both paths use `enqueue()` to capture that revision and the matched customer. Af
 `claimRun()` checks both, the filters and any reminder date before preparing mail and applying the status
 and alert in one transaction. A missing or outdated snapshot means the run is skipped. SMTP follows
 commit, with a transport required. The module's `rules.spec.ts` guards these paths.
+
+The orders list has the last one as a column and a filter
+(`columns/orders.list.columns.ts`, on `currentStatus()` in `server/progress.ts`).
 
 A `restoring` change (Undo) sets off none. A new way to change an order's status needs nothing, as
 long as it goes through `saveOrderParts()`.

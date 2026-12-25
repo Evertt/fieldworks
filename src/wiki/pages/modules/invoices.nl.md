@@ -88,7 +88,7 @@ creditnota), zodat ze de tabellen van Facturatie nooit rechtstreeks lezen.
   regels.
 - <SourceLink path="src/modules/invoices/server/billable.ts">billable.ts</SourceLink>: waarvoor een
   klant gefactureerd kan worden.
-- <SourceLink path="src/modules/invoices/server/invoices.ts" line={271}>issueInvoice()</SourceLink>:
+- <SourceLink path="src/modules/invoices/server/invoices.ts" line={278}>issueInvoice()</SourceLink>:
   versturen.
 - <SourceLink path="src/modules/invoices/bulk-actions/orders.list.bulk.ts">orders.list.bulk.ts</SourceLink>:
   de bulkactie.

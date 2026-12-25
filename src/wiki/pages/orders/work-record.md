@@ -43,6 +43,10 @@ Four screens show it, and none shows quite the same thing:
 - **The printed work order** shows the time, no notes and no collector, and names the engineer in full. Its
   units are as the customer sees them.
 
+An engineer can also look back. **Earlier work here** on their order lists what was done for that
+customer before, by them or a colleague: the notes, the units, who did it and the materials used, without
+prices, times or signatures.
+
 So a customer never reads an engineer's notes, an engineer doesn't see who in the office collected
 the sign-off, and only the office sees a unit's warranty date. The printed work order (the
 **werkbon**) is handed to the customer, so it's written as the customer's view, with the engineer
@@ -78,7 +82,7 @@ portal's (`getPortalOrder`) and the checklists module's printed work order (`loa
 reads its own header beside it, on the scope's `where`.
 
 **Who sees what is one table.** `audiences` in the same file is the only place that says it:
-`office`, `engineer`, `customer` and `workOrder`, each with `notes`, `time`, `collectedBy`, `engineer` and
+`office`, `engineer`, `colleague` (earlier work), `customer` and `workOrder`, each with `notes`, `time`, `collectedBy`, `engineer` and
 `units`. A key the table says no to isn't in `WorkRecord<A>`'s _type_. A customer's record has no
 `notes` property at all, so a page can't render it by mistake. A new column a portal mustn't see
 becomes a key in the table, not a select of a page's own.
@@ -89,6 +93,7 @@ the access registry for the order's condition (`visibleOrNone("order", …)`), s
 
 - `await officeOrder(number)`: the tenant's order;
 - `await engineerWork(ref)`: the engineer's own;
+- `await colleagueWork(ref, number)`: a done order of the same customer as the engineer's own;
 - `await customerWork(access, number)`: the customer's, with only the units at the contact's sites;
 - `await printedWorkOrder(ref, viewer)`: the office's any; an engineer's own and a contact's, done
   orders only.
@@ -114,8 +119,8 @@ checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude 
 findings as data and writes the verdict, the reasons and the follow-up. Without a key the rules
 answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={75}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={377}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={76}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={395}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={178} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={247} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

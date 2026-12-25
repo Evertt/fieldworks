@@ -40,7 +40,12 @@ link between them and the orders that use them. Its sidebar entry sits after Eng
   what it took. When there is not enough, the change is refused with a message such as "Only 3 pcs
   of ... in stock", at the line in the form.
 - **In the field.** On the engineer portal's order page, the engineer records the materials they
-  used. They come out of stock.
+  used. They come out of stock. They find a material by typing words of its name or its number, with
+  what's in their own van first.
+- **Parts outside the catalogue.** A part you don't keep, such as a bolt bought on the way, goes on the
+  order by name, with a quantity and a unit. The engineer adds it from the same search and sees no
+  price. The office adds the price on the order's page, where it can also add such a part itself. The
+  order can't be invoiced while one has no price. These parts don't come out of stock.
 - **Vans and other places.** Under the module's settings, an owner or admin adds the places that
   keep stock besides the warehouse: an engineer's van, or a second warehouse everyone takes from. A
   material's page then shows what is where, and **Move stock** takes it from one place to another.

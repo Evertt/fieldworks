@@ -265,6 +265,11 @@ prices the new ones, moves their stock and logs them. A line sent with its `id` 
 prices, and where the lines are in its form (`at`). Another write of them is refused (the module's
 `line-writes.spec.ts`).
 
+**A part that isn't in the catalogue** is a `loose_part`, a record of its own on the order, without
+stock: `saveLoosePart()` and `removeLoosePart()` (`src/modules/materials/server/loose-parts.ts`). An
+engineer adds one without a price. A cost that isn't known yet says so in `OrderCost.open`, and
+invoicing refuses the order until it is.
+
 **Mail** (`#lib/server/mail`; `hand-written.spec.ts` refuses `sendMail()` and `ORIGIN` elsewhere):
 
 - A file goes along in the mail's `attachments`; make it in the function given to `mailAfterCommit()`.
