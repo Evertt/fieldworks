@@ -9,4 +9,4 @@
 	let { code }: { code: string } = $props();
 </script>
 
-<FeedCard customer={code} limit={10} />
+<FeedCard customer={code} limit={10} shown={5} />

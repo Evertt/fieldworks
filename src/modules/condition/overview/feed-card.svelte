@@ -13,10 +13,13 @@
 	let {
 		customer,
 		limit = 12,
+		shown = limit,
 	}: {
 		/** The customer's code; every customer's units without one. */
 		customer: string | null;
 		limit?: number;
+		/** How many it shows before "Show all": every one, unless it's one of many cards on a page. */
+		shown?: number;
 	} = $props();
 
 	const data = $derived(await getServiceHistory({ customer, limit }));
@@ -32,12 +35,7 @@
 		</Card.Description>
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
-		<!-- One of many cards on a customer's page. -->
-		<FirstFew
-			items={data.entries}
-			label={m.condition_feed_title()}
-			limit={data.customer ? 5 : data.entries.length}
-		>
+		<FirstFew items={data.entries} label={m.condition_feed_title()} limit={shown}>
 			{#snippet children(entries)}
 				<ActivityList {entries} label={m.condition_feed_list()} empty={m.condition_feed_empty()} />
 			{/snippet}
