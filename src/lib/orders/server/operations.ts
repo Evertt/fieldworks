@@ -12,7 +12,7 @@ import { defineOperation, type Operation } from "#lib/server/undo/operation.ts";
 import { restoreRows } from "#lib/server/undo/rows.ts";
 import { runOperation } from "#lib/server/undo/run.ts";
 
-import { appointment, movedWindow } from "../appointment.ts";
+import { appointment, jobSpan, movedWindow, type Planned } from "../appointment.ts";
 import { can, plannedStatus } from "../lifecycle.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import {
@@ -77,14 +77,16 @@ function planned(
 	{ engineerId, day, time, until }: Omit<OrderPlan, "id">,
 ) {
 	const to = movedWindow(found, appointment(day, time), until);
-	const same = (a: Temporal.Instant | null, b: Temporal.Instant | null) =>
-		a && b ? Math.abs(a.until(b).total("seconds")) < 60 : a === b;
+	const minute = (at: Temporal.Instant | null) =>
+		at?.round({ smallestUnit: "minute", roundingMode: "floor" }).toString();
+	const last = ({ scheduledFor: at, scheduledUntil }: Planned) =>
+		at && jobSpan(at, scheduledUntil).until.toString();
 	return (
 		can("plan", found.status) &&
 		plannedStatus(found.status, engineerId) === found.status &&
 		found.engineerId === engineerId &&
-		same(found.scheduledFor, to.scheduledFor) &&
-		same(found.scheduledUntil, to.scheduledUntil)
+		minute(found.scheduledFor) === minute(to.scheduledFor) &&
+		last(found) === last(to)
 	);
 }
 

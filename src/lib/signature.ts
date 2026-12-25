@@ -10,12 +10,22 @@ export const MAX_SIGNATURE_LENGTH = 200_000;
 /** The largest side a drawing may have, in pixels: a pad's is some hundreds, times the screen's density. */
 const MAX_SIDE = 10_000;
 
+/** A PNG's checksum of a piece (CRC-32), as the piece ends with. */
+function checksum(bytes: Uint8Array) {
+	let crc = ~0;
+	for (const byte of bytes) {
+		crc ^= byte;
+		for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+	}
+	return ~crc >>> 0;
+}
+
 /**
- * Whether `url` is a whole PNG: its header, a size, and every piece up to its end. One cut short on
- * the way would be stored as a signature that nothing can show.
+ * Whether `url` is a whole PNG: its header, a size, and every piece up to its end, each as
+ * its checksum says. One cut short or damaged on the way would be stored as a signature that nothing can show.
  */
 function isDrawing(url: string) {
-	const [, data] = /^data:image\/png;base64,([A-Za-z0-9+/]+=*)$/.exec(url) ?? [];
+	const [, data] = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(url) ?? [];
 	if (!data || data.length % 4) return false;
 	const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
 	if (bytes.length < 45 || String.fromCharCode(...bytes.subarray(1, 4)) !== "PNG") return false;
@@ -28,7 +38,10 @@ function isDrawing(url: string) {
 		const kind = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
 		if (at === 8 && kind !== "IHDR") return false;
 		if (kind === "IDAT") drawn = true;
-		at += 12 + view.getUint32(at);
+		const end = at + 8 + view.getUint32(at);
+		if (end + 4 > bytes.length) return false;
+		if (checksum(bytes.subarray(at + 4, end)) !== view.getUint32(end)) return false;
+		at = end + 4;
 		if (kind === "IEND") return drawn && at === bytes.length;
 	}
 	return false;

@@ -3,6 +3,7 @@ import { and } from "drizzle-orm";
 import { orderSubject } from "#lib/activity/index.ts";
 import { visible } from "#lib/server/access/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
+import { outdated } from "#lib/server/activity/version.ts";
 import {
 	engineerOrderNotFound,
 	idInTenant,
@@ -33,7 +34,7 @@ export async function findEngineerOrder(
 	const theirs = await visible("order", "change");
 	if (!theirs) engineerOrderNotFound(ref);
 	const found = await runner.query.order.findFirst({
-		columns: { id: true, number: true, status: true, laborHours: true },
+		columns: { id: true, number: true, status: true, laborHours: true, customerId: true },
 		where: and(orderNamed(ref), theirs),
 	});
 	if (!found) engineerOrderNotFound(ref);
@@ -52,6 +53,10 @@ export const moveJob = async (id: number, verb: "depart" | "start") =>
  */
 export async function completeJob(id: number, signoff: SignedWork, mail: Omit<SignedMail, "id">) {
 	const { number, delivered } = await db.transaction(async (tx) => {
+		// What was signed was for the customer the engineer saw.
+		const { customerId } = await findEngineerOrder(tx, { id });
+		if (mail.customerId !== undefined && mail.customerId !== customerId)
+			throw outdated(m.common_save_changed());
 		const finished = await transitionOrder(tx, { verb: "complete", id, signoff });
 		const mailing = mail.mailCustomer || mail.recipients.length > 0;
 		return {

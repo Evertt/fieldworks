@@ -37,7 +37,16 @@ export function createBoardDrag(options: {
 			dayOf(order.scheduledFor).equals(day)
 		)
 			return;
-		if (engineerId && (await options.warn?.(order, engineerId, day))) return;
+		// Held from here: a second drag while it's asked who is away would be overtaken by this one.
+		moving.add(order.id);
+		let warned = true;
+		await ran(
+			async () => {
+				warned = !!engineerId && !!(await options.warn?.(order, engineerId, day));
+			},
+			m.schedule_move_failed({ number: order.number }),
+		);
+		if (warned) return release(order);
 		// Moves keep the time of day; orders from the backlog start at the default time.
 		const timeZone = getTimeZone();
 		const time =
@@ -47,7 +56,6 @@ export function createBoardDrag(options: {
 				.toString({ smallestUnit: "minute" }) ?? DEFAULT_TIME;
 		const scheduledFor = appointment(day, time);
 
-		moving.add(order.id);
 		started++;
 		const sentAt = Date.now();
 		let answer: Awaited<ReturnType<typeof moveOrder>> | undefined;
@@ -72,6 +80,10 @@ export function createBoardDrag(options: {
 				},
 			);
 		}
+		release(order);
+	}
+
+	function release(order: ScheduleOrder) {
 		moving.delete(order.id);
 		if (!moving.size) options.settled?.();
 	}

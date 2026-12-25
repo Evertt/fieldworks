@@ -44,7 +44,9 @@
 		unsigned = checked;
 		signature = "";
 	}
-	const fields = $derived(completeWork.fields);
+	// Of this order and customer: a form keeps what was typed, also when it's drawn again.
+	const form = $derived(completeWork.for(`${orderId}/${customerId}`));
+	const fields = $derived(form.fields);
 
 	// `partsChanged` as it was when the form was last sent: once it's changed, the refusal is outdated.
 	let sentAt = $state(0);
@@ -52,7 +54,7 @@
 </script>
 
 <form
-	{...completeWork.enhance(async (instance) => {
+	{...form.enhance(async (instance) => {
 		sentAt = partsChanged;
 		if (!(await submitted(instance.submit))) return;
 		if (instance.result === false) toast.warning(m.portal_job_completed_no_mail());
@@ -123,12 +125,7 @@
 			/>
 		</Field.FieldGroup>
 	</fieldset>
-	<SubmitButton
-		size="lg"
-		class="h-12 text-base"
-		icon={CircleCheckIcon}
-		pending={completeWork.pending}
-	>
+	<SubmitButton size="lg" class="h-12 text-base" icon={CircleCheckIcon} pending={form.pending}>
 		{m.portal_complete_job()}
 	</SubmitButton>
 </form>

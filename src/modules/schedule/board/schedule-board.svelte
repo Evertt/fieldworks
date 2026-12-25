@@ -18,7 +18,7 @@
 	import { engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import { getAbsences } from "#lib/engineers/remotes.ts";
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
-	import { appointment, daysOf } from "#lib/orders/index.ts";
+	import { appointment, daysOf, inSpan } from "#lib/orders/index.ts";
 
 	import { viewSearch } from "../calendar/calendar.ts";
 	import ScheduleDialog from "../form/schedule-dialog.svelte";
@@ -121,10 +121,12 @@
 			const time = order.scheduledFor?.toZonedDateTimeISO(getTimeZone()).toPlainTime() ?? "09:00";
 			const moved = movedOrder(order, { engineerId: id, scheduledFor: appointment(day, time) });
 			const theirs = leadSpan(moved)!;
-			// A job that goes on after the week shown: the server knows who's away then.
-			const absences = weekDays(schedule.start).some((each) => each.equals(theirs.until))
-				? schedule.absences
-				: await getAbsences({ from: theirs.from.toString(), until: theirs.until.toString() });
+			// Days outside the week shown: the server knows who's away then.
+			const shown = { from: schedule.start, until: schedule.start.add({ days: 6 }) };
+			const absences =
+				inSpan(shown, theirs.from) && inSpan(shown, theirs.until)
+					? schedule.absences
+					: await getAbsences({ from: theirs.from.toString(), until: theirs.until.toString() });
 			const away = daysOf(theirs, theirs).some((each) =>
 				absentOn(absences, each).some((a) => a.engineerId === id),
 			);

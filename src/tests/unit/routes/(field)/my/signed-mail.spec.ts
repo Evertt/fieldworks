@@ -145,7 +145,7 @@ async function underWay() {
 
 test("a job that became another customer's isn't completed with what was filled in for the first", async () => {
 	const job = await underWay();
-	const complete = (customerId: number) =>
+	const complete = (customerId: number, recipients = "first@example.org") =>
 		as(north.engineer, () =>
 			submit(completeWork, {
 				id: String(job.id),
@@ -153,10 +153,12 @@ test("a job that became another customer's isn't completed with what was filled 
 				signerName: "Robin",
 				signature: drawn,
 				engineerSignature: drawn,
-				recipients: "first@example.org",
+				recipients,
 			}),
 		);
 	expect((await complete(job.customerId + 1)).status).not.toBe(200);
+	// Also when nothing is mailed: they signed for another customer's order.
+	expect((await complete(job.customerId + 1, "")).status).not.toBe(200);
 	expect(sent.filter((mail) => mail.to === "first@example.org")).toHaveLength(0);
 	expect(await value('select status from "order" where id = ?', [job.id])).toBe("in_progress");
 	expect(await complete(job.customerId)).toMatchObject({ status: 200 });

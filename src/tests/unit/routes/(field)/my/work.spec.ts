@@ -134,7 +134,8 @@ describe("signature", () => {
 	test("is whole: one cut short can't be shown", () => {
 		const [head, data] = drawn.split(",");
 		const cut = `${head},${data.slice(0, 40)}`;
-		for (const broken of [cut, `${head},iVBORw0KGgoA`, `${head},AAAA`]) {
+		const damaged = `${head},${data.slice(0, 60)}${data[60] === "A" ? "B" : "A"}${data.slice(61)}`;
+		for (const broken of [cut, damaged, `${head},iVB===`, `${head},iVBORw0KGgoA`, `${head},AAAA`]) {
 			expect(parse(broken)).toEqual({ issue: "The signature isn't an image" });
 		}
 	});
