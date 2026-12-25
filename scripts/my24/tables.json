@@ -48,7 +48,7 @@
 	"equipment_equipmentdocument": "equipment_id name description file created",
 	"workforce_project": "name",
 	"workforce_leavetype": "name counts_as_leave",
-	"workforce_userworkhours": "project_id user_id start_date work_start work_end travel_to travel_back distance_to distance_back description work_correction",
+	"workforce_userworkhours": "project_id user_id username start_date work_start work_end travel_to travel_back distance_to distance_back description work_correction",
 	"workforce_userleavehours": "user_id start_date start_date_is_whole_day start_date_hours start_date_minutes end_date end_date_is_whole_day end_date_hours end_date_minutes total_hours total_minutes actual_total_hours actual_total_minutes duration actual_duration leave_type_id is_sick is_accepted is_rejected description",
 	"workforce_usersickleave": "user_id start_date end_date created_is_confirmed"
 }

@@ -96,10 +96,10 @@ export class AppDatabase extends DurableObject<Env> {
 	 * Replaces the data of the tables in `data` with its rows, in one transaction: inserted in its
 	 * order and deleted in the reverse, so an export's parents come first (as
 	 * `cloudflare/export-database.ts` writes them; another order makes SQLite rescan the child tables
-	 * for every parent row, Cloudflare's rows read). Answers the rows per table, the database's size,
+	 * for every parent row, Cloudflare's rows read). With `append`, the rows there stay. Answers the rows per table, the database's size,
 	 * and the rows the import read and wrote.
 	 */
-	import(data: Record<string, ExportedTable>) {
+	import(data: Record<string, ExportedTable>, append = false) {
 		const { sql } = this.ctx.storage;
 		const known = new Set(
 			sql
@@ -122,7 +122,9 @@ export class AppDatabase extends DurableObject<Env> {
 		this.ctx.storage.transactionSync(() => {
 			// The rows reference each other (a cycle's, too): check the keys when the transaction commits.
 			run("pragma defer_foreign_keys = on");
-			for (const table of Object.keys(data).reverse()) run(`delete from "${table}"`);
+			if (!append) {
+				for (const table of Object.keys(data).reverse()) run(`delete from "${table}"`);
+			}
 			for (const [table, { columns, rows }] of Object.entries(data)) {
 				const names = columns.map((column) => `"${column.replaceAll('"', '""')}"`).join(", ");
 				const marks = columns.map(() => "?").join(", ");
@@ -149,7 +151,7 @@ export default {
 			return answerImport(request, {
 				token: env.OPS_TOKEN,
 				photos: env.PHOTOS,
-				importTables: (tables) => app.import(tables),
+				importTables: (tables, append) => app.import(tables, append),
 			});
 		}
 		return app.fetch(request);

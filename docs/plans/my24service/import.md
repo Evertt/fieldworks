@@ -40,7 +40,7 @@ PGSERVICE=my24_readonly python3 scripts/my24/export.py example_tenant /private/c
   --zone Europe/Amsterdam --media /private/frozen-tenant-media
 ```
 
-Supply a frozen **tenant-only** tree with paths relative to Django's media root. Never point it at a shared store containing other tenants. To stage files separately omit `--media` and place the referenced files under `snapshot/files/` at those same relative paths. No absolute paths, traversal or symlinks. A missing referenced file blocks import. The exporter requires a new output directory.
+Supply a frozen **tenant-only** tree with paths relative to Django's media root. Never point it at a shared store containing other tenants. To stage files separately omit `--media` and place the referenced files under `snapshot/files/` at those same relative paths. No absolute paths, traversal or symlinks. The exporter lists referenced files it finds no copy of under `missing` in the manifest, and the import skips those as `missing file`. A file absent from both blocks import. The exporter requires a new output directory.
 
 The exporter streams a PostgreSQL repeatable-read, read-only snapshot. It uses explicit schema and column names from [tables.json](../../../scripts/my24/tables.json). It does not import Django, read password hashes or export sessions. Each table needs a UTF-8 `<table>.ndjson` even when empty. Each line contains a positive decimal `id` and the selected fields as text or null. Peer names come from the public registry. Dates use ISO, timestamps carry UTC offsets, intervals are decimal seconds, money is decimal major units. The last file is `manifest.json` with version 1, member ID as a string, schema, zone, contract year and row counts. A missing table or column means the source revision needs review. Export a fresh complete folder after resolving it.
 
@@ -67,6 +67,19 @@ pnpm import:my24 /private/cutover/snapshot --organization example --media /priva
 
 Mobile images default to private order documents. Add `--publish-photos` to **both** commands only after approving every mobile image for customers. This includes checklist photos. Equipment documents inherit the unit's readership. Order documents and work PDFs stay private. Content must pass the Fieldworks document signature and size checks.
 
+### What real data looks like
+
+The first rehearsal on a production dump (24 December 2026: 27 tenants, 46,071 orders) stopped 23 tenants. The import now takes these in, and names each in `review` or the skip reasons:
+
+- **Customers.** A code shared by several customers gets the source ID as a suffix, on all but the first. An order's link to its customer wins over its code. Without a link the order's customer comes from a code only one customer has, else from the copied name and address. A deleted customer is made again from the order's copy, as `MY24-O<order ID>`, once per name. Units, places and orders that name nobody belong to `MY24-NONE`.
+- **Orders.** My24 has no closing step: an order is past once its last day is. So an order whose last day lies before the manifest's `day` is completed, unless it was cancelled, rejected or never accepted. Check these before enabling billing. A planned end that isn't after its start is left out. Status history without a code keeps its text under one status, `My24`.
+- **Units.** A unit whose place belongs to another owner gets a place of the same name at its own. A unit that changed customers since an order is named in that order's notes.
+- **People.** A second account with the same email address gets a placeholder on its worker and no invitation. Hours of a deleted account go to an inactive worker with its old name.
+- **Materials.** A repeated article number gets the source ID as a suffix. Part of a piece is kept as booked.
+- **Files.** Lost, empty, too large and unsupported files are skipped and counted.
+
+A local copy of the media folder may be partial or nested differently from the server's. Compare the `missing file` counts with the server before cutover.
+
 ## 3. Replay and recovery
 
 After a successful import and before opening the app, repeat the same command with the same options and a different report path.
@@ -80,7 +93,7 @@ Keep all three reports private. Check the exit status and success message on std
 - For each source table, `read = imported + skipped + failed`. A row folded into a parent counts once when that projection changes. A row imported in part may still have an advisory or a skipped field. Look at `reasons`, the detailed `skipped` list and `review`. Expect shared stock sales once, zero quantities without movements and the implicit warehouse. Check inactive users individually. On replay all source rows should be skipped and every target should show zero inserts and updates.
 - Compare `controls` on all three runs. Only mapped records for the chosen organization count. Differences block the transaction. Check the order counts **after** mapping statuses against the tenant's own interpretation of renamed status roles. Check visit work including extras and signed corrections, other work and travel separately in minutes. Compare closing stock in hundredths by source location ID. The importer also checks each material in each bin and its catalog balance.
 - Financial controls compare eligible header net, VAT and gross against destination lines in EUR cents. Add excluded amounts separately and investigate every unpriced or excluded document. Older exports missing both invoice files have unavailable invoice controls. Export again before relying on them.
-- When branches and customers coexist, verify internal accounts with codes like `BR-1` and check who receives access. A conflicting known customer code or two explicit owners blocks order import.
+- When branches and customers coexist, verify internal accounts with codes like `BR-1` and check who receives access. An order with both a branch and a known customer code, or with two explicit owners, blocks import.
 
 ### Invoice scope
 
@@ -94,7 +107,7 @@ The stable external key is the member plus source table and primary key, qualifi
 
 Orders retain their original numbers. The next native order uses the largest trailing decimal sequence across live and undoable orders, plus one. Numbers without a numeric suffix remain searchable but contribute no sequence. Customer codes and order, purchase, quotation and invoice numbers must fit one URL segment (up to 255 characters) and avoid fixed page names in every shell. Rehearsal flags sequences of 10¹⁵ or more at the position used by numbering.
 
-Re-export leave with the whole-day flags, hours and minutes for both boundaries. The importer checks totals against weekday hours in the manifest year's contract and the 40-hour default in other years. Whole days stay together. A range with a partial boundary becomes separate weekday entries, each with its own approval state. Rehearsal stops on an ambiguous split. Check `leaveMinutesByWorkerYearStatePaid` by worker ID, calendar year, state and paid flag. The totals cover only imported leave. For older entries already in Fieldworks without boundary data, the sheet fills weekdays in order and assigns any remainder to the last weekday.
+Re-export leave with the whole-day flags, hours and minutes for both boundaries. The importer checks totals against weekday hours in the manifest year's contract and the 40-hour default in other years. Whole days stay together. A range with a partial boundary becomes separate weekday entries, each with its own approval state. A whole day that states its own length uses that length, and a first or last day in the weekend is left out. Rehearsal stops on any other ambiguous split. Check `leaveMinutesByWorkerYearStatePaid` by worker ID, calendar year, state and paid flag. The totals cover only imported leave. For older entries already in Fieldworks without boundary data, the sheet fills weekdays in order and assigns any remainder to the last weekday.
 
 ## 4. Owner checks before opening access
 

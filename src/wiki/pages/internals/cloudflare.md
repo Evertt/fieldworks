@@ -29,8 +29,8 @@ What that means for someone using the app:
   buckets, invitations and reminders go out through SMTP.
 - **A safety net.** Cloudflare keeps 30 days of the database's history, so it can be restored to a
   moment in time.
-- **Staging is real but disposable.** Every push to `develop` deploys a Worker of its own, with its
-  own database, which is filled with the demo data again on every deploy. Its login page has the
+- **Staging is separate.** Every push to `develop` deploys a Worker of its own, with its own
+  database, which a deploy keeps. All its mail goes to one address. Its login page has the
   one-click demo sign-in; production's has not.
 
 <Diagram viewBox="0 0 440 180" label="A request reaches the Worker, which sends it to the one Durable Object. Inside it SvelteKit and the SQLite database run together. Cron triggers also call the object. Bug-report recordings and photos go to R2 buckets.">
@@ -95,12 +95,13 @@ instead (`PHOTOS_DIR`).
 the data of every table in an export of a libsql database, to start with the demo data or to move
 from Turso. Given the photo folder too, the export carries its files, which the import puts in the
 `PHOTOS` bucket under the same keys before the rows that point to them: that's how staging gets the
-demo's unit documents and photos, which the seed makes locally. See
+demo's unit documents and photos, which the seed makes locally. With `?append` it adds rows instead,
+for a database that has to come in parts. See
 <SourceLink path="cloudflare/import.ts">import.ts</SourceLink>.
 
 **Deploying.** `pnpm deploy:cloudflare` builds with `ADAPTER=cloudflare` and deploys. CI deploys
 `main` to production and `develop` to staging once the checks and tests pass. Secrets
-(`BETTER_AUTH_SECRET`, `OPS_TOKEN`, `SMTP_URL`) are set with `wrangler secret put`; locally
+(`BETTER_AUTH_SECRET`, `OPS_TOKEN`, `SMTP_URL`, on staging also `MAIL_REDIRECT_TO`) are set with `wrangler secret put`; locally
 `pnpm dev:cloudflare` runs the Worker with wrangler.
 
 <DocsPointer doc="docs/agents/database.md" section="Cloudflare" />
