@@ -13,7 +13,8 @@
 -->
 <script lang="ts">
 	import { afterNavigate, beforeNavigate, onNavigate } from "$app/navigation";
-	import { invoke } from "@tauri-apps/api/core";
+	import { onBackButtonPress } from "@tauri-apps/api/app";
+	import { invoke, type PluginListener } from "@tauri-apps/api/core";
 	import { onMount } from "svelte";
 
 	import { goBackTo, provideGoBack } from "./go-back.ts";
@@ -62,6 +63,30 @@
 		void invoke("allow_swipe_back", { allowed: can });
 	}
 
+	/** What's open over the page without a history entry of its own: a menu, a list's filters. */
+	const openOver = () =>
+		[
+			...document.querySelectorAll<HTMLElement>(
+				':is([data-slot="popover-content"], [role="menu"], [role="listbox"], [data-back-closes])[data-state="open"]',
+			),
+		].at(-1);
+
+	/** While something is, Android's back closes that; else the webview's history has it. */
+	let takingBack: Promise<PluginListener> | undefined;
+	function takeBack() {
+		if (isIos || !!openOver() === !!takingBack) return;
+		if (takingBack) {
+			void takingBack.then((listener) => listener.unregister());
+			takingBack = undefined;
+			return;
+		}
+		takingBack = onBackButtonPress(() => {
+			const open = openOver();
+			if (open) open.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+			else history.back();
+		});
+	}
+
 	/** Notes the page shown; one `returned` to is in the stack already. */
 	function arrive(path: string, returned: boolean) {
 		const at = index();
@@ -80,20 +105,6 @@
 		// Who has signed in doesn't go back to where they did.
 		if (type === "popstate" && to?.url.pathname === "/login" && from?.url.pathname !== "/login") {
 			cancel();
-			return;
-		}
-		// Android's back closes what's open over the page and has no entry of its own: a menu, a list's
-		// filters.
-		const open =
-			type === "popstate" &&
-			[
-				...document.querySelectorAll<HTMLElement>(
-					':is([data-slot="popover-content"], [role="menu"], [role="listbox"], [data-back-closes])[data-state="open"]',
-				),
-			].at(-1);
-		if (open) {
-			cancel();
-			open.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 			return;
 		}
 		leaving = index();
@@ -190,7 +201,10 @@
 		// Before SvelteKit's own, which leaves alone what's been answered.
 		document.addEventListener("click", tap, true);
 		const forgetBack = provideGoBack(backTo);
-		const overlays = new MutationObserver(allowSwipe);
+		const overlays = new MutationObserver(() => {
+			allowSwipe();
+			takeBack();
+		});
 		overlays.observe(document.body, { childList: true, subtree: true });
 		return () => {
 			document.removeEventListener("click", tap, true);

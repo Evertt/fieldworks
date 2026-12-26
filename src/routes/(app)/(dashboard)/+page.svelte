@@ -11,6 +11,7 @@
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { masonry } from "#lib/components/masonry.ts";
+	import { barHeading, titlePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 	import StatTile from "#lib/components/stat-tile.svelte";
 	import {
 		compare,
@@ -41,6 +42,8 @@
 	const [data, charts, user] = $derived(
 		await Promise.all([getDashboard(), getCharts(), getCurrentUser()]),
 	);
+
+	titlePhoneBar(() => ({ title: m.dashboard_title(), repeats: true }));
 
 	// "Good morning, Jan", by the hour in the user's time zone (the night is still the evening).
 	const greeting = $derived.by(() => {
@@ -89,7 +92,7 @@
 {/if}
 
 <div class="flex flex-col gap-1">
-	<h1 class="text-2xl font-semibold tracking-tight">{greeting}</h1>
+	<h1 class="text-2xl font-semibold tracking-tight" {@attach barHeading()}>{greeting}</h1>
 	<p class="text-muted-foreground">{m.dashboard_greeting_line()}</p>
 </div>
 

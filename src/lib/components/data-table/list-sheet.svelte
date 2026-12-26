@@ -11,6 +11,7 @@
 	import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
 	import type { Snippet } from "svelte";
 
+	import { getListSheet, hasListSheet } from "./sheet.ts";
 	import { useTableContext } from "./table.svelte.ts";
 
 	let {
@@ -38,6 +39,13 @@
 	} = $props();
 
 	const table = useTableContext();
+	/** Until the rows of the latest choice are there, the count is still of the one before. */
+	const isLoading = $derived(hasListSheet() && getListSheet().loading);
+	const results = $derived(
+		isLoading
+			? m.common_table_show_results_loading()
+			: m.common_table_show_results({ count: table.getRowCount() }),
+	);
 </script>
 
 <Dialog.Root bind:open>
@@ -73,10 +81,15 @@
 		<div class="-mx-2 min-h-0 overflow-y-auto overscroll-contain px-2">
 			{@render children()}
 		</div>
+		{#if !done}
+			<p class="sr-only" role="status">
+				{isLoading ? "" : m.common_table_rows({ count: table.getRowCount() })}
+			</p>
+		{/if}
 		<Dialog.Close>
 			{#snippet child({ props })}
 				<Button {...props} size="lg" class="w-full" data-show-results>
-					{done ?? m.common_table_show_results({ count: table.getRowCount() })}
+					{done ?? results}
 				</Button>
 			{/snippet}
 		</Dialog.Close>

@@ -16,8 +16,9 @@
 	/** How far the finger goes for it to count, in px. */
 	const enough = 90;
 	const enoughBounce = 70;
-	/** How far the page was pulled at most: letting go, it's on its way back. */
+	/** How far the page is past its top, and whether the finger that moved it there pulls it. */
 	let bounced = 0;
+	let isPull = false;
 
 	let pulled = $state(0);
 	let refreshing = $state(false);
@@ -58,6 +59,7 @@
 			// Another finger: not a pull after all.
 			if (what) letGo();
 			what = touches.length === 1 ? pullable(target) : undefined;
+			isPull = what === "page";
 			from = { x: touches[0].clientX, y: touches[0].clientY };
 			by = 0;
 		}
@@ -67,7 +69,10 @@
 			const y = touches[0].clientY - from.y;
 			// Sideways, or up first: it scrolls, or swipes back.
 			if (by === 0 && (y < 0 || Math.abs(x) > y)) {
-				if (Math.abs(x) + Math.abs(y) > 8) what = undefined;
+				if (Math.abs(x) + Math.abs(y) > 8) {
+					what = undefined;
+					isPull = false;
+				}
 				return;
 			}
 			by = Math.max(0, y);
@@ -154,7 +159,7 @@
 		const scroll = () => {
 			if (!bounces()) return;
 			bounced = Math.max(0, -scrollY);
-			if (!refreshing) pulled = (bounced / enoughBounce) * enough;
+			if (!refreshing && isPull) pulled = (bounced / enoughBounce) * enough;
 		};
 		addEventListener("scroll", scroll, { passive: true });
 		return () => removeEventListener("scroll", scroll);

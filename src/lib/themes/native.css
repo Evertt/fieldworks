@@ -20,7 +20,7 @@
 	--group-radius: 1.625rem;
 	--frost: color-mix(in oklab, var(--card) 74%, transparent);
 	--frost-blur: blur(24px) saturate(180%);
-	--frost-bar: color-mix(in oklab, var(--background) 82%, transparent);
+	--frost-bar: color-mix(in oklab, var(--page) 82%, transparent);
 	--frost-menu: color-mix(in oklab, var(--popover) 86%, transparent);
 	--frost-edge:
 		inset 0 0 0 0.5px rgb(255 255 255 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.9),
@@ -128,6 +128,7 @@
 	--menu-in: 0.24s;
 	--menu-out: 0.15s;
 	--menu-from: scale(0.85, 0.6);
+	--menu-to: scale(0.8);
 }
 [data-app="ios"] {
 	--spring: linear(
@@ -215,7 +216,7 @@
 @keyframes menu-out {
 	to {
 		opacity: 0;
-		transform: scale(0.8);
+		transform: var(--menu-to);
 	}
 }
 [data-app]
@@ -248,19 +249,6 @@
 [data-app] [data-work-card]:active {
 	scale: 0.985;
 	transition-duration: 0.08s;
-}
-@media (prefers-reduced-motion: reduce) {
-	[data-app] {
-		--menu-from: none;
-		--menu-in: 0.12s;
-		--menu-out: 0.1s;
-	}
-	[data-app] :is(.group\/button, [data-work-card], [data-filter-chips] > *, [data-sort]):active {
-		scale: none;
-	}
-	[data-app] [data-tab-bar] ul::after {
-		transition: none;
-	}
 }
 
 /* Menus, and what else opens over a page. */
@@ -375,6 +363,13 @@
 	margin-top: -4.125rem;
 	padding-right: 10.25rem;
 }
+/* A small iPhone has no room beside three buttons for a title such as "Opdrachten". */
+@media (width < 24.25rem) {
+	[data-app="ios"] [data-phone-header="tab"]:has([aria-keyshortcuts]) + main > h1:first-child {
+		margin-top: 0;
+		padding-right: 0;
+	}
+}
 [data-app="android"] [data-phone-header] {
 	background-color: var(--background);
 }
@@ -405,9 +400,30 @@
 [data-app="android"] [data-page-title] {
 	font-weight: 500;
 }
+/* What stood on the band in its colours: tinted, and filled for what adds something. */
 [data-app] [data-plain-band] .group\/button {
+	background-color: var(--tint);
+	color: var(--primary);
+}
+[data-app] [data-plain-band] .group\/button:has([data-icon="inline-start"]) {
 	background-color: var(--primary);
 	color: var(--primary-foreground);
+}
+[data-app] [data-segmented-nav] {
+	border-color: transparent;
+	border-radius: 9999px;
+	background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
+	color: var(--foreground);
+}
+[data-app] [data-segmented-nav] a {
+	border-radius: 9999px;
+	padding: 0.375rem 1rem;
+	color: inherit;
+}
+[data-app] [data-segmented-nav] a[aria-current] {
+	background-color: var(--card);
+	color: var(--primary);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
 /* The customer portal's app bar: the page's own colours, so the status bar's text reads on it. */
@@ -603,10 +619,17 @@
 	width: 3.5rem;
 	height: 2rem;
 	border-radius: 9999px;
-	transition: background-color 0.2s;
 }
-[data-app="android"] a[aria-current] [data-tab-icon] {
-	background-color: color-mix(in oklab, var(--card) 72%, var(--primary));
+/* The pill opens from the middle of the tab, as Material's does. */
+[data-app="android"] [data-tab-bar] a[aria-current] [data-tab-icon] {
+	--pill: color-mix(in oklab, var(--card) 72%, var(--primary));
+	background: linear-gradient(var(--pill), var(--pill)) center / 100% 100% no-repeat;
+	animation: tab-pill 0.25s var(--spring);
+}
+@keyframes tab-pill {
+	from {
+		background-size: 35% 100%;
+	}
 }
 
 /* A page's main button at its foot. */
@@ -1191,5 +1214,25 @@
 @media (prefers-reduced-motion: reduce) {
 	[data-app] {
 		--bar-ease: 0s;
+	}
+}
+
+/* For who asked for less motion: what opens fades in where it is. Last, so it wins. */
+@media (prefers-reduced-motion: reduce) {
+	[data-app][data-app] {
+		--menu-from: none;
+		--menu-to: none;
+		--menu-in: 0.12s;
+		--menu-out: 0.1s;
+	}
+	[data-app]
+		:is(.group\/button, [data-work-card], [data-filter-chips] > *, [data-sort]):active:active {
+		scale: none;
+	}
+	[data-app] [data-tab-bar] ul::after {
+		transition: none;
+	}
+	[data-app="android"] [data-tab-bar] a[aria-current] [data-tab-icon] {
+		animation: none;
 	}
 }

@@ -39,9 +39,13 @@ export function opened(
 		replaces = false,
 	}: { index: number; path: string; isRoot: boolean; replaces?: boolean },
 ): StackEntry[] {
-	const replaced = replaces ? stack.find((entry) => entry.index === index) : undefined;
 	const before = stack.filter((entry) => entry.index < index);
 	const under = before.at(-1);
+	const taken = replaces ? stack.find((entry) => entry.index === index) : undefined;
+	// A dialog's entry, over the page it was opened on: what one chose in it (a search's result) was
+	// opened from that page.
+	const isOver = taken && taken.path === under?.path && taken.depth === under.depth;
+	const replaced = isOver ? undefined : taken;
 	const depth = isRoot
 		? 0
 		: replaced

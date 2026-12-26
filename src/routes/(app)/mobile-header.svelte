@@ -10,10 +10,10 @@
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
 	import { providePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 
-	import NotificationBell from "../(planner)/notification-bell.svelte";
 	import Search from "../(planner)/search.svelte";
 	import { getViewAs } from "../demo.remote.ts";
 	import PhoneHeader from "../phone-header.svelte";
+	import NotificationBell from "./notification-bell.svelte";
 
 	let { bar }: { bar: ReturnType<typeof providePhoneBar> } = $props();
 

@@ -102,6 +102,7 @@
 	"common_table_filter_sheet": "Choose what the list shows. It changes at once.",
 	"common_table_view_sheet": "Choose how the list is sorted, grouped and shown.",
 	"common_table_sort_by": "Sort by",
+	"common_table_show_results_loading": "Show results",
 	"common_table_show_results": [
 		{
 			"declarations": [

@@ -102,6 +102,7 @@
 	"common_table_filter_sheet": "Kies wat de lijst toont. Dat verandert meteen.",
 	"common_table_view_sheet": "Kies hoe de lijst gesorteerd, gegroepeerd en getoond wordt.",
 	"common_table_sort_by": "Sorteren op",
+	"common_table_show_results_loading": "Resultaten tonen",
 	"common_table_show_results": [
 		{
 			"declarations": [

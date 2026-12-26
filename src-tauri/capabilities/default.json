@@ -1,7 +1,11 @@
 {
 	"$schema": "../gen/schemas/mobile-schema.json",
 	"identifier": "default",
-	"description": "The bundled pages: the app's own commands only (src/backend.rs), no plugin's.",
+	"description": "The bundled pages: the app's own commands (src/backend.rs), and hearing Android's back button.",
 	"windows": ["main"],
-	"permissions": ["core:event:default"]
+	"permissions": [
+		"core:event:default",
+		"core:app:allow-register-listener",
+		"core:app:allow-remove-listener"
+	]
 }

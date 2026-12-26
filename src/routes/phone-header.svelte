@@ -50,7 +50,7 @@
 				href={back.href}
 				variant="ghost"
 				size="icon"
-				aria-label={back.label}
+				aria-label={m.common_back()}
 				data-back="before"
 			>
 				<ChevronLeftIcon class="size-6 in-data-[app=android]:hidden" />
