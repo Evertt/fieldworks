@@ -17,7 +17,8 @@ mensen voegen ze toe:
   [Te accepteren opdrachten](/wiki/orders/awaiting-acceptance));
 - **de monteur**, op locatie, vanuit de opdracht in zijn portaal, zolang hij eraan werkt (ingepland,
   onderweg of bezig);
-- **het kantoor**, op de pagina van de opdracht, tot de opdracht gefactureerd is.
+- **het kantoor**, op de pagina van de opdracht, tot de opdracht gefactureerd is, en in het formulier
+  van een nieuwe opdracht op de telefoon.
 
 De telefoon of browser verkleint elke foto voor hij verstuurd wordt, zodat zelfs een grote foto van
 een telefoon als een paar honderd kB aankomt. Zonder JavaScript gaan de foto's zoals ze zijn, tot

@@ -21,7 +21,8 @@ them:
   [Orders awaiting acceptance](/wiki/orders/awaiting-acceptance));
 - **the engineer**, on site, from the order in their portal, while they work on it (planned, on the
   way or under way);
-- **the office**, on the order's page, until the order is invoiced.
+- **the office**, on the order's page, until the order is invoiced, and in the form of a new order on
+  a phone.
 
 The phone or browser shrinks each photo before sending it, so even a large phone photo goes up as
 a few hundred KB. Without JavaScript the photos go as they are, up to 10 MB each and 25 MB at once.

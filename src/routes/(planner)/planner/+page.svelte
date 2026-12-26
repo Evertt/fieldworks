@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import CalendarCheckIcon from "@lucide/svelte/icons/calendar-check";
+	import PlusIcon from "@lucide/svelte/icons/plus";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import { currentDay } from "#lib/dates.ts";
@@ -27,7 +28,13 @@
 	<title>{m.portal_planner_to_do()}</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold tracking-tight">{m.portal_planner_to_do()}</h1>
+<div class="flex items-center justify-between gap-3">
+	<h1 class="text-2xl font-semibold tracking-tight">{m.portal_planner_to_do()}</h1>
+	<Button href={resolve("/(planner)/planner/new")}>
+		<PlusIcon data-icon="inline-start" />
+		{m.orders_new()}
+	</Button>
+</div>
 
 <OrderCards
 	title={m.portal_planner_accept()}

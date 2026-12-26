@@ -92,6 +92,14 @@ function storeSubmissions() {
 	}
 }
 
+/** The input without its files, which `sessionStorage` can't keep: they're chosen again. */
+const withoutFiles = (input: Record<string, unknown>) =>
+	Object.fromEntries(
+		Object.entries(input).filter(
+			([, value]) => ![value].flat().some((each) => each instanceof File),
+		),
+	);
+
 const snapshotId = (id: string) => `form:${id}`;
 
 /**
@@ -135,7 +143,8 @@ export function formSnapshot(
 	/** What's typed; `null` if nothing is. */
 	function typed(): Omit<Draft, "sent"> | null {
 		const value = form().fields.value() as Record<string, unknown> | undefined;
-		const input = value && Object.keys(value).length ? value : null;
+		const kept = value && withoutFiles(value);
+		const input = kept && Object.keys(kept).length ? kept : null;
 		const changed = new Map(waiting);
 		for (const part of parts.values()) {
 			const rows = part.capture();
@@ -148,14 +157,21 @@ export function formSnapshot(
 	// A form keeps its input for as long as the tab is open, also once the page is left (or the
 	// record saved): start afresh, unless the snapshot brings this visit's input back.
 	if (browser) form().fields.set({} as never);
+	/**
+	 * Whether a history entry of this visit was left with the form still there: a step of it, or a
+	 * dialog's. Going back to one restores what was typed by then, which is older than what's here.
+	 */
+	let left = false;
 	snapshot<Draft | null>({
 		id: snapshotId(id),
 		capture: () => {
+			left = true;
 			const draft = typed();
 			if (!draft) return null;
 			return { ...draft, sent: sent?.content === JSON.stringify(draft) ? sent.id : null };
 		},
 		restore: (stored) => {
+			if (left) return;
 			// What was typed without its version could overwrite what changed since, and the address may
 			// have gone to another record (a serial number that was given to another unit).
 			if (!v.is(draftSchema, stored) || stored.filled?.id !== filled.current?.id) return;

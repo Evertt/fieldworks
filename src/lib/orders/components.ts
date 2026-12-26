@@ -10,6 +10,7 @@ export { default as ScheduleCard } from "./detail/schedule-card.svelte";
 export { default as UnitsCard } from "./detail/units-card.svelte";
 export { default as WorkReport } from "./detail/work-report.svelte";
 export { default as OrderForm } from "./form/order-form.svelte";
+export { default as OrderSteps } from "./form/order-steps.svelte";
 export { default as OrdersTable } from "./list/orders-table.svelte";
 export { default as OrderTypesCard } from "./type-settings/order-types-card.svelte";
 export { default as JobDetails } from "./ui/job-details.svelte";

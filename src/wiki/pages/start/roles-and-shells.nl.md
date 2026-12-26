@@ -41,7 +41,13 @@ De rollen op kantoor: `owner` en `admin` (eigenaar en beheerder: de managers) en
 Op de telefoon is er voor hen een kleinere set pagina's, op `/planner`: **Te doen** (meldingen om te
 accepteren, opdrachten om te plannen, en wat er van eerdere dagen over is), **Dag** (wie doet wat),
 **Zoeken**, **Klanten** en **Meer**. Een opdracht opent om hem te accepteren of te plannen en om de monteur of
-de klant te bellen, en op de pagina van een klant maak je in een paar velden een nieuwe opdracht. Dag toont alle bezoeken, ook als het er meer dan 50 zijn. Een bezoek staat bij de hoofdmonteur en bij elke collega. In de maand telt het één keer mee. Open het planvenster opnieuw als iemand de opdracht intussen gewijzigd heeft.
+de klant te bellen, en met **Nieuwe opdracht**, bij Te doen en op de pagina van een klant, maak je er een in vier stappen. Dag toont alle bezoeken, ook als het er meer dan 50 zijn. Een bezoek staat bij de hoofdmonteur en bij elke collega. In de maand telt het één keer mee. Open het planvenster opnieuw als iemand de opdracht intussen gewijzigd heeft.
+
+Een nieuwe opdracht vraagt één ding tegelijk: **Contact** (de klant en de vestiging), **Opdracht** (wat
+voor werk, en wanneer), **Werk** (wat er moet gebeuren, aan welke apparaten) en **Aanvullend** (de
+monteur, foto's en opmerkingen). Wat uit een antwoord volgt, is al ingevuld: de enige vestiging van een klant, het
+adres en de contactpersoon daarvan, een tijd op de gekozen dag, en de laatste dag. Met de terugknop
+van de browser, of door te vegen, ga je een stap terug. Het formulier van het kantoor zelf heeft op de telefoon dezelfde stappen.
 
 **Meer** leidt naar al het andere van het kantoor: elk onderdeel van het menu, de scanner voor QR-codes
 en, voor eigenaren en beheerders, de instellingen. Bij een opdracht of klant opent **Alles van deze

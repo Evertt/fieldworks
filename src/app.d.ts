@@ -40,6 +40,8 @@ declare global {
 		interface PageState {
 			/** The dialog open in this history entry (`historyDialog()`), and what it's about. */
 			dialog?: { key: string; value?: string };
+			/** The steps of a form gone through to this history entry, the last one shown (`FormSteps`). */
+			steps?: number[];
 		}
 		// interface Platform {}
 	}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import FileTextIcon from "@lucide/svelte/icons/file-text";
+	import PlusIcon from "@lucide/svelte/icons/plus";
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
@@ -69,6 +70,16 @@
 	{#snippet badges()}
 		<EnumBadge display={equipmentStatusDisplay} value={unit.status} />
 		<WarrantyBadge until={unit.warrantyUntil} />
+	{/snippet}
+
+	{#snippet actions()}
+		<Button
+			variant="outline"
+			href="{resolve('/(app)/orders/new')}?unit={encodeURIComponent(unit.serialNumber)}"
+		>
+			<PlusIcon data-icon="inline-start" />
+			{m.orders_new()}
+		</Button>
 	{/snippet}
 
 	{#snippet summary()}

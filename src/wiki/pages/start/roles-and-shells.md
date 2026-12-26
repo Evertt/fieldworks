@@ -44,8 +44,14 @@ above except the settings.
 On a phone there's a smaller set of pages for them, at `/planner`: **To do** (reports to accept, orders
 to plan, and what's left of earlier days), **Day** (who does what), **Search**,
 **Customers** and **More**. An
-order opens to accept or plan it and to call the engineer or the customer, and a customer's page makes
-a new order in a few fields. Day shows the whole day, even for a team with more than 50 visits. A visit appears under the lead and each colleague. The month counts it once. Reopen the planning dialog if someone changed the order while it was open.
+order opens to accept or plan it and to call the engineer or the customer, and **New order**, on To do and
+on a customer's page, makes one in four steps. Day shows the whole day, even for a team with more than 50 visits. A visit appears under the lead and each colleague. The month counts it once. Reopen the planning dialog if someone changed the order while it was open.
+
+A new order asks one thing at a time: **Contact** (the customer and their site), **Order** (what kind of
+work, and when), **Work** (what needs doing, on which units) and **Extra** (the engineer, photos and
+remarks). What follows from an answer is filled in: a customer's only site, its address and contact,
+a time on the chosen day, and the last day. The browser's back button, or a swipe, goes a step back. The office's own
+form is in the same steps on a phone.
 
 **More** leads to everything else in the office: each section of its menu, the scanner for QR codes and, for owners
 and admins, the settings. From an order or a customer there, **Everything about this order** (or
