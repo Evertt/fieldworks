@@ -1,6 +1,6 @@
 /**
- * The schedule and tenants: a board left open in North refuses a drag once the user switched to
- * South, which hasn't the module; South switches it on, can't schedule North's order by its id
+ * The schedule and tenants: a board left open in North goes away once the user switched to South,
+ * which hasn't the module; South switches it on, can't schedule North's order by its id
  * (one tampered form), and switches it off again. That South's board and month show its own
  * records only, and its dialog refuses North's or inactive engineers, is the module's
  * `tests/unit/server/schedule.spec.ts`'s.
@@ -9,18 +9,11 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { organizations, rows, useApp, value, quiet } from "#e2e/app.ts";
 
-import {
-	type Order,
-	orderByNumber,
-	pageLocators,
-	scheduleSwitches,
-	snapshot,
-	weekday,
-} from "./helpers.ts";
+import { type Order, orderByNumber, pageLocators, scheduleSwitches, snapshot } from "./helpers.ts";
 
 const { north, south } = organizations;
 const app = useApp();
-const { backlog, cards, cell, operations, settingsCard, drag, openDialog } = pageLocators(app);
+const { backlog, cards, operations, settingsCard, openDialog } = pageLocators(app);
 
 /** The last activity entry before this file switched South's schedule on. */
 let since = 0;
@@ -29,32 +22,25 @@ let since = 0;
 // (`remote-functions.spec.ts`), and that its other pages are 404s the module route guard's
 // (`route-guard.spec.ts`).
 describe("in South, which doesn't have the schedule", () => {
-	test("a drag on a board left open in North is refused after switching to South elsewhere", async () => {
+	test("a board left open in North goes away after switching to South elsewhere", async () => {
 		const { page } = app;
 		await app.go("/schedule");
 		await backlog().waitFor();
-		const card = cards(backlog()).first();
-		/** A North order in the backlog, which the refused request tries to plan. */
-		const victim = await orderByNumber((await card.getAttribute("data-order"))!, north.id);
-		const before = await snapshot(victim.id);
+		await quiet(page);
 
 		const other = await app.anotherTab();
 		await other.goto(new URL("/", page.url()).href);
 		await quiet(other);
-		await other.locator('[data-sidebar="header"] button').first().click();
-		await other.getByRole("menuitem", { name: south.name }).click();
-		// The tab is at / already, so wait for the switch itself: the header names South.
-		await other.locator('[data-sidebar="header"]').getByText(south.name).waitFor();
+		// The page loads again by itself, as South's: a 404, inside South's layout.
+		await app.expectingErrors(async () => {
+			await other.locator('[data-sidebar="header"] button').first().click();
+			await other.getByRole("menuitem", { name: south.name }).click();
+			await page.locator('[data-sidebar="header"]').getByText(south.name).waitFor();
+			await backlog().waitFor({ state: "detached" });
+		});
+		expect(new URL(page.url()).pathname).toBe("/schedule");
+		expect(await page.locator("[data-order]").count()).toBe(0);
 		await other.context().close();
-
-		const target = cell("Unassigned", weekday(3));
-		const result = await app.expectingErrors(() => drag(card, target));
-		expect(result).toMatch(/404/);
-		// The toast says what the server said.
-		await app.toast("Not found");
-		// The card goes back to the backlog.
-		await backlog().locator(`[data-order="${victim.number}"]`).waitFor();
-		expect(await snapshot(victim.id)).toEqual(before);
 	});
 
 	test("South's sidebar has no Schedule, and its page is a 404", async () => {
