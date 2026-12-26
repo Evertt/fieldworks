@@ -117,6 +117,7 @@ export const parts: readonly Part[] = [
 		tables: [
 			"activity",
 			"notification_seen",
+			"push_subscription",
 			"undo_step",
 			"deletion",
 			"deletion_row",

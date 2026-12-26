@@ -209,6 +209,8 @@ describe("mail", () => {
 			"src/hooks.server.ts",
 			// `accountLink()`: never the request's address in production.
 			"src/lib/server/auth/better-auth.ts",
+			// The push service's address, not the app's.
+			"src/lib/server/push/send.ts",
 			// A script that posts readings, outside the app.
 			"src/modules/energy/server/simulator.ts",
 		]);

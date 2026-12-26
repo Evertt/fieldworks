@@ -121,7 +121,7 @@ test("on the page they're a <DocumentsCard>", () => {
 
 describe("in the mobile app", () => {
 	/** The server's own routes that the bundled pages don't link to as a file. */
-	const others = ["/bug-reports", "/q/[token]"];
+	const others = ["/bug-reports", "/notifications/[id]", "/q/[token]"];
 
 	test("every file the app's pages can link to is one it fetches, and no other", () => {
 		// The developers' and the integrations' aren't in the app.

@@ -47,7 +47,7 @@ stream is the fix, and a guard spec (`live-by-subject.spec.ts`) keeps it that wa
 
 1. **A change is announced.** `recordActivity()` calls `announceChange()` once its transaction has
    committed. Announcements are kept in memory: on Cloudflare one Durable Object serves every
-   request, and on Node one process. See <SourceLink path="src/lib/server/changes.ts" line={97}>announceChange</SourceLink>.
+   request, and on Node one process. See <SourceLink path="src/lib/server/changes.ts" line={105}>announceChange</SourceLink>.
 2. **The shell's live query presents them.** The office has `watchTenantChanges`, the engineer
    portal `watchFieldChanges` and the customer portal `watchPortalChanges`, each
    `liveFeed(types, feedFor())`. `feedFor()` keeps the changes to records the viewer may read

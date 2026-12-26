@@ -96,6 +96,8 @@ const infrastructure: Record<string, string> = {
 		"`watchShell` answers the office's own counts (awaiting orders, the bell's dot), each read through its own gated query",
 	"src/lib/components/simulation/simulation.remote.ts":
 		"`getSimulation` answers the module's simulation of the tenant, for a member, on the `simulation` type's change",
+	"src/lib/server/push/subscriptions.ts":
+		"only the id of the tenant's newest entry, from which a subscription counts: no record is named",
 	"src/modules/docks/board/board.remote.ts":
 		"the dock board reads the `dock` entries of its own module's records, for the office",
 };

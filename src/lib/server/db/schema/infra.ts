@@ -14,9 +14,10 @@ import {
 
 import type { ReportContext } from "#lib/bug-reports/report.ts";
 import type { ActivityAction } from "#lib/models.ts";
+import type { Locale } from "#lib/paraglide/runtime.js";
 import { simulationSpeeds } from "#lib/simulation/extensions.ts";
 
-import { organization, user } from "../auth.schema.ts";
+import { organization, session, user } from "../auth.schema.ts";
 import { createdAt, moment, momentMs, tenantRef, tenantTable } from "../columns.ts";
 
 // --- Tenants and modules --------------------------------------------------------------------------
@@ -253,6 +254,38 @@ export const notificationSeen = tenantTable(
 		tenantRef(table, table.lastSeenActivityId, activity, { onDelete: "cascade" }),
 	],
 	{ key: "own" },
+);
+
+/**
+ * A browser that gets its user's notifications as push messages (`#lib/server/push/`), because they
+ * turned that on there: where its push service takes them, and the keys they're encrypted with. It
+ * goes with the session it was made in, so a browser that signed out, or whose sessions a new
+ * password ended, gets nothing more.
+ */
+export const pushSubscription = tenantTable(
+	"push_subscription",
+	{
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		sessionId: text("session_id")
+			.notNull()
+			.references(() => session.id, { onDelete: "cascade" }),
+		endpoint: text("endpoint").notNull(),
+		p256dh: text("p256dh").notNull(),
+		auth: text("auth").notNull(),
+		/** The language it was turned on in, which its messages are in. */
+		locale: text("locale").$type<Locale>().notNull(),
+		/** The newest activity entry it was told of, or that was there when it was turned on. */
+		lastActivityId: integer("last_activity_id").notNull(),
+		createdAt: createdAt(),
+	},
+	(table) => [
+		uniqueIndex("push_subscription_endpoint").on(table.endpoint),
+		index("push_subscription_organization").on(table.organizationId),
+		index("push_subscription_user").on(table.userId),
+		index("push_subscription_session").on(table.sessionId),
+	],
 );
 
 // --- Platform -------------------------------------------------------------------------------------

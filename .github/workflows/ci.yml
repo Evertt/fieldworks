@@ -144,6 +144,10 @@ jobs:
           if ! vp exec wrangler secret list --env staging --format json | grep -q '"BETTER_AUTH_SECRET"'; then
             openssl rand -base64 32 | vp exec wrangler secret put BETTER_AUTH_SECRET --env staging
           fi
+          # The keys that sign push messages: also once, as another pair ends every subscription.
+          if ! vp exec wrangler secret list --env staging --format json | grep -q '"PUSH_KEYS"'; then
+            node scripts/push-keys.ts | vp exec wrangler secret put PUSH_KEYS --env staging
+          fi
           OPS_TOKEN="$(openssl rand -hex 32)"
           echo "::add-mask::$OPS_TOKEN"
           echo "OPS_TOKEN=$OPS_TOKEN" >> "$GITHUB_ENV"
@@ -205,6 +209,10 @@ jobs:
         run: |
           if ! vp exec wrangler secret list --env solofy --format json | grep -q '"BETTER_AUTH_SECRET"'; then
             openssl rand -base64 32 | vp exec wrangler secret put BETTER_AUTH_SECRET --env solofy
+          fi
+          # The keys that sign push messages: also once, as another pair ends every subscription.
+          if ! vp exec wrangler secret list --env solofy --format json | grep -q '"PUSH_KEYS"'; then
+            node scripts/push-keys.ts | vp exec wrangler secret put PUSH_KEYS --env solofy
           fi
           OPS_TOKEN="$(openssl rand -hex 32)"
           echo "::add-mask::$OPS_TOKEN"

@@ -221,7 +221,16 @@ export async function notificationTray(audience: NotificationAudience): Promise<
 		notifications.matching(TRAY_SIZE),
 		notifications.lastSeen(),
 	]);
-	if (!found.length) return { entries: [], lastSeen: seen };
+	const entries = await presentNotifications(audience, found);
+	return { entries: entries.map((each) => ({ ...each, unread: each.id > seen })), lastSeen: seen };
+}
+
+/** What `matching()` found, newest first, as `audience` reads it. */
+export async function presentNotifications(
+	audience: NotificationAudience,
+	found: { id: number; category: NotificationCategory }[],
+): Promise<Omit<NotificationEntry, "unread">[]> {
+	if (!found.length) return [];
 	const rows = await db
 		.select()
 		.from(activity)
@@ -237,14 +246,7 @@ export async function notificationTray(audience: NotificationAudience): Promise<
 		.orderBy(desc(activity.id));
 	const categories = new Map(found.map((each) => [each.id, each.category]));
 	const entries = await present(audience === "customer" ? rows.map(asCustomerReads) : rows);
-	return {
-		entries: entries.map((entry) => ({
-			...entry,
-			category: categories.get(entry.id)!,
-			unread: entry.id > seen,
-		})),
-		lastSeen: seen,
-	};
+	return entries.map((entry) => ({ ...entry, category: categories.get(entry.id)! }));
 }
 
 /**

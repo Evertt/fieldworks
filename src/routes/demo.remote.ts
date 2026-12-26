@@ -9,12 +9,16 @@ import { DEMO_SIGN_IN } from "$app/env/private";
 import { getRequestEvent } from "$app/server";
 import { error, redirect } from "@sveltejs/kit";
 import { isAPIError } from "better-auth/api";
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
-import { auth, loadTenant } from "#lib/server/auth/index.ts";
+import { openOrderStatuses } from "#lib/models.ts";
+import { visibleOrNone } from "#lib/server/access/index.ts";
+import { audienceOf } from "#lib/server/access/viewer.ts";
+import { auth, inTenant, loadTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { DEMO_PASSWORD } from "#lib/server/db/demo.ts";
 import { db } from "#lib/server/db/index.ts";
-import { user } from "#lib/server/db/schema.ts";
+import { inList } from "#lib/server/db/parameters.ts";
+import { customer, order, user } from "#lib/server/db/schema.ts";
 import { forAnyone } from "#lib/server/remote-functions.ts";
 
 import { demoAccount, demoOrganizationId, demoRoleOf } from "./demo-accounts.server.ts";
@@ -107,4 +111,30 @@ export const viewAs = forAnyone.form("unchecked", async (data: { role: string })
 	// `signOut` (or `revokeSession`, refreshing the old one's) would overwrite.
 	await (await auth.$context).internalAdapter.deleteSession(token);
 	redirect(303, account.home);
+});
+
+/**
+ * What the mobile app's demo notification says (`demo-notification.svelte`), about an open order of
+ * whoever is signed in: a new job for the engineer, a customer's report for the planner. `null` outside
+ * the demo, or without such an order.
+ */
+export const getDemoNotification = forAnyone.query(async () => {
+	if (!inDemo()) return null;
+	const [found] = await db
+		.select({ number: order.number, description: order.description, customer: customer.name })
+		.from(order)
+		.innerJoin(...tenantJoin(customer, order.customerId))
+		.where(
+			and(inTenant(order), await visibleOrNone("order"), inList(order.status, openOrderStatuses)),
+		)
+		.orderBy(desc(order.id))
+		.limit(1);
+	if (!found) return null;
+	const forEngineer = audienceOf() === "engineer";
+	return {
+		title: forEngineer ? m.auth_demo_notification_job() : m.auth_demo_notification_report(),
+		body: `${found.customer}: ${found.description}`,
+		number: found.number,
+		forEngineer,
+	};
 });

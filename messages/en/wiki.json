@@ -391,6 +391,7 @@
 	"wiki_table_material": "A part or consumable, with its price and current stock.",
 	"wiki_table_material_supplier": "Where a material was last bought, and for how much.",
 	"wiki_table_member": "A user’s place in an organization, with their role.",
+	"wiki_table_push_subscription": "A browser that gets push messages, for whom, and up to where it was told.",
 	"wiki_table_notification_seen": "How far someone has read their notifications.",
 	"wiki_table_order": "A piece of work for a customer. Most other tables lead here.",
 	"wiki_table_order_colleague": "An engineer who helps on an order that someone else leads.",

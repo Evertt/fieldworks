@@ -44,6 +44,8 @@ test("each activity reader has a decision about reversed changes", () => {
 		"lib/orders/server/time.ts": "only field departures and starts, never undoable",
 		"lib/server/notifications/rules.ts": "ignore both when finding the previous author",
 		"lib/server/notifications/notifications.ts": "neither entry rings the bell",
+		"lib/server/push/subscriptions.ts": "only the newest entry's id, whatever it says",
+		"routes/notifications/[id]/+server.ts": "the page of a record, whatever happened to it since",
 		"modules/condition/server/history.ts": "omit reversed completions",
 		"modules/docks/board/board.remote.ts": "only door alerts and escalations, never undoable",
 		"routes/(customer)/portal/client.remote.ts":
