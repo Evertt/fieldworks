@@ -4,7 +4,7 @@
  */
 import * as v from "valibot";
 
-import { id } from "#lib/schema.ts";
+import { hiddenInt, id } from "#lib/schema.ts";
 
 import { documentKinds } from "../document.ts";
 import { reasonFields } from "../form/credit-note-schema.ts";
@@ -45,7 +45,7 @@ export const updateAmounts = form(v.object({ id: id() }), async ({ id }) => {
 
 /** Keeps a draft invoice's amounts, though its orders cost `total` now, in cents, as shown. */
 export const keepAmounts = form(
-	v.object({ id: id(), total: v.pipe(v.string(), v.toNumber(), v.integer()) }),
+	v.object({ id: id(), total: hiddenInt() }),
 	async ({ id, total }) => {
 		refreshInvoice(await keepOrderAmounts(id, total));
 	},
