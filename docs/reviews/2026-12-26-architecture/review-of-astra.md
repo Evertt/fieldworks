@@ -1,5 +1,7 @@
 # Claude's review of Astra's report
 
+_Written before the skeptics looked. What came of it is in [the plan](joint-recommendation.md)._
+
 Astra's report: `Fieldworks-architecture.md` in its Codex session of 26 December 2026, on the same commit
 (`f29e6e3c`). Its section numbers are written A-D1 to A-D5 and A-C1 to A-C20 here; mine are C-D1 to C-D8.
 

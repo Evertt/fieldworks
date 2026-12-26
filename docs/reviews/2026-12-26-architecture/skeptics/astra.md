@@ -1,7 +1,7 @@
 # What I would buy before moving a company to Fieldworks
 
 > Written by a fresh agent that had no part in the joint recommendation. The brief was the same for both: ask at every step
-> whether the refactor is really worth the trouble. Not edited, apart from local paths.
+> whether the refactor is really worth the trouble. Not edited, apart from local paths. It judges the text of `6b55607a`, which [the plan](../joint-recommendation.md) has replaced since.
 
 **Do the fixes in the order the company will encounter them. I would fund none of the seven full refactors for the first move.** Two small pieces are worth buying with the fixes. Make completing work distinct from undoing a bill. Make issuing and mailing an invoice conditional on what the office saw. One new risk changes my list. A shop product can lose its checklist links even when every query succeeds.
 

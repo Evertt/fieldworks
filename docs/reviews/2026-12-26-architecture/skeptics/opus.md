@@ -1,7 +1,7 @@
 # Is it really worth the trouble? A skeptical review of the seven ideas
 
 > Written by a fresh agent that had no part in the joint recommendation. The brief was the same for both: ask at every step
-> whether the refactor is really worth the trouble. Not edited, apart from local paths.
+> whether the refactor is really worth the trouble. Not edited, apart from local paths. It judges the text of `6b55607a`, which [the plan](../joint-recommendation.md) has replaced since.
 
 26 December 2026, by a fresh reviewer (Claude Opus). Judged: `joint-recommendation.md`. "Checked" means I looked in the
 code, in git, or ran something. "Assumed" is marked.

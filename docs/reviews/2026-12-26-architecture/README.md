@@ -27,10 +27,10 @@ prototypes, which are in the appendices of `data-tenancy.md` and `write-path.md`
 **How sure is what.** _Observed_ statements have a `path:line` in the slice or here. Line savings are
 estimates unless they say "counted". Bugs (section H) were found by reading, not by running the app.
 
-**Read next to [the joint recommendation](joint-recommendation.md).** Astra reviewed this report afterwards and tried to break
-its ideas. What proved wrong is corrected below and marked "Corrected"; where the plan changed, the joint recommendation
-counts: Undo from recorded rows (D2), freshness derived at run time (D3) and "anything may import anything" (D7) lost their
-place, and the tenant handle (D1) passed [a much harder test](slices/tenant-handle-experiment.md).
+**This report isn't the plan: [the five steps](joint-recommendation.md) are.** Astra reviewed the report and tried to break its
+ideas, and two skeptics then asked whether each is worth the trouble. What proved wrong is corrected below and marked
+"Corrected". Most of the big ideas (D1 to D8) and the roadmap (F) are not going to be built now; read them as a description
+of the ideal, not as advice.
 
 ---
 
@@ -868,7 +868,7 @@ Found by reading; none reproduced in the running app. ✔ = the coordinator also
 
 _Corrected:_ this section said that no security hole was found. Astra saw one, and a test reproduced it: **a live stream that is
 open keeps answering after its reader's membership is taken away**, with which records change, what was done, by whom, and
-counts. Not the records: each read is gated again. See the joint recommendation.
+counts. Not the records: each read is gated again. See [step 2 of the plan](joint-recommendation.md).
 
 ---
 
