@@ -76,7 +76,12 @@
 	/** The entry the page before had: one that takes its place has it too. */
 	let leaving: number | undefined;
 	let finishKept: (() => void) | undefined;
-	beforeNavigate(({ type }) => {
+	beforeNavigate(({ type, from, to, cancel }) => {
+		// Who has signed in doesn't go back to where they did.
+		if (type === "popstate" && to?.url.pathname === "/login" && from?.url.pathname !== "/login") {
+			cancel();
+			return;
+		}
 		leaving = index();
 		// The page before is there at once, as it was, and then brought up to date.
 		if (type === "popstate") finishKept ??= answerFromKept();
