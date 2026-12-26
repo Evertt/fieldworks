@@ -60,6 +60,13 @@ reporting a bug and this wiki need a browser; an invoice opens as a PDF. The eng
 still for who is linked to an engineer: an owner who also does jobs links their own account on the
 engineer's page.
 
+The app goes about as a phone's own apps do. A swipe from the left edge (on Android, the back
+gesture) goes back a page, pulling a page down refreshes it, and a form comes up from the foot of the
+screen and closes when it's pulled down. On an iPhone its bars are frosted glass, on Android they
+look like Android's own. An engineer's order is shorter there than in a browser: its main button stays
+at the foot of the screen, and its time, materials, photos, chat and notes each open as a page of
+their own. A signature that was drawn is still there after going back to the order.
+
 ## The engineer portal
 
 For field engineers, on a phone: a phone app, with buttons, rows and fields as large as a thumb

@@ -5,7 +5,7 @@
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import { currentDay } from "#lib/dates.ts";
-	import { formatDate, formatDateTime } from "#lib/i18n/index.ts";
+	import { formatDate, formatDateTime, formatShortDay, formatTime } from "#lib/i18n/index.ts";
 	import { engineerWorkStatuses } from "#lib/models.ts";
 
 	import OrderCards from "./order-cards.svelte";
@@ -15,6 +15,9 @@
 	const yesterday = currentDay().subtract({ days: 1 }).toString();
 	/** The office's list of orders, with the filters that come closest to a group's. */
 	const orders = (filters: string) => `${resolve("/(app)/orders")}?${filters}`;
+	/** In the app the time stands in a narrow column. */
+	const moment = (at: Temporal.Instant) =>
+		__MOBILE_BACKEND__ ? `${formatShortDay(at)}, ${formatTime(at)}` : formatDateTime(at);
 	const work = $derived(await getPlannerWork(today));
 
 	refreshOnActivity(() => getPlannerWork(today).refresh(), { types: ["order", "customer"] });
@@ -31,7 +34,7 @@
 	orders={work.accept.list}
 	total={work.accept.total}
 	more={orders("status=awaiting_acceptance")}
-	when={(order) => formatDateTime(order.createdAt)}
+	when={(order) => moment(order.createdAt)}
 />
 <OrderCards
 	title={m.portal_left_over()}
@@ -45,7 +48,7 @@
 	orders={work.plan.list}
 	total={work.plan.total}
 	more={orders("status=quote,scheduled")}
-	when={(order) => order.scheduledFor && formatDateTime(order.scheduledFor)}
+	when={(order) => order.scheduledFor && moment(order.scheduledFor)}
 />
 
 {#if !work.accept.total && !work.late.total && !work.plan.total}

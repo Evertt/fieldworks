@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { entryAt, opened, type StackEntry, stepsBackTo } from "../../../mobile/stack.ts";
+import { entryAt, opened, pageOf, type StackEntry, stepsBackTo } from "../../../mobile/stack.ts";
 
 /** The stack after opening each of `paths` in turn, from entry 10 on; a tab's own page is a root. */
 const walk = (...paths: string[]) =>
@@ -31,7 +31,11 @@ describe("the app's stack of pages", () => {
 	});
 
 	it("forgets what was ahead once another page is opened", () => {
-		const stack = opened(walk("/my", "/my/1", "/my/2"), { index: 11, path: "/my/3", isRoot: false });
+		const stack = opened(walk("/my", "/my/1", "/my/2"), {
+			index: 11,
+			path: "/my/3",
+			isRoot: false,
+		});
 		expect(stack.map(({ path }) => path)).toEqual(["/my", "/my/3"]);
 	});
 
@@ -39,6 +43,12 @@ describe("the app's stack of pages", () => {
 		const stack = walk("/my", "/my/1");
 		expect(entryAt(stack, 12)?.path).toBe("/my/1");
 		expect(stepsBackTo(stack, 12, "/my")).toBe(2);
+	});
+
+	it("counts a part of a record as a page, and a filter not", () => {
+		expect(pageOf(new URL("tauri://localhost/my/1?part=time"))).toBe("/my/1?part=time");
+		expect(pageOf(new URL("tauri://localhost/portal/orders?status=open"))).toBe("/portal/orders");
+		expect(stepsBackTo(walk("/my", "/my/1", "/my/1?part=time"), 12, "/my/1")).toBe(1);
 	});
 
 	it("finds the way back only within the tab", () => {

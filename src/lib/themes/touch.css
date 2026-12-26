@@ -39,6 +39,12 @@
 	font-size: 0.9375rem;
 }
 
+/* The bell's dot stays by its icon in the larger button. */
+[data-touch] [data-notification-dot] {
+	top: 0.5rem;
+	right: 0.625rem;
+}
+
 /* Fields: white, rounded, a hairline border, 48px high, 16px text. */
 [data-touch]
 	:is(

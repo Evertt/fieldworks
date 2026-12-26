@@ -105,7 +105,13 @@
 	filter: brightness(0.94);
 }
 
-/* Menus. */
+/* Menus, and what else opens over a page. */
+[data-app] :is([data-slot="popover-content"], [data-slot="select-content"]) {
+	border-radius: 1.375rem;
+}
+[data-app] [data-slot="dropdown-menu-content"] {
+	outline: none;
+}
 [data-app="ios"] [data-slot="dropdown-menu-content"] {
 	border-radius: 1.375rem;
 	padding: 0.5rem;
@@ -248,7 +254,21 @@
 	background-color: var(--tint);
 	color: inherit;
 }
-[data-app] .app-bar [data-notification-dot] {
+[data-app="ios"] .app-bar > div {
+	gap: 0.5rem;
+	padding-inline: 1rem;
+}
+[data-app="ios"] .app-bar > div > :last-child {
+	gap: 0.5rem;
+}
+[data-app="ios"] .app-bar > div > span:first-child {
+	display: none;
+}
+[data-app="ios"] .app-bar .group\/button {
+	background-color: var(--frost);
+	box-shadow: var(--frost-edge);
+}
+[data-app] .app-bar.app-bar [data-notification-dot] {
 	--tw-ring-color: var(--background);
 }
 
@@ -479,7 +499,7 @@
 		"when name name"
 		"when job job"
 		"when engineer engineer"
-		"when place state" / 3.75rem 1fr auto;
+		"when place state" / 3.75rem minmax(4.75rem, 1fr) auto;
 	column-gap: 0.75rem;
 	row-gap: 0.125rem;
 	align-items: center;
@@ -525,6 +545,10 @@
 }
 
 /* A status: its colour in words on an iPhone, a tonal chip on Android. */
+[data-app="ios"] [data-slot="badge"] {
+	border-color: transparent;
+	border-radius: 9999px;
+}
 [data-app="ios"] :is([data-card="state"], [data-phone-heading]) [data-slot="badge"] {
 	height: auto;
 	padding: 0;
@@ -606,4 +630,17 @@
 	font-size: 1.5rem;
 	line-height: 2rem;
 	font-weight: 500;
+}
+
+/* The groups that pages draw themselves, as cards are. */
+[data-app] main .rounded-xl.border.bg-card:not([data-work-card]) {
+	border-color: transparent;
+	border-radius: var(--group-radius);
+	box-shadow: none;
+}
+
+/* A page that's still coming, on the darker page. */
+[data-app] [data-slot="skeleton"] {
+	border-radius: var(--group-radius);
+	background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
 }

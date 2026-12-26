@@ -75,7 +75,8 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`/`.add`, `.list.c
 
   `src/tests/unit/shell-chrome.spec.ts` checks these.
 
-  Their pages share `<PhoneHeading>` (the way back, number, title, an order's badges), `<JobCard>` and
+  Their pages share `<PhoneHeading>` (the way back, number, title, an order's badges), `<FootAction>`
+  (what the page is for doing next), `<PhoneRows>` (the parts it leads on to, in the app), `<JobCard>` and
   `<ContactButtons>`, beside it in `src/routes/`; `<SiteCard directions>` offers the way to a site.
 
 - **Where a role lands**, and which pages are its shell's, is `shellOf(roles)`
