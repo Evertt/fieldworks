@@ -20,6 +20,8 @@
 	--group-radius: 1.625rem;
 	--frost: color-mix(in oklab, var(--card) 74%, transparent);
 	--frost-blur: blur(24px) saturate(180%);
+	--frost-bar: color-mix(in oklab, var(--background) 82%, transparent);
+	--frost-menu: color-mix(in oklab, var(--popover) 86%, transparent);
 	--frost-edge:
 		inset 0 0 0 0.5px rgb(255 255 255 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.9),
 		0 0 0 0.5px rgb(15 23 43 / 0.08), 0 8px 28px rgb(15 23 43 / 0.14);
@@ -43,9 +45,11 @@
 }
 /* Who asked for less see-through or more contrast gets solid bars. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-	[data-app="ios"][data-theme] {
+	:root[data-app="ios"][data-theme] {
 		--frost: var(--card);
 		--frost-blur: none;
+		--frost-bar: var(--background);
+		--frost-menu: var(--popover);
 	}
 }
 
@@ -115,7 +119,7 @@
 [data-app="ios"] [data-slot="dropdown-menu-content"] {
 	border-radius: 1.375rem;
 	padding: 0.5rem;
-	background-color: color-mix(in oklab, var(--popover) 86%, transparent);
+	background-color: var(--frost-menu);
 	-webkit-backdrop-filter: var(--frost-blur);
 	backdrop-filter: var(--frost-blur);
 	box-shadow: var(--frost-edge);
@@ -140,7 +144,7 @@
 }
 
 /* A page's title. */
-[data-app="ios"] main > h1 {
+[data-app="ios"] :is(main > h1, main > div > h1) {
 	font-size: 2.125rem;
 	line-height: 2.75rem;
 	font-weight: 700;
@@ -151,7 +155,7 @@
 	line-height: 2.125rem;
 	font-weight: 700;
 }
-[data-app="android"] main > h1 {
+[data-app="android"] :is(main > h1, main > div > h1) {
 	font-size: 2.25rem;
 	line-height: 2.75rem;
 	font-weight: 500;
@@ -232,7 +236,7 @@
 	color: var(--foreground);
 }
 [data-app="ios"] .app-bar {
-	background-color: color-mix(in oklab, var(--background) 82%, transparent);
+	background-color: var(--frost-bar);
 	-webkit-backdrop-filter: var(--frost-blur);
 	backdrop-filter: var(--frost-blur);
 }
@@ -497,6 +501,7 @@
 	display: grid;
 	grid-template:
 		"when name name"
+		"when number number"
 		"when job job"
 		"when engineer engineer"
 		"when place state" / 3.75rem minmax(4.75rem, 1fr) auto;
@@ -515,6 +520,12 @@
 }
 [data-app] [data-card="number"] {
 	display: none;
+}
+/* The office looks for orders by their number. */
+[data-app] [data-work-card="numbered"] [data-card="number"] {
+	display: block;
+	grid-area: number;
+	font-size: 0.8125rem;
 }
 [data-app] [data-card="name"] {
 	grid-area: name;

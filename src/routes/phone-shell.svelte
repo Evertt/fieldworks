@@ -91,7 +91,7 @@
 		{@render banner?.()}
 		<main
 			class={[
-				"relative isolate mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4",
+				"relative isolate mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 has-data-qr-scanner:isolation-auto",
 				// A bar at the foot keeps clear of the phone's home indicator itself.
 				foot ? "pb-8" : "pb-[calc(var(--safe-area-bottom)+3rem)]",
 			]}

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import CameraIcon from "@lucide/svelte/icons/camera";
@@ -48,6 +47,7 @@
 	} from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
 
+	import { goBackTo } from "../../../../mobile/go-back.ts";
 	import ContactButtons from "../../../contact-buttons.svelte";
 	import FootAction from "../../../foot-action.svelte";
 	import JobCard from "../../../job-card.svelte";
@@ -121,11 +121,14 @@
 	/** The classes of what's on the page itself (null) or on that of a part. On the web it's one page. */
 	const on = (...where: (string | null)[]) =>
 		!__MOBILE_BACKEND__ || where.includes(partTitle ? part : null) ? "contents" : "hidden";
+	/** Whose signatures the form is for: for another order, or another customer by now, it's a new one. */
+	const signing = $derived(`${order.id}/${order.customerId}`);
 	// A signature pad measures itself when it's made, so not before it shows; then it stays.
-	let completing = $state(!__MOBILE_BACKEND__);
+	let opened = $state<string>();
 	$effect(() => {
-		if (part === "complete") completing = true;
+		if (part === "complete") opened = signing;
 	});
+	const completing = $derived(!__MOBILE_BACKEND__ || opened === signing);
 
 	// How often the modules' cards changed what the order may do (`changed()` of `portal.order`).
 	let partsChanged = $state(0);
@@ -147,18 +150,15 @@
 	<title>{m.portal_order_page_title({ number: order.number })}</title>
 </svelte:head>
 
-{#if partTitle}
-	<PhoneHeading back={{ href, label: order.number }} above={customer.name} title={partTitle} />
-{/if}
-
-<div class={on(null)}>
-	<PhoneHeading
-		hidden={!!partTitle}
-		back={{ href: resolve("/(field)/my"), label: m.portal_title() }}
-		above={order.number}
-		title={customer.name}
-		{order}
-	>
+<PhoneHeading
+	back={partTitle
+		? { href, label: order.number }
+		: { href: resolve("/(field)/my"), label: m.portal_title() }}
+	above={partTitle ? customer.name : order.number}
+	title={partTitle ?? customer.name}
+	order={partTitle ? undefined : order}
+>
+	{#if !partTitle}
 		<p class="text-muted-foreground">
 			{#if order.scheduledFor}
 				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}{plannedUntil(
@@ -173,8 +173,10 @@
 				{m.portal_no_time()}
 			{/if}
 		</p>
-	</PhoneHeading>
+	{/if}
+</PhoneHeading>
 
+<div class={on(null)}>
 	{#if __MOBILE_BACKEND__}
 		<ContactButtons phone={contact.phone} email={contact.email} text />
 	{/if}
@@ -368,7 +370,7 @@
 					</Callout>
 				{/if}
 				<!-- Another order, or another customer by now: what was signed and who it goes to were not for them. -->
-				{#key `${order.id}/${order.customerId}`}
+				{#key signing}
 					<CompleteForm
 						customerId={order.customerId}
 						email={customer.email}
@@ -376,7 +378,7 @@
 						contactName={customer.contactName}
 						engineerName={me.name}
 						{partsChanged}
-						ondone={__MOBILE_BACKEND__ ? () => void goto(href, { replace: true }) : undefined}
+						ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
 					/>
 				{/key}
 			</Card.Content>

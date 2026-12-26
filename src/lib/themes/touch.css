@@ -162,9 +162,11 @@
 }
 
 /* Android shrinks the page for the keyboard, which would lift the tabs onto it. */
-[data-app="android"]:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus)
-	[data-tab-bar] {
+[data-app="android"][data-keyboard] [data-tab-bar] {
 	display: none;
+}
+:root[data-app="android"][data-keyboard]:has([data-tab-bar]) {
+	--tab-bar-height: 0px;
 }
 
 /* The search is at the top, and what it finds stays above the keyboard, which covers the page. */

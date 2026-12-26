@@ -22,7 +22,6 @@
 		href,
 		order,
 		tags = [],
-		hidden = false,
 		children,
 	}: {
 		back: { href: string; label: string };
@@ -34,12 +33,10 @@
 		order?: { status: OrderStatus; priority: OrderPriority; type: OrderType };
 		/** The order's tags, for the office. */
 		tags?: ComponentProps<typeof OrderTags>["tags"];
-		/** Whether the page shows a part of the record under a heading of its own. */
-		hidden?: boolean;
 		children?: Snippet;
 	} = $props();
 
-	titlePhoneBar(() => (hidden ? undefined : { back, title: above }));
+	titlePhoneBar(() => ({ back, title: above }));
 </script>
 
 <div class="flex flex-col gap-3" data-phone-heading>

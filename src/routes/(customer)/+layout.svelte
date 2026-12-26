@@ -44,7 +44,9 @@
 		class="customer-shell mx-auto flex min-h-svh w-full max-w-xl flex-col bg-background print:block print:min-h-0"
 		data-customer-portal
 	>
-		<main class="relative isolate flex flex-1 flex-col gap-5 px-4 pb-8 print:block print:p-0">
+		<main
+			class="relative isolate flex flex-1 flex-col gap-5 px-4 pb-8 has-data-qr-scanner:isolation-auto print:block print:p-0"
+		>
 			{@render children()}
 			<NavigationSkeleton group="/(customer)" class="flex flex-col gap-4">
 				{#snippet skeleton()}

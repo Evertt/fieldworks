@@ -26,8 +26,18 @@ describe("the app's stack of pages", () => {
 	});
 
 	it("keeps the depth of a page that takes another's place", () => {
-		const stack = opened(walk("/my", "/my/1"), { index: 11, path: "/my/2", isRoot: false });
+		const stack = opened(walk("/my", "/my/1"), {
+			index: 11,
+			path: "/my/2",
+			isRoot: false,
+			replaces: true,
+		});
 		expect(stack.at(-1)).toEqual({ index: 11, path: "/my/2", depth: 1 });
+	});
+
+	it("doesn't take the depth of a tab one went back from", () => {
+		const stack = opened(walk("/my", "/hours"), { index: 11, path: "/my/1", isRoot: false });
+		expect(stack.at(-1)).toEqual({ index: 11, path: "/my/1", depth: 1 });
 	});
 
 	it("forgets what was ahead once another page is opened", () => {

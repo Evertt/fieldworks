@@ -19,11 +19,14 @@
 		href,
 		when,
 		engineer,
+		numbered = false,
 	}: {
 		href: string;
 		/** What to show as its time, e.g. the planned time or the completion date. */
 		when: string | null;
 		engineer?: string | null;
+		/** Whether the app's rows, which are shorter, show its number too. */
+		numbered?: boolean;
 		order: {
 			number: string;
 			status: OrderStatus;
@@ -38,7 +41,7 @@
 <a
 	{href}
 	data-order={order.number}
-	data-work-card
+	data-work-card={numbered ? "numbered" : ""}
 	class="flex items-center gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs transition-colors hover:bg-accent active:bg-accent"
 >
 	<div class="flex min-w-0 flex-1 flex-col gap-2" data-card="grid">

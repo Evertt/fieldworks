@@ -26,12 +26,20 @@ export function pageOf(url: URL) {
 export const entryAt = (stack: readonly StackEntry[], index: number) =>
 	stack.findLast((entry) => entry.index <= index);
 
-/** The stack with the page at `index` opened from (or, at its own index, instead of) the page before. */
+/**
+ * The stack with the page at `index` opened from the page before, or, if it `replaces` the one that
+ * had this entry, instead of it. (An entry one went back from is taken again by the next page.)
+ */
 export function opened(
 	stack: readonly StackEntry[],
-	{ index, path, isRoot }: { index: number; path: string; isRoot: boolean },
+	{
+		index,
+		path,
+		isRoot,
+		replaces = false,
+	}: { index: number; path: string; isRoot: boolean; replaces?: boolean },
 ): StackEntry[] {
-	const replaced = stack.find((entry) => entry.index === index);
+	const replaced = replaces ? stack.find((entry) => entry.index === index) : undefined;
 	const before = stack.filter((entry) => entry.index < index);
 	const under = before.at(-1);
 	const depth = isRoot

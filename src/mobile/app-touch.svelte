@@ -49,6 +49,8 @@
 		let by = 0;
 
 		function start({ touches, target }: TouchEvent) {
+			// Another finger: not a pull after all.
+			if (what) letGo();
 			what = touches.length === 1 ? pullable(target) : undefined;
 			from = { x: touches[0].clientX, y: touches[0].clientY };
 			by = 0;
@@ -69,29 +71,34 @@
 				what.style.transform = `translateY(${by}px)`;
 			}
 		}
-		function end() {
-			const dialog = what === "page" ? undefined : what;
-			if (what === "page" && by >= enough) void refresh();
-			if (dialog && by > 0) {
-				dialog.style.transition = "";
-				const field = document.activeElement;
-				const isTyping = field instanceof HTMLElement && field.matches("input, textarea");
-				if (by >= enough && isTyping && dialog.contains(field)) {
-					// While one types it only puts the keyboard away.
-					dialog.style.transform = "";
-					field.blur();
-				} else if (by >= enough) {
-					// It leaves from where the finger let go.
-					dialog.style.setProperty("--pulled", `${by}px`);
-					dialog.style.transform = "";
-					dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-				} else dialog.style.transform = "";
+		/** Puts back what was pulled, without doing what the pull was for. */
+		function letGo() {
+			if (what instanceof HTMLElement) {
+				what.style.transition = "";
+				what.style.transform = "";
 			}
 			what = undefined;
 			by = 0;
 			pulled = 0;
 		}
-		const listeners = { touchstart: start, touchmove: move, touchend: end, touchcancel: end };
+		function end() {
+			const dialog = what === "page" ? undefined : what;
+			if (what === "page" && by >= enough) void refresh();
+			if (dialog && by >= enough) {
+				const field = document.activeElement;
+				const isTyping = field instanceof HTMLElement && field.matches("input, textarea");
+				if (isTyping && dialog.contains(field)) {
+					// While one types it only puts the keyboard away.
+					field.blur();
+				} else {
+					// It leaves from where the finger let go.
+					dialog.style.setProperty("--pulled", `${by}px`);
+					dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+				}
+			}
+			letGo();
+		}
+		const listeners = { touchstart: start, touchmove: move, touchend: end, touchcancel: letGo };
 		for (const [type, listener] of Object.entries(listeners)) {
 			document.addEventListener(type, listener as EventListener, { passive: true });
 		}
@@ -102,11 +109,19 @@
 		};
 	}
 
-	/** iOS lays the keyboard over the page, where what's fixed to its foot would be under it. */
+	/**
+	 * iOS lays the keyboard over the page, where what's fixed to its foot would be under it. Android
+	 * makes the page shorter instead, which `data-keyboard` says, so the tabs make room (`touch.css`).
+	 */
 	function followKeyboard() {
 		const view = visualViewport;
 		if (!view) return;
+		let full = { width: innerWidth, height: innerHeight };
 		const measure = () => {
+			if (innerWidth !== full.width || innerHeight > full.height)
+				full = { width: innerWidth, height: innerHeight };
+			// More than the bars of the system take.
+			document.documentElement.toggleAttribute("data-keyboard", full.height - innerHeight > 150);
 			const covered = Math.max(0, innerHeight - view.height - view.offsetTop);
 			const root = document.documentElement.style;
 			root.setProperty("--keyboard", `${Math.round(covered)}px`);

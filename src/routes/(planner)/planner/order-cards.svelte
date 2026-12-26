@@ -42,6 +42,7 @@
 		</h2>
 		{#each orders as order (order.id)}
 			<WorkCard
+				numbered
 				{order}
 				href={resolve("/(planner)/planner/[number]", { number: order.number })}
 				when={when(order)}

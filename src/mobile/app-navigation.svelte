@@ -12,10 +12,11 @@
 	- A page slides in over the one it was opened from, and off it on the way back.
 -->
 <script lang="ts">
-	import { afterNavigate, beforeNavigate, goto, onNavigate } from "$app/navigation";
+	import { afterNavigate, beforeNavigate, onNavigate } from "$app/navigation";
 	import { invoke } from "@tauri-apps/api/core";
 	import { onMount } from "svelte";
 
+	import { goBackTo, provideGoBack } from "./go-back.ts";
 	import { entryAt, opened, pageOf, type StackEntry, stepsBackTo } from "./stack.ts";
 	import { answerFromKept } from "./transport.ts";
 
@@ -42,6 +43,13 @@
 		history.go(-steps);
 	}
 
+	/** Back to a page this one was opened from, if it was. */
+	function backTo(url: URL) {
+		const steps = stepsBackTo(stack, index(), pageOf(url));
+		if (steps) back(steps);
+		return !!steps;
+	}
+
 	let canSwipe: boolean | undefined;
 	function allowSwipe() {
 		if (!isIos) return;
@@ -59,14 +67,17 @@
 		const at = index();
 		const isKnown = stack.some((entry) => entry.index === at && entry.path === path);
 		if (!returned || !isKnown) {
-			stack = opened(stack, { index: at, path, isRoot: isRoot(path) });
+			stack = opened(stack, { index: at, path, isRoot: isRoot(path), replaces: at === leaving });
 			sessionStorage.setItem(key, JSON.stringify(stack));
 		}
 		allowSwipe();
 	}
 
+	/** The entry the page before had: one that takes its place has it too. */
+	let leaving: number | undefined;
 	let finishKept: (() => void) | undefined;
 	beforeNavigate(({ type }) => {
+		leaving = index();
 		// The page before is there at once, as it was, and then brought up to date.
 		if (type === "popstate") finishKept ??= answerFromKept();
 	});
@@ -132,9 +143,7 @@
 		}
 		if (isTab && link.getAttribute("aria-current") !== "page") return;
 		event.preventDefault();
-		const steps = stepsBackTo(stack, index(), path);
-		if (steps) back(steps);
-		else void goto(url, { replace: true });
+		goBackTo(url.href);
 	}
 
 	onMount(() => {
@@ -143,10 +152,12 @@
 		arrive(pageOf(new URL(location.href)), true);
 		// Before SvelteKit's own, which leaves alone what's been answered.
 		document.addEventListener("click", tap, true);
+		const forgetBack = provideGoBack(backTo);
 		const overlays = new MutationObserver(allowSwipe);
 		overlays.observe(document.body, { childList: true, subtree: true });
 		return () => {
 			document.removeEventListener("click", tap, true);
+			forgetBack();
 			overlays.disconnect();
 		};
 	});
