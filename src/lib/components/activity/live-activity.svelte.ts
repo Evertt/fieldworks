@@ -62,7 +62,8 @@ export function refreshOnActivity(
 	}
 
 	onAnyChange((change) => {
-		if ((!types || types.includes(change.type)) && !skip?.(change)) schedule();
+		// After a reconnection anything may have changed.
+		if (!change || ((!types || types.includes(change.type)) && !skip?.(change))) schedule();
 	});
 
 	onMount(() => {

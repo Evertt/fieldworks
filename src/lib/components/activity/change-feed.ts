@@ -56,7 +56,7 @@ export class ChangeFeed {
 	readonly #subscribers = new Map<string, Set<Subscriber>>();
 	/** The listeners of every change (`subscribeAll()`), and up to when they've been told. */
 	readonly #everything = new Set<{
-		listener: (change: TenantChange) => void;
+		listener: (change: TenantChange | null) => void;
 		known: number | undefined;
 	}>();
 	/** The feed's latest answer. */
@@ -101,9 +101,10 @@ export class ChangeFeed {
 
 	/**
 	 * Calls `listener` on each change the feed tells from now on (to any record, or to a type's),
-	 * until the returned function is called: for a page that shows the whole log.
+	 * until the returned function is called: for a page that shows the whole log. With `null` once the
+	 * feed reconnected: there may have been changes meanwhile, which it can't tell.
 	 */
-	subscribeAll(listener: (change: TenantChange) => void) {
+	subscribeAll(listener: (change: TenantChange | null) => void) {
 		const subscriber = { listener, known: this.#latest?.now };
 		this.#everything.add(subscriber);
 		return () => {
@@ -113,10 +114,9 @@ export class ChangeFeed {
 
 	/** Takes the feed's latest answer (a live query's `current`, so some may have been skipped). */
 	receive(answer: TenantChanges) {
-		if (answer.since !== this.#latest?.since) {
-			// Another stream: what was asked about before the last one is asked again.
-			this.#changedBefore.clear();
-		}
+		const reconnected = this.#latest !== undefined && answer.since !== this.#latest.since;
+		// Another stream: what was asked about before the last one is asked again.
+		if (reconnected) this.#changedBefore.clear();
 		this.#latest = answer;
 		for (const change of answer.changes) {
 			if (change.id === null) continue;
@@ -139,6 +139,7 @@ export class ChangeFeed {
 		for (const subscriber of this.#everything) {
 			const from = (subscriber.known ??= answer.since);
 			subscriber.known = Math.max(from, answer.now);
+			if (reconnected && from < answer.since) subscriber.listener(null);
 			for (const change of answer.changes) if (change.at > from) subscriber.listener(change);
 		}
 	}

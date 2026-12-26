@@ -116,7 +116,8 @@ export function liveFeed<T extends FeedChange>(
 			if (earlier.told >= told - FEED_WINDOW) break;
 			recent.delete(key);
 		}
-		return { since, now, changes: [...recent.values()].map(({ change }) => change) };
+		const changes = [...recent.values()].map(({ change }) => change);
+		return { organizationId, since, now, changes };
 	});
 }
 

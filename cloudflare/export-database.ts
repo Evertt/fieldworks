@@ -53,7 +53,7 @@ const data: DatabaseExport = {
 	),
 };
 const lastIds = new Map(
-	(await client.execute(lastIdsQuery)).rows.map(({ name, seq }) => [String(name), Number(seq)]),
+	(await client.execute(lastIdsQuery)).rows.map(({ name, seq }) => [name as string, Number(seq)]),
 );
 for (const name of parentsFirst(references)) {
 	const result = await client.execute(`select * from "${name}"`);

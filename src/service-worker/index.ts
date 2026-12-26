@@ -18,6 +18,8 @@
  *   queries answer, so answers stored before it are asked for again before they're shown
  *   (network first) instead of shown stale. Asking for a table's memory (`quietChanges`) only
  *   outdates the answers of its own file. Signing out or switching organizations drops the lot.
+ * - **Refused**: an answer the server no longer gives (a 403 for a role that changed, a 404) is
+ *   forgotten, and a tab that shows it is told, as of a new one: its refresh gets the refusal.
  * - **Whose data**: the answers are the signed-in user's, in their organization, language and time
  *   zone, for the app's version. A page tells the worker this scope (`swr:scope`); each scope has a
  *   cache of its own, the others are deleted when it changes, and without one the worker caches
@@ -40,9 +42,10 @@
 import { assets, immutable } from "$app/manifest";
 import { self } from "$app/service-worker";
 
-import { batchPayloads, batchUrl, mayBeBatch, payloadsIn, requestOf } from "#lib/batch-query.ts";
+import { batchUrl, mayBeBatch, payloadsIn, requestOf } from "#lib/batch-query.ts";
 import { isNeverKept } from "#lib/never-kept.ts";
 
+import { isPageData, refuses, storable } from "./answers.ts";
 import type { PageMessage, WorkerMessage } from "./protocol.ts";
 
 /**
@@ -198,17 +201,19 @@ function differs(fresh: Answer, shown: Answer) {
 
 /**
  * Asks the server for `url` and stores a successful answer for `scope`, unless a change or another
- * scope came along while it was on its way. Answers with the response, and the answer it stored.
+ * scope came along while it was on its way; a refusal ends what was stored. Answers with the
+ * response, and the answer it stored or was refused with.
  */
 async function fetchAndStore(url: URL, scope: string) {
 	const askedAt = Date.now();
 	const response = await fetch(requestFor(url));
-	if (!response.ok) return { response };
-
 	const answer = await answerOf(response);
-	if (!storable(url, answer.body) || meta.scope !== scope || outdated(url, askedAt)) {
-		return { response };
+	if (meta.scope !== scope) return { response };
+	if (refuses(url, response.status, answer.body)) {
+		await (await scopeCache(scope)).delete(url.href);
+		return { response, answer };
 	}
+	if (!response.ok || !storable(url, answer.body) || outdated(url, askedAt)) return { response };
 
 	const headers = new Headers(response.headers);
 	headers.set(askedAtHeader, String(askedAt));
@@ -218,38 +223,10 @@ async function fetchAndStore(url: URL, scope: string) {
 	return { response, answer };
 }
 
-/**
- * A page's server data (`__data.json`): what its server `load`s answer. A module's pages have one,
- * the guard that refuses tenants without the module, so each navigation to them asks the server
- * (a function call and the session's and tenant's lookups); the worker keeps it like a query's.
- */
-function isPageData(url: URL) {
-	return url.pathname.endsWith("/__data.json");
-}
-
-/**
- * An answer to keep: a query's result, not an error (answered with a 200 too) or a redirect; a
- * page's data, not a redirect or a node's error (and not streamed, which doesn't parse).
- */
-function storable(url: URL, body: string) {
-	try {
-		if (isPageData(url)) {
-			const data = JSON.parse(body) as { type?: string; nodes?: ({ type?: string } | null)[] };
-			return data.type === "data" && !data.nodes?.some((node) => node?.type === "error");
-		}
-		const answer = JSON.parse(body) as { type?: string; data?: string };
-		if (answer.type !== "result" || answer.data?.startsWith('[{"redirect":')) return false;
-		// A batch query answers each payload, some maybe with an error (e.g. a 404): not kept.
-		return !batchPayloads(url.href) || !answer.data?.includes('"error":');
-	} catch {
-		return false;
-	}
-}
-
 /** Requests for the same URL in flight, shared: revalidating and warming ask for each only once. */
 const inFlight = new Map<string, Promise<Answer | undefined>>();
 
-/** Asks the server again for `url`; answers with the new answer if it stored one. */
+/** Asks the server again for `url`; answers with the new answer, if it stored one or was refused. */
 function revalidate(url: URL, scope: string) {
 	const key = `${scope} ${url.href}`;
 	let request = inFlight.get(key);
@@ -360,8 +337,8 @@ async function answerQuery(event: FetchEvent, url: URL): Promise<Response> {
 
 	const fresh = revalidate(url, scope);
 	if (await freshForHover(event.clientId, url, fresh)) {
-		// Stored by now, with the server's headers.
-		return (await (await scopeCache(scope)).match(url.href)) ?? cached;
+		// Stored by now, with the server's headers, or forgotten: the page gets the refusal itself.
+		return (await (await scopeCache(scope)).match(url.href)) ?? fetch(requestFor(url));
 	}
 
 	// The tab shows that it's checking for newer answers (`swr:revalidating`) until it was told of a

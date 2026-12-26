@@ -18,6 +18,7 @@ import { logServerError } from "#lib/server/logs/log.ts";
 import { handleTiming } from "#lib/server/logs/timing.ts";
 import { handleMobileApp } from "#lib/server/mobile-app.ts";
 import { sendPushOnChange } from "#lib/server/push/index.ts";
+import { handleStreams } from "#lib/server/streams.ts";
 import { handleTimeZone } from "#lib/server/time-zone.ts";
 import { deferStylesheets } from "#lib/splash.ts";
 import { MODE_COOKIE, parseMode, parseTheme, THEME_COOKIE } from "#lib/themes/index.ts";
@@ -192,7 +193,8 @@ const handleGuard: Handle = ({ event, resolve }) => {
 };
 
 // The guard runs after `handleBetterAuth`, which sets `locals.user` and answers /api/auth itself.
-// The timing first, so that its line covers the whole request.
+// The timing first, so that its line covers the whole request. The streams before the session is
+// read, so none is let in on what it said before an access ended.
 export const handle: Handle = sequence(
 	handleTiming,
 	handleMobileApp,
@@ -202,6 +204,7 @@ export const handle: Handle = sequence(
 	handleTheme,
 	blockOrganizationEndpoints,
 	handleOldLabels,
+	handleStreams,
 	handleBetterAuth,
 	handleGuard,
 );

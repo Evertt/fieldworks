@@ -222,8 +222,8 @@ describe("roles and removal", () => {
 		await memberRow(robin.email).waitFor({ state: "detached" });
 		expect(await roleOf(north.id, robin.email)).toBeUndefined();
 
-		// Robin has no other organization, so the app tells them they're not a member.
-		await robinsPage!.reload();
+		// The page Robin has open hears nothing more, and says so by itself. They have no other
+		// organization, so the app tells them they're not a member.
 		await robinsPage!.getByText("You're not a member of any organization").waitFor();
 	});
 

@@ -377,6 +377,14 @@ There is no live query per record: SvelteKit keeps its stream open until the bro
 
 `src/tests/unit/live-by-subject.spec.ts` checks both.
 
+**A live query's gate runs once, when its stream opens.** So whatever changes what someone may open (a
+role, a membership, an engineer's account, the tenant's modules) calls
+`afterCommit(() => endStreams({ organizationId, userId }))` (`#lib/server/streams.ts`; without `userId`
+for everyone in the organization): their streams end, the browser asks again, and a shell whose feed is
+refused then loads its page again. A stream lives about half an hour. Never end one by breaking it off
+or only closing it: on Cloudflare both tell the browser it's done, and it stays silent. After a reconnection the feed's
+followers refresh once, as it can't tell what it missed.
+
 ## Text, values and time
 
 - **Format** through `#lib/i18n/format.ts`, by its named formats where one fits: `formatShortDay`,

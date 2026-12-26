@@ -14,6 +14,7 @@ import * as authSchema from "#lib/server/db/auth.schema.ts";
 import { DEMO_PASSWORD } from "#lib/server/db/demo.ts";
 import { db } from "#lib/server/db/index.ts";
 import { invitationMail, passwordMail, sendMail } from "#lib/server/mail/index.ts";
+import { endStreams } from "#lib/server/streams.ts";
 
 import { invitationKey } from "./invitation-key.ts";
 
@@ -103,6 +104,8 @@ export const auth = betterAuth({
 					},
 				}),
 			},
+			// Signed out, or signed out elsewhere by a new password: the open tabs hear nothing more.
+			delete: { after: async ({ userId }) => endStreams({ userId }) },
 		},
 	},
 	plugins: [
@@ -121,6 +124,10 @@ export const auth = betterAuth({
 				customer: memberAc,
 			} satisfies Record<MemberRole, unknown>,
 			invitationExpiresIn: INVITATION_EXPIRES_IN,
+			organizationHooks: {
+				afterRemoveMember: async ({ member }) => endStreams(member),
+				afterUpdateMemberRole: async ({ member }) => endStreams(member),
+			},
 			sendInvitationEmail: async ({ id, email, role, organization, inviter, invitation }) => {
 				await sendMail(
 					invitationMail({

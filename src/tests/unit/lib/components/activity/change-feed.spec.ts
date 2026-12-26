@@ -25,6 +25,7 @@ const change = (at: number, fields: Partial<TenantChange> = {}): TenantChange =>
 
 /** An answer of the stream that started at `since`. */
 const answer = (since: number, now: number, changes: TenantChange[] = []): TenantChanges => ({
+	organizationId: "org-north",
 	since,
 	now,
 	changes,
@@ -143,12 +144,25 @@ describe("a listener of every change", () => {
 		const feed = new ChangeFeed(() => Promise.resolve(0));
 		feed.receive(answer(100, 110, [change(110)]));
 		const heard: string[] = [];
-		const stop = feed.subscribeAll((told) => heard.push(`${told.type}/${told.id}@${told.at}`));
+		const stop = feed.subscribeAll((told) =>
+			heard.push(told ? `${told.type}/${told.id}@${told.at}` : "reconnected"),
+		);
 		feed.receive(answer(100, 120, [change(110), change(120, { type: "customer", id: null })]));
 		feed.receive(answer(100, 130, [change(120, { type: "customer", id: null }), change(130)]));
 		stop();
 		feed.receive(answer(100, 140, [change(140)]));
 		expect(heard).toEqual(["customer/null@120", "order/7@130"]);
+	});
+
+	test("is told that the feed reconnected, once, as it may have missed something", () => {
+		const feed = new ChangeFeed(() => Promise.resolve(0));
+		const heard: string[] = [];
+		feed.subscribeAll((told) => heard.push(told ? `${told.type}@${told.at}` : "reconnected"));
+		feed.receive(answer(100, 100));
+		expect(heard).toEqual([]);
+		feed.receive(answer(200, 200));
+		feed.receive(answer(200, 210, [change(210)]));
+		expect(heard).toEqual(["reconnected", "order@210"]);
 	});
 });
 
