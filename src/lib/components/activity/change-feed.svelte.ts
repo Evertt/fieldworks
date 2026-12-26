@@ -5,6 +5,7 @@
  * `onRecordChange()` / `refreshOnRecordChange()` subscribe a component to a record for as long as
  * it's mounted (`onAnyChange()` to all of them). See `change-feed.ts` for why one feed.
  */
+import { refreshAll } from "$app/navigation";
 import { createContext, untrack } from "svelte";
 
 import {
@@ -27,6 +28,10 @@ const [getChangeFeed, setChangeFeed] = createContext<ChangeFeed>();
  * asks again. When it's refused then, or answered for another organization, this shell and what it
  * shows are no longer the user's: the tab loads its page again, and the server sends them where they
  * belong. Not when the first request is refused: the page just loaded says so itself.
+ *
+ * With other roles or modules in the same organization the shell may stay, but not all it shows:
+ * everything on the page is asked for again, and what's refused says so. Not loaded again, which
+ * would lose what's typed in a form.
  */
 export function provideChangeFeed(
 	watch: () => {
@@ -45,13 +50,19 @@ export function provideChangeFeed(
 	// Made once, so its key and its stream stay as long as the shell.
 	const changes = watch();
 	let organizationId: string | undefined;
+	let access: string | undefined;
 	$effect(() => {
 		const answer = changes.current;
 		if (!answer) return;
 		organizationId ??= answer.organizationId;
 		const refused = [401, 403, 404].includes(changes.error?.status ?? 0);
-		if (refused || answer.organizationId !== organizationId) location.reload();
-		else untrack(() => feed.receive(answer));
+		if (refused || answer.organizationId !== organizationId) return location.reload();
+		const changed = access !== undefined && answer.access !== access;
+		access = answer.access;
+		untrack(() => {
+			feed.receive(answer);
+			if (changed) void refreshAll();
+		});
 	});
 }
 

@@ -381,7 +381,8 @@ There is no live query per record: SvelteKit keeps its stream open until the bro
 role, a membership, an engineer's account, the tenant's modules) calls
 `afterCommit(() => endStreams({ organizationId, userId }))` (`#lib/server/streams.ts`; without `userId`
 for everyone in the organization): their streams end, the browser asks again, and a shell whose feed is
-refused then loads its page again. A stream lives about half an hour. Never end one by breaking it off
+refused, or answered for another organization, then loads its page again; with other roles or modules it
+refreshes all it shows. A stream lives about half an hour. Never end one by breaking it off
 or only closing it: on Cloudflare both tell the browser it's done, and it stays silent. After a reconnection the feed's
 followers refresh once, as it can't tell what it missed.
 

@@ -79,7 +79,7 @@ function endable(body: ReadableStream<Uint8Array>, closed: () => void) {
 			controller.enqueue(ASK_AGAIN);
 			controller.close();
 		});
-		// The live query stops watching.
+		// SvelteKit aborts the live query's request, which stops its watching (`answering()`, `live.ts`).
 		void reader.cancel().catch(() => {});
 	};
 	const readable = new ReadableStream<Uint8Array>(

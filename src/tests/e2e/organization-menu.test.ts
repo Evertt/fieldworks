@@ -5,7 +5,7 @@
  */
 import { expect, test } from "vite-plus/test";
 
-import { mobileViewport, organizations, rows, useApp, users } from "#e2e/app.ts";
+import { mobileViewport, organizations, quiet, rows, useApp, users } from "#e2e/app.ts";
 
 const app = useApp({ viewport: mobileViewport });
 const { north, south } = organizations;
@@ -30,6 +30,26 @@ test("a planner switches organization from the header menu", async () => {
 
 	await app.go("/planner");
 	await page.locator("header").getByText(south.name).waitFor();
+});
+
+test("another open tab follows to the organization switched to", async () => {
+	const { page } = app;
+	await app.signIn(users.admin);
+	const other = await page.context().newPage();
+	try {
+		await other.goto(new URL("/planner", page.url()).href);
+		await other.locator("header").getByText(north.name).waitFor();
+		await quiet(other);
+		await app.go("/planner");
+		await page.getByRole("button", { name: "Menu", exact: true }).click();
+		await page.getByRole("menuitem", { name: "Switch organization" }).click();
+		await page.getByRole("menuitem", { name: south.name }).click();
+		await page.waitForURL((url) => url.pathname === "/");
+		await other.locator("header").getByText(south.name).waitFor();
+		expect(new URL(other.url()).pathname).toBe("/planner");
+	} finally {
+		await other.close();
+	}
 });
 
 test("an engineer with one organization has nothing to switch, and one with two has", async () => {

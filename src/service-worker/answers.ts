@@ -52,13 +52,14 @@ export function storable(url: URL, body: string) {
 /** The server says the user can't have it: signed out, not theirs (any more), or not there. */
 const refusal = (status: number | undefined) => status === 401 || status === 403 || status === 404;
 
-/** Whether one of a batch query's answers is a refusal (`{ type: "error", error: { status } }`). */
-function refusesOne(data: string) {
+/** Which of a batch query's answers (`{ _: [{ type, data | error: { status } }] }`) are refusals. */
+function refusedIn(data: string) {
 	const values = JSON.parse(data) as unknown[];
-	return values.some((value) => {
-		if (typeof value !== "object" || value === null || !("error" in value)) return false;
-		const error = values[value.error as number] as { status?: number } | null | undefined;
-		return refusal(values[error?.status ?? -1] as number | undefined);
+	const at = <T>(index: number | undefined) => values[index ?? -1] as T | undefined;
+	const answers = at<number[]>(at<{ _?: number }>(0)?._) ?? [];
+	return answers.map((index) => {
+		const error = at<{ status?: number }>(at<{ error?: number }>(index)?.error);
+		return refusal(at<number>(error?.status));
 	});
 }
 
@@ -79,8 +80,29 @@ export function refuses(url: URL, status: number, body: string) {
 		const answer = JSON.parse(body) as QueryAnswer;
 		if (answer.type === "error") return refusal(answer.error?.status);
 		if (redirects(answer)) return true;
-		return !!batchPayloads(url.href) && !!answer.data && refusesOne(answer.data);
+		return !!batchPayloads(url.href) && !!answer.data && refusedIn(answer.data).includes(true);
 	} catch {
 		return false;
 	}
+}
+
+/**
+ * Which kept answers, by their URL, go with an answer that refuses what `url` asks for: its own, and
+ * for a batch query each batch with a payload that was refused, as a record's page and a list may
+ * have asked for it in different batches. All of the batch's when the answer doesn't say which.
+ */
+export function goneWith(url: URL, body: string): (kept: string) => boolean {
+	const asked = batchPayloads(url.href);
+	if (!asked) return (kept) => kept === url.href;
+	let gone = asked;
+	try {
+		const refused = refusedIn((JSON.parse(body) as QueryAnswer).data ?? "");
+		if (refused.includes(true)) gone = asked.filter((_, i) => refused[i]);
+	} catch {
+		// Refused as a whole.
+	}
+	const [query] = url.href.split("?");
+	return (kept) =>
+		kept.split("?")[0] === query &&
+		!!batchPayloads(kept)?.some((payload) => gone.includes(payload));
 }

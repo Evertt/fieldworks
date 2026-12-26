@@ -14,6 +14,8 @@ export interface FeedAnswer<T> {
 	 * that asks again may get another's (they were removed from the one it shows, or switched).
 	 */
 	organizationId: string;
+	/** The user's roles and the modules that were on when the stream opened, to compare as it is. */
+	access: string;
 	/** When this stream started watching (epoch ms, the server's clock): it has every change since. */
 	since: number;
 	/**

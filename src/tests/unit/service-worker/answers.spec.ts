@@ -8,7 +8,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { batchUrl } from "#lib/batch-query.ts";
 
-import { refuses, storable } from "../../../service-worker/answers.ts";
+import { goneWith, refuses, storable } from "../../../service-worker/answers.ts";
 
 const query = new URL("https://app.example/_app/remote/abc/getAutomationSettings");
 const batch = new URL(batchUrl("https://app.example/_app/remote/abc/getOrder", ["a", "b"]));
@@ -57,6 +57,31 @@ describe("a refusal", () => {
 		const away = JSON.stringify({ type: "redirect", location: "/login" });
 		expect(storable(page, away)).toBe(false);
 		expect(refuses(page, 200, away)).toBe(true);
+	});
+});
+
+describe("what goes with a refusal", () => {
+	const of = (...payloads: string[]) =>
+		batchUrl("https://app.example/_app/remote/abc/getOrder", payloads);
+	const gone = (url: URL, body: string, kept: string) => goneWith(url, body)(kept);
+
+	test("every kept batch with the refused record, not those of the others asked with it", () => {
+		const body = result({ _: [missing(404), found] });
+		expect(gone(batch, body, of("a", "b"))).toBe(true);
+		expect(gone(batch, body, of("a"))).toBe(true);
+		expect(gone(batch, body, of("c", "a"))).toBe(true);
+		expect(gone(batch, body, of("b"))).toBe(false);
+		expect(gone(batch, body, of("a").replace("getOrder", "getOther"))).toBe(false);
+	});
+
+	test("all it asked for, when the whole batch is refused", () => {
+		expect(gone(batch, failed(403), of("b"))).toBe(true);
+		expect(gone(batch, failed(403), of("c"))).toBe(false);
+	});
+
+	test("only itself, for any other query", () => {
+		expect(gone(query, failed(403), query.href)).toBe(true);
+		expect(gone(query, failed(403), `${query.href}?payload=x`)).toBe(false);
 	});
 });
 

@@ -174,6 +174,7 @@ describe("liveFeed(types, present)", () => {
 		const answers = liveFeed(["order"], all);
 		expect((await answers.next()).value).toEqual({
 			organizationId: "org-feed",
+			access: JSON.stringify([["owner"], []]),
 			since: 3_000_000,
 			now: 3_000_000,
 			changes: [],

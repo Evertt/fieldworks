@@ -18,7 +18,7 @@ helpers are in `src/lib/server/auth/session.ts`:
   `await currentCustomer()`.
 - **Access that ends** ends on open screens too: what takes a role, a membership, a portal or a module
   away calls `endStreams()` (`src/lib/server/streams.ts`; the kit, "Staying live"). Signing out,
-  removing a member and changing a role do so from better-auth's hooks (`better-auth.ts`).
+  switching organization, removing a member and changing a role do so from better-auth's hooks (`better-auth.ts`).
 - **Field engineers** (the role `engineer`) use the engineer portal (`(field)/my`, `forEngineers`, and
   a module's `moduleRemote(id, "engineer")`). `requireEngineer()` (the gate) finds the engineer
   record linked to their account once per request; `await currentEngineer()` answers it without

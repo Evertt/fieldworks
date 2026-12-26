@@ -26,6 +26,7 @@ const change = (at: number, fields: Partial<TenantChange> = {}): TenantChange =>
 /** An answer of the stream that started at `since`. */
 const answer = (since: number, now: number, changes: TenantChange[] = []): TenantChanges => ({
 	organizationId: "org-north",
+	access: "[]",
 	since,
 	now,
 	changes,

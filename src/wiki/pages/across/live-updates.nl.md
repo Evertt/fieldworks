@@ -51,7 +51,7 @@ waardoor een query per record lekte; de ene gedeelde stream is de oplossing, en 
    `liveFeed(types, feedFor())`. `feedFor()` houdt alleen de wijzigingen over aan records die de
    gebruiker mag lezen (dat vraagt het aan de [access registry](/wiki/internals/permissions)) en
    beslist wat zijn publiek hoort: het kantoor hoort wie de wijziging maakte en de actie; de anderen alleen of
-   het record is bijgewerkt of weg is, zonder de naam. Zie <SourceLink path="src/lib/server/live.ts" line={96}>liveFeed</SourceLink> en <SourceLink path="src/lib/server/live.ts" line={152}>feedFor</SourceLink>.
+   het record is bijgewerkt of weg is, zonder de naam. Zie <SourceLink path="src/lib/server/live.ts" line={96}>liveFeed</SourceLink> en <SourceLink path="src/lib/server/live.ts" line={153}>feedFor</SourceLink>.
 3. **Het antwoord herhaalt de laatste tien seconden** (`FEED_WINDOW`), omdat een client die alleen
    het laatste antwoord leest anders wijzigingen mist die snel na elkaar kwamen. Hij onderscheidt ze
    aan de hand van het moment waarop ze zijn gemaakt. De berichten van een opdracht zijn een eigen
@@ -59,7 +59,7 @@ waardoor een query per record lekte; de ene gedeelde stream is de oplossing, en 
    aan, en klanten horen nooit van het bericht.
 4. **De layout geeft ze aan de pagina.** `provideChangeFeed()` in de layout van elke shell. Een
    component volgt zijn record met `refreshOnRecordChange(() => ({ type, id }), () => getX(key).refresh())`,
-   en een lijst of bel die niet aan één id hangt met `refreshOnActivity(refresh, { types })`. Zie <SourceLink path="src/lib/components/activity/change-feed.svelte.ts" line={31}>provideChangeFeed</SourceLink>
+   en een lijst of bel die niet aan één id hangt met `refreshOnActivity(refresh, { types })`. Zie <SourceLink path="src/lib/components/activity/change-feed.svelte.ts" line={36}>provideChangeFeed</SourceLink>
    en <SourceLink path="src/lib/components/activity/live-activity.svelte.ts" line={24}>refreshOnActivity</SourceLink>.
 5. **Bijlezen.** Een pagina die geladen werd voordat de stream begon, of terwijl hij opnieuw
    verbinding maakte, vraagt met `getRecordChangedAt` wanneer zijn record het laatst veranderde.
@@ -67,7 +67,8 @@ waardoor een query per record lekte; de ene gedeelde stream is de oplossing, en 
    een id bestaat.
 6. **Stoppen met de toegang.** De server controleert wie mag meeluisteren als een stream opent.
    Verandert iemands rol, lidmaatschap, monteursaccount of modules, dan beëindigt `endStreams()` zijn
-   streams. De browser vraagt het opnieuw, en bij een weigering laadt de pagina opnieuw en meldt dat.
+   streams. De browser vraagt het opnieuw. Bij een weigering, of in een andere organisatie, laadt de
+   pagina opnieuw; met een andere rol ververst hij wat hij toont, en meldt wat geweigerd is.
    Een stream leeft ongeveer een half uur.
 
 De enige live queries buiten de feed van een shell zijn die voor een heel type op een eigen pagina

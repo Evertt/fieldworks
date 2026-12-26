@@ -104,6 +104,9 @@ export const auth = betterAuth({
 					},
 				}),
 			},
+			// Switched to another organization, maybe in another tab: the open ones follow. (Also when
+			// a session is prolonged, once a day: they only ask again.)
+			update: { after: async ({ userId }) => endStreams({ userId }) },
 			// Signed out, or signed out elsewhere by a new password: the open tabs hear nothing more.
 			delete: { after: async ({ userId }) => endStreams({ userId }) },
 		},

@@ -45,7 +45,7 @@ import { self } from "$app/service-worker";
 import { batchUrl, mayBeBatch, payloadsIn, requestOf } from "#lib/batch-query.ts";
 import { isNeverKept } from "#lib/never-kept.ts";
 
-import { isPageData, refuses, storable } from "./answers.ts";
+import { goneWith, isPageData, refuses, storable } from "./answers.ts";
 import type { PageMessage, WorkerMessage } from "./protocol.ts";
 
 /**
@@ -210,7 +210,10 @@ async function fetchAndStore(url: URL, scope: string) {
 	const answer = await answerOf(response);
 	if (meta.scope !== scope) return { response };
 	if (refuses(url, response.status, answer.body)) {
-		await (await scopeCache(scope)).delete(url.href);
+		const cache = await scopeCache(scope);
+		const gone = goneWith(url, answer.body);
+		const kept = (await cache.keys()).filter((request) => gone(request.url));
+		await Promise.all(kept.map((request) => cache.delete(request)));
 		return { response, answer };
 	}
 	if (!response.ok || !storable(url, answer.body) || outdated(url, askedAt)) return { response };
