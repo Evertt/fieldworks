@@ -14,7 +14,6 @@
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { getTimeZone, isDay } from "#lib/dates.ts";
 	import { AvailabilityWarning } from "#lib/engineers/components.ts";
-	import { fittingFirst, engineerSpecialtyDisplay } from "#lib/engineers/index.ts";
 	import type { FormPartsFields } from "#lib/extensions/form-parts.ts";
 	import { labelOptions } from "#lib/i18n/index.ts";
 	import { manualOrderStatuses, orderPriorities } from "#lib/models.ts";
@@ -23,7 +22,9 @@
 	import { getOrderTypes } from "../type-settings/type-settings.remote.ts";
 	import { offeredOrderTypes } from "../types.ts";
 	import { chosenUnitIds } from "./chosen-units.ts";
+	import { engineerOptions } from "./engineer-options.ts";
 	import { orderFormPreflight } from "./order-schema.ts";
+	import type { OrderPrefill } from "./prefill.ts";
 	import UnitsField from "./units-field.svelte";
 
 	type Options = Awaited<ReturnType<typeof getOrderFormOptions>>;
@@ -33,6 +34,7 @@
 		form,
 		options,
 		order,
+		prefill,
 		hoursFromTime = false,
 		cancelHref,
 		parts,
@@ -40,6 +42,8 @@
 		form: typeof createOrder | typeof updateOrder;
 		options: Options;
 		order?: Order;
+		/** What a new one was opened from. */
+		prefill?: OrderPrefill;
 		/** Whether time is registered on it, which its hours then follow. */
 		hoursFromTime?: boolean;
 		cancelHref: string;
@@ -66,11 +70,13 @@
 	});
 
 	// The units are the chosen customer's (also when the snapshot brings one back).
-	let customerId = $derived(fields.customerId.value() ?? (order ? String(order.customerId) : ""));
+	let customerId = $derived(
+		fields.customerId.value() ?? (order ? String(order.customerId) : (prefill?.customerId ?? "")),
+	);
 	const customerUnits = $derived(
 		options.equipments.filter((unit) => String(unit.customerId) === customerId),
 	);
-	const initialUnits = $derived(order?.units.map((unit) => unit.id) ?? []);
+	const initialUnits = $derived(order?.units.map((unit) => unit.id) ?? prefill?.unitIds ?? []);
 	// The specialties that service the chosen units' categories, first unit first: their engineers
 	// come first. The units as `UnitsField` shows them: with all cleared, none.
 	const chosenUnits = $derived(
@@ -79,15 +85,11 @@
 	const fitting = $derived(
 		chosenUnits.map((id) => customerUnits.find((unit) => unit.id === id)?.specialty ?? null),
 	);
-	const engineerOptions = $derived(
-		fittingFirst(
+	const engineers = $derived(
+		engineerOptions(
 			options.engineers.filter((engineer) => engineer.active || engineer.id === order?.engineerId),
 			fitting,
-		).map((engineer) => ({
-			value: String(engineer.id),
-			label: engineer.name,
-			group: engineerSpecialtyDisplay[engineer.specialty].label,
-		})),
+		),
 	);
 </script>
 
@@ -196,7 +198,7 @@
 			label={m.orders_field_engineer()}
 			placeholder={m.common_unassigned()}
 			value={order?.engineerId ? String(order.engineerId) : ""}
-			options={engineerOptions}
+			options={engineers}
 		/>
 		<div class="grid grid-cols-2 gap-4">
 			<TextField

@@ -3,6 +3,7 @@ import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import * as v from "valibot";
 
+import { PLANNER_HOME } from "#lib/auth/shells.ts";
 import { hiddenInt, id } from "#lib/schema.ts";
 import { versionsOf } from "#lib/server/activity/version.ts";
 import { idInTenant, idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
@@ -20,6 +21,7 @@ import {
 	orderSite,
 	user,
 } from "#lib/server/db/schema.ts";
+import type { StoredFile } from "#lib/server/files/stored.ts";
 import { deletedTo, refuseOffParts, refuseOtherParts } from "#lib/server/forms.ts";
 import { refreshRequested } from "#lib/server/lists/index.ts";
 import { byKey, orNotFound } from "#lib/server/records.ts";
@@ -35,7 +37,7 @@ import { orderCommitted, tagOrders } from "./server/hooks.ts";
 import { beginOrderChange } from "./server/lifecycle.ts";
 import { orderByNumber } from "./server/lookup.ts";
 import { removeOrder } from "./server/operations.ts";
-import { photosOf } from "./server/photos.ts";
+import { addOrderPhotos, photosOf, withStoredPhotos } from "./server/photos.ts";
 import { STANDARD_HOURLY_RATE, priceOrders } from "./server/pricing.ts";
 import { hasTime } from "./server/time.ts";
 import { tenantOrderTypes } from "./server/types.ts";
@@ -167,7 +169,15 @@ export const getOrderHistory = forMembers.query(v.string(), async (number) => {
 export const getOrderFormOptions = forMembers.query(async () => {
 	const [customers, equipments, engineers, sites] = await Promise.all([
 		db
-			.select({ id: customer.id, code: customer.code, name: customer.name })
+			.select({
+				id: customer.id,
+				code: customer.code,
+				name: customer.name,
+				city: customer.city,
+				contactName: customer.contactName,
+				phone: customer.phone,
+				email: customer.email,
+			})
 			.from(customer)
 			.where(inTenant(customer))
 			.orderBy(asc(customer.name)),
@@ -213,7 +223,12 @@ export const getOrderFormOptions = forMembers.query(async () => {
 				id: customerSite.id,
 				customerId: customerSite.customerId,
 				name: customerSite.name,
+				address: customerSite.address,
+				postalCode: customerSite.postalCode,
 				city: customerSite.city,
+				contactName: customerSite.contactName,
+				contactPhone: customerSite.contactPhone,
+				contactEmail: customerSite.contactEmail,
 			})
 			.from(customerSite)
 			.where(inTenant(customerSite))
@@ -241,7 +256,12 @@ interface EditedOrder {
  * Throws a `Refused` when the `edited` order changed since its form was filled, its input is wrong,
  * or a module can't save its part or let go of a unit, on the form's fields.
  */
-async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
+async function saveOrder(
+	edited: EditedOrder | null,
+	input: OrderInput,
+	/** Photos to put on it, in the store already (`withStoredPhotos()`). */
+	photos: readonly StoredFile[] = [],
+) {
 	const {
 		modules,
 		siteId: _siteId,
@@ -317,6 +337,7 @@ async function saveOrder(edited: EditedOrder | null, input: OrderInput) {
 				after: { ...values, siteId: workSite, equipmentIds },
 			},
 		);
+		await addOrderPhotos(tx, { id: orderId, number }, photos);
 		return number;
 	});
 }
@@ -376,10 +397,19 @@ async function refuseProblems(tx: Transaction, input: OrderInput) {
 	return siteId;
 }
 
-export const createOrder = forMembers.form(orderSchema, async (input) => {
-	const number = await saveOrder(null, input);
-	redirect(303, `/orders/${number}`);
-});
+export const createOrder = forMembers.form(
+	v.object({
+		...orderFields,
+		/** The form in steps for a phone takes photos along. */
+		photos: v.optional(v.array(v.file()), []),
+		/** Whose pages it was made on, to show the order there: the planner's for a phone, or the office's. */
+		on: v.optional(v.picklist(["planner", "office"]), "office"),
+	}),
+	async ({ photos, on, ...input }) => {
+		const number = await withStoredPhotos(photos, (stored) => saveOrder(null, input, stored));
+		redirect(303, on === "planner" ? `${PLANNER_HOME}/${number}` : `/orders/${number}`);
+	},
+);
 
 export const updateOrder = forMembers.form(
 	v.object({
