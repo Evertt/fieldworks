@@ -70,6 +70,7 @@
 	<a
 		bind:this={ref}
 		data-slot="button"
+		data-variant={variant}
 		class={cn(
 			buttonVariants({ variant, size }),
 			theme.classes("button", { variant, size }),
@@ -87,6 +88,7 @@
 	<button
 		bind:this={ref}
 		data-slot="button"
+		data-variant={variant}
 		class={cn(
 			buttonVariants({ variant, size }),
 			theme.classes("button", { variant, size }),

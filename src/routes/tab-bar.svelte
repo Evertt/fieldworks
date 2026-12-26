@@ -18,6 +18,8 @@
 		/** Whether it's marked, where that's not on the pages under its `href`. */
 		current?: boolean;
 		raised?: boolean;
+		/** In the iPhone app beside the other tabs, in a circle of its own, as `raised` is too. */
+		apart?: boolean;
 	}
 
 	/** The page shown and `href` as paths: a server-rendered `resolve()` is relative to the page. */
@@ -49,7 +51,7 @@
 	<ul class="grid h-full auto-cols-fr grid-flow-col">
 		{#each tabs as tab (tab.id)}
 			{@const current = tab.current ?? under(tab.href)}
-			<li class="flex min-w-0">
+			<li class="flex min-w-0" data-apart={tab.apart || tab.raised || undefined}>
 				<a
 					href={tab.href}
 					aria-current={current ? "page" : undefined}
@@ -61,14 +63,17 @@
 				>
 					{#if tab.raised}
 						<span
+							data-tab-icon="raised"
 							class="-mt-6 flex size-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-card"
 						>
 							<tab.icon class="size-6" aria-hidden="true" />
 						</span>
 					{:else}
-						<tab.icon class="size-6" aria-hidden="true" strokeWidth={current ? 2.25 : 1.75} />
+						<span class="flex items-center justify-center" data-tab-icon>
+							<tab.icon class="size-6" aria-hidden="true" strokeWidth={current ? 2.25 : 1.75} />
+						</span>
 					{/if}
-					<span class="max-w-full truncate">{tab.label}</span>
+					<span class="max-w-full truncate" data-tab-label>{tab.label}</span>
 				</a>
 			</li>
 		{/each}

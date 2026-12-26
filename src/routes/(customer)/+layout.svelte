@@ -48,7 +48,9 @@
 			{@render children()}
 			<NavigationSkeleton group="/(customer)" class="flex flex-col gap-4">
 				{#snippet skeleton()}
-					<div class="h-[calc(var(--safe-area-top)+3.5rem)] bg-primary"></div>
+					<div
+						class="h-[calc(var(--safe-area-top)+3.5rem)] bg-primary in-data-app:bg-transparent"
+					></div>
 					<div class="flex flex-col gap-4 px-4">
 						<Skeleton class="h-6 w-40" />
 						<Skeleton class="h-24 rounded-xl" />

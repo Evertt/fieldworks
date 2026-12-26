@@ -16,7 +16,7 @@
 	import { invoke } from "@tauri-apps/api/core";
 	import { onMount } from "svelte";
 
-	import { entryAt, opened, type StackEntry, stepsBackTo } from "./stack.ts";
+	import { entryAt, opened, pageOf, type StackEntry, stepsBackTo } from "./stack.ts";
 	import { answerFromKept } from "./transport.ts";
 
 	const key = "app-stack";
@@ -77,7 +77,7 @@
 		tapped = false;
 		const root = document.documentElement;
 		delete root.dataset.move;
-		if (swiped || !to || from?.url.pathname === to.url.pathname) return;
+		if (swiped || !to || (from && pageOf(from.url) === pageOf(to.url))) return;
 		const delta = type === "popstate" ? navigation.delta : 0;
 		const isBack = delta < 0;
 		// From tab to tab nothing moves.
@@ -109,31 +109,32 @@
 	afterNavigate(({ type, to }) => {
 		finishKept?.();
 		finishKept = undefined;
-		arrive(to?.url.pathname ?? location.pathname, type === "popstate" || type === "enter");
+		arrive(pageOf(to?.url ?? new URL(location.href)), type === "popstate" || type === "enter");
 	});
 
 	function tap(event: MouseEvent) {
 		if (event.defaultPrevented || !(event.target instanceof Element)) return;
 		const link = event.target.closest<HTMLAnchorElement>("a[data-back], a[data-tab]");
 		if (!link) return;
-		const { pathname, href } = new URL(link.href);
+		const url = new URL(link.href);
+		const path = pageOf(url);
 		const isTab = link.hasAttribute("data-tab");
-		if (isTab && pathname === location.pathname) {
+		if (isTab && path === pageOf(new URL(location.href))) {
 			event.preventDefault();
 			scrollTo({ top: 0, behavior: "smooth" });
 			return;
 		}
 		if (isTab && link.getAttribute("aria-current") !== "page") return;
 		event.preventDefault();
-		const steps = stepsBackTo(stack, index(), pathname);
+		const steps = stepsBackTo(stack, index(), path);
 		if (steps) back(steps);
-		else void goto(href, { replace: true });
+		else void goto(url, { replace: true });
 	}
 
 	onMount(() => {
 		document.documentElement.dataset.app = isIos ? "ios" : "android";
 		// The page the app starts with has arrived before this is there to hear it.
-		arrive(location.pathname, true);
+		arrive(pageOf(new URL(location.href)), true);
 		// Before SvelteKit's own, which leaves alone what's been answered.
 		document.addEventListener("click", tap, true);
 		const overlays = new MutationObserver(allowSwipe);

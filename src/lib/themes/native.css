@@ -1,0 +1,571 @@
+/*
+ * The mobile app's look: Fieldworks' own colours and pages, with the bars, buttons, corners and font
+ * of the phone it's on (`data-app` on the root, `src/mobile/app-navigation.svelte`). On an iPhone the
+ * bars are frosted glass that floats over the page; on Android they're Material's, tinted and flat.
+ * Only what floats is frosted: what's read (cards, rows, text) stays solid, for use in daylight.
+ *
+ * In the theme's own variables, so it fits every theme, light and dark. Unlayered, like `touch.css`,
+ * so it wins over the components' utilities and the themes' classes.
+ */
+
+[data-app][data-theme] {
+	--font-body: system-ui, sans-serif;
+	--tint: color-mix(in oklab, var(--primary) 12%, transparent);
+	/* What `body` takes as its background (a variable can't be mixed with itself). */
+	--page: var(--background);
+}
+[data-app="ios"][data-theme] {
+	--font-body: -apple-system, system-ui, sans-serif;
+	--page: color-mix(in oklab, var(--background) 98%, var(--foreground));
+	--group-radius: 1.625rem;
+	--frost: color-mix(in oklab, var(--card) 74%, transparent);
+	--frost-blur: blur(24px) saturate(180%);
+	--frost-edge:
+		inset 0 0 0 0.5px rgb(255 255 255 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.9),
+		0 0 0 0.5px rgb(15 23 43 / 0.08), 0 8px 28px rgb(15 23 43 / 0.14);
+}
+[data-app="ios"][data-theme].dark {
+	--page: var(--background);
+	--frost: color-mix(in oklab, color-mix(in oklab, var(--card) 88%, white) 72%, transparent);
+	--frost-edge:
+		inset 0 0 0 0.5px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.16),
+		0 8px 28px rgb(0 0 0 / 0.45);
+}
+[data-app="android"][data-theme] {
+	--font-body: Roboto, system-ui, sans-serif;
+	--page: color-mix(in oklab, var(--background) 97%, var(--primary));
+	--bar: color-mix(in oklab, var(--background) 91%, var(--primary));
+	--group-radius: 1.5rem;
+	--tonal: color-mix(in oklab, var(--card) 80%, var(--primary));
+}
+[data-app] body {
+	--background: var(--page);
+}
+/* Who asked for less see-through or more contrast gets solid bars. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+	[data-app="ios"][data-theme] {
+		--frost: var(--card);
+		--frost-blur: none;
+	}
+}
+
+/* Cards: soft groups without lines. (One in another card keeps the theme's corners.) */
+[data-app] [data-slot="card"] {
+	border-radius: var(--group-radius);
+	box-shadow: none;
+	--tw-ring-shadow: 0 0 #0000;
+}
+[data-app] [data-slot="card"] [data-slot="card"] {
+	border-radius: calc(var(--group-radius) / 2);
+	background-color: var(--background);
+}
+[data-app] [data-slot="card-header"] {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+[data-app] [data-slot="card"][data-slot="card"] {
+	gap: 0.75rem;
+}
+[data-app] [data-slot="card-title"] {
+	font-size: 1.0625rem;
+	line-height: 1.375rem;
+}
+[data-app] [data-slot="card-title"]::before {
+	display: none;
+}
+[data-app] [data-slot="card-description"] {
+	font-size: 0.875rem;
+}
+
+/* Buttons: fully round; the ones with a line are tinted instead. */
+[data-app] [data-slot="button"] {
+	border-radius: 9999px;
+}
+[data-app] [data-slot="button"][data-variant="default"] {
+	box-shadow: none;
+}
+[data-app] [data-slot="button"][data-variant="outline"] {
+	border-color: transparent;
+	box-shadow: none;
+}
+[data-app="ios"] [data-slot="button"][data-variant="outline"] {
+	background-color: var(--tint);
+	color: var(--primary);
+	font-weight: 600;
+}
+[data-app="android"] [data-slot="button"] {
+	min-height: 3rem;
+}
+[data-app="android"] [data-slot="button"][data-variant="outline"] {
+	background-color: var(--tonal);
+	color: var(--foreground);
+}
+[data-app] [data-slot="button"]:active:not([aria-haspopup]) {
+	translate: none;
+	opacity: 0.7;
+}
+
+/* Menus. */
+[data-app="ios"] [data-slot="dropdown-menu-content"] {
+	border-radius: 1.375rem;
+	padding: 0.5rem;
+	background-color: color-mix(in oklab, var(--popover) 86%, transparent);
+	-webkit-backdrop-filter: var(--frost-blur);
+	backdrop-filter: var(--frost-blur);
+	box-shadow: var(--frost-edge);
+}
+[data-app="ios"] [data-slot="dropdown-menu-content"] [data-slot^="dropdown-menu-"] {
+	border-radius: 0.875rem;
+}
+[data-app="android"] [data-slot="dropdown-menu-content"] {
+	border-radius: 1rem;
+	background-color: var(--bar);
+}
+@media (max-width: 40rem) {
+	[data-app="ios"] [data-slot="dialog-content"]:not([data-command-dialog]) {
+		border-radius: 2.125rem 2.125rem 0 0;
+	}
+	[data-app="android"] [data-slot="dialog-content"]:not([data-command-dialog]) {
+		border-radius: 1.75rem 1.75rem 0 0;
+	}
+}
+[data-app] [data-slot="alert-dialog-content"] {
+	border-radius: 1.75rem;
+}
+
+/* A page's title. */
+[data-app="ios"] main > h1 {
+	font-size: 2.125rem;
+	line-height: 2.75rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+[data-app="ios"] [data-phone-heading] h1 {
+	font-size: 1.75rem;
+	line-height: 2.125rem;
+	font-weight: 700;
+}
+[data-app="android"] main > h1 {
+	font-size: 2.25rem;
+	line-height: 2.75rem;
+	font-weight: 500;
+	letter-spacing: -0.01em;
+}
+[data-app="android"] [data-phone-heading] h1 {
+	font-size: 1.75rem;
+	line-height: 2.25rem;
+	font-weight: 500;
+}
+
+/* The engineer's and planner's header. On an iPhone it's only its buttons, over the page's title,
+   with the page fading out behind the status bar. */
+[data-app] [data-phone-header] {
+	border-bottom: 0;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+[data-app="ios"] [data-phone-header] {
+	pointer-events: none;
+	background: linear-gradient(
+		var(--background) calc(var(--safe-area-top) * 0.6),
+		transparent calc(var(--safe-area-top) + 2.75rem)
+	);
+}
+[data-app="ios"] [data-phone-header] > div {
+	gap: 0.5rem;
+	padding-inline: 1rem;
+}
+[data-app="ios"] [data-phone-header] :is([data-bar-actions], [data-back]) {
+	pointer-events: auto;
+	border-radius: 9999px;
+	background-color: var(--frost);
+	-webkit-backdrop-filter: var(--frost-blur);
+	backdrop-filter: var(--frost-blur);
+	box-shadow: var(--frost-edge);
+}
+[data-app="ios"] [data-bar-actions] {
+	margin-left: auto;
+	padding-inline: 0.125rem;
+}
+[data-app="ios"] [data-bar-home] {
+	display: none;
+}
+[data-app="ios"] [data-bar-title] {
+	text-align: center;
+}
+[data-app="ios"] [data-phone-header="tab"] + main > h1:first-child {
+	min-height: 2.75rem;
+	margin-top: -4.125rem;
+	padding-right: 7.5rem;
+}
+[data-app="android"] [data-phone-header] {
+	background-color: var(--background);
+}
+[data-app="android"] [data-phone-header] > div {
+	min-height: 4rem;
+	padding-inline: 0.5rem;
+}
+[data-app="android"] [data-bar-home] {
+	padding-left: 0.5rem;
+}
+[data-app="android"] [data-bar-title] {
+	font-size: 1.25rem;
+	font-weight: 500;
+}
+
+/* The customer portal's app bar: the page's own colours, so the status bar's text reads on it. */
+[data-app] .app-bar {
+	background-color: var(--background);
+	color: var(--foreground);
+}
+[data-app="ios"] .app-bar {
+	background-color: color-mix(in oklab, var(--background) 82%, transparent);
+	-webkit-backdrop-filter: var(--frost-blur);
+	backdrop-filter: var(--frost-blur);
+}
+[data-app] .app-bar h1 {
+	font-size: 1.25rem;
+	line-height: 1.625rem;
+}
+[data-app] .app-bar:not(:has([data-app-bar-back])) h1 {
+	font-size: 1.75rem;
+	line-height: 2.25rem;
+}
+[data-app="ios"] .app-bar h1 {
+	font-weight: 700;
+}
+[data-app="android"] .app-bar h1 {
+	font-weight: 500;
+}
+[data-app] .app-bar [data-slot="button"]:is(:hover, [aria-expanded="true"]) {
+	background-color: var(--tint);
+	color: inherit;
+}
+[data-app] .app-bar [data-notification-dot] {
+	--tw-ring-color: var(--background);
+}
+
+/* The tab bar. Its raised tab (the customer's scanner) is one like the others here. */
+[data-app] [data-tab-bar] {
+	border-top: 0;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+[data-app] [data-tab-icon="raised"] {
+	margin: 0;
+	width: auto;
+	height: auto;
+	background: none;
+	color: inherit;
+	box-shadow: none;
+}
+/* On an iPhone a frosted capsule, and the scanner in a circle beside it. */
+:root[data-app="ios"]:has([data-tab-bar]) {
+	--tab-gap: max(1.3125rem, var(--safe-area-bottom) - 0.8125rem);
+	--tab-bar-height: calc(3.875rem + 0.5rem + var(--tab-gap));
+}
+[data-app="ios"] [data-tab-bar] {
+	padding: 0.5rem 1.3125rem var(--tab-gap);
+	pointer-events: none;
+	background: linear-gradient(
+		transparent,
+		color-mix(in oklab, var(--background) 80%, transparent) 70%
+	);
+}
+[data-app="ios"] [data-tab-bar] ul {
+	position: relative;
+	display: flex;
+	padding: 0.25rem;
+}
+[data-app="ios"] [data-tab-bar] ul::before,
+[data-app="ios"] [data-tab-bar] [data-apart] {
+	border-radius: 9999px;
+	background-color: var(--frost);
+	-webkit-backdrop-filter: var(--frost-blur);
+	backdrop-filter: var(--frost-blur);
+	box-shadow: var(--frost-edge);
+}
+[data-app="ios"] [data-tab-bar] ul::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+[data-app="ios"] [data-tab-bar] ul:has([data-apart])::before {
+	right: 4.5rem;
+}
+[data-app="ios"] [data-tab-bar] li {
+	position: relative;
+	flex: 1 1 0;
+	pointer-events: auto;
+}
+[data-app="ios"] [data-tab-bar] [data-apart] {
+	order: 1;
+	flex: none;
+	width: 3.875rem;
+	margin: -0.25rem -0.25rem -0.25rem 0.875rem;
+}
+[data-app="ios"] [data-tab-bar] [data-apart] [data-tab-label] {
+	/* Its name stays for who has it read out. */
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+[data-app="ios"] [data-tab-bar] a {
+	border-radius: 9999px;
+	padding-block: 0;
+	font-weight: 600;
+}
+[data-app="ios"] [data-tab-bar] a:not([aria-current]) {
+	color: color-mix(in oklab, var(--foreground) 80%, var(--muted-foreground));
+}
+[data-app="ios"] [data-tab-bar] a[aria-current] {
+	background-color: var(--tint);
+}
+/* On Android a tinted bar, the tab shown in a pill. */
+:root[data-app="android"]:has([data-tab-bar]) {
+	--tab-bar-height: calc(5rem + var(--safe-area-bottom));
+}
+[data-app="android"] [data-tab-bar] {
+	background-color: var(--bar);
+}
+[data-app="android"] [data-tab-bar] ul {
+	padding-inline: 0.5rem;
+}
+[data-app="android"] [data-tab-bar] a {
+	padding-block: 0;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--foreground);
+}
+[data-app="android"] [data-tab-bar] a:not([aria-current]) {
+	color: color-mix(in oklab, var(--foreground) 75%, var(--muted-foreground));
+}
+[data-app="android"] [data-tab-bar] a[aria-current] {
+	font-weight: 600;
+}
+[data-app="android"] [data-tab-icon] {
+	width: 3.5rem;
+	height: 2rem;
+	border-radius: 9999px;
+	transition: background-color 0.2s;
+}
+[data-app="android"] a[aria-current] [data-tab-icon] {
+	background-color: color-mix(in oklab, var(--card) 72%, var(--primary));
+}
+
+/* A page's main button at its foot. */
+[data-app] [data-foot-action] {
+	margin-top: auto;
+	padding-block: 0.5rem;
+}
+[data-app] [data-foot-action] [data-slot="button"] {
+	min-height: 3.25rem;
+	font-weight: 600;
+}
+[data-app="ios"] [data-foot-action] [data-slot="button"] {
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.28),
+		0 8px 22px color-mix(in oklab, var(--primary) 32%, transparent);
+}
+[data-app="ios"] [data-foot-action] [data-slot="button"][data-variant="outline"] {
+	background-color: var(--frost);
+	-webkit-backdrop-filter: var(--frost-blur);
+	backdrop-filter: var(--frost-blur);
+	box-shadow: var(--frost-edge);
+}
+[data-app="android"] [data-foot-action] {
+	margin-inline: -1rem;
+	margin-bottom: -2rem;
+	padding: 0.75rem 1rem;
+	background-color: var(--background);
+}
+[data-app="android"] [data-foot-action] [data-slot="button"] {
+	min-height: 3.5rem;
+}
+[data-foot-action]:not(:has(*)) {
+	display: none;
+}
+
+/* Calling, texting and mailing: tiles on an iPhone, connected buttons on Android. */
+[data-app="ios"] main > div > [data-contact-buttons] [data-slot="button"] {
+	flex-direction: column;
+	gap: 0.25rem;
+	height: 4rem;
+	border-radius: 1.125rem;
+	background-color: var(--card);
+	font-size: 0.8125rem;
+}
+[data-app="ios"] main > div > [data-contact-buttons] svg {
+	width: 1.375rem;
+	height: 1.375rem;
+}
+[data-app="android"] [data-contact-buttons] {
+	gap: 2px;
+}
+[data-app="android"] [data-contact-buttons] [data-slot="button"] {
+	height: 3.5rem;
+	border-radius: 0.5rem;
+}
+[data-app="android"] [data-contact-buttons] [data-slot="button"]:first-child {
+	border-start-start-radius: 1.75rem;
+	border-end-start-radius: 1.75rem;
+}
+[data-app="android"] [data-contact-buttons] [data-slot="button"]:last-child {
+	border-start-end-radius: 1.75rem;
+	border-end-end-radius: 1.75rem;
+}
+
+/* Orders in a list (`work-card.svelte`): rows of one group, the time in a column of its own. */
+[data-app] section:has(> [data-work-card]) > h2 {
+	padding-inline: 1.125rem;
+}
+[data-app="ios"] section:has(> [data-work-card]) > h2 {
+	font-size: 1.25rem;
+	line-height: 1.5625rem;
+	font-weight: 700;
+	color: var(--foreground);
+}
+[data-app="ios"] section:has(> [data-work-card]) > h2 > span {
+	font-weight: 500;
+	color: var(--muted-foreground);
+}
+[data-app="android"] section:has(> [data-work-card]) > h2 {
+	font-weight: 600;
+	color: var(--accent-foreground);
+}
+[data-app] [data-work-card] {
+	position: relative;
+	padding: 0.875rem 0.875rem 0.875rem 1.125rem;
+	border: 0;
+	border-radius: var(--group-radius);
+	box-shadow: none;
+}
+[data-app] [data-work-card]:has(+ [data-work-card]) {
+	border-end-start-radius: var(--group-inner, 0);
+	border-end-end-radius: var(--group-inner, 0);
+}
+[data-app] [data-work-card] + [data-work-card] {
+	margin-top: -0.75rem;
+	border-start-start-radius: var(--group-inner, 0);
+	border-start-end-radius: var(--group-inner, 0);
+}
+[data-app="android"] {
+	--group-inner: 0.375rem;
+}
+[data-app="android"] [data-work-card] + [data-work-card] {
+	margin-top: calc(-0.75rem + 2px);
+}
+[data-app="ios"] [data-work-card] + [data-work-card]::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 5.625rem;
+	right: 0;
+	height: 0.5px;
+	background-color: color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+[data-app] [data-card="grid"] {
+	display: grid;
+	grid-template:
+		"when name name"
+		"when job job"
+		"when engineer engineer"
+		"when place state" / 3.75rem 1fr auto;
+	column-gap: 0.75rem;
+	row-gap: 0.125rem;
+	align-items: center;
+}
+[data-app] [data-card="row"] {
+	display: contents;
+}
+[data-app] [data-card="when"] {
+	grid-area: when;
+	align-self: start;
+	font-size: 1rem;
+	line-height: 1.375rem;
+}
+[data-app] [data-card="number"] {
+	display: none;
+}
+[data-app] [data-card="name"] {
+	grid-area: name;
+	font-size: 1.0625rem;
+	line-height: 1.375rem;
+	font-weight: 600;
+}
+[data-app] [data-card="job"] {
+	grid-area: job;
+	font-size: 0.9375rem;
+	color: var(--muted-foreground);
+}
+[data-app] [data-card="engineer"] {
+	grid-area: engineer;
+}
+[data-app] [data-card="place"] {
+	grid-area: place;
+	min-width: 0;
+	margin-top: 0.25rem;
+}
+[data-app] [data-card="state"] {
+	grid-area: state;
+	justify-content: end;
+	margin-top: 0.25rem;
+}
+[data-app="android"] [data-work-card] > svg {
+	display: none;
+}
+
+/* A status: its colour in words on an iPhone, a tonal chip on Android. */
+[data-app="ios"] :is([data-card="state"], [data-phone-heading]) [data-slot="badge"] {
+	height: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+[data-app="ios"] [data-phone-heading] [data-slot="badge"] {
+	margin-right: 0.5rem;
+	font-size: 0.9375rem;
+}
+[data-app="ios"] [data-card="state"] [data-slot="badge"] > svg {
+	display: none;
+}
+[data-app="android"] [data-slot="badge"] {
+	height: 1.5rem;
+	padding-inline: 0.625rem;
+	border: 0;
+	border-radius: 0.5rem;
+	font-weight: 600;
+}
+
+/* Rows that lead on (`phone-rows.svelte`, `phone-links.svelte`). */
+[data-app] :is([data-phone-rows], nav:has([data-more-page])) ul {
+	border: 0;
+	border-radius: var(--group-radius);
+}
+[data-app="ios"] [data-phone-rows] li + li > a {
+	background: linear-gradient(
+			color-mix(in oklab, var(--foreground) 18%, transparent),
+			color-mix(in oklab, var(--foreground) 18%, transparent)
+		)
+		3.375rem 0 / 100% 0.5px no-repeat;
+}
+[data-app="android"] :is([data-phone-rows], nav:has([data-more-page])) ul {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	background: none;
+}
+[data-app="android"] :is([data-phone-rows], nav:has([data-more-page])) li {
+	border: 0;
+	overflow: hidden;
+	border-radius: 0.375rem;
+	background-color: var(--card);
+}
+/* The modules' row leads somewhere once one of them has something for this order. */
+[data-app] main:not(:has([data-part-work] [data-slot="card"])) [data-phone-row="work"] {
+	display: none;
+}

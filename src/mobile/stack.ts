@@ -13,6 +13,15 @@ export interface StackEntry {
 	depth: number;
 }
 
+/**
+ * The page a URL is of. A part of a record that's shown as a page of its own (an order's time,
+ * `?part=time`) is one; a list's filters are not.
+ */
+export function pageOf(url: URL) {
+	const part = url.searchParams.get("part");
+	return part ? `${url.pathname}?part=${part}` : url.pathname;
+}
+
 /** The entry at `index`, or of the page it lies over. */
 export const entryAt = (stack: readonly StackEntry[], index: number) =>
 	stack.findLast((entry) => entry.index <= index);

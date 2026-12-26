@@ -1,10 +1,16 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
+	import { page } from "$app/state";
+	import CameraIcon from "@lucide/svelte/icons/camera";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import ClockIcon from "@lucide/svelte/icons/clock";
 	import HistoryIcon from "@lucide/svelte/icons/history";
+	import MessageSquareIcon from "@lucide/svelte/icons/message-square";
+	import PackageIcon from "@lucide/svelte/icons/package";
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 	import PlayIcon from "@lucide/svelte/icons/play";
+	import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
 	import TruckIcon from "@lucide/svelte/icons/truck";
 	import { toast } from "svelte-sonner";
 
@@ -16,7 +22,13 @@
 	import { SiteCard } from "#lib/customers/components.ts";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
-	import { formatDate, formatHours, formatTime } from "#lib/i18n/index.ts";
+	import {
+		formatDate,
+		formatHours,
+		formatMinutes,
+		formatNumber,
+		formatTime,
+	} from "#lib/i18n/index.ts";
 	import { isDoneOrder, isOpenOrder } from "#lib/models.ts";
 	import {
 		OrderDocuments,
@@ -27,12 +39,20 @@
 		TimeCard,
 		WorkOrderLink,
 	} from "#lib/orders/components.ts";
-	import { fieldActions, jobSpan, plannedUntil, workerSpan } from "#lib/orders/index.ts";
+	import {
+		fieldActions,
+		jobSpan,
+		plannedUntil,
+		timeTotals,
+		workerSpan,
+	} from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
 
 	import ContactButtons from "../../../contact-buttons.svelte";
+	import FootAction from "../../../foot-action.svelte";
 	import JobCard from "../../../job-card.svelte";
 	import PhoneHeading from "../../../phone-heading.svelte";
+	import PhoneRows from "../../../phone-rows.svelte";
 	import FollowUp from "../follow-up.svelte";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";
@@ -60,6 +80,53 @@
 	);
 	const actions = $derived(fieldActions(order.status));
 
+	/*
+	 * In the mobile app the order's page is short, and leads on to its time, photos and so on, each a
+	 * page of its own (`?part=time`, which `src/mobile/stack.ts` counts as one). They're all of this
+	 * page, so they open at once, and what was typed or signed is still there after going back.
+	 */
+	const href = $derived(resolve("/(field)/my/[number]", { number: order.number }));
+	const minutes = $derived(timeTotals(data.time).payable);
+	const parts = $derived([
+		{
+			id: "time",
+			label: m.orders_time_title(),
+			icon: ClockIcon,
+			value: minutes
+				? formatMinutes(minutes)
+				: order.laborHours
+					? formatHours(order.laborHours)
+					: undefined,
+		},
+		{ id: "work", label: m.portal_part_work(), icon: PackageIcon },
+		{
+			id: "photos",
+			label: m.orders_photos(),
+			icon: CameraIcon,
+			value: data.photos.length ? formatNumber(data.photos.length) : undefined,
+		},
+		{ id: "chat", label: m.orders_chat_title(), icon: MessageSquareIcon },
+		{
+			id: "notes",
+			label: m.portal_notes(),
+			icon: StickyNoteIcon,
+			value: data.notes.length ? formatNumber(data.notes.length) : undefined,
+		},
+	]);
+	const partHref = (id: string) => `${href}?part=${id}`;
+	const part = $derived(__MOBILE_BACKEND__ ? page.url.searchParams.get("part") : null);
+	const partTitle = $derived(
+		part === "complete" ? m.portal_complete_title() : parts.find(({ id }) => id === part)?.label,
+	);
+	/** The classes of what's on the page itself (null) or on that of a part. On the web it's one page. */
+	const on = (...where: (string | null)[]) =>
+		!__MOBILE_BACKEND__ || where.includes(partTitle ? part : null) ? "contents" : "hidden";
+	// A signature pad measures itself when it's made, so not before it shows; then it stays.
+	let completing = $state(!__MOBILE_BACKEND__);
+	$effect(() => {
+		if (part === "complete") completing = true;
+	});
+
 	// How often the modules' cards changed what the order may do (`changed()` of `portal.order`).
 	let partsChanged = $state(0);
 
@@ -80,208 +147,252 @@
 	<title>{m.portal_order_page_title({ number: order.number })}</title>
 </svelte:head>
 
-<PhoneHeading
-	back={{ href: resolve("/(field)/my"), label: m.portal_title() }}
-	above={order.number}
-	title={customer.name}
-	{order}
->
-	<p class="text-muted-foreground">
-		{#if order.scheduledFor}
-			{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}{plannedUntil(
-				order.scheduledFor,
-				order.scheduledUntil,
-			)}{#if myDays}
-				<span class="block font-medium text-foreground" data-my-days>
-					{m.portal_my_days({ days: formatDate.range(myDays.from, myDays.until) })}
-				</span>
+{#if partTitle}
+	<PhoneHeading back={{ href, label: order.number }} above={customer.name} title={partTitle} />
+{/if}
+
+<div class={on(null)}>
+	<PhoneHeading
+		hidden={!!partTitle}
+		back={{ href: resolve("/(field)/my"), label: m.portal_title() }}
+		above={order.number}
+		title={customer.name}
+		{order}
+	>
+		<p class="text-muted-foreground">
+			{#if order.scheduledFor}
+				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}{plannedUntil(
+					order.scheduledFor,
+					order.scheduledUntil,
+				)}{#if myDays}
+					<span class="block font-medium text-foreground" data-my-days>
+						{m.portal_my_days({ days: formatDate.range(myDays.from, myDays.until) })}
+					</span>
+				{/if}
+			{:else}
+				{m.portal_no_time()}
 			{/if}
-		{:else}
-			{m.portal_no_time()}
-		{/if}
-	</p>
-</PhoneHeading>
+		</p>
+	</PhoneHeading>
 
-<!-- A scheduled job: on the way first (the customer reads it), or started at once; one on the way is
-	started. -->
-{#if actions.depart}
-	<form
-		{...setOut.enhance(async ({ submit }) => {
-			if (await submitted(submit)) toast.success(m.portal_on_my_way_sent());
-		})}
-	>
-		<input {...setOut.fields.id.as("hidden", String(order.id))} />
-		<SubmitButton
-			size="lg"
-			class="h-12 w-full text-base"
-			icon={TruckIcon}
-			pending={setOut.pending}
-			data-set-out
-		>
-			{m.portal_on_my_way()}
-		</SubmitButton>
-		<Field.FieldError errors={setOut.fields.allIssues()} class="mt-2" />
-	</form>
-{/if}
-
-<!-- Under way: completing it is at the end of a long page. -->
-{#if actions.work}
-	<Button href="#complete" size="lg" class="h-12 w-full text-base">
-		<CircleCheckIcon data-icon="inline-start" />
-		{m.portal_to_complete()}
-	</Button>
-{/if}
-
-{#if actions.start}
-	<form
-		{...startWork.enhance(async ({ submit }) => {
-			if (await submitted(submit)) toast.success(m.portal_job_started());
-		})}
-	>
-		<input {...startWork.fields.id.as("hidden", String(order.id))} />
-		<SubmitButton
-			size="lg"
-			variant={actions.depart ? "outline" : "default"}
-			class="h-12 w-full text-base"
-			icon={PlayIcon}
-			pending={startWork.pending}
-		>
-			{m.portal_start_job()}
-		</SubmitButton>
-		<Field.FieldError errors={startWork.fields.allIssues()} class="mt-2" />
-	</form>
-{/if}
-
-<JobCard
-	{order}
-	href={(unit) => resolve("/(field)/my/equipment/[serial]", { serial: unit.serialNumber })}
->
-	{#snippet empty()}
-		<dl class="grid grid-cols-2 gap-4">
-			<DetailItem label={m.portal_equipment()} value={m.portal_new_installation()} />
-		</dl>
-	{/snippet}
-</JobCard>
-
-{#if data.colleagues.length}
-	<Card.Root data-colleagues>
-		<Card.Header>
-			<Card.Title>{m.portal_colleagues()}</Card.Title>
-		</Card.Header>
-		<Card.Content class="flex flex-col gap-2">
-			{#each data.colleagues as colleague (colleague.id)}
-				<div class="flex items-center justify-between gap-3">
-					<span>{colleague.name}</span>
-					<Button
-						href={`tel:${colleague.phone}`}
-						variant="outline"
-						size="icon-lg"
-						aria-label={m.portal_call_colleague({ name: colleague.name })}
-					>
-						<PhoneIcon />
-					</Button>
-				</div>
-			{/each}
-		</Card.Content>
-	</Card.Root>
-{/if}
-
-<JobDetails {order} />
-{#each data.sites as site (site.id)}
-	<SiteCard {site} title={m.portal_site()} directions />
-{/each}
-
-<Card.Root>
-	<Card.Header>
-		<Card.Title>{m.portal_customer()}</Card.Title>
-		<Card.Description>{customer.city}</Card.Description>
-	</Card.Header>
-	<Card.Content class="flex flex-col gap-4">
-		<dl class="grid grid-cols-2 gap-4">
-			<DetailItem label={m.portal_contact()} value={contact.name} />
-			<DetailItem label={m.portal_city()} value={customer.city} />
-		</dl>
+	{#if __MOBILE_BACKEND__}
 		<ContactButtons phone={contact.phone} email={contact.email} text />
-		<p class="text-sm text-muted-foreground tabular-nums">{contact.phone}</p>
-		{#if isOpenOrder(order.status)}<Button
-				href={resolve("/(field)/my/[number]/earlier", { number: order.number })}
-				variant="outline"
-				size="lg"
-				class="h-12"
+	{/if}
+
+	<FootAction>
+		<!-- A scheduled job: on the way first (the customer reads it), or started at once; one on the way is
+	started. -->
+		{#if actions.depart}
+			<form
+				{...setOut.enhance(async ({ submit }) => {
+					if (await submitted(submit)) toast.success(m.portal_on_my_way_sent());
+				})}
 			>
-				<HistoryIcon data-icon="inline-start" />
-				{m.portal_earlier()}
-			</Button>{/if}
-	</Card.Content>
-</Card.Root>
+				<input {...setOut.fields.id.as("hidden", String(order.id))} />
+				<SubmitButton
+					size="lg"
+					class="h-12 w-full text-base"
+					icon={TruckIcon}
+					pending={setOut.pending}
+					data-set-out
+				>
+					{m.portal_on_my_way()}
+				</SubmitButton>
+				<Field.FieldError errors={setOut.fields.allIssues()} class="mt-2" />
+			</form>
+		{/if}
 
-<!-- Hours logged as one number, before time was registered per visit, stay readable. -->
-<TimeCard
-	{order}
-	entries={data.time}
-	visit={data.visit}
-	canAdd={actions.time}
-	size="lg"
-	empty={order.laborHours ? loggedHours : undefined}
-/>
-{#snippet loggedHours()}
-	<p class="text-lg tabular-nums">{formatHours(order.laborHours)}</p>
-{/snippet}
+		<!-- Under way: completing it is at the end of a long page. -->
+		{#if actions.work}
+			<Button
+				href={__MOBILE_BACKEND__ ? partHref("complete") : "#complete"}
+				size="lg"
+				class="h-12 w-full text-base"
+			>
+				<CircleCheckIcon data-icon="inline-start" />
+				{m.portal_to_complete()}
+			</Button>
+		{/if}
 
-<ExtensionSlot
-	point={orderParts}
-	props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
-/>
+		{#if actions.start}
+			<form
+				{...startWork.enhance(async ({ submit }) => {
+					if (await submitted(submit)) toast.success(m.portal_job_started());
+				})}
+			>
+				<input {...startWork.fields.id.as("hidden", String(order.id))} />
+				<SubmitButton
+					size="lg"
+					variant={actions.depart ? "outline" : "default"}
+					class="h-12 w-full text-base"
+					icon={PlayIcon}
+					pending={startWork.pending}
+				>
+					{m.portal_start_job()}
+				</SubmitButton>
+				<Field.FieldError errors={startWork.fields.allIssues()} class="mt-2" />
+			</form>
+		{/if}
+	</FootAction>
 
-<OrderDocuments number={order.number} />
-<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" />
+	<JobCard
+		{order}
+		href={(unit) => resolve("/(field)/my/equipment/[serial]", { serial: unit.serialNumber })}
+	>
+		{#snippet empty()}
+			<dl class="grid grid-cols-2 gap-4">
+				<DetailItem label={m.portal_equipment()} value={m.portal_new_installation()} />
+			</dl>
+		{/snippet}
+	</JobCard>
 
-<OrderThread number={order.number} field />
-<NotesCard
-	owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
-	number={order.number}
-	orderId={order.id}
-	notes={data.notes}
-	canAdd={actions.note}
-/>
+	{#if data.colleagues.length}
+		<Card.Root data-colleagues>
+			<Card.Header>
+				<Card.Title>{m.portal_colleagues()}</Card.Title>
+			</Card.Header>
+			<Card.Content class="flex flex-col gap-2">
+				{#each data.colleagues as colleague (colleague.id)}
+					<div class="flex items-center justify-between gap-3">
+						<span>{colleague.name}</span>
+						<Button
+							href={`tel:${colleague.phone}`}
+							variant="outline"
+							size="icon-lg"
+							aria-label={m.portal_call_colleague({ name: colleague.name })}
+						>
+							<PhoneIcon />
+						</Button>
+					</div>
+				{/each}
+			</Card.Content>
+		</Card.Root>
+	{/if}
 
-{#if actions.work}
-	<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
-		<Card.Header>
-			<Card.Title>{m.portal_complete_title()}</Card.Title>
-			<Card.Description>{m.portal_complete_description()}</Card.Description>
-		</Card.Header>
-		<Card.Content class="flex flex-col gap-6">
-			{#if !data.time.length && !order.laborHours}
-				<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
-					<p>{m.portal_time_first()}</p>
-				</Callout>
-			{/if}
-			<!-- Another order, or another customer by now: what was signed and who it goes to were not for them. -->
-			{#key `${order.id}/${order.customerId}`}
-				<CompleteForm
-					customerId={order.customerId}
-					email={customer.email}
-					orderId={order.id}
-					contactName={customer.contactName}
-					engineerName={me.name}
-					{partsChanged}
-				/>
-			{/key}
-		</Card.Content>
-	</Card.Root>
-{:else if data.signoff ?? data.unsigned}
+	<JobDetails {order} />
+	{#each data.sites as site (site.id)}
+		<SiteCard {site} title={m.portal_site()} directions />
+	{/each}
+
 	<Card.Root>
 		<Card.Header>
-			<Card.Title>{m.portal_signed_off()}</Card.Title>
+			<Card.Title>{m.portal_customer()}</Card.Title>
+			<Card.Description>{customer.city}</Card.Description>
 		</Card.Header>
-		<Card.Content>
-			<SignOff signoff={(data.signoff ?? data.unsigned)!} />
+		<Card.Content class="flex flex-col gap-4">
+			<dl class="grid grid-cols-2 gap-4">
+				<DetailItem label={m.portal_contact()} value={contact.name} />
+				<DetailItem label={m.portal_city()} value={customer.city} />
+			</dl>
+			{#if !__MOBILE_BACKEND__}
+				<ContactButtons phone={contact.phone} email={contact.email} text />
+			{/if}
+			<p class="text-sm text-muted-foreground tabular-nums">{contact.phone}</p>
+			{#if isOpenOrder(order.status)}<Button
+					href={resolve("/(field)/my/[number]/earlier", { number: order.number })}
+					variant="outline"
+					size="lg"
+					class="h-12"
+				>
+					<HistoryIcon data-icon="inline-start" />
+					{m.portal_earlier()}
+				</Button>{/if}
 		</Card.Content>
 	</Card.Root>
-{/if}
-{#if isDoneOrder(order.status)}
-	<WorkOrderLink orderId={order.id} size="lg" />
-{/if}
 
-<FollowUp kind="order" id={order.id} context={customer.name} />
+	{#if __MOBILE_BACKEND__}
+		<PhoneRows
+			label={m.portal_job()}
+			rows={parts.map((row) => ({ ...row, href: partHref(row.id) }))}
+		/>
+	{/if}
+</div>
+
+<div class={on("time")}>
+	<!-- Hours logged as one number, before time was registered per visit, stay readable. -->
+	<TimeCard
+		{order}
+		entries={data.time}
+		visit={data.visit}
+		canAdd={actions.time}
+		size="lg"
+		empty={order.laborHours ? loggedHours : undefined}
+	/>
+	{#snippet loggedHours()}
+		<p class="text-lg tabular-nums">{formatHours(order.laborHours)}</p>
+	{/snippet}
+</div>
+
+<!-- (The app's row to it shows once a module has something here: `native.css`.) -->
+<div class={on("work")} data-part-work>
+	<ExtensionSlot
+		point={orderParts}
+		props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
+	/>
+</div>
+
+<div class={on(null)}>
+	<OrderDocuments number={order.number} />
+</div>
+
+<div class={on("photos")}>
+	<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" />
+</div>
+<div class={on("chat")}>
+	<OrderThread number={order.number} field />
+</div>
+<div class={on("notes")}>
+	<NotesCard
+		owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
+		number={order.number}
+		orderId={order.id}
+		notes={data.notes}
+		canAdd={actions.note}
+	/>
+</div>
+
+<div class={on("complete", ...(actions.work ? [] : [null]))}>
+	{#if actions.work && completing}
+		<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
+			<Card.Header>
+				<Card.Title>{m.portal_complete_title()}</Card.Title>
+				<Card.Description>{m.portal_complete_description()}</Card.Description>
+			</Card.Header>
+			<Card.Content class="flex flex-col gap-6">
+				{#if !data.time.length && !order.laborHours}
+					<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
+						<p>{m.portal_time_first()}</p>
+					</Callout>
+				{/if}
+				<!-- Another order, or another customer by now: what was signed and who it goes to were not for them. -->
+				{#key `${order.id}/${order.customerId}`}
+					<CompleteForm
+						customerId={order.customerId}
+						email={customer.email}
+						orderId={order.id}
+						contactName={customer.contactName}
+						engineerName={me.name}
+						{partsChanged}
+						ondone={__MOBILE_BACKEND__ ? () => void goto(href, { replace: true }) : undefined}
+					/>
+				{/key}
+			</Card.Content>
+		</Card.Root>
+	{:else if data.signoff ?? data.unsigned}
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{m.portal_signed_off()}</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<SignOff signoff={(data.signoff ?? data.unsigned)!} />
+			</Card.Content>
+		</Card.Root>
+	{/if}
+</div>
+<div class={on(null)}>
+	{#if isDoneOrder(order.status)}
+		<WorkOrderLink orderId={order.id} size="lg" />
+	{/if}
+
+	<FollowUp kind="order" id={order.id} context={customer.name} />
+</div>

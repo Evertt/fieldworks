@@ -31,7 +31,7 @@
 			icon,
 			href: resolve(route),
 		})),
-		{ id: "scan", label: m.common_scan_tab(), href: scan, icon: ScanLineIcon },
+		{ id: "scan", label: m.common_scan_tab(), href: scan, icon: ScanLineIcon, apart: true },
 	]);
 </script>
 
