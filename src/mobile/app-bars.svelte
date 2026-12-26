@@ -1,8 +1,8 @@
 <!--
 	@component
-	Shrinks the mobile app's bars to a sliver while one scrolls down, to leave the page more room
-	(docs/agents/mobile.md): the header to the page's name, the tab bar to the tab shown. Scrolling up,
-	a tap on what's left of them, or another page brings them back. How they look then is in
+	Takes the mobile app's bars away while one scrolls down, to leave the page more room
+	(docs/agents/mobile.md): on Android wholly, on an iPhone down to the page's name and the icon of
+	the tab shown. Scrolling up, a tap on what's left of them, or another page brings them back. How they look then is in
 	`native.css`, by `data-bars="small"` on the root. Only the app has it (`src/routes/+layout.svelte`).
 
 	They keep their place in the page meanwhile, so nothing in it jumps.
@@ -45,6 +45,8 @@
 		// A tap on a small bar is for the bar, not for the tab that's left of it.
 		const tap = (event: MouseEvent) => {
 			if (!now.small || !inBars(event)) return;
+			// The scanner beside the tabs stays what it was.
+			if ((event.target as Element).closest("[data-apart]")) return;
 			event.preventDefault();
 			event.stopPropagation();
 			restore();

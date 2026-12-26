@@ -59,8 +59,8 @@ pagina van die monteur.
 
 De app werkt zoals de eigen apps van een telefoon. Een veeg vanaf de linkerrand (op Android het
 teruggebaar) gaat een pagina terug, een pagina omlaag trekken ververst hem, en een formulier komt
-onderaan het scherm omhoog en sluit als je het omlaag trekt. De balken worden een smal randje als je
-omlaag scrolt, en komen terug als je omhoog scrolt of erop tikt. Op een iPhone zijn de balken van matglas,
+onderaan het scherm omhoog en sluit als je het omlaag trekt. De balken maken plaats als je omlaag scrolt
+(op Android schuiven ze weg, op een iPhone worden ze klein), en komen terug als je omhoog scrolt. Op een iPhone zijn de balken van matglas,
 op Android zien ze eruit als die van Android zelf. Een opdracht van de monteur is er korter dan in de
 browser: de belangrijkste knop blijft onderaan het scherm staan, en de tijd, materialen, foto's,
 chat en notities openen elk als een eigen pagina. Een gezette handtekening staat er nog als je

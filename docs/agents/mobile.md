@@ -54,7 +54,8 @@ Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte` an
   (`routes/layout.css`), and a page that waits for the server does so with its skeleton.
   An element with a `view-transition-name` doesn't blur what's behind it, so the bars have theirs only
   while something moves (`data-moving`).
-- **Bars shrink** to a sliver while one scrolls down (`app-bars.svelte`, when: `bars.ts`), and are back
+- **Bars make room** while one scrolls down (`app-bars.svelte`, when: `bars.ts`): on Android they leave
+  the screen, on iOS the tab bar shrinks to the current tab's icon, as the systems' own do. They're back
   on scrolling up, on a tap and on another page: `data-bars="small"` on `<html>`, drawn in `native.css`.
   They keep their height in the page and only move, so nothing jumps; what sticks over the tabs moves
   along if it has the class `bottom-(--tab-bar-height)`.
