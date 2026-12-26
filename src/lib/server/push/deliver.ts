@@ -28,6 +28,8 @@ import { newestActivity } from "./subscriptions.ts";
 
 /** The most messages one change (a bulk edit, say) sends to a browser: more are told as a number. */
 const MOST_AT_ONCE = 3;
+/** How long a push service may not know a browser yet that just subscribed. */
+const NEW_FOR = { minutes: 1 };
 /** The most it counts: one more reads as "9+". */
 const MOST_COUNTED = 9;
 
@@ -80,7 +82,8 @@ async function tell(subscription: Subscription, newest: number) {
 		.where(and(own, lt(pushSubscription.lastActivityId, newest)));
 	for (const message of messages) {
 		if ((await sendPush(subscription, message)) === "gone") {
-			await db.delete(pushSubscription).where(own);
+			const isNew = subscription.createdAt.add(NEW_FOR).since(Temporal.Now.instant()).sign > 0;
+			if (!isNew) await db.delete(pushSubscription).where(own);
 			return;
 		}
 	}
