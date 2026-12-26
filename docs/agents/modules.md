@@ -199,7 +199,9 @@ migration committed.
   and the module entries of `pathPattern` in `project.inlang/settings.json`. It fails, listing
   everything wrong, when a module with routes has the id of a core route's first segment, a route
   file is outside a route group, a skeleton is of no page, a `(modules)` folder holds a file it
-  didn't write, or message sections are missing in a language or not unique.
+  didn't write, or message sections are missing in a language or not unique. A folder without a
+  `module.ts` fails too, unless it holds only the generator's own files (`labels.gen.ts`, which git
+  leaves behind on a branch without the module): it removes those.
 - **Dependencies**: `module.ts` may list `requires` (modules it can't work without) and `enhances`
   (modules it only adds to when they're on) as string-literal arrays, and `alwaysOn: true`; the
   generator reads them from the syntax (oxc's AST, `readManifest()` in `scripts/modules/manifest.ts`),

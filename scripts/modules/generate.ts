@@ -75,7 +75,7 @@ export function generateModules(root: string) {
 	const locales: string[] = settings.locales;
 	const patterns: string[] = settings["plugin.inlang.messageFormat"].pathPattern;
 
-	const { modules, problems } = discoverModules(root, locales);
+	const { modules, problems, leftovers } = discoverModules(root, locales);
 	const routes = scanRoutes(root);
 	problems.push(...foreignProblems(routes.foreign));
 	problems.push(...checkModules(modules, { coreRouteFolders: routes.core, patterns, locales }));
@@ -99,6 +99,12 @@ export function generateModules(root: string) {
 	write("src/lib/extensions/form-parts.gen.ts", renderFormParts(points, ordered));
 	write("src/lib/modules/skeletons.gen.ts", renderSkeletons(ordered));
 	for (const [path, content] of Object.entries(labels.files)) write(path, content);
+	// What it wrote in the folders of modules that are gone.
+	for (const path of leftovers) {
+		rmSync(join(root, path), { force: true });
+		changed.push(path);
+	}
+	if (leftovers.length) pruneEmptyFolders(join(root, "src/modules"));
 	// The label maps of the modules that no longer tag any arrays.
 	for (const path of modules.map((module) => `src/modules/${module.id}/labels.gen.ts`)) {
 		const file = join(root, path);
