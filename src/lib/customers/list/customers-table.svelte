@@ -36,7 +36,7 @@
 		createdAt: { presets: ["this-week", "this-month", "last-30-days", "this-year", "last-year"] },
 	}}
 >
-	<Label class="flex w-fit items-center gap-2 text-sm font-normal">
+	<Label class="flex w-fit items-center gap-2 text-sm font-normal max-sm:order-last max-sm:w-full">
 		<Checkbox
 			checked={mine()?.getIsFiltered() ?? false}
 			onCheckedChange={(checked) => mine()?.setFilterValue(checked ? ["yes"] : undefined)}

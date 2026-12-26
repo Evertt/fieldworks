@@ -45,9 +45,18 @@ export function historyDialog(key: string): HistoryDialog {
 		},
 		show,
 		async leave(url) {
+			if (!current()) return await goto(url);
 			leaving = true;
 			try {
-				await goto(url, { replace: current() !== undefined });
+				// Off its entry first, rather than replacing it: SvelteKit takes the page that replaces a
+				// shallow entry for the one under it, and going back would change only the address
+				// (docs/upstream-bugs, 23).
+				const closed = new Promise((resolve) =>
+					addEventListener("popstate", resolve, { once: true }),
+				);
+				history.back();
+				await closed;
+				await goto(url);
 			} finally {
 				leaving = false;
 			}

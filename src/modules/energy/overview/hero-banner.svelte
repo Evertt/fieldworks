@@ -21,6 +21,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 
+	import { barHeading, titlePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 	import { cn } from "#lib/utils.ts";
 
 	let {
@@ -43,10 +44,19 @@
 		children?: Snippet;
 		class?: string;
 	} = $props();
+
+	titlePhoneBar(() => {
+		const above = breadcrumbs?.findLast(({ href }) => href);
+		return {
+			title,
+			repeats: true,
+			back: above?.href ? { href: above.href, label: above.label } : undefined,
+		};
+	});
 </script>
 
 <div class="flex flex-col gap-4">
-	{#if breadcrumbs}
+	{#if breadcrumbs && !__MOBILE_BACKEND__}
 		<Breadcrumb.Root>
 			<Breadcrumb.List>
 				{#each breadcrumbs as { label, href }, index (index)}
@@ -105,7 +115,7 @@
 		{/if}
 		<div class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 			<div class="min-w-0">
-				<h1 class="text-2xl font-semibold tracking-tight">{title}</h1>
+				<h1 class="text-2xl font-semibold tracking-tight" {@attach barHeading()}>{title}</h1>
 				{#if description}
 					<p class="mt-1 max-w-3xl text-sm text-white/85">{description}</p>
 				{/if}

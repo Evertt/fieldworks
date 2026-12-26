@@ -7,11 +7,13 @@
 	were unread when it opened stay highlighted. Each shell gives its own remote functions.
 -->
 <script lang="ts" generics="Entry extends BellEntry">
-	import { afterNavigate } from "$app/navigation";
+	import { beforeNavigate } from "$app/navigation";
 	import BellIcon from "@lucide/svelte/icons/bell";
+	import { tick } from "svelte";
 
 	import { currentDay, getTimeZone } from "#lib/dates.ts";
 	import { formatDate, formatTimeAgo } from "#lib/i18n/index.ts";
+	import { growing } from "#lib/motion.ts";
 	import {
 		byDay,
 		notificationCategories,
@@ -58,7 +60,33 @@
 
 	const dot = $derived(showsDot(unread, markedUpTo));
 	const count = $derived(dot && unread ? unreadLabel(unread.count) : null);
-	const days = $derived(tray ? byDay(tray.entries, getTimeZone()) : []);
+	/** Those in view first, so the tray shows at once: drawing all of them takes a phone a few frames. */
+	const inView = 10;
+	let isFull = $state(false);
+	const days = $derived.by(() => {
+		const all = tray ? byDay(tray.entries, getTimeZone()) : [];
+		if (isFull) return all;
+		let room = inView;
+		return all.flatMap((group) => {
+			const entries = group.entries.slice(0, room);
+			room -= entries.length;
+			return entries.length ? { ...group, entries } : [];
+		});
+	});
+	let list = $state<HTMLElement>();
+
+	/** Once the tray has opened: what it shows then would hold up the animation. */
+	async function hasOpened() {
+		await tick();
+		const opening = list?.closest('[data-slot="popover-content"]')?.getAnimations() ?? [];
+		await Promise.allSettled(opening.map(({ finished }) => finished));
+	}
+
+	function show(read: NonNullable<typeof tray>) {
+		isFull = read.entries.length <= inView;
+		tray = read;
+		if (!isFull) setTimeout(() => (isFull = true), 400);
+	}
 
 	/**
 	 * Reads the tray afresh and marks what it shows seen. What it showed last time goes first: its
@@ -66,8 +94,8 @@
 	 */
 	async function opened() {
 		tray = null;
-		const read = await load();
-		tray = read;
+		const [read] = await Promise.all([load(), hasOpened()]);
+		show(read);
 		const newest = read.entries[0]?.id;
 		if (newest !== undefined && newest > Math.max(read.lastSeen, markedUpTo)) {
 			markedUpTo = newest;
@@ -76,8 +104,8 @@
 	}
 
 	let showing = $state(false);
-	// It led somewhere: out of the way of the page it led to.
-	afterNavigate(() => (showing = false));
+	// It leads somewhere: out of the way before the page it leads to comes.
+	beforeNavigate(() => (showing = false));
 
 	/** "Today", "Yesterday", or the date. */
 	function dayLabel(day: Temporal.PlainDate) {
@@ -131,12 +159,25 @@
 				</a>
 			{/if}
 		</header>
-		<div class="max-h-[min(28rem,70svh)] overflow-y-auto" data-notification-tray aria-busy={!tray}>
+		<div
+			class="max-h-[min(28rem,70svh)] overflow-y-auto"
+			bind:this={list}
+			{@attach growing}
+			data-notification-tray
+			aria-busy={!tray}
+		>
 			{#if !tray}
-				<div class="flex flex-col gap-3 p-4">
-					<Skeleton class="h-10" />
-					<Skeleton class="h-10" />
-					<Skeleton class="h-10" />
+				<!-- As high as a full tray, so it opens at the height it keeps. -->
+				<div class="flex h-[min(28rem,70svh)] flex-col gap-5 overflow-hidden p-4">
+					{#each { length: 8 }, row (row)}
+						<div class="flex gap-3">
+							<Skeleton class="size-6 shrink-0 rounded-full" />
+							<div class="flex flex-1 flex-col gap-2">
+								<Skeleton class="h-4" />
+								<Skeleton class="h-3 w-1/3" />
+							</div>
+						</div>
+					{/each}
 				</div>
 			{:else if !tray.entries.length}
 				<Empty.Root class="p-6">

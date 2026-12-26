@@ -23,6 +23,8 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 
+	import { barHeading, titlePhoneBar } from "./phone-bar.svelte.ts";
+
 	let {
 		title,
 		description,
@@ -44,6 +46,13 @@
 		badges?: Snippet;
 		actions?: Snippet;
 	} = $props();
+
+	// In the mobile app the way back is in the shell's header, instead of the trail.
+	titlePhoneBar(() => {
+		const above = breadcrumbs?.findLast(({ href }) => href);
+		const back = above?.href ? { href: above.href, label: above.label } : undefined;
+		return { back, title, repeats: true };
+	});
 </script>
 
 <svelte:head>
@@ -51,7 +60,7 @@
 </svelte:head>
 
 <div class="flex flex-col gap-4">
-	{#if breadcrumbs}
+	{#if breadcrumbs && !__MOBILE_BACKEND__}
 		<Breadcrumb.Root>
 			<Breadcrumb.List>
 				{#each breadcrumbs as { label, href }, index (index)}
@@ -73,7 +82,9 @@
 	<div class="flex flex-wrap items-end justify-between gap-4">
 		<div class="flex min-w-0 flex-col gap-1">
 			<div class="flex flex-wrap items-center gap-3">
-				<h1 class="text-2xl font-semibold tracking-tight">{title}</h1>
+				<h1 class="text-2xl font-semibold tracking-tight" data-page-title {@attach barHeading()}>
+					{title}
+				</h1>
 				{@render badges?.()}
 			</div>
 			{#if description}

@@ -42,9 +42,16 @@ hosted site in a webview. The data is the server's, through the same remote func
 
 ## As a phone's own apps do
 
-Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte` and `app-bars.svelte`, from the root layout);
+Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte`, `app-bars.svelte` and `app-motion.svelte`, from the root layout);
 `<html>` has `data-app="ios"` or `"android"`, which its styles key on.
 
+- **One header** on every page of the planner's, the engineer's and the office's: `routes/phone-header.svelte`
+  (the office's through `(app)/mobile-header.svelte`, without the sidebar, which the More tab stands in
+  for). A page under a tab's gives it its name and way back with `titlePhoneBar()`
+  (`#lib/components/phone-bar.svelte.ts`), as `<PageHeader>`, `<ToolbarBand>`, `<PageBanner>` and
+  `<PhoneHeading>` do. With `repeats` the name shows there once the page's own heading
+  (`{@attach barHeading()}`) has scrolled away. Its back arrow is `data-back="before"`: to the page one came
+  from, else to its `href`.
 - **Going back**: `src/mobile/stack.ts` keeps how deep each entry of the history is under its tab.
   On iOS a swipe from the left edge is the webview's own gesture (`src-tauri/src/swipe.rs`), on where
   there's a page to go back to and no dialog is open. WebKit keeps a picture of the page left only
@@ -54,19 +61,32 @@ Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte` an
   (`routes/layout.css`), and a page that waits for the server does so with its skeleton.
   An element with a `view-transition-name` doesn't blur what's behind it, so the bars have theirs only
   while something moves (`data-moving`).
+- **Menus, popovers and sheets** grow from what one tapped (`native.css`, `menu-in`). Drawing one for the
+  first time takes a phone longer than half of that, so `app-motion.svelte` holds the animation at its start until
+  it's drawn; add the name of a new opening animation there.
+- **Bouncing**: on iOS a page gives past its ends (`src-tauri/src/bounce.rs`; Android stretches it itself).
+  A bar that's `sticky` would move along, or lose what's in it, so there the bars are `fixed` and the page
+  keeps room for them. Don't put a `transform` or `translate` on what they're in.
+- **Android's back** closes a menu or sheet that has no history entry (`data-back-closes`, `takeBack()`).
 - **Bars make room** while one scrolls down (`app-bars.svelte`, when: `bars.ts`): on Android they leave
-  the screen, on iOS the tab bar shrinks to the current tab's icon, as the systems' own do. They're back
+  the screen, on iOS the tab bar shrinks to the current tab's icon (the first's on a page of none), as the systems' own do. They're back
   on scrolling up, on a tap and on another page: `data-bars="small"` on `<html>`, drawn in `native.css`.
+  On iOS the buttons of whatever has `{@attach footBar}` (`<FootAction>`, a form's buttons, the shop's
+  cart) then stand in line with them, between the tab's circle and the scanner's; a page does nothing for
+  it but use `<Button>`. With an error to read (`role="alert"` or `"status"`) they stay over the tabs.
   They keep their height in the page and only move, so nothing jumps; what sticks over the tabs moves
   along if it has the class `bottom-(--tab-bar-height)`.
-- **Touch**: pulling a page down refreshes it. A dialog comes up from the foot of the screen, over the
+- **Touch**: pulling a page down refreshes it (on iOS how far it bounces is how far it's pulled). A dialog comes up from the foot of the screen, over the
   keyboard, and pulling it down closes it (`touch.css`).
 - **A part of a record as a page of its own** is `?part=<name>` on the record's page (an order's time
   or photos, `my/[number]/+page.svelte`): the parts are all in the page, so they open at once and keep
   what was typed. Lead to them with `<PhoneRows>`, and put what the page is for in a `<FootAction>`.
 - **The look** is `src/lib/themes/native.css`: the theme's colours with the phone's bars, buttons,
   corners and font. On iOS what floats is frosted; what's read never is. `<PhoneHeading>` puts the way back
-  and the number in the shell's header there (`routes/phone-bar.svelte.ts`).
+  and the number in the shell's header there (`#lib/components/phone-bar.svelte.ts`).
+- **No clipping around what's sticky**: in iOS's web view a `position: sticky` bar inside a box with both
+  `overflow-x: clip` and `isolation: isolate` wobbles by some 2 points while one scrolls. The shells'
+  `main` isolates, so nothing clips it.
 - **120 frames a second**: `CADisableMinimumFrameDurationOnPhone` (`src-tauri/Info.ios.plist`) lets
   iOS run animations at a ProMotion screen's speed. Scripts still get 60 (WebKit), so move things
   with CSS.

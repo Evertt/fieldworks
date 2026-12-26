@@ -4,8 +4,11 @@
 	to it (its timeline, with today's figures).
 -->
 <script lang="ts">
+	import { resolve } from "$app/paths";
+
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import { titlePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 	import { DocumentList, UnitTimeline } from "#lib/equipment/components.ts";
 	import { unitLine, unitTitle, equipmentStatusDisplay } from "#lib/equipment/index.ts";
 	import { getUnitDocuments } from "#lib/equipment/remotes.ts";
@@ -22,6 +25,11 @@
 		await Promise.all([getMyUnit(params.serial), getUnitDocuments(params.serial)]),
 	);
 	const unit = $derived(data.unit);
+
+	titlePhoneBar(() => ({
+		back: { href: resolve("/(field)/my"), label: m.common_back() },
+		title: unit.serialNumber,
+	}));
 
 	// Live: its documents, which the office adds, renames and deletes (logged on the unit).
 	refreshOnRecordChange(

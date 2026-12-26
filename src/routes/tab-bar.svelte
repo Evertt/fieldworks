@@ -41,6 +41,11 @@
 
 <script lang="ts">
 	let { label, tabs }: { /** What the tabs are of. */ label: string; tabs: Tab[] } = $props();
+
+	const isCurrent = (tab: Tab) => tab.current ?? under(tab.href);
+	/** The tab an iPhone's bar shrinks to (`native.css`): the one shown, or the first on a page of none. */
+	const inRow = $derived(tabs.filter((tab) => !tab.apart && !tab.raised));
+	const kept = $derived(inRow.find(isCurrent) ?? inRow[0]);
 </script>
 
 <nav
@@ -48,10 +53,20 @@
 	aria-label={label}
 	data-tab-bar
 >
-	<ul class="grid h-full auto-cols-fr grid-flow-col">
+	<ul
+		class="grid h-full auto-cols-fr grid-flow-col"
+		style:--tabs={inRow.length}
+		style:--tab={Math.max(0, inRow.indexOf(kept))}
+		data-none={!inRow.some(isCurrent) || undefined}
+	>
 		{#each tabs as tab (tab.id)}
-			{@const current = tab.current ?? under(tab.href)}
-			<li class="flex min-w-0" data-apart={tab.apart || tab.raised || undefined}>
+			{@const current = isCurrent(tab)}
+			<li
+				class="flex min-w-0"
+				style:--i={inRow.indexOf(tab)}
+				data-apart={tab.apart || tab.raised || undefined}
+				data-kept={tab === kept || undefined}
+			>
 				<a
 					href={tab.href}
 					aria-current={current ? "page" : undefined}

@@ -421,10 +421,12 @@ export function useApp({
 			}
 		},
 		async openFilter(title) {
-			await page.getByRole("button", { name: "Filter", exact: true }).click();
+			// A phone's says how many are on, and opens a sheet.
+			await page.getByRole("button", { name: /^Filter( \(\d+ on\))?$/ }).click();
 			// By the filter's title exactly: "Unit" isn't "Unit price". (What's chosen follows it.)
 			await page
 				.getByRole("option")
+				.or(page.locator("[data-list-sheet] [data-filter]"))
 				.filter({ has: page.getByText(title, { exact: true }) })
 				.click();
 		},

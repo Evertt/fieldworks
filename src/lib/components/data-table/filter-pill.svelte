@@ -6,15 +6,9 @@
 <script lang="ts">
 	import XIcon from "@lucide/svelte/icons/x";
 
-	import type { TableFilter } from "./filters.svelte.ts";
+	import { filterSummary, type TableFilter } from "./filters.svelte.ts";
 
 	let { filter }: { filter: TableFilter } = $props();
-
-	const summary = $derived(
-		filter.chosen.length > 2
-			? m.common_table_filter_selected({ count: filter.chosen.length })
-			: filter.chosen.join(", "),
-	);
 </script>
 
 <div data-slot="filter-pill" class="flex shrink-0 items-center">
@@ -23,7 +17,7 @@
 			{#snippet child({ props })}
 				<Button {...props} variant="outline" size="sm" class="rounded-r-none">
 					<span class="font-normal text-muted-foreground">{filter.title}</span>
-					<span class="max-w-48 truncate">{summary}</span>
+					<span class="max-w-48 truncate">{filterSummary(filter)}</span>
 				</Button>
 			{/snippet}
 		</Popover.Trigger>

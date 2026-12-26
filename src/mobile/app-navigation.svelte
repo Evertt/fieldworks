@@ -13,11 +13,13 @@
 -->
 <script lang="ts">
 	import { afterNavigate, beforeNavigate, onNavigate } from "$app/navigation";
-	import { invoke } from "@tauri-apps/api/core";
+	import { onBackButtonPress } from "@tauri-apps/api/app";
+	import { invoke, type PluginListener } from "@tauri-apps/api/core";
 	import { onMount } from "svelte";
 
+	import { playOnceDrawn } from "./frames.ts";
 	import { goBackTo, provideGoBack } from "./go-back.ts";
-	import { entryAt, opened, pageOf, type StackEntry, stepsBackTo } from "./stack.ts";
+	import { entryAt, opened, pageOf, type StackEntry, stepsBack, stepsBackTo } from "./stack.ts";
 	import { answerFromKept } from "./transport.ts";
 
 	const key = "app-stack";
@@ -62,6 +64,30 @@
 		void invoke("allow_swipe_back", { allowed: can });
 	}
 
+	/** What's open over the page without a history entry of its own: a menu, a list's filters. */
+	const openOver = () =>
+		[
+			...document.querySelectorAll<HTMLElement>(
+				':is([data-slot="popover-content"], [role="menu"], [role="listbox"], [data-back-closes])[data-state="open"]',
+			),
+		].at(-1);
+
+	/** While something is, Android's back closes that; else the webview's history has it. */
+	let takingBack: Promise<PluginListener> | undefined;
+	function takeBack() {
+		if (isIos || !!openOver() === !!takingBack) return;
+		if (takingBack) {
+			void takingBack.then((listener) => listener.unregister());
+			takingBack = undefined;
+			return;
+		}
+		takingBack = onBackButtonPress(() => {
+			const open = openOver();
+			if (open) open.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+			else history.back();
+		});
+	}
+
 	/** Notes the page shown; one `returned` to is in the stack already. */
 	function arrive(path: string, returned: boolean) {
 		const at = index();
@@ -87,6 +113,18 @@
 		if (type === "popstate") finishKept ??= answerFromKept();
 	});
 
+	function fadeIn() {
+		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		// Not its bar, which is as it was.
+		for (const part of document.querySelectorAll(
+			"main > :not([data-app-bar], [data-phone-header])",
+		))
+			part.animate([{ opacity: 0, translate: "0 0.5rem" }, {}], {
+				duration: 220,
+				easing: "ease-out",
+			});
+	}
+
 	onNavigate(async (navigation) => {
 		const { type, from, to } = navigation;
 		const swiped = type === "popstate" && isIos && !tapped;
@@ -96,8 +134,11 @@
 		if (swiped || !to || (from && pageOf(from.url) === pageOf(to.url))) return;
 		const delta = type === "popstate" ? navigation.delta : 0;
 		const isBack = delta < 0;
-		// From tab to tab nothing moves.
-		if (!isBack && isRoot(to.url.pathname)) return;
+		// From tab to tab nothing moves: the page fades in.
+		if (!isBack && isRoot(to.url.pathname)) {
+			void navigation.complete.then(fadeIn, () => {});
+			return;
+		}
 		if (isBack && !entryAt(stack, index() - delta)?.depth) return;
 		root.dataset.move = isBack ? "back" : "forward";
 		if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -107,19 +148,27 @@
 		root.dataset.moving = "";
 		await new Promise<void>((go) => {
 			const transition = document.startViewTransition(async () => {
+				// The bars are whole again on the next page (`app-bars.svelte`).
+				delete root.dataset.bars;
 				go();
-				// The screen stands still meanwhile, so not for a page that has to wait for the server:
-				// its skeleton moves in instead (`layout.css`).
-				const arrived = await Promise.race([
-					navigation.complete.then(
-						() => true,
-						() => false,
-					),
-					new Promise<false>((resolve) => setTimeout(() => resolve(false), 150)),
+				// The screen stands still meanwhile. A page that takes longer has its skeleton move in
+				// (`navigation-skeleton.svelte`), and is itself there as soon as it can.
+				await Promise.race([
+					navigation.complete.catch(() => {}),
+					new Promise((resolve) => setTimeout(resolve, isBack ? 300 : 200)),
 				]);
-				if (!arrived) transition.skipTransition();
 			});
-			transition.ready.catch(() => {});
+			transition.ready.then(
+				() =>
+					playOnceDrawn(
+						document
+							.getAnimations()
+							.filter(({ effect }) =>
+								(effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition"),
+							),
+					),
+				() => {},
+			);
 			void transition.finished
 				.catch(() => {})
 				.finally(() => {
@@ -148,7 +197,10 @@
 		}
 		if (isTab && link.getAttribute("aria-current") !== "page") return;
 		event.preventDefault();
-		goBackTo(url.href);
+		// The header's leads to the page before, as a swipe does, whichever that was.
+		const steps = link.dataset.back === "before" ? stepsBack(stack, index()) : undefined;
+		if (steps) back(steps);
+		else goBackTo(url.href);
 	}
 
 	onMount(() => {
@@ -158,7 +210,10 @@
 		// Before SvelteKit's own, which leaves alone what's been answered.
 		document.addEventListener("click", tap, true);
 		const forgetBack = provideGoBack(backTo);
-		const overlays = new MutationObserver(allowSwipe);
+		const overlays = new MutationObserver(() => {
+			allowSwipe();
+			takeBack();
+		});
 		overlays.observe(document.body, { childList: true, subtree: true });
 		return () => {
 			document.removeEventListener("click", tap, true);

@@ -9,9 +9,19 @@
 	import { refreshAll } from "$app/navigation";
 	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
 	import { onMount } from "svelte";
+	import { fade } from "svelte/transition";
+
+	import { motion } from "#lib/motion.ts";
+
+	/** On an iPhone the page itself gives way (`src-tauri/src/bounce.rs`), a part of how far the finger goes. */
+	const bounces = () => document.documentElement.dataset.app === "ios";
 
 	/** How far the finger goes for it to count, in px. */
 	const enough = 90;
+	const enoughBounce = 70;
+	/** How far the page is past its top, and whether the finger that moved it there pulls it. */
+	let bounced = 0;
+	let isPull = false;
 
 	let pulled = $state(0);
 	let refreshing = $state(false);
@@ -36,10 +46,17 @@
 		return isCovered || scrollY > 0 || refreshing ? undefined : "page";
 	}
 
+	/** Once the screen shows how things are now. */
+	const drawn = () =>
+		new Promise<void>((go) => requestAnimationFrame(() => requestAnimationFrame(() => go())));
+
 	async function refresh() {
 		refreshing = true;
+		// The page is on its way back: it stops where the spinner is before a long list's work begins.
+		await drawn();
 		// Long enough to see that it did something.
 		await Promise.allSettled([refreshAll(), new Promise((go) => setTimeout(go, 600))]);
+		await drawn();
 		refreshing = false;
 	}
 
@@ -52,6 +69,7 @@
 			// Another finger: not a pull after all.
 			if (what) letGo();
 			what = touches.length === 1 ? pullable(target) : undefined;
+			isPull = what === "page";
 			from = { x: touches[0].clientX, y: touches[0].clientY };
 			by = 0;
 		}
@@ -61,12 +79,16 @@
 			const y = touches[0].clientY - from.y;
 			// Sideways, or up first: it scrolls, or swipes back.
 			if (by === 0 && (y < 0 || Math.abs(x) > y)) {
-				if (Math.abs(x) + Math.abs(y) > 8) what = undefined;
+				if (Math.abs(x) + Math.abs(y) > 8) {
+					what = undefined;
+					isPull = false;
+				}
 				return;
 			}
 			by = Math.max(0, y);
-			if (what === "page") pulled = by;
-			else {
+			if (what === "page") {
+				if (!bounces()) pulled = by;
+			} else {
 				what.style.transition = "none";
 				what.style.transform = `translateY(${by}px)`;
 			}
@@ -83,7 +105,7 @@
 		}
 		function end() {
 			const dialog = what === "page" ? undefined : what;
-			if (what === "page" && by >= enough) void refresh();
+			if (what === "page" && (bounces() ? bounced >= enoughBounce : by >= enough)) void refresh();
 			if (dialog && by >= enough) {
 				const field = document.activeElement;
 				const isTyping = field instanceof HTMLElement && field.matches("input, textarea");
@@ -117,15 +139,20 @@
 		const view = visualViewport;
 		if (!view) return;
 		let full = { width: innerWidth, height: innerHeight };
+		const { style } = document.documentElement;
+		// Only what changed: this also comes while one scrolls, when the page had better stay as it is.
+		const set = (name: string, px: number) => {
+			const value = `${Math.round(px)}px`;
+			if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
+		};
 		const measure = () => {
 			if (innerWidth !== full.width || innerHeight > full.height)
 				full = { width: innerWidth, height: innerHeight };
 			// More than the bars of the system take.
 			document.documentElement.toggleAttribute("data-keyboard", full.height - innerHeight > 150);
 			const covered = Math.max(0, innerHeight - view.height - view.offsetTop);
-			const root = document.documentElement.style;
-			root.setProperty("--keyboard", `${Math.round(covered)}px`);
-			root.setProperty("--view-height", `${Math.round(view.height)}px`);
+			set("--keyboard", covered);
+			set("--view-height", view.height);
 		};
 		// The dialog is lower then, which may leave the field one is in out of its view.
 		const resize = () => {
@@ -142,7 +169,19 @@
 		};
 	}
 
+	/** How far the page is past its top. */
+	function followBounce() {
+		const scroll = () => {
+			if (!bounces()) return;
+			bounced = Math.max(0, -scrollY);
+			if (!refreshing && isPull) pulled = (bounced / enoughBounce) * enough;
+		};
+		addEventListener("scroll", scroll, { passive: true });
+		return () => removeEventListener("scroll", scroll);
+	}
+
 	onMount(followFingers);
+	onMount(followBounce);
 	onMount(followKeyboard);
 
 	const shown = $derived(refreshing ? 1 : Math.min(1, pulled / enough));
@@ -152,7 +191,8 @@
 		const { dataset, style } = document.documentElement;
 		if (!shown && dataset.pulled === undefined) return;
 		dataset.pulled = pulled ? "along" : "";
-		style.setProperty("--pull", `${shown * 56}px`);
+		// One that bounces has made the room itself, until it's let go.
+		style.setProperty("--pull", `${bounces() && !refreshing ? 0 : shown * 56}px`);
 		if (shown) return;
 		const closed = setTimeout(() => {
 			delete dataset.pulled;
@@ -166,6 +206,7 @@
 		class="pointer-events-none fixed inset-x-0 top-(--pull-top) z-40 flex justify-center"
 		role={refreshing ? "status" : undefined}
 		data-pull={refreshing ? "refreshing" : "pulling"}
+		out:fade={motion({})}
 	>
 		<span
 			class="flex size-10 items-center justify-center rounded-full border bg-card text-primary shadow-md"

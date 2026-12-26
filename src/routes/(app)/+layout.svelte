@@ -1,7 +1,8 @@
 <!--
 	@component
 	The app shell (sidebar and header) for everything behind the login. In the mobile app, where the
-	office starts in the planner's pages, their tab bar stays at its foot, as the way back to them.
+	office starts in the planner's pages, it has their header and their tab bar instead: the More tab
+	leads to what the sidebar has.
 -->
 <script lang="ts">
 	import { type Component, onMount } from "svelte";
@@ -9,6 +10,7 @@
 	import { getCurrentTenant } from "#lib/auth/session.remote.ts";
 	import { watchTenantChanges } from "#lib/components/activity/activity.remote.ts";
 	import { provideChangeFeed } from "#lib/components/activity/change-feed.svelte.ts";
+	import { providePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 	import { showRecordPreviews } from "#lib/components/record-link/previews.ts";
 	import UndoShortcut from "#lib/components/undo/undo-shortcut.svelte";
 	import { provideUndo, showOpenOffers } from "#lib/components/undo/undo-toast.ts";
@@ -19,6 +21,7 @@
 	import type { LayoutProps } from "./$types";
 	import AppHeader from "./app-header.svelte";
 	import AppSidebar from "./app-sidebar.svelte";
+	import MobileHeader from "./mobile-header.svelte";
 	import PageSkeleton from "./page-skeleton.svelte";
 	import { loadModuleSkeletons } from "./page-skeleton.ts";
 	import { connectSwrWorker } from "./swr-worker.ts";
@@ -44,6 +47,9 @@
 			() => {},
 		);
 	});
+
+	// The mobile app's header, which the pages title.
+	const bar = providePhoneBar();
 
 	const orderTypes = useTenantOrderTypes();
 
@@ -76,10 +82,16 @@
 <Sidebar.Provider
 	class="print:block print:min-h-0 desktop:has-data-fill-viewport:h-svh print:[&>[data-slot=sidebar]]:hidden"
 >
-	<AppSidebar />
+	{#if !__MOBILE_BACKEND__}
+		<AppSidebar />
+	{/if}
 	<!-- min-w-0 lets wide tables scroll inside the page instead of widening it. -->
 	<Sidebar.Inset class="min-w-0 print:block desktop:has-data-fill-viewport:overflow-y-auto">
-		<AppHeader />
+		{#if __MOBILE_BACKEND__}
+			<MobileHeader {bar} />
+		{:else}
+			<AppHeader />
+		{/if}
 		<!-- Shrinks to the screen's height, but not below what its table needs at least (a table that
 			fills the viewport counts as only its minimum height), so the page scrolls instead and keeps
 			its padding under the table. Isolated, so nothing in the page, nor the skeleton over it, covers

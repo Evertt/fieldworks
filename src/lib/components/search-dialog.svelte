@@ -20,6 +20,7 @@
 		label,
 		description,
 		placeholder,
+		compact = false,
 		children,
 	}: {
 		open?: boolean;
@@ -28,6 +29,8 @@
 		label: string;
 		description: string;
 		placeholder: string;
+		/** Only its icon, as the header made for a phone has its buttons. */
+		compact?: boolean;
 		/** What it found. */
 		children: Snippet;
 	} = $props();
@@ -69,22 +72,38 @@
 
 <svelte:window {onkeydown} />
 
-<Button
-	variant="outline"
-	size="sm"
-	class="w-9 justify-start px-0 text-muted-foreground sm:w-56 sm:px-3"
-	aria-label={label}
-	aria-keyshortcuts="Control+K Meta+K /"
-	onclick={() => (open = true)}
->
-	<SearchIcon class="mx-auto sm:mx-0" />
-	<span class="hidden truncate sm:inline">{placeholder}</span>
-	<kbd
-		class="pointer-events-none ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] font-medium sm:inline"
+{#if compact}
+	<Button
+		variant="ghost"
+		size="icon-sm"
+		aria-label={label}
+		aria-keyshortcuts="Control+K Meta+K /"
+		onclick={() => (open = true)}
 	>
-		/
-	</kbd>
-</Button>
+		<SearchIcon />
+	</Button>
+{:else}
+	{@render box()}
+{/if}
+
+{#snippet box()}
+	<Button
+		variant="outline"
+		size="sm"
+		class="w-9 justify-start px-0 text-muted-foreground sm:w-56 sm:px-3"
+		aria-label={label}
+		aria-keyshortcuts="Control+K Meta+K /"
+		onclick={() => (open = true)}
+	>
+		<SearchIcon class="mx-auto sm:mx-0" />
+		<span class="hidden truncate sm:inline">{placeholder}</span>
+		<kbd
+			class="pointer-events-none ml-auto hidden rounded border bg-muted px-1.5 font-mono text-[10px] font-medium sm:inline"
+		>
+			/
+		</kbd>
+	</Button>
+{/snippet}
 
 <Command.Dialog
 	bind:open={() => dialog().open, (value) => (dialog().open = value)}

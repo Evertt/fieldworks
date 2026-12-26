@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { entryAt, opened, pageOf, type StackEntry, stepsBackTo } from "../../../mobile/stack.ts";
+import {
+	entryAt,
+	opened,
+	pageOf,
+	type StackEntry,
+	stepsBack,
+	stepsBackTo,
+} from "../../../mobile/stack.ts";
 
 /** The stack after opening each of `paths` in turn, from entry 10 on; a tab's own page is a root. */
 const walk = (...paths: string[]) =>
@@ -33,6 +40,18 @@ describe("the app's stack of pages", () => {
 			replaces: true,
 		});
 		expect(stack.at(-1)).toEqual({ index: 11, path: "/my/2", depth: 1 });
+	});
+
+	it("has what one chose in a dialog on a page opened from that page", () => {
+		for (const [paths, depth] of [
+			[["/my", "/my/1", "/my/1"], 2],
+			[["/my", "/my"], 1],
+		] as const) {
+			const index = 10 + paths.length - 1;
+			const stack = opened(walk(...paths), { index, path: "/my/2", isRoot: false, replaces: true });
+			expect(stack.at(-1)).toEqual({ index, path: "/my/2", depth });
+			expect(stepsBack(stack, index)).toBe(1);
+		}
 	});
 
 	it("doesn't take the depth of a tab one went back from", () => {

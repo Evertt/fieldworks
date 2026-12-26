@@ -8,6 +8,8 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 
+	import { barHeading, titlePhoneBar } from "./phone-bar.svelte.ts";
+
 	let {
 		title,
 		description,
@@ -33,6 +35,8 @@
 		/** Below the intro. */
 		children?: Snippet;
 	} = $props();
+
+	titlePhoneBar(() => ({ title, repeats: true }));
 </script>
 
 <header
@@ -51,7 +55,11 @@
 	{/if}
 	<div class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 		<div class="flex min-w-0 flex-col gap-2">
-			<svelte:element this={heading} class="text-2xl font-semibold tracking-tight">
+			<svelte:element
+				this={heading}
+				class="text-2xl font-semibold tracking-tight"
+				{@attach barHeading()}
+			>
 				{title}
 			</svelte:element>
 			{#if description}

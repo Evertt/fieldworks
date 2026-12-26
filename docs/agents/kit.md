@@ -33,8 +33,9 @@ before writing the code.
 - **A button that prints the page** is a `<PrintButton>` (`#lib/components/print-button.svelte`), which
   the mobile app, where nothing prints, leaves out.
 - **A bar at the foot of the screen** takes `{@attach footBar}` (`#lib/components/foot-bar.ts`), so
-  that notifications and focused fields keep clear of it. The tab bar's height is
-  `--tab-bar-height` (`src/routes/layout.css`).
+  that notifications and focused fields keep clear of it, and that on an iPhone its `<Button>`s join the
+  tab bar once that shrinks. The tab bar's height is `--tab-bar-height` (`src/routes/layout.css`).
+  `src/tests/unit/shell-chrome.spec.ts` checks it.
 - **A dot at the start of an `{#if}`** is an expression, `{#if x}{" · " + x}{/if}`: Svelte drops
   the space of a line break there (`src/tests/unit/separators.spec.ts`).
 - **A record's extension points** are one `defineRecordPoints("<domain>", { detail, listColumns,
@@ -57,6 +58,9 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`/`.add`, `.list.c
   choice is kept in the URL) or `SegmentedNav` (a page's views), from `#lib/components/`. A
   hand-made row of buttons or links is refused (`src/tests/unit/choice-controls.spec.ts` refuses
   `aria-pressed` and tabs).
+- **What comes, goes or moves in a page** (`transition:`, `animate:flip`) takes its settings from
+  `motion()` (`#lib/motion.ts`), which is still for who asked for less motion. Menus, dialogs and sheets have
+  theirs in CSS already.
 - **A page's year** is a `<YearNav>` (`#lib/components/year-nav.svelte`): with `href` for one kept in
   the URL, read back with `askedYear()`, or with `bind:year`. A month is a `<MonthCalendar>`, whose
   counts are the server's `plannedPerDay(day)` (`#lib/orders/server`).

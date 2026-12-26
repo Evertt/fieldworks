@@ -1,6 +1,6 @@
 <!--
 	@component
-	The planner's tab bar (`../tab-bar.svelte`): what's to do, today's work, searching, the customers,
+	The planner's tab bar (`../tab-bar.svelte`): what's to do, today's work, the orders, the customers,
 	and More, which leads to the rest of the office. In the mobile app it's at the foot of the office's
 	pages too (`../(app)/+layout.svelte`), which are under More.
 -->
@@ -8,9 +8,9 @@
 	import { resolve } from "$app/paths";
 	import BuildingIcon from "@lucide/svelte/icons/building-2";
 	import CalendarIcon from "@lucide/svelte/icons/calendar-days";
+	import ClipboardListIcon from "@lucide/svelte/icons/clipboard-list";
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 	import InboxIcon from "@lucide/svelte/icons/inbox";
-	import SearchIcon from "@lucide/svelte/icons/search";
 
 	import TabBar, { at, type Tab, under } from "../tab-bar.svelte";
 
@@ -33,10 +33,10 @@
 			icon: CalendarIcon,
 		},
 		{
-			id: "search",
-			label: m.portal_planner_search(),
+			id: "orders",
+			label: m.orders_title(),
 			href: resolve("/(planner)/planner/search"),
-			icon: SearchIcon,
+			icon: ClipboardListIcon,
 		},
 		{
 			id: "customers",

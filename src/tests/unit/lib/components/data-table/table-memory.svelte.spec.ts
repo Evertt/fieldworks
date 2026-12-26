@@ -38,6 +38,8 @@ const menuButton = () => page.getByRole("button", { name: /^Saved views/ });
 const headers = () =>
 	[...document.querySelectorAll("thead th")].map((th) => th.textContent?.trim() ?? "");
 
+// The desk's toolbar; a phone's has sheets (`list-sheets.svelte.spec.ts`).
+beforeEach(() => page.viewport(800, 600));
 beforeEach(() => {
 	reset([open]);
 	remembered.length = 0;

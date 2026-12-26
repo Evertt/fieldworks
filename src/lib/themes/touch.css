@@ -151,13 +151,13 @@
 [data-app="ios"]:has([data-phone-header="tab"]) {
 	--pull-top: calc(var(--safe-area-top) + 0.5rem);
 }
-[data-pulled] main {
+/* (Its parts rather than itself: what's fixed in something that's moved, moves with it.) */
+[data-pulled] main > :not([data-app-bar], [data-phone-header], [data-tab-bar]) {
 	translate: 0 var(--pull);
 }
-[data-pulled] main > [data-app-bar] {
-	translate: 0 calc(-1 * var(--pull));
-}
-[data-pulled]:not([data-pulled="along"]) :is(main, main > [data-app-bar]) {
+[data-pulled]:not([data-pulled="along"])
+	main
+	> :not([data-app-bar], [data-phone-header], [data-tab-bar]) {
 	transition: translate 0.25s ease-out;
 }
 

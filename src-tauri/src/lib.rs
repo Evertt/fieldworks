@@ -1,4 +1,5 @@
 mod backend;
+mod bounce;
 mod demo;
 mod links;
 mod preview;
@@ -23,6 +24,7 @@ pub fn run() {
             let vault = vault::Vault::new(app.path().app_data_dir()?)?;
             app.manage(std::sync::Arc::new(backend::Backend::new(vault)?));
             preview::clear(app.handle());
+            bounce::enable(app.handle())?;
             Ok(())
         })
         .register_asynchronous_uri_scheme_protocol("backend", backend::serve_file)

@@ -212,13 +212,13 @@
 
 {#if count}
 	<div class="sticky bottom-(--tab-bar-height) z-10 self-stretch pb-3" {@attach footBar}>
-		<a
+		<Button
 			href="#checkout"
-			class="flex min-h-13 items-center justify-between gap-3 rounded-xl bg-primary px-5 py-3 text-base font-semibold text-primary-foreground shadow-lg"
+			class="h-auto min-h-13 w-full justify-between gap-3 rounded-xl px-5 py-3 text-base font-semibold shadow-lg"
 			data-cart-bar
 		>
 			<span>{m.shop_cart_count({ count })}</span>
 			<span class="tabular-nums">{formatCents(total)}</span>
-		</a>
+		</Button>
 	</div>
 {/if}

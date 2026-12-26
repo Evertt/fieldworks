@@ -98,6 +98,25 @@
 	"common_table_empty_title": "Geen resultaten",
 	"common_table_empty_description": "Probeer een andere zoekopdracht of wis de filters.",
 	"common_table_filter": "Filter",
+	"common_table_filter_on": "Filter ({count} actief)",
+	"common_table_filter_sheet": "Kies wat de lijst toont. Dat verandert meteen.",
+	"common_table_view_sheet": "Kies hoe de lijst gesorteerd, gegroepeerd en getoond wordt.",
+	"common_table_sort_by": "Sorteren op",
+	"common_table_show_results_loading": "Resultaten tonen",
+	"common_table_show_results": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} resultaat tonen",
+				"countPlural=*": "{countText} resultaten tonen"
+			}
+		}
+	],
 	"common_table_filter_back": "Terug naar alle filters",
 	"common_table_filter_remove": "Filter {title} verwijderen",
 	"common_table_filter_selected": "{count} geselecteerd",

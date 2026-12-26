@@ -42,6 +42,10 @@ test("tells the page how much room it takes at the foot, while it's there", asyn
 	const room = () => document.documentElement.style.getPropertyValue("--foot-bar-height");
 	const { unmount } = await render(FormActions, {});
 	await expect.poll(() => Number.parseInt(room())).toBeGreaterThan(30);
+	// What the app's styles bring it in line with the tab bar by.
+	const bar = document.querySelector<HTMLElement>("[data-foot-bar]")!;
+	expect(Number.parseInt(bar.style.getPropertyValue("--own-height"))).toBeGreaterThan(30);
+	expect(bar.style.getPropertyValue("--from-left")).toMatch(/px$/);
 	await unmount();
 	expect(room()).toBe("");
 });

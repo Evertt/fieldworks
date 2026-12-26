@@ -26,6 +26,25 @@
 		var(--tw-animation-direction, normal) forwards;
 }
 
+/* What opens over a page grows from what opened it: long enough to see where it comes from, and gone
+   sooner than it came. (Unlayered, so it wins over the parts' own `duration-100`; the mobile app has its own,
+   `#lib/themes/native.css`.) */
+:is(
+	[data-slot="popover-content"],
+	[data-slot="dropdown-menu-content"],
+	[data-slot="dropdown-menu-sub-content"],
+	[data-slot="select-content"],
+	[data-slot="dialog-content"],
+	[data-slot="alert-dialog-content"]
+) {
+	animation-duration: 0.18s;
+	animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+
+	&[data-state="closed"] {
+		animation-duration: 0.12s;
+	}
+}
+
 /* With reduced motion, overlays only fade in and out: no zooming, sliding or spinning. (Unlayered,
    so it wins over the `zoom-*`/`slide-*` utilities, which only set these variables.) */
 @media (prefers-reduced-motion: reduce) {
@@ -194,13 +213,14 @@
 	--foot-height: calc(var(--tab-bar-height) + var(--foot-bar-height, 0px));
 	scroll-padding-bottom: var(--foot-height);
 }
-/* What stays at the top of the screen, which headings that stick keep under: the office's header, in
-   the mobile app (`routes/(app)/app-header.svelte`). */
+/* What stays at the top of the screen, which headings that stick keep under: the header, in
+   the portals and the mobile app. */
 :root {
 	--app-bar-height: 0px;
 	scroll-padding-top: var(--app-bar-height);
 }
-:root:has([data-app-bar]) {
+:root:has([data-app-bar]),
+:root[data-app]:has([data-phone-header]) {
 	--app-bar-height: calc(3.5rem + var(--safe-area-top));
 }
 :root:has([data-tab-bar]) {
@@ -240,10 +260,20 @@
 	[data-app]::view-transition-group(app-bar) {
 		z-index: 1;
 	}
+	/* A header that was small would bring the next one in through the clock. */
+	[data-app]::view-transition-group(app-bar) {
+		animation-duration: 0s;
+	}
+	[data-app]::view-transition-old(app-bar) {
+		animation-duration: 0.12s;
+	}
 	[data-app]::view-transition-old(root),
 	[data-app]::view-transition-new(root) {
 		mix-blend-mode: normal;
-		animation: 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+		/* Not the shorthand: without a name in it, the build makes it `none`. */
+		animation-duration: 0.35s;
+		animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+		animation-fill-mode: both;
 	}
 	[data-app="ios"][data-move="forward"]::view-transition-new(root) {
 		animation-name: page-from-right;
@@ -274,13 +304,13 @@
 	[data-app="android"][data-move]::view-transition-old(root) {
 		animation-name: page-fade-out;
 	}
-	/* A page that waits for the server: its skeleton moves in, in its place. */
-	[data-app="ios"][data-move="forward"] .navigation-skeleton {
-		visibility: visible;
-		animation: page-from-right 0.35s 150ms cubic-bezier(0.32, 0.72, 0, 1) both;
+	/* The bars change at once then: their pictures fade into each other. */
+	[data-moving] :is([data-tab-bar], [data-app-bar], [data-phone-header]),
+	[data-moving] :is([data-tab-bar], [data-app-bar], [data-phone-header]) * {
+		transition: none !important;
 	}
-	[data-app] main {
-		overflow-x: clip;
+	[data-moving] [data-tab-bar] ul {
+		transition: none !important;
 	}
 	@keyframes page-from-right {
 		from {

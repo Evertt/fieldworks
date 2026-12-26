@@ -1,6 +1,6 @@
 /*
- * A data table on a phone: each row is a card of the same cells, and the header a line of the
- * columns to sort by, which scrolls sideways. All in CSS, so the page is right before its scripts
+ * A data table on a phone: each row is a card of the same cells, and the header a line of what they're
+ * sorted by. All in CSS, so the page is right before its scripts
  * run; what needs to know which of the two it is asks `cards.ts`.
  *
  * Keyed by `data-slot`, and by the place `data-table.svelte` gives each cell (`data-card`, from the
@@ -10,7 +10,7 @@
  *   status) and `actions` (its menu),
  * - under it, two to a line: `label` (a value after its column's name) and `plain` (a value alone),
  * - `empty` (no value to show): off the screen, but still in the table, so that a screen reader's
- *   cells stay under their headers. For the same reason the cells keep the table's order in the
+ *   cells keep their places. For the same reason the cells keep the table's order in the
  *   page (and under the Tab key), whatever line they're on.
  *
  * Unlayered, so it wins over the table's and a theme's utilities. Only on a screen: paper gets the
@@ -20,6 +20,9 @@
 	[data-slot="data-table"] {
 		--card-row: 0.5rem;
 		--card-cell: 0.25rem;
+		/* Also in a theme whose table shows the page through. */
+		--data-table-surface: var(--card);
+		background-color: var(--card);
 
 		[data-table-density="compact"] & {
 			--card-row: 0.125rem;
@@ -42,20 +45,19 @@
 			display: block;
 		}
 
-		/* The line to sort by: "select all" stays in view, and its end fades while there's more. */
+		/* The line over the cards: "select all" and what they're sorted by, which a tap turns around.
+		   The other columns are in the view's sheet (`view-sheet.svelte`). */
 		& thead tr {
 			position: relative;
 			display: flex;
-			overflow-x: auto;
-			scrollbar-width: none;
-		}
-		& thead tr[data-fade-end] {
-			mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
 		}
 		& thead th {
 			display: flex;
 			flex-shrink: 0;
 			align-items: center;
+		}
+		& thead:not(:has(th:is([data-sorted], [data-card="select"]))) {
+			display: none;
 		}
 		& thead th[data-card="select"] {
 			left: 0;
@@ -146,9 +148,8 @@
 			overflow-wrap: anywhere;
 
 			&::before {
+				/* Read out too: the column's header isn't there. */
 				content: attr(data-label);
-				/* Not read out: the column's header is. */
-				content: attr(data-label) / "";
 				flex-shrink: 0;
 				font-size: 0.75rem;
 				color: var(--muted-foreground);
@@ -175,7 +176,7 @@
 			}
 		}
 
-		& :is(td, th)[data-card="empty"] {
+		& :is(td[data-card="empty"], th:not([data-sorted], [data-card="select"])) {
 			position: absolute;
 			display: block;
 			width: 1px;
@@ -184,6 +185,10 @@
 			padding: 0;
 			overflow: hidden;
 			clip-path: inset(50%);
+		}
+		/* Nor in the way of the Tab key. */
+		& th:not([data-sorted], [data-card="select"]) {
+			visibility: hidden;
 		}
 	}
 }

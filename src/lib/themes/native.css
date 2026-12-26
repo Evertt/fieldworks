@@ -20,7 +20,7 @@
 	--group-radius: 1.625rem;
 	--frost: color-mix(in oklab, var(--card) 74%, transparent);
 	--frost-blur: blur(24px) saturate(180%);
-	--frost-bar: color-mix(in oklab, var(--background) 82%, transparent);
+	--frost-bar: color-mix(in oklab, var(--page) 82%, transparent);
 	--frost-menu: color-mix(in oklab, var(--popover) 86%, transparent);
 	--frost-edge:
 		inset 0 0 0 0.5px rgb(255 255 255 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.9),
@@ -42,6 +42,17 @@
 }
 [data-app] body {
 	--background: var(--page);
+}
+/* What shows past a page's ends while it bounces, where the web view itself is white. */
+:root[data-app] {
+	background-color: var(--page);
+}
+[data-app="ios"] body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background-color: var(--page);
 }
 /* Who asked for less see-through or more contrast gets solid bars. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
@@ -107,6 +118,147 @@
 [data-app] .group\/button:active:not([aria-haspopup]) {
 	translate: none;
 	filter: brightness(0.94);
+}
+
+/* What opens over a page grows from what one tapped, and goes back into it: on an iPhone from nearly
+   nothing, with a little spring, on Android unfolding from its edge. (Which corner it grows from,
+   the kit's parts know; what they do themselves is a desk's, `layout.css`.) */
+[data-app] {
+	--spring: cubic-bezier(0.2, 0, 0, 1);
+	--menu-in: 0.24s;
+	--menu-out: 0.15s;
+	--menu-from: scale(0.85, 0.6);
+	--menu-to: scale(0.8);
+}
+[data-app="ios"] {
+	--spring: linear(
+		0,
+		0.012,
+		0.049,
+		0.107 5.1%,
+		0.401 13.4%,
+		0.683 22%,
+		0.861 30.1%,
+		0.963 38.6%,
+		1.012 47.6%,
+		1.022 55.5%,
+		1.013 68.5%,
+		1.002 82.5%,
+		1
+	);
+	--menu-in: 0.45s;
+	--menu-out: 0.2s;
+	--menu-from: scale(0.3);
+}
+[data-app]
+	:is(
+		[data-slot="popover-content"],
+		[data-slot="dropdown-menu-content"],
+		[data-slot="dropdown-menu-sub-content"],
+		[data-slot="select-content"]
+	) {
+	&[data-state="open"] {
+		animation: menu-in var(--menu-in) var(--spring);
+	}
+	&[data-state="closed"] {
+		animation: menu-out var(--menu-out) cubic-bezier(0.4, 0, 1, 1) forwards;
+	}
+}
+/* From the corner by what one tapped, known before the first frame (bits-ui measures it later). */
+[data-app] :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"]) {
+	&[data-side="bottom"] {
+		transform-origin: top;
+	}
+	&[data-side="top"] {
+		transform-origin: bottom;
+	}
+	&[data-side="bottom"][data-align="end"] {
+		transform-origin: top right;
+	}
+	&[data-side="bottom"][data-align="start"] {
+		transform-origin: top left;
+	}
+	&[data-side="top"][data-align="end"] {
+		transform-origin: bottom right;
+	}
+	&[data-side="top"][data-align="start"] {
+		transform-origin: bottom left;
+	}
+	/* The bell has the menu beside it. */
+	&[data-side="bottom"]:has([data-notification-tray]) {
+		transform-origin: calc(100% - 4.625rem) 0;
+	}
+}
+:root[data-app]:has(.app-bar) [data-slot="popover-content"]:has([data-notification-tray]) {
+	transform-origin: calc(100% - 1.75rem) 0;
+}
+[data-app] [data-slot="popover-content"]:has([data-notification-tray]) {
+	overflow: hidden;
+}
+/* A tap beside it only closes it, rather than also doing what's under the finger. */
+[data-app]:has([data-slot="popover-content"][data-state="open"])
+	main
+	> :not([data-app-bar], [data-phone-header], [data-tab-bar]) {
+	pointer-events: none;
+
+	& [data-slot="popover-content"] {
+		pointer-events: auto;
+	}
+}
+/* What it shows once it's there. */
+[data-app] [data-notification-tray] > :is(section, [data-slot="empty"]) {
+	animation: fade-in 0.25s;
+}
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes menu-in {
+	from {
+		opacity: 0;
+		transform: var(--menu-from);
+	}
+	40% {
+		opacity: 1;
+	}
+}
+@keyframes menu-out {
+	to {
+		opacity: 0;
+		transform: var(--menu-to);
+	}
+}
+[data-app]
+	:is(
+		[data-slot="dialog-overlay"],
+		[data-slot="alert-dialog-overlay"],
+		[data-slot="sheet-overlay"]
+	) {
+	animation-duration: 0.3s;
+}
+[data-app] [data-slot="alert-dialog-content"] {
+	animation-duration: 0.25s;
+}
+
+/* What one presses gives a little. */
+[data-app] :is(.group\/button, [data-work-card], [data-filter-chips] > *, [data-sort]) {
+	transition:
+		scale 0.2s var(--spring),
+		filter 0.15s,
+		background-color 0.2s,
+		border-color 0.2s,
+		color 0.2s,
+		opacity 0.2s;
+}
+[data-app] .group\/button:active,
+[data-app] :is([data-filter-chips] > *, [data-sort]):active {
+	scale: 0.95;
+	transition-duration: 0.08s;
+}
+[data-app] [data-work-card]:active {
+	scale: 0.985;
+	transition-duration: 0.08s;
 }
 
 /* Menus, and what else opens over a page. */
@@ -175,6 +327,9 @@
 	backdrop-filter: none;
 }
 [data-app="ios"] [data-phone-header] {
+	/* Fixed rather than sticky, so it stays where it is while the page under it bounces. */
+	position: fixed;
+	inset: 0 0 auto;
 	pointer-events: none;
 	background: linear-gradient(
 		var(--background) calc(var(--safe-area-top) * 0.6),
@@ -187,6 +342,9 @@
 		var(--background) calc(var(--safe-area-top) + 2.25rem),
 		transparent calc(var(--safe-area-top) + 3.5rem)
 	);
+}
+[data-app="ios"] :is(.phone-shell, main):has(> [data-phone-header]) {
+	padding-top: calc(var(--safe-area-top) + 3.5rem);
 }
 [data-app="ios"] [data-phone-header] > div {
 	gap: 0.5rem;
@@ -213,7 +371,14 @@
 [data-app="ios"] [data-phone-header="tab"] + main > h1:first-child {
 	min-height: 2.75rem;
 	margin-top: -4.125rem;
-	padding-right: 7.5rem;
+	padding-right: 10.25rem;
+}
+/* A small iPhone has no room beside three buttons for a title such as "Opdrachten". */
+@media (width < 24.25rem) {
+	[data-app="ios"] [data-phone-header="tab"]:has([aria-keyshortcuts]) + main > h1:first-child {
+		margin-top: 0;
+		padding-right: 0;
+	}
 }
 [data-app="android"] [data-phone-header] {
 	background-color: var(--background);
@@ -230,15 +395,66 @@
 	font-weight: 500;
 }
 
+/* The page's own heading has the name still. */
+[data-bar-title="hidden"][data-bar-title] {
+	opacity: 0;
+	translate: 0 0.5rem;
+}
+/* A page's title where it has no place among the header's buttons: the office's. */
+[data-app] [data-page-title] {
+	font-size: 1.75rem;
+	line-height: 2.125rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+[data-app="android"] [data-page-title] {
+	font-weight: 500;
+}
+/* What stood on the band in its colours: tinted, and filled for what adds something. */
+[data-app] [data-plain-band] .group\/button {
+	background-color: var(--tint);
+	color: var(--primary);
+}
+[data-app] [data-plain-band] .group\/button:has([data-icon="inline-start"]) {
+	background-color: var(--primary);
+	color: var(--primary-foreground);
+}
+[data-app] [data-segmented-nav] {
+	border-color: transparent;
+	border-radius: 9999px;
+	background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
+	color: var(--foreground);
+}
+[data-app] [data-segmented-nav] a {
+	border-radius: 9999px;
+	padding: 0.375rem 1rem;
+	color: inherit;
+}
+[data-app] [data-segmented-nav] a[aria-current] {
+	background-color: var(--card);
+	color: var(--primary);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
 /* The customer portal's app bar: the page's own colours, so the status bar's text reads on it. */
 [data-app] .app-bar {
 	background-color: var(--background);
 	color: var(--foreground);
 }
 [data-app="ios"] .app-bar {
+	/* As the others' header, over a page that bounces. */
+	position: fixed;
+	inset: 0 0 auto;
+	margin: 0;
 	background-color: var(--frost-bar);
 	-webkit-backdrop-filter: var(--frost-blur);
 	backdrop-filter: var(--frost-blur);
+}
+[data-app="ios"] main:has(> .app-bar) {
+	padding-top: calc(var(--safe-area-top) + 3.5rem + 1.25rem);
+}
+[data-app="ios"] main:has(> .app-bar [data-app-bar-subtitle]) {
+	padding-top: calc(var(--safe-area-top) + 4.25rem + 1.25rem);
 }
 [data-app] .app-bar h1 {
 	font-size: 1.25rem;
@@ -295,7 +511,13 @@
 	--tab-gap: max(1.3125rem, var(--safe-area-bottom) - 0.8125rem);
 	--tab-bar-height: calc(3.875rem + 0.5rem + var(--tab-gap));
 }
+[data-app="ios"] :has(> [data-tab-bar]) {
+	padding-bottom: var(--tab-bar-height);
+}
 [data-app="ios"] [data-tab-bar] {
+	/* Fixed, as the header is: a sticky one loses its tabs while the page bounces. */
+	position: fixed;
+	inset: auto 0 0;
 	padding: 0.5rem 1.3125rem var(--tab-gap);
 	pointer-events: none;
 	background: linear-gradient(
@@ -303,10 +525,41 @@
 		color-mix(in oklab, var(--background) 80%, transparent) 70%
 	);
 }
+/* All of it follows from two numbers that move: how small it is (0 to 1), and at which tab the tint is.
+   So its glass, its tabs and the tint stay together on the way. */
+@property --small {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
+}
+@property --at {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
+}
 [data-app="ios"] [data-tab-bar] ul {
+	--small: 0;
+	--at: var(--tab);
+	/* Beside the glass: the scanner, if there is one. */
+	--aside: 0rem;
+	--glass: calc((100% - var(--aside)) * (1 - var(--small)) + 2.75rem * var(--small));
+	--slot: calc(
+		(100% - var(--aside) - 0.5rem) / var(--tabs) * (1 - var(--small)) + 2.25rem * var(--small)
+	);
+	--from: calc((100% - var(--aside) - 0.5rem) / var(--tabs) * (1 - var(--small)));
 	position: relative;
-	display: flex;
-	padding: 0.25rem;
+	display: block;
+	width: 100%;
+	height: calc(3.875rem - 1.125rem * var(--small));
+	transition:
+		--small var(--bar-ease),
+		--at 0.35s var(--spring);
+}
+[data-app="ios"][data-bars="small"] [data-tab-bar] ul {
+	--small: 1;
+}
+[data-app="ios"] [data-tab-bar] ul:has([data-apart]) {
+	--aside: 4.5rem;
 }
 [data-app="ios"] [data-tab-bar] ul::before,
 [data-app="ios"] [data-tab-bar] [data-apart] {
@@ -319,21 +572,24 @@
 [data-app="ios"] [data-tab-bar] ul::before {
 	content: "";
 	position: absolute;
-	inset: 0;
-}
-[data-app="ios"] [data-tab-bar] ul:has([data-apart])::before {
-	right: 4.5rem;
+	inset: 0 auto 0 0;
+	width: var(--glass);
 }
 [data-app="ios"] [data-tab-bar] li {
-	position: relative;
-	flex: 1 1 0;
+	position: absolute;
+	inset-block: 0.25rem;
+	left: calc(0.25rem + var(--from) * var(--i));
+	z-index: 1;
+	width: var(--slot);
 	pointer-events: auto;
 }
+/* The others go while it shrinks, before they'd lie on each other. */
+[data-app="ios"] [data-tab-bar] li:not([data-apart], [data-kept]) {
+	opacity: calc(1 - 2.5 * var(--small));
+}
 [data-app="ios"] [data-tab-bar] [data-apart] {
-	order: 1;
-	flex: none;
-	width: 3.875rem;
-	margin: -0.25rem -0.25rem -0.25rem 0.875rem;
+	inset: 0 0 0 auto;
+	width: calc(3.875rem - 1.125rem * var(--small));
 }
 [data-app="ios"] [data-tab-bar] [data-apart] [data-tab-label] {
 	/* Its name stays for who has it read out. */
@@ -346,13 +602,32 @@
 [data-app="ios"] [data-tab-bar] a {
 	border-radius: 9999px;
 	padding-block: 0;
+	padding-inline: 0;
 	font-weight: 600;
+}
+/* So that "Opdrachten" fits a small one. */
+@media (width < 24.25rem) {
+	[data-app="ios"] [data-tab-bar] [data-tab-label] {
+		font-size: 0.625rem;
+		letter-spacing: -0.01em;
+	}
 }
 [data-app="ios"] [data-tab-bar] a:not([aria-current]) {
 	color: color-mix(in oklab, var(--foreground) 80%, var(--muted-foreground));
 }
-[data-app="ios"] [data-tab-bar] a[aria-current] {
+/* The tint slides from the tab one leaves to the one one goes to. */
+[data-app="ios"] [data-tab-bar] ul::after {
+	content: "";
+	position: absolute;
+	inset-block: 0.25rem;
+	left: calc(0.25rem + var(--from) * var(--at));
+	width: var(--slot);
+	border-radius: 9999px;
 	background-color: var(--tint);
+	pointer-events: none;
+}
+[data-app="ios"] [data-tab-bar] ul[data-none]::after {
+	opacity: 0;
 }
 /* On Android a tinted bar, the tab shown in a pill. */
 :root[data-app="android"]:has([data-tab-bar]) {
@@ -384,10 +659,17 @@
 	width: 3.5rem;
 	height: 2rem;
 	border-radius: 9999px;
-	transition: background-color 0.2s;
 }
-[data-app="android"] a[aria-current] [data-tab-icon] {
-	background-color: color-mix(in oklab, var(--card) 72%, var(--primary));
+/* The pill opens from the middle of the tab, as Material's does. */
+[data-app="android"] [data-tab-bar] a[aria-current] [data-tab-icon] {
+	--pill: color-mix(in oklab, var(--card) 72%, var(--primary));
+	background: linear-gradient(var(--pill), var(--pill)) center / 100% 100% no-repeat;
+	animation: tab-pill 0.25s var(--spring);
+}
+@keyframes tab-pill {
+	from {
+		background-size: 35% 100%;
+	}
 }
 
 /* A page's main button at its foot. */
@@ -422,8 +704,9 @@
 [data-foot-action]:not(:has(*)) {
 	display: none;
 }
-/* A form's buttons at the foot: solid down to the edge, as the tabs float over what's under them. */
-[data-app="ios"] .sticky.bottom-\(--tab-bar-height\):not([data-foot-action])::after {
+/* A bar at the foot with a background (a form's): solid down to the edge, as the tabs float over
+   what's under them. */
+[data-app="ios"] .sticky.bottom-\(--tab-bar-height\)[class*="bg-"]::after {
 	content: "";
 	position: absolute;
 	inset: 100% 0 auto;
@@ -599,6 +882,27 @@
 	font-weight: 600;
 }
 
+/* A list's rows, one group as orders are, and a filter that's on: one pill of its two buttons. */
+@media (width < 40rem) {
+	[data-app] [data-slot="data-table"] {
+		border-color: transparent;
+		border-radius: var(--group-radius);
+		padding-inline: 0.375rem;
+	}
+	[data-app] [data-slot="data-table"] :is(thead, th) {
+		background: none;
+	}
+}
+[data-app] [data-slot="filter-pill"] .group\/button:first-child {
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+	padding-inline-end: 0.25rem;
+}
+[data-app] [data-slot="filter-pill"] .group\/button:last-child {
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+}
+
 /* Rows that lead on (`phone-rows.svelte`, `phone-links.svelte`). */
 [data-app] :is([data-phone-rows], nav:has([data-more-page])) ul {
 	border: 0;
@@ -678,7 +982,7 @@
    they keep, so the page under them doesn't. What's at the foot over the tabs moves down by as much
    as those give (`--bar-give`). */
 [data-app] {
-	--bar-ease: 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+	--bar-ease: 0.35s cubic-bezier(0.32, 0.72, 0, 1);
 }
 [data-app="ios"] {
 	--bar-give: 1.125rem;
@@ -686,13 +990,7 @@
 [data-app="android"] {
 	--bar-give: 5rem;
 }
-[data-app]
-	:is(
-		[data-phone-header],
-		.app-bar,
-		[data-slot="app-header"],
-		.sticky.bottom-\(--tab-bar-height\)
-	) {
+[data-app] :is([data-phone-header], .app-bar, .sticky.bottom-\(--tab-bar-height\)) {
 	transition: translate var(--bar-ease);
 }
 [data-app]
@@ -703,18 +1001,12 @@
 		[data-bar-title],
 		.app-bar > div > *,
 		.app-bar h1,
-		[data-app-bar-subtitle],
-		[data-slot="app-header"] > *
+		[data-app-bar-subtitle]
 	) {
 	transition:
 		translate var(--bar-ease),
 		scale var(--bar-ease),
 		opacity 0.2s;
-}
-[data-app="ios"] [data-tab-bar] :is(ul, li, a, [data-tab-label]),
-[data-app="ios"] [data-tab-bar] ul::before {
-	transition: var(--bar-ease);
-	transition-property: width, height, right, flex, margin, padding, opacity;
 }
 [data-app] [data-tab-bar] {
 	transition: translate var(--bar-ease);
@@ -726,8 +1018,7 @@
 		[data-bar-home],
 		[data-phone-header] [data-back],
 		.app-bar > div > :not(:has(h1)),
-		[data-app-bar-subtitle],
-		[data-slot="app-header"] > *
+		[data-app-bar-subtitle]
 	) {
 	opacity: 0;
 	scale: 0.7;
@@ -746,6 +1037,12 @@
 	scale: 0.8;
 	pointer-events: auto;
 }
+/* With the search there are three. */
+[data-bars="small"][data-app="ios"]
+	[data-phone-header]:has([aria-keyshortcuts])
+	[data-bar-title][data-bar-title] {
+	translate: 2.75rem 0.25rem;
+}
 [data-bars="small"][data-app="android"] [data-phone-header] {
 	translate: 0 -4rem;
 }
@@ -755,10 +1052,25 @@
 [data-bars="small"] .app-bar {
 	translate: 0 -1.75rem;
 }
+[data-app] .app-bar h1 {
+	transform-origin: left;
+}
+/* Gone before the name crosses it, and back after. */
+[data-app] [data-app-bar-subtitle] {
+	transition:
+		translate var(--bar-ease),
+		scale var(--bar-ease),
+		opacity 0.15s 0.2s;
+}
+[data-bars="small"] [data-app-bar-subtitle] {
+	transition:
+		translate var(--bar-ease),
+		scale var(--bar-ease),
+		opacity 0.08s;
+}
 [data-bars="small"] .app-bar h1 {
 	translate: 0 0.875rem;
 	scale: 0.75;
-	transform-origin: left;
 }
 [data-bars="small"] .app-bar:not(:has([data-app-bar-back])) h1 {
 	scale: 0.55;
@@ -782,12 +1094,15 @@
 		opacity: 0;
 	}
 }
-/* The office's has no name to keep; what sticks under it moves up with it. */
-[data-bars="small"] [data-slot="app-header"] {
-	translate: 0 -3.5rem;
+/* What sticks under the header moves along with it. */
+:root[data-bars="small"]:has([data-phone-header]) {
+	--app-bar-height: calc(var(--safe-area-top) + 2.25rem);
 }
-:root[data-bars="small"]:has([data-slot="app-header"]) {
+:root[data-app="android"][data-bars="small"]:has([data-phone-header]) {
 	--app-bar-height: var(--safe-area-top);
+}
+[data-app] .sticky.top-\(--app-bar-height\) {
+	transition: top var(--bar-ease);
 }
 
 [data-bars="small"] .sticky.bottom-\(--tab-bar-height\) {
@@ -800,43 +1115,116 @@
 	display: flex;
 	align-items: flex-end;
 }
-[data-app="ios"] [data-tab-bar] ul {
-	width: 100%;
-}
 [data-app="ios"] [data-tab-bar] a {
+	gap: calc(0.25rem * (1 - var(--small)));
 	width: 100%;
+	min-height: 0;
 }
-/* (A page of none of the tabs keeps them all.) */
-[data-app="ios"][data-bars="small"]:has([data-tab-bar] [aria-current]) [data-tab-bar] {
-	& ul {
-		height: 2.75rem;
+[data-app="ios"] [data-tab-bar] li:not([data-apart]) [data-tab-label] {
+	height: calc(0.6875rem * (1 - var(--small)));
+	opacity: calc(1 - 4 * var(--small));
+}
+/* (On a page of none of the tabs, to the first: `data-kept`, `routes/tab-bar.svelte`.) */
+[data-app="ios"][data-bars="small"] [data-tab-bar] li:not([data-apart], [data-kept]) {
+	pointer-events: none;
+}
+/* What's at a page's foot (`footBar`, `#lib/components/foot-bar.ts`: its main button, a form's buttons)
+   then comes down between the tab's circle and the scanner's, as the player does in Apple's Music;
+   several buttons side by side. It keeps the height it had, so the page doesn't move. A bar with
+   something to say (what's wrong with a form) stays over the tabs, to be read. */
+[data-app="ios"]:has([data-tab-bar]) [data-foot-bar] {
+	/* Over the space under the page (the shells' `pb-8`), so it's as low at the page's end. */
+	margin-bottom: -2rem;
+}
+[data-app="ios"] [data-foot-bar] {
+	transition:
+		translate var(--bar-ease),
+		padding var(--bar-ease);
+
+	& .group\/button {
+		transition:
+			min-height var(--bar-ease),
+			height var(--bar-ease),
+			filter 0.15s;
 	}
-	& ul::before {
-		right: calc(100% - 2.75rem);
-	}
-	& li:not([data-apart]) {
+	/* What the page fades into under the tabs, which would lie over the buttons. */
+	&::before {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		inset: auto calc(-1 * var(--from-right)) calc(0.5rem - var(--tab-gap, 0px))
+			calc(-1 * var(--from-left));
+		height: var(--tab-bar-height);
+		background: linear-gradient(
+			transparent,
+			color-mix(in oklab, var(--background) 80%, transparent) 70%
+		);
+		opacity: 0;
 		pointer-events: none;
 	}
-	& li:not([data-apart], :has([aria-current])) {
-		flex: 0 0 0;
-		width: 0;
-		overflow: hidden;
-		opacity: 0;
+}
+[data-app="ios"][data-bars="small"]:has([data-tab-bar]):has([data-foot-bar]) {
+	/* A circle and the space beside it, from the screen's side; without a scanner, the space only. */
+	--beside: 4.8125rem;
+	--beside-end: 4.8125rem;
+
+	&:not(:has([data-tab-bar] [data-apart])) {
+		--beside-end: 1.3125rem;
 	}
-	& li[data-apart] {
-		width: 2.75rem;
+	& [data-tab-bar][data-tab-bar] {
+		background: none;
 	}
-	& a[aria-current] {
-		flex: none;
-		gap: 0;
-		width: 2.25rem;
-		min-height: 0;
-		padding: 0;
-		pointer-events: auto;
-	}
-	& a[aria-current] [data-tab-label] {
-		height: 0;
-		opacity: 0;
+	& [data-foot-bar]:not(:has([role="alert"], [role="status"]:not(:empty))) {
+		display: flex;
+		flex-flow: row nowrap;
+		align-items: flex-end;
+		gap: 0.5rem;
+		height: var(--own-height);
+		padding: 0 max(0px, var(--beside-end) - var(--from-right)) 0.5rem
+			max(0px, var(--beside) - var(--from-left));
+		border-color: transparent;
+		background: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+		translate: 0 4.875rem;
+		pointer-events: none;
+
+		&::before {
+			opacity: 1;
+		}
+		&::after {
+			display: none;
+		}
+		& > * {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+		& > [role="status"] {
+			display: none;
+		}
+		& .group\/button {
+			height: 2.75rem;
+			min-height: 2.75rem;
+			border-radius: 9999px;
+			font-size: 0.9375rem;
+			pointer-events: auto;
+		}
+		& .group\/button:is([data-variant="outline"], [data-variant="ghost"]) {
+			background-color: var(--frost);
+			-webkit-backdrop-filter: var(--frost-blur);
+			backdrop-filter: var(--frost-blur);
+			box-shadow: var(--frost-edge);
+		}
+		&:has(> :nth-child(2):not([role="status"])) .group\/button,
+		& .group\/button:has(~ .group\/button:not(.hidden)),
+		& .group\/button:not(.hidden) ~ .group\/button {
+			padding-inline: 0.5rem;
+			font-size: 0.875rem;
+
+			& > svg:not(.animate-spin) {
+				display: none;
+			}
+		}
 	}
 }
 /* Under what's at the foot nothing shows once the tabs are gone. */
@@ -850,5 +1238,25 @@
 @media (prefers-reduced-motion: reduce) {
 	[data-app] {
 		--bar-ease: 0s;
+	}
+}
+
+/* For who asked for less motion: what opens fades in where it is. Last, so it wins. */
+@media (prefers-reduced-motion: reduce) {
+	[data-app][data-app] {
+		--menu-from: none;
+		--menu-to: none;
+		--menu-in: 0.12s;
+		--menu-out: 0.1s;
+	}
+	[data-app]
+		:is(.group\/button, [data-work-card], [data-filter-chips] > *, [data-sort]):active:active {
+		scale: none;
+	}
+	[data-app] [data-tab-bar] ul {
+		transition: none;
+	}
+	[data-app="android"] [data-tab-bar] a[aria-current] [data-tab-icon] {
+		animation: none;
 	}
 }

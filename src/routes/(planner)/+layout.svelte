@@ -19,6 +19,7 @@
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
 	import NotificationBell from "./notification-bell.svelte";
+	import Search from "./search.svelte";
 	import TabBar from "./tab-bar.svelte";
 
 	let { children }: LayoutProps = $props();
@@ -46,6 +47,7 @@
 	{children}
 >
 	{#snippet actions()}
+		<Search />
 		<NotificationBell />
 	{/snippet}
 	{#snippet foot()}

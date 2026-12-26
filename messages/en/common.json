@@ -98,6 +98,25 @@
 	"common_table_empty_title": "No results",
 	"common_table_empty_description": "Try a different search or clear the filters.",
 	"common_table_filter": "Filter",
+	"common_table_filter_on": "Filter ({count} on)",
+	"common_table_filter_sheet": "Choose what the list shows. It changes at once.",
+	"common_table_view_sheet": "Choose how the list is sorted, grouped and shown.",
+	"common_table_sort_by": "Sort by",
+	"common_table_show_results_loading": "Show results",
+	"common_table_show_results": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Show {countText} result",
+				"countPlural=*": "Show {countText} results"
+			}
+		}
+	],
 	"common_table_filter_back": "Back to all filters",
 	"common_table_filter_remove": "Remove the {title} filter",
 	"common_table_filter_selected": "{count} selected",
