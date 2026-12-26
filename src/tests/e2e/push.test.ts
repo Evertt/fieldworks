@@ -8,7 +8,12 @@ import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 
 import { mobileViewport, rows, useApp, users } from "./app.ts";
 
-const app = useApp({ user: users.engineer, serviceWorkers: "allow", viewport: mobileViewport });
+const app = useApp({
+	user: users.engineer,
+	channel: "chromium",
+	serviceWorkers: "allow",
+	viewport: mobileViewport,
+});
 const endpoint = "https://web.push.apple.com/e2e";
 const kept = () => rows("select endpoint from push_subscription where endpoint = ?", [endpoint]);
 
@@ -75,7 +80,8 @@ test("the service worker shows a message", async () => {
 		lang: "en",
 	};
 	await devtools.send("ServiceWorker.deliverPushMessage", {
-		origin,
+		// (Without the slash it reaches no worker, and says nothing.)
+		origin: `${origin}/`,
 		registrationId: await registration,
 		data: JSON.stringify({ web_push: 8030, notification }),
 	});

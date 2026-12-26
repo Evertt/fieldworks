@@ -302,6 +302,7 @@ export function useApp({
 	viewport = { width: 1440, height: 1000 },
 	timeZone,
 	serviceWorkers = BROWSER_OPTIONS.serviceWorkers,
+	channel,
 }: {
 	user?: string | null;
 	viewport?: { width: number; height: number };
@@ -311,6 +312,8 @@ export function useApp({
 	 * `anotherTab()`: for what depends on it. Blocked by default (see `BROWSER_OPTIONS`).
 	 */
 	serviceWorkers?: "allow" | "block";
+	/** `"chromium"` for the whole browser: the lighter one the tests run in shows no notifications. */
+	channel?: "chromium";
 } = {}): App {
 	let browser: Browser;
 	let page: Page;
@@ -489,7 +492,7 @@ export function useApp({
 
 	beforeAll(async () => {
 		process.once("disconnect", exitOrphaned);
-		browser = await chromium.launch();
+		browser = await chromium.launch({ channel });
 		const context = await newContext(browser, { serviceWorkers, viewport, timezoneId: timeZone });
 		page = await context.newPage();
 		trackNetwork(page.context());
