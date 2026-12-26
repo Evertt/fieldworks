@@ -119,6 +119,7 @@ export const tableNotes: Record<string, () => string> = {
 	transport_stop: m.wiki_table_transport_stop,
 	transport_trip: m.wiki_table_transport_trip,
 	transport_vehicle: m.wiki_table_transport_vehicle,
+	engineer_position: m.wiki_table_engineer_position,
 	trip: m.wiki_table_trip,
 	trip_offer: m.wiki_table_trip_offer,
 	trip_stop: m.wiki_table_trip_stop,

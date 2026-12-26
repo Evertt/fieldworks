@@ -434,7 +434,7 @@ filter, optionLabel, cell })` (isomorphic; the id is namespaced, `maintenance.ne
   `changing(tx, kind, id, to)`, `draftById()`, `addDraftLine()`, `removeDraftLine()`, and one
   `addLine`/`removeLine` form with a `kind` field). Only what differs is the kind's own.
 
-Checklists, condition, contracts, docks, energy, invoices, maintenance, materials, the partner programme, the parts shop and the schedule are the modules
+Checklists, condition, contracts, docks, energy, invoices, maintenance, map, materials, the partner programme, the parts shop and the schedule are the modules
 (`src/modules/checklists/`, `src/modules/condition/`, `src/modules/contracts/`, `src/modules/docks/`, `src/modules/energy/`, `src/modules/invoices/`,
 `src/modules/maintenance/`, `src/modules/materials/`, `src/modules/schedule/`: look there for an
 example of each part; the registries list them by id). Checklists holds the tenant's inspection
@@ -641,6 +641,17 @@ The office's list sorts and filters by the total in SQL: `totalSql()` (`server/l
 the JSON lines as `totals()` does, and a spec holds the two together, so change both. The portal
 shows the offers that await an answer whole and the others in brief, a page at a time; each has a
 page by id (`portal/[id]`), where mailed links (`/quotations/portal#offer-<id>`) go on to.
+
+### Map
+
+`map` shows a day's visits at their sites (`visitsOn()`, the site from `workSitesOf()`'s `meeting`).
+A site's place is `customer_site.latitude` and `longitude`: set through core's `placeSite()`, imported
+from My24, and cleared by `placeAfter()` in whatever changes a site's address, so spread it in a new
+way to change one. `engineer_position` holds an engineer's own choice to share and their last place
+only. Never log a position, keep an earlier one or read it for another purpose than this map: that is
+what the engineer is told. The pins are ours, laid over MapLibre's canvas, and tests run without a
+background (`MAP_STYLE_URL=none`). The mobile app's content policy names the background's host
+(`src-tauri/tauri.conf.json`), so another host needs a new build of the app.
 
 ### Trips
 

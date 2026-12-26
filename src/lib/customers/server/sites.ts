@@ -67,6 +67,43 @@ export async function addSite(tx: Transaction, customerId: number, input: SiteIn
 	return created.id;
 }
 
+type SiteAddress = Pick<
+	typeof customerSite.$inferSelect,
+	"address" | "postalCode" | "city" | "country"
+>;
+
+/**
+ * What a change of a site's address sets besides it: its place on the map was the old address's, so
+ * it goes when the site moves.
+ */
+export const placeAfter = (
+	site: SiteAddress & Pick<typeof customerSite.$inferSelect, "latitude">,
+	next: SiteAddress,
+) =>
+	site.latitude !== null &&
+	(["address", "postalCode", "city", "country"] as const).some((part) => site[part] !== next[part])
+		? { latitude: null, longitude: null }
+		: {};
+
+/** Puts the tenant's site `id` on the map, or moves it there; logged with its customer. */
+export function placeSite(
+	id: number,
+	place: { latitude: number; longitude: number },
+	version: number,
+) {
+	return db.transaction(async (tx) => {
+		const { site, owner } = await findSite(tx, id);
+		await saveAndLog(tx, customerSite, {
+			before: site,
+			version,
+			values: place,
+			type: "site",
+			label: site.name,
+			parent: customerSubject(owner),
+		});
+	});
+}
+
 /** Adds a site to the tenant's customer `customerId`, and logs it; returns the customer's code. */
 export function createSite(customerId: number, input: SiteInput) {
 	return db.transaction(async (tx) => {
@@ -89,7 +126,7 @@ export function updateSite(id: number, input: SiteInput, version?: number) {
 		await saveAndLog(tx, customerSite, {
 			before: site,
 			version,
-			values: input,
+			values: { ...input, ...placeAfter(site, input) },
 			type: "site",
 			label: input.name,
 			parent: customerSubject(owner),

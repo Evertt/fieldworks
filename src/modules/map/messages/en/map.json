@@ -1,0 +1,50 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"map_title": "Map",
+	"map_module_description": "See the day's visits on a map, and where engineers last were if they share it.",
+	"map_previous_day": "Previous day",
+	"map_next_day": "Next day",
+	"map_today": "Today",
+	"map_zoom_in": "Zoom in",
+	"map_zoom_out": "Zoom out",
+	"map_unavailable": "This device can't show the map. The visits are in the list.",
+	"map_nobody": "Nobody assigned yet",
+	"map_with": "With {names}",
+	"map_show": "Show",
+	"map_show_visit": "Show {number} on the map",
+	"map_place": "Put on the map",
+	"map_place_visit": "Put {number} on the map",
+	"map_move_pin": "Move the pin",
+	"map_no_site": "No site chosen",
+	"map_missing": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} visit isn't on the map yet.",
+				"countPlural=other": "{countText} visits aren't on the map yet."
+			}
+		}
+	],
+	"map_placing": "Where is {name}?",
+	"map_placing_hint": "Move the map until the cross is on the right spot.",
+	"map_place_here": "It's here",
+	"map_placed": "{name} is on the map",
+	"map_place_failed": "The place couldn't be saved.",
+	"map_empty": "No visits this day",
+	"map_empty_description": "Visits show here once they're planned.",
+	"map_engineer_seen": "{name} was here {when}",
+	"map_share_title": "Show the office where you are?",
+	"map_share_description": "Your location is sent when you open this page, not in between. The office only sees the last place, for a day at most. You can stop at any time.",
+	"map_share_start": "Share my location",
+	"map_share_no": "No, thanks",
+	"map_share_stop": "Stop sharing",
+	"map_share_on": "The office can see your last location.",
+	"map_share_on_at": "Location shared at {time}",
+	"map_share_off": "You're not sharing your location.",
+	"map_share_failed": "Your location couldn't be read. Check whether the app may use it in your phone's settings."
+}

@@ -42,22 +42,23 @@ if (!existsSync(project)) run("pnpm", ["tauri", "android", "init"]);
 // The project starts with Tauri's icon.
 cpSync(join(tauri, "icons/android"), join(project, "app/src/main/res"), { recursive: true });
 
-// The camera reads a unit's code, and the session never goes into a backup or onto another phone.
+// The camera reads a unit's code, an engineer may show the office where they are, and the session
+// never goes into a backup or onto another phone.
 const manifest = join(project, "app/src/main/AndroidManifest.xml");
+const internet = '<uses-permission android:name="android.permission.INTERNET" />';
+const wanted = [
+	'<uses-permission android:name="android.permission.CAMERA" />',
+	'<uses-feature android:name="android.hardware.camera" android:required="false" />',
+	'<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+	'<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+];
 const written = readFileSync(manifest, "utf8");
-if (!written.includes("android.permission.CAMERA")) {
-	writeFileSync(
-		manifest,
-		written
-			.replace(
-				'<uses-permission android:name="android.permission.INTERNET" />',
-				`$&
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />`,
-			)
-			.replace("<application", '<application\n        android:allowBackup="false"'),
-	);
-}
+// A project made by an earlier version of this script has some of them.
+const missing = wanted.filter((line) => !written.includes(line));
+let changed = written.replace(internet, [internet, ...missing].join("\n    "));
+if (!changed.includes("android:allowBackup"))
+	changed = changed.replace("<application", '<application\n        android:allowBackup="false"');
+if (changed !== written) writeFileSync(manifest, changed);
 
 run("pnpm", ["tauri", "android", "build", "--debug", "--apk", "--target", "aarch64"]);
 const apk = join(project, "app/build/outputs/apk/universal/debug/app-universal-debug.apk");

@@ -9,6 +9,7 @@ import { customer, customerSite } from "#lib/server/db/schema.ts";
 
 import { importSite } from "./import.ts";
 import { customerByCode } from "./lookup.ts";
+import { placeAfter } from "./sites.ts";
 
 export const customerSheet: Destination = {
 	key: "customers",
@@ -81,13 +82,14 @@ export const customerSheet: Destination = {
 						}
 					}
 					if (site && owner) {
-						await tx.update(customerSite).set(address).where(idInTenant(customerSite, site.id));
+						const moved = { ...address, ...placeAfter(site, address) };
+						await tx.update(customerSite).set(moved).where(idInTenant(customerSite, site.id));
 						await recordActivity(tx, {
 							action: "updated",
 							subject: { type: "site", id: site.id, label: site.name },
 							parent: customerSubject(owner),
 							before: site,
-							after: address,
+							after: moved,
 						});
 					} else await importSite(tx, group.id!, address);
 				},

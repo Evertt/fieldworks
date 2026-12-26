@@ -43,7 +43,7 @@ Choose **Yearly budget** under **Customers** for the whole company or open a sin
 A company rarely has one address. A customer has one or more **sites**, such as "Ede" or
 "Hoofdvestiging", and the work is done at a site. For each site you keep:
 
-- the address, and a contact for the site if it isn't the customer's;
+- the address, its place on the [map](/wiki/modules/map), and a contact for the site if it isn't the customer's;
 - how the site likes to be contacted (email, phone, WhatsApp, portal);
 - the day and the hours that visits suit it;
 - a priority, and **access notes**: "Melden bij receptie expeditie noord."

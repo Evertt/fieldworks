@@ -125,6 +125,8 @@ export async function startServer(
 				PHOTOS_DIR: `${outbox}-photos`,
 				// The login page's one-click demo sign-in (`src/routes/demo.remote.ts`).
 				DEMO_SIGN_IN: "true",
+				// No background on the map: the tests ask nothing of the outside.
+				MAP_STYLE_URL: "none",
 				...env,
 			},
 			stdio: ["ignore", "pipe", "pipe"],

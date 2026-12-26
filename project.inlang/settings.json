@@ -31,6 +31,7 @@
 			"./src/modules/energy/messages/{locale}/energy.json",
 			"./src/modules/invoices/messages/{locale}/invoices.json",
 			"./src/modules/maintenance/messages/{locale}/maintenance.json",
+			"./src/modules/map/messages/{locale}/map.json",
 			"./src/modules/materials/messages/{locale}/materials.json",
 			"./src/modules/partner-programme/messages/{locale}/partners.json",
 			"./src/modules/partners/messages/{locale}/partnerships.json",

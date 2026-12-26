@@ -233,6 +233,10 @@ test("engineer with driver certificate", () =>
 			tripId,
 			id,
 		]);
+		await rows(
+			"insert into engineer_position(organization_id,engineer_id,shares,latitude,longitude,at) values(?,?,1,52,5,100)",
+			[org, id],
+		);
 		await checkRemoval(org, engineer, id, () => submit(deleteEngineer, { id: String(id) }));
 	}));
 

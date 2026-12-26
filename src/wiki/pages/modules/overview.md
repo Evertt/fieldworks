@@ -49,6 +49,7 @@ Switch a module off below and see what goes with it. Modules drawn with a line t
 | [Purchasing](/wiki/modules/purchasing)                | Purchasing               | Order materials from suppliers and take what comes into stock.        |
 | [Service charges](/wiki/modules/charges)              | Service charges          | Travel, distance, a call-out and extra work on an order.              |
 | [Trips](/wiki/modules/trips)                          | Trips                    | A series of visits, and the crew for it.                              |
+| [Map](/wiki/modules/map)                              | Map                      | The day's visits on a map, and where engineers last were.             |
 | [Hours and leave](/wiki/modules/workforce)            | Hours and leave          | Week hours, other work, leave and sickness.                           |
 | [Transport](/wiki/modules/transport)                  | Transport                | Transport and warehouse for a haulier.                                |
 

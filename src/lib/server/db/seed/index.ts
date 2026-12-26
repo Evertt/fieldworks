@@ -33,6 +33,7 @@ import * as schema from "../schema.ts";
 import { generateAmexTenant } from "./amex/index.ts";
 import { salvoCategories, seedCategories, shltrCategories } from "./categories.ts";
 import { addDays, now } from "./clock.ts";
+import { placeOf } from "./coordinates.ts";
 import { generateDemoDocuments, generateSalvoDocuments, storeDemoFiles } from "./documents.ts";
 import { seedHeadOffice } from "./head-office.ts";
 import { IdSpace } from "./ids.ts";
@@ -286,6 +287,7 @@ await db.transaction(async (tx) => {
 			})),
 			sites: placed.sites.map((s) => ({
 				...s,
+				...placeOf(s),
 				organizationId,
 				id: rowId.site(s.id),
 				customerId: rowId.customer(s.customerId),

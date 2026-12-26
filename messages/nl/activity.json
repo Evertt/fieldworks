@@ -148,6 +148,8 @@
 	"activity_field_preferred_day": "voorkeursdag",
 	"activity_field_slot_start": "beschikbaar vanaf",
 	"activity_field_slot_end": "beschikbaar tot",
+	"activity_field_latitude": "breedtegraad",
+	"activity_field_longitude": "lengtegraad",
 	"activity_field_access_notes": "toegangsinstructies",
 	"activity_subject_equipment_category": "apparatuurcategorie",
 	"activity_subject_order_type": "opdrachttype",
