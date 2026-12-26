@@ -363,7 +363,7 @@ export async function saveOrderMaterials(change: OrderMutation): Promise<Problem
 
 /**
  * Refuses to invoice an order with a part that has no price: it may have been added after the order
- * was put on the draft, whose lines keep their amounts, so it has to be put on again to count.
+ * was put on the draft, and counts for nothing until it's priced.
  */
 async function refuseUnpriced(tx: Transaction, orderId: number) {
 	const unpriced = await tx

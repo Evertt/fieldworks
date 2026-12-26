@@ -27,9 +27,9 @@ import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { holdsCredit } from "../credit-note.ts";
-import { invoiceState, invoiceTotals } from "../invoice.ts";
+import { invoiceState, invoiceTotals, isEditable } from "../invoice.ts";
 import { invoiceNumberFormat } from "../model.ts";
-import { alreadyBilled, linesFor } from "./billable.ts";
+import { alreadyBilled, changedOrders, linesFor } from "./billable.ts";
 import { creditsByInvoice, creditSummary, creditsOf } from "./credit-notes.ts";
 import { changing, draftById, loggedLine, logLines } from "./documents.ts";
 import { invoice, invoiceLine } from "./schema.ts";
@@ -142,9 +142,12 @@ export async function loadInvoice(number: string, today = currentDay()) {
 	);
 	const totals = invoiceTotals(found.lines, found.vatRate);
 	const credits = await creditsOf(db, [found.id]);
+	const changed = isEditable(found.status) ? await changedOrders(found.lines) : [];
 	return {
 		invoice: { ...found, state: invoiceState(found, today) },
 		totals,
+		/** A draft's orders that cost something else now than it bills, before VAT. */
+		changed: changed.map(({ id, number, billed, total }) => ({ id, number, billed, total })),
 		/** Its credit notes, oldest first, and what's left of it to pay and to credit. */
 		credits: {
 			notes: credits.map(({ id, number, status, issuedOn, settledOn, totals }) => ({
@@ -244,6 +247,56 @@ export async function addToDraft(input: { id: number; orderIds: number[]; items:
 	});
 }
 
+/** The orders on the tenant's draft that cost something else now (`changedOrders()`). */
+async function changedOnDraft(id: number) {
+	const found = await db.query.invoice.findFirst({
+		columns: { status: true },
+		where: idInTenant(invoice, id),
+		with: { lines: { orderBy: (line, { asc }) => asc(line.id) } },
+	});
+	return found && isEditable(found.status) ? changedOrders(found.lines) : [];
+}
+
+/**
+ * Gives the orders on a draft that changed since they were put on it their lines of now, in the
+ * same place; its other lines stay. Refuses while one's price isn't known. Answers the draft.
+ */
+export async function updateAmounts(id: number) {
+	const { organizationId } = currentTenant();
+	const changed = await changedOnDraft(id);
+	const open = changed.find((each) => each.open);
+	if (open) throw new Refused(m.invoices_order_open({ number: open.number, why: open.open! }));
+	return db.transaction(async (tx) => {
+		const draft = await draftById(tx, "invoice", id);
+		const onDraft = and(inTenant(invoiceLine), eq(invoiceLine.invoiceId, draft.id));
+		const lines = await tx.select().from(invoiceLine).where(onDraft).orderBy(invoiceLine.id);
+		// Those taken off it meanwhile stay off.
+		const updated = changed.filter((each) => lines.some((line) => line.orderId === each.id));
+		if (!updated.length) return draft;
+
+		// All of them again, as lines are in the order of their ids.
+		const rows = lines.flatMap(({ id: _id, ...line }, i) => {
+			const now = updated.find((each) => each.id === line.orderId);
+			if (!now) return [line];
+			const first = lines.findIndex((each) => each.orderId === now.id) === i;
+			return first
+				? now.lines.map((each) => ({ ...each, organizationId, invoiceId: draft.id }))
+				: [];
+		});
+		await tx.delete(invoiceLine).where(onDraft);
+		await insertRows(tx, invoiceLine, rows);
+		for (const { number, billed, total } of updated) {
+			await recordActivity(tx, {
+				action: "updated",
+				subject: invoiceSubject(draft),
+				// In the language of whoever did it, like the lines.
+				note: `${number}: ${m.invoices_amount_change({ from: formatCents(billed), to: formatCents(total) })}`,
+			});
+		}
+		return draft;
+	});
+}
+
 /** Changes a draft's payment term and notes. Answers the draft. */
 export async function updateTerms(input: {
 	id: number;
@@ -272,10 +325,12 @@ const orderIdsOf = (found: { lines: { orderId: number | null }[] }) => [
 
 /**
  * Issues (sends) a draft: it gets today's date, its due date and the tenant's current VAT rate,
- * and its orders become invoiced. Its lines keep the amounts they have. Answers it.
+ * and its orders become invoiced. Its lines keep the amounts they have, so it's refused while an
+ * order on it costs something else by now (`updateAmounts()`). Answers it.
  */
 export async function issueInvoice(id: number) {
 	const settings = await settingsOf();
+	const changed = await changedOnDraft(id);
 	return db.transaction(async (tx) => {
 		const found = await changing(tx, "invoice", id, "sent");
 		if (!found.lines.length) throw new Refused(m.invoices_add_before_issuing());
@@ -290,6 +345,14 @@ export async function issueInvoice(id: number) {
 			if (undone.length) {
 				throw new Refused(
 					m.invoices_orders_not_completed({ count: undone.length, orders: undone.join(", ") }),
+				);
+			}
+			if (changed.length) {
+				throw new Refused(
+					m.invoices_orders_changed({
+						count: changed.length,
+						orders: changed.map((each) => each.number).join(", "),
+					}),
 				);
 			}
 			await transitionOrder(tx, { verb: "invoice", orders, note: invoiceNote(found) });

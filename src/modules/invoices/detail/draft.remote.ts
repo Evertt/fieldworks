@@ -13,7 +13,11 @@ import { form } from "../remote-functions.ts";
 import { updateReason } from "../server/credit-notes.ts";
 import { addDraftLine, removeDraftLine } from "../server/documents.ts";
 import { refreshCreditNote, refreshDocument, refreshInvoice } from "../server/invoice-refresh.ts";
-import { addToDraft, updateTerms as changeTerms } from "../server/invoices.ts";
+import {
+	addToDraft,
+	updateAmounts as updateOrderAmounts,
+	updateTerms as changeTerms,
+} from "../server/invoices.ts";
 
 const kind = v.picklist(documentKinds);
 
@@ -31,6 +35,11 @@ export const removeLine = form(v.object({ kind, id: id() }), async ({ kind, id }
 /** Adds more of the customer's orders and items to a draft invoice. */
 export const addToInvoice = form(v.object({ id: id(), ...billingFields }), async (input) => {
 	refreshInvoice(await addToDraft(input));
+});
+
+/** Gives a draft invoice's changed orders their amounts of now. */
+export const updateAmounts = form(v.object({ id: id() }), async ({ id }) => {
+	refreshInvoice(await updateOrderAmounts(id));
 });
 
 /** Changes a draft invoice's payment term and notes. */

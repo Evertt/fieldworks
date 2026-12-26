@@ -83,6 +83,30 @@
 			}
 		}
 	],
+	"invoices_orders_changed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{orders} changed since it was put on this invoice; update the amounts first",
+				"countPlural=*": "{orders} changed since they were put on this invoice; update the amounts first"
+			}
+		}
+	],
+	"invoices_changed_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "An order changed since it was put on this draft",
+				"countPlural=*": "Orders changed since they were put on this draft"
+			}
+		}
+	],
+	"invoices_changed_description": "Amounts are before VAT. Update them before you issue the invoice.",
+	"invoices_update_amounts": "Update amounts",
+	"invoices_amounts_updated": "Amounts updated",
+	"invoices_amount_change": "{from} → {to}",
 	"invoices_invoice_number": "Invoice {number}",
 	"invoices_line_costs_labour": "{costs} and labour",
 	"invoices_line_labour": "Labour",

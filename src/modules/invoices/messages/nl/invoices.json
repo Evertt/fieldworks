@@ -83,6 +83,30 @@
 			}
 		}
 	],
+	"invoices_orders_changed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{orders} is gewijzigd sinds die op deze factuur staat; werk eerst de bedragen bij",
+				"countPlural=*": "{orders} zijn gewijzigd sinds ze op deze factuur staan; werk eerst de bedragen bij"
+			}
+		}
+	],
+	"invoices_changed_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Een opdracht is gewijzigd sinds die op dit concept staat",
+				"countPlural=*": "Er zijn opdrachten gewijzigd sinds ze op dit concept staan"
+			}
+		}
+	],
+	"invoices_changed_description": "Bedragen zijn exclusief btw. Werk ze bij voordat je de factuur verstuurt.",
+	"invoices_update_amounts": "Bedragen bijwerken",
+	"invoices_amounts_updated": "Bedragen bijgewerkt",
+	"invoices_amount_change": "{from} → {to}",
 	"invoices_invoice_number": "Factuur {number}",
 	"invoices_line_costs_labour": "{costs} en arbeid",
 	"invoices_line_labour": "Arbeid",

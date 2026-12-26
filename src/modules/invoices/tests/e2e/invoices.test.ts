@@ -236,6 +236,30 @@ describe("in North", () => {
 		await expect.poll(() => shownTotals()).toEqual(totalsOf(await linesOf(id)));
 	});
 
+	test("an order that changed since shows its amounts, and updates them in one click", async () => {
+		const { page } = app;
+		const id = await invoiceId(number, north.id);
+		const before = await linesOf(id);
+		const [order] = await rows<{ id: number; number: string }>(
+			`select id, number from "order" where id = ?`,
+			[before.find((line) => line.order_id)!.order_id!],
+		);
+		await rows(
+			`insert into loose_part (organization_id, order_id, name, quantity, unit, unit_price)
+			 values (?, ?, 'Hinge bolt', 1, 'pcs', 400)`,
+			[north.id, order.id],
+		);
+		await app.go(`/invoices/${number}`);
+		const notice = page.locator("[data-changed-orders]");
+		expect(await notice.innerText()).toContain(order.number);
+		await app.submit(notice.getByRole("button", { name: "Update amounts" }));
+		await app.toast("Amounts updated");
+		await notice.waitFor({ state: "detached" });
+		const after = await linesOf(id);
+		expect(totalsOf(after).subtotal).not.toBe(totalsOf(before).subtotal);
+		await expect.poll(() => shownTotals()).toEqual(totalsOf(after));
+	});
+
 	test("issuing it shows it sent, its lines fixed", async () => {
 		await confirm("Issue");
 		await app.toast("Invoice issued");

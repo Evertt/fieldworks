@@ -6,7 +6,7 @@
  * invoiced; voiding a sent one puts them back. Making the invoice is in `./invoices.ts`, the rules
  * in `../invoice.ts`.
  */
-import { and, asc, eq, ne, notExists, or } from "drizzle-orm";
+import { and, asc, eq, ne, notExists, or, type SQL } from "drizzle-orm";
 
 import type { BillableItem, BillingPeriod } from "#lib/billing.ts";
 import { currentDay } from "#lib/dates.ts";
@@ -18,7 +18,7 @@ import { engineer, order } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 
 import { billableItems } from "../api/extensions.ts";
-import { itemLine, type LineDraft, orderLines } from "../invoice.ts";
+import { itemLine, type LineDraft, orderLines, pricedHere } from "../invoice.ts";
 import { invoice, invoiceLine } from "./schema.ts";
 import { settingsOf } from "./settings.ts";
 
@@ -44,8 +44,8 @@ const orderLineDetail = (costs: readonly { label: string }[]) =>
 		? m.invoices_line_costs_labour({ costs: costs.map((cost) => cost.label).join(", ") })
 		: m.invoices_line_labour();
 
-/** The customer's completed orders that aren't on an invoice yet, oldest first, priced. */
-async function billableOrders(customerId: number): Promise<BillableOrder[]> {
+/** The tenant's orders that `where` keeps, oldest first, priced, with the lines they become. */
+async function pricedOrders(where: SQL | undefined): Promise<BillableOrder[]> {
 	const rows = await db
 		.select({
 			id: order.id,
@@ -60,26 +60,7 @@ async function billableOrders(customerId: number): Promise<BillableOrder[]> {
 		})
 		.from(order)
 		.leftJoin(...tenantJoin(engineer, order.engineerId))
-		.where(
-			and(
-				inTenant(order),
-				eq(order.customerId, customerId),
-				eq(order.status, "completed"),
-				notExists(
-					db
-						.select({ id: invoiceLine.id })
-						.from(invoiceLine)
-						.innerJoin(...tenantJoin(invoice, invoiceLine.invoiceId))
-						.where(
-							and(
-								inTenant(invoiceLine),
-								eq(invoiceLine.orderId, order.id),
-								ne(invoice.status, "void"),
-							),
-						),
-				),
-			),
-		)
+		.where(and(inTenant(order), where))
 		.orderBy(asc(order.completedAt), asc(order.number));
 
 	const prices = await priceOrders(await withUnitIds(rows));
@@ -92,6 +73,54 @@ async function billableOrders(customerId: number): Promise<BillableOrder[]> {
 		total: prices[i].total,
 		open: prices[i].costs.find((cost) => cost.open)?.open ?? null,
 	}));
+}
+
+/** The customer's completed orders that aren't on an invoice yet. */
+const billableOrders = (customerId: number) =>
+	pricedOrders(
+		and(
+			eq(order.customerId, customerId),
+			eq(order.status, "completed"),
+			notExists(
+				db
+					.select({ id: invoiceLine.id })
+					.from(invoiceLine)
+					.innerJoin(...tenantJoin(invoice, invoiceLine.invoiceId))
+					.where(
+						and(
+							inTenant(invoiceLine),
+							eq(invoiceLine.orderId, order.id),
+							ne(invoice.status, "void"),
+						),
+					),
+			),
+		),
+	);
+
+/** An order that costs something else now than its lines on a draft say: `billed`, before VAT. */
+export type ChangedOrder = BillableOrder & { billed: number };
+
+/**
+ * The orders on a draft (its `lines`, in their order) whose amounts changed since they were put on
+ * it, e.g. a part or hours added later. Not those billed at amounts of their own (`pricedHere()`).
+ */
+export async function changedOrders(
+	lines: readonly { orderId: number | null; description: string; amount: number }[],
+): Promise<ChangedOrder[]> {
+	const byOrder = Map.groupBy(
+		lines.filter((line) => line.orderId !== null),
+		(line) => line.orderId!,
+	);
+	if (!byOrder.size) return [];
+	const priced = await pricedOrders(inList(order.id, [...byOrder.keys()]));
+	return priced.flatMap((now) => {
+		const before = byOrder.get(now.id)!;
+		const same =
+			before.length === now.lines.length &&
+			before.every((line, i) => line.amount === now.lines[i].amount);
+		if (same || !pricedHere(before, now.number)) return [];
+		return [{ ...now, billed: before.reduce((sum, line) => sum + line.amount, 0) }];
+	});
 }
 
 /** Of `references`, the ones on the tenant's invoices that aren't void. */

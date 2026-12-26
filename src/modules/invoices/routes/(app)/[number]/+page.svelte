@@ -12,6 +12,7 @@
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { formatDate, formatDateTime } from "#lib/i18n/index.ts";
 	import BillingDocument from "#modules/invoices/detail/billing-document.svelte";
+	import ChangedOrders from "#modules/invoices/detail/changed-orders.svelte";
 	import ConfirmButton from "#modules/invoices/detail/confirm-button.svelte";
 	import DraftEditor from "#modules/invoices/detail/draft-editor.svelte";
 	import InvoiceCredits from "#modules/invoices/detail/invoice-credits.svelte";
@@ -98,6 +99,9 @@
 		{/if}
 	{/snippet}
 	{#snippet main()}
+		{#if editable}
+			<ChangedOrders {data} />
+		{/if}
 		<BillingDocument
 			doc={{ ...invoice, kind: "invoice", organization: data.organization, totals: data.totals }}
 			{editable}

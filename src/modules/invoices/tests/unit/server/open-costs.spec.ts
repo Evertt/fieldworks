@@ -5,6 +5,7 @@
 import { expect, test } from "vite-plus/test";
 
 import { invoiceOrders } from "#modules/invoices/bulk.remote.ts";
+import { updateAmounts } from "#modules/invoices/detail/draft.remote.ts";
 import { issueInvoice } from "#modules/invoices/invoice-status.remote.ts";
 import { createInvoice, getBillable } from "#modules/invoices/invoices.remote.ts";
 import {
@@ -89,7 +90,17 @@ test("a draft isn't issued while a part added to its order since has no price", 
 	expect(JSON.stringify(refused.issues)).toContain("No price yet: Hinge bolt");
 	expect(await value(`select status from "order" where id = ?`, [order.id])).toBe("completed");
 
+	// It counts once it has a price, and the draft's amounts are updated.
 	await price(part);
+	expect(await issue()).toMatchObject({
+		status: 400,
+		issues: [
+			{
+				message: `${order.number} changed since it was put on this invoice; update the amounts first`,
+			},
+		],
+	});
+	await as(north.member, () => submit(updateAmounts, { id: String(draft) }));
 	expect((await issue()).status).not.toBe(400);
 	expect(await value(`select status from "order" where id = ?`, [order.id])).toBe("invoiced");
 });
