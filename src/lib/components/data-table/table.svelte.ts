@@ -12,6 +12,7 @@ import { type Component, getAllContexts, type Snippet, untrack } from "svelte";
 
 import type { BadgeDisplay } from "#lib/i18n/labels.ts";
 import { isOneOf } from "#lib/one-of.ts";
+import { Cents } from "#lib/spreadsheet.ts";
 
 import EnumBadge from "../enum-badge.svelte";
 import AfterMount from "./after-mount.svelte";
@@ -120,10 +121,21 @@ export type EnumColumnDef<TData extends RowData, V extends string> = Omit<
 		meta: DataTableColumnMeta;
 	};
 
+/** The keys of `TData` whose values are numbers (or empty). */
+type MoneyKey<TData> = {
+	[K in keyof TData & string]: TData[K] extends number | null ? K : never;
+}[keyof TData & string];
+
+/** What `column.money()` takes: its name, and what it has differently. */
+type MoneyColumnDef<TData extends RowData> = Omit<
+	AppColumnDefBase<Features, TData, number | null, typeof cellComponents, typeof headerComponents>,
+	"id" | "meta"
+> & { id?: string; meta: DataTableColumnMeta };
+
 /**
  * A column helper for a table of `TData` rows, with `select()` for the selection column: a
- * checkbox to select the row, and one in the header to select all the rows loaded; and `enum()`
- * for a column of an enum's values.
+ * checkbox to select the row, and one in the header to select all the rows loaded; `enum()` for a
+ * column of an enum's values; and `money()` for one of amounts in cents.
  */
 export function createAppColumnHelper<TData extends RowData>() {
 	const helper = hook.createAppColumnHelper<TData>();
@@ -137,6 +149,26 @@ export function createAppColumnHelper<TData extends RowData>() {
 				enableSorting: false,
 				enableHiding: false,
 			}),
+		/**
+		 * A column of amounts in cents, by an accessor key or function: shown in euros
+		 * (`CurrencyCell`, unless it brings a `cell`), and an amount in the list's spreadsheet.
+		 */
+		money: (
+			accessor: MoneyKey<TData> | ((row: TData) => number | null),
+			{ id, meta, ...column }: MoneyColumnDef<TData>,
+		) =>
+			helper.accessor(
+				(typeof accessor === "function"
+					? accessor
+					: (row: TData) => row[accessor] as number | null) as AccessorFn<TData, number | null>,
+				{
+					id: id ?? (accessor as string),
+					cell: ({ cell }) => renderComponent(cell.CurrencyCell),
+					enableGlobalFilter: false,
+					...column,
+					meta: { align: "end", sheetValue: (value: number) => new Cents(value), ...meta },
+				},
+			),
 		/**
 		 * A column of an enum's values, by an accessor key or function: each shown as its badge
 		 * (`display`) or label, filtered by a set of values (`?status=quote,scheduled`), grouped by
@@ -190,6 +222,7 @@ export function createAppColumnHelper<TData extends RowData>() {
 							},
 							...(display?.[value].icon ? { icon: display[value].icon } : {}),
 						})),
+						sheetValue: (value: V) => named(value),
 						...(clickFilter
 							? { clickFilter: (value: string) => (isOneOf(values, value) ? named(value) : value) }
 							: {}),
@@ -326,6 +359,8 @@ export interface ListTable<TData extends RowData, C = unknown> {
 	readonly groups?: PageGroups<TData>;
 	/** The rows that match, for "select all matching" (see `BulkActionBar`). */
 	readonly matching?: { where: unknown; key: string; count: number };
+	/** All the rows that match, sorted, for its spreadsheet (`sheet.ts`). */
+	allRows: () => Promise<TData[]>;
 }
 
 /**
@@ -357,5 +392,9 @@ export function createClientTable<TData extends RowData & { id: unknown }, C>({
 		getRowId,
 		initialState: { ...list.urlSpec.defaults, ...initialState },
 	});
-	return { table, list };
+	return {
+		table,
+		list,
+		allRows: async () => table.getSortedRowModel().rows.map((row) => row.original),
+	};
 }

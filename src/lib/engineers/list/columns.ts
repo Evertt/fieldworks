@@ -41,12 +41,15 @@ export const columns = withListColumns(engineersList, {
 	}),
 	region: column.accessor("region", {
 		cell: ({ getValue }) => regionLabel(getValue()),
-		meta: { card: "plain", label: m.engineers_column_region, clickFilter: regionLabel },
+		meta: {
+			card: "plain",
+			label: m.engineers_column_region,
+			clickFilter: regionLabel,
+			sheetValue: regionLabel,
+		},
 	}),
-	hourlyRate: column.accessor("hourlyRate", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { label: m.engineers_column_hourly_rate, align: "end" },
+	hourlyRate: column.money("hourlyRate", {
+		meta: { label: m.engineers_column_hourly_rate },
 	}),
 	status: column.enum((row) => (row.active ? "active" : "inactive"), {
 		id: "status",

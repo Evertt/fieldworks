@@ -26,6 +26,8 @@ function moduleTableColumns<TData extends RowData & WithModuleValues>(
 			...options,
 			meta: {
 				label: module.label,
+				sheetValue: module.sheet,
+				...(module.none && { none: module.none }),
 				...options.meta,
 				// The filter's options, named as the module says (read when shown).
 				...(module.filter?.values

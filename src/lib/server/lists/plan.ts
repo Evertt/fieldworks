@@ -56,6 +56,8 @@ import { searchWords } from "#lib/components/data-table/search-words.ts";
 import { noneToken } from "#lib/components/data-table/url-state.ts";
 import { startOfDay } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/format.ts";
+import { SHEET_PAGE } from "#lib/never-kept.ts";
+import { currentTenant } from "#lib/server/auth/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 
 import { moduleFacets } from "./column-sql.ts";
@@ -484,6 +486,7 @@ function withAnswer<C>(plan: Omit<ListPlan<C>, "answer">, query: ListQuery<C>): 
 			query,
 			key: queryKey(query),
 			groups: pageGroupsOf(counts, page),
+			...(query.pageSize === SHEET_PAGE && { organizationId: currentTenant().organizationId }),
 		};
 	}
 	return { ...plan, answer };

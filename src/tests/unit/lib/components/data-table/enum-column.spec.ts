@@ -57,7 +57,9 @@ describe("column.enum", () => {
 			filterOptions: orderPriorities.map((value) => ({ value, label: `(${value})` })),
 			label: other.meta?.label,
 			param: "o",
+			sheetValue: other.meta?.sheetValue,
 		});
+		expect(other.meta?.sheetValue?.("urgent")).toBe("(urgent)");
 		// The filter's options, with the badges' icons.
 		expect(priority.meta?.filterOptions?.find((option) => option.value === "urgent")).toMatchObject(
 			{ value: "urgent", label: "Urgent" },

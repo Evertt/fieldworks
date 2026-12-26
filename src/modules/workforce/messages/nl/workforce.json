@@ -62,7 +62,7 @@
 	"workforce_rejected": "Afgewezen",
 	"workforce_recovered": "Beter op {day}",
 	"workforce_office": "Teamweek",
-	"workforce_export": "CSV downloaden",
+	"workforce_export": "Downloaden als spreadsheet",
 	"workforce_engineer": "Monteur",
 	"workforce_order": "Werk op bon",
 	"workforce_work": "Werk",

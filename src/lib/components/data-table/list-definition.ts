@@ -41,6 +41,7 @@ import * as v from "valibot";
 
 import { isDay } from "#lib/dates.ts";
 import type { ListColumnsPoint } from "#lib/extensions/define.ts";
+import { SHEET_PAGE } from "#lib/never-kept.ts";
 import { recordId, wholeIn } from "#lib/schema.ts";
 
 import type { Features } from "./features.ts";
@@ -543,7 +544,7 @@ function listSchemas(
 			),
 			group: v.nullable(v.picklist(groupIds)),
 			pageIndex: wholeIn({ max: listLimits.pageIndex }),
-			pageSize: v.literal(pageSize),
+			pageSize: v.picklist([pageSize, SHEET_PAGE]),
 		}),
 		v.check((input) => jsonBytes(input) <= listLimits.bytes, m.common_error_generic),
 	);

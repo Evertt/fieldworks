@@ -27,6 +27,23 @@ describe("scannedPath", () => {
 		expect(scannedPath("https://example.com/", origin)).toBeNull();
 	});
 
+	test("leads a My24Service label to its unit here, never to the site it names", () => {
+		const old = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+		for (const url of [
+			`https://link.my24service.app/equipment:qr-scan:${old}`,
+			`https://link.shltr-group.app/location:qr-scan:${old.toUpperCase()}/`,
+		])
+			expect(scannedPath(url, origin), url).toBe(`/q/${old}`);
+		for (const url of [
+			`https://link.my24service.app/member:qr-scan:${old}`,
+			`https://link.my24service.app/equipment:qr-scan:${old}/more`,
+			"https://link.my24service.app/equipment:qr-scan:12",
+			`https://link.my24service.app/q/${old}`,
+			`http://link.my24service.app/equipment:qr-scan:${old}`,
+		])
+			expect(scannedPath(url, origin), url).toBeNull();
+	});
+
 	test("refuses our site's other paths and malformed tokens", () => {
 		for (const path of [
 			"/",

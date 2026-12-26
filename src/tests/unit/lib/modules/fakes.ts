@@ -104,6 +104,7 @@ export const gadgetsRating = listColumn<number | null, "high" | "low">({
 	filter: oneOf(["high", "low"]),
 	optionLabel: (value) => (value === "high" ? "High" : "Low"),
 	cell: {} as Component<{ value: number | null }>,
+	sheet: (value) => value,
 	align: "end",
 });
 
@@ -113,6 +114,7 @@ export const widgetsNote = listColumn<string | null>({
 	param: "note",
 	label: () => "Note",
 	cell: {} as Component<{ value: string | null }>,
+	sheet: (value) => value,
 });
 
 /** The fake modules' columns, as `contributions.gen.ts` lists them, in registry order. */

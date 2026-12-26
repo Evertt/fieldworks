@@ -33,6 +33,7 @@ export const score = listColumn<ScoreValue, ScoreFilter>({
 	filter: oneOf(scoreBands),
 	optionLabel: (value) => bandLabels[value](),
 	cell: ScoreCell,
+	sheet: ({ score }) => score,
 });
 
 export const status = listColumn<StatusValue, UnitStatus>({
@@ -43,6 +44,7 @@ export const status = listColumn<StatusValue, UnitStatus>({
 	filter: oneOf(unitStatuses),
 	optionLabel: (value) => conditionLabels.label("unitStatus", value),
 	cell: StatusCell,
+	sheet: ({ status }) => conditionLabels.label("unitStatus", status),
 });
 
 export default [score, status];

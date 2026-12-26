@@ -40,9 +40,7 @@ export const columns = withListColumns(purchasesList, {
 		enableGlobalFilter: false,
 		meta: { label: m.purchasing_expected, none: m.purchasing_no_date },
 	}),
-	total: column.accessor("total", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { label: m.purchasing_total, align: "end" },
+	total: column.money("total", {
+		meta: { label: m.purchasing_total },
 	}),
 });

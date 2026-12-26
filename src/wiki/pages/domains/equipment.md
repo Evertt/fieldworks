@@ -74,6 +74,10 @@ open the camera full screen. They open only this app's codes; another code, they
 ours, and they never go to another site. Without a camera, or with the camera refused, they offer
 to type the serial number printed under the code, which opens that unit.
 
+**Labels from My24Service.** Units and locations that were brought over keep the label they have: the
+portals' scanner knows its code and opens the unit or location here. A phone's camera app follows the
+link on such a label, so that works once the old link addresses lead to Fieldworks.
+
 **Printing the labels.** On a customer's site, the label sheet prints the QR labels of its
 locations and units: A4 with 3 × 8 labels of 70 × 37 mm, each with a code, the name, the serial
 number and where it is. One unit or one location can be printed alone.
@@ -114,8 +118,8 @@ the engineer the site's contact and access details, the customer's contact only 
 The scopes (`officeUnits()`, `engineerUnits()`, `customerUnits(access)`) take their rows from the
 access registry. See [The work record](/wiki/orders/work-record).
 
-- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={89}><code>equipment</code></SourceLink>, <SourceLink path="src/lib/server/db/schema/equipment.ts" line={57} symbol="equipmentLocation"><code>equipment_location</code></SourceLink>
-- <SourceLink path="src/lib/equipment/server/qr.ts" line={63}><code>resolveQrCode()</code></SourceLink> and <SourceLink path="src/lib/equipment/server/qr.ts" line={84}><code>qrDestination()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/equipment.ts" line={98}><code>equipment</code></SourceLink>, <SourceLink path="src/lib/server/db/schema/equipment.ts" line={64} symbol="equipmentLocation"><code>equipment_location</code></SourceLink>
+- <SourceLink path="src/lib/equipment/server/qr.ts" line={70}><code>resolveQrCode()</code></SourceLink> and <SourceLink path="src/lib/equipment/server/qr.ts" line={95}><code>qrDestination()</code></SourceLink>
 - <SourceLink path="src/routes/q/[token]/+server.ts" line={17} symbol="GET">the <code>/q/[token]</code> route</SourceLink>
 - <SourceLink path="src/lib/equipment/labels/labels.remote.ts" line={18}><code>getLabelSheet</code></SourceLink>
 - <SourceLink path="src/lib/equipment/detail/service-history.remote.ts" line={18}><code>getServiceHistory</code></SourceLink>

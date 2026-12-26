@@ -24,6 +24,8 @@ import {
 } from "@tanstack/svelte-table";
 import type { Component } from "svelte";
 
+import type { SheetValue } from "#lib/spreadsheet.ts";
+
 import { defaultColumnPinningFeature } from "./default-pinning.ts";
 import { sortGroupsFirst } from "./grouping.ts";
 import { inAnyRange, type RangeGrammar } from "./ranges.ts";
@@ -119,6 +121,25 @@ export interface DataTableColumnMeta {
 	 * under it, e.g. `(row) => row.customer.code`. For a table with all its rows in the browser.
 	 */
 	alsoSearch?: (row: any) => string;
+	/**
+	 * In the spreadsheet of the list (`sheet.ts`), what its value is there: an enum's label
+	 * (`column.enum()` sees to it), an amount (`column.money()`). For a value that isn't text, a
+	 * number or a day, or that the cell shows by another name.
+	 */
+	sheetValue?: (value: any) => SheetValue;
+	/** Its name there, if its `label` says more than its value does: "Period", for the start. */
+	sheetLabel?: () => string;
+	/**
+	 * Columns beside it there: what its cell shows besides its value, e.g. `[customerCode]`.
+	 * `false`: it isn't in it, as another column says the same.
+	 */
+	sheet?: false | readonly SheetColumn[];
+}
+
+/** A column of a list's spreadsheet. */
+export interface SheetColumn {
+	label: () => string;
+	value: (row: any) => SheetValue;
 }
 
 /** What the helpers below read of a column (one of TanStack's). */

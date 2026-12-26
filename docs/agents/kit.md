@@ -377,6 +377,9 @@ There is no live query per record: SvelteKit keeps its stream open until the bro
 - **Format** through `#lib/i18n/format.ts`, by its named formats where one fits: `formatShortDay`,
   `formatLongDay`, `formatMonth`, `formatWholeEuros`, `formatPercent(value, { basis })`,
   `formatStopwatch(ms, { hours })`. `named-formats.spec.ts` refuses a copy.
+- **A spreadsheet to download** is `toWorkbook(rows)` and `saveWorkbook()` (`#lib/spreadsheet.ts`), an
+  Excel file: text stays text, amounts are `new Cents(…)`, days and moments go in as they are. A list
+  has one already (`docs/agents/lists.md`, "The spreadsheet").
 - **What a line comes to** (a quantity times a price, a cost or an hourly rate) is
   `lineAmount(quantity, unitPrice)` (`#lib/amounts.ts`), in SQL `lineAmountSql()`
   (`#lib/server/amounts.ts`): whole hundredths of a unit, halves of a cent away from zero, so both

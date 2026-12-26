@@ -6,7 +6,7 @@ import { getAbsences } from "#lib/engineers/ui/availability.remote.ts";
 import { getTriage } from "#lib/orders/remotes.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
 import { planning } from "#modules/workforce/server/read.ts";
-import { csv } from "#modules/workforce/week.ts";
+import { hoursSheet } from "#modules/workforce/week.ts";
 import {
 	getWeek,
 	getMonth,
@@ -209,7 +209,7 @@ test("a planner learns that someone is away, never why, since when or until when
 		expect(planner.sheet).toMatchObject({ details: false, absences: [] });
 		expect(planner.worker).toMatchObject({ used: 0, total: 0 });
 		expect(planner.worker.days.every((d) => d.away && d.absence === 0)).toBe(true);
-		expect(csv(planner.sheet)).not.toContain("Paid absence");
+		expect(hoursSheet(planner.sheet)[0]).not.toContain("Paid absence");
 		const manager = await sheetOf(north.owner);
 		expect(manager.sheet.details).toBe(true);
 		expect(manager.sheet.absences.map((a) => a.row.id)).toEqual(
@@ -217,7 +217,7 @@ test("a planner learns that someone is away, never why, since when or until when
 		);
 		expect(manager.worker.days[0]).toMatchObject({ away: false });
 		expect(manager.worker.days[0].absence).toBeGreaterThan(0);
-		expect(csv(manager.sheet)).toContain("Paid absence");
+		expect(hoursSheet(manager.sheet)[0]).toContain("Paid absence");
 
 		// Nor from the record's own history, though a manager reads it.
 		const history = { type: "workforce_absence" as const, id: String(leave) };
@@ -277,7 +277,7 @@ test("a New Year week uses the contract in force on each weekday, CSV escapes fo
 	const [worker] = report.team;
 	expect(worker.weekly).toBe(2040);
 	worker.name = '=1+1,"after"';
-	expect(csv(report)).toContain(`"'=1+1,""after"""`);
+	expect(hoursSheet(report).map((row) => row[0])).toContain('=1+1,"after"');
 });
 
 test("managers register and correct team time without crossing tenants or losing a version", async () => {
@@ -296,8 +296,8 @@ test("managers register and correct team time without crossing tenants or losing
 	expect(await as(north.owner, () => submit(manageTime, change))).toMatchObject({ status: 200 });
 	expect(await as(north.owner, () => submit(manageTime, change))).toHaveProperty("issues");
 	expect((await team()).total).toBe(120);
-	expect(csv(await month())).toContain("2032-02-29");
-	expect(csv(await month())).not.toContain("2032-03-01");
+	expect(hoursSheet(await month())[0]).toContain("2032-02-29");
+	expect(hoursSheet(await month())[0]).not.toContain("2032-03-01");
 	expect(
 		await value(
 			"select count(*) from activity where subject_type='workforce_time' and subject_id=?",

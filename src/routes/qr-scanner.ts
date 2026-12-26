@@ -1,10 +1,11 @@
 /**
  * What the portals' QR scanner (`qr-scanner.svelte`) does with what it reads: a code of this app's
  * units and locations is the URL `<origin>/q/<token>` (`qrUrl()`), whose redirect leads each portal
- * to the unit or location (`src/routes/q/[token]/+server.ts`). Anything else, another site's URL
+ * to the unit or location (`src/routes/q/[token]/+server.ts`). A My24Service label's leads the same
+ * way, by the id in its link, without asking the site it names. Anything else, another site's URL
  * included, is not ours, and the scanner never goes there.
  */
-import { qrTokenPattern } from "#lib/equipment/index.ts";
+import { oldLabelCode, qrTokenPattern } from "#lib/equipment/index.ts";
 
 /**
  * The path a scanned code leads to in the app (`/q/<token>`), or null when it isn't one of ours: a
@@ -17,6 +18,8 @@ export function scannedPath(text: string, origin: string): string | null {
 	} catch {
 		return null;
 	}
+	const old = url.protocol === "https:" ? oldLabelCode(url.pathname) : undefined;
+	if (old) return `/q/${old}`;
 	if (url.origin !== origin) return null;
 	const token = /^\/q\/([^/]+)\/?$/.exec(url.pathname)?.[1];
 	return token && qrTokenPattern.test(token) ? `/q/${token}` : null;

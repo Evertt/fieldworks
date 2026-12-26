@@ -11,7 +11,7 @@ import {
 	updateLocation,
 } from "#lib/equipment/server/locations.ts";
 import {
-	findQrTarget,
+	findQrTargets,
 	newQrToken,
 	qrDestination,
 	resolveQrCode,
@@ -281,21 +281,15 @@ describe("QR codes", () => {
 	});
 
 	test("a token is found whichever the tenant, and not one that isn't a token", async () => {
-		expect(await findQrTarget(unitToken)).toEqual({
-			kind: "unit",
-			organizationId: "north",
-			id: 100,
-			serialNumber: "SN-1",
-		});
-		expect(await findQrTarget(locationToken)).toEqual({
-			kind: "location",
-			organizationId: "north",
-			id: 50,
-		});
-		expect(await findQrTarget(southToken)).toMatchObject({ organizationId: "south", id: 200 });
-		expect(await findQrTarget("ffffffffffffffffffffffff")).toBeUndefined();
-		expect(await findQrTarget("100")).toBeUndefined();
-		expect(await findQrTarget(unitToken.toUpperCase())).toBeUndefined();
+		expect(await findQrTargets(unitToken)).toEqual([
+			{ kind: "unit", organizationId: "north", id: 100, serialNumber: "SN-1" },
+		]);
+		expect(await findQrTargets(locationToken)).toEqual([
+			{ kind: "location", organizationId: "north", id: 50 },
+		]);
+		expect(await findQrTargets(southToken)).toMatchObject([{ organizationId: "south", id: 200 }]);
+		for (const token of ["ffffffffffffffffffffffff", "100", unitToken.toUpperCase()])
+			expect(await findQrTargets(token), token).toEqual([]);
 	});
 
 	test("it leads the office to its page, a field engineer into the portal, a customer to the unit's page", async () => {
@@ -326,5 +320,29 @@ describe("QR codes", () => {
 			target: { organizationId: "south" },
 			viewer: "office",
 		});
+	});
+
+	test("a label from before Fieldworks opens the unit of the organization who scans it is in", async () => {
+		const old = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+		const place = "0f8fad5b-d9cb-469f-a165-70867728950e";
+		// South, their partner, has a copy of the unit, with the same label.
+		await db.run(sql`update equipment set old_qr_code = ${old}`);
+		await db.run(sql`update equipment_location set old_qr_code = ${place} where id = 50`);
+		expect(await resolveQrCode(old, "field")).toMatchObject({
+			target: { kind: "unit", id: 100 },
+			viewer: "engineer",
+		});
+		expect(await resolveQrCode(old, "southern")).toMatchObject({ target: { id: 200 } });
+		// Someone in both opens it where they are now.
+		await db.run(sql`insert into member (id, organization_id, user_id, role, created_at)
+			values ('m5', 'south', 'both', 'member', 0)`);
+		expect(await resolveQrCode(old, "both", "south")).toMatchObject({ target: { id: 200 } });
+		expect(await resolveQrCode(old, "both", "north")).toMatchObject({ target: { id: 100 } });
+		await db.run(sql`delete from member where id = 'm5'`);
+		expect(await resolveQrCode(place, "office")).toMatchObject({
+			target: { kind: "location", id: 50 },
+		});
+		expect(await resolveQrCode(place, "southern")).toBeUndefined();
+		expect(await resolveQrCode("7c9e6679-7425-40de-944b-000000000000", "office")).toBeUndefined();
 	});
 });

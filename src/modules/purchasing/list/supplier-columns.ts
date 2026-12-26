@@ -20,7 +20,10 @@ export const columns = withListColumns(suppliersList, {
 				secondary: row.original.city ?? "",
 			}),
 		enableHiding: false,
-		meta: { label: m.purchasing_supplier_name },
+		meta: {
+			label: m.purchasing_supplier_name,
+			sheet: [{ label: m.purchasing_city, value: (row: SupplierRow) => row.city }],
+		},
 	}),
 	contactName: column.accessor("contactName", {
 		cell: ({ getValue }) => getValue() || "—",

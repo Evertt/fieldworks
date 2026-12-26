@@ -22,6 +22,7 @@ export const ownStatus = listColumn<OwnStatus, number | null>({
 	searchLabel: m.automations_search_statuses,
 	follows: ["progress_status"],
 	cell: StatusCell,
+	sheet: ({ name }) => name,
 });
 
 export default [ownStatus];

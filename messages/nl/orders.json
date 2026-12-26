@@ -111,6 +111,7 @@
 	"orders_site": "Vestiging",
 	"orders_detail_location": "Locatie",
 	"orders_field_units": "Apparaten",
+	"orders_sheet_serial_number": "Serienummer (eerste apparaat)",
 	"orders_units": "Apparaten",
 	"orders_units_add": "Apparaten toevoegen",
 	"orders_units_search": "Zoek apparaten…",
