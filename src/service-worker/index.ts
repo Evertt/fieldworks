@@ -608,3 +608,50 @@ self.addEventListener("message", (event) => {
 			break;
 	}
 });
+
+/** A push message's notification, as the server writes it (`sendPush()`, `#lib/server/push/send.ts`). */
+interface PushedNotification {
+	title: string;
+	body: string;
+	navigate: string;
+	tag: string;
+	lang: string;
+}
+
+/**
+ * Shows a push message. Always: a browser takes the permission away from a site that gets one and
+ * shows nothing. (Safari hands over a declarative message without its data, and shows that itself.)
+ */
+self.addEventListener("push", (event) => {
+	const pushed = (event.data?.json() as { notification?: PushedNotification } | undefined)
+		?.notification;
+	if (!pushed) return;
+	const { title, body, navigate, tag, lang } = pushed;
+	event.waitUntil(
+		self.registration.showNotification(title, {
+			body,
+			tag,
+			lang,
+			icon: "/icon-192.png",
+			data: { navigate },
+		}),
+	);
+});
+
+/** Opens what the notification is about: in a window of the app if there is one, else in a new one. */
+self.addEventListener("notificationclick", (event) => {
+	event.notification.close();
+	const { navigate = "/" } = (event.notification.data ?? {}) as { navigate?: string };
+	event.waitUntil(
+		(async () => {
+			const [open] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+			try {
+				await open.focus();
+				if (await open.navigate(navigate)) return;
+			} catch {
+				// No window, or one this worker may not lead elsewhere.
+			}
+			await self.clients.openWindow(navigate);
+		})(),
+	);
+});

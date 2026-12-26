@@ -56,6 +56,14 @@ type Listener = (change: Change) => void;
 /** The listeners of each organization's changes. */
 const listeners = new Map<string, Set<Listener>>();
 
+/** Told of every organization's changes, for what the server does by itself (push messages). */
+const everywhere = new Set<(organizationId: string) => void>();
+
+/** Calls `listener` with the organization of each change from now on, right after its commit. */
+export const onAnyChange = (listener: (organizationId: string) => void) => {
+	everywhere.add(listener);
+};
+
 /** When each organization's records of a type last changed (epoch ms), by `<organization>/<type>`. */
 const lastChanged = new Map<string, number>();
 
@@ -105,6 +113,7 @@ export function announceChange(
 		recordChanged.set(`${organizationId}/${type}/${details.id}/${streamOf(change)}`, change.at);
 	}
 	for (const listener of listeners.get(organizationId) ?? []) listener(change);
+	for (const listener of everywhere) listener(organizationId);
 }
 
 /** When the organization's records of any of `types` last changed here, or 0. */

@@ -1,8 +1,9 @@
 /**
- * Work done in a tenant that isn't the request's own: the system's (`asSystem()`, `./system.ts`) or a
- * developer's (`asDeveloperIn()`, `#lib/server/bug-reports/developers.ts`). `requireUser()`,
+ * Work done in a tenant that isn't the request's own: the system's (`asSystem()`, `./system.ts`), a
+ * developer's (`asDeveloperIn()`, `#lib/server/bug-reports/developers.ts`) or what a push message tells
+ * its reader (`asSubscriber()`, `#lib/server/push/subscriber.ts`). `requireUser()`,
  * `requireTenant()` and `perRequest()` answer for the run instead of the request. `startRun()` checks
- * nobody's rights, so it isn't in the barrel, and only those two may import it (`developers.spec.ts`).
+ * nobody's rights, so it isn't in the barrel, and only those three may import it (`developers.spec.ts`).
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 

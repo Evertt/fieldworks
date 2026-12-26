@@ -8,6 +8,7 @@
 
 	import favicon from "#lib/assets/favicon.svg";
 	import ProgressBar from "#lib/components/progress-bar.svelte";
+	import { keepPush } from "#lib/notifications/push.ts";
 	import { dismissSplash } from "#lib/splash.ts";
 	import ThemeProvider from "#lib/themes/theme-provider.svelte";
 	import { getMode, getTheme } from "#lib/themes/theme.remote.ts";
@@ -31,6 +32,7 @@
 		document.documentElement.dataset.hydrated = "";
 		dismissSplash();
 		keepTimeZone();
+		if (!__MOBILE_BACKEND__) void keepPush();
 		if (tookNewVersion()) toast.info(m.common_new_version_loaded());
 	});
 

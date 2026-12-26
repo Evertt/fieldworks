@@ -17,12 +17,15 @@ import { auth, loadTenant } from "#lib/server/auth/index.ts";
 import { logServerError } from "#lib/server/logs/log.ts";
 import { handleTiming } from "#lib/server/logs/timing.ts";
 import { handleMobileApp } from "#lib/server/mobile-app.ts";
+import { sendPushOnChange } from "#lib/server/push/index.ts";
 import { handleTimeZone } from "#lib/server/time-zone.ts";
 import { deferStylesheets } from "#lib/splash.ts";
 import { MODE_COOKIE, parseMode, parseTheme, THEME_COOKIE } from "#lib/themes/index.ts";
 
 // The order types read as the request's tenant named them, wherever the server shows one.
 nameOrderTypesOnServer();
+// The bell's notifications also reach the phones and computers that turned them on.
+sendPushOnChange();
 
 /**
  * With `DEV_REMOTE_DELAY_MS` set, holds up each remote function call (and each page's server data,
@@ -135,7 +138,8 @@ const isPublic = (pathname: string) =>
 const isIntegration = (routeId: string | null) => routeId?.startsWith("/(api)/") ?? false;
 
 /**
- * Pages of every signed-in role, each with a gate of its own: their account (`/account`), the bug reports' upload (`/bug-reports`,
+ * Pages of every signed-in role, each with a gate of its own: their account (`/account`), where a
+ * push message leads (`/notifications/<id>`, on to its record's page in their shell), the bug reports' upload (`/bug-reports`,
  * the office's and the engineer portal's record button), the orders' photos (`/photos/<id>`, for
  * whoever may read the order, in every shell: `servePhoto()`), the records' documents
  * (`/documents/…`, for whoever may read each: `defineDocuments()`), the orders' work
@@ -144,6 +148,7 @@ const isIntegration = (routeId: string | null) => routeId?.startsWith("/(api)/")
  */
 const isForAnyRole = (routeId: string | null) =>
 	routeId === "/account" ||
+	routeId === "/notifications/[id]" ||
 	routeId === "/bug-reports" ||
 	routeId === "/photos/[id]" ||
 	routeId === "/work-orders/[id]" ||

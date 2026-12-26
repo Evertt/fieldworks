@@ -37,6 +37,11 @@ export const variables = defineEnvVars({
 			"Optional, for tests. A file that mail is appended to (one JSON object per line) instead of being sent or logged.",
 		schema: (value) => value || undefined,
 	},
+	PUSH_KEYS: {
+		description:
+			"Optional. The key pair that signs push messages (`node scripts/push-keys.ts` makes one; keep it, as another pair ends every subscription). Without it, nobody can turn on notifications on their phone or computer.",
+		schema: (value) => value || undefined,
+	},
 	OPS_TOKEN: {
 		description:
 			"Optional. The operations token a cron sends (`Authorization: Bearer <token>`) to start the daily jobs at `/_ops/daily` and the simulations' tick at `/_ops/tick` (on Cloudflare the Cron Trigger, `cloudflare/entry.ts`); on Cloudflare it also guards `/_ops/import`. Without it, nothing can start them.",

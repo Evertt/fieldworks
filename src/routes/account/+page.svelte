@@ -10,6 +10,7 @@
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
+	import PushCard from "#lib/notifications/push-card.svelte";
 
 	import PublicShell from "../public-shell.svelte";
 	import { changePassword, getAccount, renameAccount } from "./account.remote.ts";
@@ -50,6 +51,7 @@
 			</form>
 		</Card.Content>
 	</Card.Root>
+	{#if !__MOBILE_BACKEND__}<PushCard />{/if}
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{m.auth_password_change()}</Card.Title>
