@@ -1,0 +1,142 @@
+<!--
+	@component
+	What a finger does in the mobile app besides tapping (docs/agents/mobile.md): pulling a page down
+	from its top refreshes it, and pulling a dialog down, which comes up from the foot of the screen
+	(`touch.css`), closes it. It also keeps that dialog above the keyboard (`--keyboard`). Only the
+	app has it (`src/routes/+layout.svelte`).
+-->
+<script lang="ts">
+	import { refreshAll } from "$app/navigation";
+	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
+	import { onMount } from "svelte";
+
+	/** How far the finger goes for it to count, in px. */
+	const enough = 90;
+
+	let pulled = $state(0);
+	let refreshing = $state(false);
+
+	/** The dialog, or else the page, that a finger put down on `target` pulls; what draws or pans itself isn't. */
+	function pullable(target: EventTarget | null) {
+		if (!(target instanceof Element)) return undefined;
+		if (
+			target.closest(
+				'canvas, input, textarea, select, .maplibregl-map, [role="menu"], [role="listbox"]',
+			)
+		)
+			return undefined;
+		const dialog = target.closest<HTMLElement>('[data-slot="dialog-content"]');
+		for (let at = target.parentElement; at && at !== dialog; at = at.parentElement) {
+			if (at.scrollTop > 0 && at !== document.scrollingElement) return undefined;
+		}
+		if (dialog) return dialog.scrollTop > 0 ? undefined : dialog;
+		const isCovered = document.querySelector(
+			':is([role="dialog"], [role="alertdialog"])[data-state="open"], [data-qr-scanner]',
+		);
+		return isCovered || scrollY > 0 || refreshing ? undefined : "page";
+	}
+
+	async function refresh() {
+		refreshing = true;
+		// Long enough to see that it did something.
+		await Promise.allSettled([refreshAll(), new Promise((go) => setTimeout(go, 600))]);
+		refreshing = false;
+	}
+
+	function followFingers() {
+		let what: ReturnType<typeof pullable>;
+		let from = { x: 0, y: 0 };
+		let by = 0;
+
+		function start({ touches, target }: TouchEvent) {
+			what = touches.length === 1 ? pullable(target) : undefined;
+			from = { x: touches[0].clientX, y: touches[0].clientY };
+			by = 0;
+		}
+		function move({ touches }: TouchEvent) {
+			if (!what) return;
+			const x = touches[0].clientX - from.x;
+			const y = touches[0].clientY - from.y;
+			// Sideways, or up first: it scrolls, or swipes back.
+			if (by === 0 && (y < 0 || Math.abs(x) > y)) {
+				if (Math.abs(x) + Math.abs(y) > 8) what = undefined;
+				return;
+			}
+			by = Math.max(0, y);
+			if (what === "page") pulled = by;
+			else {
+				what.style.transition = "none";
+				what.style.transform = `translateY(${by}px)`;
+			}
+		}
+		function end() {
+			const dialog = what === "page" ? undefined : what;
+			if (what === "page" && by >= enough) void refresh();
+			if (dialog && by > 0) {
+				dialog.style.transition = "";
+				if (by >= enough) {
+					// It leaves from where the finger let go.
+					dialog.style.setProperty("--pulled", `${by}px`);
+					dialog.style.transform = "";
+					dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+				} else dialog.style.transform = "";
+			}
+			what = undefined;
+			by = 0;
+			pulled = 0;
+		}
+		const listeners = { touchstart: start, touchmove: move, touchend: end, touchcancel: end };
+		for (const [type, listener] of Object.entries(listeners)) {
+			document.addEventListener(type, listener as EventListener, { passive: true });
+		}
+		return () => {
+			for (const [type, listener] of Object.entries(listeners)) {
+				document.removeEventListener(type, listener as EventListener);
+			}
+		};
+	}
+
+	/** iOS lays the keyboard over the page, where what's fixed to its foot would be under it. */
+	function followKeyboard() {
+		const view = visualViewport;
+		if (!view) return;
+		const measure = () => {
+			const covered = Math.max(0, innerHeight - view.height - view.offsetTop);
+			document.documentElement.style.setProperty("--keyboard", `${Math.round(covered)}px`);
+		};
+		view.addEventListener("resize", measure);
+		view.addEventListener("scroll", measure);
+		return () => {
+			view.removeEventListener("resize", measure);
+			view.removeEventListener("scroll", measure);
+		};
+	}
+
+	onMount(followFingers);
+	onMount(followKeyboard);
+
+	const shown = $derived(refreshing ? 1 : Math.min(1, pulled / enough));
+</script>
+
+{#if shown > 0}
+	<div
+		class="pointer-events-none fixed inset-x-0 top-[calc(var(--safe-area-top)+4rem)] z-40 flex justify-center"
+		role={refreshing ? "status" : undefined}
+		data-pull={refreshing ? "refreshing" : "pulling"}
+	>
+		<span
+			class="flex size-10 items-center justify-center rounded-full border bg-card text-primary shadow-md"
+			style:opacity={shown}
+			style:transform="scale({0.6 + shown * 0.4})"
+		>
+			{#if refreshing}
+				<Spinner class="size-5" aria-label={m.common_refreshing()} />
+			{:else}
+				<ArrowDownIcon
+					class={["size-5 transition-transform", shown === 1 && "rotate-180"]}
+					aria-hidden="true"
+				/>
+			{/if}
+		</span>
+	</div>
+{/if}

@@ -83,6 +83,66 @@
 	overflow-y: auto;
 }
 
+/* In the mobile app a dialog comes up from the foot of the screen, over the keyboard, with a grip:
+   pulling it down closes it (`src/mobile/app-touch.svelte`). A question that wants an answer (an
+   alert dialog) stays in the middle. */
+@media (max-width: 40rem) {
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog]) {
+		top: auto;
+		bottom: var(--keyboard, 0px);
+		left: 0;
+		max-width: none;
+		max-height: calc(100% - var(--safe-area-top) - var(--keyboard, 0px) - 1rem);
+		padding-top: 1.75rem;
+		padding-bottom: calc(max(var(--safe-area-bottom) - var(--keyboard, 0px), 0px) + 1.25rem);
+		border-radius: 1.25rem 1.25rem 0 0;
+		overscroll-behavior: contain;
+		translate: none;
+		transition: transform 0.2s ease-out;
+	}
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog])::before {
+		content: "";
+		position: absolute;
+		top: 0.5rem;
+		left: 50%;
+		width: 2.25rem;
+		height: 0.3125rem;
+		translate: -50% 0;
+		border-radius: 9999px;
+		background-color: color-mix(in oklab, var(--foreground) 22%, transparent);
+	}
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog])[data-state="open"] {
+		animation: sheet-up 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+	}
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog])[data-state="closed"] {
+		animation: sheet-down 0.2s ease-in both;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog])[data-state] {
+		animation-duration: 1ms;
+	}
+}
+@keyframes sheet-up {
+	from {
+		transform: translateY(100%);
+	}
+}
+@keyframes sheet-down {
+	from {
+		transform: translateY(var(--pulled, 0px));
+	}
+	to {
+		transform: translateY(100%);
+	}
+}
+
+/* Android shrinks the page for the keyboard, which would lift the tabs onto it. */
+[data-app="android"]:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus)
+	[data-tab-bar] {
+	display: none;
+}
+
 /* The search is at the top, and what it finds stays above the keyboard, which covers the page. */
 [data-touch] [data-slot="dialog-content"][data-command-dialog] {
 	top: calc(var(--safe-area-top) + 0.5rem);
