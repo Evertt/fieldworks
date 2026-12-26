@@ -1,16 +1,103 @@
 # Fieldworks on a phone, from defect to resolution
 
-27 December 2026 · Proposed implementation plan · No steps implemented
+27 December 2026 · One plan for the mobile app · Nothing here has been built
 
 **An engineer should be able to inspect a door, put the phone away halfway through, finish the
 visit and leave without reconstructing anything in the van.** A planner should know which promise
 is at risk. A customer should know what failed, what was done and who still owes them an answer.
 
-Make one difficult case excellent first. A fire door fails one check, reception drops, a colleague
-changes the work, the customer reviews the result and a return visit is needed. A routine job
-without a checklist should get shorter along the way.
+Claude and Astra each reviewed the app, wrote a plan, and then compared the two. This plan merges
+what both said in those comparisons, and replaces both plans. The front has Claude's framing,
+evidence and decisions. The steps and their tests are Astra's. The order of the releases is the one
+Astra proposed after reading Claude's plan, and Claude divided the steps over them. Where the two
+still differ, it's a decision for Evert, below. Astra hasn't read this merged version yet.
 
-The target visit takes this shape.
+The reviews have the screenshots: [Claude's](https://claude.ai/artifact/YEdMntkYvJLjf5pCL7bWq1), in
+Dutch, and Astra's, mostly in English, on Evert's Mac in
+`~/.codex/visualizations/2026/12/26/01a2b440-7943-7c63-92fe-3a24be940ea3/Fieldworks/index.html`.
+
+## The order
+
+| Release                            | What people notice                                                                                                          | Steps                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| 1. Safe to use on real jobs        | No lost work, no choices off the screen, no surprising totals. A signature stays under what was signed.                     | R1–R8, H1–H5, P4, M1, M2 |
+| 2. A trustworthy visit             | The job page says how far you are. The customer gets a page of their own to sign. It ends with a receipt and the next stop. | F1, F2, H6, H7           |
+| 3. A dependable working day        | A visit works without a connection, signing included. Larger text and VoiceOver work, and the Dutch reads well everywhere.  | O1–O7, M3–M5             |
+| 4. A complete service loop         | The planner sees the most urgent first. Every rejected point has an owner. The customer opens the app on the answer.        | P1–P3, P5, P6, C1–C6     |
+| 5. An exceptional day in the field | An inspection guides you point by point, if a test with engineers shows that it helps. Time takes one tap.                  | F3–F6, M6                |
+
+A release says when the whole of it should be ready, not when its work may start. Where someone has
+time, begin O1, P1, P2 and M3 alongside release 1. The
+[architecture plan](../reviews/2026-12-26-architecture/joint-recommendation.md) lets one company go
+first, and what that company runs into may change the order of releases 2 to 5.
+
+## Release 1: before an engineer uses it on a real job
+
+| Step   | What goes wrong now                                                                                                                                                                      | How sure                              | Size    |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------- |
+| R1     | After "Afkeur" the form is wider than the phone. In portrait "Eindstadium" can't be chosen, and in English neither can "Final stage".                                                    | Both, measured                        | small   |
+| R4     | Both people sign, the app refuses, the engineer then rejects a point, and the old signatures count for the new result.                                                                   | Astra, repeated by Claude             | small   |
+| R5     | One tap counts as a signature. A job was completed with two dots.                                                                                                                        | Astra, repeated by Claude             | small   |
+| R2     | "Op telefoon bewaren" for a note always answers "Schrijf een notitie", also online.                                                                                                      | Astra, seen, and the cause is in code | small   |
+| M2     | After a search an iPhone SE stays zoomed in. The customer's "Facturen" loses its way back.                                                                                               | Astra, seen                           | small   |
+| R3     | A part that was picked but not saved is gone after completing the job, without a warning.                                                                                                | Claude, seen                          | medium  |
+| R7     | Without a connection the app says "Er ging iets mis" and shows no offline bar.                                                                                                           | Both, seen                            | medium  |
+| R6     | A field stays red after it's been corrected.                                                                                                                                             | Both, seen                            | medium  |
+| R8     | A half-filled new order is lost by touching a tab.                                                                                                                                       | Both, seen                            | medium  |
+| M1     | Dutch words fall out of their buttons, and two fire doors look the same.                                                                                                                 | Claude, seen                          | medium  |
+| H2     | The first time entry replaces the order's hours without a word: 41 hours 30 became 2 minutes.                                                                                            | Astra, seen, and in code              | medium  |
+| P4     | Creating an order ended on an error page, while the order existed.                                                                                                                       | Claude, seen once, cause unknown      | unknown |
+| H1, H3 | Nothing says what's missing before people sign, and nobody sees what they sign for.                                                                                                      | Both, seen                            | large   |
+| H4     | A change on another phone can still end up under a signature.                                                                                                                            | In code                               | large   |
+| H5     | The work order is made again from the current order each time. An engineer may add return travel after completion, so a later download can say something else under the same signatures. | Both, in code                         | large   |
+
+R4 is the quick repair, and H4 and H5 are the lasting one. R4 alone isn't enough for a real job.
+
+**How sure.** _Repeated_ means that one of us found it and the other made it happen again. _Seen_
+means that it happened in a review. _In code_ means that the source allows it, and nobody has tried
+it in the app. The sizes are Claude's rough guesses, to compare steps with each other.
+
+| Release | Small  | Medium             | Large              |
+| ------- | ------ | ------------------ | ------------------ |
+| 2       | F1     | F2, H6, H7         |                    |
+| 3       | M5     | O1, O2, M3, M4     | O3, O4, O5, O6, O7 |
+| 4       | P2, P3 | P1, C1–C6          | P5, P6             |
+| 5       |        | F3, F4, F5, F6, M6 |                    |
+
+## What only Evert can decide
+
+| Decision                                                                                                                                                                                                                          | Needed for |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| What exactly does a customer sign for: result, hours, parts, photos?                                                                                                                                                              | H3         |
+| Are typed hours an estimate, or an agreement? Also open in the architecture plan                                                                                                                                                  | H2         |
+| Does a rejected point always need a follow-up, who picks it up, and what may the customer see?                                                                                                                                    | P6, C1, C5 |
+| May the first company try the app on staging before H1–H5 are done? The architecture plan keeps nothing that's done in that trial, and no customer gets its mail. Claude would allow it. Astra wants the signed record kept first | the trial  |
+| One button for notes instead of two? [offline.md](my24service/offline.md) chose two on purpose. Claude and Astra both advise one                                                                                                  | O2         |
+| Must the customer's own page (H6) be there before the first real signature? Claude thinks so. Astra puts it right after release 1                                                                                                 | release 1  |
+
+Signing without a connection isn't in this table. The
+[product discovery](../ux-discovery/2026-10-23-fieldworks-discovery.md) calls it a must, so O7 ships.
+It comes last, the server still confirms the completed order, and what happens in a conflict is
+designed first.
+
+## Keep as it is
+
+- Accepting a report with the assistant's proposal, filled in and still editable.
+- The customer's timeline, which changes while they look at it.
+- The unit's history.
+- The day list, and the foot button that joins the tab bar.
+- The van's own stock first when choosing parts.
+- The new order in steps, with the contact filled in.
+- "De klant kan niet tekenen", with a reason that both the office and the customer can read.
+- Typing a serial number when scanning doesn't work.
+- The parts cart's "before and after" of the credit. Use it for other totals that change, too.
+
+**Not at all:** a button "Alles goed" for a whole checklist. Judging each point is the inspection.
+
+**Limits.** Both reviews used iPhone simulators and demo data. No Android, no VoiceOver, no real
+phone at a real door, and nobody but the reviewers.
+
+## The visit this builds
 
 ```text
 My work → Right door and access → Start → Visit overview
@@ -30,44 +117,20 @@ My work → Right door and access → Start → Visit overview
 The engineer can always return to this overview. The customer sees only the agreed public
 facts. The planner can follow an outstanding action to its source.
 
-This combines the [Claude review](https://claude.ai/artifact/YEdMntkYvJLjf5pCL7bWq1) on `7c5303b6`
-and the Codex iOS review _Can I leave the site?_ on `386ea839`. Only documents changed between
-those revisions. Both used disposable data and Simulator. Neither measured production frequency
-or observed customers doing their own jobs. The plan includes the reproductions so it can be used
-without the review artifacts.
+Make one difficult case excellent first. A fire door fails one check, reception drops, a colleague
+changes the work, the customer reviews the result and a return visit is needed. A routine job
+without a checklist should get shorter along the way.
 
-Take Claude's guided inspection and suggested visit seriously. Make both easy to try and
-easy to correct. Use the Codex review's test for the result. Can the engineer leave, can
-the customer explain what they signed, and can the office act on what remains? That is
-why guidance keeps an overview, scheduling keeps the complaint in view and sign-off waits
-for an authoritative review.
+## How to use the steps
 
-The [product discovery](../ux-discovery/2026-10-23-fieldworks-discovery.md#6-insights-and-design-principles)
-sets the order of investment. Trustworthy observations at the door make equipment status useful,
-which makes proactive planning possible. Selling the next repair comes later.
-
-## How to ship it
+The rest of this plan is reference: open a step when you work on it. The letters group steps by
+subject, and the table above says which release each belongs to.
 
 Use the IDs as work items. Each step names its immediate prerequisites in parentheses. **Start**
 means it can run against the existing product. Each **Prove it** is an independent acceptance test.
 Seed the named starting state directly in the test fixture. A later feature can use a fixed example
 of an earlier step's output while its UI is under construction. Do not rely on a previous test's
-side effects. No phase needs a single large merge.
-
-| Release                                                                  | Outcome                                                                                           | Required steps                                       |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| [1. Repairs](#1-repair-the-visit-people-use-today)                       | Ship narrow fixes as each passes. Stop silent omissions and stale signatures on the current form. | R1–R8                                                |
-| [2. Handover](#2-make-the-reviewed-work-the-signed-work)                 | Pilot the whole online visit with a reproducible work order.                                      | R1–R8, H1–H7 and the phone checks for these surfaces |
-| [3. Fieldwork](#3-design-for-the-engineer-at-the-door)                   | Guide an inspection while preserving free movement and an overview.                               | F1–F6, following the pilot in F3                     |
-| [4. Poor reception](#4-finish-the-work-when-reception-fails)             | Enable queued operations individually. Trial offline sign-off last.                               | O1–O7, with O7 a separate opt-in                     |
-| [5. Follow-through](#5-give-the-planner-and-customer-the-same-answer)    | Make every unresolved finding actionable across roles.                                            | P1–P6, C1–C6                                         |
-| [Phone foundations](#6-make-the-phone-work-in-dutch-and-at-larger-sizes) | Apply throughout, starting with the existing screens.                                             | M1–M6                                                |
-
-**Start with the failures that lose work or invalidate trust.** Take R1–R5, M1 and M2 first.
-Start P1 and P2 alongside them if a planner is available. Start the O1 failure tests
-immediately. Ship layout and data-loss fixes before changing navigation. H3–H6 are the
-critical work for trusting the signed document. C1–C3 can proceed while guided inspection
-and offline work are in trial.
+side effects. No release needs a single large merge.
 
 Paths below start in `src/`. Route groups such as `(field)` live in `src/routes/`, and
 Checklists, Condition and Materials live in `src/modules/`. See the
@@ -88,10 +151,6 @@ Checklists, Condition and Materials live in `src/modules/`. See the
 - **Separate the work done from today's state.** The customer can compare a stable signed
   record with current follow-up. A visit can end with an unresolved finding. A technical
   condition score, an inspection result and permission to use equipment are different facts.
-- **Keep the best existing interactions.** Retain day grouping, the compact foot action,
-  manual serial lookup, van-first stock selection, contact prefill, the editable suggested
-  visit, the live customer timeline and the explicit unsigned route. Borrow the parts cart's
-  before-and-after balance for any surprising change to a total.
 
 ### Reusable acceptance cases
 
@@ -109,7 +168,7 @@ organization.
 | Queue  | More than 50 old routine reports, a new urgent one, one overdue commitment, one without a deadline                          | Accurate counts, stable order, reachable older records and preserved place              |
 | Outage | Cached job, unopened job, two accounts, service stopped with network available, then a separate flight-mode run             | Draft, pending state, server rows, effects and identity after relaunch                  |
 
-## 1. Repair the visit people use today
+## R. Repair the visit people use today
 
 ### R1. Fit a rejected point on the phone (Start)
 
@@ -223,9 +282,11 @@ Customers, reopen New order and resume. Repeat after process death. The same ste
 one unit return. A different user sees none of it. Explicit cancellation without edits is
 immediate. Discarding a meaningful draft removes it.
 
-## 2. Make the reviewed work the signed work
+## H. Make the reviewed work the signed work
 
-The current `readWorkOrder` reads a done order. The PDF is rendered on request. The
+The current `readWorkOrder` reads a done order. The PDF is rendered on request. An engineer may
+still add time after completion (`fieldActions()` in `lib/orders/lifecycle.ts`), so a later
+download can differ from what was signed. The
 [PDF plan](service-report-pdf.md) leaves keeping the signed version open. **Store the facts
 that were approved, including module contributions, in the completion transaction.** Keep
 the existing renderer. No new rendering service is needed.
@@ -307,7 +368,7 @@ module saves as well. Define generated receipt fields such as the server accepta
 time separately. Roll back on a material difference. Show what changed and require
 fresh acknowledgment from both people. Preserve unrelated work. Use one operation identity
 to resolve a retried completion before attempting another transition or mail. Test this
-path behind a disabled release switch until H5 and H6 pass.
+path behind a disabled release switch until H5 passes.
 
 **Prove it.** Sign Door on device A. On B change a finding, quantity, labour or customer in
 separate runs. A's old submission cannot complete, send mail or leave a sign-off. Re-review
@@ -372,7 +433,7 @@ visit. Reopen to the actual receipt, send no duplicate email and never repeat co
 to retry mail. With no next job, return directly to the day. The customer on a second device
 sees the same outcome without refreshing.
 
-## 3. Design for the engineer at the door
+## F. Design for the engineer at the door
 
 ### F1. Match the top of the job to its phase (H1)
 
@@ -455,7 +516,7 @@ before confirmation. Exercise rapid start/finish, no departure, a prior entry, a
 midnight and an Amsterdam daylight-saving change. Verify exact payable minutes, travel and
 printed labour. No duplicate crew time or unreviewed replacement of typed hours.
 
-## 4. Finish the work when reception fails
+## O. Finish the work when reception fails
 
 Build on [offline notes](my24service/offline.md). Keep cached reads, editable local drafts
 and immutable pending submissions separate. The installed app may retain cached answers for
@@ -502,7 +563,11 @@ individually. Identify the door and outstanding checks. An uncached tomorrow vis
 missing file each explain their limit. Change locale, sign out, switch tenant and expire
 the cache. No other user sees the data and no queued intent is evicted with cached reads.
 
-### O4. Queue inspection evidence in order (O2, O3, F4)
+### O4. Queue inspection evidence in order (O2, O3)
+
+Build this on the existing checklist, without waiting for guidance (F4).
+`checklists/detail/checklist-draft.svelte.ts` already saves answers one after another, and the
+engineer portal and the office both use it.
 
 Start with an already started visit. Extend durable operations to answers, corrections,
 remarks and the enabled defect grades. Preserve the existing per-checklist ordering and
@@ -516,7 +581,7 @@ relaunch. Restore service during an edit. The latest intended answers appear onc
 right order. Change a point on another device or finish the checklist there. The conflict
 is visible, no dependent completion runs and unrelated jobs still synchronize.
 
-### O5. Keep photos through a lost connection (O2, F5)
+### O5. Keep photos through a lost connection (O2)
 
 Check quota before accepting a capture. Store private local bytes and metadata, show the
 thumbnail and destination, and support cancel, retry and resumable transfer. Stage uploads
@@ -529,7 +594,7 @@ acknowledgment. Each run yields one authorized image on the right point. A full 
 an actionable warning before a false success. Denied attachments never appear on an order.
 Cancel and verify eventual removal of staged bytes.
 
-### O6. Reconcile time, stock and visit events (O2, O3, H2, F5, F6)
+### O6. Reconcile time, stock and visit events (O2, O3, H2, R3)
 
 Deliver three separately enabled operations, each with a fresh O1 run.
 
@@ -546,13 +611,14 @@ times separately from receipt times, one interval and one stock deduction. Repea
 reassignment, another worker adding a line, a shortage and invoicing. Each affected change
 is held with a specific remedy. No already confirmed effect repeats.
 
-### O7. Pilot offline acknowledgment separately (O4, O5, O6, H7)
+### O7. Sign without a connection, last (O4, O5, O6, H7)
 
-Until this passes, save the work locally and require connectivity to sign. Trial a protected
+The discovery calls this a must, so it ships. The conditions below decide when. Until this
+passes, save the work locally and require connectivity to sign. Trial a protected
 local copy of exactly what both people saw, with the original scope, stable content, base
 version, local operations and approvals. Do not retain reusable loose signatures. Agree on
 device protection, retention, recovery after device loss and who may resolve conflicts
-before enabling capture. If those conditions cannot be met, keep signing online.
+before enabling capture.
 
 Display **Work saved on this phone · completion pending**. Only publish after authenticated
 replay of prerequisites and an authoritative comparison against the same reviewed facts.
@@ -565,7 +631,7 @@ one final order, matching copy, correct chronology and at most one intended deli
 recipient. Repeat after an office edit and a cancellation. Neither produces a stale signed
 document or a false receipt. The engineer can find and resolve the held item from My work.
 
-## 5. Give the planner and customer the same answer
+## P and C. Give the planner and customer the same answer
 
 ### P1. Rank the whole queue before limiting it (Start)
 
@@ -614,7 +680,7 @@ stay put, exactly those units appear on review, and Cancel restores the original
 Changing a site explicitly reconciles units. With the keyboard open the last result and
 Done remain reachable.
 
-### P4. Separate creation success from failure to open the result (R8)
+### P4. Separate creation success from failure to open the result (Start)
 
 Claude saw one post-create error with a successful creation toast. The order existed.
 Treat a disappearing header link as a hypothesis. Exercise `planner.new-order.test.ts`,
@@ -754,7 +820,7 @@ second repairs it. Confirm the office sees the actual part once, the customer se
 right outcome and both visit records remain distinct. Repeat with access to one site only
 and an unrelated engineer. No record crosses either boundary.
 
-## 6. Make the phone work in Dutch and at larger sizes
+## M. Make the phone work in Dutch and at larger sizes
 
 ### M1. Protect identity and layout in both languages (Start)
 
