@@ -10,17 +10,20 @@ import { prefersReducedMotion } from "svelte/motion";
 /** Lets an element go to the height that what it shows now takes, rather than jump there. */
 export const growing: Attachment<HTMLElement> = (element) => {
 	let height: number | undefined;
-	let going: Animation | undefined;
 	// Hears of it before it's drawn.
 	const observer = new ResizeObserver(() => {
-		if (going?.playState === "running") return;
 		const before = height;
 		height = element.offsetHeight;
 		if (!before || before === height || prefersReducedMotion.current) return;
-		going = element.animate([{ height: `${before}px` }, { height: `${height}px` }], {
-			duration: 280,
-			easing: "cubic-bezier(0.32, 0.72, 0, 1)",
-		});
+		// Not of its own steps, which the browser would report as an error (a loop).
+		observer.disconnect();
+		const again = () => element.isConnected && observer.observe(element);
+		element
+			.animate([{ height: `${before}px` }, { height: `${height}px` }], {
+				duration: 280,
+				easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+			})
+			.finished.then(again, again);
 	});
 	observer.observe(element);
 	return () => observer.disconnect();
