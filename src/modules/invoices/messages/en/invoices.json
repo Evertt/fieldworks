@@ -107,6 +107,7 @@
 	"invoices_update_amounts": "Update amounts",
 	"invoices_amounts_updated": "Amounts updated",
 	"invoices_order_moved": "{number} is another customer's order now; remove it from this invoice first",
+	"invoices_order_keeps_customer": "This order is on draft invoice {number}. Remove it there before you change the customer.",
 	"invoices_keep_amounts": "Keep old amounts",
 	"invoices_amounts_kept": "Old amounts kept",
 	"invoices_amount_kept": "{kept} kept, now costs {now}",

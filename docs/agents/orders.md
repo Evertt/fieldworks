@@ -61,6 +61,7 @@ With Materials on, deletion releases stock before the rows are copied. After `re
 `saveOrderParts()` takes stock at today's level. A shortage rolls back the restore.
 
 A draft invoice allows Undo of completion. Issuing it then fails and names the affected orders.
+An order on a draft can't change customer (invoices' `keepsCustomer()`).
 
 A new way to change an order's status is a row and a verb in `transitionOrder()`, never an update
 of `order.status` of its own. Not transitions: creating an order (`createOrders()`,
