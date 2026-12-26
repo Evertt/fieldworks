@@ -412,7 +412,8 @@
 				{/if}
 				<div class="flex gap-3">
 					{#if step === 1}
-						<Button variant="outline" size="lg" class="h-12" href={cancelHref}>
+						<!-- `data-back`: the app goes back to the page before, so a swipe doesn't reopen the form. -->
+						<Button variant="outline" size="lg" class="h-12" href={cancelHref} data-back>
 							{m.common_cancel()}
 						</Button>
 					{:else}
