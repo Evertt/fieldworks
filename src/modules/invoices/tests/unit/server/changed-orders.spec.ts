@@ -5,9 +5,16 @@
  */
 import { beforeEach, expect, test } from "vite-plus/test";
 
-import { addLine, keepAmounts, updateAmounts } from "#modules/invoices/detail/draft.remote.ts";
+import { updateOrder } from "#lib/orders/order.remote.ts";
+import {
+	addLine,
+	keepAmounts,
+	removeLine,
+	updateAmounts,
+} from "#modules/invoices/detail/draft.remote.ts";
 import { issueInvoice, voidInvoice } from "#modules/invoices/invoice-status.remote.ts";
 import { createInvoice, getBillable, getInvoice } from "#modules/invoices/invoices.remote.ts";
+import { editForm } from "#unit/lib/orders/server/order-form.test-support.ts";
 import {
 	as,
 	data,
@@ -222,6 +229,67 @@ test("an order that is another customer's by now isn't put on it", async () => {
 	});
 	expect(await invoiceSnapshot(draft.id)).toEqual(before);
 	await move(first.customerId);
+});
+
+/** Another customer of North's, and the order form's fields that move an order to them. */
+async function moveTo(order: Order, customerId: number, changes = {}) {
+	const form = await editForm(north.member, order.number, {
+		customerId: String(customerId),
+		equipmentIds: [],
+		siteId: "",
+		...changes,
+	});
+	return as(north.member, () => submit(updateOrder, form));
+}
+const otherCustomer = async () =>
+	(await value<number>("select id from customer where organization_id = ? and id <> ? limit 1", [
+		northId,
+		first.customerId,
+	]))!;
+
+test("an order on a draft can't move to another customer until it's off the draft", async () => {
+	const other = await otherCustomer();
+	expect(await moveTo(first, other)).toMatchObject({
+		status: 400,
+		issues: [
+			{
+				path: ["customerId"],
+				message: `This order is on draft invoice ${draft.number}. Remove it there before you change the customer.`,
+			},
+		],
+	});
+	expect(await value('select customer_id from "order" where id = ?', [first.id])).toBe(
+		first.customerId,
+	);
+	// Its other fields can change.
+	expect(await moveTo(first, first.customerId, { description: "Revised" })).toMatchObject({
+		status: 303,
+	});
+
+	const line = (await linesOf(draft.id)).find((each) => each.order_id === first.id)!;
+	await as(north.member, () => submit(removeLine, { kind: "invoice", id: String(line.id) }));
+	expect(await moveTo(first, other)).toMatchObject({ status: 303 });
+	expect(await moveTo(first, first.customerId)).toMatchObject({ status: 303 });
+});
+
+test("a draft with another customer's order from before that isn't issued; the order can move back", async () => {
+	const other = await otherCustomer();
+	await rows("delete from order_unit where order_id = ?", [first.id]);
+	await rows("delete from order_site where order_id = ?", [first.id]);
+	await rows(`update "order" set customer_id = ? where id = ?`, [other, first.id]);
+	expect(await issue()).toMatchObject({
+		status: 400,
+		issues: [
+			{
+				message: `${first.number} is another customer's order now; remove it from this invoice first`,
+			},
+		],
+	});
+	expect((await invoiceOf(draft.number, northId)).status).toBe("draft");
+	expect(await moveTo(first, other, { description: "Still theirs" })).toMatchObject({
+		status: 303,
+	});
+	expect(await moveTo(first, first.customerId)).toMatchObject({ status: 303 });
 });
 
 test("an order gains and loses an adjustment, and its other lines keep their rows", async () => {

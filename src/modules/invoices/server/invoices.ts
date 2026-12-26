@@ -249,11 +249,22 @@ export async function addToDraft(input: { id: number; orderIds: number[]; items:
 	});
 }
 
+/**
+ * Refuses a draft with an order that is another customer's by now. The order form doesn't move one
+ * on a draft (`keepsCustomer()`), but could before.
+ */
+function refuseMoved(
+	orders: readonly { number: string; customerId: number }[],
+	draft: { customerId: number },
+) {
+	const moved = orders.find((each) => each.customerId !== draft.customerId);
+	if (moved) throw new Refused(m.invoices_order_moved({ number: moved.number }));
+}
+
 /** A draft's changed orders (`changedOrders()`); refuses one that is another customer's by now. */
 async function ownChangedOrders(draft: Awaited<ReturnType<typeof invoiceById>>) {
 	const changed = await changedOrders(draft.lines);
-	const moved = changed.find((each) => each.customerId !== draft.customerId);
-	if (moved) throw new Refused(m.invoices_order_moved({ number: moved.number }));
+	refuseMoved(changed, draft);
 	return changed;
 }
 
@@ -368,7 +379,8 @@ const orderIdsOf = (found: { lines: { orderId: number | null }[] }) => [
 /**
  * Issues (sends) a draft: it gets today's date, its due date and the tenant's current VAT rate,
  * and its orders become invoiced. Its lines keep the amounts they have, so it's refused while an
- * order on it costs something else by now (`updateAmounts()`, `keepAmounts()`). Answers it.
+ * order on it costs something else by now (`updateAmounts()`, `keepAmounts()`), or is another
+ * customer's. Answers it.
  */
 export async function issueInvoice(id: number) {
 	const settings = await settingsOf();
@@ -379,9 +391,15 @@ export async function issueInvoice(id: number) {
 		const orderIds = orderIdsOf(found);
 		if (orderIds.length) {
 			const orders = await tx
-				.select({ id: order.id, number: order.number, status: order.status })
+				.select({
+					id: order.id,
+					number: order.number,
+					status: order.status,
+					customerId: order.customerId,
+				})
 				.from(order)
 				.where(idsInTenant(order, orderIds));
+			refuseMoved(orders, found);
 			const undone = orders.filter((o) => !can("invoice", o.status)).map((o) => o.number);
 			if (undone.length) {
 				throw new Refused(

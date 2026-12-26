@@ -131,6 +131,8 @@ test("the fixture covers every contributor to saving orders and their units", ()
 	expect(contributors(saving)).toEqual([
 		"automations",
 		"checklists",
+		// Only refuses a change of customer in the form: it stores nothing to undo.
+		"invoices",
 		"materials",
 		"partner-programme",
 		"partners",

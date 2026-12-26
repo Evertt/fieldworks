@@ -107,6 +107,7 @@
 	"invoices_update_amounts": "Bedragen bijwerken",
 	"invoices_amounts_updated": "Bedragen bijgewerkt",
 	"invoices_order_moved": "{number} is nu een opdracht van een andere klant; haal die eerst van deze factuur",
+	"invoices_order_keeps_customer": "Deze opdracht staat op conceptfactuur {number}. Haal hem daar eerst af voordat je de klant wijzigt.",
 	"invoices_keep_amounts": "Oude bedragen houden",
 	"invoices_amounts_kept": "Oude bedragen aangehouden",
 	"invoices_amount_kept": "{kept} aangehouden, kost nu {now}",
