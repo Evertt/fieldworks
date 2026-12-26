@@ -418,6 +418,18 @@
 [data-foot-action]:not(:has(*)) {
 	display: none;
 }
+/* A form's buttons at the foot: solid down to the edge, as the tabs float over what's under them. */
+[data-app="ios"] .sticky.bottom-\(--tab-bar-height\):not([data-foot-action])::after {
+	content: "";
+	position: absolute;
+	inset: 100% 0 auto;
+	height: var(--tab-bar-height);
+	background-color: var(--background);
+}
+/* A form in steps starts each of them under the status bar and the header's buttons. */
+[data-app] [data-order-step] {
+	scroll-margin-top: calc(var(--safe-area-top) + 4.625rem);
+}
 
 /* Calling, texting and mailing: tiles on an iPhone, connected buttons on Android. */
 [data-app="ios"] main > div > [data-contact-buttons] .group\/button {
