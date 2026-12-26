@@ -56,7 +56,7 @@ een samengestelde foreign key waar de tenant in zit: `(organization_id, customer
 `customer (organization_id, id)`. Dus zelfs een bug die de klant van South aan een opdracht van
 North probeerde te hangen, zou door de database geweigerd worden. Tabellen worden op één manier
 gedeclareerd, met `tenantTable()` en `tenantRef()`, en een spec (`tenant-tables.spec.ts`) weigert
-de handgeschreven variant. Zie <SourceLink path="src/lib/server/db/columns.ts" line={89}>tenantTable</SourceLink>.
+de handgeschreven variant. Zie <SourceLink path="src/lib/server/db/columns.ts" line={98}>tenantTable</SourceLink>.
 
 **4. Nummers zijn per tenant.** Opdrachtnummers, klantcodes en dergelijke lopen op binnen een
 organisatie: `nextNumber(tx, "order")` kiest het volgende in dezelfde transactie die het record

@@ -38,10 +38,8 @@ export const columns = withListColumns(materialsList, {
 		meta: { label: m.materials_unit },
 	}),
 	// In euros in the URL: `?price=..12.50`.
-	unitPrice: column.accessor("unitPrice", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { label: m.materials_unit_price, align: "end" },
+	unitPrice: column.money("unitPrice", {
+		meta: { label: m.materials_unit_price },
 	}),
 	// `?quantity=..10`: at most 10 in stock.
 	stock: column.accessor("stock", {

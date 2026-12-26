@@ -10,3 +10,13 @@ export function absentOn(rows: readonly Absence[], day: Temporal.PlainDate, thro
 			(!a.end || Temporal.PlainDate.compare(day, a.end) <= 0),
 	);
 }
+
+/** Someone's initials, where room is short: the first letters of their first and last name. */
+export function initials(name: string) {
+	const words = name.trim().split(/\s+/);
+	const ends = words.length > 1 ? [words[0], words.at(-1)!] : words;
+	return ends
+		.map((word) => /^./su.exec(word)?.[0] ?? "")
+		.join("")
+		.toUpperCase();
+}

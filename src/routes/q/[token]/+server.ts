@@ -17,7 +17,7 @@ import { orNotFound } from "#lib/server/records.ts";
 export const GET: RequestHandler = async ({ params, locals, request }) => {
 	if (!locals.user) redirect(303, loginUrl(`/q/${params.token}`));
 	const found = orNotFound(
-		await resolveQrCode(params.token!, locals.user.id),
+		await resolveQrCode(params.token!, locals.user.id, locals.tenant?.organizationId),
 		m.equipment_qr_not_found(),
 	);
 	if (locals.tenant?.organizationId !== found.target.organizationId) {

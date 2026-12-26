@@ -3,10 +3,13 @@
  * its filters' searches, and how it shows that rows are loading. What `getOrders` and
  * `getOrderFacets` return for a search, filters and sorting is `orders/server/list.spec.ts`'s.
  */
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "vite-plus/test";
 
 import { formatNumber } from "#lib/i18n/format.ts";
 
+import { readWorkbook } from "../workbook.ts";
 import {
 	afresh,
 	countIn,
@@ -26,6 +29,26 @@ const { north } = organizations;
 const app = useApp();
 
 describe("in North", () => {
+	test("all the orders that match download as a spreadsheet, beyond the page shown", async () => {
+		const { page } = app;
+		const found = await rows<{ number: string }>(
+			`select number from "order" where organization_id = ? order by number`,
+			[north.id],
+		);
+		// More than the 500 it asks for at a time.
+		expect(found.length).toBeGreaterThan(500);
+		await app.go("/orders?sort=number");
+		await page.getByRole("button", { name: "View", exact: true }).click();
+		const [download] = await Promise.all([
+			page.waitForEvent("download"),
+			page.getByRole("menuitem", { name: "Download as spreadsheet" }).click(),
+		]);
+		expect(download.suggestedFilename()).toMatch(/^Orders.* \d{4}-\d{2}-\d{2}\.xlsx$/);
+		const [head, ...lines] = readWorkbook(readFileSync(await download.path()));
+		expect(head.slice(0, 3)).toEqual(["Order", "Customer", "Customer code"]);
+		expect(lines.map((line) => line[0])).toEqual(found.map((one) => one.number));
+	});
+
 	test("a link with filters and sorting opens the list that way", async () => {
 		const { page } = app;
 		// The customer with the most open orders.

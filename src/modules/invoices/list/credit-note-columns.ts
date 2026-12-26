@@ -3,6 +3,7 @@ import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
 import RowActions from "#lib/components/data-table/row-actions.svelte";
+import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import TwoLineCell from "#lib/components/data-table/two-line-cell.svelte";
 import { CustomerLink } from "#lib/customers/components.ts";
@@ -35,7 +36,7 @@ export const creditNoteColumns = withListColumns(creditNotesList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { card: "plain", label: m.invoices_column_customer },
+		meta: { sheet: [customerCode], card: "plain", label: m.invoices_column_customer },
 	}),
 	// The invoice it credits, or none for a standalone one.
 	invoice: column.accessor((row) => row.invoice ?? "", {
@@ -75,10 +76,11 @@ export const creditNoteColumns = withListColumns(creditNotesList, {
 		enableGlobalFilter: false,
 		meta: { label: m.invoices_column_issued },
 	}),
-	total: column.accessor("total", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { label: m.invoices_column_total, align: "end", groupSum: (sum) => formatCents(sum) },
+	total: column.money("total", {
+		meta: {
+			label: m.invoices_column_total,
+			groupSum: (sum) => formatCents(sum),
+		},
 	}),
 	createdAt: column.accessor("createdAt", {
 		cell: ({ cell }) => renderComponent(cell.DateCell),

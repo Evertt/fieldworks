@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>To show the office where you are when you open your work, if you choose to.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>To photograph your work and to scan the QR codes of units and locations.</string>
 </dict>

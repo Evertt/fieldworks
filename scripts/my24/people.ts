@@ -21,6 +21,14 @@ export const address = (street: string, postal: string, city: string) =>
 	[street, postal, city].join("|").toLowerCase();
 const same = (a: string, b: string) => a?.trim().toLowerCase() === b?.trim().toLowerCase();
 
+/** Where My24 has an address on its map. It keeps 0, 0 for one its lookup didn't know. */
+export function placeOf(r: Row) {
+	const [latitude, longitude] = [r.lat, r.lon].map((degrees) => (degrees ? Number(degrees) : NaN));
+	return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 && (latitude || longitude)
+		? { latitude, longitude }
+		: { latitude: null, longitude: null };
+}
+
 export function owners(p: Plan) {
 	/** Every customer per code. Placeholder codes such as "0" are shared by many. */
 	const codes = new Map<string, Row[]>();
@@ -80,7 +88,7 @@ export function owners(p: Plan) {
 				key,
 				code,
 				{ name, address: r.address, postal: r.postal, city: r.city, country: r.country_code },
-				created,
+				{ ...placeOf(r), ...created },
 				{
 					contact_name: r.contact || name,
 					email: r.email || "",
@@ -158,7 +166,7 @@ export function owners(p: Plan) {
 					city: r.order_city,
 					country: r.order_country_code,
 				},
-				{},
+				placeOf(r),
 				{
 					contact_name: r.order_contact || name,
 					email: r.order_email || "",
@@ -246,6 +254,7 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 				building: building?.name ?? null,
 				name,
 				position: scaled(r.id),
+				old_qr_code: r.uuid || null,
 			}),
 		});
 	});
@@ -305,6 +314,7 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 			replacement_months: r.default_replace_months ? scaled(r.default_replace_months) : null,
 			standard_hours: r.standard_hours || null,
 			price: r.price ? money(r, "price") : null,
+			old_qr_code: r.uuid || null,
 		});
 		units.set(r.id, {
 			id,

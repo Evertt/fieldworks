@@ -46,6 +46,7 @@ Zet hieronder een module uit en zie wat er meegaat. Modules met een lijn naar ee
 | [Inkoop](/wiki/modules/purchasing)                       | Materialen bestellen bij leveranciers en de levering op voorraad zetten.  |
 | [Servicekosten](/wiki/modules/charges)                   | Reizen, afstand, voorrijden en meerwerk op een opdracht.                  |
 | [Ritten](/wiki/modules/trips)                            | Een reeks bezoeken, en de ploeg die erbij hoort.                          |
+| [Kaart](/wiki/modules/map)                               | De bezoeken van de dag op een kaart, en waar monteurs het laatst waren.   |
 | [Uren en verlof](/wiki/modules/workforce)                | Weekuren, ander werk, verlof en ziekte.                                   |
 | [Transport](/wiki/modules/transport)                     | Transport en magazijn voor een vervoerder.                                |
 

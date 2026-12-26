@@ -10,11 +10,12 @@ type Statement = { sql: string; args: Value[] };
 export const hash = (value: string | Uint8Array) =>
 	createHash("sha256").update(value).digest("hex");
 const fingerprint = (value: unknown) => hash(JSON.stringify(value));
-/** Columns added since the first imports: a row's snapshot from before doesn't have it. */
-const addedColumns: Record<string, string | undefined> = {
-	equipment: "replace_on",
-	equipment_location: "building",
-	invoice_line: "kept_total",
+/** The columns a table got after tenants were imported, in that order, empty in the rows there were. */
+const addedColumns: Record<string, string[]> = {
+	equipment: ["replace_on", "old_qr_code"],
+	equipment_location: ["building", "old_qr_code"],
+	customer_site: ["latitude", "longitude"],
+	invoice_line: ["kept_total"],
 };
 /** New columns appear on an existing row after migrating Fieldworks. Accept a
  * pre-migration snapshot only when that column is at its migrated value and every old field matches. */
@@ -28,11 +29,15 @@ function matchesSnapshot(table: string, current: Record<string, unknown>, expect
 				: 0;
 		return correction_minutes === migrated && fingerprint(previous) === expected;
 	}
-	const column = addedColumns[table];
-	if (!column || current[column] !== null) return false;
+	// Without the newest, then also the one before it, as far as they're empty: the snapshot may be of
+	// any time in between.
 	const previous = { ...current };
-	delete previous[column];
-	return fingerprint(previous) === expected;
+	for (const column of (addedColumns[table] ?? []).toReversed()) {
+		if (previous[column] !== null) return false;
+		delete previous[column];
+		if (fingerprint(previous) === expected) return true;
+	}
+	return false;
 }
 function quote(key: string) {
 	if (!/^[a-z_]+$/.test(key)) throw Error("invalid identifier");

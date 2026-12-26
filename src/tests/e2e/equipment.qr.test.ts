@@ -60,6 +60,18 @@ async function signIn(page: Page, email: string) {
 }
 
 describe("a unit's or location's QR code", () => {
+	test("an old My24Service label's link leads to its unit", async () => {
+		const unit = await engineersUnit();
+		const code = crypto.randomUUID();
+		await rows(`update equipment set old_qr_code = ? where qr_token = ?`, [code, unit.token]);
+		await app.page.goto(`${baseURL}/equipment:qr-scan:${code}`);
+		await hydrated(app.page);
+		expect(new URL(app.page.url()).pathname).toBe(`/equipment/${unit.serial}`);
+		// One that's on no unit is no page.
+		const unknown = await app.page.goto(`${baseURL}/equipment:qr-scan:${crypto.randomUUID()}`);
+		expect(unknown?.status()).toBe(404);
+	});
+
 	test("leads someone of the office to its page", async () => {
 		const unit = await engineersUnit();
 		expect(await scan(app.page, unit.token)).toMatchObject({

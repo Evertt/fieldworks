@@ -111,6 +111,7 @@
 	"orders_site": "Site",
 	"orders_detail_location": "Location",
 	"orders_field_units": "Units",
+	"orders_sheet_serial_number": "Serial number (first unit)",
 	"orders_units": "Units",
 	"orders_units_add": "Add units",
 	"orders_units_search": "Search units…",

@@ -12,7 +12,7 @@ import { viewerIn } from "#lib/server/access/viewer.ts";
 import { db } from "#lib/server/db/index.ts";
 import { equipment, equipmentLocation } from "#lib/server/db/schema.ts";
 
-import { qrTokenPattern } from "../qr.ts";
+import { oldQrCodePattern, qrTokenPattern } from "../qr.ts";
 
 /** A new QR code's token: 24 hex digits, from the platform's cryptographic random numbers. */
 export function newQrToken() {
@@ -25,23 +25,29 @@ export type QrTarget =
 	| { kind: "unit"; organizationId: string; id: number; serialNumber: string }
 	| { kind: "location"; organizationId: string; id: number };
 
-/** The unit or location whose code has `token`, in whichever tenant; nothing for an unknown one. */
-export async function findQrTarget(token: string): Promise<QrTarget | undefined> {
-	if (!qrTokenPattern.test(token)) return undefined;
-	const [unit] = await db
+/**
+ * The units or locations whose code has `token`, in whichever tenant: none for an unknown one, one
+ * for a code of ours. An old label's id may be on more, each in the organization that has the unit.
+ */
+export async function findQrTargets(token: string): Promise<QrTarget[]> {
+	const old = oldQrCodePattern.test(token);
+	if (!old && !qrTokenPattern.test(token)) return [];
+	const units = await db
 		.select({
 			organizationId: equipment.organizationId,
 			id: equipment.id,
 			serialNumber: equipment.serialNumber,
 		})
 		.from(equipment)
-		.where(eq(equipment.qrToken, token));
-	if (unit) return { kind: "unit", ...unit };
-	const [location] = await db
+		.where(eq(old ? equipment.oldQrCode : equipment.qrToken, token))
+		.orderBy(equipment.id);
+	if (units.length) return units.map((unit) => ({ kind: "unit", ...unit }));
+	const locations = await db
 		.select({ organizationId: equipmentLocation.organizationId, id: equipmentLocation.id })
 		.from(equipmentLocation)
-		.where(eq(equipmentLocation.qrToken, token));
-	return location && { kind: "location", ...location };
+		.where(eq(old ? equipmentLocation.oldQrCode : equipmentLocation.qrToken, token))
+		.orderBy(equipmentLocation.id);
+	return locations.map((location) => ({ kind: "location", ...location }));
 }
 
 /**
@@ -58,21 +64,26 @@ export type QrViewer = ShellName;
  * portal if it's on their customer's unit or location at a site they see (another customer's is a
  * 404 for them too: the access registry's `equipment` and `location` rules, asked as them in the
  * code's tenant, which the scan may come before it's their current one), everyone else to the
- * office's pages.
+ * office's pages. If an old label is on units of several of their organizations, the one they're in
+ * (`current`) goes first.
  */
 export async function resolveQrCode(
 	token: string,
 	userId: string,
+	current?: string,
 ): Promise<{ target: QrTarget; viewer: QrViewer } | undefined> {
-	const target = await findQrTarget(token);
-	if (!target) return undefined;
-	const asking = await viewerIn(target.organizationId, userId);
-	if (!asking) return undefined;
-	if (asking.audience === "customer") {
-		const subject = { type: target.kind === "unit" ? "equipment" : "location", id: target.id };
-		if (!(await mayReadIn(target.organizationId, asking, subject))) return undefined;
+	const targets = await findQrTargets(token);
+	const here = (target: QrTarget) => Number(target.organizationId === current);
+	for (const target of targets.sort((a, b) => here(b) - here(a))) {
+		const asking = await viewerIn(target.organizationId, userId);
+		if (!asking) continue;
+		if (asking.audience === "customer") {
+			const subject = { type: target.kind === "unit" ? "equipment" : "location", id: target.id };
+			if (!(await mayReadIn(target.organizationId, asking, subject))) continue;
+		}
+		return { target, viewer: asking.audience };
 	}
-	return { target, viewer: asking.audience };
+	return undefined;
 }
 
 /**

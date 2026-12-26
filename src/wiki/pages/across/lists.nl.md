@@ -24,6 +24,8 @@ opzet: ken je er één, dan ken je ze allemaal.
   Groepen klap je in.
 - **Kolommen, dichtheid en weergaven.** Verberg kolommen, zet de rijen dichter op elkaar of ruimer,
   en bewaar een set filters en sortering als weergave, voor jezelf of gedeeld met het kantoor.
+- **Naar een spreadsheet.** **Downloaden als spreadsheet** in het menu Weergave bewaart alle rijen die
+  voldoen, met de kolommen die je ziet, als Excel-bestand dat ook Numbers en Google Sheets openen.
 - **De tabel bewaart zijn stand in de adresbalk.** Kopieer de link en een collega ziet dezelfde
   gefilterde, gesorteerde lijst. Kom je later terug, dan staat de lijst zoals je hem achterliet.
 - **Selecteer rijen** om er iets mee te doen: wijs tien opdrachten tegelijk aan een monteur toe,
@@ -61,14 +63,14 @@ De onderdelen, in de volgorde waarin een lijst wordt gebouwd:
 
 1. **`defineList()`** in `list/<section>-list.ts` noemt elke kolom en waarop hij sorteert,
    groepeert en filtert, en maakt daaruit de grammatica van de URL.
-   Zie <SourceLink path="src/lib/components/data-table/list-definition.ts" line={361}>defineList</SourceLink>.
+   Zie <SourceLink path="src/lib/components/data-table/list-definition.ts" line={362}>defineList</SourceLink>.
 2. **`withListColumns()`** bouwt de kolommen van de tabel uit die definitie, zodat een kolom nooit
    opnieuw hoeft te zeggen of hij sorteert of filtert.
-3. **`createServerTable()`** of **`createClientTable()`** maakt de tabel. Zie <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={337}>createClientTable</SourceLink>.
+3. **`createServerTable()`** of **`createClientTable()`** maakt de tabel. Zie <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={372}>createClientTable</SourceLink>.
 4. **`<ListLayout>`** en **`<ListToolbar>`** tekenen de toolbar, de filters uit de definitie, de
    rijen en de balk met acties op de selectie.
 5. Op de server zet **`planList()`** de query uit de URL om in SQL voor de rijen, de aantallen en de
-   filteropties. Zie <SourceLink path="src/lib/server/lists/plan.ts" line={497}>planList</SourceLink>.
+   filteropties. Zie <SourceLink path="src/lib/server/lists/plan.ts" line={500}>planList</SourceLink>.
 
 De opdrachtenlijst (<SourceLink path="src/lib/orders/list/orders-list.ts">orders-list.ts</SourceLink>)
 is het voorbeeld voor de server, de klantenlijst

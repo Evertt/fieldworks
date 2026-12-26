@@ -3,6 +3,7 @@ import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
 import RowActions from "#lib/components/data-table/row-actions.svelte";
+import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import TwoLineCell from "#lib/components/data-table/two-line-cell.svelte";
 import { CustomerLink } from "#lib/customers/components.ts";
@@ -31,7 +32,11 @@ export const columns = withListColumns(equipmentList, {
 				secondary: unitLine(row.original),
 			}),
 		enableHiding: false,
-		meta: { label: m.equipment_column_unit },
+		meta: {
+			label: m.equipment_column_unit,
+			// The unit is called by the customer's own name for it, if they have one.
+			sheet: [{ label: m.equipment_field_model, value: (row: EquipmentRow) => row.model }],
+		},
 	}),
 	// Hidden: makes serial numbers searchable.
 	serialNumber: column.accessor("serialNumber", {
@@ -70,7 +75,7 @@ export const columns = withListColumns(equipmentList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { card: "plain", label: m.equipment_column_customer },
+		meta: { sheet: [customerCode], card: "plain", label: m.equipment_column_customer },
 	}),
 	site: column.accessor((row) => row.site.name, {
 		id: "site",
@@ -83,7 +88,11 @@ export const columns = withListColumns(equipmentList, {
 					: row.original.site.city,
 			}),
 		enableGlobalFilter: false,
-		meta: { card: "plain", label: m.equipment_column_site },
+		meta: {
+			card: "plain",
+			label: m.equipment_column_site,
+			sheet: [{ label: m.customers_field_city, value: (row: EquipmentRow) => row.site.city }],
+		},
 	}),
 	// One of the site's locations, shown by name and filtered by id (`?location=12`, `none`).
 	location: column.accessor((row) => row.location?.name, {

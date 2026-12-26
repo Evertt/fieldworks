@@ -5,12 +5,13 @@
 	shown by initials (`compact`, where the calendar's cells are narrow) or by name.
 -->
 <script lang="ts">
+	import { initials } from "#lib/engineers/index.ts";
 	import { formatTime } from "#lib/i18n/index.ts";
 	import { OrderLink } from "#lib/orders/components.ts";
 	import { orderTypeDisplay, unitsSummary } from "#lib/orders/index.ts";
 	import { cn } from "#lib/utils.ts";
 
-	import { initials, type ScheduleMonthOrder } from "./calendar.ts";
+	import type { ScheduleMonthOrder } from "./calendar.ts";
 	import { typeColors } from "./type-colors.ts";
 
 	let {

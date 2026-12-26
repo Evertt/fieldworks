@@ -1,6 +1,7 @@
 import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
+import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import TwoLineCell from "#lib/components/data-table/two-line-cell.svelte";
 import { CustomerLink } from "#lib/customers/components.ts";
@@ -29,7 +30,12 @@ export const columns = withListColumns(dueList, {
 				secondary: row.original.unit.serialNumber,
 			}),
 		enableHiding: false,
-		meta: { label: m.maintenance_column_unit },
+		meta: {
+			label: m.maintenance_column_unit,
+			sheet: [
+				{ label: m.equipment_column_serial_number, value: (row: DueRow) => row.unit.serialNumber },
+			],
+		},
 	}),
 	customer: column.accessor((row) => row.customer.name, {
 		id: "customer",
@@ -41,7 +47,7 @@ export const columns = withListColumns(dueList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { card: "plain", label: m.maintenance_column_customer },
+		meta: { sheet: [customerCode], card: "plain", label: m.maintenance_column_customer },
 	}),
 	plan: column.accessor("description", {
 		id: "plan",
@@ -91,6 +97,6 @@ export const columns = withListColumns(dueList, {
 		id: "due",
 		enableHiding: false,
 		enableGlobalFilter: false,
-		meta: { label: m.maintenance_range },
+		meta: { label: m.maintenance_range, sheet: false },
 	}),
 });

@@ -1,5 +1,5 @@
 import { isNull } from "drizzle-orm";
-import { index, integer, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import { contactChannels, customerSegments, sitePriorities, weekdays } from "#lib/models.ts";
 
@@ -53,6 +53,9 @@ export const customerSite = tenantTable(
 		postalCode: text("postal_code").notNull().default(""),
 		city: text("city").notNull(),
 		country: text("country").notNull(),
+		/** Where it is on a map, in degrees: both or neither. Of this address: a new one clears them. */
+		latitude: real("latitude"),
+		longitude: real("longitude"),
 		/** Who to ask for on site, if not the customer's contact. */
 		contactName: text("contact_name"),
 		contactPhone: text("contact_phone"),

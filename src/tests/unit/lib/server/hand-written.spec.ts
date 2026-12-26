@@ -205,6 +205,8 @@ describe("mail", () => {
 		]);
 		expect([...found].toSorted()).toEqual([
 			"src/env.ts",
+			// An old label's link, sent on from its own host to the app's: no mail.
+			"src/hooks.server.ts",
 			// `accountLink()`: never the request's address in production.
 			"src/lib/server/auth/better-auth.ts",
 			// A script that posts readings, outside the app.

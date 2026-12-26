@@ -62,7 +62,7 @@
 	"workforce_rejected": "Rejected",
 	"workforce_recovered": "Back on {day}",
 	"workforce_office": "Team week",
-	"workforce_export": "Download CSV",
+	"workforce_export": "Download as spreadsheet",
 	"workforce_engineer": "Engineer",
 	"workforce_order": "Order work",
 	"workforce_work": "Work",

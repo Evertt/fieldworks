@@ -53,6 +53,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 			id integer primary key autoincrement, organization_id text not null,
 			customer_id integer not null, name text not null, address text default '' not null,
 			postal_code text default '' not null, city text not null, country text not null,
+			latitude real, longitude real,
 			contact_name text, contact_phone text, contact_email text, contact_channel text,
 			preferred_day text, slot_start text, slot_end text,
 			priority text default 'normal' not null, access_notes text,

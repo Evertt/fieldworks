@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "28d95e8d-ef26-47d7-81a9-4af5ba85c01b",
+  "id": "3d87bbd6-df57-4cce-94e2-98181f878315",
   "prevId": "700b9b73-15ce-4e67-ba90-86927d942bc5",
   "tables": {
     "account": {
@@ -966,6 +966,20 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "contact_name": {
@@ -11245,13 +11259,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "kept_total": {
-          "name": "kept_total",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "source": {
           "name": "source",
           "type": "text",
@@ -11641,6 +11648,123 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "engineer_position": {
+      "name": "engineer_position",
+      "columns": {
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "engineer_id": {
+          "name": "engineer_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "shares": {
+          "name": "shares",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "at": {
+          "name": "at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "engineer_position_user": {
+          "name": "engineer_position_user",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "engineer_position_organization_id_organization_id_fk": {
+          "name": "engineer_position_organization_id_organization_id_fk",
+          "tableFrom": "engineer_position",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "engineer_position_user_id_user_id_fk": {
+          "name": "engineer_position_user_id_user_id_fk",
+          "tableFrom": "engineer_position",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "engineer_position_organization_id_engineer_id_engineer_organization_id_id_fk": {
+          "name": "engineer_position_organization_id_engineer_id_engineer_organization_id_id_fk",
+          "tableFrom": "engineer_position",
+          "tableTo": "engineer",
+          "columnsFrom": [
+            "organization_id",
+            "engineer_id"
+          ],
+          "columnsTo": [
+            "organization_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "engineer_position_organization_id_engineer_id_pk": {
+          "columns": [
+            "organization_id",
+            "engineer_id"
+          ],
+          "name": "engineer_position_organization_id_engineer_id_pk"
+        }
+      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },

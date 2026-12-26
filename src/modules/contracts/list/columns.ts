@@ -3,6 +3,7 @@ import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
 import RowActions from "#lib/components/data-table/row-actions.svelte";
+import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import TwoLineCell from "#lib/components/data-table/two-line-cell.svelte";
 import { formatCents, formatDate } from "#lib/i18n/index.ts";
@@ -34,6 +35,7 @@ export const columns = withListColumns(contractsList, {
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
 		meta: {
+			sheet: [customerCode],
 			card: "plain",
 			label: m.contracts_customer,
 			alsoSearch: (row: ContractRow) => row.customer.code,
@@ -62,7 +64,11 @@ export const columns = withListColumns(contractsList, {
 				secondary: formatTerm(row.original.startsOn, row.original.endsOn),
 			}),
 		enableGlobalFilter: false,
-		meta: { label: m.contracts_period },
+		meta: {
+			label: m.contracts_period,
+			sheetLabel: m.contracts_starts_on,
+			sheet: [{ label: m.contracts_ends_on, value: (row: ContractRow) => row.endsOn }],
+		},
 	}),
 	units: column.accessor("units", {
 		cell: ({ cell }) => renderComponent(cell.NumberCell, { format: m.common_count_units }),
@@ -74,10 +80,11 @@ export const columns = withListColumns(contractsList, {
 		enableGlobalFilter: false,
 		meta: { label: m.contracts_response, align: "end" },
 	}),
-	monthlyFee: column.accessor("monthlyFee", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { label: m.contracts_monthly_fee, align: "end", groupSum: (sum) => formatCents(sum) },
+	monthlyFee: column.money("monthlyFee", {
+		meta: {
+			label: m.contracts_monthly_fee,
+			groupSum: (sum) => formatCents(sum),
+		},
 	}),
 	createdAt: column.accessor("createdAt", {
 		cell: ({ cell }) => renderComponent(cell.DateCell),

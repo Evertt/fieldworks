@@ -18,6 +18,7 @@ export const nextMaintenance = listColumn<Temporal.PlainDate | null, NextDueBuck
 	filter: oneOf(nextDueBuckets),
 	optionLabel: (value) => maintenanceLabels.label("nextDueBucket", value),
 	cell: NextDue,
+	sheet: (day) => day,
 });
 
 export default [nextMaintenance];

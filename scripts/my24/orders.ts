@@ -1,7 +1,7 @@
 import { orderTypes, type OrderStatus } from "../../src/lib/models.ts";
 import { importCode } from "./code.ts";
 import { conditions } from "./conditions.ts";
-import { address, country, type OwnerOf, type Worker } from "./people.ts";
+import { address, country, placeOf, type OwnerOf, type Worker } from "./people.ts";
 import type { Plan } from "./plan.ts";
 import {
 	day,
@@ -255,6 +255,7 @@ export function orders(
 				postal_code: r.order_postal || "",
 				city: r.order_city || "",
 				country: country(r.order_country_code),
+				...placeOf(r),
 			});
 			p.review.push(
 				"order " + r.id + " separate address. Unit sites take precedence on customer work records.",

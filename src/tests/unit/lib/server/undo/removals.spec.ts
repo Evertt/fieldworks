@@ -236,6 +236,29 @@ test("engineer with driver certificate", () =>
 		await checkRemoval(org, engineer, id, () => submit(deleteEngineer, { id: String(id) }));
 	}));
 
+test("where an engineer was goes for good with them", () =>
+	as(north.owner, async () => {
+		const id = await value<number>(
+			"insert into engineer(organization_id,name,email,phone,specialty,region,hourly_rate,hired_at) select organization_id,'Gone','gone@example.com',phone,specialty,region,hourly_rate,hired_at from engineer where organization_id=? limit 1 returning id",
+			[org],
+		);
+		await rows(
+			"insert into engineer_position(organization_id,engineer_id,shares,latitude,longitude,at) values(?,?,1,52,5,100)",
+			[org, id],
+		);
+		const kept = () =>
+			value<number>("select count(*) from deletion_row where table_name='engineer_position'");
+		const left = () =>
+			value<number>("select count(*) from engineer_position where engineer_id=?", [id]);
+		const { data: answer } = await submit(deleteEngineer, { id: String(id) });
+		expect([await kept(), await left()]).toEqual([0, 0]);
+		const { token } = (answer as { undo: { token: string } }).undo;
+		expect(await undoToken(token, [recordDelete])).toMatchObject({ done: 1 });
+		// They're back, and asked again.
+		expect(await value("select name from engineer where id=?", [id])).toBe("Gone");
+		expect(await left()).toBe(0);
+	}));
+
 test("equipment category with checklist template", () =>
 	as(north.owner, async () => {
 		const id = await value<number>(

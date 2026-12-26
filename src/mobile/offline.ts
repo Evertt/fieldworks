@@ -14,6 +14,7 @@ import { refreshAll } from "$app/navigation";
 import { batchPayloads } from "#lib/batch-query.ts";
 import { formatDateTime } from "#lib/i18n/format.ts";
 import { APP_SCOPE_HEADER } from "#lib/mobile-app.ts";
+import { isNeverKept } from "#lib/never-kept.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { cookieName as LOCALE_COOKIE } from "#lib/paraglide/runtime.js";
 import { TIME_ZONE_COOKIE } from "#lib/time-zone.ts";
@@ -31,13 +32,6 @@ const scopeKey = "offline-scope";
 
 /** The oldest answer still shown: someone whose access ended isn't told without a connection. */
 const longestKept = 7 * 24 * 60 * 60 * 1000;
-
-/**
- * The queries whose answers aren't kept: offers are only good for the moment they're asked for, and
- * the search's, one for each few letters typed, would pile up. (The web's: `uncached` in
- * `src/service-worker/index.ts`.)
- */
-const unkept = new Set(["getOpenOffers", "findRecords"]);
 
 const settled = <T>(request: IDBRequest<T>) =>
 	new Promise<T>((resolve, reject) => {
@@ -104,7 +98,7 @@ function parts(text: string) {
  * it, or has an error in it: that belongs to its moment.
  */
 export async function keepAnswer(path: string, text: string, headers: Headers, asked: number) {
-	if (unkept.has(/^\/_app\/remote\/[^/]+\/(\w+)/.exec(path)?.[1] ?? "")) return;
+	if (isNeverKept(path)) return;
 	const whose = headers.get(APP_SCOPE_HEADER);
 	const answer = parts(text);
 	if (!whose || !answer?.isPlain || answer.hasError) return;

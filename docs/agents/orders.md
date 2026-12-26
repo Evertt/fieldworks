@@ -181,7 +181,7 @@ from `#lib/orders/components.ts`; a unit's timeline shows an order's as thumbnai
   one kind's sweep never lists another's. A deleted record can come back, so its
   removal (`defineRemoval()`) leaves its files to the sweep, whose `referenced` counts the rows kept
   of a deletion too. A module with files on a core record its keys cascade from adds its prefix's
-  sweep to the daily run (`jobs.fileSweeps`, condition's `sweepConditionPhotos()`), which asks the
+  sweep to the daily run (`jobs.sweeps`, condition's `sweepConditionPhotos()`), which asks the
   modules that are off too.
 
 ## The work record

@@ -73,6 +73,7 @@
 	"condition_component_dialog_description": "A completed checklist gives the component a condition from the defects of the points that check it.",
 	"condition_field_component_name": "Name",
 	"condition_component_name_placeholder": "E.g. Torsion spring set",
+	"condition_sheet_component_number": "Component number",
 	"condition_field_article": "Article",
 	"condition_component_article_none": "No article",
 	"condition_component_article_description": "The material whose SKU the parts shop sells: a rejected point of the component suggests it first.",

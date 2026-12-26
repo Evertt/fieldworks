@@ -5,6 +5,9 @@
  */
 import { defineCollector, defineSlot } from "#lib/extensions/define.ts";
 
+/** Above the engineer's list of their work ("My work"), their home page. */
+export const home = defineSlot<Record<string, never>>("portal.home");
+
 /**
  * Cards on an engineer's page of one of their orders, after its hours. The components load their
  * own data through their module's remote functions (made for engineers, `moduleRemote(id,

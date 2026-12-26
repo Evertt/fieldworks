@@ -41,6 +41,7 @@ import { assets, immutable } from "$app/manifest";
 import { self } from "$app/service-worker";
 
 import { batchPayloads, batchUrl, mayBeBatch, payloadsIn, requestOf } from "#lib/batch-query.ts";
+import { isNeverKept } from "#lib/never-kept.ts";
 
 import type { PageMessage, WorkerMessage } from "./protocol.ts";
 
@@ -81,17 +82,10 @@ const maxQueriesPerPage = 40;
 const maxLiveQueries = 100;
 
 /**
- * Time-sensitive proposals and private account data must come straight from the server, and so does
- * the office's search: a page's next visit needn't ask again for all that was once typed there.
+ * Time-sensitive proposals and private account data must come straight from the server, as does what
+ * no device keeps (`isNeverKept()`).
  */
-const uncached = new Set([
-	"getOpenOffers",
-	"getTriage",
-	"getAccount",
-	"getInstallation",
-	"getInvitation",
-	"findRecords",
-]);
+const uncached = new Set(["getTriage", "getAccount", "getInstallation", "getInvitation"]);
 
 /** Changes that outdate only the answers of their own remote file (by its hash). */
 const quietChanges = new Set(["rememberTable"]);
@@ -520,7 +514,11 @@ self.addEventListener("fetch", (event) => {
 		event.respondWith(passLiveStream(event.request));
 		return;
 	}
-	if (url.pathname.startsWith(remotePath) && uncached.has(remoteName(url).name)) return;
+	if (
+		url.pathname.startsWith(remotePath) &&
+		(uncached.has(remoteName(url).name) || isNeverKept(url.href))
+	)
+		return;
 	if (url.pathname.startsWith(remotePath) || isPageData(url)) {
 		event.respondWith(answerQuery(event, url));
 	}

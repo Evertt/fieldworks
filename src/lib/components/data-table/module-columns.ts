@@ -20,6 +20,8 @@
  */
 import type { Component } from "svelte";
 
+import type { SheetValue } from "#lib/spreadsheet.ts";
+
 import type { FilterKind } from "./list-definition.ts";
 
 /** A module column's id: its module's id, a dot and a name, e.g. `maintenance.nextDue`. */
@@ -59,6 +61,8 @@ export interface ModuleListColumn<Value = any, Filter = any> {
 	follows?: readonly string[];
 	/** Shows the row's value (`row.moduleValues[id]`), e.g. a date with a badge. */
 	cell: Component<{ value: Value }>;
+	/** What the value is in the list's spreadsheet: its text, a number, a day (`sheet.ts`). */
+	sheet: (value: NonNullable<Value>) => SheetValue;
 	/** Right-aligned, like numbers. */
 	align?: "end";
 }

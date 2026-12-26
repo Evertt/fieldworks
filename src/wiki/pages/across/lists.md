@@ -28,6 +28,8 @@ all.
   Groups collapse.
 - **Columns, density and views.** Hide columns, make rows tighter or looser, and save a set of
   filters and sorting as a view, for yourself or shared with the office.
+- **To a spreadsheet.** **Download as spreadsheet** in the View menu saves every row that matches, with
+  the columns you see, as an Excel file that Numbers and Google Sheets open too.
 - **The table keeps its state in the address bar.** Copy the link and a colleague sees the same
   filtered, sorted list. Come back later and the list is as you left it.
 - **Select rows** to act on them: assign an engineer to ten orders at once, change their status, or delete them.
@@ -63,14 +65,14 @@ The parts, in the order a list is built:
 
 1. **`defineList()`** in `list/<section>-list.ts` names every column and what it sorts, groups and
    filters by, and makes the URL grammar from it.
-   See <SourceLink path="src/lib/components/data-table/list-definition.ts" line={361}>defineList</SourceLink>.
+   See <SourceLink path="src/lib/components/data-table/list-definition.ts" line={362}>defineList</SourceLink>.
 2. **`withListColumns()`** builds the table's columns from that definition, so a column never
    restates whether it sorts or filters.
-3. **`createServerTable()`** or **`createClientTable()`** makes the table. See <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={337}>createClientTable</SourceLink>.
+3. **`createServerTable()`** or **`createClientTable()`** makes the table. See <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={372}>createClientTable</SourceLink>.
 4. **`<ListLayout>`** and **`<ListToolbar>`** draw the toolbar, the filters from the definition, the
    rows and the bulk-action bar.
 5. On the server, **`planList()`** turns the URL's query into SQL for the rows, the counts and the
-   filter options. See <SourceLink path="src/lib/server/lists/plan.ts" line={497}>planList</SourceLink>.
+   filter options. See <SourceLink path="src/lib/server/lists/plan.ts" line={500}>planList</SourceLink>.
 
 The orders list (<SourceLink path="src/lib/orders/list/orders-list.ts">orders-list.ts</SourceLink>)
 is the server example, and the customers list

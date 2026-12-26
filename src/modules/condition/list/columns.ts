@@ -1,6 +1,7 @@
 import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
+import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import TwoLineCell from "#lib/components/data-table/two-line-cell.svelte";
 import { CustomerLink } from "#lib/customers/components.ts";
@@ -38,7 +39,17 @@ export const columns = withListColumns(conditionList, {
 					});
 		},
 		enableHiding: false,
-		meta: { label: m.condition_column_component },
+		meta: {
+			label: m.condition_column_component,
+			none: m.condition_component_whole_unit,
+			sheet: [
+				{
+					label: m.condition_sheet_component_number,
+					value: (row: ConditionRow) => row.component?.number,
+				},
+				{ label: m.condition_field_article, value: (row: ConditionRow) => row.component?.sku },
+			],
+		},
 	}),
 	unit: column.accessor((row) => unitTitle(row), {
 		id: "unit",
@@ -49,7 +60,15 @@ export const columns = withListColumns(conditionList, {
 				secondary: [row.original.location?.name, row.original.site].filter(Boolean).join(" · "),
 			}),
 		enableHiding: false,
-		meta: { card: "plain", label: m.condition_column_unit },
+		meta: {
+			card: "plain",
+			label: m.condition_column_unit,
+			sheet: [
+				{ label: m.equipment_column_serial_number, value: (row: ConditionRow) => row.serialNumber },
+				{ label: m.equipment_column_site, value: (row: ConditionRow) => row.site },
+				{ label: m.equipment_column_location, value: (row: ConditionRow) => row.location?.name },
+			],
+		},
 	}),
 	customer: column.accessor((row) => row.customer.name, {
 		id: "customer",
@@ -60,7 +79,7 @@ export const columns = withListColumns(conditionList, {
 			}),
 		// By the customer's code, e.g. `?customer=RIE-001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { card: "plain", label: m.condition_column_customer },
+		meta: { sheet: [customerCode], card: "plain", label: m.condition_column_customer },
 	}),
 	condition: column.accessor("score", {
 		id: "condition",

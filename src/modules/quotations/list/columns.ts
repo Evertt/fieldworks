@@ -1,6 +1,7 @@
 import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
+import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import { CustomerLink } from "#lib/customers/components.ts";
 
@@ -21,7 +22,7 @@ export const columns = withListColumns(quotationsList, {
 		id: "customer",
 		getGroupingValue: (row) => row.customer.code,
 		cell: ({ row }) => renderComponent(CustomerLink, { ...row.original.customer, withCode: true }),
-		meta: { card: "plain", label: m.orders_customer },
+		meta: { sheet: [customerCode], card: "plain", label: m.orders_customer },
 	}),
 	state: column.enum("state", {
 		id: "state",
@@ -35,9 +36,7 @@ export const columns = withListColumns(quotationsList, {
 		enableGlobalFilter: false,
 		meta: { label: m.quotations_expires },
 	}),
-	total: column.accessor("total", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { label: m.quotations_total, align: "end" },
+	total: column.money("total", {
+		meta: { label: m.quotations_total },
 	}),
 });

@@ -3,6 +3,7 @@ import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
 import RowActions from "#lib/components/data-table/row-actions.svelte";
+import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import TwoLineCell from "#lib/components/data-table/two-line-cell.svelte";
 import { CustomerLink } from "#lib/customers/components.ts";
@@ -41,7 +42,7 @@ export const columns = withListColumns(ordersList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001` (from a customer's page).
 		getGroupingValue: (row) => row.customer.code,
-		meta: { card: "plain", label: m.orders_column_customer },
+		meta: { sheet: [customerCode], card: "plain", label: m.orders_column_customer },
 	}),
 	equipment: column.accessor(
 		// By the first unit; `undefined` rather than `null`, so new installations sort last
@@ -58,7 +59,19 @@ export const columns = withListColumns(ordersList, {
 			sortUndefined: "last",
 			// By serial number, any of its units' (the server filters: the rows have the first).
 			getGroupingValue: (row) => row.equipment?.serialNumber,
-			meta: { card: "plain", label: m.orders_column_equipment, none: m.orders_new_installation },
+			meta: {
+				card: "plain",
+				label: m.orders_column_equipment,
+				none: m.orders_new_installation,
+				sheet: [
+					{
+						label: m.orders_sheet_serial_number,
+						value: (row: OrderRow) => row.equipment?.serialNumber,
+					},
+					// The first of these is the one named.
+					{ label: m.orders_units, value: (row: OrderRow) => row.unitCount },
+				],
+			},
 		},
 	),
 	type: column.enum("type", {
@@ -120,10 +133,8 @@ export const columns = withListColumns(ordersList, {
 	}),
 	// Modules adjust it (e.g. what a contract includes), which the database can't sort by; it
 	// filters by amounts in euros (`?total=500..`), priced like the rows (`withTotalIn`).
-	total: column.accessor("total", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { label: m.orders_column_total, align: "end" },
+	total: column.money("total", {
+		meta: { label: m.orders_column_total },
 	}),
 	actions: column.display({
 		id: "actions",

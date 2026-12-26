@@ -223,8 +223,9 @@ export const parts: readonly Part[] = [
 	{
 		id: "trips",
 		title: m.wiki_area_trips,
-		modules: ["trips", "workforce"],
+		modules: ["trips", "workforce", "map"],
 		tables: [
+			"engineer_position",
 			"trip",
 			"trip_stop",
 			"trip_offer",

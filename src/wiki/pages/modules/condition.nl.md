@@ -132,7 +132,7 @@ verwijdert, verwijdert de foto's van zijn gebreken mee. De bestanden van een ond
 opslag zodra de verwijdering is vastgelegd (een bestand dat een ander gebrek nog toont blijft
 staan). Een verwijderd apparaat kan terugkomen, dus zijn bestanden blijven staan tot de dagelijkse
 run ze opruimt: de bestanden onder `<tenant>/conditions/` waar na een dag geen foto meer naar wijst,
-ook geen bewaarde foto van een verwijderd apparaat (`jobs.fileSweeps`). Die vraagt het ook aan de
+ook geen bewaarde foto van een verwijderd apparaat (`jobs.sweeps`). Die vraagt het ook aan de
 module waar die uit staat, want zijn records blijven.
 
 In de andere richting haakt Onderdelenbeheer in op de modules die het verrijkt, in

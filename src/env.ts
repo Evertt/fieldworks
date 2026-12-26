@@ -76,6 +76,12 @@ export const variables = defineEnvVars({
 			"Optional, not on Cloudflare (whose photos go to the `PHOTOS` R2 bucket). The folder the orders' photos (customers' reports, engineers on site, the office) and the units' documents are stored in; `.photos` by default.",
 		schema: (value) => value || ".photos",
 	},
+	MAP_STYLE_URL: {
+		description:
+			"Optional. The background of the Map module: the URL of a MapLibre style, in which `{theme}` becomes `positron` in light mode and `dark` in dark mode. OpenFreeMap's by default (OpenStreetMap's data, no key): the browser asks it for the pieces of map in view, never for an address or a name. `none` draws no background.",
+		schema: (value) =>
+			value === "none" ? undefined : value || "https://tiles.openfreemap.org/styles/{theme}",
+	},
 	TIMING_LOGS: {
 		description:
 			"Optional. `1` logs a `timing` line per request (its time, transactions and statements) and per live query when it closes, as JSON (`src/lib/server/logs/timing.ts`). On in staging (`wrangler.jsonc`), off unless set.",

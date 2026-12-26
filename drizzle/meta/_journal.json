@@ -502,8 +502,22 @@
     {
       "idx": 71,
       "version": "6",
-      "when": 1798260018674,
-      "tag": "0071_keep-invoice-amounts",
+      "when": 1798262617107,
+      "tag": "0071_add-map",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1798263277479,
+      "tag": "0072_add-old-qr-codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1798274849774,
+      "tag": "0073_keep-invoice-amounts",
       "breakpoints": true
     }
   ]

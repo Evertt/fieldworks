@@ -117,13 +117,15 @@ describe("extendList", () => {
 	});
 
 	test("refuses a column that isn't named as a module's, or that the list has", () => {
-		const cell = {} as Component<{ value: unknown }>;
+		const shown = { cell: {} as Component<{ value: unknown }>, sheet: () => null };
 		expect(() =>
-			extendList(units, [listColumn({ id: "status" as "a.b", param: "s", label: () => "", cell })]),
+			extendList(units, [
+				listColumn({ id: "status" as "a.b", param: "s", label: () => "", ...shown }),
+			]),
 		).toThrow();
 		expect(() =>
 			extendList(units, [
-				listColumn({ id: "a.b", param: "status", label: () => "", sort: true, cell }),
+				listColumn({ id: "a.b", param: "status", label: () => "", sort: true, ...shown }),
 			]),
 		).toThrow();
 	});
