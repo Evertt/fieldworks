@@ -5,6 +5,7 @@
  * calls the one server the app was built for, as that server's own page would, and keeps its
  * session cookie out of the page's reach (`src-tauri/src/backend.rs`).
  */
+import { refreshAll } from "$app/navigation";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 import { loginUrl } from "#lib/auth/index.ts";
@@ -159,6 +160,24 @@ function keyOf(path: string, init: RequestInit) {
 
 let leaving = false;
 
+/** The pages going back to a page shown before, which are given the answers they had. */
+let returning = 0;
+let askAgain = false;
+
+/**
+ * Answers the queries of the page gone back to with what they answered last, so it's there at once,
+ * until the function it returns is called; then they're asked for again.
+ */
+export function answerFromKept() {
+	returning++;
+	return () => {
+		returning--;
+		if (!askAgain) return;
+		askAgain = false;
+		void refreshAll();
+	};
+}
+
 /**
  * A remote function's answer: the server's, or without a connection the one kept from before
  * (`offline.ts`). A live query's stream passes as it is.
@@ -174,6 +193,11 @@ async function callRemote(path: string, init: RequestInit = {}): Promise<Respons
 	// Not another wait for each part of a page: the server is being tried already.
 	const known = key && isUnreached() && (await recall());
 	if (known) return known;
+	const shown = key && returning && !isUnreached() ? await recall() : null;
+	if (shown) {
+		askAgain = true;
+		return shown;
+	}
 
 	const asked = askedAt();
 	let response: Response;

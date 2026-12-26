@@ -24,6 +24,14 @@
 	-webkit-tap-highlight-color: transparent;
 }
 
+/* In the mobile app, holding a finger on a control or a bar selects no text and opens no menu of a
+   link; text on the page can still be selected. */
+[data-app] :is(a, button, [role="button"], [role="menuitem"], [data-tab-bar], [data-phone-header]) {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
 /* Buttons, icon buttons and links styled as one. */
 [data-touch] [data-slot="button"] {
 	min-height: var(--touch-target);

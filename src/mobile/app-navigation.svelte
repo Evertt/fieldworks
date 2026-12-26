@@ -1,0 +1,146 @@
+<!--
+	@component
+	Has the mobile app go from page to page as a phone's own apps do (docs/agents/mobile.md,
+	"Going back"). Only the app has it (`src/routes/+layout.svelte`): a browser does this itself.
+
+	- A swipe from the left edge goes back on iOS, where there's a page to go back to in the tab. The
+	  webview's own gesture, so the page before follows the finger; it's off on a tab's own page and
+	  under an open dialog. Android's back gesture is the system's.
+	- A back arrow (`data-back`) goes back to the entry it names rather than adding another one, so
+	  swiping back afterwards doesn't return to the page just left.
+	- The tab one is in leads back to its own page, and on that page to its top.
+	- A page slides in over the one it was opened from, and off it on the way back.
+-->
+<script lang="ts">
+	import { afterNavigate, beforeNavigate, goto, onNavigate } from "$app/navigation";
+	import { invoke } from "@tauri-apps/api/core";
+	import { onMount } from "svelte";
+
+	import { entryAt, opened, type StackEntry, stepsBackTo } from "./stack.ts";
+	import { answerFromKept } from "./transport.ts";
+
+	const key = "app-stack";
+	const isIos = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+
+	/** What a scanned code or an update loads afresh keeps its history, and so its stack. */
+	let stack: StackEntry[] = JSON.parse(sessionStorage.getItem(key) ?? "[]") as StackEntry[];
+
+	/** Where the webview's history is, by SvelteKit's count. */
+	const index = () =>
+		(history.state as { "sveltekit:metadata"?: { historyIndex: number } } | null)?.[
+			"sveltekit:metadata"
+		]?.historyIndex ?? 0;
+
+	const tabs = () => [...document.querySelectorAll<HTMLAnchorElement>("a[data-tab]")];
+	const isRoot = (path: string) =>
+		path === "/login" || tabs().some((tab) => new URL(tab.href).pathname === path);
+
+	/** Going back by a tap, rather than by the webview's swipe, which has moved the pages itself. */
+	let tapped = false;
+	function back(steps: number) {
+		tapped = true;
+		history.go(-steps);
+	}
+
+	let canSwipe: boolean | undefined;
+	function allowSwipe() {
+		if (!isIos) return;
+		const overlay = document.querySelector(
+			':is([role="dialog"], [role="alertdialog"], [role="menu"])[data-state="open"]',
+		);
+		const can = !overlay && (entryAt(stack, index())?.depth ?? 0) > 0;
+		if (can === canSwipe) return;
+		canSwipe = can;
+		void invoke("allow_swipe_back", { allowed: can });
+	}
+
+	/** Notes the page shown; one `returned` to is in the stack already. */
+	function arrive(path: string, returned: boolean) {
+		const at = index();
+		const isKnown = stack.some((entry) => entry.index === at && entry.path === path);
+		if (!returned || !isKnown) {
+			stack = opened(stack, { index: at, path, isRoot: isRoot(path) });
+			sessionStorage.setItem(key, JSON.stringify(stack));
+		}
+		allowSwipe();
+	}
+
+	let finishKept: (() => void) | undefined;
+	beforeNavigate(({ type }) => {
+		// The page before is there at once, as it was, and then brought up to date.
+		if (type === "popstate") finishKept ??= answerFromKept();
+	});
+
+	onNavigate(async (navigation) => {
+		const { type, from, to } = navigation;
+		const swiped = type === "popstate" && isIos && !tapped;
+		tapped = false;
+		const root = document.documentElement;
+		delete root.dataset.move;
+		if (swiped || !to || from?.url.pathname === to.url.pathname) return;
+		const delta = type === "popstate" ? navigation.delta : 0;
+		const isBack = delta < 0;
+		// From tab to tab nothing moves.
+		if (!isBack && isRoot(to.url.pathname)) return;
+		if (isBack && !entryAt(stack, index() - delta)?.depth) return;
+		root.dataset.move = isBack ? "back" : "forward";
+		if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)
+			return;
+
+		await new Promise<void>((go) => {
+			const transition = document.startViewTransition(async () => {
+				go();
+				// The screen stands still meanwhile, so not for a page that has to wait for the server:
+				// its skeleton moves in instead (`layout.css`).
+				const arrived = await Promise.race([
+					navigation.complete.then(
+						() => true,
+						() => false,
+					),
+					new Promise<false>((resolve) => setTimeout(() => resolve(false), 150)),
+				]);
+				if (!arrived) transition.skipTransition();
+			});
+			transition.ready.catch(() => {});
+			transition.finished.catch(() => {});
+		});
+	});
+
+	afterNavigate(({ type, to }) => {
+		finishKept?.();
+		finishKept = undefined;
+		arrive(to?.url.pathname ?? location.pathname, type === "popstate" || type === "enter");
+	});
+
+	function tap(event: MouseEvent) {
+		if (event.defaultPrevented || !(event.target instanceof Element)) return;
+		const link = event.target.closest<HTMLAnchorElement>("a[data-back], a[data-tab]");
+		if (!link) return;
+		const { pathname, href } = new URL(link.href);
+		const isTab = link.hasAttribute("data-tab");
+		if (isTab && pathname === location.pathname) {
+			event.preventDefault();
+			scrollTo({ top: 0, behavior: "smooth" });
+			return;
+		}
+		if (isTab && link.getAttribute("aria-current") !== "page") return;
+		event.preventDefault();
+		const steps = stepsBackTo(stack, index(), pathname);
+		if (steps) back(steps);
+		else void goto(href, { replace: true });
+	}
+
+	onMount(() => {
+		document.documentElement.dataset.app = isIos ? "ios" : "android";
+		// The page the app starts with has arrived before this is there to hear it.
+		arrive(location.pathname, true);
+		// Before SvelteKit's own, which leaves alone what's been answered.
+		document.addEventListener("click", tap, true);
+		const overlays = new MutationObserver(allowSwipe);
+		overlays.observe(document.body, { childList: true, subtree: true });
+		return () => {
+			document.removeEventListener("click", tap, true);
+			overlays.disconnect();
+		};
+	});
+</script>

@@ -1,0 +1,51 @@
+/**
+ * The app's stack of pages: how deep each entry of the webview's history is under its tab. A tab's
+ * own page is at the bottom, and each page opened from another is one deeper. So the app knows
+ * where a swipe back has somewhere to go, which of the entries before this one a back arrow or a
+ * tab leads to, and which way a page moves in.
+ *
+ * Kept by the index SvelteKit gives an entry, which also counts those that aren't pages (an open
+ * dialog, a form's step), so those have none here and belong to the page under them.
+ */
+export interface StackEntry {
+	index: number;
+	path: string;
+	depth: number;
+}
+
+/** The entry at `index`, or of the page it lies over. */
+export const entryAt = (stack: readonly StackEntry[], index: number) =>
+	stack.findLast((entry) => entry.index <= index);
+
+/** The stack with the page at `index` opened from (or, at its own index, instead of) the page before. */
+export function opened(
+	stack: readonly StackEntry[],
+	{ index, path, isRoot }: { index: number; path: string; isRoot: boolean },
+): StackEntry[] {
+	const replaced = stack.find((entry) => entry.index === index);
+	const before = stack.filter((entry) => entry.index < index);
+	const under = before.at(-1);
+	const depth = isRoot
+		? 0
+		: replaced
+			? replaced.depth
+			: // The same page with another filter isn't a page deeper.
+				under
+				? under.depth + (under.path === path ? 0 : 1)
+				: 0;
+	return [...before, { index, path, depth }];
+}
+
+/**
+ * How many entries back `path` is, if the page at `index` was opened from it, directly or by way of
+ * others of the same stack. Undefined if it wasn't: it was opened by a code or a link, say.
+ */
+export function stepsBackTo(stack: readonly StackEntry[], index: number, path: string) {
+	const here = entryAt(stack, index);
+	if (!here) return undefined;
+	for (const entry of stack.filter(({ index: at }) => at < here.index).toReversed()) {
+		if (entry.path === path) return index - entry.index;
+		if (entry.depth === 0) return undefined;
+	}
+	return undefined;
+}

@@ -1,6 +1,7 @@
 mod backend;
 mod links;
 mod preview;
+mod swipe;
 mod vault;
 
 use tauri::Manager;
@@ -28,7 +29,8 @@ pub fn run() {
             backend::backend_fetch,
             backend::backend_cancel,
             backend::backend_cancel_all,
-            preview::preview_file
+            preview::preview_file,
+            swipe::allow_swipe_back
         ])
         .run(tauri::generate_context!())
         .expect("the app failed to start");

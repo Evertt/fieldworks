@@ -48,6 +48,7 @@
 	<div class="phone-shell flex min-h-svh flex-col bg-background">
 		<header
 			class="sticky top-0 z-10 shrink-0 border-b bg-background/95 pt-(--safe-area-top) backdrop-blur"
+			data-phone-header
 		>
 			<div class="flex min-h-14 items-center gap-1 pr-2 pl-4">
 				<!-- The way home, as an app's logo is; the rest is in the menu (`header-menu.svelte`). -->
@@ -68,7 +69,7 @@
 		{@render banner?.()}
 		<main
 			class={[
-				"relative mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4",
+				"relative isolate mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4",
 				// A bar at the foot keeps clear of the phone's home indicator itself.
 				foot ? "pb-8" : "pb-[calc(var(--safe-area-bottom)+3rem)]",
 			]}

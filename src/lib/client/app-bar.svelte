@@ -49,6 +49,7 @@
 				href={back.href}
 				aria-label={back.label}
 				data-app-bar-back
+				data-back
 			>
 				<ChevronLeftIcon class="size-6" />
 			</Button>

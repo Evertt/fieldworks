@@ -8,7 +8,7 @@
 		"frontendDist": "../build-mobile"
 	},
 	"app": {
-		"windows": [{ "title": "Fieldworks", "width": 402, "height": 874 }],
+		"windows": [{ "title": "Fieldworks", "width": 402, "height": 874, "allowLinkPreview": false }],
 		"security": {
 			"csp": {
 				"default-src": "'self'",

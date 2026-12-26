@@ -36,7 +36,7 @@
 </script>
 
 <div class="flex flex-col gap-3">
-	<Button href={back.href} variant="ghost" size="sm" class="-ml-2 self-start">
+	<Button href={back.href} variant="ghost" size="sm" class="-ml-2 self-start" data-back>
 		<ArrowLeftIcon data-icon="inline-start" />
 		{back.label}
 	</Button>
