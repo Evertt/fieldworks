@@ -3,7 +3,8 @@
 26 December 2026. Claude and Astra each reviewed the whole codebase and agreed on seven refactors. Two fresh skeptics
 ([Opus](skeptics/opus.md), [Astra](skeptics/astra.md)) then asked of each one whether it's worth the trouble. Their
 answer: do the fixes and a few small pieces, and none of the seven as a project now. Claude and Astra both came round to
-that; where they still differ is at the end. This plan replaces the seven ideas, which are in git at `6b55607a`.
+that. This plan replaces the seven ideas, which are in git at `6b55607a`. It includes what
+[Astra's own recommendation](astra-recommendation.md) adds to it; that text is background, this is the list to work from.
 
 **In short: Fieldworks doesn't need a large refactoring.** It needs to be safe to move companies to, and then a real
 company to learn from.
@@ -32,8 +33,14 @@ built. "Reproduced" means that a test made it happen; the rest was found by read
 3. **Undoing an invoice is not finishing a job** (H1). Voiding one sets off "Completed" automations again, which can mail
    the customer. Several places each work out for themselves whether an order is newly done, and automations got it wrong.
    Give them one shared function, and put the name of the step (`complete`, `uninvoice`, …) in the change that modules
-   already receive. Add a test that completes a partner's order _with materials on it_: today that works only because
-   "materials" comes before "partners" in the alphabet.
+   already receive.
+
+   With it, before anyone uses Partners: **a partner's evidence is taken after every module has saved its part.** The
+   partner keeps the first copy of the parts for good, and today that copy is complete only because "materials" comes
+   before "partners" in the alphabet. All these saves go through one function (`saveOrderParts()`), so it takes a second
+   hook after the first, in the same transaction.
+   _Done when_ completing, invoicing and voiding a job gives one "Completed", and a partner gets the final parts whatever
+   the order of the modules. Stop there: the rest of how orders change stays as it is.
 
 ## Step 3. Two small guards
 
@@ -55,17 +62,27 @@ Pick one company, ideally one that plans engineers: in 15 days of My24Service lo
 - an interrupted invitation can be repaired, by hand if need be (H12);
 - times in mail are Dutch times (H3): Amsterdam for everyone for now, a setting when the first company elsewhere comes;
 - a colleague's checklist is recorded as theirs, not the lead engineer's (H10);
-- the customers', engineers' and equipment lists notice orders changing (H11);
-- an engineer who records only travel doesn't silently turn typed hours into zero.
+- the customers', engineers' and equipment lists notice orders changing (H11). That's four places: the planner's phone
+  shows the customers too, and forgot the same. Put what refreshes such a list beside its query, so that every page that
+  shows it gets it. Other lists follow when someone changes them; stop if that leaves two lists of types to keep;
+- an engineer who records only travel doesn't silently turn typed hours into zero;
+- **finished work keeps its rates**, if you decide so. On completion, store the hourly rate, the service charges and the
+  contract's level that applied. The price uses them when they're there. Older orders have none and work as today, so
+  nothing has to be migrated, and no rates are made up for imported orders. This can't wait for billing: by then the rates
+  of the day may have changed.
 
 What this company runs into decides what comes next. Walk through one imported job with its planner, an engineer and
 whoever bills.
 
 ## Step 5. Before that company bills
 
-1. **Finished work keeps its rates**, if you decide so. On completion, store the hourly rate, the service charges and the
-   contract's level that applied. The price uses them when they're there. Older orders have none and work as today, so
-   nothing has to be migrated, and no rates are made up for imported orders.
+1. **A job that My24Service already billed isn't offered again.** The import leaves definitive invoices in the archive, and
+   their orders arrive as "completed". A new invoice starts with all of a customer's completed orders ticked that aren't on
+   an invoice in Fieldworks, so also those. The billing start date, which [import.md](../../plans/my24service/import.md)
+   advises against this, covers only other items, such as contract fees. Mark those orders as billed on import, or let the
+   start date cover orders too, and correct that advice.
+   _Done when_ an imported order with a definitive invoice can't be put on a new one by accident, and the open orders were
+   compared with the old ledger.
 2. **An invoice is issued and mailed as shown** (H9). The confirmation carries the version and the recipient that were on
    the screen, as quotations already do.
 
@@ -76,7 +93,7 @@ whoever bills.
 | Do all companies move at once, or one by one?                                                  | step 1     |
 | Which company goes first?                                                                      | step 4     |
 | Are typed hours an estimate, or an agreement?                                                  | step 4     |
-| Does finished work keep the rates of the day it was done? Claude and Astra would               | step 5     |
+| Does finished work keep the rates of the day it was done? Claude and Astra would               | step 4     |
 | Is a quotation's discount a promise about the invoice? Now the order gets the full prices (H5) | step 5     |
 
 ## What waits, and for what
@@ -88,8 +105,7 @@ whoever bills.
   better than today's checks.
 - **`db` inside a transaction being that transaction, on Node too.** Until someone works in that code. Production already
   does this; it would make tests behave the same.
-- **More of "an order says what happened to it".** Until another listener gets it wrong, or a second module needs the
-  finished parts.
+- **More of "an order says what happened to it"** than step 2. Until another listener gets it wrong.
 - **A test that compares a list's subscriptions with what it reads.** Until the guard of step 3 is in: it sees the same
   statements. Try it then, and stop if it gives many false alarms.
 - **A record of each attempt to send a document.** Until a company places orders with suppliers by mail alone, or the
@@ -106,11 +122,10 @@ touches), Undo everywhere from recorded rows, event sourcing, one rule engine.
 
 ## Where the reviewers still differ
 
-- **Orders.** Astra would go further than step 2 and give orders a fixed moment, after all parts are saved, at which a
-  partner's evidence is taken. Its skeptic wants that sure before a company uses Partners. The Opus skeptic and Claude
-  think the test of step 2 is enough until a second module needs it.
-- **Lists.** Astra would move each list's subscriptions next to its query, bit by bit. The others would only fix the three
-  that are wrong.
+- **A query without a tenant.** Astra would try a warning first. Claude would let tests fail on it, as step 3 says, because
+  a warning is easily ignored.
+- **Orders and lists.** The Opus skeptic would do less than steps 2 and 4: a test for the partner's parts, and only the
+  missing types in the lists. Claude thought so too, until it turned out how small Astra's versions are.
 
 ## Known limits
 
