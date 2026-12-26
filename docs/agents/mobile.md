@@ -42,7 +42,7 @@ hosted site in a webview. The data is the server's, through the same remote func
 
 ## As a phone's own apps do
 
-Only the app has this (`src/mobile/app-navigation.svelte` and `app-touch.svelte`, from the root layout);
+Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte` and `app-bars.svelte`, from the root layout);
 `<html>` has `data-app="ios"` or `"android"`, which its styles key on.
 
 - **Going back**: `src/mobile/stack.ts` keeps how deep each entry of the history is under its tab.
@@ -54,6 +54,10 @@ Only the app has this (`src/mobile/app-navigation.svelte` and `app-touch.svelte`
   (`routes/layout.css`), and a page that waits for the server does so with its skeleton.
   An element with a `view-transition-name` doesn't blur what's behind it, so the bars have theirs only
   while something moves (`data-moving`).
+- **Bars shrink** to a sliver while one scrolls down (`app-bars.svelte`, when: `bars.ts`), and are back
+  on scrolling up, on a tap and on another page: `data-bars="small"` on `<html>`, drawn in `native.css`.
+  They keep their height in the page and only move, so nothing jumps; what sticks over the tabs moves
+  along if it has the class `bottom-(--tab-bar-height)`.
 - **Touch**: pulling a page down refreshes it. A dialog comes up from the foot of the screen, over the
   keyboard, and pulling it down closes it (`touch.css`).
 - **A part of a record as a page of its own** is `?part=<name>` on the record's page (an order's time

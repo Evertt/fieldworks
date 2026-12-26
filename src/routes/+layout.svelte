@@ -13,6 +13,7 @@
 	import { getMode, getTheme } from "#lib/themes/theme.remote.ts";
 	import { keepTimeZone } from "#lib/time-zone.ts";
 
+	import AppBars from "../mobile/app-bars.svelte";
 	import AppNavigation from "../mobile/app-navigation.svelte";
 	import AppTouch from "../mobile/app-touch.svelte";
 	import type { LayoutProps } from "./$types";
@@ -69,7 +70,7 @@
 		label={m.common_navigation_loading()}
 		class="navigation-progress fixed inset-x-0 top-0 z-100"
 	/>
-	{#if __MOBILE_BACKEND__}<AppNavigation /><AppTouch />{/if}
+	{#if __MOBILE_BACKEND__}<AppNavigation /><AppTouch /><AppBars />{/if}
 	{@render children()}
 	<!-- The portals show their own, in their phone (`phone-frame.svelte`). -->
 	{#if !page.route.id?.startsWith("/(field)/") && !page.route.id?.startsWith("/(customer)/")}

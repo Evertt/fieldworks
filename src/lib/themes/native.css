@@ -667,3 +667,175 @@
 	border-radius: var(--group-radius);
 	background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
 }
+
+/* The bars while one scrolls down (`src/mobile/app-bars.svelte`): a sliver each, with the page's name
+   and the tab shown. They move within the room they keep, so the page under them doesn't. What's at
+   the foot over the tabs moves down by as much as those give (`--bar-give`). */
+[data-app] {
+	--bar-ease: 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+[data-app="ios"] {
+	--bar-give: 2.125rem;
+}
+[data-app="android"] {
+	--bar-give: 3.25rem;
+}
+[data-app]
+	:is(
+		[data-phone-header],
+		.app-bar,
+		[data-slot="app-header"],
+		.sticky.bottom-\(--tab-bar-height\)
+	) {
+	transition: translate var(--bar-ease);
+}
+[data-app]
+	:is(
+		[data-bar-actions],
+		[data-bar-home],
+		[data-back],
+		[data-bar-title],
+		.app-bar > div > *,
+		.app-bar h1,
+		[data-app-bar-subtitle],
+		[data-slot="app-header"] > *
+	) {
+	transition:
+		translate var(--bar-ease),
+		scale var(--bar-ease),
+		opacity 0.2s;
+}
+[data-app] [data-tab-bar] :is(ul, li, a, [data-tab-icon]) {
+	transition: var(--bar-ease);
+	transition-property: width, height, flex, margin, padding, opacity, translate;
+}
+[data-app] [data-tab-bar] {
+	transition: translate var(--bar-ease);
+}
+
+[data-bars="small"]
+	:is(
+		[data-bar-actions],
+		[data-bar-home],
+		[data-phone-header] [data-back],
+		.app-bar > div > :not(:has(h1)),
+		[data-app-bar-subtitle],
+		[data-slot="app-header"] > *
+	) {
+	opacity: 0;
+	scale: 0.7;
+	pointer-events: none;
+}
+[data-bars="small"][data-app="ios"] [data-phone-header] [data-bar-actions],
+[data-bars="small"][data-app="ios"] [data-phone-header] [data-back] {
+	pointer-events: none;
+}
+[data-bars="small"][data-app="ios"] [data-phone-header="page"] {
+	translate: 0 -1.25rem;
+}
+[data-bars="small"][data-app="ios"] [data-bar-title] {
+	translate: 0 0.25rem;
+	scale: 0.8;
+	pointer-events: auto;
+}
+[data-bars="small"][data-app="android"] [data-phone-header="page"] {
+	translate: 0 -2.25rem;
+}
+[data-bars="small"][data-app="android"] [data-phone-header="tab"] {
+	translate: 0 -4rem;
+}
+[data-bars="small"][data-app="android"] [data-bar-title] {
+	translate: 0 1.125rem;
+	scale: 0.75;
+	transform-origin: left;
+}
+[data-bars="small"] .app-bar {
+	translate: 0 -1.75rem;
+}
+[data-bars="small"] .app-bar h1 {
+	translate: 0 0.875rem;
+	scale: 0.75;
+	transform-origin: left;
+}
+[data-bars="small"] .app-bar:not(:has([data-app-bar-back])) h1 {
+	scale: 0.55;
+}
+[data-bars="small"] .app-bar h1:has(+ [data-app-bar-subtitle]) {
+	translate: 0 1.5rem;
+}
+/* The office's has no name to keep; what sticks under it moves up with it. */
+[data-bars="small"] [data-slot="app-header"] {
+	translate: 0 -3.5rem;
+}
+:root[data-bars="small"]:has([data-slot="app-header"]) {
+	--app-bar-height: var(--safe-area-top);
+}
+
+/* Only the tab shown is left, by its name; a page of none of them keeps the bar. */
+[data-bars="small"]:has([data-tab-bar] [aria-current]) {
+	& .sticky.bottom-\(--tab-bar-height\) {
+		translate: 0 var(--bar-give);
+	}
+	& [data-tab-bar] li:not(:has([aria-current])) {
+		flex: 0 0 0;
+		width: 0;
+		margin: 0;
+		overflow: hidden;
+		opacity: 0;
+		pointer-events: none;
+	}
+	& [data-tab-bar] li:has([aria-current]) {
+		flex: 1 1 0;
+	}
+	& [data-tab-bar] a[aria-current] {
+		gap: 0;
+		min-height: 0;
+	}
+	& [data-tab-bar] [data-tab-icon] {
+		height: 0;
+		opacity: 0;
+	}
+	& [data-tab-bar] a[aria-current] svg {
+		height: 0;
+	}
+}
+[data-app="ios"] [data-tab-bar] {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+}
+[data-app="ios"] [data-tab-bar] ul {
+	width: 100%;
+}
+[data-app="ios"][data-bars="small"]:has([data-tab-bar] [aria-current]) [data-tab-bar] {
+	background-size: 100% 60%;
+	background-position: bottom;
+	background-repeat: no-repeat;
+
+	& ul {
+		width: 9rem;
+		height: 1.75rem;
+	}
+	& ul::before {
+		right: 0;
+	}
+	/* As large as a tap, though it looks smaller. */
+	& a[aria-current]::after {
+		content: "";
+		position: absolute;
+		inset: -0.625rem -1rem;
+	}
+}
+[data-app="android"][data-bars="small"]:has([data-tab-bar] [aria-current]) [data-tab-bar] {
+	translate: 0 var(--bar-give);
+
+	& a[aria-current] {
+		justify-content: flex-start;
+		padding-top: 0.375rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-app] {
+		--bar-ease: 0s;
+	}
+}

@@ -1,0 +1,68 @@
+<!--
+	@component
+	Shrinks the mobile app's bars to a sliver while one scrolls down, to leave the page more room
+	(docs/agents/mobile.md): the header to the page's name, the tab bar to the tab shown. Scrolling up,
+	a tap on what's left of them, or another page brings them back. How they look then is in
+	`native.css`, by `data-bars="small"` on the root. Only the app has it (`src/routes/+layout.svelte`).
+
+	They keep their place in the page meanwhile, so nothing in it jumps.
+-->
+<script lang="ts">
+	import { afterNavigate } from "$app/navigation";
+	import { onMount } from "svelte";
+
+	import { type Bars, scrolledTo } from "./bars.ts";
+
+	const bars = "[data-tab-bar], [data-phone-header], [data-app-bar]";
+
+	let now: Bars = { small: false, turn: 0 };
+	/** Whether a finger scrolls: the page also scrolls by itself, to where it was before. */
+	let touched = false;
+
+	function set(next: Bars) {
+		if (next.small !== now.small) {
+			if (next.small) document.documentElement.dataset.bars = "small";
+			else delete document.documentElement.dataset.bars;
+		}
+		now = next;
+	}
+	const restore = () => set({ small: false, turn: scrollY });
+
+	afterNavigate(() => {
+		touched = false;
+		restore();
+	});
+
+	onMount(() => {
+		const touch = () => {
+			if (!touched) now.turn = scrollY;
+			touched = true;
+		};
+		const scroll = () => {
+			if (touched) set(scrolledTo(now, scrollY, document.body.scrollHeight - innerHeight));
+		};
+		const inBars = ({ target }: Event) => target instanceof Element && target.closest(bars);
+		// A tap on a small bar is for the bar, not for the tab that's left of it.
+		const tap = (event: MouseEvent) => {
+			if (!now.small || !inBars(event)) return;
+			event.preventDefault();
+			event.stopPropagation();
+			restore();
+		};
+		const focus = (event: FocusEvent) => {
+			if (now.small && inBars(event)) restore();
+		};
+		addEventListener("touchstart", touch, { passive: true });
+		addEventListener("scroll", scroll, { passive: true });
+		// On the window: before the app's navigation, which listens on the document.
+		addEventListener("click", tap, true);
+		addEventListener("focusin", focus);
+		return () => {
+			removeEventListener("touchstart", touch);
+			removeEventListener("scroll", scroll);
+			removeEventListener("click", tap, true);
+			removeEventListener("focusin", focus);
+			delete document.documentElement.dataset.bars;
+		};
+	});
+</script>
