@@ -33,8 +33,9 @@ before writing the code.
 - **A button that prints the page** is a `<PrintButton>` (`#lib/components/print-button.svelte`), which
   the mobile app, where nothing prints, leaves out.
 - **A bar at the foot of the screen** takes `{@attach footBar}` (`#lib/components/foot-bar.ts`), so
-  that notifications and focused fields keep clear of it. The tab bar's height is
-  `--tab-bar-height` (`src/routes/layout.css`).
+  that notifications and focused fields keep clear of it, and that on an iPhone its `<Button>`s join the
+  tab bar once that shrinks. The tab bar's height is `--tab-bar-height` (`src/routes/layout.css`).
+  `src/tests/unit/shell-chrome.spec.ts` checks it.
 - **A dot at the start of an `{#if}`** is an expression, `{#if x}{" · " + x}{/if}`: Svelte drops
   the space of a line break there (`src/tests/unit/separators.spec.ts`).
 - **A record's extension points** are one `defineRecordPoints("<domain>", { detail, listColumns,

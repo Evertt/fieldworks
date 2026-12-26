@@ -422,8 +422,9 @@
 [data-foot-action]:not(:has(*)) {
 	display: none;
 }
-/* A form's buttons at the foot: solid down to the edge, as the tabs float over what's under them. */
-[data-app="ios"] .sticky.bottom-\(--tab-bar-height\):not([data-foot-action])::after {
+/* A bar at the foot with a background (a form's): solid down to the edge, as the tabs float over
+   what's under them. */
+[data-app="ios"] .sticky.bottom-\(--tab-bar-height\)[class*="bg-"]::after {
 	content: "";
 	position: absolute;
 	inset: 100% 0 auto;
@@ -806,8 +807,8 @@
 [data-app="ios"] [data-tab-bar] a {
 	width: 100%;
 }
-/* (A page of none of the tabs keeps them all.) */
-[data-app="ios"][data-bars="small"]:has([data-tab-bar] [aria-current]) [data-tab-bar] {
+/* (On a page of none of the tabs, to the first: `data-kept`, `routes/tab-bar.svelte`.) */
+[data-app="ios"][data-bars="small"] [data-tab-bar] {
 	& ul {
 		height: 2.75rem;
 	}
@@ -817,7 +818,7 @@
 	& li:not([data-apart]) {
 		pointer-events: none;
 	}
-	& li:not([data-apart], :has([aria-current])) {
+	& li:not([data-apart], [data-kept]) {
 		flex: 0 0 0;
 		width: 0;
 		overflow: hidden;
@@ -826,7 +827,7 @@
 	& li[data-apart] {
 		width: 2.75rem;
 	}
-	& a[aria-current] {
+	& [data-kept] a {
 		flex: none;
 		gap: 0;
 		width: 2.25rem;
@@ -834,16 +835,20 @@
 		padding: 0;
 		pointer-events: auto;
 	}
-	& a[aria-current] [data-tab-label] {
+	& [data-kept] [data-tab-label] {
 		height: 0;
 		opacity: 0;
 	}
 }
-/* A page's main button then comes down between the tab's circle and the scanner's, as the player does
-   in Apple's Music; two of them side by side. It keeps the height it had, so the page doesn't move. */
-[data-app="ios"] [data-foot-action] {
-	/* Over the space under the page, so it's as low at the page's end. */
+/* What's at a page's foot (`footBar`, `#lib/components/foot-bar.ts`: its main button, a form's buttons)
+   then comes down between the tab's circle and the scanner's, as the player does in Apple's Music;
+   several buttons side by side. It keeps the height it had, so the page doesn't move. A bar with
+   something to say (what's wrong with a form) stays over the tabs, to be read. */
+[data-app="ios"]:has([data-tab-bar]) [data-foot-bar] {
+	/* Over the space under the page (the shells' `pb-8`), so it's as low at the page's end. */
 	margin-bottom: -2rem;
+}
+[data-app="ios"] [data-foot-bar] {
 	transition:
 		translate var(--bar-ease),
 		padding var(--bar-ease);
@@ -854,12 +859,13 @@
 			height var(--bar-ease),
 			filter 0.15s;
 	}
-	/* What the page fades into under the tabs, which would lie over the button. */
+	/* What the page fades into under the tabs, which would lie over the buttons. */
 	&::before {
 		content: "";
 		position: absolute;
 		z-index: -1;
-		inset: auto -1rem calc(0.5rem - var(--tab-gap, 0px));
+		inset: auto calc(-1 * var(--from-right)) calc(0.5rem - var(--tab-gap, 0px))
+			calc(-1 * var(--from-left));
 		height: var(--tab-bar-height);
 		background: linear-gradient(
 			transparent,
@@ -869,45 +875,67 @@
 		pointer-events: none;
 	}
 }
-[data-app="ios"][data-bars="small"]:has([data-tab-bar] [aria-current]):has(
-		:not(.hidden) > [data-foot-action] > *
-	) {
+[data-app="ios"][data-bars="small"]:has([data-tab-bar]):has([data-foot-bar]) {
+	/* A circle and the space beside it, from the screen's side; without a scanner, the space only. */
+	--beside: 4.8125rem;
+	--beside-end: 4.8125rem;
+
+	&:not(:has([data-tab-bar] [data-apart])) {
+		--beside-end: 1.3125rem;
+	}
 	& [data-tab-bar][data-tab-bar] {
 		background: none;
 	}
-	& [data-foot-action][data-foot-action] {
-		translate: 0 4.875rem;
-		padding-inline: 3.8125rem;
-		padding-top: 1rem;
-		pointer-events: none;
-	}
-	&:not(:has([data-tab-bar] [data-apart])) [data-foot-action][data-foot-action] {
-		padding-right: 0.3125rem;
-	}
-	& [data-foot-action]::before {
-		opacity: 1;
-	}
-	& [data-foot-action] > * {
-		flex: 1 1 0;
-		min-width: 0;
-	}
-	& [data-foot-action] .group\/button {
-		height: 2.75rem;
-		min-height: 2.75rem;
-		font-size: 0.9375rem;
-		pointer-events: auto;
-	}
-	& [data-foot-action][data-foot-action]:has(> :nth-child(2)) {
-		flex-direction: row;
+	& [data-foot-bar]:not(:has([role="alert"], [role="status"]:not(:empty))) {
+		display: flex;
+		flex-flow: row nowrap;
 		align-items: flex-end;
-		padding-top: 4.75rem;
+		gap: 0.5rem;
+		height: var(--own-height);
+		padding: 0 max(0px, var(--beside-end) - var(--from-right)) 0.5rem
+			max(0px, var(--beside) - var(--from-left));
+		border-color: transparent;
+		background: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+		translate: 0 4.875rem;
+		pointer-events: none;
 
+		&::before {
+			opacity: 1;
+		}
+		&::after {
+			display: none;
+		}
+		& > * {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+		& > [role="status"] {
+			display: none;
+		}
 		& .group\/button {
+			height: 2.75rem;
+			min-height: 2.75rem;
+			border-radius: 9999px;
+			font-size: 0.9375rem;
+			pointer-events: auto;
+		}
+		& .group\/button:is([data-variant="outline"], [data-variant="ghost"]) {
+			background-color: var(--frost);
+			-webkit-backdrop-filter: var(--frost-blur);
+			backdrop-filter: var(--frost-blur);
+			box-shadow: var(--frost-edge);
+		}
+		&:has(> :nth-child(2):not([role="status"])) .group\/button,
+		& .group\/button:has(~ .group\/button:not(.hidden)),
+		& .group\/button:not(.hidden) ~ .group\/button {
 			padding-inline: 0.5rem;
 			font-size: 0.875rem;
-		}
-		& .group\/button > svg:not(.animate-spin) {
-			display: none;
+
+			& > svg:not(.animate-spin) {
+				display: none;
+			}
 		}
 	}
 }

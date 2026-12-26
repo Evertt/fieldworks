@@ -49,6 +49,12 @@ const brandTile =
 const switcher = /from "[^"]*\/(?:language|theme|mode)-switcher\.svelte"/;
 
 describe("a shell's chrome", () => {
+	it("has `footBar` on each bar over the tabs, so it joins them once they shrink", () => {
+		const bars = app().filter(({ source }) => /sticky bottom-\(--tab-bar-height\)/.test(source));
+		expect(bars.length).toBeGreaterThan(3);
+		expect(bars.filter(({ source }) => !source.includes("{@attach footBar}"))).toEqual([]);
+	});
+
 	it("signs out with signOut from #lib/auth/session.remote.ts only", () => {
 		expect(offenders(app(), /export const signOut\b/, ["src/lib/auth/session.remote.ts"])).toEqual(
 			[],
