@@ -41,10 +41,13 @@
 		{#if manage}<Button variant="outline" href={resolve("/(app)/(modules)/workforce/settings")}
 				>{m.workforce_settings()}</Button
 			>{/if}
-		<Button
-			href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv(sheet))}
-			download={"workforce-" + sheet.start.toString() + ".csv"}>{m.workforce_export()}</Button
-		>
+		<!-- (The mobile app can't save a file the page makes.) -->
+		{#if !__MOBILE_BACKEND__}
+			<Button
+				href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv(sheet))}
+				download={"workforce-" + sheet.start.toString() + ".csv"}>{m.workforce_export()}</Button
+			>
+		{/if}
 	{/snippet}
 </PageHeader>
 <div

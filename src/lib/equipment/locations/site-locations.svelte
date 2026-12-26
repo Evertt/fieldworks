@@ -6,10 +6,10 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import PlusIcon from "@lucide/svelte/icons/plus";
-	import PrinterIcon from "@lucide/svelte/icons/printer";
 	import type { ComponentProps } from "svelte";
 
 	import FirstFew from "#lib/components/first-few.svelte";
+	import PrintButton from "#lib/components/print-button.svelte";
 
 	import LocationDialog from "./location-dialog.svelte";
 	import LocationRow from "./location-row.svelte";
@@ -30,14 +30,12 @@
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h4 class="text-sm font-medium text-muted-foreground">{m.equipment_locations_title()}</h4>
 		<div class="flex gap-1">
-			<Button
+			<PrintButton
+				label={m.equipment_labels_print_site()}
 				variant="ghost"
 				size="sm"
 				href={resolve("/(app)/equipment/labels/[site]", { site: String(site.id) })}
-			>
-				<PrinterIcon data-icon="inline-start" />
-				{m.equipment_labels_print_site()}
-			</Button>
+			/>
 			<Button variant="ghost" size="sm" onclick={() => (adding = true)}>
 				<PlusIcon data-icon="inline-start" />
 				{m.equipment_location_add()}

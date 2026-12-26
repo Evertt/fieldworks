@@ -122,5 +122,8 @@
 	"portal_queue_discard": "Discard local copy",
 	"portal_queue_conflict": "Check the order and your access before trying again.",
 	"portal_queue_storage": "Cannot access saved notes on this phone.",
+	"portal_planner_tab_more": "More",
+	"portal_planner_full_order": "Everything about this order",
+	"portal_planner_full_customer": "Everything about this customer",
 	"portal_planner_month": "Show the month"
 }

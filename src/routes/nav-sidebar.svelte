@@ -40,7 +40,8 @@
 
 <Sidebar.Root collapsible="icon">
 	{#if header}
-		<Sidebar.Header>
+		<!-- As a sheet it's as high as the phone's screen, its status bar and home indicator included. -->
+		<Sidebar.Header class="pt-[calc(var(--safe-area-top)+0.5rem)]">
 			{@render header()}
 		</Sidebar.Header>
 	{/if}
@@ -79,7 +80,7 @@
 		</nav>
 	</Sidebar.Content>
 	{#if footer}
-		<Sidebar.Footer>
+		<Sidebar.Footer class="pb-[calc(var(--safe-area-bottom)+0.5rem)]">
 			{@render footer()}
 		</Sidebar.Footer>
 	{/if}

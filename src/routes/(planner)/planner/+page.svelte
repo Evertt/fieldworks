@@ -1,15 +1,20 @@
 <!-- What the planner has to do: accept reports, plan orders, and look at what wasn't finished. -->
 <script lang="ts">
+	import { resolve } from "$app/paths";
 	import CalendarCheckIcon from "@lucide/svelte/icons/calendar-check";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import { currentDay } from "#lib/dates.ts";
 	import { formatDate, formatDateTime } from "#lib/i18n/index.ts";
+	import { engineerWorkStatuses } from "#lib/models.ts";
 
 	import OrderCards from "./order-cards.svelte";
 	import { getPlannerWork } from "./planner.remote.ts";
 
 	const today = currentDay().toString();
+	const yesterday = currentDay().subtract({ days: 1 }).toString();
+	/** The office's list of orders, with the filters that come closest to a group's. */
+	const orders = (filters: string) => `${resolve("/(app)/orders")}?${filters}`;
 	const work = $derived(await getPlannerWork(today));
 
 	refreshOnActivity(() => getPlannerWork(today).refresh(), { types: ["order", "customer"] });
@@ -25,18 +30,21 @@
 	title={m.portal_planner_accept()}
 	orders={work.accept.list}
 	total={work.accept.total}
+	more={orders("status=awaiting_acceptance")}
 	when={(order) => formatDateTime(order.createdAt)}
 />
 <OrderCards
 	title={m.portal_left_over()}
 	orders={work.late.list}
 	total={work.late.total}
+	more={orders(`status=${engineerWorkStatuses.join(",")}&scheduled=..${yesterday}`)}
 	when={(order) => order.scheduledFor && formatDate(order.scheduledFor)}
 />
 <OrderCards
 	title={m.portal_planner_plan()}
 	orders={work.plan.list}
 	total={work.plan.total}
+	more={orders("status=quote,scheduled")}
 	when={(order) => order.scheduledFor && formatDateTime(order.scheduledFor)}
 />
 

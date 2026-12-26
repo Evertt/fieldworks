@@ -42,14 +42,23 @@ Roles in the office: `owner` and `admin` (the managers) and `member`. A member d
 above except the settings.
 
 On a phone there's a smaller set of pages for them, at `/planner`: **To do** (reports to accept, orders
-to plan, and what's left of earlier days), **Day** (who does what), **Search** and **Customers**. An
+to plan, and what's left of earlier days), **Day** (who does what), **Search**,
+**Customers** and **More**. An
 order opens to accept or plan it and to call the engineer or the customer, and a customer's page makes
 a new order in a few fields. Day shows the whole day, even for a team with more than 50 visits. A visit appears under the lead and each colleague. The month counts it once. Reopen the planning dialog if someone changed the order while it was open.
+
+**More** leads to everything else in the office: each section of its menu, the scanner for QR codes and, for owners
+and admins, the settings. From an order or a customer there, **Everything about this order** (or
+**customer**) opens its full page in the office.
 
 ## The mobile app
 
 One iPhone app has the pages for a phone: who signs in decides whether it opens the engineer portal,
-the customer portal or the planner's pages.
+the customer portal or the planner's pages. The office's pages are in it too, under the planner's **More** tab,
+and the tabs stay at the foot of the screen there. Printing, saving the hours as a spreadsheet,
+reporting a bug and this wiki need a browser; an invoice opens as a PDF. The engineer's own pages are
+still for who is linked to an engineer: an owner who also does jobs links their own account on the
+engineer's page.
 
 ## The engineer portal
 
@@ -172,7 +181,7 @@ screen (wide, with a mouse) the portal shows inside a phone, elsewhere it is the
 frame's root has `data-touch`, which the tap sizes read: the kit's controls, by their `data-slot`,
 get 44 px buttons, rows and menu items, 48 px chips and fields with 16 px text (a phone zooms into
 smaller), and labels over fields in small capitals. The office has no `data-touch` and keeps its
-denser sizes. Each customer portal page starts with its `<AppBar>`, and the layout adds the tab
+denser sizes, but in the mobile app, which has it on every page. Each customer portal page starts with its `<AppBar>`, and the layout adds the tab
 bar. The scanner reads codes with the browser's `BarcodeDetector`, or the `barcode-detector`
 package where there's none, and opens only the app's own `/q/<token>` links.
 

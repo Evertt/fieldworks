@@ -5,9 +5,8 @@
 	37 mm, as on the common sticker sheets: the page that shows it prints nothing else.
 -->
 <script lang="ts">
-	import { page } from "$app/state";
-
 	import QrCode from "#lib/components/qr-code.svelte";
+	import { serverOrigin } from "#lib/server-origin.ts";
 
 	import { unitModel, unitTitle } from "../display.ts";
 	import { qrUrl } from "../qr.ts";
@@ -26,7 +25,7 @@
 	{#each sheet.locations as location (location.id)}
 		<article class="label" data-label="location">
 			<QrCode
-				value={qrUrl(page.url.origin, location.qrToken)}
+				value={qrUrl(serverOrigin(), location.qrToken)}
 				label={m.equipment_qr_label({ name: location.name })}
 				class="label-code"
 			/>
@@ -41,7 +40,7 @@
 	{#each sheet.units as unit (unit.id)}
 		<article class="label" data-label="unit">
 			<QrCode
-				value={qrUrl(page.url.origin, unit.qrToken)}
+				value={qrUrl(serverOrigin(), unit.qrToken)}
 				label={m.equipment_qr_label({ name: unitTitle(unit) })}
 				class="label-code"
 			/>

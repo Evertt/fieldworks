@@ -39,6 +39,14 @@
 			{m.customers_manager()} · {customer.manager.name}
 		</p>{/if}
 </PhoneHeading>
+<Button
+	href={resolve("/(app)/customers/[code]", { code: customer.code })}
+	variant="outline"
+	size="lg"
+	class="h-12"
+>
+	{m.portal_planner_full_customer()}
+</Button>
 
 <NewOrder
 	{customer}

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import type { RouteParams } from "$app/types";
-	import PrinterIcon from "@lucide/svelte/icons/printer";
 
 	import { lineAmount } from "#lib/amounts.ts";
 	import { Letterhead } from "#lib/company/components.ts";
@@ -11,6 +10,7 @@
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
 	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
+	import PrintButton from "#lib/components/print-button.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { formatCents, formatDate } from "#lib/i18n/index.ts";
 	import { formatQuantity } from "#modules/materials/api/quantity.ts";
@@ -91,10 +91,7 @@
 			</ConfirmDialog>
 		{/if}
 
-		<Button variant="outline" onclick={() => window.print()}>
-			<PrinterIcon data-icon="inline-start" />
-			{m.purchasing_print()}
-		</Button>
+		<PrintButton label={m.purchasing_print()} variant="outline" />
 	{/snippet}
 
 	{#snippet main()}

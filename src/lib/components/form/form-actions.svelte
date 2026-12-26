@@ -24,7 +24,7 @@
 </script>
 
 <div
-	class="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 py-3 backdrop-blur"
+	class="sticky bottom-(--tab-bar-height) z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 py-3 backdrop-blur"
 	{@attach footBar}
 >
 	<p class="mr-auto text-sm font-medium text-destructive" role="status">

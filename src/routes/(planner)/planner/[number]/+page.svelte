@@ -53,6 +53,14 @@
 	{order}
 	tags={data.tags}
 />
+<Button
+	href={resolve("/(app)/orders/[number]", { number: order.number })}
+	variant="outline"
+	size="lg"
+	class="h-12"
+>
+	{m.portal_planner_full_order()}
+</Button>
 
 {#if data.request}
 	<AcceptanceCard {order} request={data.request} onaccept={(visit) => acceptance?.propose(visit)} />

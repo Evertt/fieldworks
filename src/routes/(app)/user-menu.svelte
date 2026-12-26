@@ -72,18 +72,20 @@
 					<ViewAs current={viewAs.current} inMenu />
 					<DropdownMenu.Separator />
 				{/if}
-				<!-- The public wiki (`/wiki`), which signed-in members may open too. -->
+				<!-- The public wiki (`/wiki`), which signed-in members may open too; it isn't in the mobile app. -->
 				<DropdownMenu.Group>
 					<DropdownMenu.Item>
 						{#snippet child({ props })}
 							<a {...props} href={resolve("/account")}><CircleUserIcon />{m.auth_account()}</a>
 						{/snippet}
 					</DropdownMenu.Item>
-					<DropdownMenu.Item>
-						{#snippet child({ props })}
-							<a {...props} href="/wiki"><BookOpenIcon />{m.common_wiki()}</a>
-						{/snippet}
-					</DropdownMenu.Item>
+					{#if !__MOBILE_BACKEND__}
+						<DropdownMenu.Item>
+							{#snippet child({ props })}
+								<a {...props} href="/wiki"><BookOpenIcon />{m.common_wiki()}</a>
+							{/snippet}
+						</DropdownMenu.Item>
+					{/if}
 				</DropdownMenu.Group>
 				<DropdownMenu.Separator />
 				<DropdownMenu.Group>

@@ -2,8 +2,8 @@
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import type { RouteParams } from "$app/types";
-	import PrinterIcon from "@lucide/svelte/icons/printer";
 
+	import PrintButton from "#lib/components/print-button.svelte";
 	import { formatCents, formatDate, formatDateTime, formatNumber } from "#lib/i18n/index.ts";
 	import {
 		changeClass,
@@ -95,10 +95,7 @@
 				<Input type="date" name="to" value={report.last.toString()} required />
 			</label>
 			<Button type="submit" variant="outline">{m.energy_report_show()}</Button>
-			<Button type="button" onclick={() => window.print()}>
-				<PrinterIcon data-icon="inline-start" />
-				{m.energy_report_print()}
-			</Button>
+			<PrintButton label={m.energy_report_print()} />
 		</form>
 	</div>
 

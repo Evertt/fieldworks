@@ -21,12 +21,15 @@
 		title,
 		orders,
 		total = orders.length,
+		more,
 		when,
 	}: {
 		title: string;
 		orders: readonly Order[];
 		/** How many there are, when the list shows only the first of them. */
 		total?: number;
+		/** The office's list of all of them, when there are more. */
+		more?: string;
 		when: (order: Order) => string | null;
 	} = $props();
 </script>
@@ -45,10 +48,13 @@
 				engineer={order.engineer}
 			/>
 		{/each}
-		{#if total > orders.length}
-			<p class="text-sm text-muted-foreground">
+		{#if more && total > orders.length}
+			<a
+				href={more}
+				class="flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4"
+			>
 				{m.portal_planner_more({ count: formatNumber(total - orders.length) })}
-			</p>
+			</a>
 		{/if}
 	</section>
 {/if}

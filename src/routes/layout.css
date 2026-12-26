@@ -192,6 +192,15 @@
 	--foot-height: calc(var(--tab-bar-height) + var(--foot-bar-height, 0px));
 	scroll-padding-bottom: var(--foot-height);
 }
+/* What stays at the top of the screen, which headings that stick keep under: the office's header, in
+   the mobile app (`routes/(app)/app-header.svelte`). */
+:root {
+	--app-bar-height: 0px;
+	scroll-padding-top: var(--app-bar-height);
+}
+:root:has([data-app-bar]) {
+	--app-bar-height: calc(3.5rem + var(--safe-area-top));
+}
 :root:has([data-tab-bar]) {
 	--tab-bar-height: calc(3.5rem + 1px + var(--safe-area-bottom));
 }

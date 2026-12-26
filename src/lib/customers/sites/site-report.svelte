@@ -8,10 +8,10 @@
 	renders an order's number as a link in the shell. A module that's off has no section or column.
 -->
 <script lang="ts">
-	import PrinterIcon from "@lucide/svelte/icons/printer";
 	import type { Snippet } from "svelte";
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import PrintButton from "#lib/components/print-button.svelte";
 	import PrintSheet from "#lib/components/print-sheet.svelte";
 	import type { BadgeTone } from "#lib/components/ui/badge/index.ts";
 	import { unitTitle } from "#lib/equipment/index.ts";
@@ -91,10 +91,7 @@
 			<Input type="date" name="to" value={report.period.to.toString()} required />
 		</label>
 		<Button type="submit" variant="outline">{m.customers_report_show()}</Button>
-		<Button type="button" onclick={() => window.print()}>
-			<PrinterIcon data-icon="inline-start" />
-			{m.customers_report_print()}
-		</Button>
+		<PrintButton label={m.customers_report_print()} />
 	</form>
 
 	<PrintSheet class="flex flex-col gap-6 print:text-black" data-site-report>

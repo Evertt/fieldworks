@@ -1,19 +1,25 @@
 /**
- * The server's files (`/photos/<id>`, `/documents/<id>`, …: an id in one of the folders of
+ * The server's files (`/photos/<id>`, `/invoices/<number>/pdf`, …: a path of one of the routes of
  * `files.json`), which need the session and so can't load from the bundle's origin: the `backend:`
  * scheme fetches them natively, with the session (`src-tauri/src/backend.rs`, which lets the same
- * folders through). An image that fails to load is loaded again through it, and a link
+ * routes through). An image that fails to load is loaded again through it, and a link
  * to a file opens over the page, as the app has no other tab to open it in.
  */
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 
 import { m } from "#lib/paraglide/messages.js";
 
-import folders from "./files.json" with { type: "json" };
+import routes from "./files.json" with { type: "json" };
+
+/**
+ * What a route's parameter may be: a record's number for `[number]`, which may have letters, else an
+ * id (`is_file()` in `backend.rs` too).
+ */
+const pattern = (parameter: string) => (parameter === "[number]" ? "[A-Za-z0-9_-]+" : "[0-9]+");
+const files = routes.map((route) => new RegExp(`^${route.replaceAll(/\[\w+\]/g, pattern)}$`));
 
 /** Whether `path` is a file of the server's. */
-export const isFile = (path: string) =>
-	folders.some((folder) => path.startsWith(folder) && /^\d+$/.test(path.slice(folder.length)));
+export const isFile = (path: string) => files.some((file) => file.test(path));
 
 /** The path of a file of the server's that `href` names, or null. */
 function fileOf(href: string) {
@@ -25,8 +31,7 @@ function fileOf(href: string) {
 const nativeUrl = (path: string) => convertFileSrc(path, "backend");
 
 /** Whether the file at `path` is a document, not a picture. */
-const isDocument = (path: string) =>
-	path.startsWith("/documents/") || path.startsWith("/work-orders/");
+const isDocument = (path: string) => !path.includes("/photos/");
 
 /** Opens the file at `path`: a document in the phone's own viewer, if it has one for it. */
 async function openFile(path: string) {

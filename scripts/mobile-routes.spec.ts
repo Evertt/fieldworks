@@ -19,7 +19,7 @@ test("refuses an address that isn't an origin, or that would send the session un
 	expect(() => mobileBackend("http://fieldworks.example.com")).toThrow("https");
 });
 
-test("links both portals, signing in and the app's own routes, and no others", () => {
+test("links the portals, the office, signing in and the app's own routes, and no others", () => {
 	const root = mkdtempSync(join(tmpdir(), "mobile-routes-"));
 	try {
 		for (const folder of [
@@ -27,9 +27,11 @@ test("links both portals, signing in and the app's own routes, and no others", (
 			"login",
 			"password",
 			"(field)",
-			"(app)",
+			"(app)/(dashboard)",
+			"(app)/orders",
 			"(customer)",
 			"(planner)",
+			"(ops)",
 		]) {
 			mkdirSync(join(root, "src/routes", folder), { recursive: true });
 		}
@@ -43,6 +45,7 @@ test("links both portals, signing in and the app's own routes, and no others", (
 		const target = join(root, linkMobileRoutes(root));
 		expect(readdirSync(target).sort()).toEqual(
 			[
+				"(app)",
 				"(customer)",
 				"(field)",
 				"(planner)",
@@ -54,6 +57,9 @@ test("links both portals, signing in and the app's own routes, and no others", (
 				"q",
 			].sort(),
 		);
+		// The app starts at `/` itself, where the web has the dashboard.
+		expect(readdirSync(join(target, "(app)")).sort()).toEqual(["dashboard", "orders"]);
+		expect(existsSync(join(target, "(app)/dashboard"))).toBe(true);
 		expect(readdirSync(target).every((name) => existsSync(join(target, name)))).toBe(true);
 	} finally {
 		rmSync(root, { recursive: true });

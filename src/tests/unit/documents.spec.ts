@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 
 import { describe, expect, test } from "vite-plus/test";
 
-import folders from "../../mobile/files.json" with { type: "json" };
+import fileRoutes from "../../mobile/files.json" with { type: "json" };
 import { isFile } from "../../mobile/files.ts";
 
 const root = join(import.meta.dirname, "../../..");
@@ -123,10 +123,10 @@ describe("in the mobile app", () => {
 	/** The server's own routes that the bundled pages don't link to as a file. */
 	const others = ["/bug-reports", "/q/[token]"];
 
-	test("every file the portals can link to is one it fetches, and no other", () => {
-		// The office's, the developers' and the integrations' aren't in the app.
+	test("every file the app's pages can link to is one it fetches, and no other", () => {
+		// The developers' and the integrations' aren't in the app.
 		const routes = files("src/routes/**/+server.ts")
-			.filter((file) => !/^src\/routes\/(?:\((?:app|ops|api)\)|_ops)\//.test(file))
+			.filter((file) => !/^src\/routes\/(?:\((?:ops|api)\)|_ops)\//.test(file))
 			.map((file) =>
 				file
 					.replace(/^src\/routes/, "")
@@ -135,7 +135,7 @@ describe("in the mobile app", () => {
 			)
 			.filter((path) => !others.includes(path));
 		expect(
-			folders.map((folder) => `${folder}[id]`).toSorted(),
+			fileRoutes.toSorted(),
 			"src/mobile/files.json, by which the app fetches the server's files",
 		).toEqual(routes.toSorted());
 	});
@@ -146,11 +146,31 @@ describe("in the mobile app", () => {
 		);
 	});
 
-	test("a location's document is a file, a page isn't", () => {
-		for (const path of ["/documents/3", "/documents/location/12", "/documents/order/12"]) {
+	test("a document, a photo and a PDF are files, a page or anything under one isn't", () => {
+		for (const path of [
+			"/documents/3",
+			"/documents/location/12",
+			"/documents/order/12",
+			"/photos/7",
+			"/invoices/2026-0012/pdf",
+			"/invoices/credit-notes/C-3/pdf",
+			"/partners/photos/3/0",
+		]) {
 			expect(isFile(path), path).toBe(true);
 		}
-		for (const path of ["/documents/", "/documents/location/", "/documents/x/1", "/photos/1/2"]) {
+		for (const path of [
+			"/documents/",
+			"/documents/location/",
+			"/documents/x/1",
+			"/photos/1/2",
+			"/photos/abc",
+			"/documents/location",
+			"/invoices/2026-0012",
+			"/invoices/2026-0012/pdf/x",
+			"/invoices/../pdf",
+			"/invoices/%2e%2e/pdf",
+			"/x/invoices/1/pdf",
+		]) {
 			expect(isFile(path), path).toBe(false);
 		}
 	});

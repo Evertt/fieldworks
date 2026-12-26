@@ -40,13 +40,22 @@ De rollen op kantoor: `owner` en `admin` (eigenaar en beheerder: de managers) en
 
 Op de telefoon is er voor hen een kleinere set pagina's, op `/planner`: **Te doen** (meldingen om te
 accepteren, opdrachten om te plannen, en wat er van eerdere dagen over is), **Dag** (wie doet wat),
-**Zoeken** en **Klanten**. Een opdracht opent om hem te accepteren of te plannen en om de monteur of
+**Zoeken**, **Klanten** en **Meer**. Een opdracht opent om hem te accepteren of te plannen en om de monteur of
 de klant te bellen, en op de pagina van een klant maak je in een paar velden een nieuwe opdracht. Dag toont alle bezoeken, ook als het er meer dan 50 zijn. Een bezoek staat bij de hoofdmonteur en bij elke collega. In de maand telt het één keer mee. Open het planvenster opnieuw als iemand de opdracht intussen gewijzigd heeft.
+
+**Meer** leidt naar al het andere van het kantoor: elk onderdeel van het menu, de scanner voor QR-codes
+en, voor eigenaren en beheerders, de instellingen. Bij een opdracht of klant opent **Alles van deze
+opdracht** (of **klant**) de volledige pagina op kantoor.
 
 ## De mobiele app
 
 Eén iPhone-app heeft de pagina's voor de telefoon: wie zich aanmeldt bepaalt of hij het
-monteursportaal, het klantportaal of de pagina's van de planner opent.
+monteursportaal, het klantportaal of de pagina's van de planner opent. De pagina's van het kantoor
+staan er ook in, onder de tab **Meer** van de planner, en de tabs blijven daar onderaan het scherm
+staan. Voor afdrukken, het bewaren van de uren als spreadsheet, het melden van een fout en deze wiki is
+een browser nodig; een factuur opent als pdf. De eigen pagina's van de monteur blijven voor wie aan een
+monteur is gekoppeld: een eigenaar die zelf ook klussen doet, koppelt zijn eigen account op de
+pagina van die monteur.
 
 ## Het monteursportaal
 
@@ -181,6 +190,7 @@ telefoon, elders is het de pagina zelf. De root van het kader heeft `data-touch`
 tikmaten op letten: de onderdelen van de kit krijgen, via hun `data-slot`, knoppen, rijen en
 menu-items van 44 px, chips en velden van 48 px met tekst van 16 px (bij kleinere zoomt een
 telefoon in), en labels boven velden in kleine hoofdletters. Het kantoor heeft geen `data-touch`
+(behalve in de mobiele app, die het op elke pagina heeft)
 en houdt zijn compactere maten. Elke pagina van het klantportaal begint met zijn `<AppBar>`, en de
 layout voegt de tabbalk toe. De scanner leest codes met de `BarcodeDetector` van de browser, of met
 het pakket `barcode-detector` waar die er niet is, en opent alleen de eigen `/q/<token>`-links van

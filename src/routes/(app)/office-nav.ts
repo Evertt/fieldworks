@@ -15,6 +15,9 @@ import { type AppModule, modulePages, modules } from "#lib/modules/manifests.ts"
 import { type CoreNavId, type NavItem, placeNav } from "#lib/modules/nav.ts";
 import { m } from "#lib/paraglide/messages.js";
 
+/** The dashboard's page: `/`, but in the mobile app, which starts there itself (`scripts/mobile-routes.ts`). */
+export const dashboardHref = __MOBILE_BACKEND__ ? "/dashboard" : resolve("/(app)/(dashboard)");
+
 /** The core's entries; the tenant's modules are placed among them. */
 const coreGroups = () =>
 	[
@@ -24,7 +27,7 @@ const coreGroups = () =>
 				{
 					id: "dashboard",
 					title: m.common_nav_dashboard(),
-					href: resolve("/(app)/(dashboard)"),
+					href: dashboardHref,
 					icon: LayoutDashboardIcon,
 					exact: true,
 				},

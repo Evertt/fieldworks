@@ -1,9 +1,9 @@
 /*
- * The portals' touch sizes: the engineer portal and the customer portal are phone apps, used with a
- * thumb, so in them (`data-touch`, which `phone-frame.svelte` puts on their root) the kit's
+ * The touch sizes of what's used with a thumb: the portals (`data-touch`, which `phone-frame.svelte`
+ * puts on their root) and every page of the mobile app (on its `<body>`). In them the kit's
  * controls get tap targets of at least 44 × 44 px, fields 16px text (iOS zooms into a smaller one),
  * chips 48px, and labels over fields are small capitals, as a phone app's sections are. The office
- * has no `data-touch` and keeps its denser sizes.
+ * on the web has no `data-touch` and keeps its denser sizes.
  *
  * Keyed by the components' `data-slot` (and `data-filter-chips`, `data-segmented-nav`), like a
  * theme's classes (`#lib/themes/<name>.ts`), in the theme's own variables, so it fits every theme.
@@ -75,6 +75,23 @@
 	overflow-y: auto;
 }
 
+/* The search is at the top, and what it finds stays above the keyboard, which covers the page. */
+[data-touch] [data-slot="dialog-content"][data-command-dialog] {
+	top: calc(var(--safe-area-top) + 0.5rem);
+	overflow: hidden;
+}
+[data-touch] [data-command-dialog] [data-slot="command-list"] {
+	max-height: 45dvh;
+}
+
+/* What a sheet from the side holds keeps clear of them too. (The sidebar's keeps clear itself: `nav-sidebar.svelte`.) */
+[data-touch] [data-slot="sheet-content"] {
+	padding-block: var(--safe-area-top) var(--safe-area-bottom);
+}
+[data-touch] [data-slot="sheet-content"] > [data-slot="sheet-close"] {
+	top: calc(var(--safe-area-top) + 0.5rem);
+}
+
 /* A field's label over it is its section's label: small capitals. */
 [data-touch] [data-slot="field"]:not([data-orientation="horizontal"]) > [data-slot="field-label"],
 [data-touch] [data-slot="field-legend"] {
@@ -104,7 +121,7 @@
 	inset: -0.75rem;
 }
 
-/* Menu, select and command items. */
+/* Menu, select, command and sidebar items. */
 [data-touch]
 	:is(
 		[data-slot="dropdown-menu-item"],
@@ -112,7 +129,8 @@
 		[data-slot="dropdown-menu-radio-item"],
 		[data-slot="dropdown-menu-checkbox-item"],
 		[data-slot="select-item"],
-		[data-slot="command-item"]
+		[data-slot="command-item"],
+		[data-slot="sidebar-menu-button"]
 	) {
 	min-height: var(--touch-target);
 	font-size: 0.9375rem;

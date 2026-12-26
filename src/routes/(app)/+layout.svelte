@@ -1,6 +1,7 @@
 <!--
 	@component
-	The app shell (sidebar and header) for everything behind the login.
+	The app shell (sidebar and header) for everything behind the login. In the mobile app, where the
+	office starts in the planner's pages, their tab bar stays at its foot, as the way back to them.
 -->
 <script lang="ts">
 	import { type Component, onMount } from "svelte";
@@ -12,6 +13,7 @@
 	import UndoShortcut from "#lib/components/undo/undo-shortcut.svelte";
 	import { provideUndo, showOpenOffers } from "#lib/components/undo/undo-toast.ts";
 
+	import PlannerTabBar from "../(planner)/tab-bar.svelte";
 	import NavigationSkeleton from "../navigation-skeleton.svelte";
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
@@ -80,9 +82,10 @@
 		<AppHeader />
 		<!-- Shrinks to the screen's height, but not below what its table needs at least (a table that
 			fills the viewport counts as only its minimum height), so the page scrolls instead and keeps
-			its padding under the table. -->
+			its padding under the table. Isolated, so nothing in the page, nor the skeleton over it, covers
+			the app's header and tab bar. -->
 		<div
-			class="relative flex min-h-0 flex-1 flex-col gap-6 p-4 md:p-6 print:block desktop:has-[[data-slot=data-table][data-fill-viewport]]:min-h-auto"
+			class="relative isolate flex min-h-0 flex-1 flex-col gap-6 p-4 md:p-6 print:block desktop:has-[[data-slot=data-table][data-fill-viewport]]:min-h-auto"
 		>
 			{@render children()}
 			<NavigationSkeleton group="/(app)" class="p-4 md:p-6">
@@ -91,5 +94,8 @@
 				{/snippet}
 			</NavigationSkeleton>
 		</div>
+		{#if __MOBILE_BACKEND__}
+			<PlannerTabBar />
+		{/if}
 	</Sidebar.Inset>
 </Sidebar.Provider>
