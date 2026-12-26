@@ -260,6 +260,13 @@
 	[data-app]::view-transition-group(app-bar) {
 		z-index: 1;
 	}
+	/* A header that was small would bring the next one in through the clock. */
+	[data-app]::view-transition-group(app-bar) {
+		animation-duration: 0s;
+	}
+	[data-app]::view-transition-old(app-bar) {
+		animation-duration: 0.12s;
+	}
 	[data-app]::view-transition-old(root),
 	[data-app]::view-transition-new(root) {
 		mix-blend-mode: normal;

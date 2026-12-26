@@ -9,9 +9,14 @@
 const regular = 24;
 const atMost = 250;
 
-export function playOnceDrawn(animations: readonly Animation[]) {
+/** Those held already, which start once. */
+const held = new WeakSet<Animation>();
+
+export function playOnceDrawn(all: readonly Animation[]) {
+	const animations = all.filter((animation) => !held.has(animation));
 	if (!animations.length) return;
 	for (const animation of animations) {
+		held.add(animation);
 		animation.pause();
 		animation.currentTime = 0;
 	}
