@@ -33,7 +33,7 @@
 }
 
 /* Buttons, icon buttons and links styled as one. */
-[data-touch] [data-slot="button"] {
+[data-touch] :is([data-slot="button"], .group\/button) {
 	min-height: var(--touch-target);
 	min-width: var(--touch-target);
 	font-size: 0.9375rem;
@@ -92,7 +92,8 @@
 		bottom: var(--keyboard, 0px);
 		left: 0;
 		max-width: none;
-		max-height: calc(100% - var(--safe-area-top) - var(--keyboard, 0px) - 1rem);
+		max-height: calc(var(--view-height, 100%) - var(--safe-area-top) - 1rem);
+		scroll-padding-block: 4rem;
 		padding-top: 1.75rem;
 		padding-bottom: calc(max(var(--safe-area-bottom) - var(--keyboard, 0px), 0px) + 1.25rem);
 		border-radius: 1.25rem 1.25rem 0 0;

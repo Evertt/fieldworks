@@ -308,7 +308,7 @@
 	{/if}
 </div>
 
-<div class={on("time")}>
+<div class={on("time")} data-part>
 	<!-- Hours logged as one number, before time was registered per visit, stay readable. -->
 	<TimeCard
 		{order}
@@ -335,13 +335,13 @@
 	<OrderDocuments number={order.number} />
 </div>
 
-<div class={on("photos")}>
+<div class={on("photos")} data-part>
 	<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" />
 </div>
-<div class={on("chat")}>
+<div class={on("chat")} data-part>
 	<OrderThread number={order.number} field />
 </div>
-<div class={on("notes")}>
+<div class={on("notes")} data-part>
 	<NotesCard
 		owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
 		number={order.number}
@@ -351,7 +351,10 @@
 	/>
 </div>
 
-<div class={on("complete", ...(actions.work ? [] : [null]))}>
+<div
+	class={on("complete", ...(actions.work ? [] : [null]))}
+	data-part={actions.work ? "" : undefined}
+>
 	{#if actions.work && completing}
 		<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
 			<Card.Header>

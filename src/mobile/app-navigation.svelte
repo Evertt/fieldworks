@@ -87,6 +87,8 @@
 		if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)
 			return;
 
+		// Only now: named for it, a bar no longer blurs what's behind it.
+		root.dataset.moving = "";
 		await new Promise<void>((go) => {
 			const transition = document.startViewTransition(async () => {
 				go();
@@ -102,7 +104,11 @@
 				if (!arrived) transition.skipTransition();
 			});
 			transition.ready.catch(() => {});
-			transition.finished.catch(() => {});
+			void transition.finished
+				.catch(() => {})
+				.finally(() => {
+					delete root.dataset.moving;
+				});
 		});
 	});
 

@@ -12,6 +12,8 @@ export interface BarTitle {
 
 class PhoneBar {
 	shown = $state.raw<BarTitle>();
+	/** Whose title it is: an effect's teardown reads a state as it was before. */
+	owner: BarTitle | undefined;
 }
 
 const [getBar, setBar, hasBar] = createContext<PhoneBar>();
@@ -26,10 +28,10 @@ export function titlePhoneBar(title: () => BarTitle | undefined) {
 	$effect(() => {
 		const mine = title();
 		if (!mine) return;
-		bar.shown = mine;
+		bar.shown = bar.owner = mine;
 		return () => {
 			// The next page may have titled it by now.
-			if (bar.shown === mine) bar.shown = undefined;
+			if (bar.owner === mine) bar.shown = bar.owner = undefined;
 		};
 	});
 }

@@ -77,30 +77,30 @@
 	font-size: 0.875rem;
 }
 
-/* Buttons: fully round; the ones with a line are tinted instead. */
-[data-app] [data-slot="button"] {
+/* Buttons (by their class: one that opens a dialog or a menu has that slot's name): fully round; the ones with a line are tinted instead. */
+[data-app] .group\/button {
 	border-radius: 9999px;
 }
-[data-app] [data-slot="button"][data-variant="default"] {
+[data-app] .group\/button[data-variant="default"] {
 	box-shadow: none;
 }
-[data-app] [data-slot="button"][data-variant="outline"] {
+[data-app] .group\/button[data-variant="outline"] {
 	border-color: transparent;
 	box-shadow: none;
 }
-[data-app="ios"] [data-slot="button"][data-variant="outline"] {
+[data-app="ios"] .group\/button[data-variant="outline"] {
 	background-color: var(--tint);
 	color: var(--primary);
 	font-weight: 600;
 }
-[data-app="android"] [data-slot="button"] {
+[data-app="android"] .group\/button {
 	min-height: 3rem;
 }
-[data-app="android"] [data-slot="button"][data-variant="outline"] {
+[data-app="android"] .group\/button[data-variant="outline"] {
 	background-color: var(--tonal);
 	color: var(--foreground);
 }
-[data-app] [data-slot="button"]:active:not([aria-haspopup]) {
+[data-app] .group\/button:active:not([aria-haspopup]) {
 	translate: none;
 	opacity: 0.7;
 }
@@ -168,7 +168,14 @@
 	pointer-events: none;
 	background: linear-gradient(
 		var(--background) calc(var(--safe-area-top) * 0.6),
-		transparent calc(var(--safe-area-top) + 2.75rem)
+		transparent calc(var(--safe-area-top) + 0.25rem)
+	);
+}
+/* Under a page's name nothing may show through. */
+[data-app="ios"] [data-phone-header="page"] {
+	background: linear-gradient(
+		var(--background) calc(var(--safe-area-top) + 2.25rem),
+		transparent calc(var(--safe-area-top) + 3.5rem)
 	);
 }
 [data-app="ios"] [data-phone-header] > div {
@@ -184,8 +191,8 @@
 	box-shadow: var(--frost-edge);
 }
 [data-app="ios"] [data-bar-actions] {
+	height: 2.75rem;
 	margin-left: auto;
-	padding-inline: 0.125rem;
 }
 [data-app="ios"] [data-bar-home] {
 	display: none;
@@ -237,7 +244,7 @@
 [data-app="android"] .app-bar h1 {
 	font-weight: 500;
 }
-[data-app] .app-bar [data-slot="button"]:is(:hover, [aria-expanded="true"]) {
+[data-app] .app-bar .group\/button:is(:hover, [aria-expanded="true"]) {
 	background-color: var(--tint);
 	color: inherit;
 }
@@ -360,16 +367,16 @@
 	margin-top: auto;
 	padding-block: 0.5rem;
 }
-[data-app] [data-foot-action] [data-slot="button"] {
+[data-app] [data-foot-action] .group\/button {
 	min-height: 3.25rem;
 	font-weight: 600;
 }
-[data-app="ios"] [data-foot-action] [data-slot="button"] {
+[data-app="ios"] [data-foot-action] .group\/button {
 	box-shadow:
 		inset 0 1px 0 rgb(255 255 255 / 0.28),
 		0 8px 22px color-mix(in oklab, var(--primary) 32%, transparent);
 }
-[data-app="ios"] [data-foot-action] [data-slot="button"][data-variant="outline"] {
+[data-app="ios"] [data-foot-action] .group\/button[data-variant="outline"] {
 	background-color: var(--frost);
 	-webkit-backdrop-filter: var(--frost-blur);
 	backdrop-filter: var(--frost-blur);
@@ -381,7 +388,7 @@
 	padding: 0.75rem 1rem;
 	background-color: var(--background);
 }
-[data-app="android"] [data-foot-action] [data-slot="button"] {
+[data-app="android"] [data-foot-action] .group\/button {
 	min-height: 3.5rem;
 }
 [data-foot-action]:not(:has(*)) {
@@ -389,7 +396,7 @@
 }
 
 /* Calling, texting and mailing: tiles on an iPhone, connected buttons on Android. */
-[data-app="ios"] main > div > [data-contact-buttons] [data-slot="button"] {
+[data-app="ios"] main > div > [data-contact-buttons] .group\/button {
 	flex-direction: column;
 	gap: 0.25rem;
 	height: 4rem;
@@ -404,15 +411,15 @@
 [data-app="android"] [data-contact-buttons] {
 	gap: 2px;
 }
-[data-app="android"] [data-contact-buttons] [data-slot="button"] {
+[data-app="android"] [data-contact-buttons] .group\/button {
 	height: 3.5rem;
 	border-radius: 0.5rem;
 }
-[data-app="android"] [data-contact-buttons] [data-slot="button"]:first-child {
+[data-app="android"] [data-contact-buttons] .group\/button:first-child {
 	border-start-start-radius: 1.75rem;
 	border-end-start-radius: 1.75rem;
 }
-[data-app="android"] [data-contact-buttons] [data-slot="button"]:last-child {
+[data-app="android"] [data-contact-buttons] .group\/button:last-child {
 	border-start-end-radius: 1.75rem;
 	border-end-end-radius: 1.75rem;
 }
@@ -568,4 +575,35 @@
 /* The modules' row leads somewhere once one of them has something for this order. */
 [data-app] main:not(:has([data-part-work] [data-slot="card"])) [data-phone-row="work"] {
 	display: none;
+}
+/* A part's page has its name as its title, so its card needn't say it again. */
+[data-app] [data-part] > [data-slot="card"] > [data-slot="card-header"] > [data-slot="card-title"],
+[data-app]
+	[data-part]
+	> [data-slot="card"]
+	> [data-slot="card-header"]:not(:has(> :not([data-slot="card-title"]))) {
+	display: none;
+}
+
+/* Labels in small letters, as a phone's own are, and a sheet's title as large as a page's part. */
+[data-app] [data-slot="field"]:not([data-orientation="horizontal"]) > [data-slot="field-label"],
+[data-app] [data-slot="field-legend"],
+[data-app] .section-label {
+	font-size: 0.8125rem;
+	letter-spacing: normal;
+	text-transform: none;
+}
+[data-app] [data-slot="field-legend"] {
+	font-size: 1.0625rem;
+	color: var(--foreground);
+}
+[data-app] [data-slot="dialog-title"] {
+	font-size: 1.25rem;
+	line-height: 1.625rem;
+	font-weight: 700;
+}
+[data-app="android"] [data-slot="dialog-title"] {
+	font-size: 1.5rem;
+	line-height: 2rem;
+	font-weight: 500;
 }

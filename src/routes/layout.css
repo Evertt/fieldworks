@@ -227,10 +227,10 @@
    opened from another slides in over it, and off it on the way back; on Android, a short way while
    it fades. The bars stay where they are. */
 @media (prefers-reduced-motion: no-preference) {
-	[data-app] [data-tab-bar] {
+	[data-moving] [data-tab-bar] {
 		view-transition-name: tab-bar;
 	}
-	[data-app] :is([data-app-bar], [data-phone-header]) {
+	[data-moving] :is([data-app-bar], [data-phone-header]) {
 		view-transition-name: app-bar;
 	}
 	[data-app]::view-transition {

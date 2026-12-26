@@ -74,7 +74,13 @@
 			if (what === "page" && by >= enough) void refresh();
 			if (dialog && by > 0) {
 				dialog.style.transition = "";
-				if (by >= enough) {
+				const field = document.activeElement;
+				const isTyping = field instanceof HTMLElement && field.matches("input, textarea");
+				if (by >= enough && isTyping && dialog.contains(field)) {
+					// While one types it only puts the keyboard away.
+					dialog.style.transform = "";
+					field.blur();
+				} else if (by >= enough) {
 					// It leaves from where the finger let go.
 					dialog.style.setProperty("--pulled", `${by}px`);
 					dialog.style.transform = "";
@@ -102,12 +108,21 @@
 		if (!view) return;
 		const measure = () => {
 			const covered = Math.max(0, innerHeight - view.height - view.offsetTop);
-			document.documentElement.style.setProperty("--keyboard", `${Math.round(covered)}px`);
+			const root = document.documentElement.style;
+			root.setProperty("--keyboard", `${Math.round(covered)}px`);
+			root.setProperty("--view-height", `${Math.round(view.height)}px`);
 		};
-		view.addEventListener("resize", measure);
+		// The dialog is lower then, which may leave the field one is in out of its view.
+		const resize = () => {
+			measure();
+			const field = document.activeElement;
+			if (field?.closest('[data-slot="dialog-content"]'))
+				field.scrollIntoView({ block: "nearest" });
+		};
+		view.addEventListener("resize", resize);
 		view.addEventListener("scroll", measure);
 		return () => {
-			view.removeEventListener("resize", measure);
+			view.removeEventListener("resize", resize);
 			view.removeEventListener("scroll", measure);
 		};
 	}
