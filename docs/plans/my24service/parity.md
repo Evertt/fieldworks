@@ -18,6 +18,7 @@ The state on 26 December 2026, by what people do rather than by model. The data'
 | Dispatch suggestions                                           | Checks approved absences, primary and colleague bookings and work windows on each proposal.                                                                                              |
 | Office and engineer chat                                       | Private live thread per order with bell alerts for the office and assigned engineers.                                                                                                    |
 | Offline notes                                                  | The installed engineer app queues order notes and retries in the foreground with duplicate protection.                                                                                   |
+| Exports to Excel (hours, stock, customers)                     | Every list downloads what it shows as a spreadsheet (CSV), from its View menu.                                                                                                           |
 | Password reset and account                                     | A single-use mailed link resets the password and signs out all sessions. Each role can change their own name and password.                                                               |
 | Organizations                                                  | Installation developers create an organization and invite its first owner. Resend replaces a pending link before anyone joins.                                                           |
 | Order statistics                                               | Office totals by local creation year, month, type, customer and lead engineer, including hours and median completion days.                                                               |
@@ -56,16 +57,16 @@ The state on 26 December 2026, by what people do rather than by model. The data'
 
 ## Not there yet
 
-| Missing                                  | How much it matters                                                                                                                 |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Push notifications on the phone          | High for engineers. Needs a paid Apple developer team. Until then: the bell and mail                                                |
-| Android on a phone                       | The app runs in the emulator: sign-in, the portals, scanning, navigation. Not tried on a real phone, and there is no signed release |
-| Offline edits beyond notes               | Time entries and photos need a connection.                                                                                          |
-| Reservations at a supplier               | Low. Purchase orders by mail, as PDF, and receiving them are there                                                                  |
-| Text messages from an automation         | Medium. Needs a provider. Mail and office alerts are there                                                                          |
-| Partner billing lines                    | Shared materials are informational. No price or invoice synchronization.                                                            |
-| Student roles, own trip statuses         | A trip has a crew that signs up. There is no separate student workflow, and its statuses are fixed                                  |
-| Sales limited to their own customers     | Medium for who relies on it. **My customers** filters, but doesn't restrict                                                         |
-| Finalized invoices in the migration      | Only draft invoices come over; the rest needs its payment history reconciled                                                        |
-| General staff chat                       | Chat is tied to orders.                                                                                                             |
-| Teamleader, BIM and the web shop's links | Only for tenants that use them. The Parts shop is there                                                                             |
+| Missing                                  | How much it matters                                                                                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Push notifications on the phone          | High for engineers. Needs a paid Apple developer team. Until then: the bell and mail                                                                      |
+| Android on a phone                       | The app runs in the emulator: sign-in, the portals, scanning, navigation. Not tried on a real phone, and there is no signed release                       |
+| Offline edits beyond notes               | My24's own app has none at all. Time entries and photos need a connection; [offline.md](offline.md) says what they'd take, and a real phone to try it on. |
+| Reservations at a supplier               | Low: 44 in 3 tenants, ever. Purchase orders by mail, as PDF, and receiving them are there                                                                 |
+| Text messages from an automation         | Medium. Needs a provider. Mail and office alerts are there                                                                                                |
+| Partner billing lines                    | Shared materials are informational. No price or invoice synchronization.                                                                                  |
+| Student roles, own trip statuses         | Low: one tenant has students (13). A trip has a crew that signs up. There is no separate student workflow, and its statuses are fixed                     |
+| Sales limited to their own customers     | Low: of the 10 sales users in the live data, one tenant links 2 customers to one. **My customers** filters, but doesn't restrict.                         |
+| Finalized invoices in the migration      | Only draft invoices come over; the rest needs its payment history reconciled                                                                              |
+| General staff chat                       | Chat is tied to orders.                                                                                                                                   |
+| Teamleader, BIM and the web shop's links | Only for tenants that use them. The Parts shop is there                                                                                                   |

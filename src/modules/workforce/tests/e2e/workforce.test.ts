@@ -38,7 +38,7 @@ test("an engineer logs time on the phone and sees the office decision", async ()
 	await page.getByRole("link", { name: "Month", exact: true }).click();
 	await page.getByRole("link", { name: "Week", exact: true }).waitFor();
 	const download = page.waitForEvent("download");
-	await page.getByRole("link", { name: "Download CSV" }).click();
+	await page.getByRole("button", { name: "Download CSV" }).click();
 	expect((await download).suggestedFilename()).toBe("workforce-2027-06-01.csv");
 	const worker = await value<number>("select engineer_id from workforce_absence where id=?", [id]);
 	await page.locator('[data-worker="' + worker + '"] summary').click();

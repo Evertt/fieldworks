@@ -8,13 +8,14 @@
 	import DownloadIcon from "@lucide/svelte/icons/download";
 	import Settings2Icon from "@lucide/svelte/icons/settings-2";
 
+	import { saveCsv } from "#lib/csv.ts";
 	import { currentDay } from "#lib/dates.ts";
 
 	import { ran } from "../form/submitted.ts";
 	import { densities, parseDensity, tableDensity } from "./density.svelte.ts";
 	import { columnLabel } from "./features.ts";
 	import { groupExpansion } from "./group-expansion.svelte.ts";
-	import { getAllRows, hasAllRows, saveSheet, toSheet } from "./sheet.ts";
+	import { getAllRows, hasAllRows, toSheet } from "./sheet.ts";
 	import { useTableContext } from "./table.svelte.ts";
 
 	const table = useTableContext();
@@ -26,13 +27,14 @@
 	const groupedBy = $derived(table.atoms.grouping.get()[0] ?? "");
 	const expansion = groupExpansion(table);
 
-	const allRows = hasAllRows() ? getAllRows() : undefined;
+	// (The mobile app can't save a file the page makes.)
+	const allRows = !__MOBILE_BACKEND__ && hasAllRows() ? getAllRows() : undefined;
 	let downloading = $state(false);
 	async function download() {
 		downloading = true;
 		await ran(async () => {
 			const rows = await allRows!();
-			saveSheet(toSheet(table.getAllLeafColumns(), rows), `${document.title} ${currentDay()}`);
+			saveCsv(toSheet(table.getAllLeafColumns(), rows), `${document.title} ${currentDay()}`);
 		}, m.common_table_download_failed());
 		downloading = false;
 	}

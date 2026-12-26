@@ -6,6 +6,7 @@
 	import { canManage } from "#lib/auth/can-manage.ts";
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
+	import { saveCsv } from "#lib/csv.ts";
 	import { formatMinutes } from "#lib/i18n/index.ts";
 	import AbsenceEditor from "#modules/workforce/absence-editor.svelte";
 	import Absences from "#modules/workforce/absences.svelte";
@@ -43,9 +44,8 @@
 			>{/if}
 		<!-- (The mobile app can't save a file the page makes.) -->
 		{#if !__MOBILE_BACKEND__}
-			<Button
-				href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv(sheet))}
-				download={"workforce-" + sheet.start.toString() + ".csv"}>{m.workforce_export()}</Button
+			<Button onclick={() => saveCsv(csv(sheet), "workforce-" + sheet.start.toString())}
+				>{m.workforce_export()}</Button
 			>
 		{/if}
 	{/snippet}

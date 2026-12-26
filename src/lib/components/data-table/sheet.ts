@@ -1,14 +1,11 @@
 /**
- * A list as a spreadsheet: a CSV file of all the rows that match, with the columns the table shows,
- * each value as a spreadsheet can count and sort it (an amount in euros, a day as `2026-12-26`)
- * rather than as its cell has it. It goes in the way the user's language writes numbers, which is how
- * their spreadsheet program reads them: with a decimal comma, `;` separates the columns.
+ * A list as a spreadsheet: a CSV file (`#lib/csv.ts`) of all the rows that match, with the columns
+ * the table shows, each with its value rather than what its cell makes of it.
  */
 import type { RowData } from "@tanstack/svelte-table";
 import { createContext } from "svelte";
 
-import { getTimeZone } from "#lib/dates.ts";
-import { intlLocale } from "#lib/i18n/index.ts";
+import { Cents, writeCsv } from "#lib/csv.ts";
 
 import { columnLabel, type DataTableColumnMeta, type SheetColumn } from "./features.ts";
 
@@ -60,51 +57,18 @@ function sheetColumns(columns: readonly SheetSource[]): SheetColumn[] {
 	});
 }
 
-/** A number as the user's language writes it, without separating the thousands. */
-function number(value: number, digits?: number) {
-	return value.toLocaleString(intlLocale(), {
-		useGrouping: false,
-		minimumFractionDigits: digits,
-		maximumFractionDigits: digits ?? 6,
-	});
-}
-
-function text(value: unknown, money = false): string {
-	if (value === null || value === undefined) return "";
-	if (typeof value === "number") return money ? number(value / 100, 2) : number(value);
-	if (value instanceof Temporal.Instant) {
-		const local = value.toZonedDateTimeISO(getTimeZone());
-		return `${local.toPlainDate().toString()} ${local.toPlainTime().toString({ smallestUnit: "minute" })}`;
-	}
-	if (value instanceof Temporal.PlainDate) return value.toString();
-	if (typeof value !== "string") return "";
-	// A spreadsheet would run text that starts like a formula, which anyone may have typed. A phone
-	// number (`+31 6 …`) is none.
-	return /^[=+\-@\t\r]/.test(value) && !/^\+[\d\s()-]+$/.test(value) ? `'${value}` : value;
-}
-
 /** The CSV of `rows` with the table's `columns`, their names on the first line. */
 export function toSheet(columns: readonly SheetSource[], rows: readonly unknown[]): string {
-	const separator = number(0.5).includes(",") ? ";" : ",";
-	const cell = (value: string) =>
-		/["\r\n]/.test(value) || value.includes(separator) ? `"${value.replaceAll('"', '""')}"` : value;
 	const all = sheetColumns(columns);
-	const lines = [
-		all.map((column) => text(column.label())),
-		...rows.map((row) => all.map((column) => text(column.value(row), column.money))),
-	];
-	// The mark at the start tells Excel it's UTF-8.
-	return `\uFEFF${lines.map((line) => line.map(cell).join(separator)).join("\r\n")}\r\n`;
-}
-
-/** Saves the CSV `sheet` as the file `<name>.csv`. */
-export function saveSheet(sheet: string, name: string) {
-	const url = URL.createObjectURL(new Blob([sheet], { type: "text/csv;charset=utf-8" }));
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = `${name.replaceAll(/[\\/:*?"<>|]/g, "-")}.csv`;
-	link.click();
-	URL.revokeObjectURL(url);
+	return writeCsv([
+		all.map((column) => column.label()),
+		...rows.map((row) =>
+			all.map(({ value, money }) => {
+				const found = value(row);
+				return money && typeof found === "number" ? new Cents(found) : found;
+			}),
+		),
+	]);
 }
 
 /** The rows of a client-side table that match, sorted. */
