@@ -61,10 +61,9 @@ async function billableLines(customerId: number, chosen: { orderIds: number[]; i
 		throw new Refused({ path: ["orderIds"], message: m.invoices_only_billable_orders() });
 	}
 	if (openOrders.length) {
-		const [{ number, open }] = openOrders;
 		throw new Refused({
 			path: ["orderIds"],
-			message: m.invoices_order_open({ number, why: open ?? "" }),
+			message: m.invoices_order_open(openOrders[0]),
 		});
 	}
 	if (unknownItems.length) {

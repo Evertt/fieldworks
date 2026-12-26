@@ -154,7 +154,7 @@ export async function linesFor(customerId: number, orderIds: number[], reference
 	return {
 		lines: [...chosenOrders.flatMap((o) => o.lines), ...chosenItems.map(itemLine)],
 		unknownOrders: orderIds.filter((id) => !chosenOrders.some((o) => o.id === id)),
-		openOrders: chosenOrders.filter((o) => o.open !== null),
+		openOrders: chosenOrders.flatMap(({ number, open }) => (open ? [{ number, why: open }] : [])),
 		unknownItems: references.filter((ref) => !chosenItems.some((item) => item.reference === ref)),
 	};
 }

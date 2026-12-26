@@ -11,7 +11,6 @@ import {
 	customerRecords,
 	facetOptions,
 	facetOptionsInput,
-	moduleFacets,
 	moduleValues,
 	planList,
 } from "#lib/server/lists/index.ts";
@@ -113,16 +112,11 @@ export const getConditionCounts = query(conditionList.where, async (where) => {
 		status: listSql.row.status,
 		condition: listSql.row.band,
 		customer: customer.code,
-		// And the tenant's modules' columns, by their ids (the type names the list's own only).
-		...(moduleFacets(listSql) as Record<never, never>),
 	});
 	const customers = (await customerFacet(facets.customer)).toSorted(
 		(a, b) => b.count - a.count || a.name.localeCompare(b.name),
 	);
-	const counts = facets as typeof facets & {
-		readonly [moduleColumn: string]: Record<string, number>;
-	};
-	return { ...counts, customers };
+	return { ...facets, customers };
 });
 
 /**

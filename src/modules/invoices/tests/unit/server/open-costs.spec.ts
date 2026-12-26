@@ -4,9 +4,12 @@
  */
 import { expect, test } from "vite-plus/test";
 
+import { invoiceOrders } from "#modules/invoices/bulk.remote.ts";
+import { issueInvoice } from "#modules/invoices/invoice-status.remote.ts";
 import { createInvoice, getBillable } from "#modules/invoices/invoices.remote.ts";
 import {
 	as,
+	call,
 	data,
 	north,
 	organizationId,
@@ -15,42 +18,97 @@ import {
 	value,
 } from "#unit/lib/server/harness/index.ts";
 
-test("an order with a part without a price isn't billed until it has one", async () => {
-	const northId = organizationId("north");
-	const [order] = await rows<{ id: number; number: string; customerId: number }>(
+const northId = organizationId("north");
+
+interface Order {
+	id: number;
+	number: string;
+	customerId: number;
+}
+
+/** The completed orders of the customer with the most of them that aren't on an invoice. */
+async function billable() {
+	const orders = await rows<Order>(
 		`select id, number, customer_id as customerId from "order" o where organization_id = ?
 		 and status = 'completed' and not exists (select 1 from invoice_line l
 			join invoice i on i.id = l.invoice_id where l.order_id = o.id and i.status <> 'void')
-		 order by id limit 1`,
+		 order by id`,
 		[northId],
 	);
-	const part = await value<number>(
+	return [...Map.groupBy(orders, (order) => order.customerId).values()].toSorted(
+		(a, b) => b.length - a.length,
+	)[0];
+}
+const addPart = (order: Order) =>
+	value<number>(
 		`insert into loose_part (organization_id, order_id, name, quantity, unit)
 		 values (?, ?, 'Hinge bolt', 1, 'pcs') returning id`,
 		[northId, order.id],
 	);
+const price = (part: number) => rows("update loose_part set unit_price = 400 where id = ?", [part]);
+const invoice = (order: Order) =>
+	as(north.member, () =>
+		submit(createInvoice, {
+			customerId: String(order.customerId),
+			orderIds: [String(order.id)],
+			items: [],
+		}),
+	);
+
+test("an order with a part without a price isn't billed until it has one", async () => {
+	const [order] = await billable();
+	const part = (await addPart(order))!;
 	const offered = async () =>
 		(await as(north.member, () => data(getBillable, order.customerId))).orders.find(
 			({ id }) => id === order.id,
 		);
-	const invoice = () =>
-		as(north.member, () =>
-			submit(createInvoice, {
-				customerId: String(order.customerId),
-				orderIds: [String(order.id)],
-				items: [],
-			}),
-		);
 
 	expect(await offered()).toMatchObject({ open: "No price yet: Hinge bolt" });
-	expect((await invoice()).issues).toMatchObject([
+	expect((await invoice(order)).issues).toMatchObject([
 		{
 			name: "orderIds",
 			message: `Order ${order.number} can't be invoiced yet. No price yet: Hinge bolt`,
 		},
 	]);
 
-	await rows("update loose_part set unit_price = 400 where id = ?", [part]);
+	await price(part);
 	expect(await offered()).toMatchObject({ open: null });
-	expect(await invoice()).toMatchObject({ status: 303 });
+	expect(await invoice(order)).toMatchObject({ status: 303 });
+});
+
+test("a draft isn't issued while a part added to its order since has no price", async () => {
+	const [order] = await billable();
+	expect(await invoice(order)).toMatchObject({ status: 303 });
+	const draft = await value<number>("select invoice_id from invoice_line where order_id = ?", [
+		order.id,
+	]);
+	const part = (await addPart(order))!;
+	const issue = () => as(north.member, () => submit(issueInvoice, { id: String(draft) }));
+	const refused = await issue();
+	expect(refused.status).toBe(400);
+	expect(JSON.stringify(refused.issues)).toContain("No price yet: Hinge bolt");
+	expect(await value(`select status from "order" where id = ?`, [order.id])).toBe("completed");
+
+	await price(part);
+	expect((await issue()).status).not.toBe(400);
+	expect(await value(`select status from "order" where id = ?`, [order.id])).toBe("invoiced");
+});
+
+test("the list's Create invoice skips it with the reason, and bills the others", async () => {
+	const [open, ready] = await billable();
+	const part = (await addPart(open))!;
+	const answer = await as(north.member, () => call(invoiceOrders, { ids: [open.id, ready.id] }));
+	expect(answer).toMatchObject({
+		status: 200,
+		data: {
+			done: 1,
+			skipped: [
+				{
+					label: open.number,
+					reason: `Order ${open.number} can't be invoiced yet. No price yet: Hinge bolt`,
+				},
+			],
+		},
+	});
+	await price(part);
 });

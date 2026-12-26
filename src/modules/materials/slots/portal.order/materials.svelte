@@ -7,7 +7,6 @@
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 
 	import { formatQuantity } from "../../display.ts";
-	import { deleteFieldPart, saveFieldPart } from "../../loose/loose-parts.remote.ts";
 	import LooseParts from "../../loose/loose-parts.svelte";
 	import FieldMaterialsForm from "../../portal/field-materials-form.svelte";
 	import { getFieldMaterials } from "../../portal/field-materials.remote.ts";
@@ -68,9 +67,7 @@
 					orderId={data.orderId}
 					parts={data.loose}
 					canChange={data.canChange}
-					save={saveFieldPart}
-					remove={deleteFieldPart}
-					size="lg"
+					audience="engineer"
 				/>
 			</section>
 		{/if}

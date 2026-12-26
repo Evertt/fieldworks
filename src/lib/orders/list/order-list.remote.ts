@@ -8,7 +8,6 @@ import {
 	facetOptionsInput,
 	moduleFacetOptions,
 	moduleFacetOptionsInput,
-	moduleFacets,
 	moduleValues,
 	planList,
 } from "#lib/server/lists/index.ts";
@@ -91,16 +90,12 @@ export const getOrders = forMembers.query(ordersList.query, (input) => {
  * those matching the search and the other filters. The filters on customers, engineers and units
  * count theirs with their options (below).
  */
-export const getOrderFacets = forMembers.query(ordersList.where, async (where) => {
-	const listSql = ordersSql();
-	const counts = await planList(listSql, where).facets({
+export const getOrderFacets = forMembers.query(ordersList.where, (where) => {
+	return planList(ordersSql(), where).facets({
 		type: order.type,
 		status: order.status,
 		priority: order.priority,
-		// And the tenant's modules' columns, by their ids (the type names the list's own only).
-		...(moduleFacets(listSql) as Record<never, never>),
 	});
-	return counts as typeof counts & { readonly [moduleColumn: string]: Record<string, number> };
 });
 
 // The options of the list's filters on related records, each with how many orders have it under

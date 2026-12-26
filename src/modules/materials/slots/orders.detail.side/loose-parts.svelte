@@ -7,11 +7,7 @@
 <script lang="ts">
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 
-	import {
-		deleteOfficePart,
-		getLooseParts,
-		saveOfficePart,
-	} from "../../loose/loose-parts.remote.ts";
+	import { getLooseParts } from "../../loose/loose-parts.remote.ts";
 	import LooseParts from "../../loose/loose-parts.svelte";
 
 	let { number, id }: { number: string; id: number } = $props();
@@ -30,14 +26,7 @@
 			<Card.Description>{m.materials_loose_description()}</Card.Description>
 		</Card.Header>
 		<Card.Content>
-			<LooseParts
-				orderId={id}
-				parts={data.parts}
-				canChange={data.canChange}
-				save={saveOfficePart}
-				remove={deleteOfficePart}
-				priced
-			/>
+			<LooseParts orderId={id} parts={data.parts} canChange={data.canChange} audience="office" />
 		</Card.Content>
 	</Card.Root>
 {/if}

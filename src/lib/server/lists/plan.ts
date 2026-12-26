@@ -58,6 +58,7 @@ import { startOfDay } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/format.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 
+import { moduleFacets } from "./column-sql.ts";
 import type { RecordSource } from "./facet-options.ts";
 
 /**
@@ -149,7 +150,8 @@ export interface ListWherePlan<C> {
 	/**
 	 * How many rows have each value of some columns, for the counts in their filters: those that
 	 * match the search and the other filters, as in TanStack's faceting. Returns the counts by
-	 * column id and value; the rows without a value count under `none` (`noneToken`).
+	 * column id and value; the rows without a value count under `none` (`noneToken`). The tenant's
+	 * modules' columns are counted along (`moduleFacets()`), by their ids, which the type doesn't name.
 	 */
 	facets<Id extends FilterId<C>>(
 		columns: Readonly<Record<Id, SQLWrapper>>,
@@ -310,7 +312,7 @@ interface LooseColumn {
 }
 
 /** A list's SQL and query, untyped: what `planList()` reads. */
-type LooseSql = Pick<ListSql<unknown>, "from" | "search" | "id" | "scope"> & {
+type LooseSql = Pick<ListSql<unknown>, "from" | "search" | "id" | "scope" | "modules"> & {
 	columns: Readonly<Record<string, LooseColumn | undefined>>;
 };
 type LooseQuery = Omit<ListQuery<any>, "filters"> & {
@@ -450,7 +452,7 @@ function buildPlan(source: LooseSql, query: LooseQuery) {
 			return row.total;
 		},
 		facets: <Id extends string>(columns: Readonly<Record<Id, SQLWrapper>>) =>
-			facetCounts({ where }, columns, countBy),
+			facetCounts<string>({ where }, { ...columns, ...moduleFacets(source.modules) }, countBy),
 		ids: async (limit: number) => {
 			const rows = (await source
 				.from({ id: sql<number>`${source.id}` })

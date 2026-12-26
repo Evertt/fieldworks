@@ -1,7 +1,8 @@
 /**
  * What was done for a customer before, for an engineer who works for them now: the customer's done
  * orders, whoever did them, a page at a time and each on its own, without prices. Which ones is
- * `doneAtCustomerOf()`'s, what of them the work record's `colleague` audience.
+ * `doneAtCustomerOf()`'s, what of them the work record's `colleague` audience. Each is
+ * read in one transaction, so that nothing of it is from after the order was moved elsewhere.
  */
 import { and, desc, eq, sql } from "drizzle-orm";
 
@@ -37,49 +38,51 @@ const columns = {
  * The done orders for the customer of the engineer's order `number`, the last done first, from the
  * one after `before` (an id): with their engineer and first unit. A 404 if `number` isn't theirs.
  */
-export async function earlierOrders(number: string, before?: number) {
-	await findEngineerOrder(db, { number });
-	const theirs = await doneAtCustomerOf({ number });
-	const place = sql`(coalesce(${order.completedAt}, ${order.createdAt}), ${order.id})`;
-	const rows = await db
-		.select({ ...columns, engineer: engineer.name })
-		.from(order)
-		.leftJoin(...tenantJoin(engineer, order.engineerId))
-		.where(
-			and(
-				theirs,
-				before === undefined
-					? undefined
-					: sql`${place} < (select coalesce(${order.completedAt}, ${order.createdAt}), ${order.id} from ${order} where ${and(eq(order.id, before), theirs)})`,
-			),
-		)
-		.orderBy(desc(columns.doneAt), desc(order.id))
-		.limit(PAGE + 1);
-	const shown = rows.slice(0, PAGE);
-	return {
-		orders: await withFirstUnit(shown),
-		older: rows.length > PAGE ? shown[PAGE - 1].id : null,
-	};
-}
+export const earlierOrders = (number: string, before?: number) =>
+	db.transaction(async (tx) => {
+		await findEngineerOrder(tx, { number });
+		const theirs = await doneAtCustomerOf({ number });
+		const place = sql`(coalesce(${order.completedAt}, ${order.createdAt}), ${order.id})`;
+		const rows = await tx
+			.select({ ...columns, engineer: engineer.name })
+			.from(order)
+			.leftJoin(...tenantJoin(engineer, order.engineerId))
+			.where(
+				and(
+					theirs,
+					before === undefined
+						? undefined
+						: sql`${place} < (select coalesce(${order.completedAt}, ${order.createdAt}), ${order.id} from ${order} where ${and(eq(order.id, before), theirs)})`,
+				),
+			)
+			.orderBy(desc(columns.doneAt), desc(order.id))
+			.limit(PAGE + 1);
+		const shown = rows.slice(0, PAGE);
+		return {
+			orders: await withFirstUnit(shown, tx),
+			older: rows.length > PAGE ? shown[PAGE - 1].id : null,
+		};
+	});
 
 /**
  * The done order `earlier` for the customer of the engineer's order `number`: what was asked, its
  * units, who did it, their notes, and what the modules put on its work order (the materials used,
  * without their prices). A 404 for any other.
  */
-export async function earlierOrder(number: string, earlier: string) {
-	const scope = await colleagueWork({ number }, earlier);
-	const [[job], record] = await Promise.all([
-		db.select(columns).from(order).where(scope.where),
-		readWorkRecord(scope),
-	]);
-	const { units, notes, engineer, colleagues } = orNotFound(record, m.portal_earlier_not_found());
-	const unitIds = units.map((unit) => unit.id);
-	const parts = await collect(workOrderParts, { orderId: job.id, unitIds, runner: db });
-	return {
-		order: { ...job, units },
-		workers: [engineer, ...colleagues.map(({ name }) => name)].filter((name) => name !== null),
-		notes,
-		parts: parts.flat(),
-	};
-}
+export const earlierOrder = (number: string, earlier: string) =>
+	db.transaction(async (tx) => {
+		const scope = await colleagueWork({ number }, earlier);
+		const [[job], record] = await Promise.all([
+			tx.select(columns).from(order).where(scope.where),
+			readWorkRecord(scope, tx),
+		]);
+		const { units, notes, engineer, colleagues } = orNotFound(record, m.portal_earlier_not_found());
+		const unitIds = units.map((unit) => unit.id);
+		const parts = await collect(workOrderParts, { orderId: job.id, unitIds, runner: tx });
+		return {
+			order: { ...job, units },
+			workers: [engineer, ...colleagues.map(({ name }) => name)].filter((name) => name !== null),
+			notes,
+			parts: parts.flat(),
+		};
+	});

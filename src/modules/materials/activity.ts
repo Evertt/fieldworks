@@ -74,6 +74,7 @@ export const materialSubjects = {
 	loose_part: {
 		noun: m.materials_activity_subject_loose_part,
 		onParentPage: true,
+		besidesForm: true,
 		fields: {
 			name: { label: m.materials_loose_name },
 			quantity: {

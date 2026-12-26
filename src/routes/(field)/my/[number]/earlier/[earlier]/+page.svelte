@@ -12,12 +12,23 @@
 	import JobCard from "../../../../../job-card.svelte";
 	import PhoneHeading from "../../../../../phone-heading.svelte";
 	import { getEarlierOrder } from "../../../earlier.remote.ts";
+	import { getMyOrder } from "../../../portal.remote.ts";
+	import { followOrder } from "../../follow-order.ts";
 	import type { PageProps } from "./$types";
 
 	let { params }: PageProps = $props();
 
-	const { order, workers, notes, parts } = $derived(
-		await getEarlierOrder({ number: params.number, earlier: params.earlier }),
+	const [mine, { order, workers, notes, parts }] = $derived(
+		await Promise.all([
+			getMyOrder(params.number),
+			getEarlierOrder({ number: params.number, earlier: params.earlier }),
+		]),
+	);
+
+	// Of another customer once the office changes that, or no longer theirs to read.
+	followOrder(
+		() => mine.order,
+		() => void getEarlierOrder({ number: params.number, earlier: params.earlier }).refresh(),
 	);
 </script>
 

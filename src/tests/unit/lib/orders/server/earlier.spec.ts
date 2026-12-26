@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
+import { colleagueWork, readWorkRecord } from "#lib/orders/server/index.ts";
 import { getEarlierOrder, getEarlierOrders } from "#routes/(field)/my/earlier.remote.ts";
 import { getMyOrder } from "#routes/(field)/my/portal.remote.ts";
 import {
@@ -114,6 +115,12 @@ describe("an engineer with an order for the customer", () => {
 		expect(found.parts.flatMap((part) => part.lines.map((line) => line.text)).join()).toContain(
 			material.name,
 		);
+		// Not even read, for a caller that would pass the record on.
+		const record = await as(north.engineer, async () =>
+			readWorkRecord(await colleagueWork({ number: job.number }, theirs.number)),
+		);
+		expect(record).toHaveProperty("notes");
+		for (const key of ["signoff", "unsigned", "time"]) expect(record).not.toHaveProperty(key);
 		expect(JSON.stringify(found)).not.toMatch(/price|signature|laborHours|externalId/i);
 		// It's no order of theirs: the page of their own work still refuses it.
 		expect(await as(north.engineer, () => call(getMyOrder, theirs.number))).toMatchObject({
@@ -146,6 +153,18 @@ test("an order that isn't theirs opens no customer's earlier work", async () => 
 	expect(
 		await asErik(() => call(getEarlierOrder, { number: job.number, earlier: job.number })),
 	).toMatchObject({ status: 404 });
+});
+
+test("an order of theirs that's done or cancelled opens nothing of the customer's", async () => {
+	for (const status of ["completed", "cancelled"]) {
+		await rows(`update "order" set status = ? where id = ?`, [status, job.id]);
+		const asked = { number: job.number, earlier: theirs.number };
+		expect((await list(job.number)).orders, status).toEqual([]);
+		expect(await as(north.engineer, () => call(getEarlierOrder, asked)), status).toMatchObject({
+			status: 404,
+		});
+	}
+	await rows(`update "order" set status = 'in_progress' where id = ?`, [job.id]);
 });
 
 test("another tenant's engineer reaches none of it, nor does a customer", async () => {

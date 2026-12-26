@@ -6,12 +6,11 @@
 -->
 <script lang="ts">
 	import type { RemoteFormField } from "$app/server";
-	import CheckIcon from "@lucide/svelte/icons/check";
-	import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
 	import PackagePlusIcon from "@lucide/svelte/icons/package-plus";
 	import { untrack } from "svelte";
 
-	import { cn } from "#lib/utils.ts";
+	import ComboboxOption from "#lib/components/form/combobox-option.svelte";
+	import Combobox from "#lib/components/form/combobox.svelte";
 
 	import { materialsFound } from "./material-choice.ts";
 
@@ -54,85 +53,63 @@
 </script>
 
 {#snippet option(each: Choice)}
-	<Command.Item
+	<ComboboxOption
 		value={String(each.id)}
+		label={name(each)}
+		chosen={String(each.id) === value}
 		class="min-h-11"
-		onSelect={() => {
+		onchoose={() => {
 			onchoose(String(each.id));
 			close();
 		}}
-	>
-		<CheckIcon class={cn("size-4 shrink-0", String(each.id) !== value && "invisible")} />
-		<span>{name(each)}</span>
-	</Command.Item>
+	/>
 {/snippet}
 
-<input {...field.as("hidden", value)} />
-<Popover.Root bind:open>
-	<Popover.Trigger>
-		{#snippet child({ props })}
-			<Button
-				{...props}
-				variant="outline"
-				role="combobox"
-				aria-expanded={open}
-				aria-label={chosen
-					? `${m.materials_portal_material()}: ${name(chosen)}`
-					: m.materials_portal_material()}
-				class="h-11 w-full justify-between font-normal"
-			>
-				<span class={cn("truncate", !chosen && "text-muted-foreground")}>
-					{chosen ? name(chosen) : m.materials_portal_choose()}
-				</span>
-				<ChevronsUpDownIcon class="opacity-50" />
-			</Button>
-		{/snippet}
-	</Popover.Trigger>
-	<Popover.Content class="w-(--bits-popover-anchor-width) min-w-72 p-0" align="start">
-		<Command.Root shouldFilter={false} label={m.materials_portal_search()}>
-			<Command.Input bind:value={text} placeholder={m.materials_portal_search()} />
-			<Command.List>
-				<Command.Viewport>
-					{#if van && found.theirs.length}
-						<Command.Group heading={van.name}>
-							{#each found.theirs as each (each.id)}
-								{@render option(each)}
-							{/each}
-						</Command.Group>
-					{/if}
-					{#if found.others.length}
-						<Command.Group heading={found.theirs.length ? m.materials_portal_other() : undefined}>
-							{#each found.others as each (each.id)}
-								{@render option(each)}
-							{/each}
-						</Command.Group>
-					{:else if !found.theirs.length}
-						<p class="px-2 py-4 text-center text-sm text-muted-foreground" role="status">
-							{m.materials_portal_found_none()}
-						</p>
-					{/if}
-					{#if found.more}
-						<p class="px-2 py-1.5 text-xs text-muted-foreground">{m.materials_portal_more()}</p>
-					{/if}
-					<Command.Group class="border-t">
-						<Command.Item
-							value="outside"
-							class="min-h-11"
-							onSelect={() => {
-								onoutside(typed);
-								close();
-							}}
-						>
-							<PackagePlusIcon />
-							<span>
-								{typed
-									? m.materials_portal_outside({ name: typed })
-									: m.materials_portal_outside_unnamed()}
-							</span>
-						</Command.Item>
-					</Command.Group>
-				</Command.Viewport>
-			</Command.List>
-		</Command.Root>
-	</Popover.Content>
-</Popover.Root>
+<Combobox
+	{field}
+	{value}
+	chosen={chosen && name(chosen)}
+	placeholder={m.materials_portal_choose()}
+	search={m.materials_portal_search()}
+	label={m.materials_portal_material()}
+	class="h-11"
+	bind:open
+	bind:text
+>
+	{#if van && found.theirs.length}
+		<Command.Group heading={van.name}>
+			{#each found.theirs as each (each.id)}
+				{@render option(each)}
+			{/each}
+		</Command.Group>
+	{/if}
+	{#if found.others.length}
+		<Command.Group heading={found.theirs.length ? m.materials_portal_other() : undefined}>
+			{#each found.others as each (each.id)}
+				{@render option(each)}
+			{/each}
+		</Command.Group>
+	{:else if !found.theirs.length}
+		<p class="px-2 py-4 text-center text-sm text-muted-foreground" role="status">
+			{m.materials_portal_found_none()}
+		</p>
+	{/if}
+	{#if found.more}
+		<p class="px-2 py-1.5 text-xs text-muted-foreground">{m.materials_portal_more()}</p>
+	{/if}
+	<Command.Group class="border-t">
+		<Command.Item
+			value="outside"
+			class="min-h-11"
+			onSelect={() => {
+				onoutside(typed);
+				close();
+			}}
+		>
+			<PackagePlusIcon />
+			<span>
+				{typed ? m.materials_portal_outside({ name: typed }) : m.materials_portal_outside_unnamed()}
+			</span>
+		</Command.Item>
+	</Command.Group>
+</Combobox>

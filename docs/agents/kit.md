@@ -270,6 +270,9 @@ stock: `saveLoosePart()` and `removeLoosePart()` (`src/modules/materials/server/
 engineer adds one without a price. A cost that isn't known yet says so in `OrderCost.open`, and
 invoicing refuses the order until it is.
 
+**A choice from a searched list** in a form is a `<Combobox>` with `<ComboboxOption>`s
+(`#lib/components/form/`); the caller finds the options, in the browser or with `SearchWhileOpen`.
+
 **Mail** (`#lib/server/mail`; `hand-written.spec.ts` refuses `sendMail()` and `ORIGIN` elsewhere):
 
 - A file goes along in the mail's `attachments`; make it in the function given to `mailAfterCommit()`.

@@ -108,8 +108,12 @@ export async function listedUnitsOf<C extends SelectedFields = {}>(
  */
 export async function withFirstUnit<T extends { id: number }>(
 	orders: T[],
+	tx?: Runner,
 ): Promise<(T & { unit: ListedUnit | null; unitCount: number })[]> {
-	const units = await listedUnitsOf(orders.map((row) => row.id));
+	const units = await listedUnitsOf(
+		orders.map((row) => row.id),
+		{ tx },
+	);
 	return orders.map((row) => {
 		const own = units.get(row.id) ?? [];
 		return { ...row, unit: own[0] ?? null, unitCount: own.length };

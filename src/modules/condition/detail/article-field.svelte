@@ -6,10 +6,10 @@
 -->
 <script lang="ts">
 	import type { RemoteFormField } from "$app/server";
-	import CheckIcon from "@lucide/svelte/icons/check";
-	import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
 	import { untrack } from "svelte";
 
+	import ComboboxOption from "#lib/components/form/combobox-option.svelte";
+	import Combobox from "#lib/components/form/combobox.svelte";
 	import FormField from "#lib/components/form/form-field.svelte";
 	import { SearchWhileOpen } from "#lib/hooks/search-while-open.svelte.ts";
 	import { cn } from "#lib/utils.ts";
@@ -53,68 +53,46 @@
 
 <FormField {label} issues={field.issues()} {description}>
 	{#snippet children({ id })}
-		<input {...field.as("hidden", chosen ? String(chosen.id) : "")} />
-		<Popover.Root bind:open={search.open}>
-			<Popover.Trigger {id}>
-				{#snippet child({ props })}
-					<Button
-						{...props}
-						variant="outline"
-						role="combobox"
-						aria-expanded={search.open}
-						class="w-full justify-between font-normal"
-					>
-						<span class={cn("truncate", !chosen && "text-muted-foreground")}>
-							{chosen ? name(chosen) : m.condition_component_article_none()}
-						</span>
-						<ChevronsUpDownIcon class="opacity-50" />
-					</Button>
-				{/snippet}
-			</Popover.Trigger>
-			<Popover.Content class="w-(--bits-popover-anchor-width) min-w-72 p-0" align="start">
-				<Command.Root shouldFilter={false}>
-					<Command.Input
-						bind:value={search.text}
-						placeholder={m.condition_component_article_search()}
-						aria-label={m.condition_component_article_search()}
+		<Combobox
+			{field}
+			{id}
+			value={chosen ? String(chosen.id) : ""}
+			chosen={chosen ? name(chosen) : undefined}
+			placeholder={m.condition_component_article_none()}
+			search={m.condition_component_article_search()}
+			busy={search.searching}
+			bind:open={search.open}
+			bind:text={search.text}
+		>
+			<Command.Group class={cn(search.searching && "opacity-60 transition-opacity")}>
+				{#if !search.text.trim()}
+					<ComboboxOption
+						value="none"
+						label={m.condition_component_article_none()}
+						chosen={!chosen}
+						onchoose={() => choose(null)}
 					/>
-					<Command.List aria-busy={search.searching || undefined}
-						><Command.Viewport>
-							<Command.Group class={cn(search.searching && "opacity-60 transition-opacity")}>
-								{#if !search.text.trim()}
-									<Command.Item value="none" onSelect={() => choose(null)}>
-										{@render tick(!chosen)}
-										<span class="truncate">{m.condition_component_article_none()}</span>
-									</Command.Item>
-								{/if}
-								{#each search.found?.articles ?? [] as each (each.id)}
-									<Command.Item value={String(each.id)} onSelect={() => choose(each)}>
-										{@render tick(chosen?.id === each.id)}
-										<span class="truncate">{name(each)}</span>
-									</Command.Item>
-								{/each}
-							</Command.Group>
-							{#if !search.found?.articles.length}
-								<p class="py-6 text-center text-sm text-muted-foreground" role="status">
-									{search.failed
-										? m.common_search_failed()
-										: search.searching || !search.found
-											? m.common_table_filter_searching()
-											: m.common_table_filter_no_results()}
-								</p>
-							{:else if search.found.more}
-								<p class="px-2 py-1.5 text-xs text-muted-foreground">
-									{m.common_table_filter_more()}
-								</p>
-							{/if}
-						</Command.Viewport></Command.List
-					>
-				</Command.Root>
-			</Popover.Content>
-		</Popover.Root>
+				{/if}
+				{#each search.found?.articles ?? [] as each (each.id)}
+					<ComboboxOption
+						value={String(each.id)}
+						label={name(each)}
+						chosen={chosen?.id === each.id}
+						onchoose={() => choose(each)}
+					/>
+				{/each}
+			</Command.Group>
+			{#if !search.found?.articles.length}
+				<p class="py-6 text-center text-sm text-muted-foreground" role="status">
+					{search.failed
+						? m.common_search_failed()
+						: search.searching || !search.found
+							? m.common_table_filter_searching()
+							: m.common_table_filter_no_results()}
+				</p>
+			{:else if search.found.more}
+				<p class="px-2 py-1.5 text-xs text-muted-foreground">{m.common_table_filter_more()}</p>
+			{/if}
+		</Combobox>
 	{/snippet}
 </FormField>
-
-{#snippet tick(on: boolean)}
-	<CheckIcon class={cn("size-4 shrink-0", !on && "invisible")} />
-{/snippet}

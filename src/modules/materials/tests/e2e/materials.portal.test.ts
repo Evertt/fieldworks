@@ -101,6 +101,42 @@ describe("the engineer portal's materials card", () => {
 		expect((await movements(job.number)).slice(before.length)).toHaveLength(1);
 	});
 
+	test("choosing the material a line has already leaves where it comes from", async () => {
+		const { page } = app;
+		const [line] = await rows<{ id: number; material_id: number; name: string }>(
+			`select l.id, l.material_id, m.name from order_line l join material m on m.id = l.material_id
+			 where l.order_id = ? order by l.id desc limit 1`,
+			[job.id],
+		);
+		// Taken from the warehouse, while their own van has it too.
+		const engineer = (await me()).id;
+		await rows(
+			`insert into stock_location (organization_id, name, engineer_id, active) values (?, 'Van E2E', ?, 1)`,
+			[north.id, engineer],
+		);
+		await rows(
+			`insert into stock_movement (organization_id, material_id, quantity, kind, created_at)
+			 values (?, ?, 5, 'transfer', 0), (?, ?, -5, 'transfer', 0)`,
+			[north.id, line.material_id, north.id, line.material_id],
+		);
+		await rows(
+			`insert into stock_movement_location (organization_id, movement_id, location_id)
+			 select organization_id, max(id), (select max(id) from stock_location) from stock_movement
+			 where material_id = ? and quantity = 5 and kind = 'transfer' group by organization_id`,
+			[line.material_id],
+		);
+		const before = await movements(job.number);
+		await app.go(`/my/${job.number}`);
+		const shown = page.locator("[data-line]").last();
+		await shown.getByRole("combobox", { name: `Material: ${line.name}` }).click();
+		await page.getByPlaceholder("Search by name or number…").fill(line.name);
+		await page.getByRole("option", { name: line.name }).first().click();
+		expect(await shown.getByLabel("Taken from", { exact: true }).inputValue()).toBe("");
+		await page.getByRole("button", { name: "Save materials" }).click();
+		await app.toast("Materials saved");
+		expect(await movements(job.number)).toEqual(before);
+	});
+
 	test("a part that isn't in the list is added by the name they looked for", async () => {
 		const { page } = app;
 		await app.go(`/my/${job.number}`);

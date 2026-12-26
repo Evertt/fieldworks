@@ -200,6 +200,7 @@
 	"materials_loose_price": "Price each",
 	"materials_loose_price_description": "Without a price the order can't be invoiced yet.",
 	"materials_loose_no_price": "No price yet",
+	"materials_loose_blocks_invoice": "No price yet: {parts}. Fill it in, then take the order off this invoice and add it again, so that it counts.",
 	"materials_loose_unpriced": "No price yet: {parts}",
 	"materials_loose_detail": "Not in the catalogue",
 	"materials_loose_saved": "Part saved",

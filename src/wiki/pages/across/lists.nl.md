@@ -68,7 +68,7 @@ De onderdelen, in de volgorde waarin een lijst wordt gebouwd:
 4. **`<ListLayout>`** en **`<ListToolbar>`** tekenen de toolbar, de filters uit de definitie, de
    rijen en de balk met acties op de selectie.
 5. Op de server zet **`planList()`** de query uit de URL om in SQL voor de rijen, de aantallen en de
-   filteropties. Zie <SourceLink path="src/lib/server/lists/plan.ts" line={495}>planList</SourceLink>.
+   filteropties. Zie <SourceLink path="src/lib/server/lists/plan.ts" line={497}>planList</SourceLink>.
 
 De opdrachtenlijst (<SourceLink path="src/lib/orders/list/orders-list.ts">orders-list.ts</SourceLink>)
 is het voorbeeld voor de server, de klantenlijst

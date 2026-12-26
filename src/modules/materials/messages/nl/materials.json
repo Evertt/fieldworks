@@ -200,6 +200,7 @@
 	"materials_loose_price": "Prijs per stuk of eenheid",
 	"materials_loose_price_description": "Zonder prijs kan de opdracht nog niet gefactureerd worden.",
 	"materials_loose_no_price": "Nog geen prijs",
+	"materials_loose_blocks_invoice": "Nog geen prijs: {parts}. Vul die in, haal de opdracht van deze factuur en voeg hem opnieuw toe, zodat het meetelt.",
 	"materials_loose_unpriced": "Nog geen prijs: {parts}",
 	"materials_loose_detail": "Niet in de catalogus",
 	"materials_loose_saved": "Onderdeel opgeslagen",

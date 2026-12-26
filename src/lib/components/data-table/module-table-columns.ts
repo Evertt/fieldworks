@@ -27,8 +27,6 @@ function moduleTableColumns<TData extends RowData & WithModuleValues>(
 			meta: {
 				label: module.label,
 				...options.meta,
-				// Their cells show nothing without a value: `none` is for the filter.
-				...(module.none ? { none: module.none, card: "filled" as const } : {}),
 				// The filter's options, named as the module says (read when shown).
 				...(module.filter?.values
 					? {
@@ -74,7 +72,7 @@ export const moduleRecordFilters = <Input extends object>(
 	load: (input: Input & { column: string }) => PromiseLike<RecordOptions>,
 ) =>
 	Object.fromEntries(
-		columns.flatMap(({ id, searchLabel }) =>
+		columns.flatMap(({ id, none, searchLabel }) =>
 			searchLabel
 				? [
 						[
@@ -82,6 +80,8 @@ export const moduleRecordFilters = <Input extends object>(
 							{
 								load: (input: Input) => load({ ...input, column: id }),
 								searchLabel: searchLabel(),
+								// Not the column's own: its cell shows nothing without a value.
+								...(none ? { none: none() } : {}),
 							},
 						],
 					]

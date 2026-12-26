@@ -60,6 +60,8 @@ interface Policy {
 	 * engineer portal reads who's there with them: `alongside()`).
 	 */
 	colleagues: "full" | "name" | "omit";
+	/** The sign-off, with the signatures. */
+	signoff: boolean;
 	/** Who in the office took the sign-off (an office user, on the engineer's behalf). */
 	collectedBy: boolean;
 	/** The order's engineer: by their full name, their first name only, or not at all. */
@@ -78,6 +80,7 @@ const audiences = {
 		notes: true,
 		time: true,
 		colleagues: "full",
+		signoff: true,
 		collectedBy: true,
 		engineer: "full",
 		units: "office",
@@ -86,16 +89,18 @@ const audiences = {
 		notes: true,
 		time: true,
 		colleagues: "omit",
+		signoff: true,
 		collectedBy: false,
 		engineer: "omit",
 		units: "engineerAtOrder",
 	},
 	// Of a colleague's done order, for whoever works for its customer now: what was found and done,
-	// not the time it took, and of its sites what every engineer sees.
+	// not the time it took nor who signed, and of its sites what every engineer sees.
 	colleague: {
 		notes: true,
 		time: false,
 		colleagues: "name",
+		signoff: false,
 		collectedBy: false,
 		engineer: "full",
 		units: "engineer",
@@ -104,6 +109,7 @@ const audiences = {
 		notes: false,
 		time: false,
 		colleagues: "omit",
+		signoff: true,
 		collectedBy: false,
 		engineer: "first",
 		units: "customer",
@@ -113,6 +119,7 @@ const audiences = {
 		notes: false,
 		time: true,
 		colleagues: "name",
+		signoff: true,
 		collectedBy: false,
 		engineer: "full",
 		units: "customer",
@@ -372,14 +379,18 @@ export type WorkRecord<A extends Audience> = {
 	units: UnitOf<UnitsOf<A>>[];
 	/** Where the work is: the units' sites or the chosen site, with a single-site fallback. */
 	sites: SiteOf<UnitsOf<A>>[];
-	/** The sign-off with the customer's signature, or null. */
-	signoff: (Signoff & Collected<A>) | null;
-	/**
-	 * The sign-off the customer didn't sign, or null: apart, as installed apps show a `signoff` as a
-	 * signed one.
-	 */
-	unsigned: (Unsigned & Collected<A>) | null;
 } & (A extends "office" ? { siteId: number | null } : {}) &
+	(PolicyOf<A>["signoff"] extends true
+		? {
+				/** The sign-off with the customer's signature, or null. */
+				signoff: (Signoff & Collected<A>) | null;
+				/**
+				 * The sign-off the customer didn't sign, or null: apart, as installed apps show a `signoff` as a
+				 * signed one.
+				 */
+				unsigned: (Unsigned & Collected<A>) | null;
+			}
+		: {}) &
 	(PolicyOf<A>["notes"] extends true ? { notes: Note[] } : {}) &
 	(PolicyOf<A>["colleagues"] extends "omit"
 		? {}
@@ -431,12 +442,12 @@ export async function readWorkRecords<A extends Audience>(
 		policy.notes ? notesOf(ids, runner).then(byOrder) : undefined,
 		policy.time ? timeOf(ids, runner).then(byOrder) : undefined,
 		policy.colleagues === "omit" ? undefined : colleaguesOf(ids, runner).then(byOrder),
-		signoffsOf(ids, runner).then(byOrder),
+		policy.signoff ? signoffsOf(ids, runner).then(byOrder) : undefined,
 	]);
 	return new Map(
 		found.map((one) => {
 			const own = units.get(one.id) ?? [];
-			const [signed = null] = signoffs.get(one.id) ?? [];
+			const [signed = null] = signoffs?.get(one.id) ?? [];
 			let signoff: Record<string, unknown> | null = signed;
 			if (signed && !policy.collectedBy) {
 				const { collectedBy: _, ...rest } = signed;
@@ -451,9 +462,11 @@ export async function readWorkRecords<A extends Audience>(
 			const record: Record<string, unknown> = {
 				units: own,
 				sites,
-				signoff: signed?.signature ? signoff : null,
-				unsigned: signed && !signed.signature ? signoff : null,
 			};
+			if (signoffs) {
+				record.signoff = signed?.signature ? signoff : null;
+				record.unsigned = signed && !signed.signature ? signoff : null;
+			}
 			if (scope.audience === "office") record.siteId = one.siteId;
 			if (notes) record.notes = notes.get(one.id) ?? [];
 			if (colleagues) {

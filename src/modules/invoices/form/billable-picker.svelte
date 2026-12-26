@@ -35,12 +35,17 @@
 	const issues = $derived([...(orderIds.issues() ?? []), ...(items.issues() ?? [])]);
 </script>
 
-{#snippet checkbox(id: string, attributes: ReturnType<RemoteFormField<string[]>["as"]>)}
+{#snippet checkbox(
+	id: string,
+	attributes: ReturnType<RemoteFormField<string[]>["as"]>,
+	disabled = false,
+)}
 	<span class="relative mt-0.5 flex size-4 shrink-0">
 		<input
 			{id}
 			class="peer size-4 shrink-0 appearance-none rounded-[4px] border border-input shadow-xs transition-shadow outline-none checked:border-primary checked:bg-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:checked:bg-primary"
 			{...attributes}
+			{disabled}
 		/>
 		<CheckIcon
 			class="pointer-events-none invisible absolute inset-0 m-auto size-3.5 text-primary-foreground peer-checked:visible"
@@ -62,6 +67,7 @@
 							String(order.id),
 							!order.open && (only ? order.number === only : checked),
 						),
+						!!order.open,
 					)}
 					<Field.FieldContent>
 						<Field.FieldLabel for={id} class="flex-wrap gap-x-2">

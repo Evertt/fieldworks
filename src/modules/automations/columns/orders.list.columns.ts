@@ -20,6 +20,7 @@ export const ownStatus = listColumn<OwnStatus, number | null>({
 	filter: orNone(id),
 	none: m.automations_no_status,
 	searchLabel: m.automations_search_statuses,
+	follows: ["progress_status"],
 	cell: StatusCell,
 });
 

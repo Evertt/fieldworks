@@ -1,7 +1,7 @@
 <!--
 	@component
 	The parts on an order that aren't in the catalogue, to add to (`canChange`), change and remove, on
-	the order's page in the office (`priced`) and in the engineer portal. `add(name)` opens the dialog
+	the order's page in the office and in the engineer portal. `add(name)` opens the dialog
 	for a new one from outside, e.g. from the portal's search for a material.
 -->
 <script lang="ts">
@@ -17,7 +17,12 @@
 	import { formatQuantity } from "../display.ts";
 	import type { MaterialUnit } from "../model.ts";
 	import LoosePartDialog from "./loose-part-dialog.svelte";
-	import type { deleteFieldPart, deleteOfficePart } from "./loose-parts.remote.ts";
+	import {
+		deleteFieldPart,
+		deleteOfficePart,
+		saveFieldPart,
+		saveOfficePart,
+	} from "./loose-parts.remote.ts";
 
 	interface Part {
 		id: number;
@@ -32,21 +37,18 @@
 		orderId,
 		parts,
 		canChange,
-		save,
-		remove,
-		priced = false,
-		size = "sm",
+		audience,
 	}: {
 		orderId: number;
 		parts: readonly Part[];
 		canChange: boolean;
-		save: ComponentProps<typeof LoosePartDialog>["save"];
-		remove: typeof deleteOfficePart | typeof deleteFieldPart;
-		/** Whether they show what they cost: in the office only. */
-		priced?: boolean;
-		/** `lg` for the engineer portal's large buttons on a phone. */
-		size?: "sm" | "lg";
+		/** Whose page it's on: the office sees and sets the prices, the engineer has a phone's buttons. */
+		audience: "office" | "engineer";
 	} = $props();
+
+	const priced = $derived(audience === "office");
+	const save = $derived(priced ? saveOfficePart : saveFieldPart);
+	const remove = $derived(priced ? deleteOfficePart : deleteFieldPart);
 
 	let editing = $state.raw<ComponentProps<typeof LoosePartDialog>["part"]>({});
 	let open = $state(false);
@@ -83,7 +85,7 @@
 					{#if canChange}
 						<Button
 							variant="ghost"
-							size={size === "lg" ? "icon-lg" : "icon-sm"}
+							size={priced ? "icon-sm" : "icon-lg"}
 							aria-label={m.materials_loose_edit({ name: part.name })}
 							onclick={() => edit(part)}
 						>
@@ -91,7 +93,7 @@
 						</Button>
 						<Button
 							variant="ghost"
-							size={size === "lg" ? "icon-lg" : "icon-sm"}
+							size={priced ? "icon-sm" : "icon-lg"}
 							aria-label={m.materials_loose_remove({ name: part.name })}
 							onclick={() => {
 								removed = part;
@@ -106,9 +108,9 @@
 		</ul>
 	{/if}
 	{#if canChange}
-		<Button variant="outline" {size} class="self-start" onclick={() => add()}>
+		<Button variant="outline" size={priced ? "sm" : "lg"} class="self-start" onclick={() => add()}>
 			<PlusIcon data-icon="inline-start" />
-			{size === "lg" ? m.materials_loose_add_first() : m.materials_loose_add()}
+			{m.materials_loose_add()}
 		</Button>
 	{/if}
 </div>

@@ -15,7 +15,7 @@ import { error } from "@sveltejs/kit";
 import { and, eq, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 
-import { doneOrderStatuses } from "#lib/models.ts";
+import { doneOrderStatuses, openOrderStatuses } from "#lib/models.ts";
 import type { EngineerActivity } from "#lib/notifications/extensions.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList, literal } from "#lib/server/db/parameters.ts";
@@ -136,19 +136,18 @@ export async function engineerOrder(ref: OrderRef): Promise<SQL> {
 }
 
 /**
- * For a query on `order`: the done orders of the customer of the engineer's own order `ref`, but for
- * that one, whoever did them: what was done there before, for whoever goes there now. None if `ref`
- * isn't theirs. Read only, and only by `colleagueWork()` and `earlierOrders()`
+ * For a query on `order`: the done orders of the customer of the engineer's own order `ref`, whoever
+ * did them: what was done there before, for whoever goes there now. None if `ref` isn't theirs, or
+ * isn't open any more: an old job at a customer opens nothing of what colleagues do there since. Read only, and only by `colleagueWork()` and `earlierOrders()`
  * (`#lib/orders/server`): the access registry's `order` rule stays the orders they work on.
  */
 export async function doneAtCustomerOf(ref: OrderRef): Promise<SQL> {
-	const mine = await engineerOrder(ref);
+	const mine = and(await engineerOrder(ref), inList(order.status, openOrderStatuses));
 	return and(
 		inTenant(order),
 		inList(order.status, doneOrderStatuses),
 		// The inner `order` is the engineer's, the outer the one asked about.
 		sql`${order.customerId} in (select ${order.customerId} from ${order} where ${mine})`,
-		sql`${order.id} not in (select ${order.id} from ${order} where ${mine})`,
 	)!;
 }
 

@@ -7,8 +7,6 @@
 import { and, asc, eq } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
-import { MAX_QUANTITY } from "#lib/amounts.ts";
-import { formatNumber } from "#lib/i18n/index.ts";
 import { findEngineerOrder } from "#lib/orders/server/index.ts";
 import { editVersion, refuseIfChanged } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
@@ -57,12 +55,31 @@ async function orderToChange(tx: Transaction, id: number, by: Editor) {
 	return found;
 }
 
-/** The tenant's part `id`, or a 404. */
-const findPart = async (tx: Transaction, id: number) =>
+/** The tenant's part `id` (on the order `orderId`, if given), or a 404. */
+const findPart = async (tx: Transaction, id: number, orderId?: number) =>
 	orNotFound(
-		await tx.select().from(loosePart).where(idInTenant(loosePart, id)),
+		await tx
+			.select()
+			.from(loosePart)
+			.where(
+				and(
+					idInTenant(loosePart, id),
+					orderId === undefined ? undefined : eq(loosePart.orderId, orderId),
+				),
+			),
 		m.materials_loose_not_found(),
 	);
+
+/**
+ * Refuses to invoice an order with a part that has no price: it may have been added after the order
+ * was put on the draft, whose lines keep their amounts, so it has to be put on again to count.
+ */
+export async function refuseUnpriced(tx: Transaction, orderId: number) {
+	const unpriced = (await loosePartsOn(orderId, tx)).filter((part) => part.unitPrice === null);
+	if (!unpriced.length) return;
+	const parts = unpriced.map((part) => part.name).join(", ");
+	throw new Refused(m.materials_loose_blocks_invoice({ parts }));
+}
 
 /**
  * Adds a part to an order, or changes the one it names. An engineer's keeps the price the office gave
@@ -73,14 +90,9 @@ export const saveLoosePart = (input: LoosePartInput, by: Editor) =>
 	db.transaction(async (tx) => {
 		const { id, version, orderId, ...fields } = input;
 		const found = await orderToChange(tx, orderId, by);
-		const before = id ? await findPart(tx, id) : undefined;
-		if (before && before.orderId !== found.id) orNotFound(undefined, m.materials_loose_not_found());
+		const before = id ? await findPart(tx, id, found.id) : undefined;
 		if (!fitsUnit(fields.quantity, fields.unit)) {
 			throw new Refused({ path: ["quantity"], message: m.materials_order_whole_pieces() });
-		}
-		if (fields.quantity > MAX_QUANTITY) {
-			const max = formatNumber(MAX_QUANTITY);
-			throw new Refused({ path: ["quantity"], message: m.validation_number_max({ max }) });
 		}
 		const same = before?.name === fields.name && before.unit === fields.unit;
 		const kept = same ? before.unitPrice : null;

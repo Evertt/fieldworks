@@ -15,6 +15,7 @@
 	import PhoneHeading from "../../../../phone-heading.svelte";
 	import { getEarlierOrders } from "../../earlier.remote.ts";
 	import { getMyOrder } from "../../portal.remote.ts";
+	import { followOrder } from "../follow-order.ts";
 	import type { PageProps } from "./$types";
 
 	let { params }: PageProps = $props();
@@ -24,6 +25,15 @@
 			getMyOrder(params.number),
 			getEarlierOrders({ number: params.number, before: beforeIn(page.url) }),
 		]),
+	);
+
+	// Of another customer once the office changes that, or no longer theirs to read.
+	followOrder(
+		() => mine.order,
+		() => {
+			void getMyOrder(params.number).refresh();
+			void getEarlierOrders({ number: params.number, before: beforeIn(page.url) }).refresh();
+		},
 	);
 </script>
 

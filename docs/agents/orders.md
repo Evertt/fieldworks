@@ -236,8 +236,8 @@ location })` (`#lib/equipment/index.ts`), the extras the page shows, always in t
 An engineer with an order for a customer reads what was done there before, by anyone:
 `earlierOrders(number, before?)` and `earlierOrder(number, earlier)` (`src/lib/orders/server/earlier.ts`,
 the portal's `/my/<number>/earlier`). Which orders is `doneAtCustomerOf(ref)`
-(`src/lib/server/auth/engineer.ts`): the done ones of the customer of an order that's theirs, asked
-again on every read. The registry's `order` rule stays the orders they work on, so those orders'
+(`src/lib/server/auth/engineer.ts`): the done ones of the customer of an order that's theirs and still
+open, asked again on every read, in one transaction. The registry's `order` rule stays the orders they work on, so those orders'
 photos, chat and changes stay closed to them. No prices and no signatures: the materials come from
 `orders.workOrderParts`, which has none.
 

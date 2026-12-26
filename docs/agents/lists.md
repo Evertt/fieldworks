@@ -70,8 +70,7 @@ what only it knows: its cell, label, search (`enableGlobalFilter`), and:
   CSS): `title` for what identifies the row, if that isn't the first column; `corner` for its status,
   across from it; `plain` for a name that needs no label (a customer, an enum by default), cut off if
   it's long. Other columns follow their label, in full. A cell without a value is left out: name that
-  with `meta.none` if it says something ("Standalone"), or keep it out with `filled` if that's only the
-  filter's name for it (a module's column).
+  with `meta.none` if it says something ("Standalone").
 
 A row's record opens (Enter, a tap on its card) by the row's first link to a page; if it opens in a
 dialog, put `data-row-open` on the button that does.
@@ -145,8 +144,8 @@ See `docs/agents/modules.md`. A list that takes them names its point,
 `defineList({ …, moduleColumns: points.list.columns })` (`defineRecordPoints()`); its `ListSql` factory returns
 `withModuleColumns({ … })` (`#lib/server/lists/module-columns.ts`, imported by its path: it imports
 the registry, which imports the modules' files, which import the lists barrel); its rows query adds
-`moduleValues(listSql, ids)` to each row as `moduleValues` (in `enrich`), and its facets query
-`moduleFacets(listSql)`; its page merges the tenant's columns before reading the URL,
+`moduleValues(listSql, ids)` to each row as `moduleValues` (in `enrich`), and `facets()` counts their
+filters' values along; its page merges the tenant's columns before reading the URL,
 `$derived(await tenantList(list, getTenantModules()))` (`tenant-list.ts`), and gives the merged list to the table,
 which adds their columns with `withModuleTableColumns()`; the toolbar has their filters from the
 merged list. Such a list's `list.query` and `list.where` let any namespaced column

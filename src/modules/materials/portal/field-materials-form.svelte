@@ -93,6 +93,8 @@
 				{materials}
 				{van}
 				onchoose={(id) => {
+					// The one it has: where it's taken from stays too.
+					if (id === line.materialId) return;
 					line.materialId = id;
 					// From their van if it's there, which they can change.
 					line.locationId = String(

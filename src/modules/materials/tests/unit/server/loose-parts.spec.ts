@@ -118,6 +118,21 @@ test("the engineer's change keeps the office's price, unless it's another part b
 	expect(await change({ quantity: 3, name: "Hinge bolt M16" })).toBeNull();
 });
 
+test("the engineer's part doesn't outdate the office's open order form", async () => {
+	const versionOf = async () =>
+		(await as(north.member, () => data(getOrder, job.number))).order.version;
+	const opened = await versionOf();
+	const [{ id, version }] = await partsOn(job);
+	await as(north.engineer, () =>
+		submit(
+			saveFieldPart,
+			part(job, { id: String(id), version: String(version), name: "Hinge bolt M16", quantity: 4 }),
+		),
+	);
+	expect((await partsOn(job))[0].quantity).toBe(4);
+	expect(await versionOf()).toBe(opened);
+});
+
 test("refuses part of a piece, and a change from an outdated dialog", async () => {
 	const half = await as(north.engineer, () => submit(saveFieldPart, part(job, { quantity: 0.5 })));
 	expect(half.issues).toHaveLength(1);

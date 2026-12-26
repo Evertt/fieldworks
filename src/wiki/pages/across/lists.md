@@ -70,7 +70,7 @@ The parts, in the order a list is built:
 4. **`<ListLayout>`** and **`<ListToolbar>`** draw the toolbar, the filters from the definition, the
    rows and the bulk-action bar.
 5. On the server, **`planList()`** turns the URL's query into SQL for the rows, the counts and the
-   filter options. See <SourceLink path="src/lib/server/lists/plan.ts" line={495}>planList</SourceLink>.
+   filter options. See <SourceLink path="src/lib/server/lists/plan.ts" line={497}>planList</SourceLink>.
 
 The orders list (<SourceLink path="src/lib/orders/list/orders-list.ts">orders-list.ts</SourceLink>)
 is the server example, and the customers list

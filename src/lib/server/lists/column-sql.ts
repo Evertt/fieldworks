@@ -3,7 +3,7 @@
  * `server/columns/<point id>.ts` gives each of its columns' SQL with `columnSql()`, and
  * `scripts/modules.ts` lists them in `columns.gen.ts`, which `withModuleColumns()`
  * (`./module-columns.ts`) reads. The rows' query of a list with module columns adds the page's
- * values with `moduleValues()`, and its filters' counts with `moduleFacets()`.
+ * values with `moduleValues()`, and `plan.facets()` counts their filters' values.
  *
  * Kept apart from `withModuleColumns()`, which imports the registry, which imports the modules'
  * files, which import `columnSql()` from here: in one file that would be a cycle.
@@ -91,12 +91,12 @@ export async function moduleValues<C>(
 }
 
 /**
- * What the rows count under in the module columns' filters, for `plan.facets()`, by column id. A
+ * What the rows count under in the module columns' filters, which `plan.facets()` adds, by column id. A
  * filter on records counts them with its options.
  */
-export function moduleFacets<C>(listSql: ListSql<C>): Record<string, SQLWrapper> {
+export function moduleFacets(modules: ListSql<never>["modules"]): Record<string, SQLWrapper> {
 	return Object.fromEntries(
-		Object.entries(listSql.modules ?? {}).flatMap(([id, { facet, records }]) =>
+		Object.entries(modules ?? {}).flatMap(([id, { facet, records }]) =>
 			facet && !records ? [[id, facet]] : [],
 		),
 	);

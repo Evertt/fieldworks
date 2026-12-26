@@ -62,7 +62,7 @@
 
 	refreshOnActivity(
 		() => Promise.all([table.pages.refresh(), getOrderFacets(table.where()).refresh()]),
-		{ types: ["order"] },
+		{ types: ["order", ...list.moduleColumns.flatMap(({ follows }) => follows ?? [])] },
 	);
 
 	// The status cells change an order's status, showing it at once in the page of rows it's on.

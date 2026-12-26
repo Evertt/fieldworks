@@ -52,6 +52,11 @@ export interface ModuleListColumn<Value = any, Filter = any> {
 	 * Its options are then searched on the server, in the column's `records` (`columnSql()`).
 	 */
 	searchLabel?: () => string;
+	/**
+	 * The logged types besides the list's own whose changes show in it, e.g. the tenant's list of
+	 * statuses, which it names. The table refreshes on them too.
+	 */
+	follows?: readonly string[];
 	/** Shows the row's value (`row.moduleValues[id]`), e.g. a date with a badge. */
 	cell: Component<{ value: Value }>;
 	/** Right-aligned, like numbers. */
