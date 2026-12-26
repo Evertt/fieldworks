@@ -45,7 +45,7 @@ waardoor een query per record lekte; de ene gedeelde stream is de oplossing, en 
 
 1. **Een wijziging wordt gemeld.** `recordActivity()` roept `announceChange()` aan zodra zijn
    transactie gecommit is. Aankondigingen worden in het geheugen bijgehouden: op Cloudflare bedient één
-   Durable Object elk request, en op Node één proces. Zie <SourceLink path="src/lib/server/changes.ts" line={97}>announceChange</SourceLink>.
+   Durable Object elk request, en op Node één proces. Zie <SourceLink path="src/lib/server/changes.ts" line={105}>announceChange</SourceLink>.
 2. **De live query van de shell geeft ze door.** Het kantoor heeft `watchTenantChanges`, het
    monteursportaal `watchFieldChanges` en het klantportaal `watchPortalChanges`, elk
    `liveFeed(types, feedFor())`. `feedFor()` houdt alleen de wijzigingen over aan records die de

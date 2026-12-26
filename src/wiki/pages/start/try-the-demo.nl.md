@@ -131,7 +131,7 @@ rol. Hij vraagt `demoSignInEnabled()` en `getViewAs()` (die alleen antwoordt voo
 demo is ingelogd), en toont niets als het inloggen uit staat, als de bezoeker al in de demo is, of
 als hij het niet kan vragen.
 
-- <SourceLink path="src/routes/demo.remote.ts" line={23}><code>demoSignInEnabled</code>, inloggen en Bekijk als</SourceLink>
+- <SourceLink path="src/routes/demo.remote.ts" line={27}><code>demoSignInEnabled</code>, inloggen en Bekijk als</SourceLink>
 - <SourceLink path="src/routes/demo-accounts.server.ts">welk account elke rol is</SourceLink>
 - <SourceLink path="src/routes/demo-roles.ts">de vier rollen</SourceLink>
 - <SourceLink path="src/wiki/parts/try-it.svelte">de knop</SourceLink>

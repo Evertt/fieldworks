@@ -20,6 +20,7 @@
 	import BugReportMenuItem from "#lib/bug-reports/bug-report-menu-item.svelte";
 
 	import AppearanceSwitchers from "./appearance-switchers.svelte";
+	import DemoNotification from "./demo-notification.svelte";
 	import type { DemoRole } from "./demo-roles.ts";
 	import OrganizationMenu from "./organization-menu.svelte";
 	import SignOutButton from "./sign-out-button.svelte";
@@ -86,6 +87,7 @@
 			<!-- The SHLTR demo's switch between its roles (with `DEMO_SIGN_IN` only). -->
 			<DropdownMenu.Separator />
 			<ViewAs current={viewAs.current} inMenu />
+			{#if __MOBILE_BACKEND__}<DemoNotification />{/if}
 		{/if}
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item>

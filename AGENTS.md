@@ -88,7 +88,8 @@ live"). Orders, customers and units are logged by `orderSubject()`, `customerSub
 `equipmentSubject()`. Keep outside I/O (mail, `fetch`) out of transactions: on Cloudflare a
 transaction holds every other request. The bells' notifications are log entries that rules pick
 (`#lib/server/notifications/`, a module's through `notifications.rules`): a rule that needs more
-than an entry says gets it added to the entry, not a record of its own.
+than an entry says gets it added to the entry, not a record of its own. Push messages
+(`#lib/server/push/`) tell the same notifications to the devices that turned them on.
 
 A statement binds at most 100 values: pass lists with `inList()`/`notInList()` and insert rows with
 `insertRows()`.

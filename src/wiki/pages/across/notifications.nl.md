@@ -44,6 +44,12 @@ gezien, tot en met de nieuwste logregel erin, dus iets wat binnenkomt terwijl he
 ongelezen. Een tabblad dat al openstaat, werkt de stip zelf bij
 ([live updates](/wiki/across/live-updates)).
 
+**Op je telefoon of computer** kunnen dezelfde meldingen je ook bereiken als Fieldworks dicht is. Zet
+ze aan bij Je account, in het menu met je naam, op elk apparaat waarop je ze wilt. Zet Fieldworks op een iPhone of iPad
+eerst vanuit Safari op het beginscherm (Deel, dan Zet op beginscherm) en zet ze aan in de app die je
+daar opent. Tik je op een melding, dan opent waar die over gaat. Log je uit, dan stoppen ze op dat
+apparaat. De geïnstalleerde Fieldworks-app kan ze nog niet krijgen.
+
 <TryIt as="planner" />
 
 <TryIt as="engineer" />
@@ -69,6 +75,11 @@ logregels, omdat er niets werd opgeslagen toen die gebeurden.
    over alle regels. Zie <SourceLink path="src/lib/server/notifications/notifications.ts" line={65}>rulesFor</SourceLink>.
 4. **De stip is live.** De live query van de kantoorapp (`watchShell`) antwoordt opnieuw na elke
    gelogde wijziging, en de bel leest daaruit het nieuwe aantal.
+
+5. **Een apparaat dat het aan heeft gezet** (`push_subscription`) krijgt een pushbericht. Na elke
+   wijziging stelt de server dezelfde regels de vraag namens die gebruiker, over wat er binnenkwam na de laatste
+   logregel die dat apparaat kreeg, en laat weg wat al in de bel is gezien. Hij versleutelt het
+   bericht voor die ene browser en geeft het aan de pushdienst van de browser. Zie <SourceLink path="src/lib/server/push/deliver.ts" symbol="sendPushOnChange">deliver.ts</SourceLink>.
 
 Een regel heeft alleen de logregel nodig om te beslissen. Heeft hij meer nodig dan erin staat, dan
 voeg je dat aan de logregel toe (`changes`), en sla je geen eigen record op. Regels schrijven hun

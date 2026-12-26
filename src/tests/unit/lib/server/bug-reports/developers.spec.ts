@@ -146,12 +146,13 @@ test("refuses everyone else before any work, and an organization that isn't ther
 	expect(work).not.toHaveBeenCalled();
 });
 
-/** What each file imports from `runs.ts`: `startRun()`, which checks nobody, only the two wrappers. */
+/** What each file imports from `runs.ts`: `startRun()`, which checks nobody, only the three wrappers. */
 const imports: Record<string, string> = {
 	"lib/server/per-request.ts": "currentRun",
 	"lib/server/auth/session.ts": "currentRun",
 	"lib/server/auth/system.ts": "currentRun, startRun",
 	"lib/server/bug-reports/developers.ts": "startRun",
+	"lib/server/push/subscriber.ts": "startRun",
 };
 
 /**
@@ -174,7 +175,7 @@ function reachesRuns(path: string, source: string) {
 	);
 }
 
-test("only the system's and the developers' wrapper can start a run", () => {
+test("only the system's, the developers' and the push subscribers' wrapper can start a run", () => {
 	const src = join(import.meta.dirname, "../../../../../../src");
 	const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(
 		(path) => /\.(ts|svelte)$/.test(path) && !/(^|\/)tests\//.test(path),

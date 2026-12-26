@@ -12,6 +12,9 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<!-- On a phone's Home Screen it opens as an app, and may show notifications there. -->
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<script>
 			// Resolve the `system` mode before the first paint (the server can't know it).
 			if (

@@ -6,6 +6,8 @@ ORIGIN=http://localhost:8787
 # them and restore or delete for good every organization's deleted records (/ops).
 # BUG_REPORT_EMAIL=bugs@example.com
 # DEVELOPER_EMAILS=you@example.com
+# Optional: push notifications; `node scripts/push-keys.ts` makes the keys.
+# PUSH_KEYS=
 # Optional: sends mail (STARTTLS on port 587; `smtps://` on 465 can't connect from a Worker), from
 # MAIL_FROM (wrangler.jsonc's vars set it; this overrides it). Without SMTP_URL, mail is logged.
 # SMTP_URL=smtp://user:password@smtp.example.com:587

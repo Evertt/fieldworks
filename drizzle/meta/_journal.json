@@ -519,6 +519,13 @@
       "when": 1798274849774,
       "tag": "0073_keep-invoice-amounts",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1798293919324,
+      "tag": "0074_add-push-subscriptions",
+      "breakpoints": true
     }
   ]
 }

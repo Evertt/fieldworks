@@ -1,5 +1,6 @@
 mod backend;
 mod bounce;
+mod demo;
 mod links;
 mod preview;
 mod swipe;
@@ -31,6 +32,7 @@ pub fn run() {
             backend::backend_fetch,
             backend::backend_cancel,
             backend::backend_cancel_all,
+            demo::show_demo_notification,
             preview::preview_file,
             swipe::allow_swipe_back
         ])

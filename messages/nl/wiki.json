@@ -391,6 +391,7 @@
 	"wiki_table_material": "Een onderdeel of verbruiksartikel, met de prijs en de huidige voorraad.",
 	"wiki_table_material_supplier": "Waar een materiaal het laatst is gekocht, en voor hoeveel.",
 	"wiki_table_member": "De plek van een gebruiker in een organisatie, met de rol.",
+	"wiki_table_push_subscription": "Een browser die pushberichten krijgt, voor wie, en tot waar die is bijgewerkt.",
 	"wiki_table_notification_seen": "Tot waar iemand de meldingen heeft gelezen.",
 	"wiki_table_order": "Werk voor een klant. De meeste andere tabellen leiden hiernaartoe.",
 	"wiki_table_order_colleague": "Een monteur die helpt bij een opdracht die een ander leidt.",

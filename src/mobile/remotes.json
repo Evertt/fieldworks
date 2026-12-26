@@ -526,6 +526,7 @@
 	"src/routes/account/account.remote.ts#renameAccount",
 	"src/routes/demo.remote.ts#demoSignIn",
 	"src/routes/demo.remote.ts#demoSignInEnabled",
+	"src/routes/demo.remote.ts#getDemoNotification",
 	"src/routes/demo.remote.ts#getViewAs",
 	"src/routes/demo.remote.ts#viewAs",
 	"src/routes/login/login.remote.ts#login",
