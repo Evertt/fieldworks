@@ -106,8 +106,13 @@ adds. The phone's `localhost` is led to this Mac's (`adb reverse`). It was tried
 ## Not there yet
 
 The wiki, reporting a bug, changes made without a connection (but notes), push (it needs
-a paid Apple team), and signing for a store. Elsewhere than on iOS the session is a plain
+a paid Apple team; the site on a phone's Home Screen has it, `#lib/server/push/`), and signing for a
+store. Elsewhere than on iOS the session is a plain
 file, and a PDF shows in the page.
+
+**A demo notification** (`src-tauri/src/demo.rs`): signed in to the SHLTR demo on a server with
+`DEMO_SIGN_IN`, the header menu's "Show a demo notification" has the iPhone show one by itself after 8
+seconds, about an open order, which a tap opens. Nothing comes from the server, so a free team will do.
 
 **Links that leave the app** (`tel:`, `mailto:`, `https:`): the webview does nothing with them, so
 `src-tauri/src/links.rs` hands them to iOS, or on Android to the opener plugin. A plain link is enough in a page.

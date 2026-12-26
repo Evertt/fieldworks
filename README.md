@@ -226,6 +226,7 @@ Environment variables (see `.env.example` and `src/env.ts`). On Cloudflare `wran
 | `BETTER_AUTH_SECRET`   | yes           | Signs sessions; 32+ random characters, e.g. from `openssl rand -base64 32`                         |
 | `SMTP_URL`             | no            | Sends mail, e.g. `smtp://user:password@smtp.example.com:587`; otherwise it's logged                |
 | `MAIL_FROM`            | no            | The sender, e.g. `Fieldworks <noreply@example.com>`                                                |
+| `PUSH_KEYS`            | no            | Signs push notifications (`node scripts/push-keys.ts`); without it nobody can turn them on         |
 | `OPS_TOKEN`            | on Cloudflare | Also starts the daily jobs; on Cloudflare it also guards `/_ops/import`                            |
 | `DEMO_SIGN_IN`         | no            | `true` for the login page's demo buttons (see "Demo login"); never in production                   |
 | `REFUSE_DEMO_PASSWORD` | no            | `true` refuses the demo users' published password on the login page (staging)                      |
@@ -313,6 +314,7 @@ migrates its database itself when it starts (`cloudflare/migrations/`).
 pnpm exec wrangler login                    # once
 pnpm exec wrangler secret put BETTER_AUTH_SECRET
 pnpm exec wrangler secret put OPS_TOKEN      # allows importing data (see below), the daily jobs and the simulations' tick
+node scripts/push-keys.ts | pnpm exec wrangler secret put PUSH_KEYS   # optional, once: push notifications
 pnpm exec wrangler r2 bucket create fieldworks-bug-reports   # once: the bug reports' recordings
 pnpm deploy:cloudflare                      # builds with ADAPTER=cloudflare and deploys
 ```
@@ -349,8 +351,8 @@ once the checks and tests pass. Staging has a database of its own, which a
 deploy keeps: it holds the demo organizations (see "Demo login") and My24Service's real ones. Running the
 workflow by hand on `develop` with `reseed_staging` replaces all of it with the demo data. All its mail
 goes to the address in its `MAIL_REDIRECT_TO` secret, without which CI doesn't deploy it; its login page has the
-one-click demo sign-in (`DEMO_SIGN_IN` in its vars), production's hasn't. Its auth secret is made
-on the first deploy; its ops token anew on every deploy, used only by CI.
+one-click demo sign-in (`DEMO_SIGN_IN` in its vars), production's hasn't. Its auth secret and its push
+keys are made on the first deploy; its ops token anew on every deploy, used only by CI.
 
 Cloudflare keeps 30 days of the object's history (point-in-time recovery).
 

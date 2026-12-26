@@ -124,7 +124,7 @@ It asks `demoSignInEnabled()` and `getViewAs()` (which answers only for someone 
 demo), and renders nothing when the sign-in is off, when the visitor is in the demo already, or
 when it can't ask.
 
-- <SourceLink path="src/routes/demo.remote.ts" line={23}><code>demoSignInEnabled</code>, sign-in and View as</SourceLink>
+- <SourceLink path="src/routes/demo.remote.ts" line={27}><code>demoSignInEnabled</code>, sign-in and View as</SourceLink>
 - <SourceLink path="src/routes/demo-accounts.server.ts">which account each role is</SourceLink>
 - <SourceLink path="src/routes/demo-roles.ts">the four roles</SourceLink>
 - <SourceLink path="src/wiki/parts/try-it.svelte">the button</SourceLink>

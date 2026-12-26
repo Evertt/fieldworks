@@ -52,6 +52,13 @@ const dev = !!process.env.E2E_DEV;
 /** The token the servers take to start the daily jobs (`OPS_TOKEN`, see `jobs.ts`). */
 export const opsToken = "e2e-ops-token";
 
+/**
+ * The key pair that turns push messages on (`PUSH_KEYS`): the example of RFC 8291, which no browser
+ * subscribed with, so nothing the tests do reaches anyone.
+ */
+const pushKeys =
+	"BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8.yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw";
+
 /** Where the servers mail bug reports (`BUG_REPORT_EMAIL`). */
 export const bugReportEmail = "bugs@fieldworks.test";
 
@@ -118,6 +125,7 @@ export async function startServer(
 				ORIGIN: baseURL,
 				MAIL_OUTBOX: outbox,
 				OPS_TOKEN: opsToken,
+				PUSH_KEYS: pushKeys,
 				BUG_REPORT_EMAIL: bugReportEmail,
 				DEVELOPER_EMAILS: developerEmail,
 				BUG_REPORTS_DIR: bugReportsFolder(outbox),

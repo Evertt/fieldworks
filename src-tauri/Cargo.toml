@@ -29,6 +29,7 @@ tokio = { version = "1", features = ["macros", "sync"] }
 tauri-plugin-opener = "2"
 
 [target.'cfg(target_os = "ios")'.dependencies]
+block2 = "0.6"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = [
 	"std",
@@ -45,5 +46,17 @@ objc2-ui-kit = { version = "0.3", default-features = false, features = [
 	"UIDocumentInteractionController",
 	"UIResponder",
 	"UIViewController",
+] }
+objc2-user-notifications = { version = "0.3", default-features = false, features = [
+	"std",
+	"block2",
+	"UNUserNotificationCenter",
+	"UNNotificationContent",
+	"UNNotificationRequest",
+	"UNNotificationTrigger",
+	"UNNotificationSound",
+	"UNNotification",
+	"UNNotificationResponse",
+	"UNNotificationSettings",
 ] }
 security-framework = "3"

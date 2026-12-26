@@ -32,7 +32,6 @@ export const getPushSettings = forAnyRole.query(() => ({
 export const subscribeToPush = forAnyRole.command(
 	v.object({ endpoint, keys: v.object({ p256dh: key(87), auth: key(22) }) }),
 	async ({ endpoint, keys }) => {
-		if (!pushPublicKey) error(404, m.common_error_not_found());
 		await subscribe({ endpoint, ...keys }, getRequestEvent().locals.session!.id, getLocale());
 	},
 );
