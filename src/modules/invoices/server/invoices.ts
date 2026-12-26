@@ -258,14 +258,22 @@ async function ownChangedOrders(draft: Awaited<ReturnType<typeof invoiceById>>) 
 }
 
 /**
- * Keeps the amounts of a draft's changed orders, which cost `total` together now, as whoever keeps
- * them saw: refused if it's something else meanwhile. Answers the draft.
+ * Keeps the amounts of a draft's changed orders. `seen` is what whoever keeps them saw of each:
+ * refused if any of it is something else meanwhile. Answers the draft.
  */
-export async function keepAmounts(id: number, total: number) {
+export async function keepAmounts(
+	id: number,
+	seen: readonly { id: number; billed: number; total: number }[],
+) {
 	return db.transaction(async (tx) => {
 		const draft = await draftById(tx, "invoice", id);
 		const changed = await ownChangedOrders(draft);
-		if (changed.reduce((sum, each) => sum + each.total, 0) !== total)
+		const shown = new Map(seen.map((each) => [each.id, each]));
+		const asShown = changed.every(({ id, billed, total }) => {
+			const each = shown.get(id);
+			return each?.billed === billed && each.total === total;
+		});
+		if (!asShown || shown.size !== changed.length)
 			throw new Refused(m.invoices_changed_meanwhile());
 		for (const each of changed) {
 			await tx

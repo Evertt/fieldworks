@@ -260,6 +260,23 @@ describe("in North", () => {
 		await expect.poll(() => shownTotals()).toEqual(totalsOf(after));
 	});
 
+	test("or its amounts are kept, though it changed", async () => {
+		const { page } = app;
+		const id = await invoiceId(number, north.id);
+		const before = await linesOf(id);
+		await rows(
+			`insert into loose_part (organization_id, order_id, name, quantity, unit, unit_price)
+			 values (?, ?, 'Hinge bolt', 1, 'pcs', 400)`,
+			[north.id, before.find((line) => line.order_id)!.order_id!],
+		);
+		await app.go(`/invoices/${number}`);
+		const notice = page.locator("[data-changed-orders]");
+		await app.submit(notice.getByRole("button", { name: "Keep old amounts" }));
+		await app.toast("Old amounts kept");
+		await notice.waitFor({ state: "detached" });
+		expect(totalsOf(await linesOf(id))).toEqual(totalsOf(before));
+	});
+
 	test("issuing it shows it sent, its lines fixed", async () => {
 		await confirm("Issue");
 		await app.toast("Invoice issued");

@@ -10,14 +10,14 @@ type Statement = { sql: string; args: Value[] };
 export const hash = (value: string | Uint8Array) =>
 	createHash("sha256").update(value).digest("hex");
 const fingerprint = (value: unknown) => hash(JSON.stringify(value));
-/** New columns appear on an existing row after migrating Fieldworks. Accept a
- * pre-migration snapshot only when that column is at its migrated value and every old field matches. */
 /** Columns added since the first imports: a row's snapshot from before doesn't have it. */
 const addedColumns: Record<string, string | undefined> = {
 	equipment: "replace_on",
 	equipment_location: "building",
 	invoice_line: "kept_total",
 };
+/** New columns appear on an existing row after migrating Fieldworks. Accept a
+ * pre-migration snapshot only when that column is at its migrated value and every old field matches. */
 function matchesSnapshot(table: string, current: Record<string, unknown>, expected: unknown) {
 	if (fingerprint(current) === expected) return true;
 	if (table === "workforce_time") {

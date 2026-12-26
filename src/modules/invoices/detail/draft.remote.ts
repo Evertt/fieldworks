@@ -43,11 +43,14 @@ export const updateAmounts = form(v.object({ id: id() }), async ({ id }) => {
 	refreshInvoice(await updateOrderAmounts(id));
 });
 
-/** Keeps a draft invoice's amounts, though its orders cost `total` now, in cents, as shown. */
+/** Keeps a draft invoice's amounts, though its `orders` cost something else now, as shown. */
 export const keepAmounts = form(
-	v.object({ id: id(), total: hiddenInt() }),
-	async ({ id, total }) => {
-		refreshInvoice(await keepOrderAmounts(id, total));
+	v.object({
+		id: id(),
+		orders: v.array(v.object({ id: id(), billed: hiddenInt(), total: hiddenInt() })),
+	}),
+	async ({ id, orders }) => {
+		refreshInvoice(await keepOrderAmounts(id, orders));
 	},
 );
 

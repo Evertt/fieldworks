@@ -22,12 +22,10 @@
 	let { data }: { data: Awaited<ReturnType<typeof getInvoice>> } = $props();
 
 	const { invoice, changed } = $derived(data);
-	/** What's kept is what's shown: the server refuses if it changed since. */
-	const total = $derived(changed.reduce((sum, each) => sum + each.total, 0));
 
-	// An engineer's rate is part of their orders' price.
+	// What an order costs also depends on its engineer's rate, the contracts and the charges.
 	refreshOnActivity(() => getInvoice(invoice.number).refresh(), {
-		types: ["order", "engineer"],
+		types: ["order", "engineer", "contract", "charge_settings"],
 		skip: ({ type, id }) =>
 			type === "order" && !invoice.lines.some((line) => String(line.orderId) === id),
 	});
@@ -57,10 +55,18 @@
 			<form
 				{...keepAmounts.enhance(async ({ submit }) => {
 					if (await submitted(submit)) toast.success(m.invoices_amounts_kept());
+					// Refused because they changed again: shows what they are now.
+					else void getInvoice(invoice.number).refresh();
 				})}
 			>
 				<input {...keepAmounts.fields.id.as("hidden", String(invoice.id))} />
-				<input {...keepAmounts.fields.total.as("hidden", String(total))} />
+				<!-- What's kept is what's shown: the server refuses if any of it changed since. -->
+				{#each changed as { id, billed, total }, i (id)}
+					{@const order = keepAmounts.fields.orders[i]}
+					<input {...order.id.as("hidden", String(id))} />
+					<input {...order.billed.as("hidden", String(billed))} />
+					<input {...order.total.as("hidden", String(total))} />
+				{/each}
 				<SubmitButton size="sm" variant="outline" pending={keepAmounts.pending}>
 					{m.invoices_keep_amounts()}
 				</SubmitButton>

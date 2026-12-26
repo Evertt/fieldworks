@@ -33,6 +33,18 @@ let draft: { id: number; number: string };
 
 const load = () => as(north.member, () => data(getInvoice, draft.number));
 const update = () => as(north.member, () => submit(updateAmounts, { id: String(draft.id) }));
+/** Keeps the amounts of `seen`: what the page showed of the changed orders. */
+const keep = (seen: { id: number; billed: number; total: number }[]) =>
+	as(north.member, () =>
+		submit(keepAmounts, {
+			id: String(draft.id),
+			orders: seen.map(({ id, billed, total }) => ({
+				id: String(id),
+				billed: String(billed),
+				total: String(total),
+			})),
+		}),
+	);
 const issue = () => as(north.member, () => submit(issueInvoice, { id: String(draft.id) }));
 /** A part of €4 used on the order, or one without a price yet. */
 const addPart = (order: Order, price: number | null = 400) =>
@@ -121,21 +133,19 @@ test("a changed order is shown, stops issuing, and is updated in its place, logg
 });
 
 test("its amounts can be kept, logged, until the order costs something else again", async () => {
-	const keep = (total: number) =>
-		as(north.member, () => submit(keepAmounts, { id: String(draft.id), total: String(total) }));
 	const before = (await linesOf(draft.id)).map((line) => line.amount);
 	await addPart(first);
 	const [seen] = (await load()).changed;
 
 	// Changed again after the page showed it: nothing is kept unseen.
 	const later = (await addPart(first))!;
-	expect(await keep(seen.total)).toMatchObject({
+	expect(await keep([seen])).toMatchObject({
 		status: 400,
 		issues: [{ message: "The amounts changed again meanwhile. Check them and choose again." }],
 	});
 	await rows("delete from loose_part where id = ?", [later]);
 
-	expect(await keep(seen.total)).toMatchObject({ status: 200 });
+	expect(await keep([seen])).toMatchObject({ status: 200 });
 	expect((await load()).changed).toEqual([]);
 	expect((await linesOf(draft.id)).map((line) => line.amount)).toEqual(before);
 	const entry = (await activityAbout("invoice", draft.id, northId)).at(-1)!;
@@ -145,9 +155,28 @@ test("its amounts can be kept, logged, until the order costs something else agai
 	const [again] = (await load()).changed;
 	expect(again).toMatchObject({ billed: seen.billed, total: seen.total + 400 });
 	expect((await issue()).status).toBe(400);
-	expect(await keep(again.total)).toMatchObject({ status: 200 });
+	expect(await keep([again])).toMatchObject({ status: 200 });
 	expect(await issue()).toMatchObject({ status: 200 });
 	expect((await linesOf(draft.id)).map((line) => line.amount)).toEqual(before);
+});
+
+test("amounts aren't kept when each order's differ from what was seen, but not their sum", async () => {
+	const part = (await addPart(first))!;
+	await addPart(second);
+	await addPart(second);
+	const seen = (await load()).changed;
+	await rows("update loose_part set order_id = ? where id = ?", [second.id, part]);
+	await addPart(first, 300);
+	await rows("update loose_part set unit_price = 100 where id = ?", [part]);
+	const now = (await load()).changed;
+	const totals = (each: typeof seen) => each.reduce((sum, { total }) => sum + total, 0);
+	expect(totals(now)).toBe(totals(seen));
+	const before = await invoiceSnapshot(draft.id);
+	expect((await keep(seen)).status).toBe(400);
+	expect((await keep(now.slice(1))).status).toBe(400);
+	expect(await invoiceSnapshot(draft.id)).toEqual(before);
+	expect(await keep(now)).toMatchObject({ status: 200 });
+	expect((await load()).changed).toEqual([]);
 });
 
 test("an order that got cheaper is shown too", async () => {
@@ -230,7 +259,7 @@ test("an order a contract covers in part gets its price and what's covered of no
 	let covered: { id: number; total: number } | undefined;
 	for (const customer of customers) {
 		const { orders } = await as(north.member, () => data(getBillable, customer.id));
-		covered = orders.find((order) => order.lines.length > 1);
+		covered = orders.find((order) => order.lines.length > 1 && order.total > 0);
 		if (!covered) continue;
 		const made = await as(north.member, () =>
 			submit(createInvoice, {
