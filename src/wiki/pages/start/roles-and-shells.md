@@ -42,7 +42,7 @@ Roles in the office: `owner` and `admin` (the managers) and `member`. A member d
 above except the settings.
 
 On a phone there's a smaller set of pages for them, at `/planner`: **To do** (reports to accept, orders
-to plan, and what's left of earlier days), **Day** (who does what), **Search**,
+to plan, and what's left of earlier days), **Day** (who does what), **Orders** (find any of them),
 **Customers** and **More**. An
 order opens to accept or plan it and to call the engineer or the customer, and **New order**, on To do and
 on a customer's page, makes one in four steps. Day shows the whole day, even for a team with more than 50 visits. A visit appears under the lead and each colleague. The month counts it once. Reopen the planning dialog if someone changed the order while it was open.

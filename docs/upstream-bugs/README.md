@@ -500,3 +500,17 @@ at least 5.63.
   values, which every batch sees.
 - **Reproduction:** `src/modules/energy/tests/e2e/energy.simulation.test.ts` ("isn't on the page of a
   tenant offered none") without the patch: every time. Not cut down yet.
+
+## 23. SvelteKit: going back from a page that replaced a shallow entry changes only the address
+
+- **Versions:** @sveltejs/kit 3.0.0.
+- **What happens:** on page A, `goto("", { shallow: true, state })` adds an entry; from it,
+  `goto("/b", { replace: true })` opens B. Going back changes the address to A's, but B stays on the
+  screen, and nothing loads.
+- **Cause:** in `src/runtime/client/client.js` a shallow entry has the `navigationIndex` of the page
+  under it, and a navigation that replaces an entry keeps that index (`change = 0`). So B has A's,
+  and the `popstate` handler, which compares the two, takes going back for a shallow one.
+- **Workaround:** `leave()` in `src/lib/components/history-dialog.svelte.ts` goes back off the
+  shallow entry first and then navigates.
+- **Reproduction:** `src/tests/e2e/search.test.ts`, "going back from a result shows the page it was
+  searched on", with `leave()` as `goto(url, { replace: true })`.

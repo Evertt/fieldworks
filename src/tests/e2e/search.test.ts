@@ -61,6 +61,22 @@ describe("the search, in North", () => {
 		expect(new URL(app.page.url()).pathname).toBe("/orders");
 	});
 
+	test("going back from a result shows the page it was searched on", async () => {
+		const { page } = app;
+		await app.go("/orders");
+		await page.keyboard.press("Control+k");
+		await box().fill("0001");
+		await option(/0001/).first().waitFor();
+		await page.keyboard.press("Enter");
+		await page.waitForURL((url) => url.pathname !== "/orders");
+		await page.getByRole("heading", { level: 1, name: "Orders", exact: true }).waitFor({
+			state: "detached",
+		});
+		await page.goBack();
+		await page.getByRole("heading", { level: 1, name: "Orders", exact: true }).waitFor();
+		expect(new URL(page.url()).pathname).toBe("/orders");
+	});
+
 	test("says so when the search fails", async () => {
 		await app.page.keyboard.press("Control+k");
 		await app.page.route("**/findRecords*", (route) => route.abort());

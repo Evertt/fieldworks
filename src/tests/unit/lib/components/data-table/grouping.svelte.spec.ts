@@ -17,6 +17,8 @@ vi.mock(
 	() => import("./fake-table-memory.ts"),
 );
 
+// The desk's toolbar; a phone's has sheets (`list-sheets.svelte.spec.ts`).
+beforeEach(() => page.viewport(800, 600));
 beforeEach(() => visit("/items"));
 
 const items: Item[] = [

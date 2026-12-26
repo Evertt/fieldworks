@@ -106,6 +106,12 @@ label and counted with `facets` (a server list's counts by column id; a client l
 - `presets` for a date range, `step`/`min` for a number, `title` or `none` where the column's don't
   fit, and `false` for a filter the page sets in its own way (`tools`, the toolbar's own actions).
 
+**On a phone** (below `40rem`, where the rows are cards) the Filter button and the View menu are two
+icons beside the search box, each opening a `<ListSheet>`: `filter-sheet.svelte` lists the filters and
+shows a picked one's `content()` in place, `view-sheet.svelte` has the sorting, the groups, the saved
+views, the density and the columns. What's chosen there counts at once (it's in the URL), so the sheet
+has no history entry; in the app Android's back closes it (`data-back-closes`).
+
 **The spreadsheet.** The View menu downloads all the rows that match as an Excel file (`sheet.ts`): the
 columns shown, and those that are never shown but searched by. It has the column's value, not its cell:
 `column.enum()` and `column.money()` (every amount's column) see to theirs, `meta.sheetValue` turns

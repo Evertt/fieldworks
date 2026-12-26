@@ -58,6 +58,9 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`/`.add`, `.list.c
   choice is kept in the URL) or `SegmentedNav` (a page's views), from `#lib/components/`. A
   hand-made row of buttons or links is refused (`src/tests/unit/choice-controls.spec.ts` refuses
   `aria-pressed` and tabs).
+- **What comes, goes or moves in a page** (`transition:`, `animate:flip`) takes its settings from
+  `motion()` (`#lib/motion.ts`), which is still for who asked for less motion. Menus, dialogs and sheets have
+  theirs in CSS already.
 - **A page's year** is a `<YearNav>` (`#lib/components/year-nav.svelte`): with `href` for one kept in
   the URL, read back with `askedYear()`, or with `bind:year`. A month is a `<MonthCalendar>`, whose
   counts are the server's `plannedPerDay(day)` (`#lib/orders/server`).

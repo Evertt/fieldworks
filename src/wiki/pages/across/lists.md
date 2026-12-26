@@ -35,8 +35,9 @@ all.
 - **Select rows** to act on them: assign an engineer to ten orders at once, change their status, or delete them.
   On a long list you can select everything that matches the filters, not just the rows on screen.
 - **On a phone each row is a card**: what it is and its status at the top, the rest under it, two to a
-  line, and a tap opens it (or selects it, once you have selected others). Search, filters, saved views and selecting work as on a desk, and the
-  line above the cards sorts them. A column you hide under View leaves the cards too.
+  line, and a tap opens it (or selects it, once you have selected others). Two buttons beside the search box open a
+  sheet: one with the filters and how many are on, one with the sorting, the groups and the saved views. What
+  you choose there counts at once. A column you hide under View leaves the cards too.
 - **Rows load as you scroll** in the lists the server pages through (orders, equipment, and the
   modules' materials, partners, units by condition and maintenance due), so a list of thousands
   opens as fast as one of ten.

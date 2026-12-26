@@ -135,8 +135,16 @@ describe("in North", () => {
 			}
 			await page.setViewportSize(mobileViewport);
 
-			await page.getByRole("button", { name: "Customer", exact: true }).click();
+			// The sorting and the filters are each in a sheet.
+			await page.getByRole("button", { name: "View", exact: true }).click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: "Customer", exact: true })
+				.first()
+				.click();
 			await app.tableSettled();
+			await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+			await page.getByRole("dialog").waitFor({ state: "detached" });
 			expect(new URL(page.url()).searchParams.get("sort")).toBe("customer");
 
 			await first.getByRole("checkbox").click();

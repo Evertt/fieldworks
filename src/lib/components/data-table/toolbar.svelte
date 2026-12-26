@@ -5,14 +5,14 @@
 	a row that scrolls sideways, a reset button when anything is filtered, extra `actions`, the
 	saved views and the column visibility menu. One row on a desktop screen. On a phone the search box
 	has two buttons beside it, for a sheet of the filters (`FilterSheet`) and one of how the list is
-	shown, with the saved views (`ViewSheet`); the pills have a row of their own.
+	shown, with the saved views (`ViewSheet`); the pills have a row of their own. Which of the two it
+	has is up to CSS, so it's right before the page's scripts run.
 -->
 <script lang="ts">
 	import SearchIcon from "@lucide/svelte/icons/search";
 	import XIcon from "@lucide/svelte/icons/x";
 	import type { Snippet } from "svelte";
 	import { flip } from "svelte/animate";
-	import { MediaQuery } from "svelte/reactivity";
 	import { scale } from "svelte/transition";
 
 	import { motion } from "#lib/motion.ts";
@@ -44,8 +44,6 @@
 	const table = useTableContext();
 	const filters = provideTableFilters();
 	const globalFilter = $derived(table.atoms.globalFilter.get() ?? "");
-	/** Where the rows are cards (`cards.css`). */
-	const onPhone = new MediaQuery("(width < 40rem)", false);
 	const isFiltered = $derived(table.atoms.columnFilters.get().length > 0 || globalFilter !== "");
 </script>
 
@@ -63,17 +61,14 @@
 	</InputGroup.Root>
 	{@render children?.()}
 	{#if filters.all.length}
-		{#if onPhone.current}
-			<FilterSheet {filters} />
-		{:else}
-			<FilterMenu {filters} />
-		{/if}
+		<div class="contents sm:hidden"><FilterSheet {filters} /></div>
+		<div class="hidden sm:contents"><FilterMenu {filters} /></div>
 	{/if}
-	{#if onPhone.current}
+	<div class="contents sm:hidden">
 		<ViewSheet>
 			{#if views}<ViewsMenu />{/if}
 		</ViewSheet>
-	{/if}
+	</div>
 	{#if isFiltered}
 		<!-- Its edges fade out while there's more to scroll to that way (see `fade-edges.ts`). -->
 		<div
@@ -109,15 +104,15 @@
 	{/if}
 	<!-- On a phone, wraps rather than widen the page when the actions don't fit one row. -->
 	<div
-		class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 max-sm:not-has-[>:not(p)]:contents sm:shrink-0 sm:flex-nowrap"
+		class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 max-sm:not-has-[>:not(p,.hidden)]:contents sm:shrink-0 sm:flex-nowrap"
 	>
 		<RowCount />
 		{@render actions?.()}
-		{#if !onPhone.current}
+		<div class="hidden sm:contents">
 			{#if views}
 				<ViewsMenu />
 			{/if}
 			<table.ViewOptions />
-		{/if}
+		</div>
 	</div>
 </div>
