@@ -36,7 +36,8 @@ de monteurs of een ander adres, geeft hij de opdracht een status of waarschuwt h
 van een mail kan gegevens van de opdracht noemen, zoals `{{order}}` en `{{date}}`: het formulier
 somt ze allemaal op.
 
-Automatiseringen starten elkaar niet, en een stap ongedaan maken start er geen. De
+Automatiseringen starten elkaar niet, en een stap ongedaan maken start er geen. Een factuur
+annuleren ook niet: de opdrachten worden dan weer _Afgerond_, maar het werk was al gedaan. De
 instellingenpagina toont wat ze het laatst deden, en waarom er een mislukte.
 
 Geef voor herinneringen een heel aantal dagen op. Sla je een regel opnieuw op, dan slaat het systeem

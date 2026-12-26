@@ -12,7 +12,7 @@ Read before you add or change a module (`src/modules/<id>/`), an extension point
   server logic through hooks; all only take part for tenants that have the module.
   A hook is an extension point its owner declares (`#lib/extensions/define.ts`): core's in
   `src/lib/<domain>/extensions.ts` (`orders.costs`, `orders.adjustPrices`, `orders.tag`,
-  `orders.committed`, `orders.created`, `orders.hoursChanged`, `orders.saving`, `orders.units` in `src/lib/orders/extensions.ts`,
+  `orders.committed`, `orders.created`, `orders.hoursChanged`, `orders.saved`, `orders.saving`, `orders.units` in `src/lib/orders/extensions.ts`,
   `customers.removingSite` in `src/lib/customers/extensions.ts`), a module's in its
   `api/extensions.ts`
   (`invoices.billableItems`). A module contributes in its `server/index.ts`:
@@ -42,7 +42,8 @@ true })`, whose contributors answer at once, without awaiting: for an owner that
   A completed order's recalculated hours go only to `orders.hoursChanged` via
   `orderHoursChanged()`. For a status transition ask `statusChange(change)`. Undo and row
   restoration never start automations. Status changes, form saves, deletion and restoration all go through
-  `saveOrderParts()` (`orders.saving`), which throws a `Refused` with the problems of a module
+  `saveOrderParts()` (`orders.saving`, then `orders.saved` for a module that reads what the others
+  saved), which throws a `Refused` with the problems of a module
   that refuses (e.g. a shortage of stock; its problems are `{ message, path? }`, the path from the
   form's root, `#lib/server/refused.ts`): the form shows them on its fields, a change without the
   form (a status, a deletion) as one message (`refusedWhole()`). An order's units are set only by

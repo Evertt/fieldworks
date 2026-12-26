@@ -147,6 +147,13 @@ export const pendingOrderStatuses = [
 export const isDoneOrder = (status: OrderStatus) => isOneOf(doneOrderStatuses, status);
 
 /**
+ * Whether a move finishes the work: the order becomes done (`from` is `null` for a new one).
+ * Invoicing's moves don't, between completed and invoiced: it was done already.
+ */
+export const becomesDone = ({ from, to }: { from: OrderStatus | null; to: OrderStatus }) =>
+	isDoneOrder(to) && !(from && isDoneOrder(from));
+
+/**
  * The statuses an order can be given by hand, e.g. in the order form. Not `invoiced`: an order is
  * invoiced when an invoice for it is issued, and completed again if that invoice is voided.
  */

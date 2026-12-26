@@ -212,6 +212,40 @@ test("an order's step sets off its automations: made, moved, not put back", asyn
 	});
 });
 
+test("an order is completed once: voiding its invoice isn't doing the work again", async () => {
+	await add({
+		name: "Done",
+		when: "order:completed",
+		toCustomer: true,
+		subject: "Klaar: {{order}}",
+		body: "Klaar",
+	});
+	await add({ name: "Billed", when: "order:invoiced", alert: true });
+	const job = await orderIn("scheduled");
+	const ran = async (name: string) =>
+		(await runs(name)).filter((run) => run.order_id === job.id).length;
+	await as(north.member, async () => {
+		const move = (transition: object) =>
+			db.transaction((tx) => transitionOrder(tx, transition as never));
+		const invoicing = (verb: string, status: string) =>
+			move({ verb, orders: [{ ...job, status }], note: "INV-1" });
+
+		await move({ verb: "set", id: job.id, to: "completed" });
+		expect(await ran("Done")).toBe(1);
+		await invoicing("invoice", "completed");
+		expect(await ran("Billed")).toBe(1);
+		await invoicing("uninvoice", "invoiced");
+		expect(await value(`select status from "order" where id = ?`, [job.id])).toBe("completed");
+		expect(await ran("Done")).toBe(1);
+
+		// Taken up again and finished again: that is work done.
+		await move({ verb: "set", id: job.id, to: "in_progress" });
+		await move({ verb: "set", id: job.id, to: "completed" });
+		expect(await ran("Done")).toBe(2);
+	});
+	expect(sent.filter(({ subject }) => subject === `Klaar: ${job.number}`)).toHaveLength(2);
+});
+
 test("a mail that fails keeps why, and the order's change stands", async () => {
 	await add({
 		name: "Broken",

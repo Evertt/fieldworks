@@ -519,6 +519,7 @@ describe("saving an order's status", () => {
 							tx,
 							order: found,
 							kind: "decision",
+							verb: "set",
 							before: { status: from ?? found.status },
 							status,
 						},

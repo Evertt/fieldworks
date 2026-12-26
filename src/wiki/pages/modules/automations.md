@@ -39,8 +39,9 @@ Choose one or more order types, priorities and customers. An empty group allows 
 engineers or another address, gives the order a status, or alerts the office. A mail's text can name
 the order's details, such as `{{order}}` and `{{date}}`: the form lists them all.
 
-Automations don't start each other, and undoing a step starts none. The settings page shows what
-they last did, and why one failed.
+Automations don't start each other, and undoing a step starts none. Nor does voiding an invoice,
+which makes its orders _Completed_ again: the work was done before. The settings page shows what they
+last did, and why one failed.
 
 Use whole days for reminders. If you save a rule again, pending runs of the previous version are
 skipped. A run is also skipped if the order changes customer, stops matching the filters or moves to

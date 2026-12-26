@@ -11,7 +11,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { formatDateTime } from "#lib/i18n/index.ts";
-import { isDoneOrder, isOpenOrder, type OrderStatus } from "#lib/models.ts";
+import { becomesDone, isDoneOrder, isOpenOrder, type OrderStatus } from "#lib/models.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { isLocale, type Locale } from "#lib/paraglide/runtime.js";
 import { mayRead } from "#lib/server/access/index.ts";
@@ -47,7 +47,7 @@ export function customerUpdate({ verb, from, to, replanned }: OrderMove): Custom
 	if (from === to && !replanned) return null;
 	if (to === "cancelled") return from === "cancelled" ? null : "cancelled";
 	if (to === "on_the_way") return from === "on_the_way" ? null : "on_the_way";
-	if (isDoneOrder(to)) return isDoneOrder(from) ? null : "resolved";
+	if (isDoneOrder(to)) return becomesDone({ from, to }) ? "resolved" : null;
 	if ((to === "scheduled" && from !== "scheduled") || (replanned && isOpenOrder(to))) {
 		return "planned";
 	}

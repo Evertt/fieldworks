@@ -22,6 +22,8 @@ import type { OrderStatus, OrderType } from "#lib/models.ts";
 import type { Runner, Transaction } from "#lib/server/db/index.ts";
 import type { Problem } from "#lib/server/refused.ts";
 
+import type { OrderVerb } from "./lifecycle.ts";
+
 /** An order as a module's bulk action sees a selected row of the orders list. */
 export interface OrderBulkRow {
 	id: number;
@@ -193,7 +195,17 @@ export type OrderMutation = OrderInTransaction &
 				status: OrderStatus;
 				form: OrderFormParts;
 		  }
-		| { kind: "decision" | "undo"; before: { status: OrderStatus }; status: OrderStatus }
+		/**
+		 * A move by its verb (`orderTransitions`): who made it and why, which the statuses alone don't
+		 * say. Voiding an invoice (`uninvoice`) makes an order completed again without any work done.
+		 */
+		| {
+				kind: "decision";
+				verb: OrderVerb;
+				before: { status: OrderStatus };
+				status: OrderStatus;
+		  }
+		| { kind: "undo"; before: { status: OrderStatus }; status: OrderStatus }
 		| { kind: "delete" }
 		| { kind: "restore"; status: OrderStatus }
 	);
@@ -220,6 +232,13 @@ export type OrderFormParts = FormPartsOutput<"orders.form">;
  * answers why it can't, and the change is refused (the transaction stores nothing of it).
  */
 export const saving = defineSaveHook<OrderMutation, Problem>("orders.saving");
+
+/**
+ * Every module has saved its part of the change (`saving`), still in core's transaction: for what
+ * reads the order as a whole, the other modules' parts too, e.g. what a partner gets of a finished
+ * job. Which modules save first doesn't matter here. It may refuse the change as well.
+ */
+export const saved = defineSaveHook<OrderMutation, Problem>("orders.saved");
 
 export interface OrderInTransaction {
 	tx: Transaction;
