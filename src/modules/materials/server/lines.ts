@@ -4,7 +4,7 @@
  * `orders.saving`, `saveOrderMaterials()`), the engineer portal (`./field-lines.ts`) and the modules
  * that require materials (`../api/lines.server.ts`).
  */
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
 import { MAX_QUANTITY } from "#lib/amounts.ts";
@@ -18,8 +18,14 @@ import { insertBatches, insertRows } from "#lib/server/db/parameters.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 
 import { fitsUnit, linePrices, matchLines, roundQuantity } from "../model.ts";
-import { refuseUnpriced } from "./loose-parts.ts";
-import { lineLocation, material, orderLine, stockLocation, stockMovement } from "./schema.ts";
+import {
+	lineLocation,
+	loosePart,
+	material,
+	orderLine,
+	stockLocation,
+	stockMovement,
+} from "./schema.ts";
 import { moveOrderStock, OrderStockShortage } from "./stock.ts";
 
 export interface LineInput {
@@ -353,6 +359,21 @@ export async function saveOrderMaterials(change: OrderMutation): Promise<Problem
 		return error.problems;
 	}
 	return undefined;
+}
+
+/**
+ * Refuses to invoice an order with a part that has no price: it may have been added after the order
+ * was put on the draft, whose lines keep their amounts, so it has to be put on again to count.
+ */
+async function refuseUnpriced(tx: Transaction, orderId: number) {
+	const unpriced = await tx
+		.select({ name: loosePart.name })
+		.from(loosePart)
+		.where(and(inTenant(loosePart), eq(loosePart.orderId, orderId), isNull(loosePart.unitPrice)))
+		.orderBy(asc(loosePart.id));
+	if (!unpriced.length) return;
+	const parts = unpriced.map((part) => part.name).join(", ");
+	throw new Refused(m.materials_loose_blocks_invoice({ parts }));
 }
 
 /**

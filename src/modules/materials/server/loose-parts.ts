@@ -71,17 +71,6 @@ const findPart = async (tx: Transaction, id: number, orderId?: number) =>
 	);
 
 /**
- * Refuses to invoice an order with a part that has no price: it may have been added after the order
- * was put on the draft, whose lines keep their amounts, so it has to be put on again to count.
- */
-export async function refuseUnpriced(tx: Transaction, orderId: number) {
-	const unpriced = (await loosePartsOn(orderId, tx)).filter((part) => part.unitPrice === null);
-	if (!unpriced.length) return;
-	const parts = unpriced.map((part) => part.name).join(", ");
-	throw new Refused(m.materials_loose_blocks_invoice({ parts }));
-}
-
-/**
  * Adds a part to an order, or changes the one it names. An engineer's keeps the price the office gave
  * it, unless they make it another part or unit, which the office then prices again. Answers the
  * order's number.
