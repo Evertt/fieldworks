@@ -62,8 +62,8 @@ Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte`, `
   An element with a `view-transition-name` doesn't blur what's behind it, so the bars have theirs only
   while something moves (`data-moving`).
 - **Menus, popovers and sheets** grow from what one tapped (`native.css`, `menu-in`). Drawing one for the
-  first time takes a phone longer than half of that, so `app-motion.svelte` starts the animation over once it's
-  drawn; add the name of a new opening animation there.
+  first time takes a phone longer than half of that, so `app-motion.svelte` holds the animation at its start until
+  it's drawn; add the name of a new opening animation there.
 - **Bouncing**: on iOS a page gives past its ends (`src-tauri/src/bounce.rs`; Android stretches it itself).
   A bar that's `sticky` would move along, or lose what's in it, so there the bars are `fixed` and the page
   keeps room for them. Don't put a `transform` or `translate` on what they're in.
