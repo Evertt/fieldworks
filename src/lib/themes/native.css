@@ -195,6 +195,16 @@
 [data-app] [data-slot="popover-content"]:has([data-notification-tray]) {
 	overflow: hidden;
 }
+/* A tap beside it only closes it, rather than also doing what's under the finger. */
+[data-app]:has([data-slot="popover-content"][data-state="open"])
+	main
+	> :not([data-app-bar], [data-phone-header], [data-tab-bar]) {
+	pointer-events: none;
+
+	& [data-slot="popover-content"] {
+		pointer-events: auto;
+	}
+}
 /* What it shows once it's there. */
 [data-app] [data-notification-tray] > :is(section, [data-slot="empty"]) {
 	animation: fade-in 0.25s;
@@ -558,7 +568,15 @@
 [data-app="ios"] [data-tab-bar] a {
 	border-radius: 9999px;
 	padding-block: 0;
+	padding-inline: 0;
 	font-weight: 600;
+}
+/* So that "Opdrachten" fits a small one. */
+@media (width < 24.25rem) {
+	[data-app="ios"] [data-tab-bar] [data-tab-label] {
+		font-size: 0.625rem;
+		letter-spacing: -0.01em;
+	}
 }
 [data-app="ios"] [data-tab-bar] a:not([aria-current]) {
 	color: color-mix(in oklab, var(--foreground) 80%, var(--muted-foreground));
