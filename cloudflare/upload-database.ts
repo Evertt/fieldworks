@@ -14,7 +14,7 @@ import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 
-import { parentsFirst, storedFiles, tablesQuery } from "./database-export.ts";
+import { lastIdsQuery, parentsFirst, storedFiles, tablesQuery } from "./database-export.ts";
 import type { DatabaseExport, ExportedFile, ExportedTable } from "./import.ts";
 
 /** How much goes in a part, as JSON: well under what one call to the object takes (32 MB). */
@@ -112,8 +112,18 @@ if (!values["skip-files"]) {
 	}
 }
 
-const empty = Object.fromEntries(
-	ordered.map((name) => [name, { columns: columns.get(name)!, rows: [] }]),
+// The highest ids go along here, so no part that follows, nor a run that fails halfway, forgets them.
+const lastIds = new Map(
+	db
+		.prepare(lastIdsQuery)
+		.all()
+		.map(({ name, seq }) => [String(name), Number(seq)]),
+);
+const empty: DatabaseExport["tables"] = Object.fromEntries(
+	ordered.map((name) => [
+		name,
+		{ columns: columns.get(name)!, rows: [], lastId: lastIds.get(name) },
+	]),
 );
 await send({ tables: empty, files: [] }, false);
 console.log("emptied the tables");

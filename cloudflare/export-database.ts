@@ -20,7 +20,7 @@ import { readFile } from "node:fs/promises";
 
 import { createClient } from "@libsql/client";
 
-import { parentsFirst, storedFiles, tablesQuery } from "./database-export.ts";
+import { lastIdsQuery, parentsFirst, storedFiles, tablesQuery } from "./database-export.ts";
 import type { DatabaseExport, ExportedTable } from "./import.ts";
 
 const [url, filesFolder] = process.argv.slice(2);
@@ -52,6 +52,9 @@ const data: DatabaseExport = {
 		})),
 	),
 };
+const lastIds = new Map(
+	(await client.execute(lastIdsQuery)).rows.map(({ name, seq }) => [String(name), Number(seq)]),
+);
 for (const name of parentsFirst(references)) {
 	const result = await client.execute(`select * from "${name}"`);
 	data.tables[name] = {
@@ -59,6 +62,7 @@ for (const name of parentsFirst(references)) {
 		rows: result.rows.map((row) =>
 			result.columns.map((column) => row[column] as ExportedTable["rows"][number][number]),
 		),
+		lastId: lastIds.get(name),
 	};
 }
 process.stdout.write(JSON.stringify(data));

@@ -10,6 +10,9 @@ import { extname, join, relative, sep } from "node:path";
 export const tablesQuery =
 	"select name from sqlite_master where type = 'table' and name not like 'sqlite\\_%' escape '\\' and name != '__drizzle_migrations'";
 
+/** The highest id each table ever gave (`ExportedTable.lastId`), for those that ever gave one. */
+export const lastIdsQuery = "select name, seq from sqlite_sequence";
+
 /**
  * The tables, by name with those their foreign keys reference, with every table after the tables it
  * references (a cycle's tables, which no order satisfies, last, by name). The import defers the keys,
