@@ -119,6 +119,21 @@ export interface DataTableColumnMeta {
 	 * under it, e.g. `(row) => row.customer.code`. For a table with all its rows in the browser.
 	 */
 	alsoSearch?: (row: any) => string;
+	/** Its value is an amount in cents (as `CurrencyCell` shows): euros in a spreadsheet. */
+	money?: boolean;
+	/**
+	 * In the spreadsheet of the list (`sheet.ts`), columns beside this one: what its cell shows
+	 * besides its value, e.g. `[customerCode]`. `false`: not in it, as another column says the same.
+	 */
+	sheet?: false | readonly SheetColumn[];
+}
+
+/** A column of a list's spreadsheet. */
+export interface SheetColumn {
+	label: () => string;
+	value: (row: any) => unknown;
+	/** The value is in cents. */
+	money?: boolean;
 }
 
 /** What the helpers below read of a column (one of TanStack's). */

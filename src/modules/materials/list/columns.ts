@@ -41,7 +41,7 @@ export const columns = withListColumns(materialsList, {
 	unitPrice: column.accessor("unitPrice", {
 		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
 		enableGlobalFilter: false,
-		meta: { label: m.materials_unit_price, align: "end" },
+		meta: { money: true, label: m.materials_unit_price, align: "end" },
 	}),
 	// `?quantity=..10`: at most 10 in stock.
 	stock: column.accessor("stock", {

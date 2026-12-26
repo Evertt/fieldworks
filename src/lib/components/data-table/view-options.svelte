@@ -1,14 +1,20 @@
 <!--
 	@component
 	Menu to show and hide the table's hideable columns, to group the rows by a column (see
-	`grouping.ts`) and expand or collapse the groups, and to choose the tables' density.
+	`grouping.ts`) and expand or collapse the groups, to choose the tables' density, and to download the
+	list as a spreadsheet (`sheet.ts`).
 -->
 <script lang="ts">
+	import DownloadIcon from "@lucide/svelte/icons/download";
 	import Settings2Icon from "@lucide/svelte/icons/settings-2";
 
+	import { currentDay } from "#lib/dates.ts";
+
+	import { ran } from "../form/submitted.ts";
 	import { densities, parseDensity, tableDensity } from "./density.svelte.ts";
 	import { columnLabel } from "./features.ts";
 	import { groupExpansion } from "./group-expansion.svelte.ts";
+	import { getAllRows, hasAllRows, saveSheet, toSheet } from "./sheet.ts";
 	import { useTableContext } from "./table.svelte.ts";
 
 	const table = useTableContext();
@@ -19,6 +25,17 @@
 	/** The column the rows are grouped by, or `""` for none. */
 	const groupedBy = $derived(table.atoms.grouping.get()[0] ?? "");
 	const expansion = groupExpansion(table);
+
+	const allRows = hasAllRows() ? getAllRows() : undefined;
+	let downloading = $state(false);
+	async function download() {
+		downloading = true;
+		await ran(async () => {
+			const rows = await allRows!();
+			saveSheet(toSheet(table.getAllLeafColumns(), rows), `${document.title} ${currentDay()}`);
+		}, m.common_table_download_failed());
+		downloading = false;
+	}
 
 	const densityLabels = {
 		comfortable: m.common_table_density_comfortable,
@@ -94,5 +111,12 @@
 				{/each}
 			</DropdownMenu.RadioGroup>
 		</DropdownMenu.Group>
+		{#if allRows}
+			<DropdownMenu.Separator />
+			<DropdownMenu.Item onSelect={download} disabled={downloading}>
+				<DownloadIcon />
+				{m.common_table_download()}
+			</DropdownMenu.Item>
+		{/if}
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

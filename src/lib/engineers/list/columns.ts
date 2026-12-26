@@ -46,7 +46,7 @@ export const columns = withListColumns(engineersList, {
 	hourlyRate: column.accessor("hourlyRate", {
 		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
 		enableGlobalFilter: false,
-		meta: { label: m.engineers_column_hourly_rate, align: "end" },
+		meta: { money: true, label: m.engineers_column_hourly_rate, align: "end" },
 	}),
 	status: column.enum((row) => (row.active ? "active" : "inactive"), {
 		id: "status",

@@ -106,6 +106,12 @@ label and counted with `facets` (a server list's counts by column id; a client l
 - `presets` for a date range, `step`/`min` for a number, `title` or `none` where the column's don't
   fit, and `false` for a filter the page sets in its own way (`tools`, the toolbar's own actions).
 
+**The spreadsheet.** The View menu downloads all the rows that match as a CSV (`sheet.ts`): the columns
+shown, and those that are never shown but searched by. It writes the column's value, not its cell, so a
+column says what the cell adds: `meta.money` for cents (`sheet.spec.ts` checks it), and `meta.sheet` for
+columns of what the cell has beside its value (`[customerCode]`), or `false` for one that repeats
+another. A server list fetches its rows for it in pages of `listLimits.sheetPage`.
+
 ## The page: `listQueries()`
 
 A server list's page reads the query from the URL and asks for the first page of rows and the

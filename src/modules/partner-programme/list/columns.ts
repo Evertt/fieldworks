@@ -1,6 +1,7 @@
 import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
+import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import { CustomerLink } from "#lib/customers/components.ts";
 
@@ -24,7 +25,7 @@ export const columns = withListColumns(partnersList, {
 				withCode: true,
 			}),
 		enableHiding: false,
-		meta: { label: m.partners_column_partner },
+		meta: { sheet: [customerCode], label: m.partners_column_partner },
 	}),
 	// By the level's name; `none` is the partners below the first.
 	level: column.accessor((row) => row.level ?? undefined, {
@@ -36,7 +37,7 @@ export const columns = withListColumns(partnersList, {
 	revenue: column.accessor("revenue", {
 		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
 		enableGlobalFilter: false,
-		meta: { label: m.partners_partner_revenue },
+		meta: { money: true, label: m.partners_partner_revenue },
 	}),
 	progress: column.display({
 		id: "progress",
@@ -51,7 +52,7 @@ export const columns = withListColumns(partnersList, {
 	wallet: column.accessor("wallet", {
 		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
 		enableGlobalFilter: false,
-		meta: { label: m.partners_column_wallet },
+		meta: { money: true, label: m.partners_column_wallet },
 	}),
 	accepted: column.accessor("acceptedOn", {
 		id: "accepted",

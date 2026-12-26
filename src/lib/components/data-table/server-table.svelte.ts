@@ -18,6 +18,7 @@ import {
 	type FilterId,
 	type List,
 	type ListQuery,
+	listLimits,
 	type ListWhere,
 	queryKey,
 	startingAt,
@@ -382,6 +383,23 @@ const [getWhere, setWhere] = createContext<() => ListWhere<unknown>>();
  */
 export const listWhere = <C>() => getWhere() as () => ListWhere<C>;
 
+/**
+ * All the rows `query` matches, in its order, in pages larger than the table's. A row that moves
+ * from one page to the next between two of them is there once.
+ */
+async function allRows<Row extends { id: unknown }, Query extends ListQuery<any>>(
+	query: Query,
+	fetch: (query: Query) => PromiseLike<{ rows: Row[]; rowCount: number }>,
+) {
+	const pageSize = listLimits.sheetPage;
+	const rows = new Map<unknown, Row>();
+	for (let pageIndex = 0; ; pageIndex++) {
+		const page = await fetch({ ...query, pageIndex, pageSize });
+		for (const row of page.rows) rows.set(row.id, row);
+		if ((pageIndex + 1) * pageSize >= page.rowCount) return [...rows.values()];
+	}
+}
+
 /** A server-side list's table: see `createServerTable()`. */
 export interface ServerTable<
 	Row extends { id: unknown },
@@ -453,6 +471,7 @@ export function createServerTable<C, Page extends ListPage<{ id: unknown }, List
 			const page = first();
 			return { where: whereOf(page.query), key: page.key, count: page.rowCount };
 		},
+		allRows: () => allRows<Row, Page["query"]>(first().query, fetch),
 	};
 }
 

@@ -28,6 +28,8 @@ all.
   Groups collapse.
 - **Columns, density and views.** Hide columns, make rows tighter or looser, and save a set of
   filters and sorting as a view, for yourself or shared with the office.
+- **To a spreadsheet.** **Download as spreadsheet** in the View menu saves every row that matches, with
+  the columns you see, as a CSV that Excel, Numbers and Google Sheets open.
 - **The table keeps its state in the address bar.** Copy the link and a colleague sees the same
   filtered, sorted list. Come back later and the list is as you left it.
 - **Select rows** to act on them: assign an engineer to ten orders at once, change their status, or delete them.

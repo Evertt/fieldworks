@@ -43,6 +43,6 @@ export const columns = withListColumns(purchasesList, {
 	total: column.accessor("total", {
 		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
 		enableGlobalFilter: false,
-		meta: { label: m.purchasing_total, align: "end" },
+		meta: { money: true, label: m.purchasing_total, align: "end" },
 	}),
 });

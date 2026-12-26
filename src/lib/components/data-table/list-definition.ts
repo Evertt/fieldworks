@@ -87,6 +87,8 @@ export const listLimits = {
 	pageIndex: 100_000,
 	/** The query as JSON, in bytes: with `devalue`'s overhead its payload stays under 8 KB. */
 	bytes: 4000,
+	/** The rows of a page of all a list's rows, for its spreadsheet (`allRows()`). */
+	sheetPage: 500,
 } as const;
 
 /** How a filter's values look in the query, and in the URL. */
@@ -543,7 +545,7 @@ function listSchemas(
 			),
 			group: v.nullable(v.picklist(groupIds)),
 			pageIndex: wholeIn({ max: listLimits.pageIndex }),
-			pageSize: v.literal(pageSize),
+			pageSize: v.picklist([pageSize, listLimits.sheetPage]),
 		}),
 		v.check((input) => jsonBytes(input) <= listLimits.bytes, m.common_error_generic),
 	);

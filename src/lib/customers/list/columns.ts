@@ -33,7 +33,10 @@ export const columns = withListColumns(customersList, {
 				withCode: true,
 			}),
 		enableHiding: false,
-		meta: { label: m.customers_column_customer },
+		meta: {
+			label: m.customers_column_customer,
+			sheet: [{ label: m.common_table_customer_code, value: (row: CustomerRow) => row.code }],
+		},
 	}),
 	contactName: column.accessor("contactName", {
 		cell: ({ row }) =>
@@ -41,7 +44,14 @@ export const columns = withListColumns(customersList, {
 				primary: row.original.contactName,
 				secondary: row.original.email,
 			}),
-		meta: { card: "plain", label: m.customers_column_contact },
+		meta: {
+			card: "plain",
+			label: m.customers_column_contact,
+			sheet: [
+				{ label: m.customers_field_email, value: (row: CustomerRow) => row.email },
+				{ label: m.customers_field_phone, value: (row: CustomerRow) => row.phone },
+			],
+		},
 	}),
 	country: column.accessor("country", {
 		cell: ({ row }) =>
@@ -69,6 +79,7 @@ export const columns = withListColumns(customersList, {
 			card: "plain",
 			label: m.customers_column_location,
 			groupLabel: (country) => countryName(String(country)),
+			sheet: [{ label: m.customers_field_city, value: (row: CustomerRow) => row.city }],
 		},
 	}),
 	segment: column.enum("segment", {

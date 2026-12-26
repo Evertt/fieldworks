@@ -24,6 +24,8 @@ opzet: ken je er één, dan ken je ze allemaal.
   Groepen klap je in.
 - **Kolommen, dichtheid en weergaven.** Verberg kolommen, zet de rijen dichter op elkaar of ruimer,
   en bewaar een set filters en sortering als weergave, voor jezelf of gedeeld met het kantoor.
+- **Naar een spreadsheet.** **Downloaden als spreadsheet** in het menu Weergave bewaart alle rijen die
+  voldoen, met de kolommen die je ziet, als CSV die Excel, Numbers en Google Sheets openen.
 - **De tabel bewaart zijn stand in de adresbalk.** Kopieer de link en een collega ziet dezelfde
   gefilterde, gesorteerde lijst. Kom je later terug, dan staat de lijst zoals je hem achterliet.
 - **Selecteer rijen** om er iets mee te doen: wijs tien opdrachten tegelijk aan een monteur toe,

@@ -32,6 +32,7 @@ import {
 } from "./scroll-window.svelte.ts";
 import SelectAllHeader from "./select-all-header.svelte";
 import SelectCell from "./select-cell.svelte";
+import { matchingRows } from "./sheet.ts";
 import Toolbar from "./toolbar.svelte";
 import { syncTableWithUrl, tableUrlSync, type UrlStateOptions } from "./url-sync.svelte.ts";
 import ViewOptions from "./view-options.svelte";
@@ -326,6 +327,8 @@ export interface ListTable<TData extends RowData, C = unknown> {
 	readonly groups?: PageGroups<TData>;
 	/** The rows that match, for "select all matching" (see `BulkActionBar`). */
 	readonly matching?: { where: unknown; key: string; count: number };
+	/** All the rows that match, sorted, for its spreadsheet (`sheet.ts`). */
+	allRows: () => Promise<TData[]>;
 }
 
 /**
@@ -357,5 +360,5 @@ export function createClientTable<TData extends RowData & { id: unknown }, C>({
 		getRowId,
 		initialState: { ...list.urlSpec.defaults, ...initialState },
 	});
-	return { table, list };
+	return { table, list, allRows: async () => matchingRows(table) };
 }
