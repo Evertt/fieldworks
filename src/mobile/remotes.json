@@ -276,6 +276,7 @@
 	"src/modules/invoices/detail/credit-note.remote.ts#voidCreditNote",
 	"src/modules/invoices/detail/draft.remote.ts#addLine",
 	"src/modules/invoices/detail/draft.remote.ts#addToInvoice",
+	"src/modules/invoices/detail/draft.remote.ts#keepAmounts",
 	"src/modules/invoices/detail/draft.remote.ts#removeLine",
 	"src/modules/invoices/detail/draft.remote.ts#updateAmounts",
 	"src/modules/invoices/detail/draft.remote.ts#updateCreditReason",

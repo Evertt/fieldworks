@@ -167,7 +167,7 @@ export async function invoiceById(tx: Transaction, id: number) {
 			where: idInTenant(invoice, id),
 			with: {
 				lines: {
-					columns: { id: true, orderId: true, amount: true },
+					columns: { id: true, orderId: true, amount: true, keptTotal: true },
 					orderBy: (line, { asc }) => asc(line.id),
 				},
 			},
@@ -249,6 +249,46 @@ export async function addToDraft(input: { id: number; orderIds: number[]; items:
 	});
 }
 
+/** A draft's changed orders (`changedOrders()`); refuses one that is another customer's by now. */
+async function ownChangedOrders(draft: Awaited<ReturnType<typeof invoiceById>>) {
+	const changed = await changedOrders(draft.lines);
+	const moved = changed.find((each) => each.customerId !== draft.customerId);
+	if (moved) throw new Refused(m.invoices_order_moved({ number: moved.number }));
+	return changed;
+}
+
+/**
+ * Keeps the amounts of a draft's changed orders, which cost `total` together now, as whoever keeps
+ * them saw: refused if it's something else meanwhile. Answers the draft.
+ */
+export async function keepAmounts(id: number, total: number) {
+	return db.transaction(async (tx) => {
+		const draft = await draftById(tx, "invoice", id);
+		const changed = await ownChangedOrders(draft);
+		if (changed.reduce((sum, each) => sum + each.total, 0) !== total)
+			throw new Refused(m.invoices_changed_meanwhile());
+		for (const each of changed) {
+			await tx
+				.update(invoiceLine)
+				.set({ keptTotal: each.total })
+				.where(
+					and(
+						inTenant(invoiceLine),
+						eq(invoiceLine.invoiceId, draft.id),
+						eq(invoiceLine.orderId, each.id),
+					),
+				);
+			const [kept, now] = [formatCents(each.billed), formatCents(each.total)];
+			await recordActivity(tx, {
+				action: "updated",
+				subject: invoiceSubject(draft),
+				note: `${each.number}: ${m.invoices_amount_kept({ kept, now })}`,
+			});
+		}
+		return draft;
+	});
+}
+
 /**
  * Gives the orders on a draft that cost something else now (`changedOrders()`) their lines of now;
  * its other lines stay as they are. Refuses one whose price isn't known, or that is another
@@ -259,9 +299,7 @@ export async function updateAmounts(id: number) {
 	return db.transaction(async (tx) => {
 		const draft = await draftById(tx, "invoice", id);
 		// Priced inside the transaction, so nothing changes in between.
-		for (const { number, billed, total, ...now } of await changedOrders(draft.lines)) {
-			if (now.customerId !== draft.customerId)
-				throw new Refused(m.invoices_order_moved({ number }));
+		for (const { number, billed, total, ...now } of await ownChangedOrders(draft)) {
 			if (now.open) throw new Refused(m.invoices_order_open({ number, why: now.open }));
 
 			// Its price keeps its row, and so its place; an adjustment it gets comes last.
@@ -269,7 +307,11 @@ export async function updateAmounts(id: number) {
 			const added = now.lines.slice(before.length);
 			for (const [i, line] of before.entries()) {
 				const where = idInTenant(invoiceLine, line.id);
-				if (i < now.lines.length) await tx.update(invoiceLine).set(now.lines[i]).where(where);
+				if (i < now.lines.length)
+					await tx
+						.update(invoiceLine)
+						.set({ ...now.lines[i], keptTotal: null })
+						.where(where);
 				else await tx.delete(invoiceLine).where(where);
 			}
 			await insertRows(
@@ -318,7 +360,7 @@ const orderIdsOf = (found: { lines: { orderId: number | null }[] }) => [
 /**
  * Issues (sends) a draft: it gets today's date, its due date and the tenant's current VAT rate,
  * and its orders become invoiced. Its lines keep the amounts they have, so it's refused while an
- * order on it costs something else by now (`updateAmounts()`). Answers it.
+ * order on it costs something else by now (`updateAmounts()`, `keepAmounts()`). Answers it.
  */
 export async function issueInvoice(id: number) {
 	const settings = await settingsOf();

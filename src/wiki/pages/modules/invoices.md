@@ -28,7 +28,9 @@ Issue the invoice first. Choose **Email invoice** on an issued or paid invoice t
   add, and adjustments such as what a service contract includes), and fees other modules offer, such
   as a contract's monthly fee. You can add lines of your own, such as travel costs. If an order on
   a draft costs something else later, for example because a part is added or an hourly rate changes, the draft says so with the old and
-  the new amount. Choose **Update amounts** to take it over. The draft can't be issued until you do.
+  the new amount. Choose **Update amounts** to take it over, or
+  **Keep old amounts**, for example for work done before a rate went up. The draft can't be issued
+  until you choose.
 - **A status you can follow.** A draft is **issued**: it is dated today, can no longer be changed,
   and its orders become Invoiced. It is then **Sent**, becomes **Overdue** the day after its due date
   (computed, not stored), and is **Paid** when you record the payment. A draft or sent invoice can be
@@ -85,7 +87,7 @@ invoice card. For modules that require invoices there is an `api/` folder, for e
   lines.
 - <SourceLink path="src/modules/invoices/server/billable.ts">billable.ts</SourceLink>: what a customer
   can be billed for.
-- <SourceLink path="src/modules/invoices/server/invoices.ts" line={323}>issueInvoice()</SourceLink>:
+- <SourceLink path="src/modules/invoices/server/invoices.ts" line={365}>issueInvoice()</SourceLink>:
   issuing.
 - <SourceLink path="src/modules/invoices/bulk-actions/orders.list.bulk.ts">orders.list.bulk.ts</SourceLink>:
   the bulk action.

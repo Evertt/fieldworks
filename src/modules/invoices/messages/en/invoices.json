@@ -88,8 +88,8 @@
 			"declarations": ["input count", "local countPlural = count: plural"],
 			"selectors": ["countPlural"],
 			"match": {
-				"countPlural=one": "{orders} costs something else now than on this invoice; update the amounts first",
-				"countPlural=*": "{orders} cost something else now than on this invoice; update the amounts first"
+				"countPlural=one": "{orders} costs something else now than on this invoice; update or keep the amounts first",
+				"countPlural=*": "{orders} cost something else now than on this invoice; update or keep the amounts first"
 			}
 		}
 	],
@@ -103,10 +103,14 @@
 			}
 		}
 	],
-	"invoices_changed_description": "Amounts are before VAT. Update them before you issue the invoice.",
+	"invoices_changed_description": "Amounts are before VAT. Update or keep them before you issue the invoice.",
 	"invoices_update_amounts": "Update amounts",
 	"invoices_amounts_updated": "Amounts updated",
 	"invoices_order_moved": "{number} is another customer's order now; remove it from this invoice first",
+	"invoices_keep_amounts": "Keep old amounts",
+	"invoices_amounts_kept": "Old amounts kept",
+	"invoices_amount_kept": "{kept} kept, now costs {now}",
+	"invoices_changed_meanwhile": "The amounts changed again meanwhile. Check them and choose again.",
 	"invoices_amount_change": "{from} → {to}",
 	"invoices_invoice_number": "Invoice {number}",
 	"invoices_line_costs_labour": "{costs} and labour",

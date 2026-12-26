@@ -124,10 +124,16 @@ export type ChangedOrder = BillableOrder & { billed: number };
 
 /**
  * The orders on a draft (its `lines`) that cost something else now than when they were put on it,
- * e.g. by a part or hours added later, or a changed rate. Not those with imported lines.
+ * e.g. by a part or hours added later, or a changed rate. Not those with imported lines, or whose
+ * amounts were kept at what they cost now (`keptTotal`).
  */
 export async function changedOrders(
-	lines: readonly { id: number; orderId: number | null; amount: number }[],
+	lines: readonly {
+		id: number;
+		orderId: number | null;
+		amount: number;
+		keptTotal: number | null;
+	}[],
 ): Promise<ChangedOrder[]> {
 	const billed = new Map<number, number>();
 	for (const { orderId, amount } of lines)
@@ -136,7 +142,8 @@ export async function changedOrders(
 	const orders = await pricedOrders(inList(order.id, [...billed.keys()]));
 	const changed = orders.flatMap((now) => {
 		const before = billed.get(now.id)!;
-		return before === now.total ? [] : [{ ...now, billed: before }];
+		const kept = lines.find((line) => line.orderId === now.id)!.keptTotal;
+		return before === now.total || kept === now.total ? [] : [{ ...now, billed: before }];
 	});
 	if (!changed.length) return [];
 	const imported = await importedLines(lines.map((line) => line.id));

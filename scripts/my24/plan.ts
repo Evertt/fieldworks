@@ -12,6 +12,12 @@ export const hash = (value: string | Uint8Array) =>
 const fingerprint = (value: unknown) => hash(JSON.stringify(value));
 /** New columns appear on an existing row after migrating Fieldworks. Accept a
  * pre-migration snapshot only when that column is at its migrated value and every old field matches. */
+/** Columns added since the first imports: a row's snapshot from before doesn't have it. */
+const addedColumns: Record<string, string | undefined> = {
+	equipment: "replace_on",
+	equipment_location: "building",
+	invoice_line: "kept_total",
+};
 function matchesSnapshot(table: string, current: Record<string, unknown>, expected: unknown) {
 	if (fingerprint(current) === expected) return true;
 	if (table === "workforce_time") {
@@ -22,8 +28,7 @@ function matchesSnapshot(table: string, current: Record<string, unknown>, expect
 				: 0;
 		return correction_minutes === migrated && fingerprint(previous) === expected;
 	}
-	const column =
-		table === "equipment" ? "replace_on" : table === "equipment_location" ? "building" : null;
+	const column = addedColumns[table];
 	if (!column || current[column] !== null) return false;
 	const previous = { ...current };
 	delete previous[column];

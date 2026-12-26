@@ -96,7 +96,7 @@ test("a draft isn't issued while a part added to its order since has no price", 
 		status: 400,
 		issues: [
 			{
-				message: `${order.number} costs something else now than on this invoice; update the amounts first`,
+				message: `${order.number} costs something else now than on this invoice; update or keep the amounts first`,
 			},
 		],
 	});

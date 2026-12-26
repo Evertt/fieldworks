@@ -5,7 +5,7 @@
  */
 import { beforeEach, expect, test } from "vite-plus/test";
 
-import { addLine, updateAmounts } from "#modules/invoices/detail/draft.remote.ts";
+import { addLine, keepAmounts, updateAmounts } from "#modules/invoices/detail/draft.remote.ts";
 import { issueInvoice, voidInvoice } from "#modules/invoices/invoice-status.remote.ts";
 import { createInvoice, getBillable, getInvoice } from "#modules/invoices/invoices.remote.ts";
 import {
@@ -99,7 +99,7 @@ test("a changed order is shown, stops issuing, and is updated in its place, logg
 		status: 400,
 		issues: [
 			{
-				message: `${first.number} costs something else now than on this invoice; update the amounts first`,
+				message: `${first.number} costs something else now than on this invoice; update or keep the amounts first`,
 			},
 		],
 	});
@@ -118,6 +118,36 @@ test("a changed order is shown, stops issuing, and is updated in its place, logg
 	expect(entry.note).toMatch(new RegExp(`^${first.number}: €.+ → €.+$`));
 
 	expect(await issue()).toMatchObject({ status: 200 });
+});
+
+test("its amounts can be kept, logged, until the order costs something else again", async () => {
+	const keep = (total: number) =>
+		as(north.member, () => submit(keepAmounts, { id: String(draft.id), total: String(total) }));
+	const before = (await linesOf(draft.id)).map((line) => line.amount);
+	await addPart(first);
+	const [seen] = (await load()).changed;
+
+	// Changed again after the page showed it: nothing is kept unseen.
+	const later = (await addPart(first))!;
+	expect(await keep(seen.total)).toMatchObject({
+		status: 400,
+		issues: [{ message: "The amounts changed again meanwhile. Check them and choose again." }],
+	});
+	await rows("delete from loose_part where id = ?", [later]);
+
+	expect(await keep(seen.total)).toMatchObject({ status: 200 });
+	expect((await load()).changed).toEqual([]);
+	expect((await linesOf(draft.id)).map((line) => line.amount)).toEqual(before);
+	const entry = (await activityAbout("invoice", draft.id, northId)).at(-1)!;
+	expect(entry.note).toMatch(new RegExp(`^${first.number}: €.+ kept, now costs €.+$`));
+
+	await addPart(first);
+	const [again] = (await load()).changed;
+	expect(again).toMatchObject({ billed: seen.billed, total: seen.total + 400 });
+	expect((await issue()).status).toBe(400);
+	expect(await keep(again.total)).toMatchObject({ status: 200 });
+	expect(await issue()).toMatchObject({ status: 200 });
+	expect((await linesOf(draft.id)).map((line) => line.amount)).toEqual(before);
 });
 
 test("an order that got cheaper is shown too", async () => {

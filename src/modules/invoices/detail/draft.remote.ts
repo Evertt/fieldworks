@@ -15,6 +15,7 @@ import { addDraftLine, removeDraftLine } from "../server/documents.ts";
 import { refreshCreditNote, refreshDocument, refreshInvoice } from "../server/invoice-refresh.ts";
 import {
 	addToDraft,
+	keepAmounts as keepOrderAmounts,
 	updateAmounts as updateOrderAmounts,
 	updateTerms as changeTerms,
 } from "../server/invoices.ts";
@@ -41,6 +42,14 @@ export const addToInvoice = form(v.object({ id: id(), ...billingFields }), async
 export const updateAmounts = form(v.object({ id: id() }), async ({ id }) => {
 	refreshInvoice(await updateOrderAmounts(id));
 });
+
+/** Keeps a draft invoice's amounts, though its orders cost `total` now, in cents, as shown. */
+export const keepAmounts = form(
+	v.object({ id: id(), total: v.pipe(v.string(), v.toNumber(), v.integer()) }),
+	async ({ id, total }) => {
+		refreshInvoice(await keepOrderAmounts(id, total));
+	},
+);
 
 /** Changes a draft invoice's payment term and notes. */
 export const updateTerms = form(v.object({ id: id(), ...termsFields }), async (input) => {

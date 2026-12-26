@@ -498,6 +498,13 @@
       "when": 1798241166656,
       "tag": "0070_add-loose-parts",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1798260018674,
+      "tag": "0071_keep-invoice-amounts",
+      "breakpoints": true
     }
   ]
 }
