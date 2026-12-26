@@ -839,6 +839,78 @@
 		opacity: 0;
 	}
 }
+/* A page's main button then comes down between the tab's circle and the scanner's, as the player does
+   in Apple's Music; two of them side by side. It keeps the height it had, so the page doesn't move. */
+[data-app="ios"] [data-foot-action] {
+	/* Over the space under the page, so it's as low at the page's end. */
+	margin-bottom: -2rem;
+	transition:
+		translate var(--bar-ease),
+		padding var(--bar-ease);
+
+	& .group\/button {
+		transition:
+			min-height var(--bar-ease),
+			height var(--bar-ease),
+			filter 0.15s;
+	}
+	/* What the page fades into under the tabs, which would lie over the button. */
+	&::before {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		inset: auto -1rem calc(0.5rem - var(--tab-gap, 0px));
+		height: var(--tab-bar-height);
+		background: linear-gradient(
+			transparent,
+			color-mix(in oklab, var(--background) 80%, transparent) 70%
+		);
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+[data-app="ios"][data-bars="small"]:has([data-tab-bar] [aria-current]):has(
+		:not(.hidden) > [data-foot-action] > *
+	) {
+	& [data-tab-bar][data-tab-bar] {
+		background: none;
+	}
+	& [data-foot-action][data-foot-action] {
+		translate: 0 4.875rem;
+		padding-inline: 3.8125rem;
+		padding-top: 1rem;
+		pointer-events: none;
+	}
+	&:not(:has([data-tab-bar] [data-apart])) [data-foot-action][data-foot-action] {
+		padding-right: 0.3125rem;
+	}
+	& [data-foot-action]::before {
+		opacity: 1;
+	}
+	& [data-foot-action] > * {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+	& [data-foot-action] .group\/button {
+		height: 2.75rem;
+		min-height: 2.75rem;
+		font-size: 0.9375rem;
+		pointer-events: auto;
+	}
+	& [data-foot-action][data-foot-action]:has(> :nth-child(2)) {
+		flex-direction: row;
+		align-items: flex-end;
+		padding-top: 4.75rem;
+
+		& .group\/button {
+			padding-inline: 0.5rem;
+			font-size: 0.875rem;
+		}
+		& .group\/button > svg:not(.animate-spin) {
+			display: none;
+		}
+	}
+}
 /* Under what's at the foot nothing shows once the tabs are gone. */
 [data-app="android"] .sticky.bottom-\(--tab-bar-height\)::after {
 	content: "";

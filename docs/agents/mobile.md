@@ -57,6 +57,7 @@ Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte` an
 - **Bars make room** while one scrolls down (`app-bars.svelte`, when: `bars.ts`): on Android they leave
   the screen, on iOS the tab bar shrinks to the current tab's icon, as the systems' own do. They're back
   on scrolling up, on a tap and on another page: `data-bars="small"` on `<html>`, drawn in `native.css`.
+  On iOS a page's `<FootAction>` then stands in line with them, between the tab's circle and the scanner's.
   They keep their height in the page and only move, so nothing jumps; what sticks over the tabs moves
   along if it has the class `bottom-(--tab-bar-height)`.
 - **Touch**: pulling a page down refreshes it. A dialog comes up from the foot of the screen, over the
