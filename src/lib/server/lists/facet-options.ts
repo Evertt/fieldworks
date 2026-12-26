@@ -11,6 +11,7 @@
  * list's name: that way each keeps its list's gate (a module's list its `moduleRemote()`), and the
  * list's SQL (`ListSql`, built in the list's own files) is never chosen by the client.
  */
+import { error } from "@sveltejs/kit";
 import {
 	and,
 	count as countRows,
@@ -167,6 +168,27 @@ export async function facetOptions<C>(
 		more: found.length > OPTIONS_LIMIT,
 		...(none === undefined ? {} : { none }),
 	};
+}
+
+/** The argument of a list's options query for its module columns: which one, besides the rest. */
+export const moduleFacetOptionsInput = <C>(list: List<C>) =>
+	v.object({ ...facetOptionsInput(list).entries, column: v.string() });
+
+/**
+ * The options of a module column's filter on records (`ColumnSql`'s `records`), as `facetOptions()`
+ * answers a list's own: one query per list for all of them, so a module adds no remote function. A
+ * 400 for a column the tenant doesn't have, or one without records.
+ */
+export function moduleFacetOptions<C>(
+	listSql: ListSql<C>,
+	{ column, ...input }: FacetOptionsInput<C> & { column: string },
+): Promise<RecordOptions> {
+	const { facet, records } = listSql.modules?.[column] ?? {};
+	if (!facet || !records) error(400, m.common_error_generic());
+	return facetOptions(listSql, input, column as FilterId<C>, records, {
+		by: facet,
+		none: listSql.list.filterKinds[column]?.none,
+	});
 }
 
 /** How many rows have no value. */

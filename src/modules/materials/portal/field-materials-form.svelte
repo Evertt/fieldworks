@@ -21,10 +21,12 @@
 		getUsableMaterials,
 		saveFieldMaterials as saveMaterials,
 	} from "./field-materials.remote.ts";
+	import MaterialPicker from "./material-picker.svelte";
 
 	let {
 		orderId,
 		lines: saved,
+		onoutside,
 	}: {
 		orderId: number;
 		lines: {
@@ -34,6 +36,8 @@
 			locationId: number | null;
 			place: string | null;
 		}[];
+		/** They looked for a part that isn't in the catalogue, by this name (empty: none typed). */
+		onoutside: (name: string) => void;
 	} = $props();
 
 	const [materials, places] = $derived(await Promise.all([getUsableMaterials(), getMyPlaces()]));
@@ -42,12 +46,12 @@
 		places
 			.find(({ id }) => String(id) === placeId)
 			?.stock.find((row) => String(row.materialId) === materialId)?.quantity ?? 0;
-	/** What's in their own van, which comes first in the list, and the rest. */
-	const inVan = $derived(
-		new Set(places[0]?.theirs ? places[0].stock.map(({ materialId }) => materialId) : []),
+	/** Their own van and what's in it, which comes first in the list. */
+	const van = $derived(
+		places[0]?.theirs
+			? { name: places[0].name, holds: new Set(places[0].stock.map((row) => row.materialId)) }
+			: undefined,
 	);
-	const theirs = $derived(materials.filter(({ id }) => inVan.has(id)));
-	const others = $derived(materials.filter(({ id }) => !inVan.has(id)));
 	/** The places a line can come from: theirs, and a colleague's van that's on it already. */
 	const placesFor = (placeId: string) => {
 		const kept = saved.find((line) => String(line.locationId) === placeId);
@@ -71,12 +75,6 @@
 	const fields = $derived(saveMaterials.fields);
 </script>
 
-{#snippet option(material: (typeof materials)[number])}
-	<NativeSelect.Option value={String(material.id)}>
-		{material.name} ({material.sku})
-	</NativeSelect.Option>
-{/snippet}
-
 <form
 	{...saveMaterials.enhance(async ({ submit }) => {
 		if (await submitted(submit)) toast.success(m.materials_portal_saved());
@@ -89,37 +87,26 @@
 		{@const unit = units.get(line.materialId)}
 		<div class="flex flex-col gap-2 rounded-lg border p-3" data-line>
 			<input {...lineFields.id.as("hidden", line.id)} />
-			<NativeSelect.Root
-				class="h-11 w-full"
-				aria-label={m.materials_portal_material()}
-				{...withoutValue(lineFields.materialId.as("select"))}
+			<MaterialPicker
+				field={lineFields.materialId}
 				value={line.materialId}
-				onchange={(event) => {
-					line.materialId = event.currentTarget.value;
+				{materials}
+				{van}
+				onchoose={(id) => {
+					// The one it has: where it's taken from stays too.
+					if (id === line.materialId) return;
+					line.materialId = id;
 					// From their van if it's there, which they can change.
 					line.locationId = String(
-						places.find(({ id }) => inPlace(String(id), line.materialId) > 0)?.id ?? "",
+						places.find((place) => inPlace(String(place.id), id) > 0)?.id ?? "",
 					);
 				}}
-			>
-				<NativeSelect.Option value="">{m.materials_portal_choose()}</NativeSelect.Option>
-				{#if theirs.length}
-					<NativeSelect.OptGroup label={places[0].name}>
-						{#each theirs as material (material.id)}
-							{@render option(material)}
-						{/each}
-					</NativeSelect.OptGroup>
-					<NativeSelect.OptGroup label={m.materials_portal_other()}>
-						{#each others as material (material.id)}
-							{@render option(material)}
-						{/each}
-					</NativeSelect.OptGroup>
-				{:else}
-					{#each materials as material (material.id)}
-						{@render option(material)}
-					{/each}
-				{/if}
-			</NativeSelect.Root>
+				onoutside={(name) => {
+					// The line was only there to look it up.
+					if (!line.materialId) lines.remove(index);
+					onoutside(name);
+				}}
+			/>
 			{#if places.length || line.locationId}
 				<NativeSelect.Root
 					class="h-11 w-full"

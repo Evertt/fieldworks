@@ -144,13 +144,19 @@ See `docs/agents/modules.md`. A list that takes them names its point,
 `defineList({ …, moduleColumns: points.list.columns })` (`defineRecordPoints()`); its `ListSql` factory returns
 `withModuleColumns({ … })` (`#lib/server/lists/module-columns.ts`, imported by its path: it imports
 the registry, which imports the modules' files, which import the lists barrel); its rows query adds
-`moduleValues(listSql, ids)` to each row as `moduleValues` (in `enrich`), and its facets query
-`moduleFacets(listSql)`; its page merges the tenant's columns before reading the URL,
-`extendList(list, await loadListColumns(points.list.columns))`, and gives the merged list to the table,
+`moduleValues(listSql, ids)` to each row as `moduleValues` (in `enrich`), and `facets()` counts their
+filters' values along; its page merges the tenant's columns before reading the URL,
+`$derived(await tenantList(list, getTenantModules()))` (`tenant-list.ts`), and gives the merged list to the table,
 which adds their columns with `withModuleTableColumns()`; the toolbar has their filters from the
 merged list. Such a list's `list.query` and `list.where` let any namespaced column
 (`<module>.<name>`) through, and `planList()` checks the query against the tenant's list
 (`listSql.list.strict`). The equipment list is the example.
+
+A column that filters on records (the automations module's own status in the orders list) has a
+`searchLabel` (and `none` for "without one") and gives its `records` in its SQL, like the
+`RecordSource` of `facetOptions()`. Its options are then searched on the server: the list's query for
+them answers `moduleFacetOptions(listSql, input)`, and the table's `filters` add
+`...moduleRecordFilters(list.moduleColumns, getOrderModuleOptions)`. The orders list is the example.
 
 ## Range filters
 

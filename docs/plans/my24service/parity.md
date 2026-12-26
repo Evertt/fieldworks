@@ -1,6 +1,6 @@
 # What My24Service does, and where Fieldworks does it
 
-The state on 24 December 2026, by what people do rather than by model. The data's side is in the
+The state on 26 December 2026, by what people do rather than by model. The data's side is in the
 [schema map](schema-map.md), and moving a tenant over in [import.md](import.md).
 
 ## Covered
@@ -41,6 +41,9 @@ The state on 24 December 2026, by what people do rather than by model. The data'
 | Planner's and sales' screens in the `my24` app                 | The planner's pages in the app                                                                                                                 |
 | Invoices                                                       | The Invoicing module, including a mailed portal link                                                                                           |
 | Branches and customers, equipment, locations                   | Customers with sites, locations and units; a contact sees all sites or some                                                                    |
+| Earlier orders of a customer, for the engineer                 | **Earlier work here** on their order: colleagues' done orders too, without prices                                                              |
+| Materials typed in by hand, outside the catalogue              | Parts outside the catalogue, which the office prices before invoicing. The importer still keeps old ones as a note.                            |
+| Filtering orders by statuscode                                 | A column and a filter **Own status** in the orders list                                                                                        |
 
 ## Different on purpose
 

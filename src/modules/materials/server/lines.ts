@@ -4,7 +4,7 @@
  * `orders.saving`, `saveOrderMaterials()`), the engineer portal (`./field-lines.ts`) and the modules
  * that require materials (`../api/lines.server.ts`).
  */
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
 import { MAX_QUANTITY } from "#lib/amounts.ts";
@@ -18,7 +18,14 @@ import { insertBatches, insertRows } from "#lib/server/db/parameters.ts";
 import { type Problem, Refused } from "#lib/server/refused.ts";
 
 import { fitsUnit, linePrices, matchLines, roundQuantity } from "../model.ts";
-import { lineLocation, material, orderLine, stockLocation, stockMovement } from "./schema.ts";
+import {
+	lineLocation,
+	loosePart,
+	material,
+	orderLine,
+	stockLocation,
+	stockMovement,
+} from "./schema.ts";
 import { moveOrderStock, OrderStockShortage } from "./stock.ts";
 
 export interface LineInput {
@@ -327,7 +334,8 @@ async function replaceLines(tx: Transaction, orderId: number, lines: readonly Pr
 /**
  * The materials module's part of saving an order (`orders.saving`): from the order form, its
  * lines (validated by the form with `form-parts/orders.form.ts`, none when the form had no line
- * inputs; `changeLines()`); for every other change, the stock that follows its status (taken
+ * inputs; `changeLines()`); for every other change, the stock that follows its status (none is
+ * invoiced with a part that has no price yet, `refuseUnpriced()`; taken
  * or returned as the stock ledger says it holds, see `moveOrderStock`); for a deletion, what it
  * held back into stock, its movements no longer referring to it. Answers the problems with the
  * lines, or a shortage of stock, on the form's field where there is one.
@@ -342,6 +350,7 @@ export async function saveOrderMaterials(change: OrderMutation): Promise<Problem
 				at: ["modules", "materials", "lines"],
 			});
 		} else {
+			if (change.status === "invoiced") await refuseUnpriced(tx, order.id);
 			const lines = await linesOf(tx, order.id);
 			await moveOrderStock(tx, order, { status: change.status, lines });
 		}
@@ -350,6 +359,21 @@ export async function saveOrderMaterials(change: OrderMutation): Promise<Problem
 		return error.problems;
 	}
 	return undefined;
+}
+
+/**
+ * Refuses to invoice an order with a part that has no price: it may have been added after the order
+ * was put on the draft, whose lines keep their amounts, so it has to be put on again to count.
+ */
+async function refuseUnpriced(tx: Transaction, orderId: number) {
+	const unpriced = await tx
+		.select({ name: loosePart.name })
+		.from(loosePart)
+		.where(and(inTenant(loosePart), eq(loosePart.orderId, orderId), isNull(loosePart.unitPrice)))
+		.orderBy(asc(loosePart.id));
+	if (!unpriced.length) return;
+	const parts = unpriced.map((part) => part.name).join(", ");
+	throw new Refused(m.materials_loose_blocks_invoice({ parts }));
 }
 
 /**

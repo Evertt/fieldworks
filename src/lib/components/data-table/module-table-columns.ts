@@ -8,6 +8,7 @@ import { renderComponent, type RowData } from "@tanstack/svelte-table";
 
 import { listColumnOptions } from "./list-definition.ts";
 import type { ModuleListColumn, WithModuleValues } from "./module-columns.ts";
+import type { RecordOptions } from "./server-table.svelte.ts";
 import { createAppColumnHelper } from "./table.svelte.ts";
 import { noneToken } from "./url-state.ts";
 
@@ -60,3 +61,30 @@ export function withModuleTableColumns<TData extends RowData & WithModuleValues,
 	const at = actions === -1 ? columns.length : actions;
 	return [...columns.slice(0, at), ...added, ...columns.slice(at)];
 }
+
+/**
+ * The toolbar's settings for the modules' `columns` that filter on records (`searchLabel`), by
+ * column id, to spread in the list's `filters`: their options come from the list's one query for
+ * them (`moduleFacetOptions()` on the server), which `load` asks for the column's.
+ */
+export const moduleRecordFilters = <Input extends object>(
+	columns: readonly ModuleListColumn[],
+	load: (input: Input & { column: string }) => PromiseLike<RecordOptions>,
+) =>
+	Object.fromEntries(
+		columns.flatMap(({ id, none, searchLabel }) =>
+			searchLabel
+				? [
+						[
+							id,
+							{
+								load: (input: Input) => load({ ...input, column: id }),
+								searchLabel: searchLabel(),
+								// Not the column's own: its cell shows nothing without a value.
+								...(none ? { none: none() } : {}),
+							},
+						],
+					]
+				: [],
+		),
+	);

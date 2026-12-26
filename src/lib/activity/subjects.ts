@@ -144,6 +144,11 @@ export interface SubjectType {
 	 * its link goes to, by the parent's latest label.
 	 */
 	onParentPage?: true;
+	/**
+	 * Its parent's form doesn't save it (a photo, a part with a dialog of its own): a change to it
+	 * doesn't outdate that form while it's open (`editVersion()`).
+	 */
+	besidesForm?: true;
 	fields?: Record<string, FieldFormat>;
 }
 
@@ -346,7 +351,11 @@ export const coreSubjectTypes = {
 	 * A photo of an order (`order_photo`), which a customer's contact added to their report, by its
 	 * place among the order's photos (`#1`); logged with its order as its parent, on whose page it is.
 	 */
-	order_photo: { noun: m.activity_subject_order_photo, onParentPage: true },
+	order_photo: {
+		noun: m.activity_subject_order_photo,
+		onParentPage: true,
+		besidesForm: true,
+	},
 	/**
 	 * Time registered on an order (`order_time`), by who worked and the day; logged with its order as
 	 * its parent, on whose page it is.
@@ -473,6 +482,12 @@ export function subjectTypes(enabled: readonly string[]): Record<string, Subject
  */
 export const everyLoggedType = () =>
 	Object.keys(subjectTypes(modules.map((module) => module.id))) as LoggedType[];
+
+/** The logged types that their parent's form doesn't save (`besidesForm`), modules' that are off too. */
+export const typesBesidesForm = () =>
+	Object.entries(subjectTypes(modules.map((module) => module.id))).flatMap(([type, known]) =>
+		known.besidesForm ? [type] : [],
+	);
 
 /**
  * The page of a subject of `type`, by its id and latest label, if the type has pages. Only in

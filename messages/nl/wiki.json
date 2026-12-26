@@ -384,6 +384,7 @@
 	"wiki_table_invoice_line": "Eén regel van een factuur: voor een opdracht, een vergoeding van een andere module, of met de hand getypt.",
 	"wiki_table_invoicing_settings": "Het btw-tarief, de betaaltermijn en vanaf wanneer vergoedingen worden gefactureerd.",
 	"wiki_table_location_document": "Een plattegrond of instructies voor een locatie.",
+	"wiki_table_loose_part": "Een onderdeel op een opdracht dat niet in de catalogus staat, met de prijs zodra kantoor die heeft ingevuld.",
 	"wiki_table_maintenance_plan": "Hoe vaak een apparaat onderhoud krijgt, en wanneer het weer aan de beurt is.",
 	"wiki_table_maintenance_settings": "Of onderhoud vanzelf een opdracht wordt, en hoe vroeg.",
 	"wiki_table_material": "Een onderdeel of verbruiksartikel, met de prijs en de huidige voorraad.",

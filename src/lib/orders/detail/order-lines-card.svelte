@@ -40,7 +40,7 @@
 								</Table.Cell>
 								<Table.Cell class="text-right tabular-nums">{item.quantity}</Table.Cell>
 								<Table.Cell class="text-right tabular-nums">
-									{formatCents(item.unitPrice)}
+									{item.unitPrice === null ? m.orders_line_no_price() : formatCents(item.unitPrice)}
 								</Table.Cell>
 								<Table.Cell class="text-right tabular-nums">{formatCents(item.amount)}</Table.Cell>
 							</Table.Row>

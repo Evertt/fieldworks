@@ -19,6 +19,10 @@ opdrachtenlijst zolang de opdracht open is.
 Kantoor kiest er een op de pagina van de opdracht, een monteur bij de klus in de app, allebei met
 een notitie. De opdracht bewaart ze allemaal, zodat je kunt teruglezen hoe het ging.
 
+De opdrachtenlijst heeft een kolom **Eigen status** met de laatste die elke opdracht kreeg. Filter op
+een of meer statussen, of op opdrachten zonder, en je ziet bijvoorbeeld alles wat op onderdelen wacht.
+Sorteren volgt je eigen volgorde van de statussen.
+
 ## Wat vanzelf volgt
 
 Een automatisering begint op een van drie momenten:

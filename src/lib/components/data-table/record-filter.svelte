@@ -78,7 +78,8 @@
 
 	function remember(result: RecordOptions) {
 		for (const option of [...result.selected, ...result.options]) {
-			if (!known.has(option.value)) known.set(option.value, option);
+			// Also one seen before: it may have been renamed since.
+			known.set(option.value, option);
 		}
 	}
 

@@ -125,6 +125,10 @@ beforeAll(async () => {
 		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) select ?,?,id,1,100 from material where organization_id=? limit 1 returning id",
 		[org, work, org],
 	);
+	await rows(
+		"insert into loose_part(organization_id,order_id,name,quantity,unit) values(?,?,'Bolt',1,'pcs')",
+		[org, work],
+	);
 	const van = await value<number>(
 		"insert into stock_location(organization_id,name) values(?,'Test') returning id",
 		[org],

@@ -4,32 +4,20 @@
 	import WrenchIcon from "@lucide/svelte/icons/wrench";
 
 	import { getTenantModules } from "#lib/auth/session.remote.ts";
-	import { extendList } from "#lib/components/data-table/list-definition.ts";
 	import { listQueries } from "#lib/components/data-table/server-table.svelte.ts";
+	import { tenantList } from "#lib/components/data-table/tenant-list.ts";
 	import ToolbarBand, { bandButton } from "#lib/components/toolbar-band.svelte";
 	import { EquipmentTable } from "#lib/equipment/components.ts";
-	import { points } from "#lib/equipment/extensions.ts";
 	import { equipmentList } from "#lib/equipment/index.ts";
 	import {
 		getEquipmentCategories,
 		getEquipmentFacets,
 		getEquipmentList,
 	} from "#lib/equipment/remotes.ts";
-	import { columnContributions } from "#lib/extensions/contributions.gen.ts";
-	import { loadContributions } from "#lib/extensions/define.ts";
 
 	// The list with the columns of the tenant's modules (e.g. the next maintenance), whose
 	// parameters the URL may hold.
-	// One `await` (`loadContributions()` awaits the modules itself): see one-await-per-derived.spec.ts.
-	const columns = $derived(
-		await loadContributions(columnContributions, points.list.columns, getTenantModules()),
-	);
-	const list = $derived(
-		extendList(
-			equipmentList,
-			columns.flatMap(({ value }) => value ?? []),
-		),
-	);
+	const list = $derived(await tenantList(equipmentList, getTenantModules()));
 	// The server filters, sorts and pages the units, as the URL says (see the orders page).
 	const equipment = listQueries(() => list, getEquipmentList, getEquipmentFacets);
 	const categories = getEquipmentCategories();

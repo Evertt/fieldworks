@@ -41,7 +41,13 @@ staat in de zijbalk na Monteurs.
   terug wat hij nam. Is er niet genoeg, dan wordt de wijziging geweigerd met een bericht als "Nog
   maar 3 st. ... op voorraad", bij de regel in het formulier.
 - **Op locatie.** Op de opdrachtpagina in het monteursportaal legt de monteur de materialen vast
-  die hij heeft gebruikt. Die gaan van de voorraad af.
+  die hij heeft gebruikt. Die gaan van de voorraad af. Hij vindt een materiaal door woorden van de
+  naam of het nummer te typen, met wat in de eigen bus ligt bovenaan.
+- **Onderdelen buiten de catalogus.** Een onderdeel dat je niet bijhoudt, zoals een bout die onderweg
+  is gekocht, komt met zijn naam op de opdracht, met een aantal en een eenheid. De monteur voegt het
+  toe vanuit dezelfde zoeklijst en ziet geen prijs. Kantoor vult de prijs in op de pagina van de
+  opdracht, en kan daar zelf ook zo'n onderdeel toevoegen. Zolang er een zonder prijs is, kan de
+  opdracht niet gefactureerd worden. Deze onderdelen gaan niet van de voorraad af.
 - **Bussen en andere plekken.** Bij de instellingen van de module voegt een eigenaar of beheerder de
   plekken toe die naast het magazijn voorraad bewaren: de bus van een monteur, of een tweede
   magazijn waar iedereen uit pakt. De pagina van een materiaal toont dan wat waar ligt, en

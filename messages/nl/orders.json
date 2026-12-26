@@ -48,6 +48,7 @@
 	"orders_line_item": "Post",
 	"orders_line_quantity": "Aantal",
 	"orders_line_unit_price": "Prijs per eenheid",
+	"orders_line_no_price": "Nog geen prijs",
 	"orders_line_amount": "Bedrag",
 	"orders_invoiced_title": "{number} is gefactureerd",
 	"orders_invoiced_description": "De opdracht staat met zijn bedragen op een verstuurde factuur, dus je kunt hem niet meer wijzigen. Wordt die factuur ongeldig gemaakt, dan is de opdracht weer afgerond en kun je hem wijzigen.",

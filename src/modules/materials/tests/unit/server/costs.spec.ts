@@ -35,12 +35,19 @@ describe("materialCosts", () => {
 				id integer primary key, organization_id text, order_id integer, material_id integer,
 				quantity real, unit_price integer
 			);
+			create table loose_part (
+				id integer primary key, organization_id text, order_id integer, name text,
+				quantity real, unit text, unit_price integer
+			);
 			insert into material values
 				(1, 'north', 'MAT-0001', 'Seal', 'pcs', 3, 10), (2, 'north', 'MAT-0002', 'Pipe', 'm', 1999, 10),
 				(3, 'south', 'MAT-0001', 'Belt', 'pcs', 999, 10);
 			insert into order_line (id, organization_id, order_id, material_id, quantity, unit_price) values
 				(1, 'north', 1, 1, 2, 3), (2, 'north', 1, 2, 1.5, 1999), (3, 'north', 2, 1, 4, 100),
 				(4, 'south', 3, 3, 1, 999);
+			insert into loose_part values
+				(1, 'north', 5, 'Bolt', 2, 'pcs', 150), (2, 'north', 5, 'Rope', 1.5, 'm', null),
+				(3, 'south', 4, 'Bolt', 1, 'pcs', 999);
 		`);
 	});
 
@@ -87,5 +94,14 @@ describe("materialCosts", () => {
 			},
 		]);
 		expect(costs.get(4)).toMatchObject({ items: [], empty: "No materials on this order." });
+	});
+
+	test("adds the parts outside the catalogue, open while one has no price", async () => {
+		const cost = (await materialCosts({ orders: orders(5), items: true })).get(5);
+		expect(cost).toMatchObject({ amount: 300, open: "No price yet: Rope" });
+		expect(cost?.items).toMatchObject([
+			{ label: "Bolt", quantity: "2 pcs", unitPrice: 150, amount: 300 },
+			{ label: "Rope", quantity: "1.5 m", unitPrice: null, amount: 0 },
+		]);
 	});
 });

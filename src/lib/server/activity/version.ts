@@ -6,13 +6,13 @@
  * newer than the data could silently overwrite that change.
  *
  * What counts is what the record's form saves. An order's form saves its modules' parts too, so the
- * entries of its parts (a line, a checklist) count, but its notes and photos, which no form shows,
- * don't. A customer, an engineer or a unit counts only the entries about itself.
+ * entries of its parts (a line, a checklist) count, but its notes don't, nor what no form of
+ * the order saves (`besidesForm`: a photo, a loose part). A customer, an engineer or a unit counts only the entries about itself.
  *
  * An undo asks the same (`newestEntry()`), but leaves out what was undone: once B's change on top of
  * A's is undone, A may undo theirs. For a form both count, since it may have been filled in between.
  */
-import { and, desc, eq, getTableName, gt, max, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, getTableName, gt, max, or, type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import {
@@ -21,6 +21,7 @@ import {
 	fieldLabel,
 	subjectNoun,
 	subjectTypes,
+	typesBesidesForm,
 } from "#lib/activity/index.ts";
 import { readableTypes, rowOf, visibleOrNone } from "#lib/server/access/index.ts";
 import { audienceOf } from "#lib/server/access/viewer.ts";
@@ -48,7 +49,7 @@ const countsItself = (type: string) =>
 /** The entries about a part of a record of `type` that count: none unless its parts do. */
 const countsAsPart = (type: string) =>
 	type === "order"
-		? and(eq(activity.parentType, type), ne(activity.subjectType, "order_photo"))
+		? and(eq(activity.parentType, type), notInList(activity.subjectType, typesBesidesForm()))
 		: undefined;
 
 /**

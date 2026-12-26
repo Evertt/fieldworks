@@ -23,6 +23,10 @@ order is open.
 The office gives one on the order's page, an engineer on the job in their app, each with a note. The
 order keeps them all, so you can read back how it went.
 
+The orders list has a column **Own status** with the last one each order got. Filter by one or more of
+them, or by orders without one, to see everything that waits for parts. Sorting follows your own order
+of the statuses.
+
 ## What follows by itself
 
 An automation starts at one of three moments:
