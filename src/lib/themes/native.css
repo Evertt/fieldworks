@@ -734,7 +734,8 @@
 	translate: 0 -1.25rem;
 }
 [data-bars="small"][data-app="ios"] [data-bar-title] {
-	translate: 0 0.25rem;
+	/* In the middle of the screen, now that the buttons beside it are gone. */
+	translate: 1.375rem 0.25rem;
 	scale: 0.8;
 	pointer-events: auto;
 }
@@ -760,8 +761,17 @@
 [data-bars="small"] .app-bar:not(:has([data-app-bar-back])) h1 {
 	scale: 0.55;
 }
-[data-bars="small"] .app-bar h1:has(+ [data-app-bar-subtitle]) {
-	translate: 0 1.5rem;
+[data-bars="small"] .app-bar:has([data-app-bar-subtitle]) {
+	translate: 0 -2rem;
+}
+[data-bars="small"] .app-bar:has([data-app-bar-subtitle]) h1 {
+	translate: 0 1.375rem;
+}
+[data-bars="small"] .app-bar:has([data-app-bar-subtitle]):not(:has([data-app-bar-back])) {
+	translate: 0 -2.625rem;
+}
+[data-bars="small"] .app-bar:has([data-app-bar-subtitle]):not(:has([data-app-bar-back])) h1 {
+	translate: 0 1.6875rem;
 }
 /* The office's has no name to keep; what sticks under it moves up with it. */
 [data-bars="small"] [data-slot="app-header"] {
