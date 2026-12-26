@@ -6,12 +6,11 @@ answer: do the fixes and a few small pieces, and none of the seven as a project 
 that. This plan replaces the seven ideas, which are in git at `6b55607a`. It includes what
 [Astra's own recommendation](astra-recommendation.md) adds to it; that text is background, this is the list to work from.
 
-**In short: Fieldworks doesn't need a large refactoring.** It needs a real company that tries it, and then a safe day on
-which everyone moves.
+**In short: Fieldworks doesn't need a large refactoring.** It needs to be safe to move companies to, and then a real
+company to learn from.
 
-**Decided by Evert on 26 December: all companies move on one day.** The skeptics and Astra wrote before that, and assume
-one company at a time. So nothing is built to add a company to a database in use, and a company that misses the day can't
-follow later without that.
+**Not decided yet: whether companies move one by one or all on one day.** One by one is more likely, so the plan assumes
+that, and says what changes otherwise. Steps 1 to 3 are the same either way.
 
 Codes such as H1 are the bugs in [section H of the long report](README.md#h-bugs-met-on-the-way). Nothing here has been
 built. "Reproduced" means that a test made it happen; the rest was found by reading the code.
@@ -55,12 +54,13 @@ _Done when_ staging went back to an earlier moment and forward again, and the st
 
    One shared way to do it, used by all three, with a test for each case.
 
-## Step 4. One company tries it on staging
+## Step 4. One company goes first
 
-Not as its real work: that stays in My24Service, because moving everyone replaces the whole database. Staging already has
-the real data, and its mail goes to Evert, so no customer hears of it; he passes on the invitations. Pick one company,
-ideally one that plans engineers: in 15 days of My24Service logs, three did. Done before it starts, because it would trip
-over these:
+Pick one, ideally one that plans engineers: in 15 days of My24Service logs, three did. Let it try Fieldworks on staging
+first. That has the real data, and its mail goes to Evert, so no customer hears of it. Nothing done there is kept. Walk
+through one imported job with its planner, an engineer and whoever bills.
+
+**Before the trial**, because it would trip over these:
 
 - the customers', engineers' and equipment lists notice orders changing (H11). That's four places: the planner's phone
   shows the customers too, and forgot the same. Put what refreshes such a list beside its query, so that every page that
@@ -68,12 +68,27 @@ over these:
 - a colleague's checklist is recorded as theirs, not the lead engineer's (H10);
 - an engineer who records only travel doesn't silently turn typed hours into zero.
 
-Walk through one imported job with its planner, an engineer and whoever bills, up to the invoice. What they run into decides
-what else must be in before step 5. This is the only chance to learn from real use before everyone depends on it.
+**Before it moves for real:**
 
-## Step 5. Before the day everyone moves
+- **the next company can be added to a database in use.** The documented transfer replaces the whole database
+  ([import.md](../../plans/my24service/import.md), section 4), so moving the second company would wipe the first one's
+  work. Rehearse it: change something for company one, add company two, and check that the change, its history and its
+  files are still there. Only if everyone moves on one day is this not needed, so that has to be decided by now;
+- **finished work keeps its rates**, if you decide so. On completion, store the hourly rate, the service charges and the
+  contract's level that applied. The price uses them when they're there. Older orders have none and work as today, so
+  nothing has to be migrated, and no rates are made up for imported orders. This can't wait for billing: by then the rates
+  of the day may have changed;
+- an interrupted invitation can be repaired, by hand if need be (H12);
+- times in mail are Dutch times (H3): Amsterdam for everyone for now, a setting when the first company elsewhere comes;
+- what isn't fixed is off: go through "What waits" below and the missing parts in
+  [parity.md](../../plans/my24service/parity.md), such as push messages and a real Android phone, and settle what this
+  company gets switched on;
+- the move is rehearsed with a fresh export and the server's complete folder of files, and timed: the company can't work in
+  My24Service meanwhile. Agree until when it can go back; what it did in Fieldworks by then would have to be typed over.
 
-From that day every company can plan, complete and bill, so all of this has to be in:
+What this company runs into decides what comes next.
+
+## Step 5. Before that company bills
 
 1. **A job that My24Service already billed isn't offered again.** The import leaves definitive invoices in the archive, and
    their orders arrive as "completed". A new invoice starts with all of a customer's completed orders ticked that aren't on
@@ -84,35 +99,25 @@ From that day every company can plan, complete and bill, so all of this has to b
    compared with the old ledger.
 2. **An invoice is issued and mailed as shown** (H9). The confirmation carries the version and the recipient that were on
    the screen, as quotations already do.
-3. **Finished work keeps its rates**, if you decide so. On completion, store the hourly rate, the service charges and the
-   contract's level that applied. The price uses them when they're there. Older orders have none and work as today, so
-   nothing has to be migrated, and no rates are made up for imported orders. It can't wait for the first invoice: by then
-   the rates of the day may have changed.
-4. **An interrupted invitation can be repaired**, by hand if need be (H12). Many go out at once that day.
-5. **Times in mail are Dutch times** (H3): Amsterdam for everyone for now, a setting when the first company elsewhere comes.
-6. **What isn't fixed is off.** Go through "What waits" below and the missing parts in
-   [parity.md](../../plans/my24service/parity.md), such as push messages and a real Android phone, and settle per company
-   what is switched on.
-7. **The whole move is rehearsed**, with a fresh export and the server's complete folder of files, and timed: My24Service
-   stands still meanwhile. The database it goes into must hold nothing worth keeping.
-   _Done when_ the reports were checked per company, you know how long it takes, and it's agreed when you'd go back to
-   My24Service and until when that's possible. Whatever was done in Fieldworks by then would have to be typed over.
+
+**If everyone moves on one day**, all of steps 4 and 5 is due before that day, for every company at once, and the trial on
+staging is the only chance to learn from real use first.
 
 ## What only you can decide
 
-| Decision                                                                                       | Needed for |
-| ---------------------------------------------------------------------------------------------- | ---------- |
-| Which company tries it first?                                                                  | step 4     |
-| Are typed hours an estimate, or an agreement?                                                  | step 4     |
-| Does finished work keep the rates of the day it was done? Claude and Astra would               | step 5     |
-| Is a quotation's discount a promise about the invoice? Now the order gets the full prices (H5) | step 5     |
-| Which day is it, and until when can everyone go back to My24Service?                           | step 5     |
+| Decision                                                                                       | Needed for                         |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Do companies move one by one (more likely), or all on one day?                                 | step 4, before the first one moves |
+| Which company goes first?                                                                      | step 4, before the trial           |
+| Are typed hours an estimate, or an agreement?                                                  | step 4, before the trial           |
+| Does finished work keep the rates of the day it was done? Claude and Astra would               | step 4, before the first one moves |
+| Is a quotation's discount a promise about the invoice? Now the order gets the full prices (H5) | step 5                             |
 
 ## What waits, and for what
 
 - **A visit as a person and a period.** Until the old data shows how many coming jobs need it (the importer already reports
-  individual schedules and collapsed assignments), or a planner asks for it more than once. Count it before the move:
-  after it, every company that needs it would find out on the same day.
+  individual schedules and collapsed assignments), or a planner asks for it more than once. Count it per company before you
+  choose the first one.
 - **The tenant added by the database layer.** Until the guard catches real mistakes more than once or twice, or its
   exceptions keep growing. [The experiment](slices/tenant-handle-experiment.md) shows that it can be done, not that it's
   better than today's checks.
