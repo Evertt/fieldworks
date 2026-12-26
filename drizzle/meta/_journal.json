@@ -512,6 +512,13 @@
       "when": 1798263277479,
       "tag": "0072_add-old-qr-codes",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1798274849774,
+      "tag": "0073_keep-invoice-amounts",
+      "breakpoints": true
     }
   ]
 }

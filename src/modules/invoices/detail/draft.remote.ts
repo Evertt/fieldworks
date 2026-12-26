@@ -4,7 +4,7 @@
  */
 import * as v from "valibot";
 
-import { id } from "#lib/schema.ts";
+import { hiddenInt, id } from "#lib/schema.ts";
 
 import { documentKinds } from "../document.ts";
 import { reasonFields } from "../form/credit-note-schema.ts";
@@ -13,7 +13,12 @@ import { form } from "../remote-functions.ts";
 import { updateReason } from "../server/credit-notes.ts";
 import { addDraftLine, removeDraftLine } from "../server/documents.ts";
 import { refreshCreditNote, refreshDocument, refreshInvoice } from "../server/invoice-refresh.ts";
-import { addToDraft, updateTerms as changeTerms } from "../server/invoices.ts";
+import {
+	addToDraft,
+	keepAmounts as keepOrderAmounts,
+	updateAmounts as updateOrderAmounts,
+	updateTerms as changeTerms,
+} from "../server/invoices.ts";
 
 const kind = v.picklist(documentKinds);
 
@@ -32,6 +37,22 @@ export const removeLine = form(v.object({ kind, id: id() }), async ({ kind, id }
 export const addToInvoice = form(v.object({ id: id(), ...billingFields }), async (input) => {
 	refreshInvoice(await addToDraft(input));
 });
+
+/** Gives a draft invoice's changed orders their amounts of now. */
+export const updateAmounts = form(v.object({ id: id() }), async ({ id }) => {
+	refreshInvoice(await updateOrderAmounts(id));
+});
+
+/** Keeps a draft invoice's amounts, though its `orders` cost something else now, as shown. */
+export const keepAmounts = form(
+	v.object({
+		id: id(),
+		orders: v.array(v.object({ id: id(), billed: hiddenInt(), total: hiddenInt() })),
+	}),
+	async ({ id, orders }) => {
+		refreshInvoice(await keepOrderAmounts(id, orders));
+	},
+);
 
 /** Changes a draft invoice's payment term and notes. */
 export const updateTerms = form(v.object({ id: id(), ...termsFields }), async (input) => {

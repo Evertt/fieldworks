@@ -6,7 +6,7 @@
  * invoiced; voiding a sent one puts them back. Making the invoice is in `./invoices.ts`, the rules
  * in `../invoice.ts`.
  */
-import { and, asc, eq, ne, notExists, or } from "drizzle-orm";
+import { and, asc, eq, ne, notExists, or, type SQL } from "drizzle-orm";
 
 import type { BillableItem, BillingPeriod } from "#lib/billing.ts";
 import { currentDay } from "#lib/dates.ts";
@@ -14,7 +14,7 @@ import { priceOrders, withUnitIds } from "#lib/orders/server/index.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { engineer, order } from "#lib/server/db/schema.ts";
+import { engineer, importRecord, order } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 
 import { billableItems } from "../api/extensions.ts";
@@ -25,6 +25,7 @@ import { settingsOf } from "./settings.ts";
 /** A completed order that can be billed, with the lines it becomes. */
 export interface BillableOrder {
 	id: number;
+	customerId: number;
 	number: string;
 	description: string;
 	completedAt: Temporal.Instant | null;
@@ -44,11 +45,12 @@ const orderLineDetail = (costs: readonly { label: string }[]) =>
 		? m.invoices_line_costs_labour({ costs: costs.map((cost) => cost.label).join(", ") })
 		: m.invoices_line_labour();
 
-/** The customer's completed orders that aren't on an invoice yet, oldest first, priced. */
-async function billableOrders(customerId: number): Promise<BillableOrder[]> {
+/** The tenant's orders that `where` keeps, oldest first, priced, with the lines they become. */
+async function pricedOrders(where: SQL | undefined): Promise<BillableOrder[]> {
 	const rows = await db
 		.select({
 			id: order.id,
+			customerId: order.customerId,
 			number: order.number,
 			description: order.description,
 			type: order.type,
@@ -60,31 +62,13 @@ async function billableOrders(customerId: number): Promise<BillableOrder[]> {
 		})
 		.from(order)
 		.leftJoin(...tenantJoin(engineer, order.engineerId))
-		.where(
-			and(
-				inTenant(order),
-				eq(order.customerId, customerId),
-				eq(order.status, "completed"),
-				notExists(
-					db
-						.select({ id: invoiceLine.id })
-						.from(invoiceLine)
-						.innerJoin(...tenantJoin(invoice, invoiceLine.invoiceId))
-						.where(
-							and(
-								inTenant(invoiceLine),
-								eq(invoiceLine.orderId, order.id),
-								ne(invoice.status, "void"),
-							),
-						),
-				),
-			),
-		)
+		.where(and(inTenant(order), where))
 		.orderBy(asc(order.completedAt), asc(order.number));
 
 	const prices = await priceOrders(await withUnitIds(rows));
 	return rows.map((row, i) => ({
 		id: row.id,
+		customerId: row.customerId,
 		number: row.number,
 		description: row.description,
 		completedAt: row.completedAt,
@@ -92,6 +76,79 @@ async function billableOrders(customerId: number): Promise<BillableOrder[]> {
 		total: prices[i].total,
 		open: prices[i].costs.find((cost) => cost.open)?.open ?? null,
 	}));
+}
+
+/** The customer's completed orders that aren't on an invoice yet. */
+const billableOrders = (customerId: number) =>
+	pricedOrders(
+		and(
+			eq(order.customerId, customerId),
+			eq(order.status, "completed"),
+			notExists(
+				db
+					.select({ id: invoiceLine.id })
+					.from(invoiceLine)
+					.innerJoin(...tenantJoin(invoice, invoiceLine.invoiceId))
+					.where(
+						and(
+							inTenant(invoiceLine),
+							eq(invoiceLine.orderId, order.id),
+							ne(invoice.status, "void"),
+						),
+					),
+			),
+		),
+	);
+
+/** The lines of `ids` that were imported from another system, which bill amounts agreed there. */
+async function importedLines(ids: number[]) {
+	const rows = await db
+		.select({ locator: importRecord.locator })
+		.from(importRecord)
+		.where(
+			and(
+				inTenant(importRecord),
+				eq(importRecord.target, "invoice_line"),
+				// As the importer writes them (`scripts/my24/plan.ts`).
+				inList(
+					importRecord.locator,
+					ids.map((id) => JSON.stringify({ id })),
+				),
+			),
+		);
+	return new Set(rows.map((row) => (JSON.parse(row.locator) as { id: number }).id));
+}
+
+/** An order that costs something else now than its lines on a draft say: `billed`, before VAT. */
+export type ChangedOrder = BillableOrder & { billed: number };
+
+/**
+ * The orders on a draft (its `lines`) that cost something else now than when they were put on it,
+ * e.g. by a part or hours added later, or a changed rate. Not those with imported lines, or whose
+ * amounts were kept at what they cost now (`keptTotal`).
+ */
+export async function changedOrders(
+	lines: readonly {
+		id: number;
+		orderId: number | null;
+		amount: number;
+		keptTotal: number | null;
+	}[],
+): Promise<ChangedOrder[]> {
+	const billed = new Map<number, number>();
+	for (const { orderId, amount } of lines)
+		if (orderId) billed.set(orderId, (billed.get(orderId) ?? 0) + amount);
+	if (!billed.size) return [];
+	const orders = await pricedOrders(inList(order.id, [...billed.keys()]));
+	const changed = orders.flatMap((now) => {
+		const before = billed.get(now.id)!;
+		const kept = lines.find((line) => line.orderId === now.id)!.keptTotal;
+		return before === now.total || kept === now.total ? [] : [{ ...now, billed: before }];
+	});
+	if (!changed.length) return [];
+	const imported = await importedLines(lines.map((line) => line.id));
+	const agreed = new Set(lines.filter((line) => imported.has(line.id)).map((line) => line.orderId));
+	return changed.filter((each) => !agreed.has(each.id));
 }
 
 /** Of `references`, the ones on the tenant's invoices that aren't void. */

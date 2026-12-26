@@ -83,6 +83,35 @@
 			}
 		}
 	],
+	"invoices_orders_changed": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{orders} kost nu iets anders dan op deze factuur; werk eerst de bedragen bij of houd de oude aan",
+				"countPlural=*": "{orders} kosten nu iets anders dan op deze factuur; werk eerst de bedragen bij of houd de oude aan"
+			}
+		}
+	],
+	"invoices_changed_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Een opdracht kost nu iets anders dan op dit concept",
+				"countPlural=*": "Er zijn opdrachten die nu iets anders kosten dan op dit concept"
+			}
+		}
+	],
+	"invoices_changed_description": "Bedragen zijn exclusief btw. Werk ze bij of houd de oude aan voordat je de factuur verstuurt.",
+	"invoices_update_amounts": "Bedragen bijwerken",
+	"invoices_amounts_updated": "Bedragen bijgewerkt",
+	"invoices_order_moved": "{number} is nu een opdracht van een andere klant; haal die eerst van deze factuur",
+	"invoices_keep_amounts": "Oude bedragen houden",
+	"invoices_amounts_kept": "Oude bedragen aangehouden",
+	"invoices_amount_kept": "{kept} aangehouden, kost nu {now}",
+	"invoices_changed_meanwhile": "De bedragen zijn intussen weer veranderd. Controleer ze en kies opnieuw.",
+	"invoices_amount_change": "{from} → {to}",
 	"invoices_invoice_number": "Factuur {number}",
 	"invoices_line_costs_labour": "{costs} en arbeid",
 	"invoices_line_labour": "Arbeid",

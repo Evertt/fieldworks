@@ -15,6 +15,7 @@ const addedColumns: Record<string, string[]> = {
 	equipment: ["replace_on", "old_qr_code"],
 	equipment_location: ["building", "old_qr_code"],
 	customer_site: ["latitude", "longitude"],
+	invoice_line: ["kept_total"],
 };
 /** New columns appear on an existing row after migrating Fieldworks. Accept a
  * pre-migration snapshot only when that column is at its migrated value and every old field matches. */

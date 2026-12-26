@@ -19,7 +19,9 @@ import { getCreditNotes } from "#modules/invoices/credit-notes.remote.ts";
 import {
 	addLine,
 	addToInvoice,
+	keepAmounts,
 	removeLine,
+	updateAmounts,
 	updateTerms,
 } from "#modules/invoices/detail/draft.remote.ts";
 import {
@@ -752,6 +754,8 @@ describe("in South, which has invoicing but no contracts", () => {
 					}),
 				],
 				["add", await submit(addToInvoice, { id, orderIds: [] })],
+				["amounts", await submit(updateAmounts, { id })],
+				["keep", await submit(keepAmounts, { id, orders: [] })],
 				["remove", await submit(removeLine, { kind: "invoice", id: String(northLine.id) })],
 			] as const) {
 				expect(answer, name).toMatchObject({ status: 404 });

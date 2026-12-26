@@ -17,8 +17,9 @@ import { invoiceStatuses } from "../model.ts";
 
 /**
  * A bill to a customer for completed orders and other modules' billable items (e.g. a service
- * contract's monthly fee). Its lines keep their amounts as they were when added, so it doesn't
- * change when prices do. A draft is editable; once sent, only its payment or voiding changes it.
+ * contract's monthly fee). Its lines keep their amounts as they were when added, so it never
+ * changes by itself; a draft whose orders cost something else by now has to be updated before it's
+ * issued (`updateAmounts()` or `keepAmounts()`, `./invoices.ts`). A draft is editable; once sent, only its payment or voiding changes it.
  * Its subtotal, VAT and total follow from its lines and `vatRate`, see `../invoice.ts`.
  */
 export const invoice = tenantTable(
@@ -71,6 +72,11 @@ export const invoiceLine = tenantTable(
 		/** In cents: quantity × unit price, as it was when the line was added. */
 		amount: integer("amount").notNull(),
 		orderId: integer("order_id"),
+		/**
+		 * On a draft's order's lines: what the order cost, in cents, when someone chose to keep the
+		 * amounts they have (`keepAmounts()`). It's asked again once the order costs something else.
+		 */
+		keptTotal: integer("kept_total"),
 		/** Another module's billable item, e.g. `contracts:12:2026-10-01` for a month's fee. */
 		source: text("source"),
 	},

@@ -69,9 +69,9 @@ const exceptions: Record<string, string[]> = {
 	"modules/parts-shop/server/orders.ts": ["update shopOrder"],
 	"modules/transport/server/trips.ts": ["insert transportStop"],
 	"modules/trips/server/write.ts": ["insert trip", "insert tripOffer"],
-	// Published documents, numbering, copies and reversals. Shop product creation logs initial field values.
+	// Published documents, numbering, copies, reversals and a draft's lines. Shop product creation logs initial field values.
 	"modules/invoices/server/credit-notes.ts": ["insert creditNote", "update creditNote"],
-	"modules/invoices/server/invoices.ts": ["insert invoice", "update invoice"],
+	"modules/invoices/server/invoices.ts": ["insert invoice", "update invoiceLine", "update invoice"],
 	"modules/parts-shop/server/products.ts": ["insert shopProduct"],
 	"modules/quotations/server/offers.ts": ["update q", "update q", "insert q"],
 	// Cross-tenant partnerships, wallet postings, classification and copying rules from a previous year.

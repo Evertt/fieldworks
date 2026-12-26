@@ -15,9 +15,9 @@ import { customer } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
 
 import { newInvoiceFields } from "./form/invoice-schema.ts";
-import { invoiceState, lineAmount } from "./invoice.ts";
+import { invoiceState, isEditable, lineAmount } from "./invoice.ts";
 import { form, query } from "./remote-functions.ts";
-import { billableFor } from "./server/billable.ts";
+import { billableFor, changedOrders } from "./server/billable.ts";
 import { listCreditNotes } from "./server/credit-notes.ts";
 import { createDraft, invoiceSummaries, loadInvoice } from "./server/invoices.ts";
 import { invoice, invoiceLine } from "./server/schema.ts";
@@ -28,7 +28,15 @@ export const getInvoices = query(async () => invoiceSummaries());
 /** One invoice with its customer, lines and totals, and the organization that sends it. */
 export const getInvoice = query(v.string(), async (number) => {
 	const tenant = currentTenant();
-	return { ...(await loadInvoice(number)), organization: tenant.name };
+	const found = await loadInvoice(number);
+	const { status, lines } = found.invoice;
+	const changed = isEditable(status) ? await changedOrders(lines) : [];
+	return {
+		...found,
+		organization: tenant.name,
+		/** A draft's orders that cost something else now than it bills, before VAT. */
+		changed: changed.map(({ id, number, billed, total }) => ({ id, number, billed, total })),
+	};
 });
 
 /** The customers to choose from for a new invoice. */

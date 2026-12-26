@@ -24,7 +24,11 @@ Breng de factuur eerst uit. Kies **Factuur mailen** bij een uitgebrachte of beta
   afgeronde opdrachten die nog niet gefactureerd zijn, geprijsd precies zoals op hun pagina
   (arbeid, de kosten die andere modules toevoegen, en correcties zoals wat een servicecontract
   inbegrijpt), en vergoedingen die andere modules aanbieden, zoals het maandbedrag van een
-  contract. Je kunt eigen regels toevoegen, zoals reiskosten.
+  contract. Je kunt eigen regels toevoegen, zoals reiskosten. Kost een opdracht op een concept
+  later iets anders, bijvoorbeeld doordat er een onderdeel bij komt of een uurtarief verandert, dan meldt het concept dat
+  met het oude en het nieuwe bedrag. Kies **Bedragen bijwerken** om het over te nemen,
+  of **Oude bedragen houden**, bijvoorbeeld voor werk van voor een tariefsverhoging. Tot je kiest,
+  kan het concept niet worden verstuurd.
 - **Een status die je kunt volgen.** Een concept wordt **verstuurd**: het krijgt de datum van
   vandaag, kan niet meer worden gewijzigd, en de opdrachten erop worden Gefactureerd. Daarna is het
   **Verzonden**, wordt het **Achterstallig** op de dag na de vervaldatum (berekend, niet
@@ -88,7 +92,7 @@ creditnota), zodat ze de tabellen van Facturatie nooit rechtstreeks lezen.
   regels.
 - <SourceLink path="src/modules/invoices/server/billable.ts">billable.ts</SourceLink>: waarvoor een
   klant gefactureerd kan worden.
-- <SourceLink path="src/modules/invoices/server/invoices.ts" line={277}>issueInvoice()</SourceLink>:
+- <SourceLink path="src/modules/invoices/server/invoices.ts" line={373}>issueInvoice()</SourceLink>:
   versturen.
 - <SourceLink path="src/modules/invoices/bulk-actions/orders.list.bulk.ts">orders.list.bulk.ts</SourceLink>:
   de bulkactie.
