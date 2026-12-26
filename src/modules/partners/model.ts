@@ -44,6 +44,7 @@ export const closed = (status: Progress) =>
 	status === "withdrawn" || status === "rejected" || status === "cancelled";
 export interface UsedPart {
 	name: string;
+	/** Empty for a part that isn't in their catalogue. */
 	sku: string;
 	quantity: number;
 	unit: string;

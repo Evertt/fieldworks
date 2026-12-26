@@ -384,6 +384,7 @@
 	"wiki_table_invoice_line": "One line of an invoice, for an order, another module’s fee or typed by hand.",
 	"wiki_table_invoicing_settings": "The VAT rate, payment term and from when fees are billed.",
 	"wiki_table_location_document": "A plan or instructions for a location.",
+	"wiki_table_loose_part": "A part used on an order that isn't in the catalogue, with its price once the office gave it one.",
 	"wiki_table_maintenance_plan": "How often a unit is serviced, and when it’s next due.",
 	"wiki_table_maintenance_settings": "Whether due maintenance becomes an order by itself, and how early.",
 	"wiki_table_material": "A part or consumable, with its price and current stock.",

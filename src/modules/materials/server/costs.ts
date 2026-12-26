@@ -12,7 +12,7 @@ import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 
 import { formatQuantity } from "../display.ts";
-import { material, orderLine } from "./schema.ts";
+import { loosePart, material, orderLine } from "./schema.ts";
 
 /** The current tenant's order lines added up per order, of the orders with these ids. */
 const totalsOf = (ids: number[]) =>
@@ -43,9 +43,22 @@ const linesOf = (ids: number[]) =>
 		.where(and(inTenant(orderLine), inList(orderLine.orderId, ids)))
 		.orderBy(asc(orderLine.id));
 
+/** The parts outside the catalogue on the orders with these ids. */
+const loosePartsOf = (ids: number[]) =>
+	db
+		.select()
+		.from(loosePart)
+		.where(and(inTenant(loosePart), inList(loosePart.orderId, ids)))
+		.orderBy(asc(loosePart.id));
+
+/** What one comes to: nothing until it has a price. */
+const looseAmount = (part: { quantity: number; unitPrice: number | null }) =>
+	part.unitPrice === null ? 0 : lineAmount(part.quantity, part.unitPrice);
+
 /**
  * The materials of each of `orders` as a cost: their lines' total (nothing for an order without
- * lines), and with `items` the lines themselves, linking to their materials.
+ * lines) and that of the parts outside the catalogue, open while one of those has no price; with
+ * `items` the lines themselves, linking to their materials.
  */
 export async function materialCosts({
 	orders,
@@ -55,12 +68,27 @@ export async function materialCosts({
 	items: boolean;
 }): Promise<Map<number, OrderCost>> {
 	const ids = orders.map((order) => order.id);
-	const [totals, lines] = await Promise.all([totalsOf(ids), items ? linesOf(ids) : []]);
+	const [totals, lines, loose] = await Promise.all([
+		totalsOf(ids),
+		items ? linesOf(ids) : [],
+		loosePartsOf(ids),
+	]);
 	const totalOf = new Map(totals.map((row) => [row.orderId, row.total]));
 	const linesByOrder = Map.groupBy(lines, (line) => line.orderId);
+	const looseByOrder = Map.groupBy(loose, (part) => part.orderId);
 	return new Map(
 		ids.map((id) => {
-			const cost: OrderCost = { label: m.materials_cost_label(), amount: totalOf.get(id) ?? 0 };
+			const parts = looseByOrder.get(id) ?? [];
+			const cost: OrderCost = {
+				label: m.materials_cost_label(),
+				amount: parts.reduce((sum, part) => sum + looseAmount(part), totalOf.get(id) ?? 0),
+			};
+			const unpriced = parts.filter((part) => part.unitPrice === null);
+			if (unpriced.length) {
+				cost.open = m.materials_loose_unpriced({
+					parts: unpriced.map((part) => part.name).join(", "),
+				});
+			}
 			if (items) {
 				cost.empty = m.materials_order_no_lines();
 				cost.items = (linesByOrder.get(id) ?? []).map((line) => ({
@@ -72,6 +100,16 @@ export async function materialCosts({
 					unitPrice: line.unitPrice,
 					amount: lineAmount(line.quantity, line.unitPrice),
 				}));
+				cost.items.push(
+					...parts.map((part) => ({
+						key: `loose:${part.id}`,
+						label: part.name,
+						detail: m.materials_loose_detail(),
+						quantity: formatQuantity(part.quantity, part.unit),
+						unitPrice: part.unitPrice,
+						amount: looseAmount(part),
+					})),
+				);
 			}
 			return [id, cost];
 		}),

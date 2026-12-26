@@ -11,7 +11,6 @@ import { equipment } from "#lib/server/db/schema.ts";
 import {
 	type ColumnSqlContribution,
 	columnSql,
-	moduleFacets,
 	moduleValues,
 } from "#lib/server/lists/column-sql.ts";
 import { withModuleColumns } from "#lib/server/lists/module-columns.ts";
@@ -222,7 +221,7 @@ describe("planList with module columns", () => {
 	});
 });
 
-describe("moduleValues and moduleFacets", () => {
+describe("the modules' values and counts", () => {
 	test("give the page's values of the modules' columns, in the tenant", async () => {
 		const values = await moduleValues(unitSql(), [1, 3, 4]);
 		expect(Object.fromEntries(values)).toEqual({
@@ -234,9 +233,7 @@ describe("moduleValues and moduleFacets", () => {
 
 	test("count the rows under their filters' values", async () => {
 		const listSql = unitSql();
-		expect(
-			await planList(listSql, { q: "", filters: {} }).facets(moduleFacets(listSql) as never),
-		).toEqual({
+		expect(await planList(listSql, { q: "", filters: {} }).facets({} as never)).toEqual({
 			"gadgets.rating": { high: 1, low: 1, none: 1 },
 		});
 	});

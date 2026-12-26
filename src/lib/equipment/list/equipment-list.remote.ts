@@ -21,7 +21,6 @@ import {
 	facetOptionsInput,
 	listTarget,
 	refreshRequested,
-	moduleFacets,
 	moduleValues,
 	planList,
 } from "#lib/server/lists/index.ts";
@@ -103,16 +102,12 @@ export const getEquipmentList = forMembers.query(equipmentList.query, (input) =>
  * the list's filters: of those matching the search and the other filters. The filters on customers
  * and locations count theirs with their options (below).
  */
-export const getEquipmentFacets = forMembers.query(equipmentList.where, async (where) => {
-	const listSql = equipmentSql();
-	const counts = await planList(listSql, where).facets({
+export const getEquipmentFacets = forMembers.query(equipmentList.where, (where) => {
+	return planList(equipmentSql(), where).facets({
 		category: equipment.categoryId,
 		status: equipment.status,
 		manufacturer: manufacturerOrNone,
-		// And the tenant's modules' columns, by their ids (the type names the list's own only).
-		...(moduleFacets(listSql) as Record<never, never>),
 	});
-	return counts as typeof counts & { readonly [moduleColumn: string]: Record<string, number> };
 });
 
 // The options of the list's filters on related records, each with how many units have it under

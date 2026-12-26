@@ -70,7 +70,7 @@ The parts, in the order a list is built:
 4. **`<ListLayout>`** and **`<ListToolbar>`** draw the toolbar, the filters from the definition, the
    rows and the bulk-action bar.
 5. On the server, **`planList()`** turns the URL's query into SQL for the rows, the counts and the
-   filter options. See <SourceLink path="src/lib/server/lists/plan.ts" line={493}>planList</SourceLink>.
+   filter options. See <SourceLink path="src/lib/server/lists/plan.ts" line={497}>planList</SourceLink>.
 
 The orders list (<SourceLink path="src/lib/orders/list/orders-list.ts">orders-list.ts</SourceLink>)
 is the server example, and the customers list
@@ -79,6 +79,6 @@ client one. A guard spec (`src/tests/unit/lists.spec.ts`) refuses a hand-written
 and names the file and line.
 
 Modules add columns to a core list (the equipment list gets the condition, maintenance and checklists
-modules' columns when a tenant has those modules) through an extension point; see [extension points](/wiki/internals/extension-points).
+modules' columns when a tenant has those modules, the orders list your own statuses) through an extension point; see [extension points](/wiki/internals/extension-points).
 
 <DocsPointer doc="docs/agents/lists.md" />

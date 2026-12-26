@@ -25,6 +25,7 @@ const allowed = new Set([
 	"src/lib/orders/ui/order-tags.svelte",
 	// One of the tenant's own statuses: its name and tone are what they chose, not an enum's.
 	"src/modules/automations/settings/status-row.svelte",
+	"src/modules/automations/ui/status-cell.svelte",
 	// A checklist's outcome: a count of rejected points, not a value.
 	"src/modules/checklists/ui/outcome-badge.svelte",
 	// The door-open bands of the legend, each with its own text.

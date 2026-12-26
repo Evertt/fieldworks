@@ -9,6 +9,8 @@ import {
 } from "#lib/components/data-table/list-definition.ts";
 import { orderPriorities, orderStatuses, orderTypes } from "#lib/models.ts";
 
+import { points } from "../extensions.ts";
+
 /**
  * The orders list: what it sorts, groups and filters by, and with which values. The page, the
  * table, the server's SQL (`ordersSql` in `server/list-sql.ts`) and the bulk commands read it.
@@ -34,4 +36,6 @@ export const ordersList = defineList({
 		total: { filter: moneyRange },
 	},
 	defaults: { sort: [{ id: "createdAt", desc: true }] },
+	// The tenant's modules may add columns, e.g. automations' own status.
+	moduleColumns: points.list.columns,
 });

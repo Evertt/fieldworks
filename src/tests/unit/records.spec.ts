@@ -126,6 +126,7 @@ const dialogs: Record<string, string[]> = {
 	"modules/energy/setup/door-dialog.svelte": ["saveEnergyDoor"],
 	"modules/energy/setup/zone-dialog.svelte": ["saveEnergyZone"],
 	"modules/maintenance/form/plan-dialog.svelte": ["updatePlan", "createPlan"],
+	"modules/materials/loose/loose-part-dialog.svelte": ["save"],
 	"modules/materials/settings/place-dialog.svelte": ["storePlace"],
 	"modules/parts-shop/form/product-dialog.svelte": ["saveShopProduct"],
 	"modules/purchasing/purchase-dialog.svelte": ["storePurchase"],

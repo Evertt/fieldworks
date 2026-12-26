@@ -66,7 +66,10 @@ export function withModuleColumns<C>(
 			),
 		},
 		modules: Object.fromEntries(
-			added.map(({ column, value, facet }) => [column.id, { value, ...(facet ? { facet } : {}) }]),
+			added.map(({ column, value, facet, records }) => [
+				column.id,
+				{ value, ...(facet ? { facet } : {}), ...(records ? { records } : {}) },
+			]),
 		),
 	};
 }

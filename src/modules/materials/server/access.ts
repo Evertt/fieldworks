@@ -7,14 +7,18 @@
  * order. Only the office reads and changes `order_line`; an engineer sees their orders' lines
  * through the order. A customer's contact sees neither.
  */
-import { type AccessRule, rows } from "#lib/server/access/rules.ts";
+import { sql } from "drizzle-orm";
+
+import { type AccessRule, partOf, rows } from "#lib/server/access/rules.ts";
 
 import type { materialSubjects } from "../activity.ts";
-import { material, orderLine, stockLocation } from "./schema.ts";
+import { loosePart, material, orderLine, stockLocation } from "./schema.ts";
 
 export const materialAccess = {
 	material: rows(material, material.id, { office: true, engineer: true }),
 	order_line: rows(orderLine, orderLine.materialId, { office: true }),
+	// A record of its own, so it does say whose order it's on: the engineer's own orders' are theirs.
+	loose_part: partOf("order", loosePart, loosePart.orderId, { customer: () => sql`0` }),
 	// Whose van is whose is no secret among engineers; only managers keep the list.
 	stock_location: rows(
 		stockLocation,

@@ -33,6 +33,7 @@
 	"invoices_unknown_customer": "Onbekende klant",
 	"invoices_billed_meanwhile": "Een deel hiervan staat intussen op een andere factuur. Laad de pagina opnieuw en probeer het nog eens.",
 	"invoices_only_billable_orders": "Alleen afgeronde opdrachten van de klant die nog niet gefactureerd zijn",
+	"invoices_order_open": "Opdracht {number} kan nog niet gefactureerd worden. {why}",
 	"invoices_only_billable_items": "Alleen posten van de klant die nog niet gefactureerd zijn",
 	"invoices_choose_something": "Kies minstens één opdracht of post om te factureren",
 	"invoices_choose_to_add": "Kies opdrachten of posten om toe te voegen",

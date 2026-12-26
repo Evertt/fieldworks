@@ -549,7 +549,7 @@ fills slots of a module it requires and of one it enhances (`partner-programme.c
 customer portal, and seeds data that changes another module's draft (the programme's spends that
 are its orders, `orderSpends`, and the materials' reservations, `movements`).
 Extension points are added with the first module that needs them. Not there yet: several `nav`
-entries per module, grouping by a module's column, module columns in core lists other than equipment's,
+entries per module, grouping by a module's column, module columns in core lists other than equipment's and the orders',
 module filters and row actions in tables, an `orders.created` event, `order.actions`-style slots,
 slot options (order, roles), `settings.cards`, and a save hook for other records than orders.
 

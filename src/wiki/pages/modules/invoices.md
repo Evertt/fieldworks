@@ -83,7 +83,7 @@ invoice card. For modules that require invoices there is an `api/` folder, for e
   lines.
 - <SourceLink path="src/modules/invoices/server/billable.ts">billable.ts</SourceLink>: what a customer
   can be billed for.
-- <SourceLink path="src/modules/invoices/server/invoices.ts" line={271}>issueInvoice()</SourceLink>:
+- <SourceLink path="src/modules/invoices/server/invoices.ts" line={277}>issueInvoice()</SourceLink>:
   issuing.
 - <SourceLink path="src/modules/invoices/bulk-actions/orders.list.bulk.ts">orders.list.bulk.ts</SourceLink>:
   the bulk action.

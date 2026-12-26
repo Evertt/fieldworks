@@ -5,12 +5,9 @@
 	import SettingsIcon from "@lucide/svelte/icons/settings";
 
 	import { getTenantModules } from "#lib/auth/session.remote.ts";
-	import { extendList } from "#lib/components/data-table/list-definition.ts";
 	import { listQueries } from "#lib/components/data-table/server-table.svelte.ts";
+	import { tenantList } from "#lib/components/data-table/tenant-list.ts";
 	import PageBanner from "#lib/components/page-banner.svelte";
-	import { columnContributions } from "#lib/extensions/contributions.gen.ts";
-	import { loadContributions } from "#lib/extensions/define.ts";
-	import { listColumns } from "#modules/condition/api/extensions.ts";
 	import {
 		getConditionCounts,
 		getConditionUnits,
@@ -26,16 +23,7 @@
 
 	// The list with the columns of the tenant's modules (checklists' inspection status), whose
 	// parameters the URL may hold.
-	// One `await` (`loadContributions()` awaits the modules itself): see one-await-per-derived.spec.ts.
-	const columns = $derived(
-		await loadContributions(columnContributions, listColumns, getTenantModules()),
-	);
-	const list = $derived(
-		extendList(
-			conditionList,
-			columns.flatMap(({ value }) => value ?? []),
-		),
-	);
+	const list = $derived(await tenantList(conditionList, getTenantModules()));
 	// The server filters, sorts and pages the units, as the URL says (see the orders page).
 	const units = listQueries(() => list, getConditionUnits, getConditionCounts);
 	/** The chosen customer, whose service history the log shows; everyone's without one. */

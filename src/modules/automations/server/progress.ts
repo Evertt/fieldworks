@@ -3,12 +3,13 @@
  * automation), and reading an order's history. The people's go through `setStatus()` (`engine.ts`),
  * which sets off the automations waiting for it.
  */
-import { and, desc, eq, type SQL } from "drizzle-orm";
+import { and, desc, eq, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { currentTenant, inTenant, isSystemUser, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
+import { order } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { orderProgress, progressStatus } from "./schema.ts";
@@ -30,10 +31,19 @@ export const progressOf = (orderId: number, where?: SQL, runner: Runner = db) =>
 		.where(and(inTenant(orderProgress), eq(orderProgress.orderId, orderId), where))
 		.orderBy(desc(orderProgress.id));
 
-/** Gives the tenant's `order` its status `statusId`, in `tx`. The caller checked the order. */
+/**
+ * The own status each order of a query on `order` has now (the last it got), as `field` says of its
+ * `progress_status` row: for the orders list's column. None (`null`) for an order without one.
+ */
+export const currentStatus = (field: SQLWrapper) =>
+	sql`(select ${field} from ${orderProgress} inner join ${progressStatus} on ${
+		tenantJoin(progressStatus, orderProgress.statusId)[1]
+	} where ${and(inTenant(orderProgress), eq(orderProgress.orderId, order.id))} order by ${orderProgress.id} desc limit 1)`;
+
+/** Gives the tenant's order `to` its status `statusId`, in `tx`. The caller checked the order. */
 export async function giveStatus(
 	tx: Transaction,
-	order: { id: number; number: string },
+	to: { id: number; number: string },
 	{ statusId, note }: { statusId: number; note: string | null },
 	by: "office" | "engineer" | "automation",
 ) {
@@ -47,7 +57,7 @@ export async function giveStatus(
 		.insert(orderProgress)
 		.values({
 			organizationId,
-			orderId: order.id,
+			orderId: to.id,
 			statusId,
 			note,
 			userId: system ? null : user.id,
@@ -57,7 +67,7 @@ export async function giveStatus(
 	await recordActivity(tx, {
 		action: "created",
 		subject: { type: "order_progress", id: given.id, label: status.name },
-		parent: orderSubject(order),
+		parent: orderSubject(to),
 		note,
 	});
 	return given;

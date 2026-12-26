@@ -1,20 +1,14 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import ClockIcon from "@lucide/svelte/icons/clock";
+	import HistoryIcon from "@lucide/svelte/icons/history";
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 	import PlayIcon from "@lucide/svelte/icons/play";
 	import TruckIcon from "@lucide/svelte/icons/truck";
 	import { toast } from "svelte-sonner";
 
-	import { ACCESS_REVOKED } from "#lib/activity/index.ts";
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
-	import {
-		onAnyChange,
-		onRecordChange,
-		refreshOnRecordChange,
-	} from "#lib/components/activity/change-feed.svelte.ts";
 	import Callout from "#lib/components/callout.svelte";
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
@@ -23,7 +17,7 @@
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatHours, formatTime } from "#lib/i18n/index.ts";
-	import { isDoneOrder } from "#lib/models.ts";
+	import { isDoneOrder, isOpenOrder } from "#lib/models.ts";
 	import {
 		OrderDocuments,
 		JobDetails,
@@ -44,6 +38,7 @@
 	import { dayLabel } from "../work.ts";
 	import type { PageProps } from "./$types";
 	import CompleteForm from "./complete-form.svelte";
+	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
 
 	let { params }: PageProps = $props();
@@ -68,45 +63,16 @@
 	// How often the modules' cards changed what the order may do (`changed()` of `portal.order`).
 	let partsChanged = $state(0);
 
-	/** The order was taken off the engineer: nothing more of it can be read, so nothing refreshes. */
-	let revoked = false;
-
-	// Live: the office rescheduling or changing the order, or its customer, shows without a reload.
-	// A change that takes the order off the engineer refreshes nothing (it would be a 404 before the
-	// notice below): `refreshOnRecordChange()` skips it.
-	refreshOnRecordChange(
-		() => ({ type: "order", id: order.id }),
-		() => getMyOrder(params.number).refresh(),
-	);
-	refreshOnRecordChange(
-		() => ({ type: "customer", id: order.customerId }),
-		() => {
-			if (!revoked) void getMyOrder(params.number).refresh();
-		},
-	);
-	// Its units and sites, as the work record found them (a unit added to the order is an order change).
-	const followed = $derived(
-		new Set([
+	// Live: the office rescheduling or changing the order, its customer, or its units and sites as the
+	// work record found them, shows without a reload (a unit added to the order is an order change).
+	followOrder(
+		() => order,
+		() => void getMyOrder(params.number).refresh(),
+		() => [
+			`customer/${order.customerId}`,
 			...order.units.map((unit) => `equipment/${unit.id}`),
 			...data.sites.map((site) => `site/${site.id}`),
-		]),
-	);
-	onAnyChange((change) => {
-		if (!revoked && followed.has(`${change.type}/${change.id}`)) {
-			void getMyOrder(params.number).refresh();
-		}
-	});
-
-	// The one thing the feed tells of an order that stops being theirs: it was taken off them. The
-	// page says so and leaves for the list, since it can read nothing more of the order.
-	onRecordChange(
-		() => ({ type: "order", id: order.id }),
-		(change) => {
-			if (change?.action !== ACCESS_REVOKED) return;
-			revoked = true;
-			toast.info(m.portal_order_access_revoked({ number: order.number }));
-			void goto(resolve("/(field)/my"));
-		},
+		],
 	);
 </script>
 
@@ -237,6 +203,15 @@
 		</dl>
 		<ContactButtons phone={contact.phone} email={contact.email} text />
 		<p class="text-sm text-muted-foreground tabular-nums">{contact.phone}</p>
+		{#if isOpenOrder(order.status)}<Button
+				href={resolve("/(field)/my/[number]/earlier", { number: order.number })}
+				variant="outline"
+				size="lg"
+				class="h-12"
+			>
+				<HistoryIcon data-icon="inline-start" />
+				{m.portal_earlier()}
+			</Button>{/if}
 	</Card.Content>
 </Card.Root>
 

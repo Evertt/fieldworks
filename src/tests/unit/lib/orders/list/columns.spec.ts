@@ -29,6 +29,7 @@ const order = (number: string, fields: Partial<OrderRow> = {}): OrderRow => ({
 	laborTotal: 6000,
 	total: 6000,
 	tags: [],
+	moduleValues: {},
 	...fields,
 });
 

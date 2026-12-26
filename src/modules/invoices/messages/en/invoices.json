@@ -33,6 +33,7 @@
 	"invoices_unknown_customer": "Unknown customer",
 	"invoices_billed_meanwhile": "Some of these were billed on another invoice meanwhile. Reload and try again.",
 	"invoices_only_billable_orders": "Only the customer's completed orders that aren't billed yet",
+	"invoices_order_open": "Order {number} can't be invoiced yet. {why}",
 	"invoices_only_billable_items": "Only the customer's items that aren't billed yet",
 	"invoices_choose_something": "Choose at least one order or item to bill",
 	"invoices_choose_to_add": "Choose orders or items to add",

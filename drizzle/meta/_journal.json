@@ -491,6 +491,13 @@
       "when": 1798200021640,
       "tag": "0069_days-per-engineer",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "6",
+      "when": 1798241166656,
+      "tag": "0070_add-loose-parts",
+      "breakpoints": true
     }
   ]
 }

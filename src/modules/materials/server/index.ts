@@ -26,13 +26,17 @@ import { materialArticles } from "./articles.ts";
 import { materialCosts } from "./costs.ts";
 import { saveOrderMaterials } from "./lines.ts";
 import { materialSearch } from "./list-sql.ts";
+import { loosePartsOn } from "./loose-parts.ts";
 import { refuseTakenName } from "./materials.ts";
 import { material, orderLine } from "./schema.ts";
 import { materialSheet } from "./sheet.ts";
 
-/** What was used on an order, without what it cost. */
-const materialsUsed = (runner: Runner, orderId: number) =>
-	runner
+/**
+ * What was used on an order, without what it cost: its materials, then the parts that aren't in the
+ * catalogue (without a SKU).
+ */
+async function materialsUsed(runner: Runner, orderId: number) {
+	const lines = await runner
 		.select({
 			name: material.name,
 			sku: material.sku,
@@ -43,6 +47,12 @@ const materialsUsed = (runner: Runner, orderId: number) =>
 		.innerJoin(...tenantJoin(material, orderLine.materialId))
 		.where(and(inTenant(orderLine), eq(orderLine.orderId, orderId)))
 		.orderBy(orderLine.id);
+	const loose = await loosePartsOn(orderId, runner);
+	return [
+		...lines,
+		...loose.map(({ name, unit, quantity }) => ({ name, sku: "", unit, quantity })),
+	];
+}
 
 export default defineServerModule("materials", [
 	contribute(searchSources, () => [materialSearch()]),
@@ -57,7 +67,7 @@ export default defineServerModule("materials", [
 		const used = await materialsUsed(runner, orderId);
 		if (!used.length) return [];
 		const lines = used.map(({ name, sku, quantity, unit }) => ({
-			text: `${name} (${sku})`,
+			text: sku ? `${name} (${sku})` : name,
 			value: formatQuantity(quantity, unit),
 		}));
 		return [{ heading: m.materials_title(), lines }];

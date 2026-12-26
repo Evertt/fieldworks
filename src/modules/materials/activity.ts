@@ -70,4 +70,22 @@ export const materialSubjects = {
 			},
 		},
 	},
+	/** A part on an order that isn't in the catalogue, by its name. */
+	loose_part: {
+		noun: m.materials_activity_subject_loose_part,
+		onParentPage: true,
+		besidesForm: true,
+		fields: {
+			name: { label: m.materials_loose_name },
+			quantity: {
+				label: m.materials_activity_field_quantity,
+				format: (value) => formatNumber(Number(value)),
+			},
+			unit: { label: m.materials_activity_field_unit, format: unit },
+			unitPrice: {
+				label: m.materials_activity_field_unit_price,
+				format: (value) => formatCents(Number(value)),
+			},
+		},
+	},
 } satisfies Record<string, SubjectType>;

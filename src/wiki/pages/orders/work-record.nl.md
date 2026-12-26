@@ -40,6 +40,10 @@ Vier schermen tonen het, en geen twee precies hetzelfde:
 - **De afgedrukte werkbon** toont de tijd, geen notities en niet wie de aftekening vastlegde, en noemt de
   monteur met zijn volledige naam. De apparaten staan erop zoals de klant ze ziet.
 
+Een monteur kan ook terugkijken. **Eerder werk hier** bij zijn opdracht toont wat er eerder voor die
+klant is gedaan, door hemzelf of een collega: de notities, de apparaten, wie het deed en de gebruikte
+materialen, zonder prijzen, tijden of handtekeningen.
+
 Zo leest een klant nooit de notities van een monteur, ziet een monteur niet wie op kantoor de
 aftekening vastlegde, en ziet alleen het kantoor de garantiedatum van een apparaat. De afgedrukte
 **werkbon** gaat naar de klant, dus hij is geschreven zoals de klant hem ziet, met de monteur bij
@@ -78,7 +82,7 @@ van de checklistsmodule (`loadWorkOrder`). Elk leest zijn eigen kopgegevens erna
 van de scope.
 
 **Wie wat ziet, is één tabel.** `audiences` in hetzelfde bestand is de enige plek die het zegt:
-`office`, `engineer`, `customer` en `workOrder`, elk met `notes`, `time`, `collectedBy`, `engineer` en
+`office`, `engineer`, `colleague` (eerder werk), `customer` en `workOrder`, elk met `notes`, `time`, `collectedBy`, `engineer` en
 `units`. Een sleutel waar de tabel nee tegen zegt, zit niet in het _type_ van `WorkRecord<A>`. Het
 verslag van een klant heeft helemaal geen eigenschap `notes`, dus een pagina kan die niet per
 ongeluk tonen. Een nieuwe kolom die een portaal niet mag zien, wordt een sleutel in de tabel, geen
@@ -91,6 +95,7 @@ dat zegt wie welke gegevens mag lezen of wijzigen) om de voorwaarde voor de opdr
 
 - `await officeOrder(number)`: de opdracht van de tenant, de organisatie;
 - `await engineerWork(ref)`: de eigen opdracht van de monteur;
+- `await colleagueWork(ref, number)`: een afgeronde opdracht van dezelfde klant als die van de monteur;
 - `await customerWork(access, number)`: die van de klant, met alleen de apparaten op de vestigingen
   van het klantcontact;
 - `await printedWorkOrder(ref, viewer)`: voor het kantoor elke opdracht; voor een monteur en een
@@ -120,8 +125,8 @@ Claude de notities en bevindingen als gegevens en schrijft het oordeel, de reden
 vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={75}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={377}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={78}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={406}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={178} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={247} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />
