@@ -59,9 +59,10 @@ export interface DataTableColumnMeta {
 	 * row, if that isn't the first column; `corner`, across from it (the row's status, one column at
 	 * most); `plain`, without its label and cut off if it's long, for names that speak for themselves
 	 * (a customer, a type; `column.enum()`'s default). Otherwise its value follows its label, in full.
-	 * A cell without a value isn't shown, unless the column has a name for that (`none`).
+	 * A cell without a value isn't shown, unless the column has a name for that (`none`); with `filled`
+	 * it isn't then either: the name is only its filter's.
 	 */
-	card?: "title" | "corner" | "plain";
+	card?: "title" | "corner" | "plain" | "filled";
 	/** Right-align numeric columns. */
 	align?: "start" | "end";
 	/**

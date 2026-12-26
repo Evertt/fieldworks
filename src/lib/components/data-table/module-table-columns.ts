@@ -27,7 +27,8 @@ function moduleTableColumns<TData extends RowData & WithModuleValues>(
 			meta: {
 				label: module.label,
 				...options.meta,
-				...(module.none ? { none: module.none } : {}),
+				// Their cells show nothing without a value: `none` is for the filter.
+				...(module.none ? { none: module.none, card: "filled" as const } : {}),
 				// The filter's options, named as the module says (read when shown).
 				...(module.filter?.values
 					? {

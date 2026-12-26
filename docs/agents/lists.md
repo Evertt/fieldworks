@@ -70,7 +70,8 @@ what only it knows: its cell, label, search (`enableGlobalFilter`), and:
   CSS): `title` for what identifies the row, if that isn't the first column; `corner` for its status,
   across from it; `plain` for a name that needs no label (a customer, an enum by default), cut off if
   it's long. Other columns follow their label, in full. A cell without a value is left out: name that
-  with `meta.none` if it says something ("Standalone").
+  with `meta.none` if it says something ("Standalone"), or keep it out with `filled` if that's only the
+  filter's name for it (a module's column).
 
 A row's record opens (Enter, a tap on its card) by the row's first link to a page; if it opens in a
 dialog, put `data-row-open` on the button that does.

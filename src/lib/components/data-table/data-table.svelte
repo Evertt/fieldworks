@@ -123,8 +123,8 @@
 		if (id === ACTIONS_COLUMN) return "actions";
 		if (id === title?.id) return "title";
 		// Without a value there's nothing to say, unless the column has a name for that.
-		if (accessorFn && !none && (value ?? "") === "") return "empty";
-		return card ?? "label";
+		if (accessorFn && (!none || card === "filled") && (value ?? "") === "") return "empty";
+		return card === "filled" || !card ? "label" : card;
 	}
 
 	const pinning = createPinning(table);
