@@ -88,8 +88,8 @@
 			"declarations": ["input count", "local countPlural = count: plural"],
 			"selectors": ["countPlural"],
 			"match": {
-				"countPlural=one": "{orders} is gewijzigd sinds die op deze factuur staat; werk eerst de bedragen bij",
-				"countPlural=*": "{orders} zijn gewijzigd sinds ze op deze factuur staan; werk eerst de bedragen bij"
+				"countPlural=one": "{orders} kost nu iets anders dan op deze factuur; werk eerst de bedragen bij",
+				"countPlural=*": "{orders} kosten nu iets anders dan op deze factuur; werk eerst de bedragen bij"
 			}
 		}
 	],
@@ -98,14 +98,15 @@
 			"declarations": ["input count", "local countPlural = count: plural"],
 			"selectors": ["countPlural"],
 			"match": {
-				"countPlural=one": "Een opdracht is gewijzigd sinds die op dit concept staat",
-				"countPlural=*": "Er zijn opdrachten gewijzigd sinds ze op dit concept staan"
+				"countPlural=one": "Een opdracht kost nu iets anders dan op dit concept",
+				"countPlural=*": "Er zijn opdrachten die nu iets anders kosten dan op dit concept"
 			}
 		}
 	],
 	"invoices_changed_description": "Bedragen zijn exclusief btw. Werk ze bij voordat je de factuur verstuurt.",
 	"invoices_update_amounts": "Bedragen bijwerken",
 	"invoices_amounts_updated": "Bedragen bijgewerkt",
+	"invoices_order_moved": "{number} is nu een opdracht van een andere klant; haal die eerst van deze factuur",
 	"invoices_amount_change": "{from} → {to}",
 	"invoices_invoice_number": "Factuur {number}",
 	"invoices_line_costs_labour": "{costs} en arbeid",

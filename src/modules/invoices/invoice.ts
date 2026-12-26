@@ -139,14 +139,6 @@ export function orderLines(
 	return lines;
 }
 
-/**
- * Whether an order's lines on an invoice (in their order) are what `orderLines()` made of it, so
- * they should still say what it costs. Not those of an invoice imported from another system, which
- * bill the order at amounts agreed there.
- */
-export const pricedHere = (lines: readonly { description: string }[], number: string) =>
-	!!lines[0]?.description.startsWith(`${number}: `);
-
 /** The line for another module's billable item. */
 export const itemLine = (item: {
 	reference: string;

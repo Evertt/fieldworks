@@ -7,7 +7,7 @@ import { beforeEach, expect, test } from "vite-plus/test";
 
 import { addLine, updateAmounts } from "#modules/invoices/detail/draft.remote.ts";
 import { issueInvoice, voidInvoice } from "#modules/invoices/invoice-status.remote.ts";
-import { createInvoice, getInvoice } from "#modules/invoices/invoices.remote.ts";
+import { createInvoice, getBillable, getInvoice } from "#modules/invoices/invoices.remote.ts";
 import {
 	as,
 	data,
@@ -99,7 +99,7 @@ test("a changed order is shown, stops issuing, and is updated in its place, logg
 		status: 400,
 		issues: [
 			{
-				message: `${first.number} changed since it was put on this invoice; update the amounts first`,
+				message: `${first.number} costs something else now than on this invoice; update the amounts first`,
 			},
 		],
 	});
@@ -140,12 +140,89 @@ test("the amounts aren't updated while a part has no price", async () => {
 	await rows("delete from loose_part where id = ?", [open]);
 });
 
-test("an imported invoice keeps its own amounts, and can be issued", async () => {
+test("an order that is another customer's by now isn't put on it", async () => {
+	await addPart(first);
+	const other = await value<number>(
+		"select id from customer where organization_id = ? and id <> ? limit 1",
+		[northId, first.customerId],
+	);
+	const move = (to: number) =>
+		rows(`update "order" set customer_id = ? where id = ?`, [to, first.id]);
+	const before = await invoiceSnapshot(draft.id);
+	// Its units and site are the customer's: only its own row matters here.
+	await rows("delete from order_unit where order_id = ?", [first.id]);
+	await rows("delete from order_site where order_id = ?", [first.id]);
+	await move(other!);
+	expect(await update()).toMatchObject({
+		status: 400,
+		issues: [
+			{
+				message: `${first.number} is another customer's order now; remove it from this invoice first`,
+			},
+		],
+	});
+	expect(await invoiceSnapshot(draft.id)).toEqual(before);
+	await move(first.customerId);
+});
+
+test("an order gains and loses an adjustment, and its other lines keep their rows", async () => {
+	const before = await linesOf(draft.id);
+	// As if a contract had covered part of it when it was put on the draft.
+	const [line] = before;
 	await rows(
-		"update invoice_line set description = 'Agreed price', amount = 1 where order_id = ?",
-		[first.id],
+		`insert into invoice_line (organization_id, invoice_id, description, quantity, unit_price, amount, order_id)
+		 values (?, ?, 'Covered', 1, -100, -100, ?)`,
+		[northId, draft.id, line.order_id],
+	);
+	await update();
+	expect(await linesOf(draft.id)).toEqual(before);
+});
+
+test("an imported invoice keeps its own amounts, and can be issued", async () => {
+	const [line] = await linesOf(draft.id);
+	await rows("update invoice_line set amount = 1 where id = ?", [line.id]);
+	expect((await load()).changed).toHaveLength(1);
+	await rows(
+		`insert into import_record (organization_id, source, target, locator, source_hash, target_hash)
+		 values (?, 'test/invoice_line/1', 'invoice_line', ?, '', '')`,
+		[northId, JSON.stringify({ id: line.id })],
 	);
 	expect((await load()).changed).toEqual([]);
 	expect(await issue()).toMatchObject({ status: 200 });
 	expect((await linesOf(draft.id))[0].amount).toBe(1);
+});
+
+test("an order a contract covers in part gets its price and what's covered of now", async () => {
+	const customers = await rows<{ id: number }>(
+		`select distinct customer_id as id from contract where organization_id = ?`,
+		[northId],
+	);
+	let covered: { id: number; total: number } | undefined;
+	for (const customer of customers) {
+		const { orders } = await as(north.member, () => data(getBillable, customer.id));
+		covered = orders.find((order) => order.lines.length > 1);
+		if (!covered) continue;
+		const made = await as(north.member, () =>
+			submit(createInvoice, {
+				customerId: String(customer.id),
+				orderIds: [String(covered!.id)],
+				items: [],
+			}),
+		);
+		draft = await invoiceOf(decodeURIComponent(made.location!.split("/").at(-1)!), northId);
+		break;
+	}
+	const ids = (await linesOf(draft.id)).map((line) => line.id);
+	expect((await load()).changed).toEqual([]);
+	await rows(
+		`insert into loose_part (organization_id, order_id, name, quantity, unit, unit_price)
+		 values (?, ?, 'Hinge bolt', 1, 'pcs', 400)`,
+		[northId, covered!.id],
+	);
+	const [changed] = (await load()).changed;
+	expect(changed).toMatchObject({ id: covered!.id, billed: covered!.total });
+	expect(await update()).toMatchObject({ status: 200 });
+	const after = await linesOf(draft.id);
+	expect(after.map((line) => line.id)).toEqual(ids);
+	expect(sumOf(after.filter((line) => line.order_id === covered!.id))).toBe(changed.total);
 });

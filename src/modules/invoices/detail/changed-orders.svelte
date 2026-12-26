@@ -9,7 +9,7 @@
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 	import { toast } from "svelte-sonner";
 
-	import { onAnyChange } from "#lib/components/activity/change-feed.svelte.ts";
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import Callout from "#lib/components/callout.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
@@ -23,9 +23,11 @@
 
 	const { invoice, changed } = $derived(data);
 
-	onAnyChange(({ type, id }) => {
-		if (type === "order" && invoice.lines.some((line) => String(line.orderId) === id))
-			void getInvoice(invoice.number).refresh();
+	// An engineer's rate is part of their orders' price.
+	refreshOnActivity(() => getInvoice(invoice.number).refresh(), {
+		types: ["order", "engineer"],
+		skip: ({ type, id }) =>
+			type === "order" && !invoice.lines.some((line) => String(line.orderId) === id),
 	});
 </script>
 
