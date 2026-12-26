@@ -11,6 +11,8 @@
 	import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
 	import type { Snippet } from "svelte";
 
+	import { growing } from "#lib/motion.ts";
+
 	import { getListSheet, hasListSheet } from "./sheet.ts";
 	import { useTableContext } from "./table.svelte.ts";
 
@@ -41,11 +43,26 @@
 	const table = useTableContext();
 	/** Until the rows of the latest choice are there, the count is still of the one before. */
 	const isLoading = $derived(hasListSheet() && getListSheet().loading);
+	/** Only a wait one would notice is said, so the button doesn't flicker at each choice. */
+	let isSlow = $state(false);
+	$effect(() => {
+		if (!isLoading) return;
+		const timer = setTimeout(() => (isSlow = true), 500);
+		return () => {
+			clearTimeout(timer);
+			isSlow = false;
+		};
+	});
 	const results = $derived(
-		isLoading
+		isSlow
 			? m.common_table_show_results_loading()
 			: m.common_table_show_results({ count: table.getRowCount() }),
 	);
+
+	let panel = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (panel) return growing(panel) ?? undefined;
+	});
 </script>
 
 <Dialog.Root bind:open>
@@ -55,6 +72,7 @@
 		{/snippet}
 	</Dialog.Trigger>
 	<Dialog.Content
+		bind:ref={panel}
 		class="grid-rows-[auto_minmax(0,1fr)_auto] gap-4 max-sm:max-h-[85dvh]"
 		showCloseButton={false}
 		data-list-sheet

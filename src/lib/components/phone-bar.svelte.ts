@@ -50,6 +50,8 @@ export function barHeading(): Attachment | undefined {
 	if (!inApp()) return undefined;
 	const bar = getBar();
 	return (heading) => {
+		// Until it's measured: a page opens at its top.
+		bar.headingInView = true;
 		const observer = new IntersectionObserver(
 			([entry]) => (bar.headingInView = entry.isIntersecting),
 			// Under the header, which is as high as its buttons and the status bar.

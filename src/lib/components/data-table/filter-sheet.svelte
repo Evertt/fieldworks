@@ -96,13 +96,17 @@
 			role="group"
 			aria-label={picked.title}
 			tabindex="-1"
-			in:fly={motion({ x: 40 })}
+			in:fly={motion({ x: 40, opacity: 0.3 })}
 			{@attach focusValues}
 		>
 			{@render picked.content()}
 		</div>
 	{:else}
-		<ul class="flex flex-col divide-y" in:fly={motion({ x: last ? -40 : 0 })} {@attach focusLast}>
+		<ul
+			class="flex flex-col divide-y"
+			in:fly={motion({ x: last ? -40 : 0, opacity: last ? 0.3 : 1 })}
+			{@attach focusLast}
+		>
 			{#each filters.all as filter (filter.columnId)}
 				<li>
 					<button

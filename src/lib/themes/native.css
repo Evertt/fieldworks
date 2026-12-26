@@ -525,10 +525,41 @@
 		color-mix(in oklab, var(--background) 80%, transparent) 70%
 	);
 }
+/* All of it follows from two numbers that move: how small it is (0 to 1), and at which tab the tint is.
+   So its glass, its tabs and the tint stay together on the way. */
+@property --small {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
+}
+@property --at {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
+}
 [data-app="ios"] [data-tab-bar] ul {
+	--small: 0;
+	--at: var(--tab);
+	/* Beside the glass: the scanner, if there is one. */
+	--aside: 0rem;
+	--glass: calc((100% - var(--aside)) * (1 - var(--small)) + 2.75rem * var(--small));
+	--slot: calc(
+		(100% - var(--aside) - 0.5rem) / var(--tabs) * (1 - var(--small)) + 2.25rem * var(--small)
+	);
+	--from: calc((100% - var(--aside) - 0.5rem) / var(--tabs) * (1 - var(--small)));
 	position: relative;
-	display: flex;
-	padding: 0.25rem;
+	display: block;
+	width: 100%;
+	height: calc(3.875rem - 1.125rem * var(--small));
+	transition:
+		--small var(--bar-ease),
+		--at 0.35s var(--spring);
+}
+[data-app="ios"][data-bars="small"] [data-tab-bar] ul {
+	--small: 1;
+}
+[data-app="ios"] [data-tab-bar] ul:has([data-apart]) {
+	--aside: 4.5rem;
 }
 [data-app="ios"] [data-tab-bar] ul::before,
 [data-app="ios"] [data-tab-bar] [data-apart] {
@@ -541,21 +572,24 @@
 [data-app="ios"] [data-tab-bar] ul::before {
 	content: "";
 	position: absolute;
-	inset: 0;
-}
-[data-app="ios"] [data-tab-bar] ul:has([data-apart])::before {
-	right: 4.5rem;
+	inset: 0 auto 0 0;
+	width: var(--glass);
 }
 [data-app="ios"] [data-tab-bar] li {
-	position: relative;
-	flex: 1 1 0;
+	position: absolute;
+	inset-block: 0.25rem;
+	left: calc(0.25rem + var(--from) * var(--i));
+	z-index: 1;
+	width: var(--slot);
 	pointer-events: auto;
 }
+/* The others go while it shrinks, before they'd lie on each other. */
+[data-app="ios"] [data-tab-bar] li:not([data-apart], [data-kept]) {
+	opacity: calc(1 - 2.5 * var(--small));
+}
 [data-app="ios"] [data-tab-bar] [data-apart] {
-	order: 1;
-	flex: none;
-	width: 3.875rem;
-	margin: -0.25rem -0.25rem -0.25rem 0.875rem;
+	inset: 0 0 0 auto;
+	width: calc(3.875rem - 1.125rem * var(--small));
 }
 [data-app="ios"] [data-tab-bar] [data-apart] [data-tab-label] {
 	/* Its name stays for who has it read out. */
@@ -583,29 +617,17 @@
 }
 /* The tint slides from the tab one leaves to the one one goes to. */
 [data-app="ios"] [data-tab-bar] ul::after {
-	--row: calc(100% - 0.5rem);
 	content: "";
 	position: absolute;
 	inset-block: 0.25rem;
-	left: 0.25rem;
-	width: calc(var(--row) / var(--tabs));
-	translate: calc(var(--tab) * 100%) 0;
+	left: calc(0.25rem + var(--from) * var(--at));
+	width: var(--slot);
 	border-radius: 9999px;
 	background-color: var(--tint);
 	pointer-events: none;
-	transition:
-		translate 0.35s var(--spring),
-		opacity 0.2s;
 }
-[data-app="ios"] [data-tab-bar] ul:has([data-apart])::after {
-	--row: calc(100% - 5rem);
-}
-[data-app="ios"] [data-tab-bar] ul[data-none]::after,
-[data-app="ios"][data-bars="small"] [data-tab-bar] ul::after {
+[data-app="ios"] [data-tab-bar] ul[data-none]::after {
 	opacity: 0;
-}
-[data-app="ios"][data-bars="small"] [data-tab-bar] a[aria-current] {
-	background-color: var(--tint);
 }
 /* On Android a tinted bar, the tab shown in a pill. */
 :root[data-app="android"]:has([data-tab-bar]) {
@@ -986,11 +1008,6 @@
 		scale var(--bar-ease),
 		opacity 0.2s;
 }
-[data-app="ios"] [data-tab-bar] :is(ul, li, a, [data-tab-label]),
-[data-app="ios"] [data-tab-bar] ul::before {
-	transition: var(--bar-ease);
-	transition-property: width, height, right, flex, margin, padding, opacity;
-}
 [data-app] [data-tab-bar] {
 	transition: translate var(--bar-ease);
 }
@@ -1035,10 +1052,25 @@
 [data-bars="small"] .app-bar {
 	translate: 0 -1.75rem;
 }
+[data-app] .app-bar h1 {
+	transform-origin: left;
+}
+/* Gone before the name crosses it, and back after. */
+[data-app] [data-app-bar-subtitle] {
+	transition:
+		translate var(--bar-ease),
+		scale var(--bar-ease),
+		opacity 0.15s 0.2s;
+}
+[data-bars="small"] [data-app-bar-subtitle] {
+	transition:
+		translate var(--bar-ease),
+		scale var(--bar-ease),
+		opacity 0.08s;
+}
 [data-bars="small"] .app-bar h1 {
 	translate: 0 0.875rem;
 	scale: 0.75;
-	transform-origin: left;
 }
 [data-bars="small"] .app-bar:not(:has([data-app-bar-back])) h1 {
 	scale: 0.55;
@@ -1083,44 +1115,18 @@
 	display: flex;
 	align-items: flex-end;
 }
-[data-app="ios"] [data-tab-bar] ul {
-	width: 100%;
-}
 [data-app="ios"] [data-tab-bar] a {
+	gap: calc(0.25rem * (1 - var(--small)));
 	width: 100%;
+	min-height: 0;
+}
+[data-app="ios"] [data-tab-bar] li:not([data-apart]) [data-tab-label] {
+	height: calc(0.6875rem * (1 - var(--small)));
+	opacity: calc(1 - 4 * var(--small));
 }
 /* (On a page of none of the tabs, to the first: `data-kept`, `routes/tab-bar.svelte`.) */
-[data-app="ios"][data-bars="small"] [data-tab-bar] {
-	& ul {
-		height: 2.75rem;
-	}
-	& ul::before {
-		right: calc(100% - 2.75rem);
-	}
-	& li:not([data-apart]) {
-		pointer-events: none;
-	}
-	& li:not([data-apart], [data-kept]) {
-		flex: 0 0 0;
-		width: 0;
-		overflow: hidden;
-		opacity: 0;
-	}
-	& li[data-apart] {
-		width: 2.75rem;
-	}
-	& [data-kept] a {
-		flex: none;
-		gap: 0;
-		width: 2.25rem;
-		min-height: 0;
-		padding: 0;
-		pointer-events: auto;
-	}
-	& [data-kept] [data-tab-label] {
-		height: 0;
-		opacity: 0;
-	}
+[data-app="ios"][data-bars="small"] [data-tab-bar] li:not([data-apart], [data-kept]) {
+	pointer-events: none;
 }
 /* What's at a page's foot (`footBar`, `#lib/components/foot-bar.ts`: its main button, a form's buttons)
    then comes down between the tab's circle and the scanner's, as the player does in Apple's Music;
@@ -1247,7 +1253,7 @@
 		:is(.group\/button, [data-work-card], [data-filter-chips] > *, [data-sort]):active:active {
 		scale: none;
 	}
-	[data-app] [data-tab-bar] ul::after {
+	[data-app] [data-tab-bar] ul {
 		transition: none;
 	}
 	[data-app="android"] [data-tab-bar] a[aria-current] [data-tab-icon] {

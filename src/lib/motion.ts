@@ -3,8 +3,28 @@
  * dialogs and the mobile app's own are in CSS (`routes/layout.css`, `#lib/themes/native.css`). Short, so it shows
  * where something comes from and never keeps one waiting, and still for who asked for less motion.
  */
+import type { Attachment } from "svelte/attachments";
 import { cubicOut } from "svelte/easing";
 import { prefersReducedMotion } from "svelte/motion";
+
+/** Lets an element go to the height that what it shows now takes, rather than jump there. */
+export const growing: Attachment<HTMLElement> = (element) => {
+	let height: number | undefined;
+	let going: Animation | undefined;
+	// Hears of it before it's drawn.
+	const observer = new ResizeObserver(() => {
+		if (going?.playState === "running") return;
+		const before = height;
+		height = element.offsetHeight;
+		if (!before || before === height || prefersReducedMotion.current) return;
+		going = element.animate([{ height: `${before}px` }, { height: `${height}px` }], {
+			duration: 280,
+			easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+		});
+	});
+	observer.observe(element);
+	return () => observer.disconnect();
+};
 
 /** A transition's settings, with the app's duration and easing. */
 export const motion = <Settings extends object>(settings: Settings) => ({

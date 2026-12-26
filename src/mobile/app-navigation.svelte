@@ -17,6 +17,7 @@
 	import { invoke, type PluginListener } from "@tauri-apps/api/core";
 	import { onMount } from "svelte";
 
+	import { playOnceDrawn } from "./frames.ts";
 	import { goBackTo, provideGoBack } from "./go-back.ts";
 	import { entryAt, opened, pageOf, type StackEntry, stepsBack, stepsBackTo } from "./stack.ts";
 	import { answerFromKept } from "./transport.ts";
@@ -147,19 +148,27 @@
 		root.dataset.moving = "";
 		await new Promise<void>((go) => {
 			const transition = document.startViewTransition(async () => {
+				// The bars are whole again on the next page (`app-bars.svelte`).
+				delete root.dataset.bars;
 				go();
-				// The screen stands still meanwhile, so not for a page that has to wait for the server:
-				// its skeleton moves in instead (`layout.css`).
-				const arrived = await Promise.race([
-					navigation.complete.then(
-						() => true,
-						() => false,
-					),
-					new Promise<false>((resolve) => setTimeout(() => resolve(false), 150)),
+				// The screen stands still meanwhile. A page that takes longer has its skeleton move in
+				// (`navigation-skeleton.svelte`), and is itself there as soon as it can.
+				await Promise.race([
+					navigation.complete.catch(() => {}),
+					new Promise((resolve) => setTimeout(resolve, isBack ? 300 : 200)),
 				]);
-				if (!arrived) transition.skipTransition();
 			});
-			transition.ready.catch(() => {});
+			transition.ready.then(
+				() =>
+					playOnceDrawn(
+						document
+							.getAnimations()
+							.filter(({ effect }) =>
+								(effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition"),
+							),
+					),
+				() => {},
+			);
 			void transition.finished
 				.catch(() => {})
 				.finally(() => {

@@ -7,13 +7,13 @@
 	were unread when it opened stay highlighted. Each shell gives its own remote functions.
 -->
 <script lang="ts" generics="Entry extends BellEntry">
-	import { afterNavigate } from "$app/navigation";
+	import { beforeNavigate } from "$app/navigation";
 	import BellIcon from "@lucide/svelte/icons/bell";
 	import { tick } from "svelte";
 
 	import { currentDay, getTimeZone } from "#lib/dates.ts";
 	import { formatDate, formatTimeAgo } from "#lib/i18n/index.ts";
-	import { motion } from "#lib/motion.ts";
+	import { growing } from "#lib/motion.ts";
 	import {
 		byDay,
 		notificationCategories,
@@ -82,15 +82,9 @@
 		await Promise.allSettled(opening.map(({ finished }) => finished));
 	}
 
-	/** Shows what was read, and lets the tray move to the height that takes. */
-	async function show(read: NonNullable<typeof tray>) {
-		const before = list?.offsetHeight;
+	function show(read: NonNullable<typeof tray>) {
 		isFull = read.entries.length <= inView;
 		tray = read;
-		await tick();
-		const after = list?.offsetHeight;
-		if (before && after && before !== after)
-			list?.animate([{ height: `${before}px` }, { height: `${after}px` }], motion({}).duration);
 		if (!isFull) setTimeout(() => (isFull = true), 400);
 	}
 
@@ -101,7 +95,7 @@
 	async function opened() {
 		tray = null;
 		const [read] = await Promise.all([load(), hasOpened()]);
-		await show(read);
+		show(read);
 		const newest = read.entries[0]?.id;
 		if (newest !== undefined && newest > Math.max(read.lastSeen, markedUpTo)) {
 			markedUpTo = newest;
@@ -110,8 +104,8 @@
 	}
 
 	let showing = $state(false);
-	// It led somewhere: out of the way of the page it led to.
-	afterNavigate(() => (showing = false));
+	// It leads somewhere: out of the way before the page it leads to comes.
+	beforeNavigate(() => (showing = false));
 
 	/** "Today", "Yesterday", or the date. */
 	function dayLabel(day: Temporal.PlainDate) {
@@ -168,6 +162,7 @@
 		<div
 			class="max-h-[min(28rem,70svh)] overflow-y-auto"
 			bind:this={list}
+			{@attach growing}
 			data-notification-tray
 			aria-busy={!tray}
 		>

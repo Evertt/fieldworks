@@ -9,6 +9,9 @@
 	import { refreshAll } from "$app/navigation";
 	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
 	import { onMount } from "svelte";
+	import { fade } from "svelte/transition";
+
+	import { motion } from "#lib/motion.ts";
 
 	/** On an iPhone the page itself gives way (`src-tauri/src/bounce.rs`), a part of how far the finger goes. */
 	const bounces = () => document.documentElement.dataset.app === "ios";
@@ -43,10 +46,17 @@
 		return isCovered || scrollY > 0 || refreshing ? undefined : "page";
 	}
 
+	/** Once the screen shows how things are now. */
+	const drawn = () =>
+		new Promise<void>((go) => requestAnimationFrame(() => requestAnimationFrame(() => go())));
+
 	async function refresh() {
 		refreshing = true;
+		// The page is on its way back: it stops where the spinner is before a long list's work begins.
+		await drawn();
 		// Long enough to see that it did something.
 		await Promise.allSettled([refreshAll(), new Promise((go) => setTimeout(go, 600))]);
+		await drawn();
 		refreshing = false;
 	}
 
@@ -191,6 +201,7 @@
 		class="pointer-events-none fixed inset-x-0 top-(--pull-top) z-40 flex justify-center"
 		role={refreshing ? "status" : undefined}
 		data-pull={refreshing ? "refreshing" : "pulling"}
+		out:fade={motion({})}
 	>
 		<span
 			class="flex size-10 items-center justify-center rounded-full border bg-card text-primary shadow-md"

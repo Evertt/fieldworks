@@ -56,13 +56,14 @@
 	<ul
 		class="grid h-full auto-cols-fr grid-flow-col"
 		style:--tabs={inRow.length}
-		style:--tab={inRow.findIndex(isCurrent)}
+		style:--tab={Math.max(0, inRow.indexOf(kept))}
 		data-none={!inRow.some(isCurrent) || undefined}
 	>
 		{#each tabs as tab (tab.id)}
 			{@const current = isCurrent(tab)}
 			<li
 				class="flex min-w-0"
+				style:--i={inRow.indexOf(tab)}
 				data-apart={tab.apart || tab.raised || undefined}
 				data-kept={tab === kept || undefined}
 			>

@@ -114,7 +114,8 @@
 									: "border-input [&_svg]:invisible",
 							)}
 						>
-							<CheckIcon class="size-3.5" />
+							<!-- Also on the row at hand, whose icons are dark. -->
+							<CheckIcon class="size-3.5 text-primary-foreground!" />
 						</div>
 						{#if option.icon}
 							<option.icon class="text-muted-foreground" />
