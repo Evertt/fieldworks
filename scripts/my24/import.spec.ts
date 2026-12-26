@@ -60,7 +60,14 @@ function fixture() {
 			{ equipment_id: 1, source: "checklist", created, replace_months: 0 },
 		],
 		equipment_building: [{ customer_id: 1, name: "Main" }],
-		equipment_location: [{ customer_id: 1, building_id: 1, name: "West" }],
+		equipment_location: [
+			{
+				customer_id: 1,
+				building_id: 1,
+				name: "West",
+				uuid: "0f8fad5b-d9cb-469f-a165-70867728950e",
+			},
+		],
 		equipment_equipment: [
 			{
 				customer_id: 1,
@@ -72,6 +79,7 @@ function fixture() {
 				price: "10.01",
 				price_currency: "EUR",
 				installation_date: date,
+				uuid: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
 			},
 		],
 		inventory_supplier: [
@@ -577,11 +585,11 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 			).toEqual(png);
 			expect(get("select * from customer where organization_id='b'")?.name).toBe("Untouched");
 		});
-		// Simulate a cutover started before buildings, replacement overrides and the map were added.
+		// Simulate a cutover started before buildings, replacement overrides, the map and old labels were added.
 		inspect((db) => {
 			for (const [table, columns, source] of [
-				["equipment", ["replace_on"], "88/equipment/1"],
-				["equipment_location", ["building"], "88/equipment_location/1"],
+				["equipment", ["replace_on", "old_qr_code"], "88/equipment/1"],
+				["equipment_location", ["building", "old_qr_code"], "88/equipment_location/1"],
 				["customer_site", ["latitude", "longitude"], "88/customer_site/customer_customer:1"],
 			] as const) {
 				const current = db
@@ -612,6 +620,14 @@ test("rehearses, imports and reconciles a tenant on a migrated libSQL file", asy
 			expect(db.prepare('select description from "order"').get()?.description).toBe("Revised");
 			expect(db.prepare("select stock from material").get()?.stock).toBe(10.15);
 			expect(db.prepare("select replace_on from equipment").get()?.replace_on).toBe("2026-02-28");
+			// What their labels hold, so those stay good.
+			expect(db.prepare("select old_qr_code from equipment").get()?.old_qr_code).toBe(
+				"7c9e6679-7425-40de-944b-e07fc1f90ae7",
+			);
+			expect(
+				db.prepare("select old_qr_code from equipment_location where old_qr_code is not null").get()
+					?.old_qr_code,
+			).toBe("0f8fad5b-d9cb-469f-a165-70867728950e");
 			expect(
 				db.prepare("select building from equipment_location where building is not null").get()
 					?.building,

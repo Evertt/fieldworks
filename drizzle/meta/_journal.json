@@ -505,6 +505,13 @@
       "when": 1798262617107,
       "tag": "0071_add-map",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1798263277479,
+      "tag": "0072_add-old-qr-codes",
+      "breakpoints": true
     }
   ]
 }

@@ -1,13 +1,14 @@
 // First: Temporal, where the runtime has none yet (Node 24), before any other module runs.
 import "temporal-polyfill/global";
 import { building } from "$app/env";
-import { DEV_REMOTE_DELAY_MS } from "$app/env/private";
+import { DEV_REMOTE_DELAY_MS, ORIGIN } from "$app/env/private";
 import { redirect } from "@sveltejs/kit";
 import { type Handle, type HandleServerError, sequence } from "@sveltejs/kit/hooks";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 
 import { loginUrl, shellOf } from "#lib/auth/index.ts";
 import { DENSITY_COOKIE, parseDensity } from "#lib/components/data-table/density.svelte.ts";
+import { oldLabelCode } from "#lib/equipment/index.ts";
 import { nameOrderTypesOnServer } from "#lib/orders/server/index.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { getTextDirection } from "#lib/paraglide/runtime.js";
@@ -82,6 +83,16 @@ const blockOrganizationEndpoints: Handle = ({ event, resolve }) => {
 	if (event.url.pathname.startsWith("/api/auth/organization/")) {
 		return new Response("Not found", { status: 404 });
 	}
+	return resolve(event);
+};
+
+/**
+ * A My24Service label's link (`/equipment:qr-scan:<uuid>`), once its host (`link.my24service.app`)
+ * leads here: on to the code's page at our own address, where the session is.
+ */
+const handleOldLabels: Handle = ({ event, resolve }) => {
+	const code = oldLabelCode(event.url.pathname);
+	if (code) redirect(302, new URL(`/q/${code}`, ORIGIN || event.url.origin));
 	return resolve(event);
 };
 
@@ -185,6 +196,7 @@ export const handle: Handle = sequence(
 	handleTimeZone,
 	handleTheme,
 	blockOrganizationEndpoints,
+	handleOldLabels,
 	handleBetterAuth,
 	handleGuard,
 );

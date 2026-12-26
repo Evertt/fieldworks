@@ -135,7 +135,7 @@ Keep the export for the full status text, individual receipt dates, internal des
 
 ### Building and room labels
 
-Export again to include `equipment_locationdocument` and its files. Each building becomes a scannable site location, even without rooms. Rooms retain the building name as a prefix and an editable field. Renaming a building does not rename its rooms. Check any suffixes added to distinguish duplicate names. Print new QR labels after cutover. Old deep links cannot authenticate against this app. Review plans before publication as everyone who can open the location can download them.
+Export again to include `equipment_locationdocument` and its files. Each building becomes a scannable site location, even without rooms. Rooms retain the building name as a prefix and an editable field. Renaming a building does not rename its rooms. Check any suffixes added to distinguish duplicate names. The labels on doors and units stay good: their ids come along (`uuid` to `old_qr_code`), and the portals' scanner opens them at once. A phone's own camera follows the link on the label, so it only gets here once `link.my24service.app` and `link.shltr-group.app` lead to Fieldworks (their DNS is with Branch now). New labels hold our own address. Review plans before publication as everyone who can open the location can download them.
 
 ### Yearly budgets
 

@@ -202,10 +202,10 @@ klantcontact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> en <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">de rollen</SourceLink>, met <code>isFieldEngineer()</code> en
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={155}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={166}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">de kaarten hierboven</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">het telefoonkader</SourceLink> en
   <SourceLink path="src/lib/themes/touch.css">de tikmaten</SourceLink>
-- <SourceLink path="src/routes/qr-scanner.ts" line={13}><code>scannedPath()</code></SourceLink>, wat de scanner opent
+- <SourceLink path="src/routes/qr-scanner.ts" line={14}><code>scannedPath()</code></SourceLink>, wat de scanner opent
 
 <DocsPointer doc="docs/agents/tenancy.md" section="Tenancy" />

@@ -254,6 +254,7 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 				building: building?.name ?? null,
 				name,
 				position: scaled(r.id),
+				old_qr_code: r.uuid || null,
 			}),
 		});
 	});
@@ -313,6 +314,7 @@ export function equipment(p: Plan, ownerOf: OwnerOf) {
 			replacement_months: r.default_replace_months ? scaled(r.default_replace_months) : null,
 			standard_hours: r.standard_hours || null,
 			price: r.price ? money(r, "price") : null,
+			old_qr_code: r.uuid || null,
 		});
 		units.set(r.id, {
 			id,

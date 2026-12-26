@@ -12,8 +12,8 @@ export const hash = (value: string | Uint8Array) =>
 const fingerprint = (value: unknown) => hash(JSON.stringify(value));
 /** The columns a table got after tenants were imported, empty in the rows there were. */
 const addedColumns: Record<string, string[]> = {
-	equipment: ["replace_on"],
-	equipment_location: ["building"],
+	equipment: ["replace_on", "old_qr_code"],
+	equipment_location: ["building", "old_qr_code"],
 	customer_site: ["latitude", "longitude"],
 };
 /** New columns appear on an existing row after migrating Fieldworks. Accept a

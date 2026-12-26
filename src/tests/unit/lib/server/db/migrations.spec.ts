@@ -822,6 +822,7 @@ test("0015_equipment-locations makes the units' places locations, keeping all th
 			"price",
 			"kind",
 			"replace_on",
+			"old_qr_code",
 		],
 	});
 	client.close();

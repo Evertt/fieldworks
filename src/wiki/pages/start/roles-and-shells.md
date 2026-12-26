@@ -191,10 +191,10 @@ customer's contact.
 - <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={155}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={166}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">the cards above</SourceLink>
 - <SourceLink path="src/routes/phone-frame.svelte">the phone frame</SourceLink> and
   <SourceLink path="src/lib/themes/touch.css">the tap sizes</SourceLink>
-- <SourceLink path="src/routes/qr-scanner.ts" line={13}><code>scannedPath()</code></SourceLink>, what the scanner opens
+- <SourceLink path="src/routes/qr-scanner.ts" line={14}><code>scannedPath()</code></SourceLink>, what the scanner opens
 
 <DocsPointer doc="docs/agents/tenancy.md" section="Tenancy" />

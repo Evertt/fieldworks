@@ -49,6 +49,13 @@ const qrToken = () =>
 		.default(sql`(lower(hex(randomblob(12))))`);
 
 /**
+ * The id in the QR code on a label from before Fieldworks (My24Service's, a UUID), for a record
+ * that was imported: the label stays good (`oldLabelCode()`, `#lib/equipment/qr.ts`). Two
+ * organizations may each have a record with one: a partner's copy of a unit has the label's.
+ */
+const oldQrCode = () => text("old_qr_code");
+
+/**
  * A named place at a customer's site, e.g. "Expeditie noord", "Dock 03" or "Kantoor 1e": where the
  * site's units are, with a QR code of its own (on the door, say) that opens it. The site's units
  * can be at one; a location with units can't be deleted. Its name is unique at its site, whatever
@@ -67,6 +74,7 @@ export const equipmentLocation = tenantTable(
 		/** Where it comes among the site's locations, from 0. */
 		position: integer("position").notNull(),
 		qrToken: qrToken(),
+		oldQrCode: oldQrCode(),
 		createdAt: createdAt(),
 	},
 	(table) => [
@@ -74,6 +82,7 @@ export const equipmentLocation = tenantTable(
 		uniqueIndex("equipment_location_site_id").on(table.siteId, table.id),
 		uniqueIndex("equipment_location_site_name").on(table.siteId, sql`lower(${table.name})`),
 		uniqueIndex("equipment_location_qr_token").on(table.qrToken),
+		index("equipment_location_old_qr_code").on(table.oldQrCode),
 		index("equipment_location_organization_site").on(
 			table.organizationId,
 			table.siteId,
@@ -115,6 +124,7 @@ export const equipment = tenantTable(
 		warrantyUntil: day("warranty_until").notNull(),
 		/** Its QR code's (on the unit's label). */
 		qrToken: qrToken(),
+		oldQrCode: oldQrCode(),
 	},
 	(table) => [
 		// Unique within a tenant; another tenant may use the same serialNumber.
@@ -134,6 +144,7 @@ export const equipment = tenantTable(
 		// A location's units (and whether it has any); with the site, also the key to the location.
 		index("equipment_by_location").on(table.locationId, table.siteId),
 		uniqueIndex("equipment_qr_token").on(table.qrToken),
+		index("equipment_old_qr_code").on(table.oldQrCode),
 		tenantRef(table, table.customerId, customer),
 		tenantRef(table, table.categoryId, equipmentCategory),
 		// A site of the unit's own customer (and so of the tenant).
