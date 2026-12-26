@@ -19,11 +19,14 @@
 		href,
 		when,
 		engineer,
+		numbered = false,
 	}: {
 		href: string;
 		/** What to show as its time, e.g. the planned time or the completion date. */
 		when: string | null;
 		engineer?: string | null;
+		/** Whether the app's rows, which are shorter, show its number too. */
+		numbered?: boolean;
 		order: {
 			number: string;
 			status: OrderStatus;
@@ -38,32 +41,38 @@
 <a
 	{href}
 	data-order={order.number}
+	data-work-card={numbered ? "numbered" : ""}
 	class="flex items-center gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs transition-colors hover:bg-accent active:bg-accent"
 >
-	<div class="flex min-w-0 flex-1 flex-col gap-2">
-		<div class="flex items-center justify-between gap-2">
-			<span class="text-base font-semibold tabular-nums">
+	<div class="flex min-w-0 flex-1 flex-col gap-2" data-card="grid">
+		<div class="flex items-center justify-between gap-2" data-card="row">
+			<span class="text-base font-semibold tabular-nums" data-card="when">
 				{when ?? m.portal_no_time()}
 			</span>
-			<span class="text-xs text-muted-foreground tabular-nums">{order.number}</span>
+			<span class="text-xs text-muted-foreground tabular-nums" data-card="number"
+				>{order.number}</span
+			>
 		</div>
-		<div class="flex flex-col gap-0.5">
-			<span class="truncate font-medium">{order.customer.name}</span>
-			<span class="flex items-center gap-1 text-sm text-muted-foreground">
+		<div class="flex flex-col gap-0.5" data-card="row">
+			<span class="truncate font-medium" data-card="name">{order.customer.name}</span>
+			<span class="flex items-center gap-1 text-sm text-muted-foreground" data-card="place">
 				<MapPinIcon class="size-3.5 shrink-0" />
 				<span class="truncate">{order.customer.city}</span>
 			</span>
 			{#if engineer}
-				<span class="flex items-center gap-1 text-sm text-muted-foreground">
+				<span class="flex items-center gap-1 text-sm text-muted-foreground" data-card="engineer">
 					<HardHatIcon class="size-3.5 shrink-0" />
 					<span class="truncate">{engineer}</span>
 				</span>
 			{/if}
 		</div>
-		<p class="line-clamp-2 text-sm">{order.description}</p>
-		<div class="flex flex-wrap gap-2">
+		<p class="line-clamp-2 text-sm" data-card="job">{order.description}</p>
+		<div class="flex flex-wrap gap-2" data-card="state">
 			<EnumBadge display={orderStatusDisplay} value={order.status} />
-			<EnumBadge display={orderPriorityDisplay} value={order.priority} />
+			<!-- The app's shorter rows say only what's out of the ordinary. -->
+			{#if !__MOBILE_BACKEND__ || order.priority !== "normal"}
+				<EnumBadge display={orderPriorityDisplay} value={order.priority} />
+			{/if}
 			<PhotoCount count={order.photos?.length ?? 0} />
 		</div>
 	</div>

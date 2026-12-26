@@ -40,6 +40,37 @@ hosted site in a webview. The data is the server's, through the same remote func
   photos and documents aren't. Only the installed engineer app's explicit note queue stores writes. See [offline notes](../plans/my24service/offline.md). The server says whose an answer is
   (`x-app-scope`, `#lib/server/mobile-app.ts`), so another user's or organization's never shows.
 
+## As a phone's own apps do
+
+Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte` and `app-bars.svelte`, from the root layout);
+`<html>` has `data-app="ios"` or `"android"`, which its styles key on.
+
+- **Going back**: `src/mobile/stack.ts` keeps how deep each entry of the history is under its tab.
+  On iOS a swipe from the left edge is the webview's own gesture (`src-tauri/src/swipe.rs`), on where
+  there's a page to go back to and no dialog is open. WebKit keeps a picture of the page left only
+  while the gesture is allowed, so the property stays on and the recognizers are switched. A back arrow has `data-back`, so it goes back rather than adding an
+  entry; a tab has `data-tab`. Going back shows the kept answers at once, then refreshes them.
+- **Moving**: pages slide in (iOS) or shift and fade (Android) with a view transition
+  (`routes/layout.css`), and a page that waits for the server does so with its skeleton.
+  An element with a `view-transition-name` doesn't blur what's behind it, so the bars have theirs only
+  while something moves (`data-moving`).
+- **Bars make room** while one scrolls down (`app-bars.svelte`, when: `bars.ts`): on Android they leave
+  the screen, on iOS the tab bar shrinks to the current tab's icon, as the systems' own do. They're back
+  on scrolling up, on a tap and on another page: `data-bars="small"` on `<html>`, drawn in `native.css`.
+  They keep their height in the page and only move, so nothing jumps; what sticks over the tabs moves
+  along if it has the class `bottom-(--tab-bar-height)`.
+- **Touch**: pulling a page down refreshes it. A dialog comes up from the foot of the screen, over the
+  keyboard, and pulling it down closes it (`touch.css`).
+- **A part of a record as a page of its own** is `?part=<name>` on the record's page (an order's time
+  or photos, `my/[number]/+page.svelte`): the parts are all in the page, so they open at once and keep
+  what was typed. Lead to them with `<PhoneRows>`, and put what the page is for in a `<FootAction>`.
+- **The look** is `src/lib/themes/native.css`: the theme's colours with the phone's bars, buttons,
+  corners and font. On iOS what floats is frosted; what's read never is. `<PhoneHeading>` puts the way back
+  and the number in the shell's header there (`routes/phone-bar.svelte.ts`).
+- **120 frames a second**: `CADisableMinimumFrameDurationOnPhone` (`src-tauri/Info.ios.plist`) lets
+  iOS run animations at a ProMotion screen's speed. Scripts still get 60 (WebKit), so move things
+  with CSS.
+
 ## Installed apps lag behind the server
 
 An installed app calls the server with the ids, arguments and answers of the day it was built.

@@ -24,11 +24,25 @@
 	-webkit-tap-highlight-color: transparent;
 }
 
+/* In the mobile app, holding a finger on a control or a bar selects no text and opens no menu of a
+   link; text on the page can still be selected. */
+[data-app] :is(a, button, [role="button"], [role="menuitem"], [data-tab-bar], [data-phone-header]) {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
 /* Buttons, icon buttons and links styled as one. */
-[data-touch] [data-slot="button"] {
+[data-touch] :is([data-slot="button"], .group\/button) {
 	min-height: var(--touch-target);
 	min-width: var(--touch-target);
 	font-size: 0.9375rem;
+}
+
+/* The bell's dot stays by its icon in the larger button. */
+[data-touch] [data-notification-dot] {
+	top: 0.5rem;
+	right: 0.625rem;
 }
 
 /* Fields: white, rounded, a hairline border, 48px high, 16px text. */
@@ -73,6 +87,86 @@
 	top: calc(50% + (var(--safe-area-top) - var(--safe-area-bottom)) / 2);
 	max-height: calc(100% - var(--safe-area-top) - var(--safe-area-bottom) - 1rem);
 	overflow-y: auto;
+}
+
+/* In the mobile app a dialog comes up from the foot of the screen, over the keyboard, with a grip:
+   pulling it down closes it (`src/mobile/app-touch.svelte`). A question that wants an answer (an
+   alert dialog) stays in the middle. */
+@media (max-width: 40rem) {
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog]) {
+		top: auto;
+		bottom: var(--keyboard, 0px);
+		left: 0;
+		max-width: none;
+		max-height: calc(var(--view-height, 100%) - var(--safe-area-top) - 1rem);
+		scroll-padding-block: 4rem;
+		padding-top: 1.75rem;
+		padding-bottom: calc(max(var(--safe-area-bottom) - var(--keyboard, 0px), 0px) + 1.25rem);
+		border-radius: 1.25rem 1.25rem 0 0;
+		overscroll-behavior: contain;
+		translate: none;
+		transition: transform 0.2s ease-out;
+	}
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog])::before {
+		content: "";
+		position: absolute;
+		top: 0.5rem;
+		left: 50%;
+		width: 2.25rem;
+		height: 0.3125rem;
+		translate: -50% 0;
+		border-radius: 9999px;
+		background-color: color-mix(in oklab, var(--foreground) 22%, transparent);
+	}
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog])[data-state="open"] {
+		animation: sheet-up 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+	}
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog])[data-state="closed"] {
+		animation: sheet-down 0.2s ease-in both;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-app] [data-slot="dialog-content"]:not([data-command-dialog])[data-state] {
+		animation-duration: 1ms;
+	}
+}
+@keyframes sheet-up {
+	from {
+		transform: translateY(100%);
+	}
+}
+@keyframes sheet-down {
+	from {
+		transform: translateY(var(--pulled, 0px));
+	}
+	to {
+		transform: translateY(100%);
+	}
+}
+
+/* A page pulled down to refresh it moves, but for its own bar. */
+[data-app] {
+	--pull-top: calc(var(--safe-area-top) + 3.875rem);
+}
+[data-app="ios"]:has([data-phone-header="tab"]) {
+	--pull-top: calc(var(--safe-area-top) + 0.5rem);
+}
+[data-pulled] main {
+	translate: 0 var(--pull);
+}
+[data-pulled] main > [data-app-bar] {
+	translate: 0 calc(-1 * var(--pull));
+}
+[data-pulled]:not([data-pulled="along"]) :is(main, main > [data-app-bar]) {
+	transition: translate 0.25s ease-out;
+}
+
+/* Android shrinks the page for the keyboard, which would lift the tabs onto it. */
+[data-app="android"][data-keyboard] [data-tab-bar] {
+	display: none;
+}
+:root[data-app="android"][data-keyboard]:has([data-tab-bar]) {
+	--tab-bar-height: 0px;
 }
 
 /* The search is at the top, and what it finds stays above the keyboard, which covers the page. */

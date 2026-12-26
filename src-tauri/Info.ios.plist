@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Animations at the 120 frames a second of a ProMotion screen, not 60. -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>To show the office where you are when you open your work, if you choose to.</string>
 	<key>NSCameraUsageDescription</key>

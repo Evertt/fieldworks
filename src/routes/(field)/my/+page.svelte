@@ -49,7 +49,8 @@
 				{order}
 				href={resolve("/(field)/my/[number]", { number: order.number })}
 				when={order.scheduledFor &&
-					(group.day && group.orders.length > 1
+					// (In the app the time stands in a narrow column.)
+					(!__MOBILE_BACKEND__ && group.day && group.orders.length > 1
 						? m.portal_stop({ position: formatNumber(i + 1) }) + " · "
 						: "") +
 						(group.day

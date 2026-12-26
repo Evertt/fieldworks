@@ -27,6 +27,7 @@
 		contactName,
 		engineerName,
 		partsChanged,
+		ondone,
 	}: {
 		customerId: number;
 		email: string;
@@ -34,6 +35,8 @@
 		contactName: string;
 		engineerName: string;
 		partsChanged: number;
+		/** Called once the job is completed. */
+		ondone?: () => void;
 	} = $props();
 
 	let signature = $state("");
@@ -63,6 +66,7 @@
 		if (!(await submitted(instance.submit))) return;
 		if (instance.result === false) toast.warning(m.portal_job_completed_no_mail());
 		else toast.success(m.portal_job_completed());
+		ondone?.();
 	})}
 	class="flex flex-col gap-6"
 >

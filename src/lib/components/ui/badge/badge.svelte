@@ -70,6 +70,7 @@
 	this={href ? "a" : "span"}
 	bind:this={ref}
 	data-slot="badge"
+	data-variant={variant}
 	{href}
 	class={cn(badgeVariants({ variant }), theme.classes("badge", { variant }), className)}
 	{...restProps}

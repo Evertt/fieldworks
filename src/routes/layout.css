@@ -8,6 +8,8 @@
 @import "@fontsource-variable/space-grotesk";
 /* The portals' tap sizes (`data-touch`). */
 @import "../lib/themes/touch.css";
+/* The mobile app's look, after the phone's own (`data-app`). */
+@import "../lib/themes/native.css";
 /* The data tables' rows as cards on a phone. */
 @import "../lib/components/data-table/cards.css";
 
@@ -218,5 +220,89 @@
 	html {
 		@apply font-sans;
 		accent-color: var(--primary);
+	}
+}
+
+/* The mobile app's pages move as a phone's own apps' do (`src/mobile/app-navigation.svelte`): one
+   opened from another slides in over it, and off it on the way back; on Android, a short way while
+   it fades. The bars stay where they are. */
+@media (prefers-reduced-motion: no-preference) {
+	[data-moving] [data-tab-bar] {
+		view-transition-name: tab-bar;
+	}
+	[data-moving] :is([data-app-bar], [data-phone-header]) {
+		view-transition-name: app-bar;
+	}
+	[data-app]::view-transition {
+		pointer-events: none;
+	}
+	[data-app]::view-transition-group(tab-bar),
+	[data-app]::view-transition-group(app-bar) {
+		z-index: 1;
+	}
+	[data-app]::view-transition-old(root),
+	[data-app]::view-transition-new(root) {
+		mix-blend-mode: normal;
+		animation: 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+	}
+	[data-app="ios"][data-move="forward"]::view-transition-new(root) {
+		animation-name: page-from-right;
+	}
+	[data-app="ios"][data-move="forward"]::view-transition-old(root) {
+		animation-name: page-under;
+	}
+	[data-app="ios"][data-move="back"]::view-transition-old(root) {
+		z-index: 1;
+		animation-name: page-from-right;
+		animation-direction: reverse;
+		animation-timing-function: cubic-bezier(1, 0, 0.68, 0.28);
+	}
+	[data-app="ios"][data-move="back"]::view-transition-new(root) {
+		animation-name: page-under;
+		animation-direction: reverse;
+		animation-timing-function: cubic-bezier(1, 0, 0.68, 0.28);
+	}
+	[data-app="android"] {
+		--page-shift: 2rem;
+	}
+	[data-app="android"][data-move="back"] {
+		--page-shift: -2rem;
+	}
+	[data-app="android"][data-move]::view-transition-new(root) {
+		animation-name: page-fade-in;
+	}
+	[data-app="android"][data-move]::view-transition-old(root) {
+		animation-name: page-fade-out;
+	}
+	/* A page that waits for the server: its skeleton moves in, in its place. */
+	[data-app="ios"][data-move="forward"] .navigation-skeleton {
+		visibility: visible;
+		animation: page-from-right 0.35s 150ms cubic-bezier(0.32, 0.72, 0, 1) both;
+	}
+	[data-app] main {
+		overflow-x: clip;
+	}
+	@keyframes page-from-right {
+		from {
+			transform: translateX(100%);
+		}
+	}
+	@keyframes page-under {
+		to {
+			transform: translateX(-30%);
+			filter: brightness(0.9);
+		}
+	}
+	@keyframes page-fade-in {
+		from {
+			opacity: 0;
+			transform: translateX(var(--page-shift));
+		}
+	}
+	@keyframes page-fade-out {
+		to {
+			opacity: 0;
+			transform: translateX(calc(-1 * var(--page-shift)));
+		}
 	}
 }

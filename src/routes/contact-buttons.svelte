@@ -11,7 +11,7 @@
 	let { phone, email, text = false }: { phone: string; email: string; text?: boolean } = $props();
 </script>
 
-<div class={["grid gap-2", text ? "grid-cols-3" : "grid-cols-2"]}>
+<div class={["grid gap-2", text ? "grid-cols-3" : "grid-cols-2"]} data-contact-buttons>
 	<Button href={`tel:${phone}`} variant="outline" size="lg" class="h-12">
 		<PhoneIcon data-icon="inline-start" />
 		{m.portal_call()}

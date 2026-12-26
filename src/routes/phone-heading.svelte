@@ -13,6 +13,8 @@
 	import { OrderTags, TypeLabel } from "#lib/orders/components.ts";
 	import { orderPriorityDisplay, orderStatusDisplay } from "#lib/orders/index.ts";
 
+	import { titlePhoneBar } from "./phone-bar.svelte.ts";
+
 	let {
 		back,
 		above,
@@ -33,15 +35,22 @@
 		tags?: ComponentProps<typeof OrderTags>["tags"];
 		children?: Snippet;
 	} = $props();
+
+	titlePhoneBar(() => ({ back, title: above }));
 </script>
 
-<div class="flex flex-col gap-3">
-	<Button href={back.href} variant="ghost" size="sm" class="-ml-2 self-start">
-		<ArrowLeftIcon data-icon="inline-start" />
-		{back.label}
-	</Button>
+<div class="flex flex-col gap-3" data-phone-heading>
+	<!-- In the mobile app the way back and the number are in the shell's header (`phone-bar.svelte.ts`). -->
+	{#if !__MOBILE_BACKEND__}
+		<Button href={back.href} variant="ghost" size="sm" class="-ml-2 self-start">
+			<ArrowLeftIcon data-icon="inline-start" />
+			{back.label}
+		</Button>
+	{/if}
 	<div class="flex flex-col gap-1">
-		<span class="text-sm text-muted-foreground tabular-nums">{above}</span>
+		{#if !__MOBILE_BACKEND__}
+			<span class="text-sm text-muted-foreground tabular-nums">{above}</span>
+		{/if}
 		<h1 class="text-2xl font-semibold tracking-tight">
 			{#if href}
 				<a class="underline-offset-4 hover:underline" {href}>{title}</a>

@@ -14,6 +14,8 @@ const root = join(import.meta.dirname, "../../..");
 
 /** Files that clear a timer they set, with why. */
 const timers: Record<string, string> = {
+	"src/mobile/app-touch.svelte":
+		"the time the page takes to close after a pull, cleared once it's pulled again: no debounce",
 	"src/lib/components/activity/live-activity.svelte.ts":
 		"a throttle that waits for the running refresh and for the tab to be shown, no debounce",
 	"src/lib/components/simulation/simulation-bar.svelte":

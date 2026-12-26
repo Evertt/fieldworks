@@ -44,11 +44,15 @@
 		class="customer-shell mx-auto flex min-h-svh w-full max-w-xl flex-col bg-background print:block print:min-h-0"
 		data-customer-portal
 	>
-		<main class="relative flex flex-1 flex-col gap-5 px-4 pb-8 print:block print:p-0">
+		<main
+			class="relative isolate flex flex-1 flex-col gap-5 px-4 pb-8 has-data-qr-scanner:isolation-auto print:block print:p-0"
+		>
 			{@render children()}
 			<NavigationSkeleton group="/(customer)" class="flex flex-col gap-4">
 				{#snippet skeleton()}
-					<div class="h-[calc(var(--safe-area-top)+3.5rem)] bg-primary"></div>
+					<div
+						class="h-[calc(var(--safe-area-top)+3.5rem)] bg-primary in-data-app:bg-transparent"
+					></div>
 					<div class="flex flex-col gap-4 px-4">
 						<Skeleton class="h-6 w-40" />
 						<Skeleton class="h-24 rounded-xl" />
