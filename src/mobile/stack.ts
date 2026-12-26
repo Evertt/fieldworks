@@ -53,6 +53,14 @@ export function opened(
 	return [...before, { index, path, depth }];
 }
 
+/** How many entries back the page is that the one at `index` was opened from, if it was from one. */
+export function stepsBack(stack: readonly StackEntry[], index: number) {
+	const here = entryAt(stack, index);
+	if (!here?.depth) return undefined;
+	const under = stack.findLast((entry) => entry.index < here.index && entry.depth < here.depth);
+	return under && index - under.index;
+}
+
 /**
  * How many entries back `path` is, if the page at `index` was opened from it, directly or by way of
  * others of the same stack. Undefined if it wasn't: it was opened by a code or a link, say.

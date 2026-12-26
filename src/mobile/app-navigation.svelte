@@ -17,7 +17,7 @@
 	import { onMount } from "svelte";
 
 	import { goBackTo, provideGoBack } from "./go-back.ts";
-	import { entryAt, opened, pageOf, type StackEntry, stepsBackTo } from "./stack.ts";
+	import { entryAt, opened, pageOf, type StackEntry, stepsBack, stepsBackTo } from "./stack.ts";
 	import { answerFromKept } from "./transport.ts";
 
 	const key = "app-stack";
@@ -82,10 +82,36 @@
 			cancel();
 			return;
 		}
+		// Android's back closes what's open over the page and has no entry of its own: a menu, a list's
+		// filters.
+		const open =
+			type === "popstate" &&
+			[
+				...document.querySelectorAll<HTMLElement>(
+					':is([data-slot="popover-content"], [role="menu"], [role="listbox"], [data-back-closes])[data-state="open"]',
+				),
+			].at(-1);
+		if (open) {
+			cancel();
+			open.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+			return;
+		}
 		leaving = index();
 		// The page before is there at once, as it was, and then brought up to date.
 		if (type === "popstate") finishKept ??= answerFromKept();
 	});
+
+	function fadeIn() {
+		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		// Not its bar, which is as it was.
+		for (const part of document.querySelectorAll(
+			"main > :not([data-app-bar], [data-phone-header])",
+		))
+			part.animate([{ opacity: 0, translate: "0 0.5rem" }, {}], {
+				duration: 220,
+				easing: "ease-out",
+			});
+	}
 
 	onNavigate(async (navigation) => {
 		const { type, from, to } = navigation;
@@ -96,8 +122,11 @@
 		if (swiped || !to || (from && pageOf(from.url) === pageOf(to.url))) return;
 		const delta = type === "popstate" ? navigation.delta : 0;
 		const isBack = delta < 0;
-		// From tab to tab nothing moves.
-		if (!isBack && isRoot(to.url.pathname)) return;
+		// From tab to tab nothing moves: the page fades in.
+		if (!isBack && isRoot(to.url.pathname)) {
+			void navigation.complete.then(fadeIn, () => {});
+			return;
+		}
 		if (isBack && !entryAt(stack, index() - delta)?.depth) return;
 		root.dataset.move = isBack ? "back" : "forward";
 		if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -148,7 +177,10 @@
 		}
 		if (isTab && link.getAttribute("aria-current") !== "page") return;
 		event.preventDefault();
-		goBackTo(url.href);
+		// The header's leads to the page before, as a swipe does, whichever that was.
+		const steps = link.dataset.back === "before" ? stepsBack(stack, index()) : undefined;
+		if (steps) back(steps);
+		else goBackTo(url.href);
 	}
 
 	onMount(() => {

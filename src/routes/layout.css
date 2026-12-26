@@ -26,6 +26,25 @@
 		var(--tw-animation-direction, normal) forwards;
 }
 
+/* What opens over a page grows from what opened it: long enough to see where it comes from, and gone
+   sooner than it came. (Unlayered, so it wins over the parts' own `duration-100`; the mobile app has its own,
+   `#lib/themes/native.css`.) */
+:is(
+	[data-slot="popover-content"],
+	[data-slot="dropdown-menu-content"],
+	[data-slot="dropdown-menu-sub-content"],
+	[data-slot="select-content"],
+	[data-slot="dialog-content"],
+	[data-slot="alert-dialog-content"]
+) {
+	animation-duration: 0.18s;
+	animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+
+	&[data-state="closed"] {
+		animation-duration: 0.12s;
+	}
+}
+
 /* With reduced motion, overlays only fade in and out: no zooming, sliding or spinning. (Unlayered,
    so it wins over the `zoom-*`/`slide-*` utilities, which only set these variables.) */
 @media (prefers-reduced-motion: reduce) {
@@ -194,13 +213,14 @@
 	--foot-height: calc(var(--tab-bar-height) + var(--foot-bar-height, 0px));
 	scroll-padding-bottom: var(--foot-height);
 }
-/* What stays at the top of the screen, which headings that stick keep under: the office's header, in
-   the mobile app (`routes/(app)/app-header.svelte`). */
+/* What stays at the top of the screen, which headings that stick keep under: the header, in
+   the portals and the mobile app. */
 :root {
 	--app-bar-height: 0px;
 	scroll-padding-top: var(--app-bar-height);
 }
-:root:has([data-app-bar]) {
+:root:has([data-app-bar]),
+:root[data-app]:has([data-phone-header]) {
 	--app-bar-height: calc(3.5rem + var(--safe-area-top));
 }
 :root:has([data-tab-bar]) {

@@ -43,6 +43,17 @@
 [data-app] body {
 	--background: var(--page);
 }
+/* What shows past a page's ends while it bounces, where the web view itself is white. */
+:root[data-app] {
+	background-color: var(--page);
+}
+[data-app="ios"] body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background-color: var(--page);
+}
 /* Who asked for less see-through or more contrast gets solid bars. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
 	:root[data-app="ios"][data-theme] {
@@ -107,6 +118,149 @@
 [data-app] .group\/button:active:not([aria-haspopup]) {
 	translate: none;
 	filter: brightness(0.94);
+}
+
+/* What opens over a page grows from what one tapped, and goes back into it: on an iPhone from nearly
+   nothing, with a little spring, on Android unfolding from its edge. (Which corner it grows from,
+   the kit's parts know; what they do themselves is a desk's, `layout.css`.) */
+[data-app] {
+	--spring: cubic-bezier(0.2, 0, 0, 1);
+	--menu-in: 0.24s;
+	--menu-out: 0.15s;
+	--menu-from: scale(0.85, 0.6);
+}
+[data-app="ios"] {
+	--spring: linear(
+		0,
+		0.012,
+		0.049,
+		0.107 5.1%,
+		0.401 13.4%,
+		0.683 22%,
+		0.861 30.1%,
+		0.963 38.6%,
+		1.012 47.6%,
+		1.022 55.5%,
+		1.013 68.5%,
+		1.002 82.5%,
+		1
+	);
+	--menu-in: 0.45s;
+	--menu-out: 0.2s;
+	--menu-from: scale(0.3);
+}
+[data-app]
+	:is(
+		[data-slot="popover-content"],
+		[data-slot="dropdown-menu-content"],
+		[data-slot="dropdown-menu-sub-content"],
+		[data-slot="select-content"]
+	) {
+	&[data-state="open"] {
+		animation: menu-in var(--menu-in) var(--spring);
+	}
+	&[data-state="closed"] {
+		animation: menu-out var(--menu-out) cubic-bezier(0.4, 0, 1, 1) forwards;
+	}
+}
+/* From the corner by what one tapped, known before the first frame (bits-ui measures it later). */
+[data-app] :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"]) {
+	&[data-side="bottom"] {
+		transform-origin: top;
+	}
+	&[data-side="top"] {
+		transform-origin: bottom;
+	}
+	&[data-side="bottom"][data-align="end"] {
+		transform-origin: top right;
+	}
+	&[data-side="bottom"][data-align="start"] {
+		transform-origin: top left;
+	}
+	&[data-side="top"][data-align="end"] {
+		transform-origin: bottom right;
+	}
+	&[data-side="top"][data-align="start"] {
+		transform-origin: bottom left;
+	}
+	/* The bell has the menu beside it. */
+	&[data-side="bottom"]:has([data-notification-tray]) {
+		transform-origin: calc(100% - 4.625rem) 0;
+	}
+}
+:root[data-app]:has(.app-bar) [data-slot="popover-content"]:has([data-notification-tray]) {
+	transform-origin: calc(100% - 1.75rem) 0;
+}
+[data-app] [data-slot="popover-content"]:has([data-notification-tray]) {
+	overflow: hidden;
+}
+/* What it shows once it's there. */
+[data-app] [data-notification-tray] > :is(section, [data-slot="empty"]) {
+	animation: fade-in 0.25s;
+}
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes menu-in {
+	from {
+		opacity: 0;
+		transform: var(--menu-from);
+	}
+	40% {
+		opacity: 1;
+	}
+}
+@keyframes menu-out {
+	to {
+		opacity: 0;
+		transform: scale(0.8);
+	}
+}
+[data-app]
+	:is(
+		[data-slot="dialog-overlay"],
+		[data-slot="alert-dialog-overlay"],
+		[data-slot="sheet-overlay"]
+	) {
+	animation-duration: 0.3s;
+}
+[data-app] [data-slot="alert-dialog-content"] {
+	animation-duration: 0.25s;
+}
+
+/* What one presses gives a little. */
+[data-app] :is(.group\/button, [data-work-card], [data-filter-chips] > *, [data-sort]) {
+	transition:
+		scale 0.2s var(--spring),
+		filter 0.15s,
+		background-color 0.2s,
+		border-color 0.2s,
+		color 0.2s,
+		opacity 0.2s;
+}
+[data-app] .group\/button:active,
+[data-app] :is([data-filter-chips] > *, [data-sort]):active {
+	scale: 0.95;
+	transition-duration: 0.08s;
+}
+[data-app] [data-work-card]:active {
+	scale: 0.985;
+	transition-duration: 0.08s;
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-app] {
+		--menu-from: none;
+		--menu-in: 0.12s;
+		--menu-out: 0.1s;
+	}
+	[data-app] :is(.group\/button, [data-work-card], [data-filter-chips] > *, [data-sort]):active {
+		scale: none;
+	}
+	[data-app] [data-tab-bar] ul::after {
+		transition: none;
+	}
 }
 
 /* Menus, and what else opens over a page. */
@@ -175,6 +329,9 @@
 	backdrop-filter: none;
 }
 [data-app="ios"] [data-phone-header] {
+	/* Fixed rather than sticky, so it stays where it is while the page under it bounces. */
+	position: fixed;
+	inset: 0 0 auto;
 	pointer-events: none;
 	background: linear-gradient(
 		var(--background) calc(var(--safe-area-top) * 0.6),
@@ -187,6 +344,9 @@
 		var(--background) calc(var(--safe-area-top) + 2.25rem),
 		transparent calc(var(--safe-area-top) + 3.5rem)
 	);
+}
+[data-app="ios"] :is(.phone-shell, main):has(> [data-phone-header]) {
+	padding-top: calc(var(--safe-area-top) + 3.5rem);
 }
 [data-app="ios"] [data-phone-header] > div {
 	gap: 0.5rem;
@@ -213,7 +373,7 @@
 [data-app="ios"] [data-phone-header="tab"] + main > h1:first-child {
 	min-height: 2.75rem;
 	margin-top: -4.125rem;
-	padding-right: 7.5rem;
+	padding-right: 10.25rem;
 }
 [data-app="android"] [data-phone-header] {
 	background-color: var(--background);
@@ -230,15 +390,45 @@
 	font-weight: 500;
 }
 
+/* The page's own heading has the name still. */
+[data-bar-title="hidden"][data-bar-title] {
+	opacity: 0;
+	translate: 0 0.5rem;
+}
+/* A page's title where it has no place among the header's buttons: the office's. */
+[data-app] [data-page-title] {
+	font-size: 1.75rem;
+	line-height: 2.125rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+[data-app="android"] [data-page-title] {
+	font-weight: 500;
+}
+[data-app] [data-plain-band] .group\/button {
+	background-color: var(--primary);
+	color: var(--primary-foreground);
+}
+
 /* The customer portal's app bar: the page's own colours, so the status bar's text reads on it. */
 [data-app] .app-bar {
 	background-color: var(--background);
 	color: var(--foreground);
 }
 [data-app="ios"] .app-bar {
+	/* As the others' header, over a page that bounces. */
+	position: fixed;
+	inset: 0 0 auto;
+	margin: 0;
 	background-color: var(--frost-bar);
 	-webkit-backdrop-filter: var(--frost-blur);
 	backdrop-filter: var(--frost-blur);
+}
+[data-app="ios"] main:has(> .app-bar) {
+	padding-top: calc(var(--safe-area-top) + 3.5rem + 1.25rem);
+}
+[data-app="ios"] main:has(> .app-bar [data-app-bar-subtitle]) {
+	padding-top: calc(var(--safe-area-top) + 4.25rem + 1.25rem);
 }
 [data-app] .app-bar h1 {
 	font-size: 1.25rem;
@@ -295,7 +485,13 @@
 	--tab-gap: max(1.3125rem, var(--safe-area-bottom) - 0.8125rem);
 	--tab-bar-height: calc(3.875rem + 0.5rem + var(--tab-gap));
 }
+[data-app="ios"] :has(> [data-tab-bar]) {
+	padding-bottom: var(--tab-bar-height);
+}
 [data-app="ios"] [data-tab-bar] {
+	/* Fixed, as the header is: a sticky one loses its tabs while the page bounces. */
+	position: fixed;
+	inset: auto 0 0;
 	padding: 0.5rem 1.3125rem var(--tab-gap);
 	pointer-events: none;
 	background: linear-gradient(
@@ -351,7 +547,30 @@
 [data-app="ios"] [data-tab-bar] a:not([aria-current]) {
 	color: color-mix(in oklab, var(--foreground) 80%, var(--muted-foreground));
 }
-[data-app="ios"] [data-tab-bar] a[aria-current] {
+/* The tint slides from the tab one leaves to the one one goes to. */
+[data-app="ios"] [data-tab-bar] ul::after {
+	--row: calc(100% - 0.5rem);
+	content: "";
+	position: absolute;
+	inset-block: 0.25rem;
+	left: 0.25rem;
+	width: calc(var(--row) / var(--tabs));
+	translate: calc(var(--tab) * 100%) 0;
+	border-radius: 9999px;
+	background-color: var(--tint);
+	pointer-events: none;
+	transition:
+		translate 0.35s var(--spring),
+		opacity 0.2s;
+}
+[data-app="ios"] [data-tab-bar] ul:has([data-apart])::after {
+	--row: calc(100% - 5rem);
+}
+[data-app="ios"] [data-tab-bar] ul[data-none]::after,
+[data-app="ios"][data-bars="small"] [data-tab-bar] ul::after {
+	opacity: 0;
+}
+[data-app="ios"][data-bars="small"] [data-tab-bar] a[aria-current] {
 	background-color: var(--tint);
 }
 /* On Android a tinted bar, the tab shown in a pill. */
@@ -600,6 +819,27 @@
 	font-weight: 600;
 }
 
+/* A list's rows, one group as orders are, and a filter that's on: one pill of its two buttons. */
+@media (width < 40rem) {
+	[data-app] [data-slot="data-table"] {
+		border-color: transparent;
+		border-radius: var(--group-radius);
+		padding-inline: 0.375rem;
+	}
+	[data-app] [data-slot="data-table"] :is(thead, th) {
+		background: none;
+	}
+}
+[data-app] [data-slot="filter-pill"] .group\/button:first-child {
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+	padding-inline-end: 0.25rem;
+}
+[data-app] [data-slot="filter-pill"] .group\/button:last-child {
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+}
+
 /* Rows that lead on (`phone-rows.svelte`, `phone-links.svelte`). */
 [data-app] :is([data-phone-rows], nav:has([data-more-page])) ul {
 	border: 0;
@@ -679,7 +919,7 @@
    they keep, so the page under them doesn't. What's at the foot over the tabs moves down by as much
    as those give (`--bar-give`). */
 [data-app] {
-	--bar-ease: 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+	--bar-ease: 0.35s cubic-bezier(0.32, 0.72, 0, 1);
 }
 [data-app="ios"] {
 	--bar-give: 1.125rem;
@@ -687,13 +927,7 @@
 [data-app="android"] {
 	--bar-give: 5rem;
 }
-[data-app]
-	:is(
-		[data-phone-header],
-		.app-bar,
-		[data-slot="app-header"],
-		.sticky.bottom-\(--tab-bar-height\)
-	) {
+[data-app] :is([data-phone-header], .app-bar, .sticky.bottom-\(--tab-bar-height\)) {
 	transition: translate var(--bar-ease);
 }
 [data-app]
@@ -704,8 +938,7 @@
 		[data-bar-title],
 		.app-bar > div > *,
 		.app-bar h1,
-		[data-app-bar-subtitle],
-		[data-slot="app-header"] > *
+		[data-app-bar-subtitle]
 	) {
 	transition:
 		translate var(--bar-ease),
@@ -727,8 +960,7 @@
 		[data-bar-home],
 		[data-phone-header] [data-back],
 		.app-bar > div > :not(:has(h1)),
-		[data-app-bar-subtitle],
-		[data-slot="app-header"] > *
+		[data-app-bar-subtitle]
 	) {
 	opacity: 0;
 	scale: 0.7;
@@ -746,6 +978,12 @@
 	translate: 1.375rem 0.25rem;
 	scale: 0.8;
 	pointer-events: auto;
+}
+/* With the search there are three. */
+[data-bars="small"][data-app="ios"]
+	[data-phone-header]:has([aria-keyshortcuts])
+	[data-bar-title][data-bar-title] {
+	translate: 2.75rem 0.25rem;
 }
 [data-bars="small"][data-app="android"] [data-phone-header] {
 	translate: 0 -4rem;
@@ -783,12 +1021,15 @@
 		opacity: 0;
 	}
 }
-/* The office's has no name to keep; what sticks under it moves up with it. */
-[data-bars="small"] [data-slot="app-header"] {
-	translate: 0 -3.5rem;
+/* What sticks under the header moves along with it. */
+:root[data-bars="small"]:has([data-phone-header]) {
+	--app-bar-height: calc(var(--safe-area-top) + 2.25rem);
 }
-:root[data-bars="small"]:has([data-slot="app-header"]) {
+:root[data-app="android"][data-bars="small"]:has([data-phone-header]) {
 	--app-bar-height: var(--safe-area-top);
+}
+[data-app] .sticky.top-\(--app-bar-height\) {
+	transition: top var(--bar-ease);
 }
 
 [data-bars="small"] .sticky.bottom-\(--tab-bar-height\) {

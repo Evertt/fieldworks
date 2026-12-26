@@ -36,11 +36,14 @@
 	);
 </script>
 
-<FilterChips
-	label={m.equipment_column_category()}
-	showLabel
-	{options}
-	{value}
-	all={{ label: m.equipment_categories_all(), count: total }}
-	onchange={(next) => column?.setFilterValue(next === null ? undefined : [next])}
-/>
+<!-- (In the mobile app it's one of the filters in the list's sheet.) -->
+{#if !__MOBILE_BACKEND__}
+	<FilterChips
+		label={m.equipment_column_category()}
+		showLabel
+		{options}
+		{value}
+		all={{ label: m.equipment_categories_all(), count: total }}
+		onchange={(next) => column?.setFilterValue(next === null ? undefined : [next])}
+	/>
+{/if}

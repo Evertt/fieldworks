@@ -13,7 +13,7 @@
 	loading, or, once a long list has been scrolled through, that it ends there. Where it's scrolled
 	to is kept in the URL.
 
-	On a phone each row is a card of the same cells, and the header a line of the columns to sort by
+	On a phone each row is a card of the same cells, and the header a line of what they're sorted by
 	(see `cards.css`).
 
 	The rows can be navigated with the keyboard (see `row-navigation.svelte.ts`), and are spaced as
@@ -248,6 +248,7 @@
 							{#snippet children(h)}
 								<Table.Head
 									data-column-id={h.column.id}
+									data-sorted={h.column.getIsSorted() || undefined}
 									data-card={h.column.id === SELECT_COLUMN
 										? "select"
 										: h.column.getCanSort()

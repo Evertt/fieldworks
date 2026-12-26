@@ -55,7 +55,7 @@
 {#snippet chip(chipValue: string | null, { label: chipLabel, count, href }: Chip)}
 	{@const chosen = value === chipValue}
 	{@const look = [
-		"inline-flex items-center gap-1.5 border font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+		"inline-flex shrink-0 items-center gap-1.5 border font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
 		tiles
 			? "min-h-12 justify-center rounded-lg px-2 py-1 text-center text-sm"
 			: "rounded-full px-3 py-1 text-xs",
@@ -96,11 +96,16 @@
 	{...rest}
 	role="group"
 	aria-label={label}
-	class={cn(tiles ? "grid grid-cols-2 gap-2" : "flex flex-wrap items-center gap-2", className)}
+	class={cn(
+		tiles
+			? "grid grid-cols-2 gap-2"
+			: "flex items-center gap-2 max-sm:-mx-1 max-sm:[scrollbar-width:none] max-sm:overflow-x-auto max-sm:px-1 max-sm:py-1 sm:flex-wrap",
+		className,
+	)}
 	data-filter-chips={tiles ? "tiles" : ""}
 >
 	{#if showLabel}
-		<span class="mr-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+		<span class="mr-1 shrink-0 text-xs font-medium tracking-wide text-muted-foreground uppercase">
 			{label}
 		</span>
 	{/if}

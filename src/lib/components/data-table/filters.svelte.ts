@@ -1,6 +1,8 @@
 import type { RowData, SvelteTable } from "@tanstack/svelte-table";
 import { createContext, onDestroy, type Snippet } from "svelte";
 
+import { m } from "#lib/paraglide/messages.js";
+
 import { columnLabel, columnNone, type Features, noneLabel } from "./features.ts";
 
 /**
@@ -26,6 +28,10 @@ export interface TableFilter {
 	/** Takes the filter off. */
 	clear(): void;
 }
+
+/** What's chosen in a filter, in a few words: how many, for more than two. */
+export const filterSummary = ({ chosen }: TableFilter) =>
+	chosen.length > 2 ? m.common_table_filter_selected({ count: chosen.length }) : chosen.join(", ");
 
 /** The filters a toolbar's children registered, in their order. */
 export class TableFilters {

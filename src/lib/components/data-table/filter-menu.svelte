@@ -12,7 +12,7 @@
 
 	import { cn } from "#lib/utils.ts";
 
-	import type { TableFilter, TableFilters } from "./filters.svelte.ts";
+	import { filterSummary, type TableFilter, type TableFilters } from "./filters.svelte.ts";
 
 	let { filters }: { filters: TableFilters } = $props();
 
@@ -36,12 +36,6 @@
 			node.querySelector<HTMLElement>("input")
 		)?.focus();
 	};
-
-	function summary(filter: TableFilter) {
-		return filter.chosen.length > 2
-			? m.common_table_filter_selected({ count: filter.chosen.length })
-			: filter.chosen.join(", ");
-	}
 </script>
 
 <Popover.Root
@@ -94,7 +88,7 @@
 							<span class="truncate">{filter.title}</span>
 							<Command.Shortcut class="max-w-32 truncate tracking-wide">
 								{#if filter.chosen.length}
-									{summary(filter)}
+									{filterSummary(filter)}
 								{/if}
 							</Command.Shortcut>
 							<ChevronRightIcon />

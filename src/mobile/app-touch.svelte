@@ -10,8 +10,14 @@
 	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
 	import { onMount } from "svelte";
 
+	/** On an iPhone the page itself gives way (`src-tauri/src/bounce.rs`), a part of how far the finger goes. */
+	const bounces = () => document.documentElement.dataset.app === "ios";
+
 	/** How far the finger goes for it to count, in px. */
 	const enough = 90;
+	const enoughBounce = 70;
+	/** How far the page was pulled at most: letting go, it's on its way back. */
+	let bounced = 0;
 
 	let pulled = $state(0);
 	let refreshing = $state(false);
@@ -65,8 +71,9 @@
 				return;
 			}
 			by = Math.max(0, y);
-			if (what === "page") pulled = by;
-			else {
+			if (what === "page") {
+				if (!bounces()) pulled = by;
+			} else {
 				what.style.transition = "none";
 				what.style.transform = `translateY(${by}px)`;
 			}
@@ -83,7 +90,7 @@
 		}
 		function end() {
 			const dialog = what === "page" ? undefined : what;
-			if (what === "page" && by >= enough) void refresh();
+			if (what === "page" && (bounces() ? bounced >= enoughBounce : by >= enough)) void refresh();
 			if (dialog && by >= enough) {
 				const field = document.activeElement;
 				const isTyping = field instanceof HTMLElement && field.matches("input, textarea");
@@ -142,7 +149,19 @@
 		};
 	}
 
+	/** How far the page is past its top. */
+	function followBounce() {
+		const scroll = () => {
+			if (!bounces()) return;
+			bounced = Math.max(0, -scrollY);
+			if (!refreshing) pulled = (bounced / enoughBounce) * enough;
+		};
+		addEventListener("scroll", scroll, { passive: true });
+		return () => removeEventListener("scroll", scroll);
+	}
+
 	onMount(followFingers);
+	onMount(followBounce);
 	onMount(followKeyboard);
 
 	const shown = $derived(refreshing ? 1 : Math.min(1, pulled / enough));
@@ -152,7 +171,8 @@
 		const { dataset, style } = document.documentElement;
 		if (!shown && dataset.pulled === undefined) return;
 		dataset.pulled = pulled ? "along" : "";
-		style.setProperty("--pull", `${shown * 56}px`);
+		// One that bounces has made the room itself, until it's let go.
+		style.setProperty("--pull", `${bounces() && !refreshing ? 0 : shown * 56}px`);
 		if (shown) return;
 		const closed = setTimeout(() => {
 			delete dataset.pulled;

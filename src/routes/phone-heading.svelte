@@ -9,11 +9,10 @@
 	import type { ComponentProps, Snippet } from "svelte";
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import { titlePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 	import type { OrderPriority, OrderStatus, OrderType } from "#lib/models.ts";
 	import { OrderTags, TypeLabel } from "#lib/orders/components.ts";
 	import { orderPriorityDisplay, orderStatusDisplay } from "#lib/orders/index.ts";
-
-	import { titlePhoneBar } from "./phone-bar.svelte.ts";
 
 	let {
 		back,

@@ -44,10 +44,8 @@
 
 	const isCurrent = (tab: Tab) => tab.current ?? under(tab.href);
 	/** The tab an iPhone's bar shrinks to (`native.css`): the one shown, or the first on a page of none. */
-	const kept = $derived.by(() => {
-		const inRow = tabs.filter((tab) => !tab.apart && !tab.raised);
-		return inRow.find(isCurrent) ?? inRow[0];
-	});
+	const inRow = $derived(tabs.filter((tab) => !tab.apart && !tab.raised));
+	const kept = $derived(inRow.find(isCurrent) ?? inRow[0]);
 </script>
 
 <nav
@@ -55,7 +53,12 @@
 	aria-label={label}
 	data-tab-bar
 >
-	<ul class="grid h-full auto-cols-fr grid-flow-col">
+	<ul
+		class="grid h-full auto-cols-fr grid-flow-col"
+		style:--tabs={inRow.length}
+		style:--tab={inRow.findIndex(isCurrent)}
+		data-none={!inRow.some(isCurrent) || undefined}
+	>
 		{#each tabs as tab (tab.id)}
 			{@const current = isCurrent(tab)}
 			<li

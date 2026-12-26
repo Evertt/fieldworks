@@ -5,9 +5,16 @@
  * `in-data-[table-density=compact]:` classes in `data-table.svelte`).
  */
 
+import { m } from "#lib/paraglide/messages.js";
+
 export const densities = ["comfortable", "compact"] as const;
 
 export type Density = (typeof densities)[number];
+
+export const densityLabels: Record<Density, () => string> = {
+	comfortable: m.common_table_density_comfortable,
+	compact: m.common_table_density_compact,
+};
 
 export const DENSITY_COOKIE = "table-density";
 

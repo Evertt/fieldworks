@@ -13,10 +13,10 @@
 </script>
 
 <svelte:head>
-	<title>{m.portal_planner_search()}</title>
+	<title>{m.orders_title()}</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold tracking-tight">{m.portal_planner_search()}</h1>
+<h1 class="text-2xl font-semibold tracking-tight">{m.orders_title()}</h1>
 <Input
 	type="search"
 	bind:value={term}

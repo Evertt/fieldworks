@@ -12,7 +12,7 @@
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import SettingsIcon from "@lucide/svelte/icons/settings";
 
-	import { subjectHref } from "#lib/activity/index.ts";
+	import { type LoggedType, subjectHref } from "#lib/activity/index.ts";
 	import { getCurrentTenant } from "#lib/auth/session.remote.ts";
 	import { listLimits } from "#lib/components/data-table/list-definition.ts";
 	import { searchWords } from "#lib/components/data-table/search-words.ts";
@@ -22,6 +22,16 @@
 
 	import { officeCreates, officeNav } from "./office-nav.ts";
 	import { findRecords } from "./search.remote.ts";
+
+	let {
+		compact,
+		href = (subject, key) => subjectHref(subject, { id: key, label: key }),
+	}: {
+		/** Only its icon (`SearchDialog`). */
+		compact?: boolean;
+		/** Where a record leads, if not to its office page. */
+		href?: (subject: LoggedType, key: string) => string | null | undefined;
+	} = $props();
 
 	const tenant = $derived(await getCurrentTenant());
 
@@ -64,6 +74,7 @@
 
 <SearchDialog
 	bind:open={search.open}
+	{compact}
 	bind:text={search.text}
 	label={m.common_search()}
 	description={m.common_search_description()}
@@ -103,8 +114,8 @@
 					class={cn(search.searching && "opacity-60 transition-opacity")}
 				>
 					{#each group.hits as hit (hit.key)}
-						{@const href = subjectHref(group.subject, { id: hit.key, label: hit.key })!}
-						<Command.LinkItem {href} value={href}>
+						{@const to = href(group.subject, hit.key)!}
+						<Command.LinkItem href={to} value={to}>
 							<kind.icon class="text-muted-foreground" />
 							<span class="grid min-w-0">
 								<span class="truncate">{hit.label}</span>
