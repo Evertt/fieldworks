@@ -1,7 +1,7 @@
 <!-- A customer on the phone: call them, find the way, make an order and see their latest ones. -->
 <script lang="ts">
-	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
+	import PlusIcon from "@lucide/svelte/icons/plus";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import { SiteCard } from "#lib/customers/components.ts";
@@ -13,7 +13,6 @@
 	import OrderCards from "../../order-cards.svelte";
 	import { getCustomerWork } from "../../planner.remote.ts";
 	import type { PageProps } from "./$types";
-	import NewOrder from "./new-order.svelte";
 
 	let { params }: PageProps = $props();
 
@@ -48,10 +47,14 @@
 	{m.portal_planner_full_customer()}
 </Button>
 
-<NewOrder
-	{customer}
-	onmade={(number) => goto(resolve("/(planner)/planner/[number]", { number }))}
-/>
+<Button
+	href="{resolve('/(planner)/planner/new')}?customer={encodeURIComponent(customer.code)}"
+	size="lg"
+	class="h-12 text-base"
+>
+	<PlusIcon data-icon="inline-start" />
+	{m.orders_new()}
+</Button>
 <ContactButtons phone={customer.phone} email={customer.email} />
 
 <OrderCards

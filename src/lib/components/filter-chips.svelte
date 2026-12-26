@@ -7,6 +7,7 @@
 	Button chips call `onchange`: choosing the chosen chip again chooses none (as "all" does), and the
 	pressed one has `aria-pressed`. Link chips (an `href` on each, for a choice kept in the URL, so
 	back, forward and a reload keep it) go to their page, the current one marked `aria-current`.
+	`tiles` lays them out as a form's large choices instead, two beside each other.
 	Other attributes go to the row, e.g. `data-sveltekit-replacestate` for its links.
 -->
 <script lang="ts">
@@ -29,6 +30,7 @@
 		options,
 		value,
 		all,
+		tiles = false,
 		onchange,
 		class: className,
 		...rest
@@ -42,6 +44,8 @@
 		value: string | null;
 		/** The chip that chooses none, e.g. "All 760". */
 		all?: Chip;
+		/** Large tiles in two columns, for a choice a form can't do without (an order's type). */
+		tiles?: boolean;
 		/** Called with the chosen value (null for none) by button chips; link chips need none. */
 		onchange?: (value: string | null) => void;
 		class?: string;
@@ -51,7 +55,10 @@
 {#snippet chip(chipValue: string | null, { label: chipLabel, count, href }: Chip)}
 	{@const chosen = value === chipValue}
 	{@const look = [
-		"inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+		"inline-flex items-center gap-1.5 border font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+		tiles
+			? "min-h-12 justify-center rounded-lg px-2 py-1 text-center text-sm"
+			: "rounded-full px-3 py-1 text-xs",
 		chosen
 			? "border-primary/40 bg-accent text-accent-foreground"
 			: "bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -89,8 +96,8 @@
 	{...rest}
 	role="group"
 	aria-label={label}
-	class={cn("flex flex-wrap items-center gap-2", className)}
-	data-filter-chips
+	class={cn(tiles ? "grid grid-cols-2 gap-2" : "flex flex-wrap items-center gap-2", className)}
+	data-filter-chips={tiles ? "tiles" : ""}
 >
 	{#if showLabel}
 		<span class="mr-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">

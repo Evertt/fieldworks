@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { isHttpError } from "@sveltejs/kit";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
-import { getOrder } from "#lib/orders/order.remote.ts";
+import { createOrder, getOrder } from "#lib/orders/order.remote.ts";
 import { MAX_PHOTO_BYTES, MAX_PHOTOS_BYTES } from "#lib/orders/photos.ts";
 import { getPortalOrder, reportBreakdown } from "#routes/(customer)/portal/client.remote.ts";
 import { GET } from "#routes/photos/[id]/+server.ts";
@@ -269,5 +269,46 @@ describe("the limits", () => {
 		const answer = await report({ fault: "fire" });
 		expect(answer.status).toBe(400);
 		expect(answer.issues).toContainEqual(expect.objectContaining({ name: "fault" }));
+	});
+});
+
+describe("a new order the office makes with photos", () => {
+	const input = async (changes: Record<string, unknown> = {}) => ({
+		customerId: String(
+			await value<number>("select min(id) from customer where organization_id = ?", [shltrId]),
+		),
+		type: "repair",
+		status: "quote",
+		priority: "normal",
+		description: "Made with photos",
+		engineerId: "",
+		scheduledFor: "",
+		scheduledTime: "",
+		laborHours: 0,
+		...changes,
+	});
+	const made = () =>
+		value<number>(`select count(*) from "order" where description = 'Made with photos'`);
+
+	test("keeps them on the order, and shows it on the pages it was made on", async () => {
+		const planner = await as(shltr.member, async () =>
+			submit(createOrder, await input({ on: "planner", photos: [jpeg(), png()] })),
+		);
+		expect(planner).toMatchObject({ status: 303, location: expect.stringMatching(/^\/planner\//) });
+		const number = (planner as { location: string }).location.split("/").at(-1)!;
+		const { photos } = await as(shltr.member, () => data(getOrder, number));
+		expect(photos).toHaveLength(2);
+		// Installed apps from before the steps send neither.
+		const office = await as(shltr.member, async () => submit(createOrder, await input()));
+		expect(office).toMatchObject({ status: 303, location: expect.stringMatching(/^\/orders\//) });
+	});
+
+	test("isn't made with a file that's no photo", async () => {
+		const before = await made();
+		const refused = await as(shltr.member, async () =>
+			submit(createOrder, await input({ photos: [new File(["text"], "a.txt")] })),
+		);
+		expect(refused).toMatchObject({ status: 400, issues: [{ name: "photos" }] });
+		expect(await made()).toBe(before);
 	});
 });

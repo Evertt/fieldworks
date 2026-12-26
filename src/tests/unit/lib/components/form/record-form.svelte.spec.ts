@@ -312,3 +312,25 @@ test("the bar counts the fields to correct, not a version that's outdated", asyn
 		await unmount();
 	}
 });
+
+test("a draft leaves out the chosen files, which can't be kept", async () => {
+	const { form } = versioned();
+	const photos = [new File(["x"], "door.jpg")];
+	Object.assign(form.fields, { value: () => ({ description: "Door", photos }) });
+	await render(RecordForm, { form, part: false });
+	expect(draft().capture()).toMatchObject({ input: { description: "Door" } });
+	expect(draft().capture()).not.toHaveProperty("input.photos");
+});
+
+test("going back to an earlier step or dialog of the same visit keeps what was typed since", async () => {
+	const { form } = versioned();
+	const set = vi.fn();
+	let input: Record<string, string> = { description: "First" };
+	Object.assign(form.fields, { set, value: () => input });
+	await render(RecordForm, { form, part: false });
+	const earlier = draft().capture();
+	input = { description: "Later" };
+	set.mockClear();
+	draft().restore(earlier);
+	expect(set).not.toHaveBeenCalled();
+});

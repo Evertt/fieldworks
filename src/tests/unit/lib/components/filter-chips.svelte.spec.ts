@@ -76,3 +76,20 @@ test("with an href, each chip links to its page, the current one marked", async 
 	await expect.element(all).toHaveAttribute("data-chip", "all");
 	expect(group.getByRole("button").elements()).toHaveLength(0);
 });
+
+test("shows a form's large choices as tiles, that choose as chips do", async () => {
+	const onchange = vi.fn();
+	const { container } = await render(FilterChips, {
+		label: "Type",
+		tiles: true,
+		options,
+		value: null,
+		onchange,
+	});
+	expect(container.querySelector("[data-filter-chips]")).toHaveAttribute(
+		"data-filter-chips",
+		"tiles",
+	);
+	await page.getByRole("button", { name: "Fire doors 5" }).click();
+	expect(onchange).toHaveBeenLastCalledWith("3");
+});

@@ -34,6 +34,9 @@
 		done,
 		cancelHref,
 		preflight,
+		multipart = false,
+		steps = false,
+		actions,
 		children,
 	}: {
 		form: Form;
@@ -47,6 +50,18 @@
 		cancelHref: string;
 		/** A schema the browser checks the input with before submitting. */
 		preflight?: Parameters<Form["preflight"]>[0];
+		/** Whether it sends files along. */
+		multipart?: boolean;
+		/**
+		 * Whether it shows a part of its fields at a time: the browser's own check then can't point at
+		 * a wrong one that's hidden and would send nothing without saying why, so the server's does.
+		 */
+		steps?: boolean;
+		/**
+		 * The bar at its foot, in place of Cancel and the submit button, e.g. of a form in steps. It
+		 * ends with a `<SubmitButton>` too, and gets how many fields were refused.
+		 */
+		actions?: Snippet<[{ problems: number }]>;
 		/** The fields, in `FormSection`s. */
 		children: Snippet;
 	} = $props();
@@ -107,7 +122,9 @@
 	})}
 	onsubmitcapture={() => (sent = true)}
 	inert={reload?.loading}
-	class="flex flex-col gap-6"
+	novalidate={steps}
+	enctype={multipart ? "multipart/form-data" : undefined}
+	class={["flex flex-col gap-6", actions && "flex-1"]}
 >
 	<!-- A form that edits a record has its `id` field (`EditedRecord`). -->
 	{#if edited && form.fields.id}
@@ -137,5 +154,9 @@
 			{/if}
 		</div>
 	{/if}
-	<FormActions pending={form.pending} {submitLabel} {cancelHref} {problems} />
+	{#if actions}
+		{@render actions({ problems })}
+	{:else}
+		<FormActions pending={form.pending} {submitLabel} {cancelHref} {problems} />
+	{/if}
 </form>

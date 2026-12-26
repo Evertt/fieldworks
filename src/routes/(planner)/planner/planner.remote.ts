@@ -162,7 +162,10 @@ export const planFromPhone = forMembers.form(
 	},
 );
 
-/** Makes an order for a customer who calls, planned at once with a day and a time. */
+/**
+ * Makes an order for a customer who calls, planned at once with a day and a time. Only installed
+ * apps from before the form in steps (`planner/new`, which sends `createOrder`) still call it.
+ */
 export const orderFromPhone = forMembers.form(
 	v.object({
 		id: id(),
