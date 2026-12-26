@@ -170,15 +170,21 @@ describe("which phones", () => {
 		await turnOn(north.engineer, "erik");
 		await turnOn(north.engineer, "erik-old");
 		await turnOn(north.engineer, "erik-busy");
+		await turnOn(north.engineer, "erik-new");
+		await rows("update push_subscription set created_at = created_at - 120 where endpoint = ?", [
+			phone("erik-old"),
+		]);
 		answers.set(phone("erik-old"), "gone");
+		// Its push service may just not know it yet.
+		answers.set(phone("erik-new"), "gone");
 		answers.set(phone("erik-busy"), new Error("503"));
 		const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 		await assign();
 		await news();
-		expect(sent).toHaveLength(3);
+		expect(sent).toHaveLength(4);
 		expect(logged).toHaveBeenCalledOnce();
 		logged.mockRestore();
-		expect(await subscribed()).toEqual([phone("erik"), phone("erik-busy")]);
+		expect(await subscribed()).toEqual([phone("erik"), phone("erik-busy"), phone("erik-new")]);
 	});
 
 	test("one ends with the session it was turned on in", async () => {

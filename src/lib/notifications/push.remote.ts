@@ -43,14 +43,21 @@ export const unsubscribeFromPush = forAnyRole.command(endpoint, async (address) 
 /** Sends the browser at `endpoint` a message, to see that they arrive. */
 export const testPush = forAnyRole.command(endpoint, async (address) => {
 	const subscription = await ownSubscription(address);
-	const sent =
+	const send = () =>
 		subscription &&
-		(await sendPush(subscription, {
+		sendPush(subscription, {
 			title: m.common_push_test_title(),
 			body: m.common_push_test_body(),
 			path: "/",
-			tag: "test",
+			// Its own each time: one that takes another's place shows no new banner.
+			tag: `test-${Date.now()}`,
 			locale: getLocale(),
-		}));
+		});
+	let sent = await send();
+	// Google's service doesn't know a browser yet for a moment after it subscribed.
+	if (sent === "gone") {
+		await new Promise((done) => setTimeout(done, 2000));
+		sent = await send();
+	}
 	if (sent !== "sent") error(404, m.common_push_gone());
 });
