@@ -79,6 +79,8 @@ export const columns = withListColumns(customersList, {
 			card: "plain",
 			label: m.customers_column_location,
 			groupLabel: (country) => countryName(String(country)),
+			sheetLabel: m.customers_column_country,
+			sheetValue: countryName,
 			sheet: [{ label: m.customers_field_city, value: (row: CustomerRow) => row.city }],
 		},
 	}),

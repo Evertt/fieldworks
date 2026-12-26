@@ -73,6 +73,7 @@
 	"condition_component_dialog_description": "Een afgeronde checklist geeft het onderdeel een conditie uit de gebreken van de punten die het controleren.",
 	"condition_field_component_name": "Naam",
 	"condition_component_name_placeholder": "Bijv. Torsieveerpakket",
+	"condition_sheet_component_number": "Onderdeelnummer",
 	"condition_field_article": "Artikel",
 	"condition_component_article_none": "Geen artikel",
 	"condition_component_article_description": "Het materiaal waarvan de shop het artikelnummer verkoopt: een afgekeurd punt van het onderdeel stelt het als eerste voor.",

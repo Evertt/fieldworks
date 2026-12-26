@@ -36,9 +36,7 @@ export const columns = withListColumns(quotationsList, {
 		enableGlobalFilter: false,
 		meta: { label: m.quotations_expires },
 	}),
-	total: column.accessor("total", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { money: true, label: m.quotations_total, align: "end" },
+	total: column.money("total", {
+		meta: { label: m.quotations_total },
 	}),
 });

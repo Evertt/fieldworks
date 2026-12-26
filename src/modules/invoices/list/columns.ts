@@ -68,25 +68,18 @@ export const columns = withListColumns(invoicesList, {
 		// `?due=before-today`: due before today; `none` the drafts.
 		meta: { label: m.invoices_column_due, none: m.invoices_enum_invoice_state_draft },
 	}),
-	total: column.accessor("total", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
+	total: column.money("total", {
 		meta: {
-			money: true,
 			label: m.invoices_column_total,
-			align: "end",
 			groupSum: (sum) => formatCents(sum),
 		},
 	}),
 	// What its issued credit notes took off; the total stays what the invoice billed.
-	credited: column.accessor((row) => row.credited || null, {
+	credited: column.money((row) => row.credited || null, {
 		id: "credited",
 		cell: ({ getValue }) => renderComponent(CreditedCell, { value: getValue() }),
-		enableGlobalFilter: false,
 		meta: {
-			money: true,
 			label: m.invoices_column_credited,
-			align: "end",
 			groupSum: (sum) => formatCents(sum),
 		},
 	}),

@@ -22,6 +22,7 @@ export const inspection = listColumn<InspectionValue, InspectionStatus>({
 	filter: oneOf(inspectionStatuses),
 	optionLabel: (value) => checklistLabels.label("inspectionStatus", value),
 	cell: InspectionCell,
+	sheet: ({ status }) => checklistLabels.label("inspectionStatus", status),
 });
 
 export default [inspection];

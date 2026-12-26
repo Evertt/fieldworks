@@ -65,9 +65,11 @@ export const columns = withListColumns(ordersList, {
 				none: m.orders_new_installation,
 				sheet: [
 					{
-						label: m.equipment_column_serial_number,
+						label: m.orders_sheet_serial_number,
 						value: (row: OrderRow) => row.equipment?.serialNumber,
 					},
+					// The first of these is the one named.
+					{ label: m.orders_units, value: (row: OrderRow) => row.unitCount },
 				],
 			},
 		},
@@ -131,10 +133,8 @@ export const columns = withListColumns(ordersList, {
 	}),
 	// Modules adjust it (e.g. what a contract includes), which the database can't sort by; it
 	// filters by amounts in euros (`?total=500..`), priced like the rows (`withTotalIn`).
-	total: column.accessor("total", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { money: true, label: m.orders_column_total, align: "end" },
+	total: column.money("total", {
+		meta: { label: m.orders_column_total },
 	}),
 	actions: column.display({
 		id: "actions",

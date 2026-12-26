@@ -333,6 +333,12 @@ describe("QR codes", () => {
 			viewer: "engineer",
 		});
 		expect(await resolveQrCode(old, "southern")).toMatchObject({ target: { id: 200 } });
+		// Someone in both opens it where they are now.
+		await db.run(sql`insert into member (id, organization_id, user_id, role, created_at)
+			values ('m5', 'south', 'both', 'member', 0)`);
+		expect(await resolveQrCode(old, "both", "south")).toMatchObject({ target: { id: 200 } });
+		expect(await resolveQrCode(old, "both", "north")).toMatchObject({ target: { id: 100 } });
+		await db.run(sql`delete from member where id = 'm5'`);
 		expect(await resolveQrCode(place, "office")).toMatchObject({
 			target: { kind: "location", id: 50 },
 		});

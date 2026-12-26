@@ -12,13 +12,14 @@ import { navigating, page } from "$app/state";
 import type { RowData, SvelteTable } from "@tanstack/svelte-table";
 import { createContext, untrack } from "svelte";
 
+import { SHEET_PAGE } from "#lib/never-kept.ts";
+
 import type { Features } from "./features.ts";
 import type { PageGroups } from "./grouping.ts";
 import {
 	type FilterId,
 	type List,
 	type ListQuery,
-	listLimits,
 	type ListWhere,
 	queryKey,
 	startingAt,
@@ -203,6 +204,8 @@ export interface ListPage<Row, Query> {
 	key: string;
 	/** When grouped, what the server knows of the page's groups. */
 	groups?: PageGroups<Row>;
+	/** Whose rows they are, on a page of all of them (`SHEET_PAGE`). */
+	organizationId?: string;
 }
 
 /** A server-side table's rows as it's scrolled: see `scrollPages`. */
@@ -383,21 +386,41 @@ const [getWhere, setWhere] = createContext<() => ListWhere<unknown>>();
  */
 export const listWhere = <C>() => getWhere() as () => ListWhere<C>;
 
+/** How often to start over when the rows change while they're fetched. */
+const ATTEMPTS = 3;
+
 /**
- * All the rows `query` matches, in its order, in pages larger than the table's. A row that moves
- * from one page to the next between two of them is there once.
+ * All the rows `query` matches, in its order, in pages larger than the table's (`SHEET_PAGE`), which
+ * no cache has a part in (`isNeverKept()`). Whole or not at all: a row that comes or goes meanwhile
+ * moves those after it to another page, so then it starts over, and in the end it fails. So it does
+ * when the user went to another organization meanwhile, whose rows the rest would be.
  */
-async function allRows<Row extends { id: unknown }, Query extends ListQuery<any>>(
+export async function allRows<Row extends { id: unknown }, Query extends ListQuery<any>>(
 	query: Query,
-	fetch: (query: Query) => PromiseLike<{ rows: Row[]; rowCount: number }>,
+	fetch: (query: Query) => RemoteQuery<ListPage<Row, Query>>,
 ) {
-	const pageSize = listLimits.sheetPage;
-	const rows = new Map<unknown, Row>();
-	for (let pageIndex = 0; ; pageIndex++) {
-		const page = await fetch({ ...query, pageIndex, pageSize });
-		for (const row of page.rows) rows.set(row.id, row);
-		if ((pageIndex + 1) * pageSize >= page.rowCount) return [...rows.values()];
+	async function attempt() {
+		const rows = new Map<unknown, Row>();
+		let first: ListPage<Row, Query> | undefined;
+		for (let pageIndex = 0; ; pageIndex++) {
+			const asked = fetch({ ...query, pageIndex, pageSize: SHEET_PAGE });
+			// One SvelteKit still has, of an earlier download.
+			if (asked.ready) await asked.refresh();
+			const page = await asked;
+			first ??= page;
+			if (page.organizationId !== first.organizationId)
+				throw new Error("The organization changed during a download");
+			if (page.rowCount !== first.rowCount) return undefined;
+			for (const row of page.rows) rows.set(row.id, row);
+			if ((pageIndex + 1) * SHEET_PAGE >= page.rowCount)
+				return rows.size === page.rowCount ? [...rows.values()] : undefined;
+		}
 	}
+	for (let i = 0; i < ATTEMPTS; i++) {
+		const rows = await attempt();
+		if (rows) return rows;
+	}
+	throw new Error("The list kept changing during a download");
 }
 
 /** A server-side list's table: see `createServerTable()`. */

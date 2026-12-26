@@ -9,6 +9,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { formatNumber } from "#lib/i18n/format.ts";
 
+import { readWorkbook } from "../workbook.ts";
 import {
 	afresh,
 	countIn,
@@ -31,23 +32,21 @@ describe("in North", () => {
 	test("all the orders that match download as a spreadsheet, beyond the page shown", async () => {
 		const { page } = app;
 		const found = await rows<{ number: string }>(
-			`select number from "order" where organization_id = ? and status = 'invoiced' order by number`,
+			`select number from "order" where organization_id = ? order by number`,
 			[north.id],
 		);
-		// More than a page of the table, so it isn't only what's on the screen.
-		expect(found.length).toBeGreaterThan(50);
-		await app.go("/orders?status=invoiced&sort=number");
+		// More than the 500 it asks for at a time.
+		expect(found.length).toBeGreaterThan(500);
+		await app.go("/orders?sort=number");
 		await page.getByRole("button", { name: "View", exact: true }).click();
 		const [download] = await Promise.all([
 			page.waitForEvent("download"),
 			page.getByRole("menuitem", { name: "Download as spreadsheet" }).click(),
 		]);
-		expect(download.suggestedFilename()).toMatch(/^Orders.* \d{4}-\d{2}-\d{2}\.csv$/);
-		const [head, ...lines] = readFileSync(await download.path(), "utf8")
-			.trimEnd()
-			.split("\r\n");
-		expect(head).toContain("Order,Customer,Customer code,");
-		expect(lines.map((line) => line.split(",", 1)[0])).toEqual(found.map((one) => one.number));
+		expect(download.suggestedFilename()).toMatch(/^Orders.* \d{4}-\d{2}-\d{2}\.xlsx$/);
+		const [head, ...lines] = readWorkbook(readFileSync(await download.path()));
+		expect(head.slice(0, 3)).toEqual(["Order", "Customer", "Customer code"]);
+		expect(lines.map((line) => line[0])).toEqual(found.map((one) => one.number));
 	});
 
 	test("a link with filters and sorting opens the list that way", async () => {

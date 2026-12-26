@@ -83,6 +83,7 @@
 	"common_table_view": "View",
 	"common_table_toggle_columns": "Toggle columns",
 	"common_table_download": "Download as spreadsheet",
+	"common_table_downloading": "Making the spreadsheet…",
 	"common_table_download_failed": "The spreadsheet couldn't be made.",
 	"common_table_customer_code": "Customer code",
 	"common_table_density": "Density",

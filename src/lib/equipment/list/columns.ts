@@ -32,7 +32,11 @@ export const columns = withListColumns(equipmentList, {
 				secondary: unitLine(row.original),
 			}),
 		enableHiding: false,
-		meta: { label: m.equipment_column_unit },
+		meta: {
+			label: m.equipment_column_unit,
+			// The unit is called by the customer's own name for it, if they have one.
+			sheet: [{ label: m.equipment_field_model, value: (row: EquipmentRow) => row.model }],
+		},
 	}),
 	// Hidden: makes serial numbers searchable.
 	serialNumber: column.accessor("serialNumber", {

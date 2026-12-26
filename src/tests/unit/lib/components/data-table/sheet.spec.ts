@@ -1,19 +1,13 @@
 /**
- * A list as a spreadsheet: which columns it has, how it writes values, and that a column that shows
- * an amount says so (its value is in cents).
+ * A list as a spreadsheet: which columns it has and what they hold, and fetching all the rows of a
+ * list a page at a time. (That each list's own columns do is `e2e/lists.sheet.test.ts`'s.)
  */
-import { globSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-
-import { afterEach, describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import type { DataTableColumnMeta } from "#lib/components/data-table/features.ts";
-import { toSheet } from "#lib/components/data-table/sheet.ts";
-import { getLocale, overwriteGetLocale } from "#lib/paraglide/runtime.js";
-import { day } from "#unit/temporal-support.ts";
-
-const real = getLocale;
-afterEach(() => overwriteGetLocale(real));
+import { allRows } from "#lib/components/data-table/server-table.svelte.ts";
+import { sheetColumns, sheetRows } from "#lib/components/data-table/sheet.ts";
+import { SHEET_PAGE } from "#lib/never-kept.ts";
 
 const column = (
 	id: string,
@@ -26,85 +20,61 @@ const column = (
 	getIsVisible: () => visible,
 	getCanHide: () => hideable,
 });
-const lines = (sheet: string) =>
-	sheet
-		.replace(/^\uFEFF/, "")
-		.trimEnd()
-		.split("\r\n");
 
-const columns = [
-	{ ...column("select", undefined), accessorFn: undefined },
-	column("name", { label: "Name", sheet: [{ label: () => "Code", value: (row) => row.code }] }),
-	column("status", { label: "Status", filterOptions: [{ value: "open", label: "Still open" }] }),
-	column("total", { label: "Total", money: true }),
-	column("hours", { label: "Hours" }),
-	column("dueOn", { label: "Due" }),
-	column("hidden", { label: "Hidden" }, { visible: false }),
-	column("serial", { label: "Serial" }, { visible: false, hideable: false }),
-	column("search", undefined, { visible: false, hideable: false }),
-	column("same", { label: "Same", sheet: false }),
-];
-const row = {
-	name: 'Vries, "de"',
-	code: "C-1",
-	status: "open",
-	total: 123_450,
-	hours: 1.5,
-	dueOn: day("2026-03-01"),
-	hidden: "x",
-	serial: "S-1",
-	search: "x",
-	same: "x",
-};
-
-describe("a list's spreadsheet", () => {
-	test("has the columns shown and those searched by, with values a spreadsheet can count", () => {
-		overwriteGetLocale(() => "en");
-		const sheet = toSheet(columns, [row]);
-		expect(sheet.startsWith("\uFEFF")).toBe(true);
-		expect(lines(sheet)).toEqual([
-			"Name,Code,Status,Total,Hours,Due,Serial",
-			'"Vries, ""de""",C-1,Still open,1234.50,1.5,2026-03-01,S-1',
-		]);
-	});
-
-	test("is written as the user's language writes numbers", () => {
-		overwriteGetLocale(() => "nl");
-		expect(lines(toSheet(columns, [row]))[1]).toBe(
-			'"Vries, ""de""";C-1;Still open;1234,50;1,5;2026-03-01;S-1',
-		);
-	});
-
-	test("leaves what isn't there empty, and doesn't let text be a formula", () => {
-		overwriteGetLocale(() => "en");
-		const text = [column("name", { label: "Name" }), column("total", { label: "Total" })];
-		expect(
-			lines(
-				toSheet(text, [
-					{ name: '=HYPERLINK("https://evil.example")', total: null },
-					{ name: "+31 6 12345678", total: -5 },
-					{ name: "+1+cmd|' /C calc'!A0", total: 0 },
-				]),
-			).slice(1),
-		).toEqual([
-			`"'=HYPERLINK(""https://evil.example"")",`,
-			"+31 6 12345678,-5",
-			"'+1+cmd|' /C calc'!A0,0",
-		]);
-	});
+test("a list's sheet has the columns shown and those searched by, by their values", () => {
+	const columns = sheetColumns([
+		{ ...column("select", undefined), accessorFn: undefined },
+		column("name", { label: "Name", sheet: [{ label: () => "Code", value: (row) => row.code }] }),
+		column("status", { label: "Status", sheetValue: (value) => `Still ${value}` }),
+		column("engineer", { label: "Engineer", none: () => "Unassigned" }),
+		column("dueOn", { label: "Due", filter: "dateRange", none: () => "No date" }),
+		column("starts", { label: "Period", sheetLabel: () => "Starts" }),
+		column("hidden", { label: "Hidden" }, { visible: false }),
+		column("serial", { label: "Serial" }, { visible: false, hideable: false }),
+		column("search", undefined, { visible: false, hideable: false }),
+		column("same", { label: "Same", sheet: false }),
+	]);
+	const row = { name: "De Vries", code: "C-1", status: "open", engineer: null, serial: "S-1" };
+	expect(sheetRows(columns, [{ ...row, hidden: "x", search: "x", same: "x" }])).toEqual([
+		["Name", "Code", "Status", "Engineer", "Due", "Starts", "Serial"],
+		["De Vries", "C-1", "Still open", "Unassigned", null, undefined, "S-1"],
+	]);
 });
 
-test("every column that shows an amount says it's money", () => {
-	const root = join(import.meta.dirname, "../../../../../..");
-	const files = globSync("src/{lib,modules}/*/list/*columns.ts", { cwd: root });
-	expect(files.length).toBeGreaterThan(8);
-	const missing = files.flatMap((file) =>
-		readFileSync(join(root, file), "utf8")
-			.split(/^(?=\t\w+: column\.)/m)
-			.filter(
-				(part) => /cell\.CurrencyCell|CreditedCell, \{/.test(part) && !part.includes("money: true"),
-			)
-			.map((part) => `${file}: ${part.trim().split(":", 1)[0]}`),
-	);
-	expect(missing).toEqual([]);
+describe("all the rows of a list", () => {
+	const ids = (count: number) => Array.from({ length: count }, (_, id) => ({ id }));
+	/** A list's rows query, whose rows are `lists[n]` at its n-th request (the last from then on). */
+	function served(lists: { id: number }[][], organizations = ["north"]) {
+		let n = 0;
+		const fetch = vi.fn((query: { pageIndex: number; pageSize: number }) => {
+			const all = lists[Math.min(n, lists.length - 1)];
+			const organizationId = organizations[Math.min(n, organizations.length - 1)];
+			n++;
+			const start = query.pageIndex * query.pageSize;
+			const rows = all.slice(start, start + query.pageSize);
+			return Promise.resolve({ rows, rowCount: all.length, query, key: "", organizationId });
+		});
+		return { fetch, rows: () => allRows({ pageIndex: 3, pageSize: 50 } as never, fetch as never) };
+	}
+
+	test("come a page at a time, in their order", async () => {
+		const all = ids(SHEET_PAGE * 2 + 1);
+		const { rows, fetch } = served([all]);
+		expect(await rows()).toEqual(all);
+		expect(fetch).toHaveBeenCalledTimes(3);
+	});
+
+	test("start over when one goes meanwhile, which would leave out another", async () => {
+		const all = ids(SHEET_PAGE + 10);
+		const { rows } = served([all, all.slice(1)]);
+		expect(await rows()).toEqual(all.slice(1));
+	});
+
+	test("fail when they keep changing, or are another organization's", async () => {
+		const changing = Array.from({ length: 9 }, (_, i) => ids(SHEET_PAGE + 10 + i));
+		await expect(served(changing).rows()).rejects.toThrow("kept changing");
+		await expect(served([ids(SHEET_PAGE + 1)], ["north", "south"]).rows()).rejects.toThrow(
+			"organization",
+		);
+	});
 });

@@ -10,7 +10,7 @@ type Statement = { sql: string; args: Value[] };
 export const hash = (value: string | Uint8Array) =>
 	createHash("sha256").update(value).digest("hex");
 const fingerprint = (value: unknown) => hash(JSON.stringify(value));
-/** The columns a table got after tenants were imported, empty in the rows there were. */
+/** The columns a table got after tenants were imported, in that order, empty in the rows there were. */
 const addedColumns: Record<string, string[]> = {
 	equipment: ["replace_on", "old_qr_code"],
 	equipment_location: ["building", "old_qr_code"],
@@ -28,12 +28,15 @@ function matchesSnapshot(table: string, current: Record<string, unknown>, expect
 				: 0;
 		return correction_minutes === migrated && fingerprint(previous) === expected;
 	}
-	const added = addedColumns[table];
-	if (!added || added.some((column) => current[column] !== null)) return false;
-	const previous = Object.fromEntries(
-		Object.entries(current).filter(([column]) => !added.includes(column)),
-	);
-	return fingerprint(previous) === expected;
+	// Without the newest, then also the one before it, as far as they're empty: the snapshot may be of
+	// any time in between.
+	const previous = { ...current };
+	for (const column of (addedColumns[table] ?? []).toReversed()) {
+		if (previous[column] !== null) return false;
+		delete previous[column];
+		if (fingerprint(previous) === expected) return true;
+	}
+	return false;
 }
 function quote(key: string) {
 	if (!/^[a-z_]+$/.test(key)) throw Error("invalid identifier");

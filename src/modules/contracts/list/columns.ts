@@ -66,6 +66,7 @@ export const columns = withListColumns(contractsList, {
 		enableGlobalFilter: false,
 		meta: {
 			label: m.contracts_period,
+			sheetLabel: m.contracts_starts_on,
 			sheet: [{ label: m.contracts_ends_on, value: (row: ContractRow) => row.endsOn }],
 		},
 	}),
@@ -79,13 +80,9 @@ export const columns = withListColumns(contractsList, {
 		enableGlobalFilter: false,
 		meta: { label: m.contracts_response, align: "end" },
 	}),
-	monthlyFee: column.accessor("monthlyFee", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
+	monthlyFee: column.money("monthlyFee", {
 		meta: {
-			money: true,
 			label: m.contracts_monthly_fee,
-			align: "end",
 			groupSum: (sum) => formatCents(sum),
 		},
 	}),

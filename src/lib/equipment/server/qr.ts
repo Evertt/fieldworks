@@ -64,13 +64,17 @@ export type QrViewer = ShellName;
  * portal if it's on their customer's unit or location at a site they see (another customer's is a
  * 404 for them too: the access registry's `equipment` and `location` rules, asked as them in the
  * code's tenant, which the scan may come before it's their current one), everyone else to the
- * office's pages.
+ * office's pages. If an old label is on units of several of their organizations, the one they're in
+ * (`current`) goes first.
  */
 export async function resolveQrCode(
 	token: string,
 	userId: string,
+	current?: string,
 ): Promise<{ target: QrTarget; viewer: QrViewer } | undefined> {
-	for (const target of await findQrTargets(token)) {
+	const targets = await findQrTargets(token);
+	const here = (target: QrTarget) => Number(target.organizationId === current);
+	for (const target of targets.sort((a, b) => here(b) - here(a))) {
 		const asking = await viewerIn(target.organizationId, userId);
 		if (!asking) continue;
 		if (asking.audience === "customer") {

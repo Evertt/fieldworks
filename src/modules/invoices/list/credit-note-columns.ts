@@ -76,13 +76,9 @@ export const creditNoteColumns = withListColumns(creditNotesList, {
 		enableGlobalFilter: false,
 		meta: { label: m.invoices_column_issued },
 	}),
-	total: column.accessor("total", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
+	total: column.money("total", {
 		meta: {
-			money: true,
 			label: m.invoices_column_total,
-			align: "end",
 			groupSum: (sum) => formatCents(sum),
 		},
 	}),

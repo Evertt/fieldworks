@@ -1,4 +1,3 @@
-import { writeCsv } from "#lib/csv.ts";
 import { currentDay, isDay } from "#lib/dates.ts";
 
 import type { getWeek } from "./workforce.remote.ts";
@@ -8,8 +7,8 @@ export type Entry = Worker["days"][number]["entries"][number];
 export const selectedDay = (value: string | null) =>
 	isDay(value) ? Temporal.PlainDate.from(value) : currentDay();
 
-/** The hours as a spreadsheet: a row for each worker. */
-export function csv(sheet: Sheet) {
+/** The hours as a spreadsheet's rows (`toWorkbook()`), the headings first: one for each worker. */
+export function hoursSheet(sheet: Sheet) {
 	const header = [
 		m.workforce_engineer(),
 		...(sheet.team[0]?.days.map((day) => day.date.toString()) ?? []),
@@ -36,5 +35,5 @@ export function csv(sheet: Sheet) {
 			worker.difference,
 		];
 	});
-	return writeCsv([header, ...rows]);
+	return [header, ...rows];
 }

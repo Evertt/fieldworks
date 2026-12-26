@@ -34,10 +34,8 @@ export const columns = withListColumns(partnersList, {
 			renderComponent(LevelBadge, { level: row.original.level, colour: row.original.colour }),
 		meta: { card: "corner", label: m.partners_column_level, none: m.partners_no_level },
 	}),
-	revenue: column.accessor("revenue", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { money: true, label: m.partners_partner_revenue },
+	revenue: column.money("revenue", {
+		meta: { label: m.partners_partner_revenue },
 	}),
 	progress: column.display({
 		id: "progress",
@@ -49,10 +47,8 @@ export const columns = withListColumns(partnersList, {
 			}),
 		meta: { label: m.partners_column_progress },
 	}),
-	wallet: column.accessor("wallet", {
-		cell: ({ cell }) => renderComponent(cell.CurrencyCell),
-		enableGlobalFilter: false,
-		meta: { money: true, label: m.partners_column_wallet },
+	wallet: column.money("wallet", {
+		meta: { label: m.partners_column_wallet },
 	}),
 	accepted: column.accessor("acceptedOn", {
 		id: "accepted",

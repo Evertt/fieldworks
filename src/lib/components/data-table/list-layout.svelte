@@ -26,7 +26,7 @@
 	import type { BulkAction } from "./bulk-actions.ts";
 	import type { ListColumns } from "./list-definition.ts";
 	import ListToolbar, { type ListToolbarProps } from "./list-toolbar.svelte";
-	import { setAllRows } from "./sheet.ts";
+	import { setListSheet } from "./sheet.ts";
 	import type { ListTable } from "./table.svelte.ts";
 
 	type Props = Omit<ListToolbarProps<C>, "list" | "actions" | "children"> & {
@@ -58,7 +58,12 @@
 
 	// The table, which doesn't change while the component lives.
 	const table = $derived(listTable.table);
-	setAllRows(() => listTable.allRows());
+	setListSheet({
+		rows: () => listTable.allRows(),
+		get loading() {
+			return listTable.loading ?? false;
+		},
+	});
 </script>
 
 <table.AppTable>

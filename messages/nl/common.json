@@ -83,6 +83,7 @@
 	"common_table_view": "Weergave",
 	"common_table_toggle_columns": "Kolommen tonen",
 	"common_table_download": "Downloaden als spreadsheet",
+	"common_table_downloading": "Spreadsheet maken…",
 	"common_table_download_failed": "De spreadsheet kon niet worden gemaakt.",
 	"common_table_customer_code": "Klantcode",
 	"common_table_density": "Dichtheid",

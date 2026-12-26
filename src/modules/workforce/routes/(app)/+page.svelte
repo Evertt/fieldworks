@@ -6,14 +6,14 @@
 	import { canManage } from "#lib/auth/can-manage.ts";
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
-	import { saveCsv } from "#lib/csv.ts";
 	import { formatMinutes } from "#lib/i18n/index.ts";
+	import { saveWorkbook, toWorkbook } from "#lib/spreadsheet.ts";
 	import AbsenceEditor from "#modules/workforce/absence-editor.svelte";
 	import Absences from "#modules/workforce/absences.svelte";
 	import Days from "#modules/workforce/days.svelte";
 	import Entry from "#modules/workforce/entry.svelte";
 	import WeekNav from "#modules/workforce/week-nav.svelte";
-	import { selectedDay, csv } from "#modules/workforce/week.ts";
+	import { hoursSheet, selectedDay } from "#modules/workforce/week.ts";
 	import { getMonth, getWeek } from "#modules/workforce/workforce.remote.ts";
 	const _props: { params: RouteParams<"/(app)/(modules)/workforce"> } = $props();
 	const day = $derived(selectedDay(page.url.searchParams.get("day")).toString());
@@ -44,7 +44,9 @@
 			>{/if}
 		<!-- (The mobile app can't save a file the page makes.) -->
 		{#if !__MOBILE_BACKEND__}
-			<Button onclick={() => saveCsv(csv(sheet), "workforce-" + sheet.start.toString())}
+			<Button
+				onclick={async () =>
+					saveWorkbook(await toWorkbook(hoursSheet(sheet)), `workforce-${sheet.start}`)}
 				>{m.workforce_export()}</Button
 			>
 		{/if}

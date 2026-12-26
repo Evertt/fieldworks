@@ -55,7 +55,7 @@ van zijn payloads, bewaard onder een eigen URL.
 - **Stale-while-revalidate** (eerst het oude antwoord, dan controleren). Een bewaard antwoord dat
   jonger is dan 15 seconden (`freshFor`), wordt gegeven zoals het is. Een ouder antwoord wordt
   meteen gegeven terwijl de worker de server opnieuw vraagt; verschilt het nieuwe antwoord, dan
-  bewaart hij het en meldt het aan het tabblad (`swr:updated`), dat alleen die query bijwerkt. Zie <SourceLink path="src/service-worker/index.ts" line={343}>answerQuery</SourceLink>.
+  bewaart hij het en meldt het aan het tabblad (`swr:updated`), dat alleen die query bijwerkt. Zie <SourceLink path="src/service-worker/index.ts" line={337}>answerQuery</SourceLink>.
 - **Na een wijziging.** Elk ander request (een command, een formulier, inloggen) markeert alles wat
   ervoor is bewaard als verouderd, zodat die queries eerst naar het netwerk gaan. Het verouderde
   bewaarde antwoord wordt alleen gebruikt als de server niet bereikbaar is.

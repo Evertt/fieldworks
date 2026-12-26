@@ -41,6 +41,7 @@ import * as v from "valibot";
 
 import { isDay } from "#lib/dates.ts";
 import type { ListColumnsPoint } from "#lib/extensions/define.ts";
+import { SHEET_PAGE } from "#lib/never-kept.ts";
 import { recordId, wholeIn } from "#lib/schema.ts";
 
 import type { Features } from "./features.ts";
@@ -87,8 +88,6 @@ export const listLimits = {
 	pageIndex: 100_000,
 	/** The query as JSON, in bytes: with `devalue`'s overhead its payload stays under 8 KB. */
 	bytes: 4000,
-	/** The rows of a page of all a list's rows, for its spreadsheet (`allRows()`). */
-	sheetPage: 500,
 } as const;
 
 /** How a filter's values look in the query, and in the URL. */
@@ -545,7 +544,7 @@ function listSchemas(
 			),
 			group: v.nullable(v.picklist(groupIds)),
 			pageIndex: wholeIn({ max: listLimits.pageIndex }),
-			pageSize: v.picklist([pageSize, listLimits.sheetPage]),
+			pageSize: v.picklist([pageSize, SHEET_PAGE]),
 		}),
 		v.check((input) => jsonBytes(input) <= listLimits.bytes, m.common_error_generic),
 	);

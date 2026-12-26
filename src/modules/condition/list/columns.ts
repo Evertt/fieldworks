@@ -39,7 +39,17 @@ export const columns = withListColumns(conditionList, {
 					});
 		},
 		enableHiding: false,
-		meta: { label: m.condition_column_component },
+		meta: {
+			label: m.condition_column_component,
+			none: m.condition_component_whole_unit,
+			sheet: [
+				{
+					label: m.condition_sheet_component_number,
+					value: (row: ConditionRow) => row.component?.number,
+				},
+				{ label: m.condition_field_article, value: (row: ConditionRow) => row.component?.sku },
+			],
+		},
 	}),
 	unit: column.accessor((row) => unitTitle(row), {
 		id: "unit",
@@ -55,6 +65,8 @@ export const columns = withListColumns(conditionList, {
 			label: m.condition_column_unit,
 			sheet: [
 				{ label: m.equipment_column_serial_number, value: (row: ConditionRow) => row.serialNumber },
+				{ label: m.equipment_column_site, value: (row: ConditionRow) => row.site },
+				{ label: m.equipment_column_location, value: (row: ConditionRow) => row.location?.name },
 			],
 		},
 	}),
