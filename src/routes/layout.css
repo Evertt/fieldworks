@@ -312,9 +312,6 @@
 	[data-moving] [data-tab-bar] ul {
 		transition: none !important;
 	}
-	[data-app] main {
-		overflow-x: clip;
-	}
 	@keyframes page-from-right {
 		from {
 			transform: translateX(100%);

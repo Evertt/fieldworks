@@ -139,15 +139,20 @@
 		const view = visualViewport;
 		if (!view) return;
 		let full = { width: innerWidth, height: innerHeight };
+		const { style } = document.documentElement;
+		// Only what changed: this also comes while one scrolls, when the page had better stay as it is.
+		const set = (name: string, px: number) => {
+			const value = `${Math.round(px)}px`;
+			if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
+		};
 		const measure = () => {
 			if (innerWidth !== full.width || innerHeight > full.height)
 				full = { width: innerWidth, height: innerHeight };
 			// More than the bars of the system take.
 			document.documentElement.toggleAttribute("data-keyboard", full.height - innerHeight > 150);
 			const covered = Math.max(0, innerHeight - view.height - view.offsetTop);
-			const root = document.documentElement.style;
-			root.setProperty("--keyboard", `${Math.round(covered)}px`);
-			root.setProperty("--view-height", `${Math.round(view.height)}px`);
+			set("--keyboard", covered);
+			set("--view-height", view.height);
 		};
 		// The dialog is lower then, which may leave the field one is in out of its view.
 		const resize = () => {

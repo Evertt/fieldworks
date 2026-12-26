@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
 	import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
+	import { Debounced } from "runed";
 	import type { Snippet } from "svelte";
 
 	import { growing } from "#lib/motion.ts";
@@ -44,15 +45,8 @@
 	/** Until the rows of the latest choice are there, the count is still of the one before. */
 	const isLoading = $derived(hasListSheet() && getListSheet().loading);
 	/** Only a wait one would notice is said, so the button doesn't flicker at each choice. */
-	let isSlow = $state(false);
-	$effect(() => {
-		if (!isLoading) return;
-		const timer = setTimeout(() => (isSlow = true), 500);
-		return () => {
-			clearTimeout(timer);
-			isSlow = false;
-		};
-	});
+	const settled = new Debounced(() => isLoading, 500);
+	const isSlow = $derived(isLoading && settled.current);
 	const results = $derived(
 		isSlow
 			? m.common_table_show_results_loading()

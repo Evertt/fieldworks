@@ -84,6 +84,9 @@ Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte`, `
 - **The look** is `src/lib/themes/native.css`: the theme's colours with the phone's bars, buttons,
   corners and font. On iOS what floats is frosted; what's read never is. `<PhoneHeading>` puts the way back
   and the number in the shell's header there (`#lib/components/phone-bar.svelte.ts`).
+- **No clipping around what's sticky**: in iOS's web view a `position: sticky` bar inside a box with both
+  `overflow-x: clip` and `isolation: isolate` wobbles by some 2 points while one scrolls. The shells'
+  `main` isolates, so nothing clips it.
 - **120 frames a second**: `CADisableMinimumFrameDurationOnPhone` (`src-tauri/Info.ios.plist`) lets
   iOS run animations at a ProMotion screen's speed. Scripts still get 60 (WebKit), so move things
   with CSS.
