@@ -498,6 +498,13 @@
       "when": 1798241166656,
       "tag": "0070_add-loose-parts",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1798262617107,
+      "tag": "0071_add-map",
+      "breakpoints": true
     }
   ]
 }

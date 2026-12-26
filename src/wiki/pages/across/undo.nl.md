@@ -184,7 +184,7 @@ en kopieert naar `deletion_row` alles wat meegaat of een verwijzing kwijtraakt, 
 van de modules. Bij het terugdraaien komen de rijen terug met de id's die ze hadden, en records die
 bleven staan, verwijzen er weer naar, tenzij ze intussen een andere verwijzing hebben. Een opdracht
 geeft zijn voorraad terug vóór de kopie, dus zijn eerdere voorraadmutaties blijven los van hem. Een
-verwijdering die met `defineRemoval()` is gemaakt, krijgt dit vanzelf. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
+verwijdering die met `defineRemoval()` is gemaakt, krijgt dit vanzelf. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={124}>captureRows</SourceLink>
 en <SourceLink path="src/lib/server/records.ts" line={207}>defineRemoval</SourceLink>.
 
 **Terugzetten.** Bij de verwijdering legt `deletion` de operation en de eindtijd `keptUntil` vast.
@@ -196,7 +196,7 @@ De klantenservice voert dezelfde acties uit in de gekozen organisatie met de ver
 
 **Twee verwijderingen.** De database maakt sommige verwijzingen zelf leeg (`set null`).
 Zo verliest een onderhoudsplan de verwijzing naar de laatste opdracht als je die verwijdert.
-Zijn beide records verwijderd, dan kan <SourceLink path="src/lib/server/undo/rows.ts" line={345}>restoreRows</SourceLink>
+Zijn beide records verwijderd, dan kan <SourceLink path="src/lib/server/undo/rows.ts" line={347}>restoreRows</SourceLink>
 ze in beide volgordes terugzetten. De verwijzing blijft bij de verwijderde opdracht bewaard.
 Komt de opdracht terug, dan krijgt het plan de verwijzing terug. Is het plan intussen weer
 verwijderd, dan komt de verwijzing in de bewaarde kopie van het plan. Een nieuwere verwijzing
@@ -217,7 +217,7 @@ doet.
 
 **Opruimen.** Verlopen stappen en kopieën verdwijnen bij de volgende wijziging die ongedaan kan, of bij
 de dagelijkse run. Die ruimt ook de bestanden op: alles ouder dan een dag waar geen rij en geen
-bewaarde kopie nog naar verwijst. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={398}>deleteOldDeletions</SourceLink>
+bewaarde kopie nog naar verwijst. Zie <SourceLink path="src/lib/server/undo/rows.ts" line={400}>deleteOldDeletions</SourceLink>
 en <SourceLink path="src/lib/server/files/stored.ts" line={134}>sweepFiles</SourceLink>.
 
 **Live pagina's.** Ook terugzetten en definitief verwijderen gaan mee op de

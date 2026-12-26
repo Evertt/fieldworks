@@ -44,6 +44,7 @@ The state on 26 December 2026, by what people do rather than by model. The data'
 | Earlier orders of a customer, for the engineer                 | **Earlier work here** on their order: colleagues' done orders too, without prices                                                              |
 | Materials typed in by hand, outside the catalogue              | Parts outside the catalogue, which the office prices before invoicing. The importer still keeps old ones as a note.                            |
 | Filtering orders by statuscode                                 | A column and a filter **Own status** in the orders list                                                                                        |
+| A map with the engineers' last locations                       | The Map module: the day's visits too. Engineers choose to share their location when they open their work, and it's kept for a day              |
 
 ## Different on purpose
 
@@ -66,5 +67,5 @@ The state on 26 December 2026, by what people do rather than by model. The data'
 | Student roles, own trip statuses         | A trip has a crew that signs up. There is no separate student workflow, and its statuses are fixed                                  |
 | Sales limited to their own customers     | Medium for who relies on it. **My customers** filters, but doesn't restrict                                                         |
 | Finalized invoices in the migration      | Only draft invoices come over; the rest needs its payment history reconciled                                                        |
-| General staff chat and live tracking     | Chat is tied to orders. Decided: an engineer's last position may be kept, taken when they open their list of orders. Not built yet. |
+| General staff chat                       | Chat is tied to orders.                                                                                                             |
 | Teamleader, BIM and the web shop's links | Only for tenants that use them. The Parts shop is there                                                                             |

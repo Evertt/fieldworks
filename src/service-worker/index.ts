@@ -41,6 +41,7 @@ import { assets, immutable } from "$app/manifest";
 import { self } from "$app/service-worker";
 
 import { batchPayloads, batchUrl, mayBeBatch, payloadsIn, requestOf } from "#lib/batch-query.ts";
+import { neverKept } from "#lib/never-kept.ts";
 
 import type { PageMessage, WorkerMessage } from "./protocol.ts";
 
@@ -81,16 +82,15 @@ const maxQueriesPerPage = 40;
 const maxLiveQueries = 100;
 
 /**
- * Time-sensitive proposals and private account data must come straight from the server, and so does
- * the office's search: a page's next visit needn't ask again for all that was once typed there.
+ * What no device keeps, and time-sensitive proposals and private account data, which must come
+ * straight from the server.
  */
 const uncached = new Set([
-	"getOpenOffers",
+	...neverKept,
 	"getTriage",
 	"getAccount",
 	"getInstallation",
 	"getInvitation",
-	"findRecords",
 ]);
 
 /** Changes that outdate only the answers of their own remote file (by its hash). */

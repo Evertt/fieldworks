@@ -10,3 +10,4 @@ export {
 } from "./site-columns.ts";
 export { importCustomer, importSite } from "./import.ts";
 export * from "./sheet.ts";
+export { placeSite } from "./sites.ts";

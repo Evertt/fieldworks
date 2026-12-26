@@ -4,8 +4,10 @@
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import { currentDay } from "#lib/dates.ts";
+	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatNumber, formatTime } from "#lib/i18n/index.ts";
 	import { dayOfJob } from "#lib/orders/index.ts";
+	import { home } from "#lib/portal/extensions.ts";
 
 	import WorkCard from "../../work-card.svelte";
 	import { getMyWork } from "./portal.remote.ts";
@@ -24,6 +26,8 @@
 </svelte:head>
 
 <h1 class="text-2xl font-semibold tracking-tight">{m.portal_title()}</h1>
+
+<ExtensionSlot point={home} props={{}} />
 
 {#each days as group (group.day?.toString() ?? group.label)}
 	<!-- Only today: a job of several days is under the later ones as well. -->

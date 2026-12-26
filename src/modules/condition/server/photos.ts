@@ -13,7 +13,7 @@
  * Deleting a unit or a component takes its photos' rows with it (the keys cascade). The transaction
  * that deletes a component asks first what lets go of their files (`componentPhotoFiles()`), which
  * runs once it has committed. A deleted unit can come back, so its files wait for the daily sweep
- * (`sweepConditionPhotos()`, `jobs.fileSweeps`), which deletes whatever no row points to, live or
+ * (`sweepConditionPhotos()`, `jobs.sweeps`), which deletes whatever no row points to, live or
  * kept, under `<tenant>/conditions/`.
  */
 import { error } from "@sveltejs/kit";
@@ -172,7 +172,7 @@ export async function componentPhotoFiles(tx: Transaction, componentId: number) 
 /**
  * Deletes the tenant's stored defect photos (in `store`, the request's photo store by default) that
  * no `condition_defect_photo` row points to and that were stored more than a day before `now`
- * (`sweepFiles()`). For the daily run (`jobs.fileSweeps`), as the system; answers how many it
+ * (`sweepFiles()`). For the daily run (`jobs.sweeps`), as the system; answers how many it
  * deleted, in the run's report.
  */
 export async function sweepConditionPhotos(

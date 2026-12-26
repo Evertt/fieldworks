@@ -10,6 +10,12 @@ type Statement = { sql: string; args: Value[] };
 export const hash = (value: string | Uint8Array) =>
 	createHash("sha256").update(value).digest("hex");
 const fingerprint = (value: unknown) => hash(JSON.stringify(value));
+/** The columns a table got after tenants were imported, empty in the rows there were. */
+const addedColumns: Record<string, string[]> = {
+	equipment: ["replace_on"],
+	equipment_location: ["building"],
+	customer_site: ["latitude", "longitude"],
+};
 /** New columns appear on an existing row after migrating Fieldworks. Accept a
  * pre-migration snapshot only when that column is at its migrated value and every old field matches. */
 function matchesSnapshot(table: string, current: Record<string, unknown>, expected: unknown) {
@@ -22,11 +28,11 @@ function matchesSnapshot(table: string, current: Record<string, unknown>, expect
 				: 0;
 		return correction_minutes === migrated && fingerprint(previous) === expected;
 	}
-	const column =
-		table === "equipment" ? "replace_on" : table === "equipment_location" ? "building" : null;
-	if (!column || current[column] !== null) return false;
-	const previous = { ...current };
-	delete previous[column];
+	const added = addedColumns[table];
+	if (!added || added.some((column) => current[column] !== null)) return false;
+	const previous = Object.fromEntries(
+		Object.entries(current).filter(([column]) => !added.includes(column)),
+	);
 	return fingerprint(previous) === expected;
 }
 function quote(key: string) {

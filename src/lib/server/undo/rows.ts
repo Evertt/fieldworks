@@ -22,6 +22,7 @@ import {
 	type TenantTable,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
+import { isFleeting } from "#lib/server/db/columns.ts";
 import {
 	isCheckViolation,
 	isConstraintViolation,
@@ -59,6 +60,7 @@ function schema() {
 		const shape = describe(table);
 		tables.set(shape.name, shape);
 		if (shape.columns.some((c) => c.name === "object_key")) fileTables.push(shape.name);
+		if (isFleeting(table)) continue;
 		for (const link of shape.links) {
 			if (link.action !== "cascade" && link.action !== "set null") continue;
 			const links = children.get(link.foreignTable) ?? [];
@@ -117,7 +119,7 @@ async function withRows(tx: Transaction, lookups: readonly { link: Link; from: S
 /**
  * The row `id` of `table` and all that go or are cleared with it, read a level of the keys at a
  * time, the record's own row first. The same child can hang from several parents: all its parents
- * come before it.
+ * come before it. Not those of a `fleeting` table, which go for good.
  */
 export async function captureRows(tx: Transaction, table: SQLiteTable & TenantTable, id: number) {
 	const deleted = new Map<SQLiteTable, Map<string, CapturedRow>>();

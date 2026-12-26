@@ -125,7 +125,7 @@ the lists' SQL only takes the worst of the latest ones. Photos of defects are in
 are deleted from the store once the deletion has committed (a file another defect still shows
 stays). A deleted unit can come back, so its files stay until the daily run sweeps them: the files
 under `<tenant>/conditions/` that no photo points to after a day, a deleted unit's kept photos
-included (`jobs.fileSweeps`). It asks the module also where it is switched off, since its records
+included (`jobs.sweeps`). It asks the module also where it is switched off, since its records
 stay.
 
 In the other direction condition plugs into the modules it enhances, in `server/index.ts`. With

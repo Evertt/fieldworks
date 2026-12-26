@@ -5,7 +5,6 @@ import {
 	cellEntries,
 	focusDay,
 	groupByDay,
-	initials,
 	inMonth,
 	monthSpan,
 	monthWeeks,
@@ -143,12 +142,6 @@ describe("a month's calendar", () => {
 		// The fourth doesn't fit: the third line says "+2 more".
 		expect(cellEntries(4)).toEqual({ shown: 2, more: 2 });
 		expect(cellEntries(9, 5)).toEqual({ shown: 4, more: 5 });
-	});
-
-	test("initials", () => {
-		expect(initials("Jan de Vries")).toBe("JV");
-		expect(initials("  sanne ")).toBe("S");
-		expect(initials("")).toBe("");
 	});
 });
 

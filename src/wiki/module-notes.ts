@@ -10,6 +10,7 @@ export const moduleNotes: Record<ModuleId, () => string> = {
 	condition: m.wiki_module_condition,
 	materials: m.wiki_module_materials,
 	"partner-programme": m.wiki_module_partner_programme,
+	map: m.wiki_module_map,
 	trips: m.wiki_module_trips,
 	maintenance: m.wiki_module_maintenance,
 	contracts: m.wiki_module_contracts,

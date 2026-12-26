@@ -40,7 +40,7 @@ Kies **Jaarbegroting** bij **Klanten** voor het hele bedrijf of open de begrotin
 Een bedrijf heeft zelden maar één adres. Een klant heeft een of meer **vestigingen**, zoals "Ede" of
 "Hoofdvestiging", en het werk gebeurt op een vestiging. Per vestiging houd je bij:
 
-- het adres, en een contactpersoon voor de vestiging als dat niet die van de klant is;
+- het adres, de plek op de [kaart](/wiki/modules/map), en een contactpersoon voor de vestiging als dat niet die van de klant is;
 - hoe de vestiging het liefst benaderd wordt (e-mail, telefoon, WhatsApp, portaal);
 - de dag en de uren waarop een bezoek uitkomt;
 - een prioriteit, en **toegangsinstructies**: "Melden bij receptie expeditie noord."

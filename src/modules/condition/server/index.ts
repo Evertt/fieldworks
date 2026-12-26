@@ -10,12 +10,12 @@
  * `checklists.componentSearch`, `checklist-components.ts`). Its records' access rules are `access.ts`'s
  * (`access.rules`). A unit's timeline shows its conditions measured and its figures its NEN 2767
  * score (`equipment.timeline`, `equipment.figures`, `timeline.ts`). Its defect photos' stored files
- * go in the daily sweep (`jobs.fileSweeps`, `photos.ts`), also a deleted unit's.
+ * go in the daily sweep (`jobs.sweeps`, `photos.ts`), also a deleted unit's.
  */
 import { accessRules } from "#lib/access/extensions.ts";
 import { siteSummary } from "#lib/customers/extensions.ts";
 import { figures, timeline } from "#lib/equipment/extensions.ts";
-import { daily, fileSweeps } from "#lib/jobs/extensions.ts";
+import { daily, sweeps } from "#lib/jobs/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import {
 	checklistCompleted,
@@ -49,5 +49,5 @@ export default defineServerModule("condition", [
 	contribute(componentSearch, componentSearchText),
 	contribute(timeline, conditionTimeline),
 	contribute(figures, conditionFigures),
-	contribute(fileSweeps, sweepConditionPhotos),
+	contribute(sweeps, sweepConditionPhotos),
 ]);

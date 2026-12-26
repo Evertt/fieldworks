@@ -1,0 +1,53 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"map_title": "Kaart",
+	"map_module_description": "Bekijk de bezoeken van de dag op een kaart, en waar monteurs het laatst waren als ze dat delen.",
+	"map_previous_day": "Vorige dag",
+	"map_next_day": "Volgende dag",
+	"map_today": "Vandaag",
+	"map_zoom_in": "Inzoomen",
+	"map_zoom_out": "Uitzoomen",
+	"map_unavailable": "Dit apparaat kan de kaart niet tonen. De bezoeken staan in de lijst.",
+	"map_nobody": "Nog niemand ingepland",
+	"map_with": "Met {names}",
+	"map_show": "Tonen",
+	"map_show_visit": "{number} op de kaart tonen",
+	"map_place": "Op de kaart zetten",
+	"map_place_visit": "{number} op de kaart zetten",
+	"map_move_pin": "Speld verplaatsen",
+	"map_no_site": "Geen vestiging gekozen",
+	"map_missing": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} bezoek staat nog niet op de kaart.",
+				"countPlural=other": "{countText} bezoeken staan nog niet op de kaart."
+			}
+		}
+	],
+	"map_placing": "Waar is {name}?",
+	"map_placing_hint": "Zoom in en verschuif de kaart tot het kruis op de juiste plek staat.",
+	"map_place_here": "Hier is het",
+	"map_placed": "{name} staat op de kaart",
+	"map_place_failed": "De plek kon niet worden opgeslagen.",
+	"map_empty": "Geen bezoeken op deze dag",
+	"map_empty_description": "Bezoeken staan hier zodra ze zijn ingepland.",
+	"map_people": "Monteurs",
+	"map_move_visit": "Speld van {number} verplaatsen",
+	"map_show_engineer": "{name} op de kaart tonen",
+	"map_engineer_seen": "{name} was hier {when}",
+	"map_share_title": "Kantoor laten zien waar je bent?",
+	"map_share_description": "Je locatie wordt verstuurd als je deze pagina opent, of er na tien minuten op terugkomt, en niet tussendoor. Kantoor ziet alleen de laatste plek, hooguit een dag lang. Je kunt altijd stoppen.",
+	"map_share_start": "Mijn locatie delen",
+	"map_share_no": "Nee, bedankt",
+	"map_share_stop": "Stoppen met delen",
+	"map_share_on": "Kantoor kan je laatste locatie zien.",
+	"map_share_on_at": "Locatie {when} gedeeld",
+	"map_share_off": "Je deelt je locatie niet.",
+	"map_share_failed": "Je locatie kon niet worden opgehaald. Kijk in de instellingen van je telefoon of de app die mag gebruiken."
+}

@@ -88,6 +88,8 @@ const infrastructure: Record<string, string> = {
 		"`watchDocks` answers when the dock types last changed, behind the office's gate: no record is named",
 	"src/modules/energy/energy.remote.ts":
 		"`watchEnergy` answers when the energy types last changed, behind the module's gate: no record is named",
+	"src/modules/map/map.remote.ts":
+		"`watchMap` and `watchPositions` answer when what the map shows last changed, behind the office's gate: no record is named",
 	"src/modules/schedule/schedule.remote.ts":
 		"`watchSchedule` answers when the board's types last changed, behind the office's gate (its permission work is open: `docs/plans/permissions.md`)",
 	"src/routes/(app)/shell.remote.ts":

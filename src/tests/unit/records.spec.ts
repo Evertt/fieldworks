@@ -45,7 +45,7 @@ const exceptions: Record<string, string[]> = {
 	// Core saves own hooks, relations, numbering or Undo. Imports and sheets resolve several records together.
 	"lib/customers/customers.remote.ts": ["insert customer", "update customer"],
 	"lib/customers/server/import.ts": ["insert customer", "insert customerSite"],
-	"lib/customers/server/sheet.ts": ["update customer", "insert customer", "update customerSite"],
+	"lib/customers/server/sheet.ts": ["update customer", "insert customer"],
 	"lib/engineers/engineers.remote.ts": ["insert engineer", "update engineer", "update engineer"],
 	"lib/equipment/equipment.remote.ts": ["insert equipment", "update equipment"],
 	"lib/equipment/server/import.ts": ["insert equipment", "insert equipmentCategory"],

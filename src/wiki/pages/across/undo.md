@@ -175,7 +175,7 @@ that, in the same transaction, `captureRows()` follows the foreign keys and copi
 whatever is about to go or to lose a reference, in the modules' tables too. Undo inserts the rows
 again with the ids they had, and links the records that stayed to them again, unless they have
 another link by now. An order gives its stock back before the copy is made, so its earlier stock
-movements stay without it. A removal made with `defineRemoval()` gets this by itself. See <SourceLink path="src/lib/server/undo/rows.ts" line={122}>captureRows</SourceLink>
+movements stay without it. A removal made with `defineRemoval()` gets this by itself. See <SourceLink path="src/lib/server/undo/rows.ts" line={124}>captureRows</SourceLink>
 and <SourceLink path="src/lib/server/records.ts" line={207}>defineRemoval</SourceLink>.
 
 **Restoring.** At deletion time `deletion` records the operation and its deadline `keptUntil`.
@@ -187,7 +187,7 @@ Customer service runs the same actions in the chosen tenant with the required re
 
 **Two deletions.** The database clears some links when their target is deleted (`set null`).
 One example is a maintenance plan's link to its last order. If both records are deleted,
-<SourceLink path="src/lib/server/undo/rows.ts" line={345}>restoreRows</SourceLink>
+<SourceLink path="src/lib/server/undo/rows.ts" line={347}>restoreRows</SourceLink>
 can restore them in either order. It keeps the link with the deleted order. When the order returns,
 the plan gets its link back. If the plan has since been deleted again, the link goes into its
 kept copy. A newer link stays in place. For other links, restore the target first. For example,
@@ -206,7 +206,7 @@ with it.
 
 **Cleaning up.** Expired steps and copies are deleted by the next change that can be undone, or by the
 daily run. That run also sweeps the files: it deletes those older than a day that neither a row nor
-a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={398}>deleteOldDeletions</SourceLink>
+a kept copy points to. See <SourceLink path="src/lib/server/undo/rows.ts" line={400}>deleteOldDeletions</SourceLink>
 and <SourceLink path="src/lib/server/files/stored.ts" line={134}>sweepFiles</SourceLink>.
 
 **Live pages.** Undo, restore and permanent deletion all go out on the

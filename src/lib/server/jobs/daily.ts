@@ -10,7 +10,7 @@
  *
  * Besides the modules' jobs, the sweeps: the stored files no record points to any more are
  * deleted, the orders' photos and documents (`sweepOrderPhotos()`, `orderDocuments.sweep()`), the units' and
- * locations' documents, and the modules' (`jobs.fileSweeps`, e.g. condition's defect photos,
+ * locations' documents, and the modules' (`jobs.sweeps`, e.g. condition's defect photos,
  * also of a module the organization has off), each a `sweepFiles()` of its own prefix.
  *
  * Running it more than once a day does no harm: each job does nothing twice (maintenance, for
@@ -22,7 +22,7 @@ import { OPS_TOKEN } from "$app/env/private";
 
 import { currentDay } from "#lib/dates.ts";
 import { locationDocuments, unitDocuments } from "#lib/equipment/server/index.ts";
-import { daily, type DailyReport, fileSweeps } from "#lib/jobs/extensions.ts";
+import { daily, type DailyReport, sweeps } from "#lib/jobs/extensions.ts";
 import { orderDocuments, sweepOrderPhotos } from "#lib/orders/server/index.ts";
 import { asSystem, tenantOf } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -56,7 +56,7 @@ export async function runDaily(today = currentDay()): Promise<DailyResult[]> {
 		const reports = await asSystem(tenant, async () => [
 			...(await collect(daily, { today }, tenant.modules)),
 			await coreJobs(),
-			...(await collect(fileSweeps, { now: Temporal.Now.instant() }, tenant.modules)),
+			...(await collect(sweeps, { now: Temporal.Now.instant() }, tenant.modules)),
 		]);
 		results.push({
 			organization: { id, slug: tenant.slug },
@@ -67,7 +67,7 @@ export async function runDaily(today = currentDay()): Promise<DailyResult[]> {
 }
 
 /** The core's daily sweeps. File sweeps report a count. */
-const sweeps = {
+const coreSweeps = {
 	"undo.steps": () => deleteOldSteps(),
 	"undo.deletions": () => db.transaction((tx) => deleteOldDeletions(tx, Temporal.Now.instant())),
 	"orders.documents_swept": () => orderDocuments.sweep(),
@@ -82,7 +82,7 @@ const sweeps = {
  */
 async function coreJobs(): Promise<DailyReport> {
 	const report: DailyReport = {};
-	for (const [key, sweep] of Object.entries(sweeps)) {
+	for (const [key, sweep] of Object.entries(coreSweeps)) {
 		try {
 			const swept = await sweep();
 			if (swept) report[key] = swept;
