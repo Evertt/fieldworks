@@ -138,6 +138,23 @@
 	}
 }
 
+/* A page pulled down to refresh it moves, but for its own bar. */
+[data-app] {
+	--pull-top: calc(var(--safe-area-top) + 3.875rem);
+}
+[data-app="ios"]:has([data-phone-header="tab"]) {
+	--pull-top: calc(var(--safe-area-top) + 0.5rem);
+}
+[data-pulled] main {
+	translate: 0 var(--pull);
+}
+[data-pulled] main > [data-app-bar] {
+	translate: 0 calc(-1 * var(--pull));
+}
+[data-pulled]:not([data-pulled="along"]) :is(main, main > [data-app-bar]) {
+	transition: translate 0.25s ease-out;
+}
+
 /* Android shrinks the page for the keyboard, which would lift the tabs onto it. */
 [data-app="android"]:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus)
 	[data-tab-bar] {

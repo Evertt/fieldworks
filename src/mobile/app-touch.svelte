@@ -131,11 +131,24 @@
 	onMount(followKeyboard);
 
 	const shown = $derived(refreshing ? 1 : Math.min(1, pulled / enough));
+
+	// The page makes room for the arrow under its header (`touch.css`), and closes it again.
+	$effect(() => {
+		const { dataset, style } = document.documentElement;
+		if (!shown && dataset.pulled === undefined) return;
+		dataset.pulled = pulled ? "along" : "";
+		style.setProperty("--pull", `${shown * 56}px`);
+		if (shown) return;
+		const closed = setTimeout(() => {
+			delete dataset.pulled;
+		}, 300);
+		return () => clearTimeout(closed);
+	});
 </script>
 
 {#if shown > 0}
 	<div
-		class="pointer-events-none fixed inset-x-0 top-[calc(var(--safe-area-top)+4rem)] z-40 flex justify-center"
+		class="pointer-events-none fixed inset-x-0 top-(--pull-top) z-40 flex justify-center"
 		role={refreshing ? "status" : undefined}
 		data-pull={refreshing ? "refreshing" : "pulling"}
 	>

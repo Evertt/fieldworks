@@ -102,7 +102,7 @@
 }
 [data-app] .group\/button:active:not([aria-haspopup]) {
 	translate: none;
-	opacity: 0.7;
+	filter: brightness(0.94);
 }
 
 /* Menus. */
