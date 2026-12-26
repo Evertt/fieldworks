@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { beforeNavigate } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import type { RouteParams } from "$app/types";
@@ -10,31 +11,46 @@
 	import Callout from "#lib/components/callout.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
 	import ToolbarBand, { bandButton } from "#lib/components/toolbar-band.svelte";
-	import { currentDay, isDay } from "#lib/dates.ts";
+	import { dayOf, isDay } from "#lib/dates.ts";
 	import { Clock } from "#lib/hooks/clock.svelte.ts";
 	import { refreshOnChange } from "#lib/hooks/refresh-on-change.svelte.ts";
 	import { formatLongDay, formatTimeAgo } from "#lib/i18n/index.ts";
 	import { orderStatusDisplay } from "#lib/orders/index.ts";
-	import { getMap, placeSite, watchMap } from "#modules/map/map.remote.ts";
+	import {
+		getMap,
+		getPositions,
+		placeSite,
+		watchMap,
+		watchPositions,
+	} from "#modules/map/map.remote.ts";
+	import PeopleList from "#modules/map/map/people-list.svelte";
 	import VisitList from "#modules/map/map/visit-list.svelte";
 	import VisitMap from "#modules/map/map/visit-map.svelte";
-	import { isPlaced, pinsOf, type Place } from "#modules/map/place.ts";
+	import { isPlaced, pinsOf, type Place, SEEN_FOR } from "#modules/map/place.ts";
 
 	// The props the route passes; this page needs none of them.
 	const _props: { params: RouteParams<"/(app)/(modules)/map"> } = $props();
 
-	const today = currentDay();
+	const clock = new Clock(60_000);
+	// As text, so a minute that passes changes nothing else.
+	const today = $derived(dayOf(clock.now).toString());
 	const asked = $derived(page.url.searchParams.get("day"));
-	const day = $derived(isDay(asked) ? Temporal.PlainDate.from(asked) : today);
-	const data = $derived(await getMap(day.toString()));
+	const shown = $derived(isDay(asked) ? asked : today);
+	const day = $derived(Temporal.PlainDate.from(shown));
+	const [data, seen] = $derived(await Promise.all([getMap(shown), getPositions()]));
 	refreshOnChange(
 		watchMap,
-		() => getMap(day.toString()).refresh(),
+		() => getMap(shown).refresh(),
 		() => data.readAt,
 	);
+	refreshOnChange(
+		watchPositions,
+		() => getPositions().refresh(),
+		() => seen.readAt,
+	);
 
-	const href = (to: Temporal.PlainDate) =>
-		resolve("/(app)/(modules)/map") + (to.equals(today) ? "" : `?day=${to}`);
+	const href = (to: Temporal.PlainDate | string) =>
+		resolve("/(app)/(modules)/map") + (to.toString() === today ? "" : `?day=${to}`);
 
 	type Visit = (typeof data)["visits"][number];
 	const grouped = $derived(pinsOf(data.visits));
@@ -51,15 +67,23 @@
 				.tone,
 		})),
 	);
-	const clock = new Clock(60_000);
-	const people = $derived(
-		data.engineers.map(({ place, ...one }) => ({
-			key: `engineer:${one.id}`,
-			place,
-			name: one.name,
-			label: m.map_engineer_seen({ name: one.name, when: formatTimeAgo(one.at, clock.now) }),
-		})),
-	);
+	/** Where someone is now says nothing about another day, and after a day nothing at all. */
+	const people = $derived.by(() => {
+		if (shown !== today) return [];
+		const oldest = clock.now.subtract(SEEN_FOR);
+		return seen.engineers
+			.filter((one) => Temporal.Instant.compare(one.at, oldest) >= 0)
+			.map(({ id, name, at, place }) => {
+				const when = formatTimeAgo(at, clock.now);
+				return {
+					key: `engineer:${id}`,
+					place,
+					name,
+					when,
+					label: m.map_engineer_seen({ name, when }),
+				};
+			});
+	});
 
 	let selected = $state<string | null>(null);
 	const person = $derived(people.find((one) => one.key === selected));
@@ -68,24 +92,43 @@
 
 	/** The site being put on the map, as it was when that started. */
 	let placing = $state.raw<NonNullable<Visit["site"]>>();
-	let aimed = $state.raw<Place>();
+	/** Where the map's cross is, once it says something. */
+	let aimed = $state.raw<Place | null>(null);
 	let saving = $state(false);
-	const aim = $derived(placing && { near: isPlaced(placing) ? placing : placing.near });
+	const aim = $derived(
+		placing && { near: isPlaced(placing) ? placing : placing.near, exact: isPlaced(placing) },
+	);
+	// Another day has other sites.
+	beforeNavigate(() => (placing = undefined));
 
 	let stage = $state<HTMLElement>();
+	let map = $state<VisitMap>();
+	/** This device can't draw a map. */
+	let failed = $state(false);
 	const show = () => stage?.scrollIntoView({ block: "nearest" });
+
+	/** Chooses a pin or person from the lists, and finds it on the map. */
+	function choose(key: string | undefined) {
+		selected = key ?? null;
+		const found = [...grouped, ...people].find((one) => one.key === key);
+		if (found) map?.reveal(found.place);
+		show();
+	}
 
 	async function place() {
 		if (!placing || !aimed) return;
-		const { id, version, name } = placing;
+		const site = placing;
+		const at = aimed;
+		const { id, version, name } = site;
 		saving = true;
 		const saved = await ran(async () => {
-			await placeSite({ id, version, ...aimed! });
-			await getMap(day.toString()).refresh();
+			await placeSite({ id, version, ...at });
+			await getMap(shown).refresh();
 		}, m.map_place_failed());
 		saving = false;
 		if (!saved) return;
-		placing = undefined;
+		// They may be placing another by now.
+		if (placing === site) placing = undefined;
 		toast.success(m.map_placed({ name }));
 	}
 </script>
@@ -120,7 +163,7 @@
 			>
 				<ChevronRightIcon />
 			</Button>
-			<Button href={href(today)} variant="ghost" class={bandButton} disabled={day.equals(today)}>
+			<Button href={href(today)} variant="ghost" class={bandButton} disabled={shown === today}>
 				{m.map_today()}
 			</Button>
 		</div>
@@ -148,7 +191,10 @@
 			</div>
 		{/if}
 		<VisitMap
+			bind:this={map}
+			bind:failed
 			class="h-[55svh] lg:h-[calc(100svh-15rem)]"
+			view={shown}
 			{pins}
 			{people}
 			{selected}
@@ -171,15 +217,14 @@
 				visits={data.visits}
 				{day}
 				chosen={(visit) => selected !== null && pinOf(visit) === selected}
-				onchoose={(visit) => {
-					selected = pinOf(visit) ?? null;
-					show();
-				}}
-				onplace={(visit) => {
-					aimed = undefined;
-					placing = visit.site ?? undefined;
-					show();
-				}}
+				onchoose={(visit) => choose(pinOf(visit))}
+				onplace={failed
+					? undefined
+					: (visit) => {
+							aimed = null;
+							placing = visit.site ?? undefined;
+							show();
+						}}
 			/>
 		{:else}
 			<Empty.Root class="border">
@@ -189,6 +234,9 @@
 					<Empty.Description>{m.map_empty_description()}</Empty.Description>
 				</Empty.Header>
 			</Empty.Root>
+		{/if}
+		{#if people.length && !failed}
+			<PeopleList {people} {selected} onchoose={choose} />
 		{/if}
 	</div>
 </div>

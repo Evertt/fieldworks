@@ -2,21 +2,23 @@
 	@component
 	The map itself: a pin per place with visits (with how many, where there are more), and the engineers
 	where they last were. The pins are the page's own buttons, laid over the background, so they work
-	without it too (`style` is null, or it can't be drawn or fetched). Choosing one tells
-	`onselect`; the chosen one is brought into view.
+	without it too (`style` is null, or it can't be fetched). A device that can't draw a map at all has
+	none (`failed`). Choosing a pin tells `onselect`. All of them are in view at first, and again for
+	another `view` (the day); after that the map stays where the user has it, but for `reveal()`.
 
 	With `aim` it asks where something is: the pins make way for a cross in the middle, the map moves
-	under it, and `onaim` hears where it is.
+	under it, and `onaim` hears where it is, or null while it's too far off to tell.
 -->
 <script lang="ts">
 	import { untrack } from "svelte";
 
+	import { initials } from "#lib/engineers/index.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
 	import type { BadgeDisplay } from "#lib/i18n/labels.ts";
 	import { useTheme } from "#lib/themes/context.ts";
 	import { cn } from "#lib/utils.ts";
 
-	import { boundsOf, initials, type Place } from "../place.ts";
+	import { boundsOf, type Place } from "../place.ts";
 	import type { Background } from "./library.ts";
 
 	type Tone = BadgeDisplay["tone"];
@@ -24,6 +26,8 @@
 	let {
 		pins,
 		people,
+		view,
+		failed = $bindable(false),
 		style,
 		selected,
 		aim,
@@ -33,14 +37,18 @@
 	}: {
 		pins: { key: string; place: Place; label: string; count: number; tone: Tone }[];
 		people: { key: string; place: Place; name: string; label: string }[];
+		/** What it shows: another one is brought into view whole. */
+		view: string;
+		/** This device can't draw a map. */
+		failed?: boolean;
 		/** The background's address, with `{theme}` for the light or dark one. */
 		style: string | null;
 		/** The chosen pin's or person's key. */
 		selected: string | null;
-		/** Where to start looking for a place to give, `null` for anywhere. */
-		aim?: { near: Place | null };
+		/** Where to start looking for a place to give, `null` for anywhere; `exact` if it's there now. */
+		aim?: { near: Place | null; exact: boolean };
 		onselect: (key: string) => void;
-		onaim: (place: Place) => void;
+		onaim: (place: Place | null) => void;
 		class?: string;
 	} = $props();
 
@@ -56,7 +64,6 @@
 	const background = $derived(style?.replace("{theme}", theme.dark ? "dark" : "positron") ?? null);
 
 	let map = $state.raw<Background>();
-	let failed = $state(false);
 	/** Goes up as the map moves, which puts the pins in their new places. */
 	let moves = $state(0);
 
@@ -103,45 +110,43 @@
 		map.setStyle(background);
 	});
 
+	/** From how close a spot can be pointed at: streets and buildings show. */
+	const CLOSE = 15;
+
+	/** Tells where the cross is once the user has moved the map: where it starts is only a guess. */
 	function tell() {
-		if (!map || !aim) return;
+		if (!map || !aim || starting) return;
 		const { lat, lng } = map.getCenter();
-		onaim({ latitude: lat, longitude: lng });
+		onaim(map.getZoom() >= CLOSE ? { latitude: lat, longitude: lng } : null);
 	}
 
-	/** Where things are, as text: the map goes back over them when that changes, not at each refresh. */
-	const places = $derived(
-		[...pins, ...people].map(({ place }) => `${place.latitude},${place.longitude}`).join(" "),
-	);
-	const bounds = $derived(
-		boundsOf(
-			places
-				.split(" ")
-				.filter(Boolean)
-				.map((text) => text.split(",").map(Number))
-				.map(([latitude, longitude]) => ({ latitude, longitude })),
-		),
-	);
-	const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const bounds = $derived(boundsOf([...pins, ...people].map(({ place }) => place)));
+	const empty = $derived(bounds === null);
 
-	// Everything in view, at first and whenever what's on the map changes.
+	// Not at each refresh: that would take the user from what they're looking at.
 	$effect(() => {
-		if (!map || aim || !bounds) return;
-		map.fitBounds(bounds, { padding: 56, maxZoom: 13, animate: false });
+		void view;
+		if (!map || aim || empty) return;
+		const all = untrack(() => bounds!);
+		map.fitBounds(all, { padding: 56, maxZoom: 13, animate: false });
 	});
 
+	/** The map is being put where the search for a place starts. */
+	let starting = false;
 	$effect(() => {
-		if (!map || !aim) return;
-		if (aim.near) map.jumpTo({ center: [aim.near.longitude, aim.near.latitude], zoom: 13 });
-		tell();
+		if (!map || !aim?.near) return;
+		const { near, exact } = aim;
+		starting = true;
+		map.jumpTo({ center: [near.longitude, near.latitude], zoom: exact ? CLOSE + 1 : 13 });
+		starting = false;
 	});
 
-	const chosen = $derived([...pins, ...people].find((one) => one.key === selected)?.place);
-	$effect(() => {
-		if (!map || !chosen) return;
-		const at: [number, number] = [chosen.longitude, chosen.latitude];
-		if (!map.getBounds().contains(at)) map.easeTo({ center: at, animate: !still() });
-	});
+	/** Brings a place into view, if it isn't. */
+	export function reveal({ latitude, longitude }: Place) {
+		if (!map || aim || map.getBounds().contains([longitude, latitude])) return;
+		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		map.easeTo({ center: [longitude, latitude], animate: !still });
+	}
 
 	/** Where on the screen a place is. */
 	function at({ latitude, longitude }: Place) {
@@ -152,7 +157,7 @@
 </script>
 
 <div
-	class={cn("relative isolate overflow-hidden rounded-lg border bg-muted", className)}
+	class={cn("relative isolate overflow-clip rounded-lg border bg-muted", className)}
 	data-dark={theme.dark || undefined}
 	data-map={map ? "ready" : failed ? "failed" : "loading"}
 >
@@ -187,6 +192,7 @@
 						data-pin={pin.key}
 						aria-current={pin.key === selected}
 						onclick={() => onselect(pin.key)}
+						onfocus={() => reveal(pin.place)}
 					>
 						<svg viewBox="0 0 28 36" class="absolute inset-0 drop-shadow-sm" aria-hidden="true">
 							<path
@@ -220,6 +226,7 @@
 						data-person={person.key}
 						aria-current={person.key === selected}
 						onclick={() => onselect(person.key)}
+						onfocus={() => reveal(person.place)}
 					>
 						{initials(person.name)}
 					</button>

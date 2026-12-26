@@ -57,10 +57,12 @@ true })`, whose contributors answer at once, without awaiting: for an owner that
   conflict back. Contracts checks both contracts and units for overlapping coverage.
 - **Stored files of a module** (keys under `<tenant>/<module's folder>/`, in a core store): a
   collector declared with `alsoOff: true` asks the modules the tenant has off too, as such a vote
-  does. The daily run asks `jobs.fileSweeps` (`src/lib/jobs/extensions.ts`, a `skip` collector)
+  does. The daily run asks `jobs.sweeps` (`src/lib/jobs/extensions.ts`, a `skip` collector)
   for each module's `sweepFiles()` of its prefix. Count references in kept rows too. A deleted
   unit keeps its files for 30 days unless someone chooses Delete for good.
-  Condition's defect photos (`server/photos.ts`) are the example.
+  Condition's defect photos (`server/photos.ts`) are the example. Rows that may only be kept for a
+  while (Map's `engineer_position`) go in the same sweep; make their table `fleeting`
+  (`tenantTable()`), so no deletion keeps a copy either.
 - **Daily jobs** (`jobs.daily`, a `skip` collector in `src/lib/jobs/extensions.ts`): what a
   module does by itself once a day. `runDaily()` (`src/lib/server/jobs/daily.ts`) asks each
   organization's modules that are on, one organization after another, inside one request to
@@ -646,10 +648,12 @@ page by id (`portal/[id]`), where mailed links (`/quotations/portal#offer-<id>`)
 
 `map` shows a day's visits at their sites (`visitsOn()`, the site from `workSitesOf()`'s `meeting`).
 A site's place is `customer_site.latitude` and `longitude`: set through core's `placeSite()`, imported
-from My24, and cleared by `placeAfter()` in whatever changes a site's address, so spread it in a new
-way to change one. `engineer_position` holds an engineer's own choice to share and their last place
-only. Never log a position, keep an earlier one or read it for another purpose than this map: that is
-what the engineer is told. The pins are ours, laid over MapLibre's canvas, and tests run without a
+from My24, and cleared by `changeSite()` when the address changes, so change a site only through that.
+`engineer_position` holds an engineer's own choice to share and their last place only, for the account
+that chose. Choosing (`setSharing`) and sending (`sendPosition`, which never starts sharing) are
+separate. Never log a position, keep an earlier one or read it for another purpose than this map: that
+is what the engineer is told. Its answers are in no client's cache (`#lib/never-kept.ts`), Undo keeps no
+copy (`fleeting`), and the daily run clears it, also with the module off (`jobs.sweeps`). The pins are ours, laid over MapLibre's canvas, and tests run without a
 background (`MAP_STYLE_URL=none`). The mobile app's content policy names the background's host
 (`src-tauri/tauri.conf.json`), so another host needs a new build of the app.
 

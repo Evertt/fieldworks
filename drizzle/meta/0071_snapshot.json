@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c8890f42-8079-4693-b804-320fe74ff762",
+  "id": "4fbadf8e-18c1-4993-80d8-0fd7b90f2daa",
   "prevId": "37377c81-78da-4f67-a927-1dab4dd8dcb0",
   "tables": {
     "account": {
@@ -11668,6 +11668,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "shares": {
           "name": "shares",
           "type": "integer",
@@ -11697,7 +11704,15 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "engineer_position_user": {
+          "name": "engineer_position_user",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "engineer_position_organization_id_organization_id_fk": {
           "name": "engineer_position_organization_id_organization_id_fk",
@@ -11705,6 +11720,19 @@
           "tableTo": "organization",
           "columnsFrom": [
             "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "engineer_position_user_id_user_id_fk": {
+          "name": "engineer_position_user_id_user_id_fk",
+          "tableFrom": "engineer_position",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
           ],
           "columnsTo": [
             "id"

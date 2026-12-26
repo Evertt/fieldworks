@@ -54,7 +54,7 @@ made with a [gated set](/wiki/internals/gates), and the handler reads the tenant
 composite foreign key that includes the tenant: `(organization_id, customer_id)` points at
 `customer (organization_id, id)`. So even a bug that tried to attach South's customer to North's
 order would be refused by the database. Tables are declared one way, with `tenantTable()` and
-`tenantRef()`, and a spec (`tenant-tables.spec.ts`) refuses the hand-written form. See <SourceLink path="src/lib/server/db/columns.ts" line={89}>tenantTable</SourceLink>.
+`tenantRef()`, and a spec (`tenant-tables.spec.ts`) refuses the hand-written form. See <SourceLink path="src/lib/server/db/columns.ts" line={98}>tenantTable</SourceLink>.
 
 **4. Numbers are per tenant.** Order numbers, customer codes and the like are sequential within an
 organization: `nextNumber(tx, "order")` picks the next one in the same transaction that inserts the

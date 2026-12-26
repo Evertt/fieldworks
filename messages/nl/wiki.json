@@ -605,7 +605,7 @@
 	"wiki_hook_search": "[[lists|zoeken]]",
 	"wiki_hook_undo": "[[undo|ongedaan maken]]",
 	"wiki_hook_visits": "volgorde van de bezoeken op een dag",
-	"wiki_hook_files": "[[files|opruimen van bestanden]]",
+	"wiki_hook_sweeps": "[[jobs|dagelijks opruimen]]",
 	"wiki_hook_absences": "afwezigheid voor de planning",
 	"wiki_hook_simulation": "simulatie voor de demo",
 	"wiki_data_label": "Tabellen en hoe ze naar elkaar verwijzen",

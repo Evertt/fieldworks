@@ -70,7 +70,16 @@ interface TenantTableOptions<K extends TenantKey> {
 	 * `(organization_id, id)`, named `<table>_organization_id`, that their keys point at.
 	 */
 	referenced?: K extends "id" ? boolean : never;
+	/**
+	 * Its rows are only good for a moment, or shouldn't outlive what they're about (where someone
+	 * is): deleted with their record for good, never kept to undo that (`captureRows()`).
+	 */
+	fleeting?: boolean;
 }
+
+const fleeting = new WeakSet<SQLiteTable>();
+/** Whether a deletion takes the table's rows for good (`fleeting`, see `tenantTable()`). */
+export const isFleeting = (table: SQLiteTable) => fleeting.has(table);
 
 /**
  * A table of the tenant's: `organization_id` (see above) and, unless `options.key` says otherwise,
@@ -99,7 +108,7 @@ export function tenantTable<
 	options: TenantTableOptions<K> = {},
 ) {
 	const key = keyColumns[options.key ?? "id"]() as KeyColumns<K>;
-	return sqliteTable(name, { ...key, ...columns }, (table) => [
+	const made = sqliteTable(name, { ...key, ...columns }, (table) => [
 		...(options.referenced
 			? [
 					uniqueIndex(`${name}_organization_id`).on(
@@ -110,6 +119,8 @@ export function tenantTable<
 			: []),
 		...(extra?.(table) ?? []),
 	]);
+	if (options.fleeting) fleeting.add(made);
+	return made;
 }
 
 /** A tenant's table's columns, as `extra` and relations see them. */

@@ -4,6 +4,7 @@ import { expect } from "vite-plus/test";
 
 import type { UndoOffer } from "#lib/activity/undo.ts";
 import { inTenant } from "#lib/server/auth/index.ts";
+import { isFleeting } from "#lib/server/db/columns.ts";
 import { db } from "#lib/server/db/index.ts";
 import * as modules from "#lib/server/db/modules.gen.ts";
 import * as core from "#lib/server/db/schema.ts";
@@ -53,6 +54,7 @@ export async function tenantDump(
 export function checkClosure(root: SQLiteTable, captured: CapturedRow[]) {
 	const keys = Object.values({ ...core, ...modules })
 		.filter((t) => is(t, SQLiteTable))
+		.filter((t) => !isFleeting(t))
 		.flatMap((table) => getTableConfig(table).foreignKeys)
 		.filter((fk) => fk.onDelete === "cascade" || fk.onDelete === "set null");
 	const byTable = Map.groupBy(captured, (row) => row.table);

@@ -29,15 +29,37 @@ test("the office puts a visit's site on the map", async () => {
 	await page.getByText("1 visit isn't on the map yet.").waitFor();
 	expect(await page.locator("[data-pin]").count()).toBe(0);
 	await page.getByRole("button", { name: "Put MAP-E2E on the map" }).click();
-	await page.getByRole("button", { name: "It's here" }).click();
+	// Not before the map is close enough to point at something.
+	const here = page.getByRole("button", { name: "It's here" });
+	expect(await here.isDisabled()).toBe(true);
+	const canvas = page.locator(".maplibregl-canvas");
+	await canvas.focus();
+	const enabled = () => here.isEnabled();
+	for (let i = 0; i < 12 && !(await enabled()); i++) {
+		await page.getByRole("button", { name: "Zoom in" }).click();
+		await page.waitForTimeout(400);
+	}
+	expect(await enabled()).toBe(true);
+	await here.click();
 	await page.locator("[data-pin]").waitFor();
 	expect(await page.getByText("isn't on the map yet").count()).toBe(0);
-	expect(
-		await value("select latitude between 50 and 54 from customer_site where id = ?", [site]),
-	).toBe(1);
+	const latitude = () => value<number>("select latitude from customer_site where id = ?", [site]);
+	const first = await latitude();
+	expect(first).toBeGreaterThan(50);
+
+	// Moved up the map: further north.
+	await page.locator("[data-pin]").click();
+	await page.getByRole("button", { name: "Move the pin of MAP-E2E" }).click();
+	expect(await here.isDisabled()).toBe(true);
+	await canvas.focus();
+	await page.keyboard.press("ArrowUp");
+	await expect.poll(enabled).toBe(true);
+	await here.click();
+	await page.locator("[data-pin]").waitFor();
+	expect(await latitude()).toBeGreaterThan(first);
 
 	await page.locator("[data-pin]").click();
-	await page.getByRole("button", { name: "Move the pin" }).waitFor();
+	await page.getByRole("button", { name: "Move the pin of MAP-E2E" }).waitFor();
 	await page.getByRole("link", { name: "Next day" }).click();
 	await page.getByText("No visits this day").waitFor();
 
@@ -69,7 +91,7 @@ test("an engineer shares where they are, and stops", async () => {
 	await app.signIn(users.engineer);
 	await app.go("/my");
 	await page.getByRole("button", { name: "Share my location" }).click();
-	await page.getByText(/Location shared at/).waitFor();
+	await page.getByText(/Location shared/).waitFor();
 	const position = () =>
 		value(
 			"select latitude from engineer_position p join engineer e on e.id = p.engineer_id join user u on u.id = e.user_id where u.email = ? and e.organization_id = ?",

@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
-import { boundsOf, initials, isPlaced, pinsOf } from "#modules/map/place.ts";
+import { boundsOf, isPlaced, pinsOf } from "#modules/map/place.ts";
 
 const ede = { latitude: 52.045, longitude: 5.665 };
 const zwolle = { latitude: 52.517, longitude: 6.083 };
@@ -28,13 +28,4 @@ test("the equator and Greenwich are places", () => {
 test("the box around places", () => {
 	expect(boundsOf([zwolle, ede])).toEqual([5.665, 52.045, 6.083, 52.517]);
 	expect(boundsOf([])).toBeNull();
-});
-
-test.for([
-	["Tom de Wit", "TW"],
-	["Cher", "C"],
-	["  émile   zola ", "ÉZ"],
-	["", ""],
-])("the initials of %s", ([name, short]) => {
-	expect(initials(name)).toBe(short);
 });

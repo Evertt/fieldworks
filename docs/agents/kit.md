@@ -361,7 +361,7 @@ without an entry is an ordinary change. A page follows one stream with
 No other code names such an action to treat it differently (`src/tests/unit/lib/activity/policy.spec.ts`).
 
 The only live queries left outside a shell's feed are those of a whole type for a module's own
-page (`watchSchedule`, `watchEnergy`, `watchDocks`); a portal page never uses `live()` directly.
+page (`watchSchedule`, `watchMap`, `watchPositions`, `watchEnergy`, `watchDocks`); a portal page never uses `live()` directly.
 
 There is no live query per record: SvelteKit keeps its stream open until the browser collects it
 (`docs/upstream-bugs/README.md`, 14). So:

@@ -33,7 +33,8 @@
 		/** Whether the visit is at the chosen pin. */
 		chosen: (visit: Visit) => boolean;
 		onchoose: (visit: Visit) => void;
-		onplace: (visit: Visit) => void;
+		/** Puts the visit's site on the map, or moves it; none if this device has no map. */
+		onplace?: (visit: Visit) => void;
 	} = $props();
 
 	const groups = $derived.by(() => {
@@ -61,6 +62,7 @@
 					{@const placed = isPlaced(visit.site)}
 					<li
 						class={cn("flex flex-col gap-1 p-3 text-sm", chosen(visit) && "bg-accent")}
+						aria-current={chosen(visit) || undefined}
 						data-visit={visit.number}
 					>
 						<div class="flex items-center justify-between gap-2">
@@ -98,12 +100,17 @@
 									<MapPinIcon data-icon="inline-start" />
 									{m.map_show()}
 								</Button>
-								{#if chosen(visit)}
-									<Button variant="ghost" size="sm" onclick={() => onplace(visit)}>
+								{#if onplace && chosen(visit)}
+									<Button
+										variant="ghost"
+										size="sm"
+										aria-label={m.map_move_visit({ number: visit.number })}
+										onclick={() => onplace(visit)}
+									>
 										{m.map_move_pin()}
 									</Button>
 								{/if}
-							{:else if visit.site}
+							{:else if visit.site && onplace}
 								<Button
 									variant="outline"
 									size="sm"
@@ -113,7 +120,7 @@
 									<MapPinPlusIcon data-icon="inline-start" />
 									{m.map_place()}
 								</Button>
-							{:else}
+							{:else if !visit.site}
 								<span class="text-muted-foreground">{m.map_no_site()}</span>
 							{/if}
 						</div>

@@ -67,7 +67,7 @@ lasts seven days. The simulator build wants the runtime of Xcode's own iOS versi
 build (`pnpm build`, then `ORIGIN=$MOBILE_BACKEND pnpm preview --port 4310`).
 
 **Android** (`scripts/mobile-android.ts`): the same app, from a project the script makes in
-`src-tauri/gen/android` (not in git), with our icon, the camera's permission and no backup of the
+`src-tauri/gen/android` (not in git), with our icon, the camera's and location's permissions and no backup of the
 session. It wants Android Studio's SDK with an NDK, and `rustup`'s Android targets, which the first run
 adds. The phone's `localhost` is led to this Mac's (`adb reverse`). It was tried in an emulator only
 (signing in, the engineer's pages, going back, the camera, a link that leaves the app).

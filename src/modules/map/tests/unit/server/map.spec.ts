@@ -3,15 +3,20 @@
  * happens to its place when its address changes, and the engineers' positions, which only the office
  * sees, only while they share them, and for a day.
  */
-import { beforeAll, describe, expect, test } from "vite-plus/test";
+import { beforeAll, beforeEach, describe, expect, test } from "vite-plus/test";
 
 import { updateCustomerSite } from "#lib/customers/detail/sites.remote.ts";
-import { currentDay } from "#lib/dates.ts";
-import { getMap, getSharing, placeSite, sharePosition } from "#modules/map/map.remote.ts";
-import { forgetOldPositions } from "#modules/map/server/positions.ts";
+import { runDaily } from "#lib/server/jobs/daily.ts";
+import {
+	getMap,
+	getPositions,
+	getSharing,
+	placeSite,
+	sendPosition,
+	setSharing,
+} from "#modules/map/map.remote.ts";
 import {
 	as,
-	asSystem,
 	call,
 	data,
 	north,
@@ -26,8 +31,8 @@ import {
 const day = "2033-07-14";
 const ede = { latitude: 52.045, longitude: 5.665 };
 const map = (who = north.member, on = day) => as(who, () => data(getMap, on));
-const today = () => as(north.member, () => currentDay().toString());
-const people = async () => (await map(north.member, await today())).engineers;
+const people = async (who = north.member) =>
+	(await as(who, () => data(getPositions, undefined))).engineers;
 
 /** North's site the visit goes to, another in its town, and North's demo engineer. */
 let site: number;
@@ -60,7 +65,7 @@ beforeAll(async () => {
 
 describe("a day's visits", () => {
 	test("have who goes and where, without the cancelled ones", async () => {
-		const { visits, engineers } = await map();
+		const { visits } = await map();
 		expect(visits).toMatchObject([
 			{
 				number: "MAP-1",
@@ -68,8 +73,6 @@ describe("a day's visits", () => {
 				site: { id: site, latitude: null, longitude: null, near: null },
 			},
 		]);
-		// Where someone is now says nothing about another day.
-		expect(engineers).toEqual([]);
 	});
 
 	test("a site without a place says where its town is, going by the others there", async () => {
@@ -159,9 +162,15 @@ describe("placing a site", () => {
 });
 
 describe("where an engineer is", () => {
-	const share = (place: typeof ede | null) => as(north.engineer, () => call(sharePosition, place));
+	const share = (place: typeof ede | null) => as(north.engineer, () => call(setSharing, place));
+	const send = (place: typeof ede) => as(north.engineer, () => call(sendPosition, place));
 	const sharing = () => as(north.engineer, () => data(getSharing));
 	const own = async () => (await people()).find((one) => one.id === engineerId);
+	const stored = () =>
+		rows("select shares, latitude, longitude from engineer_position where engineer_id = ?", [
+			engineerId,
+		]);
+	beforeEach(() => rows("delete from engineer_position where engineer_id = ?", [engineerId]));
 
 	test("is asked first, and seen by their own office once they share it", async () => {
 		expect(await sharing()).toEqual({ shares: null, at: null });
@@ -169,46 +178,70 @@ describe("where an engineer is", () => {
 		expect(await share(ede)).toMatchObject({ status: 200 });
 		expect(await own()).toMatchObject({ place: ede });
 		expect(await sharing()).toMatchObject({ shares: true });
-		const elsewhere = await map(shltr.member, await today());
-		expect(elsewhere.engineers.some((one) => one.id === engineerId)).toBe(false);
+		expect((await people(shltr.member)).some((one) => one.id === engineerId)).toBe(false);
 	});
 
 	test("is one place, that isn't logged", async () => {
-		await share({ latitude: 52.5, longitude: 6 });
-		expect(
-			await rows("select latitude, longitude from engineer_position where engineer_id = ?", [
-				engineerId,
-			]),
-		).toEqual([{ latitude: 52.5, longitude: 6 }]);
-		expect(await value("select count(*) from activity where subject_type like '%position%'")).toBe(
-			0,
-		);
+		const logged = await value("select count(*) from activity");
+		await share(ede);
+		expect(await send({ latitude: 52.5, longitude: 6 })).toMatchObject({ status: 200 });
+		expect(await stored()).toEqual([{ shares: 1, latitude: 52.5, longitude: 6 }]);
+		expect(await value("select count(*) from activity")).toBe(logged);
 	});
 
-	test("is gone after a day, though they still share", async () => {
-		await rows("update engineer_position set at = unixepoch() - 86401 where engineer_id = ?", [
-			engineerId,
-		]);
-		expect(await own()).toBeUndefined();
-		expect(await asSystem("north", forgetOldPositions)).toBe(1);
-		expect(
-			await rows("select shares, latitude, at from engineer_position where engineer_id = ?", [
-				engineerId,
-			]),
-		).toEqual([{ shares: 1, latitude: null, at: null }]);
-	});
-
-	test("is gone at once when they stop", async () => {
+	test("is only kept once they share, and not after they stop, however late it comes in", async () => {
+		await send(ede);
+		expect(await stored()).toEqual([]);
 		await share(ede);
 		await share(null);
+		expect(await send(ede)).toMatchObject({ status: 200 });
+		expect(await stored()).toEqual([{ shares: 0, latitude: null, longitude: null }]);
 		expect(await own()).toBeUndefined();
 		expect(await sharing()).toEqual({ shares: false, at: null });
-		expect(
-			await value("select latitude from engineer_position where engineer_id = ?", [engineerId]),
-		).toBeNull();
 	});
 
+	test("is no longer seen, nor sent, once the engineer has another account", async ({
+		onTestFinished,
+	}) => {
+		const [{ user }] = await rows<{ user: string }>(
+			"select user_id as user from engineer where id = ?",
+			[engineerId],
+		);
+		await share(ede);
+		// Another account had the engineer when it was shared.
+		const other = await value<string>("select id from user where id <> ? limit 1", [user]);
+		await rows("update engineer_position set user_id = ? where engineer_id = ?", [
+			other,
+			engineerId,
+		]);
+		onTestFinished(async () => {
+			await rows("delete from engineer_position where engineer_id = ?", [engineerId]);
+		});
+		expect(await own()).toBeUndefined();
+		expect(await sharing()).toEqual({ shares: null, at: null });
+		await send({ latitude: 51, longitude: 5 });
+		expect(await stored()).toEqual([{ shares: 1, ...ede }]);
+		// Their own answer takes its place.
+		await share(null);
+		expect(await stored()).toEqual([{ shares: 0, latitude: null, longitude: null }]);
+	});
+
+	test.for([true, false])(
+		"is gone after a day, though they still share (module on: %s)",
+		async (on) => {
+			await share(ede);
+			await rows("update engineer_position set at = unixepoch() - 86401 where engineer_id = ?", [
+				engineerId,
+			]);
+			expect(await own()).toBeUndefined();
+			if (on) await runDaily();
+			else await withoutModule("north", "map", () => runDaily());
+			expect(await stored()).toEqual([{ shares: 1, latitude: null, longitude: null }]);
+		},
+	);
+
 	test("isn't the office's to say", async () => {
-		expect(await as(north.member, () => call(sharePosition, ede))).toMatchObject({ status: 403 });
+		expect(await as(north.member, () => call(setSharing, ede))).toMatchObject({ status: 403 });
+		expect(await as(north.member, () => call(sendPosition, ede))).toMatchObject({ status: 403 });
 	});
 });

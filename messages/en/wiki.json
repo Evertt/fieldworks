@@ -605,7 +605,7 @@
 	"wiki_hook_search": "[[lists|search]]",
 	"wiki_hook_undo": "[[undo|undo]]",
 	"wiki_hook_visits": "order of a day’s visits",
-	"wiki_hook_files": "[[files|file clean-up]]",
+	"wiki_hook_sweeps": "[[jobs|daily clean-up]]",
 	"wiki_hook_absences": "absences for planning",
 	"wiki_hook_simulation": "demo simulation",
 	"wiki_data_label": "Tables and how they refer to each other",

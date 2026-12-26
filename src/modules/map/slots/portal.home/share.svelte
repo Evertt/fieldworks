@@ -10,40 +10,46 @@
 	import { toast } from "svelte-sonner";
 
 	import { ran } from "#lib/components/form/submitted.ts";
-	import { formatTime } from "#lib/i18n/index.ts";
+	import { Clock } from "#lib/hooks/clock.svelte.ts";
+	import { formatTimeAgo } from "#lib/i18n/index.ts";
 
-	import { getSharing, sharePosition } from "../../map.remote.ts";
+	import { getSharing, sendPosition, setSharing } from "../../map.remote.ts";
 	import { whereabouts } from "../../share/location.ts";
 
 	const sharing = $derived(await getSharing());
+	const clock = new Clock(60_000);
 	let busy = $state(false);
 
 	/** How long a place is good for, when the engineer comes back to the page (ms). */
 	const fresh = 10 * 60_000;
 	let sentAt = 0;
+	let gone = false;
 
 	/** Sends where they are now, quietly: the page is theirs for their work, not for this. */
 	async function send() {
 		if (busy || document.hidden || !sharing.shares || Date.now() - sentAt < fresh) return;
 		sentAt = Date.now();
 		const place = await whereabouts();
-		// They may have stopped while the phone was looking.
-		if (!place || !sharing.shares) return;
-		await sharePosition(place).catch(() => (sentAt = 0));
+		// They may have left the page while the phone was looking. If they stopped, the server refuses it.
+		if (!place || gone) return;
+		await sendPosition(place).catch(() => (sentAt = 0));
 	}
-	onMount(send);
+	onMount(() => {
+		void send();
+		return () => (gone = true);
+	});
 
 	async function start() {
 		busy = true;
 		const place = await whereabouts();
 		if (!place) toast.error(m.map_share_failed());
-		else if (await ran(sharePosition(place))) sentAt = Date.now();
+		else if (await ran(setSharing(place))) sentAt = Date.now();
 		busy = false;
 	}
 
 	async function stop() {
 		busy = true;
-		await ran(sharePosition(null));
+		await ran(setSharing(null));
 		sentAt = 0;
 		busy = false;
 	}
@@ -58,7 +64,7 @@
 			{#if !sharing.shares}
 				{m.map_share_off()}
 			{:else if sharing.at}
-				{m.map_share_on_at({ time: formatTime(sharing.at) })}
+				{m.map_share_on_at({ when: formatTimeAgo(sharing.at, clock.now) })}
 			{:else}
 				{m.map_share_on()}
 			{/if}

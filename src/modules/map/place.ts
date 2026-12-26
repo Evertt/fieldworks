@@ -6,6 +6,9 @@ export interface Place {
 	longitude: number;
 }
 
+/** How long the office sees where an engineer was. */
+export const SEEN_FOR = { hours: 24 };
+
 /** A place as the browser sends it. */
 export const placeFields = {
 	latitude: numberIn({ min: -90, max: 90 }),
@@ -41,11 +44,4 @@ export function boundsOf(places: readonly Place[]): [number, number, number, num
 	const across = places.map((place) => place.longitude);
 	const up = places.map((place) => place.latitude);
 	return [Math.min(...across), Math.min(...up), Math.max(...across), Math.max(...up)];
-}
-
-/** Someone's initials, for a pin: the first letters of their first and last name. */
-export function initials(name: string) {
-	const words = name.trim().split(/\s+/);
-	const [first = "", last = ""] = [words[0], words.length > 1 ? words.at(-1) : ""];
-	return ([...first].slice(0, 1).join("") + [...last!].slice(0, 1).join("")).toUpperCase();
 }
