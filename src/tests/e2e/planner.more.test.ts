@@ -48,7 +48,7 @@ test("a serial number typed in the scanner opens the unit in the office", async 
 	await more().getByRole("link", { name: "Scan a QR code" }).click();
 	await page.getByLabel("Serial number or code").fill(serial);
 	await page.getByRole("button", { name: "Open", exact: true }).click();
-	await page.waitForURL((url) => url.pathname === `/equipment/${serial}`);
+	await expect.poll(() => app.path()).toBe(`/equipment/${serial}`);
 });
 
 test("an order's page for a phone leads to all of it", async () => {
@@ -59,5 +59,16 @@ test("an order's page for a phone leads to all of it", async () => {
 	);
 	await app.go(`/planner/${number}`);
 	await page.getByRole("link", { name: "Everything about this order" }).click();
-	await page.waitForURL((url) => url.pathname === `/orders/${number}`);
+	await expect.poll(() => app.path()).toBe(`/orders/${number}`);
+});
+
+test("in the app, the office's search is at the top, clear of the keyboard", async () => {
+	const { page } = app;
+	await app.go("/orders");
+	// As the mobile app's hooks do.
+	await page.evaluate(() => (document.body.dataset.touch = ""));
+	await page.locator("header button[aria-keyshortcuts]").click();
+	const box = await page.locator("[data-command-dialog]").boundingBox();
+	expect(box!.y).toBeLessThan(40);
+	expect(box!.y + box!.height).toBeLessThan(mobileViewport.height * 0.65);
 });
