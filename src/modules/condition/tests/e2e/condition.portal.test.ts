@@ -24,6 +24,10 @@ describe("Lev's inspection or maintenance order", () => {
 	let job: { id: number; number: string };
 	let unit: { id: number; serial_number: string };
 	let score: number;
+	let points: { text: string; template_item_id: number }[];
+	const point = (text: string) =>
+		card(unit.serial_number).locator(`[data-point="${text.replaceAll('"', '\\"')}"]`);
+	const reason = "Draadbreuk zichtbaar bij trommel — kabelset meenemen.";
 
 	test("asks for no condition while the unit's checklist is open", async () => {
 		const lev = await value<number>(
@@ -51,22 +55,20 @@ describe("Lev's inspection or maintenance order", () => {
 		expect(await asked(unit.serial_number).count()).toBe(0);
 	});
 
-	test("a rejected point asks for its defect; completing the checklist shows the score it gives, and its component's", async () => {
-		const points = await rows<{ text: string; template_item_id: number }>(
+	test("first and last rejected points fit both languages and sizes after saving", async () => {
+		page().setDefaultTimeout(7500);
+		points = await rows<{ text: string; template_item_id: number }>(
 			`select r.text, r.template_item_id from checklist_result r join checklist c on c.id = r.checklist_id
 			 where c.order_id = ? and c.equipment_id = ? order by r.position`,
 			[job.id, unit.id],
 		);
 		expect(points.length, "the checklist has at least three points").toBeGreaterThanOrEqual(3);
-		const point = (text: string) =>
-			card(unit.serial_number).locator(`[data-point="${text.replaceAll('"', '\\"')}"]`);
-		// The first rejected, the second not applicable, the rest OK.
-		const [rejected, skipped, ...passed] = points;
+		const rejected = points[0];
 		await point(rejected.text).getByRole("button", { name: "Reject" }).click();
-		const last = passed.at(-1)!;
+		const last = points.at(-1)!;
 		await point(last.text).getByRole("button", { name: "Reject" }).click();
 		const remark = point(rejected.text).getByRole("textbox");
-		await remark.fill("Draadbreuk zichtbaar bij trommel — kabelset meenemen.");
+		await remark.fill(reason);
 		await remark.blur();
 		// Its defect: severe, final stage, 30–70% (the chip's 50%) is 5 (Slecht); typed in as 85%,
 		// 6 (Zeer slecht); with a photo.
@@ -91,6 +93,7 @@ describe("Lev's inspection or maintenance order", () => {
 				.context()
 				.addCookies([{ name: "PARAGLIDE_LOCALE", value: locale, url: baseURL }]);
 			await app.go(`/my/${job.number}`);
+			await expect.poll(() => remark.inputValue()).toBe(reason);
 			for (const each of [rejected, last]) {
 				const choices = point(each.text).locator("[data-point-defect]");
 				await choices.getByRole("button", { name: stage }).waitFor();
@@ -113,7 +116,14 @@ describe("Lev's inspection or maintenance order", () => {
 			}
 		}
 		await page().setViewportSize(mobileViewport);
+	});
+
+	test("completing the checklist shows the defect score and its component's", async () => {
+		const [rejected, skipped, ...passed] = points;
+		const last = passed.at(-1)!;
+		const defect = point(rejected.text).locator("[data-point-defect]");
 		await point(last.text).getByRole("button", { name: "OK", exact: true }).click();
+		await page().locator("#complete [data-visit-edit]").waitFor({ state: "detached" });
 		await defect.locator("[data-defect-severity]").getByRole("button", { name: "Severe" }).click();
 		const complete = card(unit.serial_number).getByRole("button", { name: "Complete checklist" });
 		await card(unit.serial_number).getByText("Unsaved changes · Defect").waitFor();
@@ -137,7 +147,8 @@ describe("Lev's inspection or maintenance order", () => {
 		await defect.locator("[data-defect-photo]").waitFor();
 		await expect.poll(() => complete.isEnabled()).toBe(true);
 		await point(skipped.text).getByRole("button", { name: "N/A" }).click();
-		for (const each of passed) await point(each.text).getByRole("button", { name: "OK" }).click();
+		for (const each of passed.slice(0, -1))
+			await point(each.text).getByRole("button", { name: "OK" }).click();
 
 		// Meanwhile the unit got a component checked by the rejected point, the skipped one and the
 		// first passed one (added as the office's dialog does: `condition.components.test.ts`).
