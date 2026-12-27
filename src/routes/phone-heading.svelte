@@ -29,7 +29,12 @@
 		title: string;
 		/** The page of what the title names, if it's another record's (an order's customer). */
 		href?: string;
-		order?: { status: OrderStatus; priority: OrderPriority; type: OrderType };
+		order?: {
+			status: OrderStatus;
+			priority: OrderPriority;
+			type: OrderType;
+			awaitingSignature?: boolean;
+		};
 		/** The order's tags, for the office. */
 		tags?: ComponentProps<typeof OrderTags>["tags"];
 		children?: Snippet;
@@ -61,7 +66,10 @@
 	</div>
 	{#if order}
 		<div class="flex flex-wrap items-center gap-2">
-			<EnumBadge display={orderStatusDisplay} value={order.status} />
+			{#if !order.awaitingSignature}<EnumBadge
+					display={orderStatusDisplay}
+					value={order.status}
+				/>{/if}
 			<OrderTags {tags} />
 			<EnumBadge display={orderPriorityDisplay} value={order.priority} />
 			<TypeLabel type={order.type} />

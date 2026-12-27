@@ -38,6 +38,8 @@ them, planned for another time, or cancelled while theirs.
 way, resolved, or cancelled. It names the company, not who in it, and shows only the order's
 status and planned time. The contact who reported the order also gets an email for each of these.
 
+In the signing pilot, a request to sign a corrected work order appears in the bell. Open it to see the changes and the office’s explanation. Only the latest request appears. It disappears when the customer signs or the office withdraws it.
+
 Your own changes never ring your own bell. Opening the tray marks what it shows as seen, up to the
 newest entry in it, so something that arrives while it is open stays unread. A tab that is already
 open updates the dot by itself ([live updates](/wiki/across/live-updates)).
@@ -64,7 +66,7 @@ entries too, because nothing was stored when they happened.
    in the order that decides a category: the first rule that matches gives an entry its category.
 2. **A module adds its own** with `contribute(notificationRules, () => [...])` in its
    `server/index.ts`. Docks adds `docks.doorAlerts`, checklists `checklists.rejected`. The kernel
-   asks only modules a tenant has on, so a module that is off adds none. See <SourceLink path="src/lib/notifications/extensions.ts" line={108}>notificationRules</SourceLink>.
+   asks only modules a tenant has on, so a module that is off adds none. See <SourceLink path="src/lib/notifications/extensions.ts" line={110}>notificationRules</SourceLink>.
 3. **The query** keeps entries of the tenant, other people's (or the system's), newer than 30 days,
    and newer than `lastSeen` for the dot, then picks the category with one `case` over all the
    rules. See <SourceLink path="src/lib/server/notifications/notifications.ts" line={65}>rulesFor</SourceLink>.

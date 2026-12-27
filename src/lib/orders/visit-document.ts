@@ -10,6 +10,7 @@ export interface VisitDocument {
 	customer: string;
 	title: string;
 	sections: WorkOrderPart[];
+	amendment?: WorkOrderPart;
 	scope: string;
 	photos: number[];
 	signatures: string;
@@ -20,8 +21,8 @@ export interface VisitDocument {
 export interface VisitCopy {
 	document: VisitDocument;
 	accepted: string;
-	engineerName: string;
-	engineerSignature: string;
+	engineerName: string | null;
+	engineerSignature: string | null;
 	signerName: string | null;
 	signature: string | null;
 	unsignedReason: string | null;

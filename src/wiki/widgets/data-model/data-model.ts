@@ -66,6 +66,7 @@ export const parts: readonly Part[] = [
 			"order_time",
 			"order_creation",
 			"order_approval",
+			"order_correction",
 			"order_note",
 			"order_message",
 			"order_photo",

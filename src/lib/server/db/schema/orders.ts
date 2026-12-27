@@ -260,6 +260,25 @@ export const orderTime = tenantTable(
 	],
 );
 
+/** Reopen the signed document for correction separately from the approved version.
+ * Replacing or withdrawing a request never edits an approval. */
+export const orderCorrection = tenantTable(
+	"order_correction",
+	{
+		orderId: integer("order_id").primaryKey(),
+		base: text("base").notNull(),
+		revision: text("revision").notNull(),
+		actor: text("actor").notNull(),
+		proposal: text("proposal").notNull(),
+		requestedAt: moment("requested_at").notNull(),
+	},
+	(table) => [
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+		index("order_correction_organization_order").on(table.organizationId, table.orderId),
+	],
+	{ key: "own" },
+);
+
 /** Append once per reviewed completion. The mutable sign-off on the order stays
  * readable by older clients. This copy carries its own wording, marks and identity. */
 export const orderApproval = tenantTable(

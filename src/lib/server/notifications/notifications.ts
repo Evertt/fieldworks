@@ -30,7 +30,7 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList, literal } from "#lib/server/db/parameters.ts";
-import { activity, notificationSeen, order } from "#lib/server/db/schema.ts";
+import { activity, notificationSeen, order, orderCorrection } from "#lib/server/db/schema.ts";
 import { collectNow } from "#lib/server/extensions.ts";
 import { orNotFound } from "#lib/server/records.ts";
 
@@ -105,6 +105,19 @@ async function customerActivity(): Promise<CustomerActivity> {
 		);
 	return {
 		customerId: access.customer.id,
+		aboutApproval: sql`exists ${db
+			.select({ id: orderCorrection.orderId })
+			.from(orderCorrection)
+			.where(
+				and(
+					inTenant(orderCorrection),
+					eq(orderCorrection.orderId, subjectNumber),
+					sql`json_extract(${orderCorrection.proposal},'$.customerId')=${access.customer.id}`,
+					access.siteIds === null
+						? undefined
+						: sql`json_array_length(${orderCorrection.proposal},'$.siteIds') > 0 and not exists (select 1 from json_each(${orderCorrection.proposal},'$.siteIds') s where s.value not in (select value from json_each(${JSON.stringify(access.siteIds)})))`,
+				),
+			)}`,
 		aboutTheirOrder: sql`(${activity.subjectType} = ${literal("order")} and exists ${theirs})`,
 	};
 }

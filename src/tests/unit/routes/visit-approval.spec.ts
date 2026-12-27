@@ -1,8 +1,19 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
-import { deletePhoto, saveOrderTime } from "#lib/orders/remotes.ts";
+import { setOrderStatus } from "#lib/orders/order-status.remote.ts";
+import {
+	deletePhoto,
+	saveOrderTime,
+	proposeCorrection,
+	cancelCorrection,
+	signInPortal,
+	signInPerson,
+	getVisitVersions,
+} from "#lib/orders/remotes.ts";
 import { approvedCopy } from "#lib/orders/server/approval.ts";
+import { transitionOrder } from "#lib/orders/server/lifecycle.ts";
 import { db } from "#lib/server/db/index.ts";
+import { notificationTray } from "#lib/server/notifications/index.ts";
 import { completeVisit, getMyOrder, prepareVisit } from "#routes/(field)/my/portal.remote.ts";
 import { GET } from "#routes/work-orders/[id]/+server.ts";
 import {
@@ -238,4 +249,203 @@ test("changing a material quantity invalidates a prepared work order without tou
 	);
 	expect(response.status).toBe(400);
 	expect(await value("select count(*) from order_approval where order_id=?", [found.id])).toBe(0);
+});
+
+async function signedJob(tracked = false) {
+	const number = "REVIEW-" + crypto.randomUUID();
+	await rows(
+		`insert into "order"(organization_id,customer_id,number,description,type,priority,status,engineer_id,labor_hours)
+	select p.organization_id,p.customer_id,?,'Dock gate','repair','normal','in_progress',e.id,2
+	from portal_contact p join engineer e on e.organization_id=p.organization_id join user u on e.user_id=u.id
+	where p.organization_id='org-north' and p.email=? and u.email=?`,
+		[number, north.customer.email, north.engineer.email],
+	);
+	const [found] = await rows<{ id: number; customerId: number }>(
+		`select id,customer_id as customerId from "order" where number=?`,
+		[number],
+	);
+	if (tracked)
+		await rows(
+			`insert into order_time(organization_id,order_id,worker_name,day,work_minutes) values ('org-north',?,'Installer','2026-03-05',120)`,
+			[found.id],
+		);
+	const input = request(found);
+	const review = await as(north.engineer, () => data(prepareVisit, input));
+	await as(north.engineer, () =>
+		data(completeVisit, {
+			...input,
+			signoff: marks,
+			revision: review.revision,
+			operation: crypto.randomUUID(),
+		}),
+	);
+	const edit = {
+		number,
+		base: review.revision,
+		previous: null,
+		minutes: 105,
+		reason: "Removed the lunch break",
+		result: "Replaced both rollers.",
+	};
+	const original = await value("select document from order_approval where order_id=?", [found.id]);
+	await as(north.member, () => data(proposeCorrection, edit));
+	return { ...found, number, original, edit };
+}
+
+const readVersions = (number: string, who = north.customer) =>
+	as(who, () => data(getVisitVersions, number));
+async function signing(number: string, who = north.customer) {
+	const pending = (await readVersions(number, who))!.pending!;
+	return {
+		number,
+		revision: pending.revision,
+		token: pending.token!,
+		operation: crypto.randomUUID(),
+		signature: drawn,
+	};
+}
+const forApproval = async () =>
+	as(north.customer, async () =>
+		(await notificationTray("customer")).entries.filter((e) => e.category === "approval"),
+	);
+
+test("the office can replace or withdraw a correction, but cannot complete or invoice it", async () => {
+	const { number, id, edit, original } = await signedJob();
+	const first = await signing(number);
+	expect(await forApproval()).toMatchObject([{ subject: { target: { label: number } } }]);
+	expect(await value('select labor_hours from "order" where id=?', [id])).toBe(2);
+	expect(await pdf(id)).toContain("Replaced the roller.");
+	const invoice = () =>
+		as(north.member, () =>
+			db.transaction((tx) =>
+				transitionOrder(tx, {
+					verb: "invoice",
+					orders: [{ number, id, status: "completed" }],
+					note: "Invoice",
+				}),
+			),
+		);
+	await expect(invoice()).rejects.toThrow();
+	for (const status of ["completed", "in_progress"] as const) {
+		expect((await as(north.member, () => call(setOrderStatus, { id, status }))).status).toBe(400);
+	}
+	expect((await as(north.customer, () => call(proposeCorrection, edit))).status).toBe(403);
+	expect((await as(north.member, () => call(proposeCorrection, edit))).status).toBe(400);
+	await as(north.member, () =>
+		data(proposeCorrection, { ...edit, minutes: 95, previous: first.revision }),
+	);
+	expect(await forApproval()).toHaveLength(1);
+	expect((await as(north.customer, () => call(signInPortal, first))).status).toBe(400);
+	const second = await signing(number);
+	expect(
+		(await as(north.member, () => call(cancelCorrection, { number, revision: first.revision })))
+			.status,
+	).toBe(400);
+	await as(north.member, () => data(cancelCorrection, { number, revision: second.revision }));
+	expect((await as(north.customer, () => call(signInPortal, second))).status).toBe(400);
+	expect(await forApproval()).toEqual([]);
+	expect(await value("select document from order_approval where order_id=?", [id])).toBe(original);
+	expect((await readVersions(number, north.member))?.pending).toBeNull();
+	await invoice();
+	expect(await value('select status from "order" where id=?', [id])).toBe("invoiced");
+});
+
+test("only the current full contact signs, in their own name, with one durable receipt and separate marks", async () => {
+	const { number, id, original } = await signedJob(true);
+	const input = await signing(number);
+	expect((await as(south.customer, () => call(getVisitVersions, number))).status).toBe(404);
+	expect((await as(south.customer, () => call(signInPortal, input))).status).toBe(404);
+	expect(
+		(await as(north.engineer, () => call(signInPerson, { ...input, signerName: "On site" })))
+			.status,
+	).toBe(400);
+	await rows("update portal_contact set all_sites=0 where email=?", [north.customer.email]);
+	expect((await as(north.customer, () => call(getVisitVersions, number))).status).toBe(404);
+	expect((await as(north.customer, () => call(signInPortal, input))).status).toBe(404);
+	expect(await forApproval()).toEqual([]);
+	await rows("update portal_contact set all_sites=1 where email=?", [north.customer.email]);
+	const name = (await readVersions(number))?.pending?.signer;
+	expect(name).toBeTruthy();
+	const send = () => as(north.customer, () => data(signInPortal, input));
+	expect((await send()).replayed).toBe(false);
+	expect((await send()).replayed).toBe(true);
+	expect(await forApproval()).toEqual([]);
+	expect(await value('select labor_hours from "order" where id=?', [id])).toBe(1.75);
+	expect(await value("select sum(correction_minutes) from order_time where order_id=?", [id])).toBe(
+		-15,
+	);
+	const versions = await readVersions(number);
+	expect(versions?.history).toHaveLength(1);
+	expect(versions?.history[0]).toMatchObject(marks);
+	const copies = await rows<{ document: string }>(
+		"select document from order_approval where order_id=? order by id",
+		[id],
+	);
+	expect(copies).toHaveLength(2);
+	expect(copies[0].document).toBe(original);
+	const copy = (await as(north.engineer, () => data(getMyOrder, number))).copy;
+	expect(copy).toMatchObject({
+		signerName: name,
+		signature: drawn,
+		engineerName: null,
+		engineerSignature: null,
+	});
+	expect(await pdf(id)).toContain("Removed the lunch break");
+	expect(await pdf(id)).toContain("->");
+	expect(await pdf(id)).toContain("Replaced both rollers.");
+});
+
+test("reapproval on the phone uses a named customer mark and rolls back every change on failure", async () => {
+	const { id, number } = await signedJob();
+	const input = { ...(await signing(number, north.engineer)), signerName: "On site" };
+	const send = () => as(north.engineer, () => data(signInPerson, input));
+	await rows(
+		`create trigger block_signature before insert on order_approval begin select raise(abort,'fail approval'); end`,
+	);
+	try {
+		await expect(send()).rejects.toThrow();
+		expect(await value('select labor_hours from "order" where id=?', [id])).toBe(2);
+		expect(await value("select signer_name from order_signoff where order_id=?", [id])).toBe(
+			marks.signerName,
+		);
+		expect((await readVersions(number))?.pending?.revision).toBe(input.revision);
+	} finally {
+		await rows("drop trigger block_signature");
+	}
+	expect((await send()).replayed).toBe(false);
+	expect((await send()).replayed).toBe(true);
+	expect(await value("select signer_name from order_signoff where order_id=?", [id])).toBe(
+		"On site",
+	);
+	expect(await value("select count(*) from order_time where order_id=?", [id])).toBe(0);
+	expect(await value("select count(*) from order_approval where order_id=?", [id])).toBe(2);
+	expect(
+		(await as(north.engineer, () => call(signInPerson, { ...input, signerName: "Changed" })))
+			.status,
+	).toBe(400);
+});
+
+test("a change to the contact name requires a new review, and disabling signing still allows withdrawal", async () => {
+	const { number, id, original } = await signedJob();
+	const mark = await signing(number);
+	const [contact] = await rows<{ id: string; name: string }>(
+		"select id,name from user where email=?",
+		[north.customer.email],
+	);
+	try {
+		await rows("update user set name='A new display name' where id=?", [contact.id]);
+		expect((await as(north.customer, () => call(signInPortal, mark))).status).toBe(400);
+		const latest = (await readVersions(number))?.pending;
+		expect(latest?.signer).toBe("A new display name");
+		expect(latest?.token).not.toBe(mark.token);
+	} finally {
+		await rows("update user set name=? where id=?", [contact.name, contact.id]);
+	}
+	vi.stubEnv("VITE_VISIT_APPROVAL", "0");
+	expect((await readVersions(number))?.pending?.token).toBeNull();
+	expect((await as(north.customer, () => call(signInPortal, mark))).status).toBe(400);
+	expect((await readVersions(number, north.member))?.editor).toBeNull();
+	await as(north.member, () => data(cancelCorrection, { number, revision: mark.revision }));
+	expect(await value("select document from order_approval where order_id=?", [id])).toBe(original);
+	expect(await value("select count(*) from order_correction where order_id=?", [id])).toBe(0);
 });

@@ -125,6 +125,10 @@ beforeAll(async () => {
 		"insert into order_approval(organization_id,order_id,operation,actor,intent,revision,signed,document,accepted_at) values(?,?,?,'engineer','input','v1',0,'{}',12345)",
 		[org, work, "approval-" + work],
 	);
+	await rows(
+		"insert into order_correction(organization_id,order_id,base,revision,actor,proposal,requested_at) values(?,?,'v1','v2','user','{}',12345)",
+		[org, work],
+	);
 	const line = await value<number>(
 		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) select ?,?,id,1,100 from material where organization_id=? limit 1 returning id",
 		[org, work, org],

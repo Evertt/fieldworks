@@ -29,7 +29,7 @@ import { Refused } from "#lib/server/refused.ts";
 import { appointment } from "../appointment.ts";
 import type { OrderFormParts } from "../extensions.ts";
 import { can, orderTransitions, type TransitionRule } from "../lifecycle.ts";
-import { refuseApprovedChange } from "./approval.ts";
+import { refuseApprovedChange, refusePendingInvoice } from "./approval.ts";
 import { moveWindow } from "./creation.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import { assigneeProblem } from "./order-changes.ts";
@@ -187,7 +187,10 @@ export async function transitionOrder(
 	const moved = { id: found.id, number: found.number };
 
 	const { status, columns } = await target(tx, transition, found);
-	if (found.status === status && (rule.same ?? "skip") === "skip") return moved;
+	if (found.status === status && (rule.same ?? "skip") === "skip") {
+		if (isDoneOrder(status)) await refuseApprovedChange(tx, found.id);
+		return moved;
+	}
 	const at = Temporal.Now.instant();
 	const completedAt = completion(rule.completedAt ?? "follows", status, found.completedAt, at);
 	const values = {
@@ -343,6 +346,11 @@ async function moveInvoiced(tx: Transaction, transition: InvoicingTransition) {
 	const rule = orderTransitions[transition.verb];
 	const moving = transition.orders.filter((each) => can(transition.verb, each.status));
 	if (!moving.length) return;
+	if (transition.verb === "invoice")
+		await refusePendingInvoice(
+			tx,
+			moving.map((each) => each.id),
+		);
 	const [status] = rule.to;
 	const where = idsInTenant(
 		order,

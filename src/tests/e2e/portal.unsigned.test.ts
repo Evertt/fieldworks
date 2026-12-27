@@ -1,19 +1,14 @@
 import { expect, test } from "vite-plus/test";
 
-import { isRemote, mobileViewport, organizations, rows, useApp, users } from "./app.ts";
+import { isRemote, mobileViewport, rows, useApp, users } from "./app.ts";
+import { signingJob } from "./portal-helpers.ts";
 
 const app = useApp({ user: users.engineer, viewport: mobileViewport });
 
 test("a job is completed without the customer's signature, and its work order opens as a PDF", async () => {
 	const { page } = app;
 	page.setDefaultTimeout(5000);
-	const [job] = await rows<{ id: number; number: string }>(
-		`select o.id, o.number from "order" o join engineer e on e.id = o.engineer_id
-		 join user u on u.id = e.user_id where o.organization_id = ? and u.email = ?
-		 and o.status = 'scheduled' and o.type not in ('inspection', 'maintenance') order by o.id limit 1`,
-		[organizations.north.id, users.engineer],
-	);
-	await rows(`update "order" set status = 'in_progress' where id = ?`, [job.id]);
+	const job = await signingJob("REVIEW-105");
 	await app.go(`/my/${job.number}`);
 	const sign = async (label: string) => {
 		const pad = page.getByLabel(label, { exact: true });

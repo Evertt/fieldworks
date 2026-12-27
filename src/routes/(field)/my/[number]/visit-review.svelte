@@ -14,6 +14,7 @@
 	import { statusOf } from "#lib/errors/classify.ts";
 	import { formatMinutes } from "#lib/i18n/index.ts";
 	import { VisitDocument } from "#lib/orders/components.ts";
+	import { WorkSignature } from "#lib/orders/components.ts";
 	import { email } from "#lib/schema.ts";
 
 	import {
@@ -23,7 +24,6 @@
 		type Confirmation,
 	} from "../../handover.svelte.ts";
 	import { completeVisit, prepareVisit } from "../portal.remote.ts";
-	import WorkSignature from "./work-signature.svelte";
 
 	let {
 		orderId,
@@ -183,6 +183,7 @@
 			} else {
 				const completed = ondone;
 				handover.open({
+					kind: "completion",
 					review: checked,
 					input,
 					operation: crypto.randomUUID(),

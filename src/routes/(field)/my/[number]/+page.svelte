@@ -40,6 +40,7 @@
 		TimeCard,
 		WorkOrderLink,
 	} from "#lib/orders/components.ts";
+	import { Corrections } from "#lib/orders/components.ts";
 	import {
 		fieldActions,
 		jobSpan,
@@ -58,6 +59,7 @@
 	import JobCard from "../../../job-card.svelte";
 	import PhoneHeading from "../../../phone-heading.svelte";
 	import PhoneRows from "../../../phone-rows.svelte";
+	import { currentHandover } from "../../handover.svelte.ts";
 	import FollowUp from "../follow-up.svelte";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";
@@ -100,6 +102,7 @@
 	const completionTitle = $derived(
 		data.reviewedSigning ? m.portal_visit_action() : m.portal_complete_title(),
 	);
+	const handover = currentHandover();
 	const order = $derived(data.order);
 	const { customer } = $derived(data.order);
 	/** Who to call about the job: the order's own contact, or the customer's. */
@@ -216,6 +219,28 @@
 </PhoneHeading>
 
 <div class={on(null)}>
+	{#if data.copy && data.copy !== "restricted"}
+		<Corrections
+			number={order.number}
+			id={order.id}
+			onhand={(proposal, code, refresh) => {
+				handover.open({
+					kind: "correction",
+					review: { document: proposal.document, revision: proposal.revision },
+					number: order.number,
+					token: proposal.token,
+					owner: data.noteOwner,
+					operation: crypto.randomUUID(),
+					contact: contact.name ?? "",
+					code,
+					returned: () => {
+						void getMyOrder(params.number).refresh();
+						refresh();
+					},
+				});
+			}}
+		/>
+	{/if}
 	{#if __MOBILE_BACKEND__}
 		<ContactButtons phone={contact.phone} email={contact.email} text />
 	{/if}

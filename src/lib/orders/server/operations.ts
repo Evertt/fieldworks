@@ -56,8 +56,8 @@ export const orderStatus = defineOperation<
 	type: "order",
 	async apply(tx, { id, from, to }) {
 		const found = await findOrder(tx, id);
-		if (found.status === to) return;
 		await transitionOrder(tx, { verb: "set", id, to });
+		if (found.status === to) return;
 		// After the change, which rolls back: why the order can't have the status at all says more.
 		if (from && from !== found.status)
 			throw new Refused(

@@ -1,22 +1,16 @@
 import { expect, test } from "vite-plus/test";
 
-import { baseURL, isRemote, mobileViewport, organizations, rows, useApp, users } from "./app.ts";
+import { baseURL, isRemote, mobileViewport, fixture, rows, useApp, users } from "./app.ts";
+import { signingJob } from "./portal-helpers.ts";
 
 const app = useApp({ user: users.engineer, viewport: mobileViewport });
 const result = "Replaced the cylinder and checked both stops.";
 
-async function start() {
+async function start(number: string) {
 	const { page } = app;
 	page.setDefaultTimeout(6000);
 	await page.context().addCookies([{ name: "test_visit", value: "1", url: baseURL }]);
-	const [job] = await rows<{ id: number; number: string }>(
-		`select o.id,o.number from "order" o join engineer e on e.id=o.engineer_id
-		 join user u on u.id=e.user_id where o.organization_id=? and u.email=? and o.status='scheduled'
-		 and o.type not in ('maintenance','inspection') and not exists (select 1 from checklist where order_id=o.id)
-		 order by o.id limit 1`,
-		[organizations.north.id, users.engineer],
-	);
-	await rows(`update "order" set status='in_progress',labor_hours=2 where id=?`, [job.id]);
+	const job = await signingJob(number);
 	await app.go(`/my/${job.number}`);
 	return job;
 }
@@ -52,7 +46,7 @@ async function unlock(pin = "141592") {
 
 test("both people see the same saved work, correction requires the engineer and a lost response is safe to retry", async () => {
 	const { page } = app;
-	const job = await start();
+	const job = await start("REVIEW-102");
 	await check();
 	await engineer()
 		.getByText(/Describe the result in one sentence/)
@@ -105,11 +99,11 @@ test("both people see the same saved work, correction requires the engineer and 
 
 test("a stale handover cannot be signed and a corrected unsigned reason needs a fresh mark", async () => {
 	const { page } = app;
-	const job = await start();
+	const job = await start("REVIEW-103");
 	await engineer().getByLabel("What did you do?").fill(result);
 	await check();
 	await handOver();
-	await rows(`update "order" set customer_remarks='Updated advice' where id=?`, [job.id]);
+	await fixture(`update "order" set customer_remarks='Updated advice' where id=?`, [job.id]);
 	await customer().getByLabel("Signed by").fill("Robin Customer");
 	await sign("Signature");
 	await customer().getByRole("button", { name: "Sign this work order" }).click();
@@ -138,7 +132,7 @@ test("a stale handover cannot be signed and a corrected unsigned reason needs a 
 
 test("reloading during handover offers only sign-out and never restores a signature", async () => {
 	const { page } = app;
-	await start();
+	await start("REVIEW-104");
 	await engineer().getByLabel("What did you do?").fill(result);
 	await check();
 	await handOver();
@@ -160,3 +154,71 @@ test("reloading during handover offers only sign-out and never restores a signat
 		.poll(() => page.evaluate(() => sessionStorage.getItem("fieldworks:handover")))
 		.toBeNull();
 });
+
+test("reopen a signed job, approve in the customer portal and sign a second correction on the engineer’s phone", async () => {
+	const { page } = app;
+	await app.signIn(users.engineer);
+	const { number } = await start("REVIEW-101");
+	await engineer().getByLabel("What did you do?").fill(result);
+	await check();
+	await handOver();
+	await customer().getByLabel("Signed by").fill("Robin Customer");
+	await sign("Signature");
+	await customer().getByRole("button", { name: "Sign this work order" }).click();
+	await customer().getByText("Work order confirmed").waitFor();
+	await customer().getByRole("button", { name: "Back to engineer" }).click();
+	await unlock();
+	await customer().waitFor({ state: "detached" });
+	const card = page.locator("[data-correction]");
+	async function propose(reason: string, minutes: string) {
+		await app.signIn(users.planner);
+		await app.go("/orders/" + number);
+		await card.getByRole("button", { name: "Reopen for correction" }).click();
+		await card.getByLabel("Hours", { exact: true }).fill("1");
+		await card.getByLabel("Minutes", { exact: true }).fill(minutes);
+		await card.getByLabel("Why is a correction needed?").fill(reason);
+		await card.getByRole("button", { name: "Request a new signature" }).click();
+		await card.getByText("Waiting for customer signature").waitFor();
+	}
+	await propose("Deducted the break", "45");
+	await app.signIn(users.northCustomer);
+	await app.go("/portal/orders/" + number);
+	await card.getByText("Deducted the break").waitFor();
+	expect(await card.locator("input").count()).toBe(0);
+	await sign("Signature");
+	await card.getByRole("button", { name: "Sign corrected work order" }).click();
+	await page.getByText("Correction signed", { exact: true }).waitFor();
+	const history = page.locator("[data-version-history]");
+	await history.locator("summary").first().click();
+	await history
+		.getByText(/Robin Customer/)
+		.first()
+		.click();
+	expect(await history.locator("[data-signed-copy] img").count()).toBe(2);
+	await propose("Adjusted to actual arrival time", "30");
+	await app.signIn(users.engineer);
+	await page
+		.locator("[data-open-corrections]")
+		.getByRole("link", { name: new RegExp(number) })
+		.click();
+	await card.getByLabel("Temporary handover code").fill("141592");
+	await card.getByRole("button", { name: "Hand to customer" }).click();
+	await customer().getByText("Adjusted to actual arrival time").waitFor();
+	expect(await page.locator("[data-private-field]").isVisible()).toBe(false);
+	expect(await customer().getByText("Robin Customer").count()).toBe(0);
+	await customer().getByLabel("Signed by").fill("On site");
+	await sign("Signature");
+	await customer().getByRole("button", { name: "Sign corrected work order" }).click();
+	await customer().getByText("Work order confirmed").waitFor();
+	await customer().getByRole("button", { name: "Back to engineer" }).click();
+	await unlock();
+	await customer().waitFor({ state: "detached" });
+	await history.waitFor();
+	expect(await history.locator("details").count()).toBe(2);
+	expect(
+		await rows(
+			`select o.labor_hours,count(*) as copies from "order" o join order_approval a on a.order_id=o.id where o.number=? group by o.id`,
+			[number],
+		),
+	).toEqual([{ labor_hours: 1.5, copies: 3 }]);
+}, 60000);

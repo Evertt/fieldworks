@@ -64,6 +64,10 @@ const tables = `
 		signature text, unsigned_reason text, engineer_name text, engineer_signature text, user_id text,
 		signed_at integer not null
 	);
+	create table order_correction (
+		order_id integer primary key, organization_id text not null, base text, revision text,
+		actor text, proposal text, requested_at integer
+	);
 	create table order_approval (
 		id integer primary key, organization_id text not null, order_id integer not null,
 		operation text, actor text, intent text, revision text, signed integer not null,

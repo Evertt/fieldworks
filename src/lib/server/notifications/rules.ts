@@ -196,6 +196,29 @@ export const coreNotificationRules: readonly NotificationRule[] = [
 		where: ({ customer }) => and(customer!.aboutTheirOrder, statusBecame("on_the_way"))!,
 	},
 	{
+		id: "orders.customerApproval",
+		audience: "customer",
+		category: "approval",
+		where: ({ customer }) => {
+			const later = db
+				.select({ id: sameSubject.id })
+				.from(sameSubject)
+				.where(
+					and(
+						aboutSameSubject,
+						eq(sameSubject.action, literal("signature_requested")),
+						sql`${sameSubject.id} > ${activity.id}`,
+					),
+				);
+			return and(
+				customer!.aboutTheirOrder,
+				entryAbout("order", ["signature_requested"]),
+				customer!.aboutApproval,
+				sql`not exists ${later}`,
+			)!;
+		},
+	},
+	{
 		// Done, not invoicing's moves between done statuses (voiding makes it completed again).
 		id: "orders.resolved",
 		audience: "customer",

@@ -29,10 +29,9 @@ het monteursportaal en in het klantportaal. Erop staan:
 - de gebruikte materialen, zonder prijzen, en de afgeronde checklists, als die modules aanstaan;
 - beide handtekeningen, of waarom de klant niet tekende.
 
-Hij wordt gemaakt als iemand hem opent of mailt, van de opdracht zoals die dan is. Er wordt geen
-kopie bewaard, dus na een correctie kan het kantoor een nieuwe sturen. Een klantcontact opent alleen
-zijn afgeronde opdrachten, met alleen de apparaten op zijn vestigingen. De gemailde pdf toont alle
-apparaten van de opdracht.
+Bij werkbonnen uit de proefversie **Bezoek controleren** bevatten de pdf, de e-mail en de afdruk de goedgekeurde tekst en handtekeningen. Zolang een correctie op akkoord wacht, blijft die versie geldig. Tekent de klant opnieuw, dan staat op de nieuwe bon wie wat heeft gewijzigd en waarom. De handtekening van de monteur blijft op het origineel staan. Kantoor kan de nieuwe pdf opnieuw mailen. Een contactpersoon moet toegang hebben tot de hele ondertekende bon.
+
+Bij oudere werkbonnen zonder opgeslagen versie gebruikt de pdf de opdrachtgegevens op het moment van downloaden. Een contactpersoon ziet alleen afgeronde opdrachten en de apparaten op de eigen vestigingen. De gemailde pdf toont alle apparaten van de opdracht.
 
 ## De pagina om af te drukken
 
@@ -82,7 +81,7 @@ geen browser voor nodig. `signedMail()` leest hem samen met de adressen, in de t
 tekent hem als die is bewaard, en `/work-orders/[id]` geeft hem aan wie hem van `printedWorkOrder()` mag lezen.
 
 - <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={26}><code>workOrderPdf()</code></SourceLink>
-- <SourceLink path="src/lib/server/pdf.ts" line={40}><code>pdfSheet()</code></SourceLink>
+- <SourceLink path="src/lib/server/pdf.ts" line={48}><code>pdfSheet()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={21}><code>loadWorkOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={184}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">de afgedrukte pagina</SourceLink>

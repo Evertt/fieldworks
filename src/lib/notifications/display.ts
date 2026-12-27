@@ -36,6 +36,7 @@ export const notificationCategories: Record<
 	accepted: { icon: ThumbsUpIcon, label: m.common_notifications_category_accepted },
 	rejected: { icon: CircleXIcon, label: m.common_notifications_category_rejected },
 	on_the_way: { icon: TruckIcon, label: m.common_notifications_category_on_the_way },
+	approval: { icon: FilePenIcon, label: m.common_notifications_category_approval },
 	resolved: { icon: CircleCheckIcon, label: m.common_notifications_category_resolved },
 };
 

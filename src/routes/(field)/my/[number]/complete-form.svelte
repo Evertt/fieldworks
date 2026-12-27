@@ -20,9 +20,9 @@
 	import TextField from "#lib/components/form/text-field.svelte";
 	import type { ConnectionFailure } from "#lib/errors/classify.ts";
 	import { connectionMessage } from "#lib/errors/messages.ts";
+	import { WorkSignature } from "#lib/orders/components.ts";
 
 	import { checkCompletion, completeWork } from "../portal.remote.ts";
-	import WorkSignature from "./work-signature.svelte";
 
 	let {
 		customerId,

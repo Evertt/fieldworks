@@ -474,5 +474,6 @@
 	"common_search_failed": "The search didn't work. Try again in a moment.",
 	"common_search_all": "All results in {section}",
 	"common_search_create": "Create",
-	"common_search_pages": "Go to"
+	"common_search_pages": "Go to",
+	"common_notifications_category_approval": "Signature requested"
 }

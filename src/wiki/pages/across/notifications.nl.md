@@ -39,6 +39,8 @@ verplaatst, de monteur onderweg, opgelost of geannuleerd. Hij noemt het bedrijf,
 toont alleen de status en het geplande moment. Het klantcontact dat de opdracht meldde, krijgt van
 elk hiervan ook een e-mail.
 
+In de proefversie voor ondertekening verschijnt in de bel ook het verzoek om een gecorrigeerde werkbon te tekenen. Open de melding om de wijzigingen en de uitleg van kantoor te zien. Alleen het laatste verzoek staat in de bel. Het verdwijnt zodra de klant tekent of kantoor het intrekt.
+
 Je eigen wijzigingen laten nooit je eigen bel gaan. Open je het paneel, dan telt wat het toont als
 gezien, tot en met de nieuwste logregel erin, dus iets wat binnenkomt terwijl het openstaat, blijft
 ongelezen. Een tabblad dat al openstaat, werkt de stip zelf bij
@@ -69,7 +71,7 @@ logregels, omdat er niets werd opgeslagen toen die gebeurden.
 2. **Een module voegt zijn eigen toe** met `contribute(notificationRules, () => [...])` in zijn
    `server/index.ts`. Docks voegt `docks.doorAlerts` toe, Werkbonnen `checklists.rejected`. De
    kernel (het deel dat de modules aanroept) vraagt het alleen aan modules die een tenant (een
-   organisatie in de app) aan heeft staan, dus een module die uit staat, voegt er geen toe. Zie <SourceLink path="src/lib/notifications/extensions.ts" line={108}>notificationRules</SourceLink>.
+   organisatie in de app) aan heeft staan, dus een module die uit staat, voegt er geen toe. Zie <SourceLink path="src/lib/notifications/extensions.ts" line={110}>notificationRules</SourceLink>.
 3. **De query** houdt de logregels van de tenant over, die van anderen (of van het systeem), nieuwer
    dan 30 dagen, en voor de stip nieuwer dan `lastSeen`, en kiest dan de categorie met één `case`
    over alle regels. Zie <SourceLink path="src/lib/server/notifications/notifications.ts" line={65}>rulesFor</SourceLink>.

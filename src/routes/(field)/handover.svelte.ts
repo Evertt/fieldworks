@@ -9,16 +9,21 @@ export type Confirmation = Parameters<typeof completeVisit>[0];
 
 /** Owned by the shell. Completing or losing access to an order can destroy
  * its editor during handover. Never uncover the app as a side effect of that. */
-interface Transfer {
-	review: Review;
-	input: VisitRequest;
+export type Transfer = (
+	| { kind: "completion"; review: Review; input: VisitRequest; engineerSignature: string }
+	| {
+			kind: "correction";
+			review: Pick<Review, "document" | "revision">;
+			number: string;
+			token: string;
+	  }
+) & {
 	operation: string;
-	engineerSignature: string;
 	contact: string;
 	owner: string;
 	code: string;
 	returned: (complete: boolean) => void;
-}
+};
 
 const [current, provide] = createContext<ReturnType<typeof state>>();
 function state() {

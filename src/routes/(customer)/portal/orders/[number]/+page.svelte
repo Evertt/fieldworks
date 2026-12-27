@@ -27,6 +27,7 @@
 		OrderDocuments,
 		SignOff,
 		VisitDocument,
+		Corrections,
 		WorkOrderLink,
 		WorkUnits,
 	} from "#lib/orders/components.ts";
@@ -65,6 +66,11 @@
 	back={{ href: resolve("/(customer)/portal/orders"), label: m.client_nav_orders() }}
 />
 
+{#if data.copy && data.copy !== "restricted"}<Corrections
+		number={order.number}
+		id={order.id}
+		onapproved={() => getPortalOrder(params.number).refresh()}
+	/>{/if}
 {#if reported && status === "awaiting"}
 	<Callout
 		tone="success"
@@ -173,7 +179,8 @@
 		{:else if data.copy}
 			<Card.Root
 				><Card.Content
-					><VisitDocument document={data.copy.document} copy={data.copy} /></Card.Content
+					><h2 class="mb-4 text-lg font-semibold">{m.portal_correction_current()}</h2>
+					<VisitDocument document={data.copy.document} copy={data.copy} /></Card.Content
 				></Card.Root
 			>
 		{:else if data.signoff ?? data.unsigned}

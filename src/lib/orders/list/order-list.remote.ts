@@ -13,7 +13,7 @@ import {
 } from "#lib/server/lists/index.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 
-import { tagOrders } from "../server/hooks.ts";
+import { officeTags } from "../server/approval.ts";
 import { ordersSql, unitCounts, withOrderJoins } from "../server/list-sql.ts";
 import { priceOrders } from "../server/pricing.ts";
 import { unitCount, withUnitIds } from "../server/units.ts";
@@ -66,7 +66,7 @@ export const getOrders = forMembers.query(ordersList.query, (input) => {
 				}));
 				const [prices, tags, valuesOf] = await Promise.all([
 					priceOrders(facts),
-					tagOrders(facts),
+					officeTags(facts),
 					moduleValues(
 						listSql,
 						rows.map((row) => row.id),

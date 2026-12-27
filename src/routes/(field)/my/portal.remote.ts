@@ -3,9 +3,8 @@
  * `forEngineers`, and every order lookup is scoped to the tenant and to their engineer id, so
  * another engineer's order (or another tenant's) is a 404, also by a tampered id.
  */
-import { getRequestEvent } from "$app/server";
 import { invalid } from "@sveltejs/kit";
-import { and, asc, desc, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import * as v from "valibot";
 
 import { everyLoggedType } from "#lib/activity/index.ts";
@@ -15,6 +14,7 @@ import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
 	approveWork,
+	reviewedSigning,
 	approvedCopy,
 	prepareApproval,
 	completeJob,
@@ -36,10 +36,10 @@ import {
 import { visitSequence } from "#lib/portal/extensions.ts";
 import { id, laborHours, omittableText, text, textMax, email, recordId } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
-import { noteOwner, engineerOrderNotFound, tenantJoin } from "#lib/server/auth/index.ts";
+import { noteOwner, engineerOrderNotFound, tenantJoin, inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { customer, order } from "#lib/server/db/schema.ts";
+import { customer, order, orderCorrection } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -49,12 +49,6 @@ import { groupByDay, optionalSignature, signature } from "./work.ts";
 
 /** A read only. The engineer may preview their work while the PDF remains unavailable. */
 export const getVisitReview = forEngineers.query(v.string(), readVisitReview);
-
-// Off in distributed builds. Only the isolated e2e server accepts a per-browser test switch.
-const reviewedSigning = () =>
-	import.meta.env.VITE_VISIT_APPROVAL === "1" ||
-	(import.meta.env.VITE_TEST_SWITCHES === "1" &&
-		getRequestEvent().cookies.get("test_visit") === "1");
 
 const reviewFields = {
 	id: recordId(),
@@ -120,7 +114,7 @@ const listColumns = {
 /** The engineer's open work (scheduled or under way), and what they completed recently. */
 export const getMyWork = forEngineers.query(async () => {
 	const mine = await visibleOrNone("order");
-	const [open, recent] = await Promise.all([
+	const [open, recent, corrections] = await Promise.all([
 		db
 			.select(listColumns)
 			.from(order)
@@ -134,6 +128,18 @@ export const getMyWork = forEngineers.query(async () => {
 			.where(and(mine, inList(order.status, doneOrderStatuses), isNotNull(order.completedAt)))
 			.orderBy(desc(order.completedAt))
 			.limit(10),
+		reviewedSigning()
+			? db
+					.select({ id: order.id, number: order.number, customer: customer.name })
+					.from(order)
+					.innerJoin(...tenantJoin(customer, order.customerId))
+					.innerJoin(
+						orderCorrection,
+						and(inTenant(orderCorrection), eq(orderCorrection.orderId, order.id)),
+					)
+					.where(and(mine, eq(order.status, "completed")))
+					.orderBy(desc(orderCorrection.requestedAt), desc(order.id))
+			: [],
 	]);
 	const ids = open.map((job) => job.id);
 	const [stops, ownDays] = await Promise.all([collect(visitSequence, ids), myDaysOn(ids)]);
@@ -159,6 +165,7 @@ export const getMyWork = forEngineers.query(async () => {
 	const site = record?.sites[0];
 	return {
 		open: visits,
+		corrections,
 		recent,
 		next: next && site ? { id: next.id, url: directionsTo(site) } : null,
 	};
@@ -185,17 +192,23 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
 	const { units, sites, notes, time, signoff, unsigned } = record;
-	const [photos, visit, colleagues, ownDays] = await Promise.all([
+	const [photos, visit, colleagues, ownDays, awaitingSignature] = await Promise.all([
 		photosOf([found.id]),
 		visitOf(found),
 		alongside(found.id),
 		myDaysOn([found.id]),
+		signoff
+			? db.query.orderCorrection.findFirst({
+					columns: { orderId: true },
+					where: and(inTenant(orderCorrection), eq(orderCorrection.orderId, found.id)),
+				})
+			: undefined,
 	]);
 	return {
 		noteOwner: noteOwner(),
 		reviewedSigning: reviewedSigning(),
 		copy: signoff || unsigned ? await approvedCopy(db, found, { audience: "engineer" }) : null,
-		order: { ...found, units },
+		order: { ...found, units, awaitingSignature: !!awaitingSignature },
 		/** The days of a job of several that are theirs, if not all. */
 		workerDays: ownDays.get(found.id) ?? null,
 		sites,

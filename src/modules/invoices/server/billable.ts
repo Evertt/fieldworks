@@ -10,11 +10,11 @@ import { and, asc, eq, ne, notExists, or, type SQL } from "drizzle-orm";
 
 import type { BillableItem, BillingPeriod } from "#lib/billing.ts";
 import { currentDay } from "#lib/dates.ts";
-import { priceOrders, withUnitIds } from "#lib/orders/server/index.ts";
+import { priceOrders, withUnitIds, refusePendingInvoice } from "#lib/orders/server/index.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { engineer, importRecord, order } from "#lib/server/db/schema.ts";
+import { engineer, importRecord, order, orderCorrection } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 
 import { billableItems } from "../api/extensions.ts";
@@ -84,6 +84,12 @@ const billableOrders = (customerId: number) =>
 		and(
 			eq(order.customerId, customerId),
 			eq(order.status, "completed"),
+			notExists(
+				db
+					.select({ id: orderCorrection.orderId })
+					.from(orderCorrection)
+					.where(and(inTenant(orderCorrection), eq(orderCorrection.orderId, order.id))),
+			),
 			notExists(
 				db
 					.select({ id: invoiceLine.id })
@@ -227,6 +233,7 @@ export async function alreadyBilled(
 	const orderIds = [...new Set(lines.flatMap((line) => (line.orderId ? [line.orderId] : [])))];
 	const sources = lines.flatMap((line) => (line.source ? [line.source] : []));
 	if (!orderIds.length && !sources.length) return [];
+	await refusePendingInvoice(tx, orderIds);
 	return tx
 		.select({ orderId: invoiceLine.orderId, source: invoiceLine.source })
 		.from(invoiceLine)

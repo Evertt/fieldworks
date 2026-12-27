@@ -93,6 +93,7 @@ describe("the customer's rules", () => {
 			"orders.customerRejected",
 			"orders.customerCancelled",
 			"orders.onTheWay",
+			"orders.customerApproval",
 			"orders.resolved",
 			"orders.customerPlanned",
 		]);

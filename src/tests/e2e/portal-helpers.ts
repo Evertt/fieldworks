@@ -1,6 +1,38 @@
 import type { Page } from "playwright";
+import { onTestFinished } from "vite-plus/test";
 
-import { type App, baseURL, homeOf, hydrated, newContext, quiet, signInContext } from "./app.ts";
+import {
+	type App,
+	baseURL,
+	fixture,
+	homeOf,
+	hydrated,
+	newContext,
+	organizations,
+	quiet,
+	signInContext,
+	users,
+} from "./app.ts";
+
+/** Signing tests need a job without a checklist for a known portal contact.
+ * The engineer's scheduled jobs belong to the day and start-job tests on this worker. */
+export async function signingJob(number: string) {
+	const [job] = await fixture<{ id: number; number: string }>(
+		`insert into "order"(organization_id,customer_id,number,description,type,priority,status,engineer_id,labor_hours)
+		 select p.organization_id,p.customer_id,?,'Dock gate','repair','normal','in_progress',e.id,2
+		 from portal_contact p join engineer e on e.organization_id=p.organization_id join user u on e.user_id=u.id
+		 where p.organization_id=? and p.email=? and u.email=?
+		 returning id,number`,
+		[number, organizations.north.id, users.northCustomer, users.engineer],
+	);
+	onTestFinished(async () => {
+		await fixture('delete from "order" where organization_id=? and id=?', [
+			organizations.north.id,
+			job.id,
+		]);
+	});
+	return job;
+}
 
 /**
  * Opens the engineer portal's header menu (`header-menu.svelte`: the language, theme and mode,

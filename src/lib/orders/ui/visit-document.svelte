@@ -22,17 +22,34 @@
 		<p class="text-sm font-medium text-muted-foreground">{record.organization} · {record.number}</p>
 		<h2 class="text-2xl leading-tight font-bold tracking-tight">{record.title}</h2>
 	</header>
-	{#each record.sections as section (section)}
-		<section class="flex flex-col gap-1.5 border-t pt-4">
+	{#each record.amendment ? [record.amendment, ...record.sections] : record.sections as section (section)}
+		<section
+			class={section === record.amendment
+				? "flex flex-col gap-2 rounded-xl bg-primary/10 p-4"
+				: "flex flex-col gap-1.5 border-t pt-4"}
+		>
 			<h3 class="text-base leading-snug font-semibold">{section.heading}</h3>
-			{#if section.detail}<p class="text-muted-foreground">{section.detail}</p>{/if}
+			{#if section.detail}<p
+					class={section === record.amendment ? "whitespace-pre-line" : "text-muted-foreground"}
+				>
+					{section.detail}
+				</p>{/if}
 			{#each section.lines as line (line)}
 				<div class="flex break-inside-avoid flex-col gap-1 py-1">
 					<div class="flex flex-wrap justify-between gap-x-3 gap-y-1">
-						<span class="min-w-0 flex-1 basis-32 whitespace-pre-line">{line.text}</span>
+						<span
+							class={[
+								"min-w-0 flex-1 basis-32 whitespace-pre-line",
+								section === record.amendment && "font-semibold",
+							]}>{line.text}</span
+						>
 						{#if line.value}<span class="font-medium tabular-nums">{line.value}</span>{/if}
 					</div>
-					{#if line.remark}<p class="whitespace-pre-line text-muted-foreground">
+					{#if line.remark}<p
+							class={section === record.amendment
+								? "leading-relaxed whitespace-pre-line text-foreground"
+								: "whitespace-pre-line text-muted-foreground"}
+						>
 							{line.remark}
 						</p>{/if}
 				</div>
@@ -62,13 +79,15 @@
 			{#if copy.signature}<p>{record.scope}</p>{/if}
 			<p class="text-sm text-muted-foreground">{copy.accepted}</p>
 			{#each [{ who: record.client, name: copy.signerName, ink: copy.signature }, { who: record.engineer, name: copy.engineerName, ink: copy.engineerSignature }] as signer (signer.who)}
-				<p class="mt-2 font-semibold">{signer.who}</p>
-				{#if signer.ink}<img
-						src={signer.ink}
-						alt={signer.who}
-						class="h-24 max-w-full rounded-lg bg-white object-contain"
-					/>{/if}
-				<p>{signer.name ?? copy.unsignedReason}</p>
+				{#if signer.ink || signer.who === record.client}<p class="mt-2 font-semibold">
+						{signer.who}
+					</p>
+					{#if signer.ink}<img
+							src={signer.ink}
+							alt={signer.who}
+							class="h-24 max-w-full rounded-lg bg-white object-contain"
+						/>{/if}
+					<p>{signer.name ?? copy.unsignedReason}</p>{/if}
 			{/each}
 		</section>
 	{/if}

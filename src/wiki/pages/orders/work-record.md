@@ -30,6 +30,10 @@ Draw your signature, check the name and confirm it. A tap alone leaves the pad b
 
 In the **Review visit** pilot, describe the result if there is no completed checklist. Check the saved work and the email addresses. Choose a temporary six-digit code privately and sign before you select **Hand to customer**. When the customer gives the phone back, enter the code yourself. If the work has changed, review it together and sign again. An accepted work order keeps its original wording even if the customer details change later.
 
+In this pilot, choose **Reopen for correction** in the office to change the team’s total hours or the work description. Explain the change to the customer. Invoicing waits until the customer signs or the office withdraws the request. Updating a request invalidates the previous one.
+
+A contact who can see the whole order can open the notification, review the changes and sign in their own name. The customer can also sign on the engineer’s phone without an account. Open **Earlier signed versions** to see the engineer’s original signature. Parts and photos stay locked.
+
 When the work is done, the order keeps a **work record** of it:
 
 - the **units** the work was on, in the order they were worked, with each one's category and where
@@ -134,6 +138,6 @@ answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders(
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={431}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={290} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={309} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

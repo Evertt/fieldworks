@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import CalendarCheckIcon from "@lucide/svelte/icons/calendar-check";
+	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+	import FilePenIcon from "@lucide/svelte/icons/file-pen";
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import { currentDay } from "#lib/dates.ts";
@@ -15,6 +17,9 @@
 
 	const work = $derived(await getMyWork());
 	const days = $derived(groupByDay(work.open));
+	const recent = $derived(
+		work.recent.filter((order) => !work.corrections?.some((job) => job.id === order.id)),
+	);
 
 	// Live: the office assigning, rescheduling or cancelling an order shows without a reload, also
 	// one taken off the engineer (the feed tells them once).
@@ -28,6 +33,30 @@
 <h1 class="text-2xl font-semibold tracking-tight">{m.portal_title()}</h1>
 
 <ExtensionSlot point={home} props={{}} />
+{#if work.corrections?.length}
+	<section class="rounded-xl border bg-card px-4" data-open-corrections>
+		<h2 class="flex items-center gap-2 pt-4 text-sm font-medium text-primary">
+			<FilePenIcon class="size-5 shrink-0" />{m.portal_correction_wait()}
+		</h2>
+		<ul class="divide-y">
+			{#each work.corrections as job (job.id)}
+				<li>
+					<a
+						class="flex min-h-14 items-center justify-between gap-3 py-3 active:bg-muted"
+						href={resolve("/(field)/my/[number]", { number: job.number })}
+					>
+						<span class="flex min-w-0 flex-col wrap-anywhere"
+							><span class="font-medium">{job.customer}</span><span
+								class="text-sm text-muted-foreground">{job.number}</span
+							></span
+						>
+						<ChevronRightIcon class="size-5 shrink-0 text-muted-foreground" />
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 
 {#each days as group (group.day?.toString() ?? group.label)}
 	<!-- Only today: a job of several days is under the later ones as well. -->
@@ -80,10 +109,10 @@
 	</Empty.Root>
 {/each}
 
-{#if work.recent.length}
+{#if recent.length}
 	<section class="flex flex-col gap-3" aria-label={m.portal_recent()}>
 		<h2 class="text-sm font-medium text-muted-foreground">{m.portal_recent()}</h2>
-		{#each work.recent as order (order.id)}
+		{#each recent as order (order.id)}
 			<WorkCard
 				{order}
 				href={resolve("/(field)/my/[number]", { number: order.number })}

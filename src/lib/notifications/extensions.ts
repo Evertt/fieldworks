@@ -42,6 +42,7 @@ export const customerCategories = [
 	"planned",
 	"on_the_way",
 	"resolved",
+	"approval",
 	"cancelled",
 ] as const;
 
@@ -74,6 +75,7 @@ export interface CustomerActivity {
 	customerId: number;
 	/** An entry about an order the contact may read now (their customer's, at their sites). */
 	aboutTheirOrder: SQL;
+	aboutApproval: SQL;
 }
 
 /** What a rule's condition is built with, per request. */

@@ -474,5 +474,6 @@
 	"common_search_failed": "Het zoeken lukte niet. Probeer het zo nog eens.",
 	"common_search_all": "Alle resultaten in {section}",
 	"common_search_create": "Nieuw maken",
-	"common_search_pages": "Ga naar"
+	"common_search_pages": "Ga naar",
+	"common_notifications_category_approval": "Handtekening gevraagd"
 }

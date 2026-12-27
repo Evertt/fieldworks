@@ -634,5 +634,6 @@
 	"wiki_area_programme": "Partner bonus and shop",
 	"wiki_area_trips": "Trips, workforce and map",
 	"wiki_area_docks": "Docks and energy",
-	"wiki_area_transport": "Transport"
+	"wiki_area_transport": "Transport",
+	"wiki_table_order_correction": "The correction awaiting a new customer signature, linked to the signed version."
 }

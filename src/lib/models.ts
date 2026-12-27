@@ -220,6 +220,9 @@ export const activityActions = [
 	"work_started",
 	"note_added",
 	"field_message",
+	"signature_requested",
+	"correction_signed",
+	"correction_withdrawn",
 	"office_message",
 	"completed",
 	// Members and invitations.

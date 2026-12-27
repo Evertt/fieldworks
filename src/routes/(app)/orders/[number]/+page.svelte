@@ -29,6 +29,7 @@
 		TypeLabel,
 		UnitsCard,
 		WorkCheckCard,
+		Corrections,
 		WorkReport,
 	} from "#lib/orders/components.ts";
 	import { points } from "#lib/orders/extensions.ts";
@@ -178,6 +179,7 @@
 			/>
 		{/if}
 		{#if isDoneOrder(order.status)}
+			{#if data.signoff}<Corrections number={order.number} id={order.id} />{/if}
 			<WorkCheckCard number={order.number} />
 		{/if}
 		<JobDetails {order} site={data.sites[0]} contact />

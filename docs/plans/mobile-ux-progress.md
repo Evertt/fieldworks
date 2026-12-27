@@ -65,6 +65,35 @@ native viewer. For the test repair, compare the repair description and result, u
 one emergency stop switch, 5 h 45 min and the two names and marks. One separate trial
 with a selected recipient logged the PDF attachment locally. No external delivery was tested.
 
+## Corrections after signing
+
+The office starts from a completed, signed pilot job. Choose **Reopen for correction**,
+adjust the team total or the description of the work performed, and explain the change.
+The customer can see that reason and the editor's name. **Request a new signature** opens
+a proposal. An unsigned first visit, an old sign-off without a stored version and an
+invoiced job have no correction action.
+
+The following checks used the isolated Dutch trial on an iPhone 17 with iOS 26.5.
+The office submitted the changes in the desktop browser.
+
+1. Open a request from the customer's bell. Confirm a drawing without submitting it.
+   Have the office change the deduction from 45 minutes to 30. The portal should clear
+   the drawing, explain what happened and show the new proposal at the top. On job
+   01961 the total changed from 41 h 30 min to 41 h. The customer also reviewed the
+   updated sentence about the emergency stop. Sign as the logged-in contact.
+2. Open **Earlier signed versions**. The first version still has both names and marks.
+   The current version has only the customer's new mark. Check the author, reason,
+   total and signatures in the native PDF preview. The first PDF showed a question
+   mark in the time comparison because Helvetica lacks the arrow glyph. The final
+   preview showed both totals separated by a printable `->`.
+3. On **My work**, open a request for an older job. Pick a six-digit code privately and
+   hand over the phone. On job 02466 the customer signed for 5 h 15 min instead of
+   5 h 45 min. A wrong code kept the private page hidden. After the online unlock,
+   the request left the list and the signed history was available.
+4. Withdraw another request from the office while the customer still has the phone.
+   A stale submission must return control to the engineer without confirming anything.
+   Job 01951 retained its one signed version, 36 h 30 min and one cylinder.
+
 ## Server work and remaining limits
 
 - **H1** now calls out each missing explanation separately from the answer count. Reproduce
@@ -80,9 +109,23 @@ with a selected recipient logged the PDF attachment locally. No external deliver
   The existing form remains available when the switch is off.
 - **H5** stores the wording, marks or unsigned reason and scope at acceptance. PDF, mail,
   print and portal views can use this copy. A narrower site audience must be denied a full
-  copy. Signed pilot jobs currently refuse edits, deletion and reopening. The lock is
-  conservative. Build explicit correction, history, re-signing on both surfaces and portal
-  notification before release. Legacy records never acquire a fabricated approval.
+  copy. Legacy records never acquire a fabricated approval.
+- **H5 corrections** reopen the document in a separate tenant-scoped proposal. The last
+  approved facts and completion date remain in place. The underlying order stays
+  `completed` for historical reporting. The office sees a waiting badge, and billing
+  excludes the order and rejects issuance of an existing draft. Replacing a proposal
+  invalidates the previous review. Withdrawal preserves the original even with the
+  pilot off. Only a fresh customer signature can accept changed work. The server
+  rechecks the order, access to the whole signed copy, revision and signing identity.
+  Approval appends a copy, updates the current sign-off and hours and closes the
+  request in one transaction. Recorded time gets an adjustment, and typed time stays
+  a single total. No stock or completion hooks run again.
+  Deploy the matching migration with the server before distributing this build.
+  Use `drizzle/0077_work-order-corrections.sql` for SQLite or
+  `cloudflare/migrations/0069_work-order-corrections.sql` for Cloudflare.
+- **Limits** Corrections cover total labour and the public result. Individual time lines,
+  parts, checklist answers and photos stay locked. Reapproval sends no automatic email.
+  The office can resend the current PDF. Delivery receipts and the next stop belong to H7.
 - **H6** uses a modal customer page and a temporary six-digit return code chosen privately
   by the engineer. Returning also checks the engineer session online. A tab reload can only
   offer sign-out. The code and signatures are held in memory. Treat this as a prototype.
@@ -105,15 +148,22 @@ with a selected recipient logged the PDF attachment locally. No external deliver
 
 ## Repeat the checks
 
-The second pass covered all 177 checks in the 31 browser suites below, including
-20 consecutive planner creations, handover recovery after reload and a completion
-whose first successful response never reached the browser.
-During the second pass the full unit and component suite passed 5,065 tests with one
-skipped. A decimal-entry test that failed once passed both in isolation and on the full
-rerun. Two more approval tests then passed with the focused work-order suite. They cover
-a material quantity change and a change inside completion that must roll back even the
-activity and stock movement. The native library passed all nine tests. Knip passed.
-The project check reported one lint warning and 207 Svelte warnings.
+All 218 checks in the 40 browser suites below passed together with three workers.
+They include 20 consecutive planner creations, recovery after reload, a lost
+completion response and two successive corrections of the same job.
+
+The signing tests create their own jobs. Using the engineer's scheduled jobs left
+other tests without a visit to start on the same worker.
+The office status test now checks the active option after each keystroke. The
+dashboard crash recovery test timed out twice with two workers. It passed in the
+six-suite, 32-test run on one worker and in the final full group. The cause of
+that timeout is still unknown.
+
+The full unit and component suite passed 5,072 tests with one skipped. It includes
+withdrawal, site and company access, duplicate submissions, rollback, and refusal to
+issue an existing invoice draft while a correction is pending. The native library
+passed all nine tests. Knip passed. The project check reported one lint warning
+and 207 Svelte warnings.
 
 Use the [verification matrix](mobile-ux.md#how-to-verify-and-release) and the isolated trial
 with mail disabled. The longer planner race test is opt-in. Run the mobile regression group
@@ -128,12 +178,13 @@ PLANNER_STRESS=1 lockf -k /tmp/fieldworks-tests.lock pnpm exec vp test run --pro
   src/tests/e2e/{client,client.layout,client.tenancy,client.photos,client.acceptance}.test.ts \
   src/tests/e2e/{client.head-office,client.sites,client.progress}.test.ts \
   src/tests/e2e/{planner.new-order,planner,planner.more,i18n,orders,errors}.test.ts \
+  src/tests/e2e/{notifications,orders.undo,orders.bulk,orders.inline,orders.list,orders.page,orders.tenancy}.test.ts \
   src/modules/checklists/tests/e2e/checklists.{portal,work-orders}.test.ts \
   src/modules/condition/tests/e2e/condition.portal.test.ts \
   src/modules/materials/tests/e2e/materials.{portal,orders,tenancy}.test.ts \
   src/modules/energy/tests/e2e/{energy,energy.portal}.test.ts \
-  src/modules/invoices/tests/e2e/invoices.test.ts \
-  src/modules/quotations/tests/e2e/quotations.test.ts --maxWorkers=2
+  src/modules/invoices/tests/e2e/{invoices,orders.bulk,invoices.list}.test.ts \
+  src/modules/quotations/tests/e2e/quotations.test.ts --maxWorkers=3
 ```
 
 For the [native build](../agents/mobile.md), use a disposable simulator and the trial server

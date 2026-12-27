@@ -5,7 +5,12 @@ export * from "./crew.ts";
 export * from "./earlier.ts";
 export * from "./field.ts";
 export { approveWork, prepareApproval } from "./visit-review.ts";
-export { approvedCopy, refuseApprovedChange } from "./approval.ts";
+export {
+	approvedCopy,
+	refuseApprovedChange,
+	reviewedSigning,
+	refusePendingInvoice,
+} from "./approval.ts";
 export { orderDocuments } from "./documents.ts";
 export * from "./lifecycle.ts";
 export { ordersFound, orderSearch, withOrderJoins } from "./list-sql.ts";

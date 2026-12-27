@@ -32,9 +32,9 @@ portal and in the customer portal. It holds:
 - the materials used, without prices, and the completed checklists, when those modules are on;
 - both signatures, or why the customer didn't sign.
 
-It's made when someone opens or mails it, from the order as it is then. A copy isn't kept, so after
-a correction the office can send a new one. A contact opens only their finished orders, with only the
-units at their sites. The mailed PDF shows all the order's units.
+For work approved in the **Review visit** pilot, the PDF, email and print view use the approved wording and marks. A pending correction leaves that version in place. Once the customer signs again, the new copy identifies the changes, their author and the reason. The engineer’s signature remains on the original. The office can resend the new PDF. A contact needs access to the whole signed copy.
+
+Older work orders without a saved copy use the order details at the time of download. A contact opens only finished orders and sees only the units at their sites. The mailed PDF shows all the order’s units.
 
 ## The page to print
 
@@ -80,7 +80,7 @@ units shown. It draws with `pdfSheet()`, which invoices use too, so it needs no 
 `/work-orders/[id]` serves it to whoever `printedWorkOrder()` lets read it.
 
 - <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={26}><code>workOrderPdf()</code></SourceLink>
-- <SourceLink path="src/lib/server/pdf.ts" line={40}><code>pdfSheet()</code></SourceLink>
+- <SourceLink path="src/lib/server/pdf.ts" line={48}><code>pdfSheet()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={21}><code>loadWorkOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={184}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">the printed page</SourceLink>

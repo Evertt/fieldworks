@@ -77,7 +77,9 @@ export async function workOrderPdf({
 		const { document: approved } = copy;
 		sheet.paragraph(approved.organization, { size: 16, bold: true });
 		sheet.paragraph(title, { size: 14, bold: true });
-		for (const section of approved.sections) {
+		for (const section of approved.amendment
+			? [approved.amendment, ...approved.sections]
+			: approved.sections) {
 			heading(section.heading, 60);
 			if (section.detail) sheet.paragraph(section.detail);
 			for (const line of section.lines) row(line.text, line.value, line.remark);
@@ -97,10 +99,13 @@ export async function workOrderPdf({
 				}
 				sheet.paragraph(name ?? copy.unsignedReason ?? "", { x, width: column });
 			};
-		await sheet.columns(
-			mark(approved.client, copy.signerName, copy.signature),
-			mark(approved.engineer, copy.engineerName, copy.engineerSignature),
-		);
+		const clientMark = mark(approved.client, copy.signerName, copy.signature);
+		if (copy.engineerSignature)
+			await sheet.columns(
+				clientMark,
+				mark(approved.engineer, copy.engineerName, copy.engineerSignature),
+			);
+		else await clientMark(left, width);
 		return sheet.save();
 	}
 

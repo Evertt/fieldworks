@@ -8,8 +8,16 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 
 import { issueInvoice, voidInvoice } from "#modules/invoices/invoice-status.remote.ts";
-import { createInvoice } from "#modules/invoices/invoices.remote.ts";
-import { as, north, organizationId, rows, submit, value } from "#unit/lib/server/harness/index.ts";
+import { createInvoice, getBillable } from "#modules/invoices/invoices.remote.ts";
+import {
+	as,
+	data,
+	north,
+	organizationId,
+	rows,
+	submit,
+	value,
+} from "#unit/lib/server/harness/index.ts";
 
 import { invoiceOf } from "./support.ts";
 
@@ -110,4 +118,40 @@ describe("issuing and voiding an invoice, as the modules see it", () => {
 		expect(await statusOf(first.id)).toBe("completed");
 		expect(await statusOf(second.id)).toBe("completed");
 	});
+});
+
+test("a signature request blocks both a new draft and an existing draft until withdrawal", async () => {
+	const { customerId, orders } = await billableOrders();
+	const [first, second] = orders;
+	const invoice = await draftOf(customerId, [first]);
+	const billable = async () =>
+		(await as(north.owner, () => data(getBillable, customerId))).orders.map((item) => item.id);
+	expect(await billable()).toContain(second.id);
+	for (const job of [first, second]) {
+		await rows(
+			`insert into order_correction(organization_id,order_id,base,revision,actor,proposal,requested_at) values(?,?,'before','after','editor','{}',12345)`,
+			[northId, job.id],
+		);
+	}
+	try {
+		expect(await billable()).not.toContain(second.id);
+		const attempt = await as(north.owner, () =>
+			submit(createInvoice, { customerId: String(customerId), orderIds: [String(second.id)] }),
+		);
+		expect(attempt.status).toBe(400);
+		const issue = await as(north.owner, () => submit(issueInvoice, { id: String(invoice.id) }));
+		expect(issue.status).toBe(400);
+		expect((await invoiceOf(invoice.number, northId)).status).toBe("draft");
+		expect(await statusOf(first.id)).toBe("completed");
+	} finally {
+		await rows("delete from order_correction where organization_id=? and order_id in (?,?)", [
+			northId,
+			first.id,
+			second.id,
+		]);
+	}
+	expect(await billable()).toContain(second.id);
+	expect(
+		(await as(north.owner, () => submit(issueInvoice, { id: String(invoice.id) }))).status,
+	).toBe(200);
 });

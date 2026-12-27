@@ -20,7 +20,7 @@ import { Refused } from "#lib/server/refused.ts";
 import type { WorkOrderPart } from "../extensions.ts";
 import { payableMinutes, timeLines, travelLine } from "../time/time.ts";
 import type { VisitCopy, VisitDocument } from "../visit-document.ts";
-import type { StoredApproval } from "./approval.ts";
+import { fingerprint, type StoredApproval } from "./approval.ts";
 import { findEngineerOrder } from "./field.ts";
 import { type SignedWork, transitionOrder } from "./lifecycle.ts";
 import { signedMail } from "./signed-mail.ts";
@@ -125,12 +125,6 @@ function documentOf(facts: Facts, result: string): VisitDocument {
 	};
 }
 
-/** The inputs below are explicit projections in deterministic order, never a row version. */
-async function fingerprint(input: unknown) {
-	const bytes = new TextEncoder().encode(JSON.stringify(input));
-	return Buffer.from(await crypto.subtle.digest("SHA-256", bytes)).toString("hex");
-}
-
 async function review(tx: Transaction, input: Request, after = false) {
 	const { id, result, customerId, address, recipients } = input;
 	const printed = after
@@ -230,6 +224,8 @@ export async function approveWork(input: Submission) {
 		};
 		const stored: StoredApproval = {
 			copy,
+			result: input.result,
+			minutes: checked.labour.minutes,
 			customerId,
 			siteIds: checked.siteIds,
 			unitIds: checked.unitIds,

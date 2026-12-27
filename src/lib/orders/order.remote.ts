@@ -31,6 +31,7 @@ import { forMembers } from "#lib/server/remote-functions.ts";
 import { appointment } from "./appointment.ts";
 import { orderFields } from "./form/order-schema.ts";
 import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
+import { officeTags } from "./server/approval.ts";
 import {
 	AlreadyCreated,
 	beginCreation,
@@ -39,7 +40,7 @@ import {
 } from "./server/creation-receipt.ts";
 import { checkWindow, createOrders, setMeetingSite } from "./server/creation.ts";
 import { crewOf } from "./server/crew.ts";
-import { orderCommitted, tagOrders } from "./server/hooks.ts";
+import { orderCommitted } from "./server/hooks.ts";
 import { beginOrderChange } from "./server/lifecycle.ts";
 import { orderByNumber } from "./server/lookup.ts";
 import { removeOrder } from "./server/operations.ts";
@@ -83,7 +84,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 	const decider = alias(user, "decider");
 	const [prices, tags, requests, photos, crews] = await Promise.all([
 		priceOrders(facts, { items: true }),
-		tagOrders(facts),
+		officeTags(facts),
 		// Reported in the customer portal: by whom, and what a planner decided.
 		found.length
 			? db
