@@ -171,7 +171,10 @@ describe("Lev's inspection order", () => {
 		const last = points.at(-1)!;
 		// A rejection without a remark keeps it open.
 		await point(first.serial_number, last.text).getByRole("button", { name: "Reject" }).click();
-		await next.getByText(/1 rejected point doesn't say/).waitFor();
+		const warning = next.locator("[data-visit-warning]");
+		await warning.waitFor();
+		expect(await warning.innerText()).toContain("1 rejection needs a reason");
+		expect(await progress.locator("[data-visit-warning]").count()).toBe(1);
 		await next.click();
 		await expect
 			.poll(() =>
@@ -185,6 +188,8 @@ describe("Lev's inspection order", () => {
 			.getByText("1 rejected point doesn't say what's wrong.")
 			.waitFor();
 		expect((await checklistsOfOrder(job.id))[0].status).toBe("draft");
+		await point(first.serial_number, last.text).getByRole("textbox").fill("Pin missing");
+		await warning.waitFor({ state: "detached" });
 		await point(first.serial_number, last.text).getByRole("button", { name: "OK" }).click();
 
 		for (const checklist of checklists) {

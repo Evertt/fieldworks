@@ -10,6 +10,8 @@ export interface VisitSection {
 	id: string;
 	title: string;
 	detail: string;
+	/** A recorded answer can still require an explanation. Keep it separate from counts. */
+	warning?: string;
 	state: "required" | "ready" | "saving" | "failed" | "optional" | "not-applicable";
 	focus: () => HTMLElement | null;
 }

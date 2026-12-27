@@ -117,18 +117,17 @@
 				: m.checklists_approved()
 			: saving
 				? m.checklists_saving()
-				: draft.problems.unexplained
-					? [
-							progress,
-							m.checklists_complete_unexplained({ count: draft.problems.unexplained }),
-						].join(" · ")
-					: missing
-						? progress
-						: m.checklists_complete();
+				: missing
+					? progress
+					: m.checklists_complete();
 		return {
 			id: `checklist-${checklist.id}`,
 			title: [unitTitle(checklist.unit), checklist.unit.serialNumber].join(" · "),
 			detail,
+			warning:
+				!done && draft.problems.unexplained
+					? m.checklists_progress_reason({ count: draft.problems.unexplained })
+					: undefined,
 			state: done ? "ready" : saving ? "saving" : "required",
 			focus: () =>
 				document.getElementById(
