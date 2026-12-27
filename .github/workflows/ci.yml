@@ -1,10 +1,13 @@
 # The checks and the whole test suite on every push (a pull request's included), and once they pass
 # the deploy to Cloudflare: main to production, develop to staging (which keeps its data). Agents
-# run the tests of what they change; this runs everything.
+# run the tests of what they change; this runs everything. Not on a push that only changes `docs/`:
+# nothing in the app is built from it.
 name: CI
 
 on:
   push:
+    paths-ignore:
+      - "docs/**"
   workflow_dispatch:
     inputs:
       reseed_staging:

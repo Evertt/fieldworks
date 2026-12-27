@@ -347,7 +347,7 @@ curl -X POST https://<worker>/_ops/import -H "Authorization: Bearer $OPS_TOKEN" 
 
 CI deploys `main` to the Worker above, and every push to `develop` to staging,
 `fieldworks-staging` (`wrangler.jsonc`'s `staging` environment, https://fieldworks-staging.devign.workers.dev),
-once the checks and tests pass. Staging has a database of its own, which a
+once the checks and tests pass (a push that only changes `docs/` runs and deploys nothing). Staging has a database of its own, which a
 deploy keeps: it holds the demo organizations (see "Demo login") and My24Service's real ones. Running the
 workflow by hand on `develop` with `reseed_staging` replaces all of it with the demo data. All its mail
 goes to the address in its `MAIL_REDIRECT_TO` secret, without which CI doesn't deploy it; its login page has the

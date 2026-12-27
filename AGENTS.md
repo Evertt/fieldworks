@@ -21,8 +21,11 @@ removal on the server, a format, a colour or a reactive utility, find its one wa
 Every e2e run (and `pnpm test`, the whole suite) goes through the shared lock, so runs from other
 checkouts wait their turn: `flock /tmp/fieldworks-tests.lock …` (macOS: `lockf -k`). CI
 (`.github/workflows/ci.yml`) runs everything on each push and deploys `main` to Cloudflare; check
-its result after pushing. Parallel agents that edit code each work in their own worktree: rename
-its branch after the task, then `git worktreeinclude apply` (`.env`) and `pnpm install`.
+its result after pushing. It skips a push that only changes `docs/`, which needs no tests from you
+either, unless you rename or remove a file there: the wiki links to some, so run
+`src/tests/unit/wiki/links.spec.ts`. Parallel agents that edit code each work in their own
+worktree: rename its branch after the task, then `git worktreeinclude apply` (`.env`) and
+`pnpm install`.
 
 ## Where things live
 
