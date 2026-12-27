@@ -9,8 +9,8 @@ is at risk. A customer should know what failed, what was done and who still owes
 Claude and Astra each reviewed the app, wrote a plan, and then compared the two. This plan merges
 what both said in those comparisons, and replaces both plans. The front has Claude's framing,
 evidence and decisions. The steps and their tests are Astra's. The order of the releases is the one
-Astra proposed after reading Claude's plan, and Claude divided the steps over them. Where the two
-still differ, it's a decision for Evert, below. Astra hasn't read this merged version yet.
+Astra proposed after reading Claude's plan, and Claude divided the steps over them. What Evert
+decided since is below, and so is what's still open. Astra hasn't read this merged version yet.
 
 The reviews have the screenshots: [Claude's](https://claude.ai/artifact/YEdMntkYvJLjf5pCL7bWq1), in
 Dutch, and Astra's, mostly in English, on Evert's Mac in
@@ -18,13 +18,13 @@ Dutch, and Astra's, mostly in English, on Evert's Mac in
 
 ## The order
 
-| Release                            | What people notice                                                                                                          | Steps                    |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| 1. Safe to use on real jobs        | No lost work, no choices off the screen, no surprising totals. A signature stays under what was signed.                     | R1–R8, H1–H5, P4, M1, M2 |
-| 2. A trustworthy visit             | The job page says how far you are. The customer gets a page of their own to sign. It ends with a receipt and the next stop. | F1, F2, H6, H7           |
-| 3. A dependable working day        | A visit works without a connection, signing included. Larger text and VoiceOver work, and the Dutch reads well everywhere.  | O1–O7, M3–M5             |
-| 4. A complete service loop         | The planner sees the most urgent first. Every rejected point has an owner. The customer opens the app on the answer.        | P1–P3, P5, P6, C1–C6     |
-| 5. An exceptional day in the field | An inspection guides you point by point, if a test with engineers shows that it helps. Time takes one tap.                  | F3–F6, M6                |
+| Release                            | What people notice                                                                                                                     | Steps                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| 1. Safe to use on real jobs        | No lost work, no choices off the screen, no surprising totals. The customer sees what they sign for, and the signature stays under it. | R1–R8, H1–H6, P4, M1, M2 |
+| 2. A trustworthy visit             | The job page says how far you are. A visit ends with a receipt and the next stop.                                                      | F1, F2, H7               |
+| 3. A dependable working day        | A visit works without a connection, signing included. Larger text and VoiceOver work, and the Dutch reads well everywhere.             | O1–O7, M3–M5             |
+| 4. A complete service loop         | The planner sees the most urgent first. Every rejected point has an owner. The customer opens the app on the answer.                   | P1–P3, P5, P6, C1–C6     |
+| 5. An exceptional day in the field | An inspection guides you point by point, if a test with engineers shows that it helps. Time takes one tap.                             | F3–F6, M6                |
 
 A release says when the whole of it should be ready, not when its work may start. Where someone has
 time, begin O1, P1, P2 and M3 alongside release 1. The
@@ -33,23 +33,23 @@ first, and what that company runs into may change the order of releases 2 to 5.
 
 ## Release 1: before an engineer uses it on a real job
 
-| Step   | What goes wrong now                                                                                                                                                                      | How sure                              | Size    |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------- |
-| R1     | After "Afkeur" the form is wider than the phone. In portrait "Eindstadium" can't be chosen, and in English neither can "Final stage".                                                    | Both, measured                        | small   |
-| R4     | Both people sign, the app refuses, the engineer then rejects a point, and the old signatures count for the new result.                                                                   | Astra, repeated by Claude             | small   |
-| R5     | One tap counts as a signature. A job was completed with two dots.                                                                                                                        | Astra, repeated by Claude             | small   |
-| R2     | "Op telefoon bewaren" for a note always answers "Schrijf een notitie", also online.                                                                                                      | Astra, seen, and the cause is in code | small   |
-| M2     | After a search an iPhone SE stays zoomed in. The customer's "Facturen" loses its way back.                                                                                               | Astra, seen                           | small   |
-| R3     | A part that was picked but not saved is gone after completing the job, without a warning.                                                                                                | Claude, seen                          | medium  |
-| R7     | Without a connection the app says "Er ging iets mis" and shows no offline bar.                                                                                                           | Both, seen                            | medium  |
-| R6     | A field stays red after it's been corrected.                                                                                                                                             | Both, seen                            | medium  |
-| R8     | A half-filled new order is lost by touching a tab.                                                                                                                                       | Both, seen                            | medium  |
-| M1     | Dutch words fall out of their buttons, and two fire doors look the same.                                                                                                                 | Claude, seen                          | medium  |
-| H2     | The first time entry replaces the order's hours without a word: 41 hours 30 became 2 minutes.                                                                                            | Astra, seen, and in code              | medium  |
-| P4     | Creating an order ended on an error page, while the order existed.                                                                                                                       | Claude, seen once, cause unknown      | unknown |
-| H1, H3 | Nothing says what's missing before people sign, and nobody sees what they sign for.                                                                                                      | Both, seen                            | large   |
-| H4     | A change on another phone can still end up under a signature.                                                                                                                            | In code                               | large   |
-| H5     | The work order is made again from the current order each time. An engineer may add return travel after completion, so a later download can say something else under the same signatures. | Both, in code                         | large   |
+| Step       | What goes wrong now                                                                                                                                                                                                                    | How sure                              | Size    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------- |
+| R1         | After "Afkeur" the form is wider than the phone. In portrait "Eindstadium" can't be chosen, and in English neither can "Final stage".                                                                                                  | Both, measured                        | small   |
+| R4         | Both people sign, the app refuses, the engineer then rejects a point, and the old signatures count for the new result.                                                                                                                 | Astra, repeated by Claude             | small   |
+| R5         | One tap counts as a signature. A job was completed with two dots.                                                                                                                                                                      | Astra, repeated by Claude             | small   |
+| R2         | "Op telefoon bewaren" for a note always answers "Schrijf een notitie", also online.                                                                                                                                                    | Astra, seen, and the cause is in code | small   |
+| M2         | After a search an iPhone SE stays zoomed in. The customer's "Facturen" loses its way back.                                                                                                                                             | Astra, seen                           | small   |
+| R3         | A part that was picked but not saved is gone after completing the job, without a warning.                                                                                                                                              | Claude, seen                          | medium  |
+| R7         | Without a connection the app says "Er ging iets mis" and shows no offline bar.                                                                                                                                                         | Both, seen                            | medium  |
+| R6         | A field stays red after it's been corrected.                                                                                                                                                                                           | Both, seen                            | medium  |
+| R8         | A half-filled new order is lost by touching a tab.                                                                                                                                                                                     | Both, seen                            | medium  |
+| M1         | Dutch words fall out of their buttons, and two fire doors look the same.                                                                                                                                                               | Claude, seen                          | medium  |
+| H2         | The first time entry replaces the order's hours without a word: 41 hours 30 became 2 minutes.                                                                                                                                          | Astra, seen, and in code              | medium  |
+| P4         | Creating an order ended on an error page, while the order existed.                                                                                                                                                                     | Claude, seen once, cause unknown      | unknown |
+| H1, H3, H6 | Nothing says what's missing before people sign, and nobody sees what they sign for.                                                                                                                                                    | Both, seen                            | large   |
+| H4         | A change on another phone can still end up under a signature.                                                                                                                                                                          | In code                               | large   |
+| H5         | What was signed can still change. An engineer may add time after completion, and the office may change anything until it's invoiced. The work order is made again each time, so it then says something else under the same signatures. | Both, in code                         | large   |
 
 R4 is the quick repair, and H4 and H5 are the lasting one. R4 alone isn't enough for a real job.
 
@@ -59,21 +59,36 @@ it in the app. The sizes are Claude's rough guesses, to compare steps with each 
 
 | Release | Small  | Medium             | Large              |
 | ------- | ------ | ------------------ | ------------------ |
-| 2       | F1     | F2, H6, H7         |                    |
+| 2       | F1     | F2, H7             |                    |
 | 3       | M5     | O1, O2, M3, M4     | O3, O4, O5, O6, O7 |
 | 4       | P2, P3 | P1, C1–C6          | P5, P6             |
 | 5       |        | F3, F4, F5, F6, M6 |                    |
 
+## Decided by Evert
+
+On 27 December 2026:
+
+- **A customer signs for everything: the result, the hours, the parts and the photos.** None of it
+  can change afterwards without a new signature from the customer, also not by the office (H3–H6).
+  The plan reads "result" as what was done and what was found, for each unit, with the advice that
+  goes with it.
+- **The engineer enters the way back before the customer signs**, because hours can't be added after
+  that. It's filled in with the same time as the way there (H2).
+- **A customer can sign again after the engineer has left**, for example when the office corrected
+  the hours: on the order in the customer portal, or on an engineer's phone if they have no account
+  (H5).
+- **The customer's own page (H6) comes in whichever order is easier to build.** That's in release 1,
+  right after H5. It shows exactly what H3 reads, H4 checks and H5 keeps, so those four can be built
+  in one go and the signing screen changes only once.
+
 ## What only Evert can decide
 
-| Decision                                                                                                                                                                                                                          | Needed for |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| What exactly does a customer sign for: result, hours, parts, photos?                                                                                                                                                              | H3         |
-| Are typed hours an estimate, or an agreement? Also open in the architecture plan                                                                                                                                                  | H2         |
-| Does a rejected point always need a follow-up, who picks it up, and what may the customer see?                                                                                                                                    | P6, C1, C5 |
-| May the first company try the app on staging before H1–H5 are done? The architecture plan keeps nothing that's done in that trial, and no customer gets its mail. Claude would allow it. Astra wants the signed record kept first | the trial  |
-| One button for notes instead of two? [offline.md](my24service/offline.md) chose two on purpose. Claude and Astra both advise one                                                                                                  | O2         |
-| Must the customer's own page (H6) be there before the first real signature? Claude thinks so. Astra puts it right after release 1                                                                                                 | release 1  |
+| Decision                                                                                                                                                                                                                                                                                                                                    | Needed for          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Are typed hours an estimate, or an agreement? Also open in the architecture plan. Evert isn't sure yet. An order in My24Service has no field for them: its hours always come from registered time. So this is only about hours that someone types in Fieldworks. Claude would call them an estimate. Ask whoever bills at the first company | the last part of H2 |
+| Does a rejected point always need a follow-up, who picks it up, and what may the customer see?                                                                                                                                                                                                                                              | P6, C1, C5          |
+| May the first company try the app on staging before H1–H5 are done? The architecture plan keeps nothing that's done in that trial, and no customer gets its mail. Claude would allow it. Astra wants the signed record kept first                                                                                                           | the trial           |
+| One button for notes instead of two? [offline.md](my24service/offline.md) chose two on purpose. Claude and Astra both advise one                                                                                                                                                                                                            | O2                  |
 
 Signing without a connection isn't in this table. The
 [product discovery](../ux-discovery/2026-10-23-fieldworks-discovery.md) calls it a must, so O7 ships.
@@ -285,11 +300,17 @@ immediate. Discarding a meaningful draft removes it.
 ## H. Make the reviewed work the signed work
 
 The current `readWorkOrder` reads a done order. The PDF is rendered on request. An engineer may
-still add time after completion (`fieldActions()` in `lib/orders/lifecycle.ts`), so a later
-download can differ from what was signed. The
+still add time after completion (`fieldActions()` in `lib/orders/lifecycle.ts`), and the office may
+change the order until it's invoiced (`isEditableOrder()` in `lib/models.ts`), so a later download
+can differ from what was signed. The
 [PDF plan](service-report-pdf.md) leaves keeping the signed version open. **Store the facts
 that were approved, including module contributions, in the completion transaction.** Keep
 the existing renderer. No new rendering service is needed.
+
+**The customer signs for the result, the hours, the parts and the photos.** Everywhere in H3–H6
+"reviewed" and "approved" mean all four. After that, none of them changes without a new signature
+from the customer. Prices, internal notes, planning, follow-up and invoicing aren't signed for, and
+stay free.
 
 ### H1. Define what is left to do (R3)
 
@@ -320,7 +341,16 @@ Show recorded work, travel and extra time separately. Preview the old and new pa
 in `lib/orders/time/time-card.svelte`. Check the same baseline in `lib/orders/server/time.ts`
 when writing. Require an explicit action for replacement. Route disputed values to the office.
 
-Settle the typed-hours decision with whoever bills before enabling this change for a tenant.
+Three parts are right whatever typed hours turn out to mean, so build them first: the label, both
+totals before saving, and a travel-only row that leaves typed hours alone. Only the rule for
+replacing them waits.
+
+The customer signs for the hours, so they have to be complete by then, the way back included.
+`suggestEntry()` fills in only the way there. Ask for the way back before signing, filled in with
+the same time and distance as the way there. The engineer can change it, also to nothing when they
+drive on to the next job. Without a known way there, leave it empty and ask. Never make one up.
+
+Settle the typed-hours decision with whoever bills before enabling that rule for a tenant.
 For unknown or agreed amounts, protect the entered amount, keep a recoverable draft
 and require office reconciliation before changing the payable basis.
 When the amount is explicitly replaceable, let the authorized user confirm the delta. Handle
@@ -329,7 +359,9 @@ deleting the last row deliberately. Never let a travel-only row silently wipe ty
 **Prove it.** On Simple, preview 41 h 30 min → 2 min before a permitted replacement.
 Cancel and verify no change. Confirm and compare the ledger, price inputs and work order.
 Repeat with travel only, another worker's entry, a stale preview, last-row deletion and an
-invoiced order. Include `server/time.spec.ts` tests. No fabricated time or silent zero.
+invoiced order. Drive 25 minutes there and find 25 minutes back filled in before signing. Change it
+to nothing, and repeat without "Ik ben onderweg". Include `server/time.spec.ts` tests. No fabricated time
+or silent zero.
 
 ### H3. Build the review from authoritative facts (H1, H2)
 
@@ -340,18 +372,25 @@ module rules used by `saveOrderParts`. Extract pure preconditions where necessar
 simulate a write to discover readiness.
 
 Return actionable blockers, an engineer-only reconciliation view and the precise public
-content to review. Include identity and scope, ordered units, work performed, findings,
-customer advice, confirmed materials, the labour to be printed, agreed next steps and any
-evidence included in the acknowledgment. Define which photo references are included before
-showing them as signed. Exclude prices, private notes, internal chat, access instructions and
-private staff details. Render **Finish 3 checks**, **Review changes** or **Review visit** on
+content to review: identity and scope, ordered units, work performed, findings, customer advice,
+confirmed materials, the hours to be printed and the photos the customer can see. Return next
+steps apart from it, because planning may change them later. Exclude prices, private notes,
+internal chat, access instructions and private staff details. Render **Finish 3 checks**, **Review changes** or **Review visit** on
 the existing screen. A failed check with a recorded disposition can be complete. Before P6,
 use the actual advice and scheduling facts available and state when follow-up is unknown.
 
+A job without a checklist has no result yet. The order's description says what was asked, notes
+are private, and only the office can fill in the remarks for the customer. Ask the engineer for one
+sentence, **Wat heb je gedaan?**, require it when no checklist says so, and keep it with the
+sign-off.
+
+Photos aren't on the work order today. List them on it, with their number, time and who took them,
+so that the copy names everything that was signed for.
+
 **Prove it.** Compare a fixture's review with its eventual printed facts in both languages.
 One pending required save or missing explanation leads to the right section before any pad
-appears. A private note never enters the public payload. An unauthorized user cannot fetch
-the preview by guessing a number. Calling review twice writes nothing.
+appears. On Simple, that's the missing sentence. A private note never enters the public payload.
+An unauthorized user cannot fetch the preview by guessing a number. Calling review twice writes nothing.
 
 ### H4. Bind approval to the exact review (H3, R4, R5)
 
@@ -368,15 +407,15 @@ module saves as well. Define generated receipt fields such as the server accepta
 time separately. Roll back on a material difference. Show what changed and require
 fresh acknowledgment from both people. Preserve unrelated work. Use one operation identity
 to resolve a retried completion before attempting another transition or mail. Test this
-path behind a disabled release switch until H5 passes.
+path behind a disabled release switch until H5 and H6 pass.
 
-**Prove it.** Sign Door on device A. On B change a finding, quantity, labour or customer in
-separate runs. A's old submission cannot complete, send mail or leave a sign-off. Re-review
-and complete once. Repeat with an internal note only and keep the approval. Send identical
-requests concurrently and receive the same receipt. A forged revision or reused key for
+**Prove it.** Sign Door on device A. On B change a finding, the advice, the hours, a part, a photo,
+a unit or the customer in separate runs. A's old submission cannot complete, send mail or leave a
+sign-off. Re-review and complete once. Repeat with an internal note only and keep the approval.
+Send identical requests concurrently and receive the same receipt. A forged revision or reused key for
 different content is refused.
 
-### H5. Keep the approved copy stable (H4)
+### H5. Keep what was signed as it was signed (H4)
 
 Persist a versioned, tenant-scoped snapshot of the approved content with its sign-off or
 unsigned reason, actors, timestamps and rendering context. Bind it to the completion it
@@ -387,24 +426,46 @@ of the portals. Reauthorize every read. Respect site-limited access and the dist
 document through a narrower contact projection. Deny a full copy if its scope cannot be
 authorized. Keep live order details and current equipment state visibly separate.
 
-Treat subsequent corrections as traceable revisions. A corrected public record needs new
-approval or an explicit unsigned exception. Reopening retains the earlier copy as history.
+**Lock what the customer signed for.** Refuse a change to the result, the hours, the parts or the
+photos on the server, for the engineer and the office alike, and also from older installed apps.
+Adding counts as a change, and so does deleting a photo. Say what to do instead. The lock goes by
+the customer's signature, not by the status: an order without one stays as it is now. Look at who
+still needs `orderHoursChanged()`, which exists for hours that change after sign-off.
+
+A correction starts with reopening the order. It's only done again, and only invoiced with the
+change, once the customer has signed the new version. Setting the status by hand doesn't get around
+that, and neither does "De klant kan niet tekenen", which is for a first signature. Without a new
+signature the signed version stands, and the order can go back to it.
+
+**The customer signs again in the portal, or on an engineer's phone without an account.** Build the
+portal's part last, after H6, because it shows H6's customer page with what changed since the
+signed version on top. It checks the same revision as H4. Only a contact who may read the whole
+order can sign, under their own name. The order says "Wacht op handtekening van de klant" to the
+office until then, and the contact gets a notification with a link. A correction by the office names
+who made it and why. The engineer's signature stays with the version that they signed.
+
+Treat corrections as traceable revisions. Reopening retains the earlier copy as history.
 Invoicing and voiding never mint a signature. Keep legacy records readable, identify missing
 historical versions honestly and never backfill invented approvals.
 
-**Prove it.** Complete a job, change a contact, site name, translation, module setting and
-permitted return-travel entry. Compare approved facts across original mail, later download
-and print. Earlier signatures stay attached only to their original content. Test reopen,
-re-complete, Undo, restoration, an older record and a contact losing access. A forced rollback
-stores no copy and sends nothing.
+**Prove it.** Complete a job, then change a contact, site name, translation and module setting. The
+original mail, a later download and print say the same. Try to add travel, change the hours, add a
+part and add or delete a photo, as the engineer and as the office, on the pages and with a tampered
+request. Each is refused and says how to correct it. Reopen, correct the hours and try to complete
+by hand and to invoice: both are refused until the customer signs again. Do that once in the
+portal and once on an engineer's phone. A contact of another site or company can't open or sign it.
+Change the hours once more while the page is open, and the old page can't be signed. Then there are
+two versions, each with its own signature. Test Undo, restoration, an older record, an order without a
+signature and a contact losing access. A forced rollback stores no copy and sends nothing.
 
 ### H6. Hand the phone over deliberately (H4, H5)
 
-Use two views of the same review. The engineer confirms result, labour, stock, photos,
+Use two views of the same review. The engineer checks result, labour, stock, photos,
 follow-up and recipients, then signs. Customer mode shows **Dit hebben we gedaan**, the
-specific unit, findings and action or absence of a scheduled action, what approval means,
-the copy destination and one customer acknowledgment. Hide the app's tabs, private views,
-bell and scanner. Prevent navigation into internal content through Back, links, app resume
+specific unit, findings, hours, parts, photos and action or absence of a scheduled action, the
+copy destination and one customer acknowledgment. It says that the signature is for all of that
+except the next action, which can still be planned. Hide the app's tabs, private views, bell and
+scanner. Prevent navigation into internal content through Back, links, app resume
 or previews. A correction returns control to the engineer. Reconfirm the engineer session
 before private content becomes visible.
 
@@ -608,7 +669,7 @@ Deliver three separately enabled operations, each with a fresh O1 run.
 
 **Prove it.** Start offline, record a part and time, then reconnect before sign-off. Verify event
 times separately from receipt times, one interval and one stock deduction. Repeat after
-reassignment, another worker adding a line, a shortage and invoicing. Each affected change
+reassignment, another worker adding a line, a shortage, a customer's signature and invoicing. Each affected change
 is held with a specific remedy. No already confirmed effect repeats.
 
 ### O7. Sign without a connection, last (O4, O5, O6, H7)
@@ -991,12 +1052,12 @@ and permissions when shared or native behavior changes. Check the web portals to
 
 Before enabling each change, record the decision and the fixture demonstrating it.
 
-| Who decides                                | Decision                                                                 | Safe behavior until then                                          |
-| ------------------------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| Billing and operations                     | H2, meaning of typed hours and authority to replace them                 | Protect the existing amount and escalate a discrepancy            |
-| Operations and the customer representative | H3–H6, visible content, acknowledgment, corrections and recipients       | Withhold the new handover until both can explain the same copy    |
-| Inspection lead and dispatch               | P1, P6, C1, urgency window, required follow-up, owner and wording        | Keep unknowns visible and direct unresolved work to office review |
-| Tenant administrator and mobile team       | R8 and O, shared devices, storage, expiry, recovery and replay authority | Limit durable data to approved scopes and keep sign-off online    |
+| Who decides                                | Decision                                                                                   | Safe behavior until then                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Billing and operations                     | H2, meaning of typed hours and authority to replace them                                   | Show both totals, protect the typed amount and escalate a discrepancy |
+| Operations and the customer representative | H3–H6, what the customer's page shows and says, acknowledgment, corrections and recipients | Withhold the new handover until both can explain the same copy        |
+| Inspection lead and dispatch               | P1, P6, C1, urgency window, required follow-up, owner and wording                          | Keep unknowns visible and direct unresolved work to office review     |
+| Tenant administrator and mobile team       | R8 and O, shared devices, storage, expiry, recovery and replay authority                   | Limit durable data to approved scopes and keep sign-off online        |
 
 Run the current and proposed flows in alternating order on matched routine and exception
 jobs. Include a first-time customer, a returning engineer, a dispatcher, Dutch speakers
