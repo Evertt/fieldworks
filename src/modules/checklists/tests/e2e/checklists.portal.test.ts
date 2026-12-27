@@ -11,6 +11,7 @@ import {
 	baseURL,
 	fitsWidth,
 	hydrated,
+	isRemote,
 	mobileViewport,
 	organizations,
 	rows,
@@ -72,6 +73,57 @@ describe("Lev's inspection order", () => {
 		expect(await fitsWidth(page())).toBe(true);
 	});
 
+	test("a failed checklist blocks signing until it loads again", async () => {
+		const key = "fieldworks:crash:part:checklists/portal.order/checklists";
+		const retry = page()
+			.locator("[data-visit-progress]")
+			.getByRole("button", { name: /Try again/ });
+		await page().evaluate((key) => sessionStorage.setItem(key, "99"), key);
+		try {
+			await app.expectingErrors(async () => {
+				await app.go(`/my/${job.number}`);
+				await retry.waitFor();
+			});
+			expect(await page().locator("#complete canvas").count()).toBe(0);
+		} finally {
+			await page().evaluate((key) => sessionStorage.removeItem(key), key);
+		}
+		await retry.click();
+		await page().locator("[data-field-checklists]").waitFor();
+		await retry.waitFor({ state: "detached" });
+		expect(await page().locator("#complete canvas").count()).toBe(0);
+	});
+
+	test("a failed customer remark survives, can be retried and discarded back to the last receipt", async () => {
+		const [first] = await checklistsOfOrder(job.id);
+		const field = page().locator(`#remarks-${first.id}`);
+		const guard = page().locator("#complete [data-visit-edit]");
+		const fail = async (value: string) => {
+			await page().route(
+				(url) => isRemote(url.href, "remarkForCustomer"),
+				(route) => route.abort("failed"),
+				{ times: 1 },
+			);
+			await app.expectingErrors(async () => {
+				await field.fill(value);
+				await field.blur();
+				await guard.getByRole("alert").waitFor();
+			});
+			expect(await field.inputValue()).toBe(value);
+			expect(await page().locator("#complete canvas").count()).toBe(0);
+		};
+		const advice = "Replace the top hinge.";
+		await fail(advice);
+		await guard.getByRole("button", { name: "Save and continue" }).click();
+		await guard.waitFor({ state: "detached" });
+		expect(await value("select remarks from checklist where id = ?", [first.id])).toBe(advice);
+		await fail("Do not keep this edit");
+		await guard.getByRole("button", { name: "Discard changes" }).click();
+		await page().getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
+		await guard.waitFor({ state: "detached" });
+		expect(await field.inputValue()).toBe(advice);
+	});
+
 	test("each answer is saved as it's given, and is still there after a reload", async () => {
 		const [first] = await checklistsOfOrder(job.id);
 		const [a, b] = await resultsOf(first.id);
@@ -98,16 +150,20 @@ describe("Lev's inspection order", () => {
 	});
 
 	test("the order and a checklist complete only once every point is answered, a rejection saying what's wrong", async () => {
-		await sign(page(), page().getByLabel("Engineer's signature"));
-		await page().getByLabel("Signed by").fill("M. Verhoeven");
-		await sign(page(), page().getByLabel("Signature", { exact: true }));
-		await app.submit(page().getByRole("button", { name: "Complete job" }));
-		const issues = (await app.issues()).join(" ");
-		expect(issues).toMatch(new RegExp(`${job.number} can't be completed yet: the checklists? of`));
-
 		const checklists = await checklistsOfOrder(job.id);
 		const [first] = checklists;
 		const points = await resultsOf(first.id);
+		const progress = page().locator("[data-visit-progress]");
+		await progress.waitFor();
+		expect(await progress.locator("[data-visit-section]").count()).toBe(checklists.length);
+		expect(await page().locator("#complete canvas").count()).toBe(0);
+		const next = progress.locator(`[data-visit-section="checklist-${first.id}"] button`);
+		expect(await next.innerText()).toContain(first.serial_number);
+		await next.click();
+		const missing = points.find((point) => !point.result)!;
+		await expect
+			.poll(() => point(first.serial_number, missing.text).locator(":focus").count())
+			.toBe(1);
 		for (const each of points.slice(0, -1)) {
 			if (each.result) continue;
 			await point(first.serial_number, each.text).getByRole("button", { name: "OK" }).click();
@@ -115,6 +171,15 @@ describe("Lev's inspection order", () => {
 		const last = points.at(-1)!;
 		// A rejection without a remark keeps it open.
 		await point(first.serial_number, last.text).getByRole("button", { name: "Reject" }).click();
+		await next.getByText(/1 rejected point doesn't say/).waitFor();
+		await next.click();
+		await expect
+			.poll(() =>
+				point(first.serial_number, last.text)
+					.getByRole("textbox")
+					.evaluate((field) => field === document.activeElement),
+			)
+			.toBe(true);
 		await card(first.serial_number).getByRole("button", { name: "Complete checklist" }).click();
 		await card(first.serial_number)
 			.getByText("1 rejected point doesn't say what's wrong.")
@@ -132,8 +197,9 @@ describe("Lev's inspection order", () => {
 				.click();
 			await card(checklist.serial_number).locator("[data-outcome]").waitFor();
 		}
-		// The order's refusal is outdated now, so it's gone without trying again.
-		await expect.poll(() => page().getByText("can't be completed yet").count()).toBe(0);
+		// Both pads appear only after every checklist is complete.
+		await progress.waitFor({ state: "hidden" });
+		await expect.poll(() => page().locator("#complete canvas").count()).toBe(2);
 		expect(await card(first.serial_number).locator("[data-outcome]").innerText()).toBe(
 			"1 rejected",
 		);
@@ -147,6 +213,26 @@ describe("Lev's inspection order", () => {
 		await app.go(`/my/${job.number}`);
 		await sign(page(), page().getByLabel("Engineer's signature"));
 		await page().getByLabel("Signed by").fill("M. Verhoeven");
+		await sign(page(), page().getByLabel("Signature", { exact: true }));
+		// A server refusal still invalidates both marks even after all local checks passed.
+		const recipients = page().getByLabel("Other email addresses, separated by commas");
+		await recipients.fill("invalid");
+		await app.submit(page().getByRole("button", { name: "Complete job" }));
+		expect((await app.issues()).length).toBeGreaterThan(0);
+		expect(await recipients.inputValue()).toBe("invalid");
+		expect(await page().getByLabel("Signed by").inputValue()).toBe("M. Verhoeven");
+		expect(
+			await page()
+				.locator("[data-signature] input[type=hidden]")
+				.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value)),
+		).toEqual(["", ""]);
+		expect(
+			await page()
+				.getByRole("button", { name: "Clear", exact: true })
+				.evaluateAll((buttons) => buttons.every((button) => button.matches(":disabled"))),
+		).toBe(true);
+		await recipients.fill("");
+		await sign(page(), page().getByLabel("Engineer's signature"));
 		await sign(page(), page().getByLabel("Signature", { exact: true }));
 		await page().getByRole("button", { name: "Complete job" }).click();
 		await app.toast("Job completed");

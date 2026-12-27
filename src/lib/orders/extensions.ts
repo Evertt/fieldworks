@@ -157,6 +157,8 @@ export const findings = defineCollector<{ orders: OrderFacts[] }, Map<number, st
 
 /** A part of the work order as a PDF: a heading, and lines of what was done or found. */
 export interface WorkOrderPart {
+	/** A completed account of what was done. A materials list alone isn't a result. */
+	recordsWork?: true;
 	heading: string;
 	/** A line under the heading, e.g. the norm a unit was inspected by. */
 	detail?: string;
@@ -176,6 +178,18 @@ export const workOrderParts = defineCollector<
 	{ orderId: number; unitIds: readonly number[]; runner: Runner },
 	WorkOrderPart[]
 >("orders.workOrderParts", { onError: "fail" });
+
+/** What would prevent completion of the saved job, without running a save hook.
+ * The section is the contributor's destination on the engineer's own work page.
+ */
+export interface VisitBlocker {
+	section: string;
+	message: string;
+}
+export const visitBlockers = defineCollector<{ orderId: number; tx: Transaction }, VisitBlocker[]>(
+	"orders.visitBlockers",
+	{ onError: "fail" },
+);
 
 /**
  * Core has saved an order. A module refreshes its own queries about it (e.g. what its card on the

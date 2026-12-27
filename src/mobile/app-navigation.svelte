@@ -102,7 +102,7 @@
 	/** The entry the page before had: one that takes its place has it too. */
 	let leaving: number | undefined;
 	let finishKept: (() => void) | undefined;
-	beforeNavigate(({ type, from, to, cancel }) => {
+	beforeNavigate(({ type, from, to, cancel, complete }) => {
 		// Who has signed in doesn't go back to where they did.
 		if (type === "popstate" && to?.url.pathname === "/login" && from?.url.pathname !== "/login") {
 			cancel();
@@ -110,7 +110,15 @@
 		}
 		leaving = index();
 		// The page before is there at once, as it was, and then brought up to date.
-		if (type === "popstate") finishKept ??= answerFromKept();
+		if (type === "popstate") {
+			const finish = (finishKept ??= answerFromKept());
+			// A form guarding an unfinished edit may cancel Back. No afterNavigate follows.
+			void complete.catch(() => {
+				if (finishKept !== finish) return;
+				finishKept = undefined;
+				finish();
+			});
+		}
 	});
 
 	function fadeIn() {

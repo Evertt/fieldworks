@@ -40,6 +40,7 @@ import {
 	equipmentCategory,
 	order,
 	orderNote,
+	orderPhoto,
 	orderSignoff,
 	orderSite,
 	user,
@@ -207,7 +208,20 @@ export async function printedWorkOrder(ref: OrderRef, viewer: Viewer) {
  * PDF are both made from.
  */
 export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Transaction) {
-	const scope = await printedWorkOrder(ref, viewer);
+	return readPrintable(await printedWorkOrder(ref, viewer), runner);
+}
+
+/** For the engineer's pre-completion review only. The PDF and customer continue to
+ * use printedWorkOrder, which requires a done order for both portal audiences. */
+export async function reviewOrder(id: number, runner: Transaction) {
+	const own = await engineerWork({ id });
+	return readPrintable(
+		scope("workOrder", and(own.where, eq(order.status, "in_progress"))!),
+		runner,
+	);
+}
+
+async function readPrintable(scope: WorkScope<"workOrder">, runner: Transaction) {
 	const [[job], record] = await Promise.all([
 		runner
 			.select({
@@ -234,7 +248,18 @@ export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Tr
 			.where(scope.where),
 		readWorkRecord(scope, runner),
 	]);
-	return job && record ? { job, record } : undefined;
+	if (!job || !record) return undefined;
+	// Upload metadata is all we know. Never imply that it is the capture time or
+	// expose storage keys or account ids in a customer document.
+	const photos = await runner
+		.select({ id: orderPhoto.id, addedAt: orderPhoto.createdAt, addedBy: user.name })
+		.from(orderPhoto)
+		.leftJoin(user, eq(user.id, orderPhoto.userId))
+		.where(
+			and(inTenant(orderPhoto), eq(orderPhoto.orderId, job.id), await visibleOrNone("order_photo")),
+		)
+		.orderBy(asc(orderPhoto.position), asc(orderPhoto.id));
+	return { job, record, photos };
 }
 
 /** The sites of these customers as `audience` sees them, for the orders without units. */

@@ -44,6 +44,7 @@
 		props,
 		fields,
 		shown,
+		onfailure,
 		class: className = "contents",
 		notice = "card",
 	}: (
@@ -61,6 +62,8 @@
 		  }
 	) & {
 		props: Props;
+		/** Let an enclosing review account for a missing contribution until it recovers. */
+		onfailure?: (id: string, label: string, retry: () => void) => () => void;
 		class?: string;
 		/** How a part that failed says so: a card, or a line of text where the parts are small. */
 		notice?: "card" | "inline";
@@ -118,6 +121,12 @@
 					{/if}
 
 					{#snippet failed()}
+						{#if onfailure}
+							<span
+								hidden
+								{@attach () => onfailure(id, labelOf(module), () => (attempts[id] = attempt + 1))}
+							></span>
+						{/if}
 						{#if shown}
 							<input {...shown.as("checkbox", failedFormPart, true)} hidden />
 						{/if}

@@ -19,14 +19,7 @@ import {
 	readUnits,
 	seenBy,
 } from "#lib/equipment/server/index.ts";
-import { formatNumber } from "#lib/i18n/index.ts";
-import {
-	doneOrderStatuses,
-	pendingOrderStatuses,
-	customerChannels,
-	reportFaults,
-	reportUrgencies,
-} from "#lib/models.ts";
+import { doneOrderStatuses, pendingOrderStatuses } from "#lib/models.ts";
 import {
 	customerTriage,
 	customerWork,
@@ -37,7 +30,7 @@ import {
 	readWorkRecord,
 	reportOrder,
 } from "#lib/orders/server/index.ts";
-import { date, id, text } from "#lib/schema.ts";
+import { date, id } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import {
 	currentCustomer,
@@ -52,6 +45,8 @@ import { activity, customerSite, equipment, order, orderRequest } from "#lib/ser
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { forCustomers } from "#lib/server/remote-functions.ts";
+
+import { reportSchema } from "./report-schema.ts";
 
 // --- Orders --------------------------------------------------------------------------------
 
@@ -252,9 +247,6 @@ export const getPortalLocation = forCustomers.query(id(), async (locationId) =>
 
 // --- Reporting a breakdown -----------------------------------------------------------------
 
-/** The longest description of a breakdown a customer can write. */
-const MAX_DESCRIPTION = 2000;
-
 /**
  * Reports a breakdown of one of the customer's units the contact sees: a `breakdown` order with
  * the urgency as its priority and the kind of fault they chose, if any, awaiting acceptance by a
@@ -262,44 +254,26 @@ const MAX_DESCRIPTION = 2000;
  * them again and stores them before the order's transaction), logged as created by them. Then to
  * its page in the portal.
  */
-export const reportBreakdown = forCustomers.form(
-	v.object({
-		unitId: id(m.client_report_unit_required),
-		description: text(m.client_report_description_required),
-		urgency: v.picklist(reportUrgencies, m.client_report_urgency_required),
-		fault: v.optional(v.picklist(reportFaults)),
-		/** How they came to the form: from a scanned QR code, or in the portal. */
-		via: v.optional(v.picklist(customerChannels)),
-		photos: v.optional(v.array(v.file()), []),
-	}),
-	async (input, issue) => {
-		const access = await currentCustomer();
-		if (input.description.length > MAX_DESCRIPTION) {
-			invalid(
-				issue.description(
-					m.client_report_description_too_long({ max: formatNumber(MAX_DESCRIPTION) }),
-				),
-			);
-		}
-		const [unit] = await readUnits(await customerUnits(access), eq(equipment.id, input.unitId));
-		if (!unit) {
-			invalid(issue.unitId(m.client_report_unit_unknown()));
-		}
-		const created = await reportOrder({
-			customerId: access.customer.id,
-			units: [unit.id],
-			type: "breakdown",
-			priority: input.urgency,
-			description: input.description,
-			fault: input.fault,
-			via: input.via,
-			photos: input.photos,
-		});
-		void getPortalHome().refresh();
-		void getPortalOrders().refresh();
-		redirect(303, `/portal/orders/${encodeURIComponent(created.number)}?reported`);
-	},
-);
+export const reportBreakdown = forCustomers.form(reportSchema, async (input, issue) => {
+	const access = await currentCustomer();
+	const [unit] = await readUnits(await customerUnits(access), eq(equipment.id, input.unitId));
+	if (!unit) {
+		invalid(issue.unitId(m.client_report_unit_unknown()));
+	}
+	const created = await reportOrder({
+		customerId: access.customer.id,
+		units: [unit.id],
+		type: "breakdown",
+		priority: input.urgency,
+		description: input.description,
+		fault: input.fault,
+		via: input.via,
+		photos: input.photos,
+	});
+	void getPortalHome().refresh();
+	void getPortalOrders().refresh();
+	redirect(303, `/portal/orders/${encodeURIComponent(created.number)}?reported`);
+});
 
 // --- Live ----------------------------------------------------------------------------------
 

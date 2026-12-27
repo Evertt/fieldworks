@@ -12,6 +12,7 @@ import { version } from "$app/env";
 import { refreshAll } from "$app/navigation";
 
 import { batchPayloads } from "#lib/batch-query.ts";
+import { serverReachable } from "#lib/errors/classify.ts";
 import { formatDateTime } from "#lib/i18n/format.ts";
 import { APP_SCOPE_HEADER } from "#lib/mobile-app.ts";
 import { isNeverKept } from "#lib/never-kept.ts";
@@ -20,6 +21,7 @@ import { cookieName as LOCALE_COOKIE } from "#lib/paraglide/runtime.js";
 import { TIME_ZONE_COOKIE } from "#lib/time-zone.ts";
 
 import { scriptCookies } from "./cookies.ts";
+import { startupNotice } from "./update.ts";
 
 /** An answer as it came, with whose it is and when it came. */
 interface Kept {
@@ -159,34 +161,67 @@ export async function outdatedBy(text: string): Promise<string[]> {
 }
 
 /** The bar at the bottom while the server can't be reached, and the timer that tries it again. */
-let bar: { element: HTMLElement; timer: number; oldest: number; isMissing: boolean } | undefined;
+let bar: { element: HTMLElement; stop: () => void; oldest: number; isMissing: boolean } | undefined;
 
 /** Whether the server couldn't be reached a moment ago, and is being tried again. */
 export const isUnreached = () => !!bar;
+
+// The root layout may have mounted even though its async shell couldn't start.
+// Only a blank app needs a full reload. Leave real pages and their drafts alone.
+const blank = () =>
+	!document.querySelector("#app :is(main, form, [data-error-kind], [data-page-title])");
 
 /**
  * Says that the server can't be reached, and tries it with `retry` until it answers
  * (`backOnline()`): at once when the phone has a connection again.
  */
-export function serverUnreached(retry: () => Promise<unknown>) {
+export function serverUnreached(retry?: () => Promise<Response>) {
 	if (bar) return;
 	const element = document.createElement("p");
 	element.setAttribute("role", "status");
 	// Over the tabs and a form's buttons, which have the home indicator's room when they're there.
 	element.className =
 		"fixed inset-x-0 bottom-(--foot-height) z-50 bg-foreground px-4 pt-3 pb-[calc(max(0px,var(--safe-area-bottom)-var(--foot-height))+0.75rem)] text-center text-sm text-background";
-	element.textContent = m.common_app_offline();
+	element.textContent = navigator.onLine ? m.common_error_unreachable() : m.common_app_offline();
 	document.body.append(element);
-	const attempt = () => void retry().then(backOnline, () => {});
-	addEventListener("online", attempt, { once: true });
-	bar = { element, timer: window.setInterval(attempt, 10_000), oldest: Infinity, isMissing: false };
+	let checking = false;
+	const attempt = async () => {
+		if (checking || !retry) return;
+		checking = true;
+		try {
+			const response = await retry();
+			await response.text();
+			if (bar?.element === element) backOnline();
+		} catch {
+			// Still unreachable. Wait for the next check.
+		} finally {
+			checking = false;
+		}
+	};
+	if (retry) addEventListener("online", attempt);
+	const timer = retry ? window.setInterval(attempt, 10_000) : undefined;
+	let dismiss: (() => void) | undefined;
+	const startup = window.setTimeout(() => {
+		if (!bar?.isMissing || !blank()) return;
+		dismiss = startupNotice(
+			navigator.onLine ? m.common_error_unreachable() : m.common_error_offline(),
+			m.common_error_missing(),
+			m.common_try_again(),
+		);
+	}, 600);
+	const stop = () => {
+		clearInterval(timer);
+		clearTimeout(startup);
+		dismiss?.();
+		removeEventListener("online", attempt);
+	};
+	bar = { element, stop, oldest: Infinity, isMissing: false };
 }
 
 /** Says since when what the page shows is old: the oldest of the answers it was given. */
 function showOffline(at: number) {
 	if (!bar) return;
 	bar.oldest = Math.min(bar.oldest, at);
-	if (bar.isMissing) return;
 	bar.element.textContent = m.common_app_offline_since({
 		time: formatDateTime(Temporal.Instant.fromEpochMilliseconds(bar.oldest)),
 	});
@@ -202,11 +237,16 @@ export function showMissing() {
 /** The server answered: what the page shows from before is asked for again. */
 export function backOnline() {
 	if (!bar) return;
-	const { element, timer, isMissing } = bar;
+	const { element, stop, isMissing } = bar;
 	bar = undefined;
-	clearInterval(timer);
+	stop();
 	element.remove();
-	// A part of the page that failed, perhaps all of it, comes back only when it's loaded afresh.
-	if (isMissing) location.reload();
-	else void refreshAll();
+	// A failed bootstrap has no mounted error boundary or draft to preserve.
+	if (isMissing && blank()) {
+		location.reload();
+		return;
+	}
+	// Reset only the failed boundaries. Reloading the document here would lose unrelated edits.
+	if (isMissing) window.dispatchEvent(new Event(serverReachable));
+	void refreshAll();
 }

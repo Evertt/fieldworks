@@ -6,6 +6,7 @@
  *   by its status, never tried again by itself.
  * - `session`: a 401, the session is gone. Offers to sign in.
  * - `offline`: a failed `fetch` while the browser is offline. Tried again once it's back online.
+ * - `unreachable`: the phone has a connection, but the service didn't answer.
  * - `updated`: a chunk of the app that didn't load (a new version replaced it), or any error once
  *   SvelteKit knows a new version is out. Offers to reload.
  * - `unknown`: anything else, e.g. the transient "Cannot read properties of undefined". Tried again
@@ -17,7 +18,27 @@
  */
 import { isOneOf } from "#lib/one-of.ts";
 
-export const errorKinds = ["http", "session", "offline", "updated", "unknown"] as const;
+export const errorKinds = [
+	"http",
+	"session",
+	"offline",
+	"unreachable",
+	"updated",
+	"unknown",
+] as const;
+
+/** Transport evidence, independent of the browser's idea of network connectivity. */
+export class ConnectionFailure extends TypeError {
+	constructor(
+		message: string,
+		readonly outcome: "read" | "unsent" | "unknown",
+	) {
+		super(message);
+	}
+}
+
+/** The installed app received a response, even if the device never changed networks. */
+export const serverReachable = "fieldworks:connected";
 
 export type ErrorKind = (typeof errorKinds)[number];
 
@@ -53,6 +74,7 @@ export function classify(
 	// An `App.Error` the client's `handleError` classified, when it still had the thrown error.
 	if (isObject(error) && isOneOf(errorKinds, error.kind)) return error.kind;
 	if (error instanceof TypeError && !online) return "offline";
+	if (error instanceof ConnectionFailure) return "unreachable";
 	const message = isObject(error) && typeof error.message === "string" ? error.message : "";
 	if (failedImport.test(message) || updated) return "updated";
 	return "unknown";

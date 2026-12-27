@@ -64,8 +64,8 @@ describe("the customer portal", () => {
 		await expect.poll(() => app.page.locator("header").innerText()).toContain("Riedel B.V.");
 		const open = await cardsIn("Open orders");
 		// The seed has two not accepted yet, one accepted and one rejected lately; another file on
-		// this worker may have accepted, rejected or reported some meanwhile (`client.acceptance`,
-		// `notifications`), so the page is held to the reports as stored now.
+		// this worker may have accepted, rejected or reported some meanwhile. The engineer
+		// in client.progress can already be on the way. Compare with the current orders.
 		const reported = await reports();
 		const rejected = reported.filter((report) => report.rejection_reason);
 		const accepted = reported.filter((report) => report.status === "quote");
@@ -74,7 +74,7 @@ describe("the customer portal", () => {
 		expect(awaiting.length + accepted.length).toBeGreaterThan(0);
 		const pending = await rows<{ number: string }>(
 			`select number from "order" where customer_id = ? and status in
-			 ('awaiting_acceptance', 'quote', 'scheduled', 'in_progress')`,
+			 ('awaiting_acceptance', 'quote', 'scheduled', 'on_the_way', 'in_progress')`,
 			[await customerId("Riedel B.V.")],
 		);
 		expect(open.toSorted()).toEqual(
@@ -84,6 +84,8 @@ describe("the customer portal", () => {
 			app.page.locator(`[data-order="${number}"] [data-client-status]`).innerText();
 		for (const report of awaiting) expect(await status(report.number)).toBe("Not accepted yet");
 		for (const report of accepted) expect(await status(report.number)).toBe("Accepted");
+		for (const report of reported.filter((item) => item.status === "on_the_way"))
+			expect(await status(report.number)).toBe("Engineer on the way");
 		for (const report of rejected) {
 			expect(await status(report.number)).toBe("Rejected");
 			expect(await app.page.locator(`[data-order="${report.number}"]`).innerText()).toContain(
@@ -126,7 +128,7 @@ describe("the customer portal", () => {
 		const shown = () => app.page.locator("main [data-order]").count();
 		await expect
 			.poll(shown)
-			.toBe(count(["awaiting_acceptance", "quote", "scheduled", "in_progress"]));
+			.toBe(count(["awaiting_acceptance", "quote", "scheduled", "on_the_way", "in_progress"]));
 		const show = app.page.getByRole("group", { name: "Show" });
 		await show.getByRole("link", { name: /^Completed/ }).click();
 		await app.page.waitForURL((url) => url.searchParams.get("show") === "done");
@@ -259,13 +261,27 @@ describe("reporting a breakdown", () => {
 	test("makes a breakdown order awaiting acceptance, and shows it reported", async () => {
 		await app.go("/portal/report");
 		const unit = app.page.getByLabel("Unit");
+		const description = app.page.getByLabel("Description");
+		await app.page.getByRole("button", { name: "Send report" }).click();
+		const required = app.page.getByText("Choose the unit that broke down.");
+		const missing = app.page.getByText("Describe what's wrong.");
+		await required.waitFor();
+		await missing.waitFor();
+		await expect
+			.poll(() => unit.evaluate((select) => select === document.activeElement))
+			.toBe(true);
 		const [choice] = await unit
 			.locator("option:not([value=''])")
 			.evaluateAll((options) =>
 				options.slice(0, 1).map((option) => (option as HTMLOptionElement).value),
 			);
 		await unit.selectOption(choice);
-		await app.page.getByLabel("Description").fill("Roldeur dock 4 sluit niet meer.");
+		await required.waitFor({ state: "hidden" });
+		expect(await unit.getAttribute("aria-invalid")).not.toBe("true");
+		expect(await missing.isVisible()).toBe(true);
+		await description.fill("Roldeur dock 4 sluit niet meer.");
+		await missing.waitFor({ state: "hidden" });
+		expect(await description.getAttribute("aria-invalid")).not.toBe("true");
 		await app.page
 			.getByRole("group", { name: "Urgency" })
 			.getByRole("button", { name: "Standstill" })

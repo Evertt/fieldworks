@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { beforeNavigate, goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import CameraIcon from "@lucide/svelte/icons/camera";
@@ -46,6 +47,9 @@
 		workerSpan,
 	} from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
+	import VisitEdit from "#lib/portal/visit-edit.svelte";
+	import { provideVisitEdits } from "#lib/portal/visit-edits.svelte.ts";
+	import { provideVisitProgress } from "#lib/portal/visit-progress.svelte.ts";
 
 	import { goBackTo } from "../../../../mobile/go-back.ts";
 	import ContactButtons from "../../../contact-buttons.svelte";
@@ -60,8 +64,35 @@
 	import CompleteForm from "./complete-form.svelte";
 	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
+	import VisitProgress from "./visit-progress.svelte";
 
 	let { params }: PageProps = $props();
+
+	// Set up the modules' form registry before the page's first await.
+	let partsChanged = $state(0);
+	const firstEdit = provideVisitEdits(() => partsChanged++);
+	const edit = $derived(firstEdit());
+	const progress = provideVisitProgress();
+	// Moving among the parts keeps the same mounted forms. Leaving the job destroys
+	// them, so bring the unsaved work and its Save, Review and Discard actions forward.
+	beforeNavigate(({ from, to, shallow, willUnload, cancel, type }) => {
+		if (!edit || shallow || from?.url.pathname === to?.url.pathname) return;
+		cancel();
+		if (willUnload) return;
+		const showEdit = () => {
+			if (__MOBILE_BACKEND__ && part !== "complete") {
+				void goto(partHref("complete"), { replace: true });
+			} else {
+				document.querySelector("[data-visit-edit]")?.scrollIntoView({ block: "center" });
+			}
+		};
+		if (type === "popstate") window.addEventListener("popstate", showEdit, { once: true });
+		else queueMicrotask(showEdit);
+	});
+	const blocked = $derived(progress.outstanding.length > 0);
+	const remaining = $derived(
+		m.portal_checks_remaining({ count: formatNumber(progress.outstanding.length) }),
+	);
 
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
 	const order = $derived(data.order);
@@ -83,7 +114,7 @@
 	/*
 	 * In the mobile app the order's page is short, and leads on to its time, photos and so on, each a
 	 * page of its own (`?part=time`, which `src/mobile/stack.ts` counts as one). They're all of this
-	 * page, so they open at once, and what was typed or signed is still there after going back.
+	 * page, so they open at once. Keep typed values, but discard signatures when leaving sign-off.
 	 */
 	const href = $derived(resolve("/(field)/my/[number]", { number: order.number }));
 	const minutes = $derived(timeTotals(data.time).payable);
@@ -116,22 +147,23 @@
 	const partHref = (id: string) => `${href}?part=${id}`;
 	const part = $derived(__MOBILE_BACKEND__ ? page.url.searchParams.get("part") : null);
 	const partTitle = $derived(
-		part === "complete" ? m.portal_complete_title() : parts.find(({ id }) => id === part)?.label,
+		part === "complete"
+			? blocked
+				? remaining
+				: m.portal_complete_title()
+			: parts.find(({ id }) => id === part)?.label,
 	);
 	/** The classes of what's on the page itself (null) or on that of a part. On the web it's one page. */
 	const on = (...where: (string | null)[]) =>
 		!__MOBILE_BACKEND__ || where.includes(partTitle ? part : null) ? "contents" : "hidden";
 	/** Whose signatures the form is for: for another order, or another customer by now, it's a new one. */
 	const signing = $derived(`${order.id}/${order.customerId}`);
-	// A signature pad measures itself when it's made, so not before it shows; then it stays.
-	let opened = $state<string>();
-	$effect(() => {
-		if (part === "complete") opened = signing;
-	});
-	const completing = $derived(!__MOBILE_BACKEND__ || opened === signing);
 
-	// How often the modules' cards changed what the order may do (`changed()` of `portal.order`).
-	let partsChanged = $state(0);
+	// Interim client guard until the server can compare the approved work record. Exclude
+	// private notes and messages. The modules also signal their own changes via partsChanged.
+	const work = $derived(
+		JSON.stringify([order, data.sites, data.time, data.photos, data.colleagues]),
+	);
 
 	// Live: the office rescheduling or changing the order, its customer, or its units and sites as the
 	// work record found them, shows without a reload (a unit added to the order is an order change).
@@ -212,7 +244,7 @@
 				class="h-12 w-full text-base"
 			>
 				<CircleCheckIcon data-icon="inline-start" />
-				{m.portal_to_complete()}
+				{edit ? m.portal_edit_review() : blocked ? remaining : m.portal_to_complete()}
 			</Button>
 		{/if}
 
@@ -311,24 +343,14 @@
 </div>
 
 <div class={on("time")} data-part>
-	<!-- Hours logged as one number, before time was registered per visit, stay readable. -->
-	<TimeCard
-		{order}
-		entries={data.time}
-		visit={data.visit}
-		canAdd={actions.time}
-		size="lg"
-		empty={order.laborHours ? loggedHours : undefined}
-	/>
-	{#snippet loggedHours()}
-		<p class="text-lg tabular-nums">{formatHours(order.laborHours)}</p>
-	{/snippet}
+	<TimeCard {order} entries={data.time} visit={data.visit} canAdd={actions.time} size="lg" />
 </div>
 
 <!-- (The app's row to it shows once a module has something here: `native.css`.) -->
 <div class={on("work")} data-part-work>
 	<ExtensionSlot
 		point={orderParts}
+		onfailure={progress.failed}
 		props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
 	/>
 </div>
@@ -338,7 +360,7 @@
 </div>
 
 <div class={on("photos")} data-part>
-	<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" />
+	<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" visit />
 </div>
 <div class={on("chat")} data-part>
 	<OrderThread number={order.number} field />
@@ -357,11 +379,13 @@
 	class={on("complete", ...(actions.work ? [] : [null]))}
 	data-part={actions.work ? "" : undefined}
 >
-	{#if actions.work && completing}
+	{#if actions.work}
 		<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
 			<Card.Header>
-				<Card.Title>{m.portal_complete_title()}</Card.Title>
-				<Card.Description>{m.portal_complete_description()}</Card.Description>
+				<Card.Title>{blocked ? remaining : m.portal_complete_title()}</Card.Title>
+				{#if !edit && !blocked}
+					<Card.Description>{m.portal_complete_description()}</Card.Description>
+				{/if}
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-6">
 				{#if !data.time.length && !order.laborHours}
@@ -369,20 +393,31 @@
 						<p>{m.portal_time_first()}</p>
 					</Callout>
 				{/if}
-				<!-- Another order, or another customer by now: what was signed and who it goes to were not for them. -->
-				{#key signing}
-					<CompleteForm
-						customerId={order.customerId}
-						email={customer.email}
-						orderId={order.id}
-						contactName={customer.contactName}
-						engineerName={me.name}
-						{partsChanged}
-						ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
-					/>
-				{/key}
+				{#if edit}
+					<VisitEdit {edit} href={__MOBILE_BACKEND__ ? partHref(edit.part ?? "work") : undefined} />
+				{:else if blocked}
+					<VisitProgress {progress} href={__MOBILE_BACKEND__ ? partHref("work") : undefined} />
+				{/if}
+				<!-- Keep typed names through a correction. Only the same customer can reuse them. -->
+				<div class={edit || blocked ? "hidden" : "contents"}>
+					{#key signing}
+						<CompleteForm
+							customerId={order.customerId}
+							email={customer.email}
+							orderId={order.id}
+							contactName={customer.contactName}
+							engineerName={me.name}
+							{partsChanged}
+							{work}
+							active={!edit && !blocked && (!__MOBILE_BACKEND__ || part === "complete")}
+							ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
+						/>
+					{/key}
+				</div>
 			</Card.Content>
 		</Card.Root>
+	{:else if edit}
+		<VisitEdit {edit} href={__MOBILE_BACKEND__ ? partHref(edit.part ?? "work") : undefined} />
 	{:else if data.signoff ?? data.unsigned}
 		<Card.Root>
 			<Card.Header>

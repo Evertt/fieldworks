@@ -1,9 +1,10 @@
 import { isHttpError } from "@sveltejs/kit";
 import { beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
+import { getVisitReview } from "#routes/(field)/my/portal.remote.ts";
 import { GET } from "#routes/work-orders/[id]/+server.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
-import { as, north, rows, south } from "#unit/lib/server/harness/index.ts";
+import { as, call, data, north, rows, south } from "#unit/lib/server/harness/index.ts";
 import { pdfTexts } from "#unit/pdf.test-support.ts";
 import { drawn } from "#unit/signature.test-support.ts";
 
@@ -55,6 +56,71 @@ beforeAll(async () => {
 		 values ('org-north', ?, 'Nobody was there', 'Łukasz Nowak', ?, 1790000000)`,
 		[job.id, drawn],
 	);
+});
+
+describe("the engineer's preview of saved work", () => {
+	test("is read-only and matches the public facts of the later PDF, without opening it early", async () => {
+		const { id, number } = other;
+		await rows(
+			`update "order" set planning_remarks='PRIVATE DIRECTIONS', customer_remarks='Public advice',
+			labor_hours=3.5 where id=?`,
+			[id],
+		);
+		await rows(`delete from order_time where order_id=?`, [id]);
+		await rows(
+			`insert into order_note (organization_id,order_id,text) values ('org-north',?,'PRIVATE NOTE')`,
+			[id],
+		);
+		await rows(
+			`insert into order_photo (organization_id,order_id,position,object_key,content_type,size,created_at,user_id)
+			select 'org-north',?,123,'PRIVATE STORAGE KEY','image/jpeg',30,1790000000,id from user where email=?`,
+			[id, north.engineer.email],
+		);
+		const counts = () =>
+			rows(`select (select count(*) from activity) as logged,
+			(select count(*) from stock_movement) as stock, (select count(*) from order_signoff) as signatures`);
+		const before = await counts();
+		const read = () => as(north.engineer, () => data(getVisitReview, number));
+		const review = await read();
+		expect(await read()).toEqual(review);
+		expect(await counts()).toEqual(before);
+		expect(await opened(north.engineer, id)).toBe(404);
+		expect(review.labour).toEqual({ minutes: 210, typed: true });
+		const shown = review.public;
+		expect(shown.number).toBe(number);
+		expect(shown.minutes).toBe(210);
+		expect(shown.remarks).toBe("Public advice");
+		expect(shown.photos.at(-1)?.addedBy).toBeTruthy();
+		expect(JSON.stringify(shown)).not.toMatch(
+			/PRIVATE|unitPrice|objectKey|userId|engineerId|accessInstructions|planningRemarks|signature|changeable/,
+		);
+		expect(shown.parts.length).toBeGreaterThan(0);
+		if (!shown.parts.some((part) => part.recordsWork))
+			expect(review.blockers).toContainEqual(expect.objectContaining({ section: "result" }));
+		await rows(`update "order" set status='completed' where id=?`, [id]);
+		try {
+			const { text } = (await opened(north.engineer, id)) as { text: string };
+			expect(text).toContain("Public advice");
+			expect(text).toContain("Photo 1");
+			expect(text).toContain("3 hrs 30 mins");
+			expect(text).toContain(shown.units[0].serialNumber);
+			expect(text).not.toContain("PRIVATE");
+		} finally {
+			await rows(`update "order" set status='in_progress' where id=?`, [id]);
+		}
+	});
+
+	test("refuses a customer, a different engineer and another company", async () => {
+		expect((await as(north.customer, () => call(getVisitReview, other.number))).status).toBe(403);
+		expect((await as(south.engineer, () => call(getVisitReview, other.number))).status).toBe(404);
+		const [theirs] = await rows<{ number: string }>(
+			`select o.number from "order" o
+			join engineer e on e.id=o.engineer_id
+			where o.organization_id='org-north' and e.user_id is null
+			and not exists (select 1 from order_colleague w where w.order_id=o.id) limit 1`,
+		);
+		expect((await as(north.engineer, () => call(getVisitReview, theirs.number))).status).toBe(404);
+	});
 });
 
 describe("an order's work order as a PDF", () => {

@@ -11,7 +11,7 @@ import { and, eq } from "drizzle-orm";
 
 import { accessRules } from "#lib/access/extensions.ts";
 import { spreadsheets } from "#lib/imports/extensions.ts";
-import { costs, saving, workOrderParts } from "#lib/orders/extensions.ts";
+import { costs, saving, visitBlockers, workOrderParts } from "#lib/orders/extensions.ts";
 import { searchSources } from "#lib/search/extensions.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import type { Runner } from "#lib/server/db/index.ts";
@@ -24,12 +24,13 @@ import { formatQuantity } from "../display.ts";
 import { materialAccess } from "./access.ts";
 import { materialArticles } from "./articles.ts";
 import { materialCosts } from "./costs.ts";
-import { saveOrderMaterials } from "./lines.ts";
+import { linesOf, saveOrderMaterials } from "./lines.ts";
 import { materialSearch } from "./list-sql.ts";
 import { loosePartsOn } from "./loose-parts.ts";
 import { refuseTakenName } from "./materials.ts";
 import { material, orderLine } from "./schema.ts";
 import { materialSheet } from "./sheet.ts";
+import { orderShortages } from "./stock.ts";
 
 /**
  * What was used on an order, without what it cost: its materials, then the parts that aren't in the
@@ -61,6 +62,11 @@ export default defineServerModule("materials", [
 	contribute(restoring, refuseTakenName),
 	contribute(costs, materialCosts),
 	contribute(saving, saveOrderMaterials),
+	contribute(visitBlockers, async ({ tx, orderId }) => {
+		const lines = await linesOf(tx, orderId);
+		const shortages = await orderShortages(tx, orderId, { status: "completed", lines });
+		return shortages.map((message) => ({ section: "materials", message }));
+	}),
 	contribute(articles, materialArticles),
 	contribute(partsUsed, ({ tx, orderId }) => materialsUsed(tx, orderId)),
 	contribute(workOrderParts, async ({ orderId, runner }) => {

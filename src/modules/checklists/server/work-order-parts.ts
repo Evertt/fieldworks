@@ -33,6 +33,7 @@ export async function checklistWorkOrderParts({
 		runner,
 	);
 	return records.map((each) => ({
+		recordsWork: true,
 		heading: `${unitTitle(each.unit)}: ${outcome(each).label}`,
 		detail: [
 			each.name,

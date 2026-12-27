@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
 import { deleteOrderTime, getOrder, saveOrderTime } from "#lib/orders/remotes.ts";
+import { labourBasis } from "#lib/orders/time/time.ts";
 import { getMyOrder, logHours } from "#routes/(field)/my/portal.remote.ts";
 import {
 	as,
@@ -67,6 +68,34 @@ beforeAll(async () => {
 	expect([own, southern].every(Boolean)).toBe(true);
 });
 
+test("travel preserves entered labour, a stale preview and an unapproved replacement change nothing", async () => {
+	const trip = input(own, { workStart: "", workEnd: "", breakMinutes: 0, travelBackMinutes: 20 });
+	await rows('update "order" set labor_hours = 41.5 where id = ?', [own.id]);
+	await as(erik, async () => {
+		const stale = await submit(saveOrderTime, { ...trip, laborBasis: labourBasis(0, []).key });
+		expect(stale).toHaveProperty("issues");
+		expect(await entries(own)).toHaveLength(0);
+		const basis = labourBasis(41.5, []).key;
+		expect(await submit(saveOrderTime, { ...trip, laborBasis: basis })).toMatchObject({
+			status: 200,
+		});
+		const [travel] = await entries(own);
+		expect(await hours(own)).toBe(41.5);
+		expect(
+			await submit(saveOrderTime, input(own, { entryId: String(travel.id), laborBasis: basis })),
+		).toHaveProperty("issues");
+		expect(await submit(saveOrderTime, input(own))).toHaveProperty("issues");
+		expect(await entries(own)).toEqual([travel]);
+		expect(await hours(own)).toBe(41.5);
+		expect(
+			await submit(deleteOrderTime, { id: String(travel.id), laborBasis: basis }),
+		).toMatchObject({ status: 200 });
+		expect(await hours(own)).toBe(41.5);
+	});
+	// The office reconciled the entered total. Subsequent visits can establish labour.
+	await rows('update "order" set labor_hours = 0 where id = ?', [own.id]);
+});
+
 describe("an engineer", () => {
 	test("registers time on their job, which the order's hours then follow", async () => {
 		const answer = await as(erik, () =>
@@ -79,7 +108,7 @@ describe("an engineer", () => {
 		expect(await hours(own)).toBe(2.75);
 		expect(
 			await value(
-				`select action from activity where subject_type = 'order_time' and parent_id = ?`,
+				`select action from activity where subject_type = 'order_time' and parent_id = ? order by id desc limit 1`,
 				[String(own.id)],
 			),
 		).toBe("created");

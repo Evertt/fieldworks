@@ -51,6 +51,14 @@ const draftSchema = v.object({
 });
 type Draft = v.InferOutput<typeof draftSchema>;
 
+/** Reopen the very same form and part snapshots from another entry in this shell. */
+export interface ContinueForm {
+	keep(draft: Draft): void;
+	allow(draft: Draft): boolean;
+	connect(restore: (draft: Draft) => void): void;
+}
+export type FormDraft = Draft;
+
 interface Part {
 	id: string;
 	/** What was changed in it; `null` if nothing was. */
@@ -125,6 +133,7 @@ export function formSnapshot(
 	form: () => SnapshotForm,
 	/** What a form that checks its record's version was filled from, which comes back with a draft. */
 	filled: { current: Filled | undefined },
+	continuation?: ContinueForm,
 ): () => (accepted: boolean) => void {
 	/** The last submission of this draft, and what it sent. */
 	let sent: { id: string; content: string } | undefined;
@@ -162,28 +171,33 @@ export function formSnapshot(
 	 * dialog's. Going back to one restores what was typed by then, which is older than what's here.
 	 */
 	let left = false;
+	function restore(stored: Draft | null) {
+		// What was typed without its version could overwrite what changed since.
+		if (!v.is(draftSchema, stored) || stored.filled?.id !== filled.current?.id) return;
+		const { sent: submission, ...draft } = stored;
+		if (submission && submissions.has(submission) && !awaited.has(submission)) return;
+		if (continuation && !continuation.allow(stored)) return;
+		sent = submission ? { id: submission, content: JSON.stringify(draft) } : undefined;
+		filled.current = draft.filled ?? undefined;
+		if (draft.input) form().fields.set(draft.input as never);
+		for (const [part, value] of Object.entries(draft.parts)) {
+			if (parts.has(part)) parts.get(part)!.restore(value as never);
+			else waiting.set(part, value);
+		}
+	}
+	continuation?.connect(restore);
 	snapshot<Draft | null>({
 		id: snapshotId(id),
 		capture: () => {
 			left = true;
 			const draft = typed();
 			if (!draft) return null;
-			return { ...draft, sent: sent?.content === JSON.stringify(draft) ? sent.id : null };
+			const stored = { ...draft, sent: sent?.content === JSON.stringify(draft) ? sent.id : null };
+			continuation?.keep(stored);
+			return stored;
 		},
 		restore: (stored) => {
-			if (left) return;
-			// What was typed without its version could overwrite what changed since, and the address may
-			// have gone to another record (a serial number that was given to another unit).
-			if (!v.is(draftSchema, stored) || stored.filled?.id !== filled.current?.id) return;
-			const { sent: submission, ...draft } = stored;
-			if (submission && submissions.has(submission) && !awaited.has(submission)) return;
-			sent = submission ? { id: submission, content: JSON.stringify(draft) } : undefined;
-			filled.current = draft.filled ?? undefined;
-			if (draft.input) form().fields.set(draft.input as never);
-			for (const [part, value] of Object.entries(draft.parts)) {
-				if (parts.has(part)) parts.get(part)!.restore(value as never);
-				else waiting.set(part, value);
-			}
+			if (!left) restore(stored);
 		},
 	});
 

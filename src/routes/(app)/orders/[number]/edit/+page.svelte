@@ -9,6 +9,7 @@
 	import { isEditableOrder } from "#lib/models.ts";
 	import { OrderForm } from "#lib/orders/components.ts";
 	import { form as formParts } from "#lib/orders/extensions.ts";
+	import { recordsLabour } from "#lib/orders/index.ts";
 	import { getOrder, getOrderFormOptions, updateOrder } from "#lib/orders/remotes.ts";
 
 	import type { PageProps } from "./$types";
@@ -45,7 +46,7 @@
 				<OrderForm
 					form={updateOrder}
 					order={{ ...order, version }}
-					hoursFromTime={time.length > 0}
+					hoursFromTime={time.some(recordsLabour)}
 					options={await getOrderFormOptions()}
 					cancelHref={orderHref}
 				>

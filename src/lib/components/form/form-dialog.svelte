@@ -18,6 +18,7 @@
 <script lang="ts" generics="Form extends DialogForm">
 	import type { RemoteQueryUpdate } from "$app/server";
 	import type { Component, Snippet } from "svelte";
+	import type { Attachment } from "svelte/attachments";
 	import type { HTMLInputAttributes } from "svelte/elements";
 
 	import { cn } from "#lib/utils.ts";
@@ -36,6 +37,8 @@
 
 	let {
 		form,
+		recheck,
+		disabled = false,
 		title,
 		description,
 		submitLabel = m.common_save(),
@@ -52,6 +55,8 @@
 		...finished
 	}: DialogDone<FormResult<Form>> & {
 		form: Form;
+		recheck?: Attachment<HTMLFormElement>;
+		disabled?: boolean;
 		title: string;
 		description?: string;
 		/** The submit button's label; "Save" if not given. */
@@ -115,6 +120,7 @@
 			{/if}
 		</Dialog.Header>
 		<form
+			{@attach recheck}
 			{...form.enhance(async (instance) => {
 				const { element, submit } = instance;
 				const send = updates ? () => submit().updates(...updates()) : submit;
@@ -139,6 +145,7 @@
 					{/snippet}
 				</Dialog.Close>
 				<SubmitButton
+					{disabled}
 					pending={form.pending}
 					icon={submitIcon}
 					variant={destructive ? "destructive" : "default"}

@@ -5,6 +5,8 @@
  */
 
 const names = new Set([
+	/** A review needs the current saved work and the current completion checks. */
+	"getVisitReview",
 	/** Offers are only good for the moment they're asked for. */
 	"getOpenOffers",
 	/** One answer for each few letters typed would pile up. */

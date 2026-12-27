@@ -11,7 +11,7 @@
 	import { toast } from "svelte-sonner";
 
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
-	import { submitted } from "#lib/components/form/submitted.ts";
+	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
 
 	import {
 		adviseFieldConditionForm,
@@ -32,6 +32,13 @@
 		() => getFieldCondition({ number, equipmentId }).refresh(),
 	);
 	const form = $derived(adviseFieldConditionForm.for(`${number}-${equipmentId}`));
+	const advice = $derived(data?.recorded?.advice ?? "");
+	const edit = visitForm({
+		label: m.condition_field_advice,
+		pending: () => form.pending,
+		dirty: () => (form.fields.advice.value() ?? advice).trim() !== advice,
+		discard: () => form.fields.advice.set(advice),
+	});
 </script>
 
 {#if data}
@@ -83,8 +90,9 @@
 			{#if data.canChange}
 				<p class="text-sm text-muted-foreground">{m.condition_portal_ask()}</p>
 				<form
+					{@attach edit.register}
 					{...form.enhance(async ({ submit }) => {
-						if (!(await submitted(submit))) return;
+						if (!(await edit.save(submit))) return;
 						toast.success(m.condition_advised_toast());
 					})}
 					class="flex flex-col gap-3"

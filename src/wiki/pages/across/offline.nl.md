@@ -33,13 +33,15 @@ De service worker van de kantoorapp helpt bij korte onderbrekingen. In de geïns
 
 Open in de geïnstalleerde app een eerder bekeken opdracht en kies voor een notitie **Op telefoon bewaren en online versturen**. **Nog niet verstuurd** blijft staan totdat de server het opslaan bevestigt. Open de app opnieuw met hetzelfde account om verder te gaan. Controleer bij gewijzigde toegang of een gewijzigde opdracht de tekst en probeer opnieuw of verwijder de lokale kopie. Als je de appopslag wist, gaan wachtende notities verloren.
 
+Is Fieldworks niet bereikbaar? De geïnstalleerde app laat zien welke gegevens op je telefoon staan en wanneer ze zijn opgeslagen. Je ziet het ook als er gegevens ontbreken. Is een wijziging niet verstuurd? Probeer het opnieuw zodra je verbinding hebt. Ontbreekt alleen de bevestiging? Controleer dan eerst online of de wijziging al is opgeslagen.
+
 **Waarvoor je nog verbinding nodig hebt**
 
 - Andere wijzigingen, waaronder tijd en foto’s, hebben de server nodig. Een mislukte gewone opslag wordt niet in de wachtrij gezet.
 - Valt de verbinding weg, dan toont een deel van een pagina dat mislukt "Je bent offline. Zodra je
   weer online bent, probeert dit het vanzelf opnieuw", en het probeert opnieuw als de browser zegt
   dat hij terug is.
-- Alleen de kantoorapp bewaart antwoorden. Elke pagina cachet de bestanden van de app, maar het
+- In de browser bewaart alleen de kantoorapp antwoorden. Elke pagina cachet de bestanden van de app, maar het
   monteursportaal en het klantportaal vragen de worker niet om hun gegevens te bewaren.
 
 <TryIt as="planner" />
@@ -68,7 +70,7 @@ van zijn payloads, bewaard onder een eigen URL.
 - **Live streams** (`query.live`) gaan er gewoon doorheen; elk antwoord dat van de server binnenkomt,
   telt als een wijziging die het bewaarde veroudert.
 - **Fouten.** Een mislukte `fetch` terwijl de browser offline is, wordt ingedeeld als `offline`
-  (<SourceLink path="src/lib/errors/classify.ts" line={46}>classify</SourceLink>), en de error
+  (<SourceLink path="src/lib/errors/classify.ts" line={67}>classify</SourceLink>), en de error
   boundary probeert het opnieuw bij het event `online`.
 
 Het begon als een spike (een snel experiment) voor de app op Vercel en Turso, waar elke navigatie

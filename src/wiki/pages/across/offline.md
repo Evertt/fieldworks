@@ -34,12 +34,14 @@ The office service worker helps with brief interruptions. In the installed engin
 
 In the installed app, open a previously viewed order and choose **Save on phone and send when online** for a note. **Not sent yet** stays visible until the server confirms the save. Reopen the app with the same account to resume. If access or the order changed, check the text and retry or discard the local copy. Clearing app storage loses pending notes.
 
+If Fieldworks is unreachable, the installed app can show previously saved information and when it was saved. Missing information is marked. If a change couldn't be sent, try again when connected. If confirmation is missing, first check the latest record online. Your change may already be there.
+
 **What still needs a connection**
 
 - Other changes, including time and photos, need the server. An ordinary failed save is never queued.
 - When the connection drops, a part of a page that fails shows "You're offline. This tries again by
   itself once you're back online", and retries when the browser says it is back.
-- Only the office keeps answers. Every page caches the app's files, but the engineer portal and the
+- In the browser, only the office keeps answers. Every page caches the app's files, but the engineer portal and the
   customer portal don't tell the worker to keep their data.
 
 <TryIt as="planner" />
@@ -65,7 +67,7 @@ payloads, kept under a URL of its own.
 - **Live streams** (`query.live`) pass through; each answer that arrives from the server counts as a
   change that outdates what was stored.
 - **Errors.** A failed `fetch` while the browser is offline is classified as `offline`
-  (<SourceLink path="src/lib/errors/classify.ts" line={46}>classify</SourceLink>), which the error
+  (<SourceLink path="src/lib/errors/classify.ts" line={67}>classify</SourceLink>), which the error
   boundary retries on the `online` event.
 
 It began as a spike for the app on Vercel and Turso, where every navigation waited on database round

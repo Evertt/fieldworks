@@ -7,6 +7,7 @@ import {
 	baseURL,
 	fitsWidth,
 	hydrated,
+	isRemote,
 	mobileViewport,
 	organizations,
 	rows,
@@ -146,6 +147,8 @@ describe("the engineer portal", () => {
 			[(await me()).id],
 		);
 		job = first;
+		// A known order total with no entries, to exercise the first visit preview.
+		await rows('update "order" set labor_hours = 41.5 where id = ?', [job.id]);
 		await page.locator(`a[data-order="${job.number}"]`).first().click();
 		await page.waitForURL((url) => url.pathname === `/my/${job.number}`);
 		await page.getByRole("button", { name: "Start job" }).waitFor();
@@ -213,26 +216,78 @@ describe("the engineer portal", () => {
 		expect(await fitsWidth(page)).toBe(true);
 	});
 
+	test("a short visit cannot silently replace the hours on the order", async () => {
+		const { page } = app;
+		await page.getByText("Order labour", { exact: true }).waitFor();
+		await page.getByRole("button", { name: "Register time" }).click();
+		const dialog = page.getByRole("dialog");
+		await dialog.getByLabel("Start").fill("08:00");
+		await dialog.getByLabel("End").fill("08:02");
+		const preview = dialog.locator("[data-time-preview]");
+		expect(await preview.innerText()).toContain("41 hrs 30 mins → 2 mins");
+		expect(await preview.innerText()).toContain("The office needs to review");
+		expect(await dialog.getByRole("button", { name: "Save" }).isDisabled()).toBe(true);
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await dialog.waitFor({ state: "hidden" });
+		expect((await orderByNumber(job.number)).labor_hours).toBe(41.5);
+		expect(await value("select count(*) from order_time where order_id = ?", [job.id])).toBe(0);
+	});
+
 	test("registering time adds it to the order's hours", async () => {
 		const { page } = app;
+		// The office reconciled the entered total. Reopen to review the new basis.
+		await rows('update "order" set labor_hours = 0 where id = ?', [job.id]);
+		await app.go("/my");
+		await page.locator(`a[data-order="${job.number}"]`).first().click();
 		await page.getByRole("button", { name: "Register time" }).click();
 		const dialog = page.getByRole("dialog");
 		// It starts with when the job was started, just now.
 		expect(await dialog.getByLabel("Start").inputValue()).toMatch(/^\d\d:\d\d$/);
 		await dialog.getByLabel("Start").fill("08:00");
+		await dialog.getByLabel("End").fill("");
+		await dialog.getByRole("button", { name: "Save" }).click();
+		const endMissing = dialog.getByText("Enter when the work ended");
+		await endMissing.waitFor();
 		await dialog.getByLabel("End").fill("10:45");
+		await endMissing.waitFor({ state: "hidden" });
+		expect(await dialog.getByLabel("End").getAttribute("aria-invalid")).not.toBe("true");
 		await dialog.getByLabel("Travel there (minutes)").fill("20");
+		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("20");
+		await dialog.getByLabel("Travel there (minutes)").fill("");
+		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("");
+		await dialog.getByLabel("Travel there (minutes)").fill("20");
+		await dialog.getByLabel("Travel back (minutes)").fill("");
+		await dialog.getByLabel("Travel there (minutes)").fill("25");
+		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("");
+		expect(await dialog.locator("[data-time-preview]").innerText()).toContain("2 hrs 45 mins");
 		await dialog.getByRole("button", { name: "Save" }).click();
 		await app.toast("Time saved");
+		expect(
+			await rows(
+				"select travel_to_minutes,travel_back_minutes from order_time where order_id = ?",
+				[job.id],
+			),
+		).toEqual([{ travel_to_minutes: 25, travel_back_minutes: 0 }]);
 		await page.locator("[data-time-total]").getByText("2 hrs 45 mins").waitFor();
 		expect((await orderByNumber(job.number)).labor_hours).toBe(2.75);
 	});
 
 	test("a note is kept with the order", async () => {
 		const { page } = app;
-		await page.getByLabel("Add a note").fill("Replaced the gasket; check again in spring.");
+		const field = page.getByLabel("Add a note");
+		await field.fill("Replaced the gasket; check again in spring.");
+		// The same bound draft and receipt check as the installed app's local save.
+		await page.route(
+			(url) => isRemote(url.href, "addNote"),
+			async (route) => {
+				await field.fill("A new note before the receipt");
+				await route.continue();
+			},
+			{ times: 1 },
+		);
 		await page.getByRole("button", { name: "Add note" }).click();
 		await app.toast("Note added");
+		expect(await field.inputValue()).toBe("A new note before the receipt");
 		const [note] = await rows<{ text: string; user_id: string; organization_id: string }>(
 			`select text, user_id, organization_id from order_note where order_id = ?`,
 			[job.id],
@@ -243,6 +298,18 @@ describe("the engineer portal", () => {
 			organization_id: north.id,
 		});
 		await page.getByText("Replaced the gasket").waitFor();
+		const guard = page.locator("#complete [data-visit-edit]");
+		await guard.getByText(/Unsaved changes/).waitFor();
+		expect(await page.locator("#complete canvas").count()).toBe(0);
+		await page.evaluate(() => history.back());
+		await expect
+			.poll(() => guard.evaluate((node) => node.getBoundingClientRect().top < innerHeight))
+			.toBe(true);
+		expect(await field.inputValue()).toBe("A new note before the receipt");
+		await guard.getByRole("button", { name: "Discard changes" }).click();
+		await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
+		await guard.waitFor({ state: "detached" });
+		expect(await field.inputValue()).toBe("");
 	});
 
 	// That it needs the engineer's own signature too is `routes/(field)/my/portal.spec.ts`'s.
@@ -250,7 +317,21 @@ describe("the engineer portal", () => {
 		const { page } = app;
 		await page.getByLabel("Signed by").fill("Robin Customer");
 		await sign(page.getByLabel("Signature", { exact: true }));
+		await page.getByRole("button", { name: "Confirm signature as Robin Customer" }).click();
+		await page.getByLabel("Signed by").fill("Robin Customer Jr");
+		await page.getByRole("button", { name: "Confirm signature as Robin Customer Jr" }).waitFor();
+		await page.getByLabel("Signed by").fill("Robin Customer");
+		await page.getByRole("button", { name: "Confirm signature as Robin Customer" }).click();
 		await sign(page.getByLabel("Engineer's signature"));
+		await page.locator('[data-signature="engineer"] [data-confirm-signature]').click();
+		// Kit has to reverse the browser's Back before opening the dialog's own entry.
+		await page.evaluate(() => history.back());
+		const warning = page.getByRole("alertdialog");
+		await warning.getByRole("button", { name: "Cancel" }).click();
+		await warning.waitFor({ state: "hidden" });
+		for (const image of await page.locator('[data-signature] input[type="hidden"]').all()) {
+			expect(await image.inputValue()).toMatch(/^data:image/);
+		}
 		// The engineer's name, as it goes on the work order.
 		expect(await page.getByLabel("Your name").inputValue()).toBe((await me()).name);
 		await page.getByRole("button", { name: "Complete job" }).click();

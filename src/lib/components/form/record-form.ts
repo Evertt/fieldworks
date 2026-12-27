@@ -8,7 +8,7 @@ import type { HTMLInputAttributes } from "svelte/elements";
 import type { HiddenInputs } from "./dialogs.svelte.ts";
 
 /** What `RecordForm` uses of a remote form. */
-export interface RecordFormLike {
+export interface RecordFormLike extends Pick<RemoteForm<never, unknown>, "submitted" | "validate"> {
 	readonly pending: number;
 	enhance(
 		callback: (submission: {

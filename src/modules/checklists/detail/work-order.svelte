@@ -182,10 +182,25 @@
 		</section>
 	{/each}
 
-	{#if data.time.length}
+	{#if data.time.length || order.laborHours}
 		<section class="flex flex-col gap-2">
 			<h2 class="text-base font-semibold">{m.orders_time_title()}</h2>
-			<TimeTable entries={data.time} />
+			<TimeTable entries={data.time} laborHours={order.laborHours} />
+		</section>
+	{/if}
+
+	{#if data.photos.length}
+		<section class="flex flex-col gap-2">
+			<h2 class="text-base font-semibold">{m.orders_photos()}</h2>
+			{#each data.photos as photo, index (photo.id)}
+				<p class="text-sm wrap-anywhere">
+					{m.orders_photo_alt({ number: formatNumber(index + 1) })} · {formatDateTime(
+						photo.addedAt,
+					)}
+					{#if photo.addedBy}
+						· {photo.addedBy}{/if}
+				</p>
+			{/each}
 		</section>
 	{/if}
 

@@ -47,6 +47,7 @@ export async function loadWorkOrder(number: string, viewer: Viewer) {
 		checklists: checklists.filter((each) => shown.has(each.unit.id)),
 		/** The time registered on it. */
 		time,
+		photos: read.photos,
 		signoff,
 		unsigned,
 	};

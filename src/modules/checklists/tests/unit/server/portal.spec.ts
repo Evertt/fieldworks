@@ -25,7 +25,7 @@ import {
 	remarkForCustomer,
 	remarkOn,
 } from "#modules/checklists/portal/field-checklists.remote.ts";
-import { completeWork, startWork } from "#routes/(field)/my/portal.remote.ts";
+import { completeWork, getVisitReview, startWork } from "#routes/(field)/my/portal.remote.ts";
 import {
 	as,
 	call,
@@ -142,6 +142,14 @@ describe("Lev's planned inspection", () => {
 	});
 
 	test("the order can't be completed while a checklist isn't", async () => {
+		const preview = await as(lev, () => data(getVisitReview, job.number));
+		const checklists = await checklistsOfOrder(job.id);
+		expect(
+			preview.blockers
+				.filter((item) => item.section.startsWith("checklist-"))
+				.map((item) => item.section),
+		).toEqual(checklists.map((item) => `checklist-${item.id}`));
+		expect(preview.public.parts.some((part) => part.recordsWork)).toBe(false);
 		const answered = await as(lev, () =>
 			submit(completeWork, {
 				id: String(job.id),
@@ -264,6 +272,17 @@ describe("Lev's planned inspection", () => {
 				status: 200,
 			});
 		}
+		const preview = await as(lev, () => data(getVisitReview, job.number));
+		expect(preview.blockers).toEqual([]);
+		expect(preview.public.parts).toContainEqual(
+			expect.objectContaining({
+				recordsWork: true,
+				closing: "Kabelset vervangen.",
+				lines: expect.arrayContaining([
+					expect.objectContaining({ remark: "Draadbreuk zichtbaar bij trommel." }),
+				]),
+			}),
+		);
 		expect(
 			await as(lev, () =>
 				submit(completeWork, {

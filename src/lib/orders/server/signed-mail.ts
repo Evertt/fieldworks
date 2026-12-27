@@ -32,7 +32,14 @@ export const signedMailFields = {
 					.map((s) => s.trim())
 					.filter(Boolean),
 			),
-			v.array(email()),
+			// A single text input owns every address. An issue at recipients[0]
+			// has no field to display it and leaves the sender guessing.
+			v.rawTransform(({ dataset, addIssue, NEVER }) => {
+				const parsed = v.safeParse(v.array(email()), dataset.value);
+				if (parsed.success) return parsed.output;
+				addIssue({ message: m.validation_email_invalid });
+				return NEVER;
+			}),
 			v.maxLength(10, m.validation_email_invalid),
 		),
 		"",

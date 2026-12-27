@@ -39,7 +39,7 @@ import { orderByNumber } from "./server/lookup.ts";
 import { removeOrder } from "./server/operations.ts";
 import { addOrderPhotos, photosOf, withStoredPhotos } from "./server/photos.ts";
 import { STANDARD_HOURLY_RATE, priceOrders } from "./server/pricing.ts";
-import { hasTime } from "./server/time.ts";
+import { hasLabour } from "./server/time.ts";
 import { tenantOrderTypes } from "./server/types.ts";
 import { onAnyUnit, setOrderUnits, unitIdsOf } from "./server/units.ts";
 import { officeOrders, readWorkRecords } from "./server/work-record.ts";
@@ -297,7 +297,7 @@ async function saveOrder(
 				? appointment(fields.scheduledFor, scheduledTime ?? "00:00")
 				: null,
 			// Registered time decides the hours.
-			...(existing && (await hasTime(tx, existing.id)) && { laborHours: existing.laborHours }),
+			...(existing && (await hasLabour(tx, existing.id)) && { laborHours: existing.laborHours }),
 			// The status, with the completion date that follows from it.
 			...change.columns,
 		};

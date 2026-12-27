@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import {
+	baseURL,
+	isRemote,
 	mobileViewport,
 	organizations,
 	rows,
@@ -60,6 +62,41 @@ describe("the engineer portal's materials card", () => {
 		await app.toast("Job started");
 		await page.getByRole("button", { name: "Add material" }).waitFor();
 
+		// A button can look as if it fits while its text runs into its neighbour.
+		for (const [locale, add, save] of [
+			["nl", "Materiaal toevoegen", "Materialen opslaan"],
+			["en", "Add material", "Save materials"],
+		]) {
+			await page.context().addCookies([{ name: "PARAGLIDE_LOCALE", value: locale, url: baseURL }]);
+			await app.go(`/my/${job.number}`);
+			for (const width of [375, 402]) {
+				await page.setViewportSize({ width, height: mobileViewport.height });
+				for (const name of [add, save]) {
+					const button = page.getByRole("button", { name, exact: true });
+					await button.waitFor();
+					expect(
+						await button.evaluate((element) => {
+							const bounds = element.getBoundingClientRect();
+							const range = document.createRange();
+							range.selectNodeContents(element);
+							const content = range.getBoundingClientRect();
+							return (
+								bounds.left >= 0 &&
+								bounds.right <= innerWidth &&
+								bounds.height >= 44 &&
+								content.left >= bounds.left + 4 &&
+								content.right <= bounds.right - 4 &&
+								content.top >= bounds.top &&
+								content.bottom <= bounds.bottom
+							);
+						}),
+						`${name} at ${width}`,
+					).toBe(true);
+				}
+			}
+		}
+		await page.setViewportSize(mobileViewport);
+
 		const [part] = await rows<{ id: number; name: string; stock: number }>(
 			`select id, name, stock from material where organization_id = ? and unit = 'pcs'
 			 and stock >= 3 and id not in (select material_id from order_line where order_id = ?)
@@ -72,13 +109,40 @@ describe("the engineer portal's materials card", () => {
 		const line = page.locator("[data-line]").last();
 		// A new line opens the search: by words of the name or the number, in any order.
 		const search = page.getByPlaceholder("Search by name or number…");
+		await search.waitFor();
+		// Looking for a part is harmless. Picking one must be settled before either person signs.
+		const signOff = page.locator("#complete");
+		const guard = signOff.locator("[data-visit-edit]");
+		expect(await guard.count()).toBe(0);
 		const sku = await value<string>(`select sku from material where id = ?`, [part.id]);
 		await search.fill(`${sku} ${part.name.split(" ")[0].toUpperCase()}`);
 		await page.getByRole("option", { name: part.name }).click();
 		await line.getByRole("combobox", { name: `Material: ${part.name}` }).waitFor();
 		await line.getByLabel("Quantity").fill("2");
-		await page.getByRole("button", { name: "Save materials" }).click();
-		await app.toast("Materials saved");
+		await guard.getByText("Unsaved changes · Materials").waitFor();
+		expect(await signOff.locator("canvas").count()).toBe(0);
+		expect(await stockOf(part.id)).toBe(part.stock);
+		await guard.getByRole("button", { name: "Review changes" }).click();
+		expect(await line.getByLabel("Quantity").inputValue()).toBe("2");
+		// Commit once, then lose the response. A fresh check must settle it,
+		// even if a cached read would still show the old quantity.
+		await page.route(
+			(url) => isRemote(url.href, "saveFieldMaterials"),
+			async (route) => {
+				await route.fetch();
+				await route.abort("failed");
+			},
+			{ times: 1 },
+		);
+		const check = guard.getByRole("button", { name: "Check saved work" });
+		await app.expectingErrors(async () => {
+			await guard.getByRole("button", { name: "Save and continue" }).click();
+			await check.waitFor();
+		});
+		expect(await page.getByRole("button", { name: "Save materials" }).count()).toBe(0);
+		await check.click();
+		await guard.waitFor({ state: "detached" });
+		expect(await signOff.locator("canvas").count()).toBe(2);
 
 		expect(await lineCount(job.id)).toBe(lines + 1);
 		expect(
@@ -99,6 +163,11 @@ describe("the engineer portal's materials card", () => {
 		expect(await app.issues()).toEqual([`Only ${part.stock} pcs of ${part.name} in stock`]);
 		expect(await stockOf(part.id)).toBe(part.stock - 2);
 		expect((await movements(job.number)).slice(before.length)).toHaveLength(1);
+		await guard.getByRole("button", { name: "Discard changes" }).click();
+		await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
+		await guard.waitFor({ state: "detached" });
+		expect(await line.getByLabel("Quantity").inputValue()).toBe("2");
+		expect(await stockOf(part.id)).toBe(part.stock - 2);
 	});
 
 	test("choosing the material a line has already leaves where it comes from", async () => {

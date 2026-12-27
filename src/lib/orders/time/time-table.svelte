@@ -10,12 +10,17 @@
 	import { formatDate, formatMinutes } from "#lib/i18n/index.ts";
 
 	import type { TimeEntry } from "../server/work-record.ts";
-	import { payableMinutes, timeLines, timeTotals, travelLine } from "./time.ts";
+	import { labourBasis, payableMinutes, timeLines, timeTotals, travelLine } from "./time.ts";
 
-	let { entries, actions }: { entries: readonly TimeEntry[]; actions?: Snippet<[TimeEntry]> } =
+	let {
+		entries,
+		actions,
+		laborHours,
+	}: { entries: readonly TimeEntry[]; actions?: Snippet<[TimeEntry]>; laborHours: number } =
 		$props();
 
 	const totals = $derived(timeTotals(entries));
+	const labour = $derived(labourBasis(laborHours, entries));
 </script>
 
 <div class="flex flex-col text-sm" data-time>
@@ -34,9 +39,9 @@
 		</div>
 	{/each}
 	<dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 pt-3">
-		<dt class="font-medium">{m.orders_time_total()}</dt>
+		<dt class="font-medium">{labour.typed ? m.orders_time_entered() : m.orders_time_total()}</dt>
 		<dd class="text-right font-medium tabular-nums" data-time-total>
-			{formatMinutes(totals.payable)}
+			{formatMinutes(labour.minutes)}
 		</dd>
 		{#if totals.travel || totals.distance}
 			<dt class="text-muted-foreground">{m.orders_time_travel()}</dt>

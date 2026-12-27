@@ -12,6 +12,7 @@ import {
 	moveOrderStock,
 	moveStock,
 	type OrderStock,
+	orderShortages,
 	OrderStockShortage,
 	StockShortage,
 	stockChanges,
@@ -206,6 +207,21 @@ describe("moveOrderStock", () => {
 		await moveOrder(order, { status: "in_progress", lines });
 		await moveOrder(order, { status: "completed", lines });
 		expect((await ledger(1)).movements).toHaveLength(1);
+	});
+
+	test("review gives credit for stock already held, without writing any movements", async () => {
+		await moveOrder(order, { status: "in_progress", lines });
+		const before = await ledger(3);
+		const review = (quantity: number) =>
+			db.transaction((tx) =>
+				orderShortages(tx as unknown as Transaction, order.id, {
+					status: "completed",
+					lines: [lines[0], { materialId: 3, quantity }],
+				}),
+			);
+		expect(await review(5)).toEqual([]);
+		expect(await review(6)).toEqual(["Only 5 pcs of Ball valve in stock"]);
+		expect(await ledger(3)).toEqual(before);
 	});
 
 	test("cancelling returns what it held, and reopening takes it again", async () => {

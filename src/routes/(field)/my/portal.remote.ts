@@ -14,6 +14,7 @@ import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
 	completeJob,
+	findEngineerOrder,
 	moveJob,
 	setHours,
 	type SignedWork,
@@ -24,6 +25,7 @@ import {
 	myDaysOn,
 	orderCommitted,
 	photosOf,
+	readVisitReview,
 	readWorkRecord,
 	visitOf,
 } from "#lib/orders/server/index.ts";
@@ -39,6 +41,9 @@ import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
 import { groupByDay, optionalSignature, signature } from "./work.ts";
+
+/** A read only. The engineer may preview their work while the PDF remains unavailable. */
+export const getVisitReview = forEngineers.query(v.string(), readVisitReview);
 
 /** The columns of an order in the lists. */
 const listColumns = {
@@ -174,6 +179,14 @@ function refreshMyOrder(number: string) {
  */
 export const setOut = forEngineers.form(v.object({ id: id() }), async (input) => {
 	refreshMyOrder(await moveJob(input.id, "depart"));
+});
+
+/** A server round trip after a lost completion response. A cached page would be
+ * inconclusive. This command only updates the client's views, never the job or its mail. */
+export const checkCompletion = forEngineers.command(id(), async (orderId) => {
+	const found = await findEngineerOrder(db, { id: orderId });
+	await Promise.all([getMyOrder(found.number).refresh(), getMyWork().refresh()]);
+	return found.status;
 });
 
 /** Starts a scheduled job (on the way to it or not): it's then in progress. */

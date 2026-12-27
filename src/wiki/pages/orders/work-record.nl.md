@@ -16,6 +16,12 @@ Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebrui
 
 Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.
 
+**Arbeid op de opdracht** toont de uren die op de opdracht zijn ingevuld. Registreer je alleen een reis, dan blijven die uren staan. Laat kantoor ze controleren voordat je ze door gewerkte uren vervangt. Je ziet bij het invullen hoe het totaal voor alle monteurs verandert. Controleer ook de terugreis. De tijd en afstand zijn alvast gelijk aan de heenreis. Ga je meteen door naar de volgende klus? Maak dan beide velden leeg.
+
+Heb je materiaal, een gebrek of een advies nog niet opgeslagen? Kies voor het tekenen **Wijzigingen bekijken**. Met **Opslaan en doorgaan** bewaar je de wijziging. Kies je **Wijzigingen wissen**, dan zet de app na je bevestiging de laatst opgeslagen versie terug. Alleen naar materiaal zoeken telt niet als verbruik.
+
+Zet je handtekening, controleer de naam en bevestig. Alleen tikken laat het vak leeg. De klant doet hetzelfde, of je vult in waarom die niet kan tekenen. Ga je weg bij het tekenen of lukt het afronden niet? Controleer de werkbon en teken opnieuw.
+
 Als het werk klaar is, houdt de opdracht er een **werkverslag** van bij:
 
 - de **apparaten** waaraan gewerkt is, in de volgorde waarin dat gebeurde, elk met zijn categorie
@@ -39,6 +45,9 @@ Vier schermen tonen het, en geen twee precies hetzelfde:
   monteur staat er met zijn voornaam. Bij de apparaten staat alleen het adres van de vestigingen.
 - **De afgedrukte werkbon** toont de tijd, geen notities en niet wie de aftekening vastlegde, en noemt de
   monteur met zijn volledige naam. De apparaten staan erop zoals de klant ze ziet.
+
+Bij elke foto staat op de werkbon het nummer, wanneer de foto is toegevoegd en, indien bekend,
+wie dat deed. De foto's zelf blijven bij de opdracht.
 
 Een monteur kan ook terugkijken. **Eerder werk hier** bij zijn opdracht toont wat er eerder voor die
 klant is gedaan, door hemzelf of een collega: de notities, de apparaten, wie het deed en de gebruikte
@@ -125,8 +134,8 @@ Claude de notities en bevindingen als gegevens en schrijft het oordeel, de reden
 vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={78}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={406}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={178} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={247} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={431}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

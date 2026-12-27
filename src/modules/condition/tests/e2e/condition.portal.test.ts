@@ -8,7 +8,7 @@
  */
 import { describe, expect, test } from "vite-plus/test";
 
-import { mobileViewport, organizations, rows, useApp, users, value } from "#e2e/app.ts";
+import { baseURL, mobileViewport, organizations, rows, useApp, users, value } from "#e2e/app.ts";
 
 import { png } from "./helpers.ts";
 
@@ -63,6 +63,8 @@ describe("Lev's inspection or maintenance order", () => {
 		// The first rejected, the second not applicable, the rest OK.
 		const [rejected, skipped, ...passed] = points;
 		await point(rejected.text).getByRole("button", { name: "Reject" }).click();
+		const last = passed.at(-1)!;
+		await point(last.text).getByRole("button", { name: "Reject" }).click();
 		const remark = point(rejected.text).getByRole("textbox");
 		await remark.fill("Draadbreuk zichtbaar bij trommel — kabelset meenemen.");
 		await remark.blur();
@@ -70,7 +72,54 @@ describe("Lev's inspection or maintenance order", () => {
 		// 6 (Zeer slecht); with a photo.
 		const defect = point(rejected.text).locator("[data-point-defect]");
 		await defect.waitFor();
+		await page().locator("#complete [data-visit-edit]").waitFor({ state: "detached" });
+		// A clipped fieldset can leave the viewport itself looking the right width.
+		await expect
+			.poll(() =>
+				value(
+					`select count(*) from checklist_result r join checklist c on c.id=r.checklist_id
+			where c.order_id=? and c.equipment_id=? and r.result='nok'`,
+					[job.id, unit.id],
+				),
+			)
+			.toBe(2);
+		for (const [locale, stage] of [
+			["nl", "Eindstadium"],
+			["en", "Final stage"],
+		]) {
+			await page()
+				.context()
+				.addCookies([{ name: "PARAGLIDE_LOCALE", value: locale, url: baseURL }]);
+			await app.go(`/my/${job.number}`);
+			for (const each of [rejected, last]) {
+				const choices = point(each.text).locator("[data-point-defect]");
+				await choices.getByRole("button", { name: stage }).waitFor();
+				await choices.getByRole("button", { name: "≥70%" }).waitFor();
+			}
+			for (const width of [375, 402]) {
+				await page().setViewportSize({ width, height: mobileViewport.height });
+				expect(
+					await card(unit.serial_number)
+						.locator("fieldset, [role=group], [data-point-defect], button, textarea")
+						.evaluateAll((elements) =>
+							elements
+								.filter((el) => {
+									const { left, right } = el.getBoundingClientRect();
+									return left < -1 || right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1;
+								})
+								.map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 40)),
+						),
+				).toEqual([]);
+			}
+		}
+		await page().setViewportSize(mobileViewport);
+		await point(last.text).getByRole("button", { name: "OK", exact: true }).click();
 		await defect.locator("[data-defect-severity]").getByRole("button", { name: "Severe" }).click();
+		const complete = card(unit.serial_number).getByRole("button", { name: "Complete checklist" });
+		await card(unit.serial_number).getByText("Unsaved changes · Defect").waitFor();
+		expect(await complete.isDisabled()).toBe(true);
+		await point(rejected.text).getByRole("button", { name: "OK" }).click();
+		expect(await defect.isVisible()).toBe(true);
 		await defect.locator("[data-defect-extent]").getByRole("button", { name: "30–70%" }).click();
 		await defect
 			.locator("[data-defect-intensity]")
@@ -86,6 +135,7 @@ describe("Lev's inspection or maintenance order", () => {
 		await defect.getByRole("button", { name: "Save defect" }).click();
 		await app.toast("Defect saved");
 		await defect.locator("[data-defect-photo]").waitFor();
+		await expect.poll(() => complete.isEnabled()).toBe(true);
 		await point(skipped.text).getByRole("button", { name: "N/A" }).click();
 		for (const each of passed) await point(each.text).getByRole("button", { name: "OK" }).click();
 
@@ -129,8 +179,13 @@ describe("Lev's inspection or maintenance order", () => {
 		await asked(unit.serial_number)
 			.getByLabel("Advice")
 			.fill("Kabelset vervangen (SD-002) — draadbreuk bij de trommel.");
+		await page()
+			.locator("#complete [data-visit-edit]")
+			.getByText("Unsaved changes · Advice")
+			.waitFor();
 		await asked(unit.serial_number).getByRole("button", { name: "Save advice" }).click();
 		await app.toast("Advice saved");
+		await page().locator("#complete [data-visit-edit]").waitFor({ state: "detached" });
 		await app.go(`/my/${job.number}`);
 		expect(await asked(unit.serial_number).getByLabel("Advice").inputValue()).toBe(
 			"Kabelset vervangen (SD-002) — draadbreuk bij de trommel.",

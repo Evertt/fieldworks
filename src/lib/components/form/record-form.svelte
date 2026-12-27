@@ -22,7 +22,8 @@
 
 	import { isFirstPage, useReload } from "./edited-record.svelte.ts";
 	import FormActions from "./form-actions.svelte";
-	import { formSnapshot } from "./form-snapshot.ts";
+	import { type ContinueForm, formSnapshot } from "./form-snapshot.ts";
+	import { recheck } from "./recheck.svelte.ts";
 	import type { EditedRecord, RecordFormLike } from "./record-form.ts";
 	import { submitted } from "./submitted.ts";
 
@@ -30,8 +31,11 @@
 		form,
 		record,
 		snapshot,
+		continuation,
 		submitLabel,
 		done,
+		onaccepted,
+		onfailed,
 		cancelHref,
 		preflight,
 		multipart = false,
@@ -44,9 +48,13 @@
 		record?: EditedRecord<Form>;
 		/** The form's name on the page, which keeps what's typed with the page's history entry. */
 		snapshot: string;
+		continuation?: ContinueForm;
 		submitLabel: string;
 		/** The toast once the server accepted it, e.g. "Customer saved". */
 		done: string;
+		/** Acknowledged creates may open their result separately from submitting. */
+		onaccepted?: () => Promise<void>;
+		onfailed?: () => void;
 		cancelHref: string;
 		/** A schema the browser checks the input with before submitting. */
 		preflight?: Parameters<Form["preflight"]>[0];
@@ -88,6 +96,7 @@
 				filled = from;
 			},
 		},
+		untrack(() => continuation),
 	);
 
 	const reload = useReload();
@@ -110,6 +119,7 @@
 </script>
 
 <form
+	{@attach preflight ? recheck(checked) : undefined}
 	{...checked.enhance(async ({ submit }) => {
 		// On success the server redirects to the record; otherwise the fields show what's wrong.
 		if (reload) reload.saving = true;
@@ -117,8 +127,12 @@
 		const accepted = await submitted(submit);
 		answeredDraft(accepted);
 		if (reload) reload.saving = false;
-		if (!accepted) return;
+		if (!accepted) {
+			if (!form.fields.allIssues()?.length) onfailed?.();
+			return;
+		}
 		toast.success(done);
+		await onaccepted?.();
 	})}
 	onsubmitcapture={() => (sent = true)}
 	inert={reload?.loading}

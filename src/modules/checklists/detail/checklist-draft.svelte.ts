@@ -87,8 +87,17 @@ export function checklistDraft<Point extends DraftPoint>(
 	 * What's sent of each point's remark, to save only a change; `null` once a save failed, as the
 	 * server's is then unknown.
 	 */
-	const saved: Record<number, string | null> = Object.fromEntries(
-		untrack(() => checklist().results.map((point) => [point.id, point.remark ?? ""])),
+	const saved = $state<Record<number, string | null>>(
+		Object.fromEntries(
+			untrack(() => checklist().results.map((point) => [point.id, point.remark ?? ""])),
+		),
+	);
+	// A queued value is not a receipt. Discard must go back to what was
+	// acknowledged even when a newer edit was made while a save was in flight.
+	const confirmed = $state<Record<number, string>>(
+		Object.fromEntries(
+			untrack(() => checklist().results.map((point) => [point.id, point.remark ?? ""])),
+		),
 	);
 	function saveRemark(point: Point) {
 		const remark = point.remark ?? "";
@@ -97,27 +106,64 @@ export function checklistDraft<Point extends DraftPoint>(
 		// A remark that fails to save stays as typed, and is saved again when it's changed or the
 		// checklist completed (unless a newer one is on its way by then).
 		enqueue(
-			() => saves.remarkOn({ id: point.id, remark }),
+			async () => {
+				await saves.remarkOn({ id: point.id, remark });
+				confirmed[point.id] = remark;
+			},
 			() => {
 				if (saved[point.id] === remark) saved[point.id] = null;
 			},
 		);
 	}
 
-	let savedRemarks: string | null = untrack(() => checklist().remarks ?? "");
+	let savedRemarks = $state<string | null>(untrack(() => checklist().remarks ?? ""));
+	let confirmedRemarks = $state(untrack(() => checklist().remarks ?? ""));
 	function saveRemarks() {
 		if (remarks === savedRemarks) return;
 		const sent = (savedRemarks = remarks);
 		enqueue(
-			() => saves.remarkForCustomer({ id: untrack(checklist).id, remarks: sent }),
+			async () => {
+				await saves.remarkForCustomer({ id: untrack(checklist).id, remarks: sent });
+				confirmedRemarks = sent;
+			},
 			() => {
 				if (savedRemarks === sent) savedRemarks = null;
 			},
 		);
 	}
 
+	const outstanding = $derived(
+		points.find(
+			(point) => saved[point.id] === null || (point.remark ?? "") !== confirmed[point.id],
+		),
+	);
+	function flush() {
+		for (const waiting of [remarksTyped, ...remarkTyped.values()]) void waiting.runScheduledNow();
+		for (const point of points) saveRemark(point);
+		saveRemarks();
+	}
+
 	return {
 		points,
+		get unconfirmed() {
+			return !!outstanding || savedRemarks === null || remarks !== confirmedRemarks;
+		},
+		get failed() {
+			return savedRemarks === null || points.some((point) => saved[point.id] === null);
+		},
+		get outstanding() {
+			return outstanding;
+		},
+		flush,
+		discardRemarks() {
+			if (saving || completing) return;
+			for (const point of points) {
+				const value = confirmed[point.id];
+				if ((point.remark ?? "") !== value) point.remark = value || null;
+				saved[point.id] = value;
+			}
+			remarks = savedRemarks = confirmedRemarks;
+		},
 		get remarks() {
 			return remarks;
 		},
@@ -178,10 +224,8 @@ export function checklistDraft<Point extends DraftPoint>(
 		async complete() {
 			tried = true;
 			if (!ready) return false;
-			for (const waiting of [remarksTyped, ...remarkTyped.values()]) void waiting.runScheduledNow();
 			const failed = failures;
-			for (const point of points) saveRemark(point);
-			saveRemarks();
+			flush();
 			completing = true;
 			await settled();
 			// Not if the server hasn't all that's shown, or an answer was taken back.

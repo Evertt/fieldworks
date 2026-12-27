@@ -13,8 +13,9 @@
 	import { toast } from "svelte-sonner";
 
 	import FilterChips from "#lib/components/filter-chips.svelte";
-	import { ran, submitted } from "#lib/components/form/submitted.ts";
+	import { ran } from "#lib/components/form/submitted.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
+	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { extentLabel } from "../../display.ts";
 	import { conditionLabels } from "../../labels.ts";
@@ -44,10 +45,31 @@
 	const data = $derived(await getFieldPointDefect({ number, equipmentId, pointId }));
 	const form = $derived(saveFieldPointDefectForm.for(`${pointId}`));
 
-	// What the engineer picks, from what's saved.
-	let severity = $derived<DefectSeverity | null>(data.defect?.severity ?? null);
-	let extent = $derived<number | null>(data.defect?.extent ?? null);
-	let intensity = $derived<DefectIntensity | null>(data.defect?.intensity ?? null);
+	// A remark or another answer can refresh this point while the engineer is grading it.
+	// Keep their picks through those refreshes, until saved or deliberately discarded.
+	interface Grade {
+		severity: DefectSeverity | null;
+		extent: number | null;
+		intensity: DefectIntensity | null;
+	}
+	let draft = $state<Grade>();
+	const original = $derived({
+		severity: data.defect?.severity ?? null,
+		extent: data.defect?.extent ?? null,
+		intensity: data.defect?.intensity ?? null,
+	});
+	const { severity, extent, intensity } = $derived(draft ?? original);
+	function choose(change: Partial<Grade>) {
+		const next = { severity, extent, intensity, ...change };
+		draft = differs(next) ? next : undefined;
+	}
+	function differs(grade: Grade) {
+		return (
+			grade.severity !== original.severity ||
+			grade.extent !== original.extent ||
+			grade.intensity !== original.intensity
+		);
+	}
 	let photos = $state<File[]>([]);
 
 	/** The extent, once it's a whole percentage from 1 to 100. */
@@ -64,21 +86,31 @@
 			? defectScore({ severity, extent: percent, intensity })
 			: null,
 	);
-	const saved = $derived(
-		!!data.defect &&
-			data.defect.severity === severity &&
-			data.defect.extent === extent &&
-			data.defect.intensity === intensity &&
-			!photos.length,
-	);
+	const dirty = $derived((draft && differs(draft)) || photos.length > 0);
+	const saved = $derived(!!data.defect && !dirty);
+	const edit = visitForm({
+		label: m.condition_point_defect_title,
+		point: () => pointId,
+		dirty: () => dirty,
+		pending: () => form.pending,
+		canSave: () => !!score,
+		discard() {
+			draft = undefined;
+			photos = [];
+		},
+	});
 	const id = $props.id();
 </script>
 
 {#if data.canChange}
 	<form
+		{@attach edit.register}
 		{...form.enhance(async ({ submit }) => {
-			if (!(await submitted(submit))) return;
-			photos = [];
+			const sent = draft;
+			const included = photos;
+			if (!(await edit.save(submit))) return;
+			if (draft === sent) draft = undefined;
+			if (photos === included) photos = [];
 			toast.success(m.condition_point_defect_saved_toast());
 		})}
 		class="flex flex-col gap-3 rounded-lg border bg-muted/40 p-3"
@@ -97,27 +129,31 @@
 		<input {...form.fields.intensity.as("hidden", intensity ?? "")} />
 		<FilterChips
 			label={m.condition_defect_severity()}
+			tiles
+			class="flex flex-wrap [&>button]:grow [&>button]:px-2! [&>span]:basis-full"
 			showLabel
 			options={defectSeverities.map((value) => ({
 				value,
 				label: conditionLabels.label("defectSeverity", value),
 			}))}
 			value={severity}
-			onchange={(value) => (severity = value as DefectSeverity | null)}
+			onchange={(value) => choose({ severity: value as DefectSeverity | null })}
 			data-defect-severity
 		/>
 		<FilterChips
 			label={m.condition_defect_extent()}
+			tiles
+			class="flex flex-wrap [&>button]:grow [&>span]:basis-full"
 			showLabel
 			options={extentClasses.map((value) => ({
 				value: String(extentPresets[value]),
 				label: extentLabel(value),
 			}))}
 			value={percent === null ? null : String(extentPresets[extentClass(percent)])}
-			onchange={(value) => (extent = value === null ? null : Number(value))}
+			onchange={(value) => choose({ extent: value === null ? null : Number(value) })}
 			data-defect-extent
 		/>
-		<div class="flex items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2">
 			<Label for="{id}-extent" class="text-sm">{m.condition_extent_percent_label()}</Label>
 			<Input
 				id="{id}-extent"
@@ -127,7 +163,7 @@
 				max={extentLimits.max}
 				step={1}
 				class="h-10 w-24"
-				bind:value={extent}
+				bind:value={() => extent, (value) => choose({ extent: value ?? null })}
 				data-extent-percent
 			/>
 			{#if percent !== null}
@@ -136,13 +172,15 @@
 		</div>
 		<FilterChips
 			label={m.condition_defect_intensity()}
+			tiles
+			class="flex flex-wrap [&>button]:grow [&>span]:basis-full"
 			showLabel
 			options={defectIntensities.map((value) => ({
 				value,
 				label: conditionLabels.label("defectIntensity", value),
 			}))}
 			value={intensity}
-			onchange={(value) => (intensity = value as DefectIntensity | null)}
+			onchange={(value) => choose({ intensity: value as DefectIntensity | null })}
 			data-defect-intensity
 		/>
 		{#each [form.fields.severity, form.fields.extent, form.fields.intensity] as field, index (index)}
@@ -189,7 +227,7 @@
 		<Button
 			type="submit"
 			variant={saved ? "outline" : "default"}
-			class="h-11"
+			class="h-auto min-h-11 whitespace-normal"
 			disabled={!score || saved || !!form.pending}
 		>
 			<SaveIcon data-icon="inline-start" />
