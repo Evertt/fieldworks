@@ -74,8 +74,8 @@
 	min-height: 6.5rem;
 	padding: 0.75rem 0.875rem;
 }
-[data-touch] [data-slot="input-group-control"] {
-	font-size: 1rem;
+[data-touch] :is([data-slot="input-group-control"], [data-slot="command-input"]) {
+	font-size: max(1rem, 16px);
 }
 [data-touch] :is([data-slot="input"], [data-slot="textarea"]):focus-visible,
 [data-touch] [data-slot="input-group"]:focus-within {
@@ -161,11 +161,11 @@
 	transition: translate 0.25s ease-out;
 }
 
-/* Android shrinks the page for the keyboard, which would lift the tabs onto it. */
-[data-app="android"][data-keyboard] [data-tab-bar] {
+/* Keep the tabs out of the way of the keyboard and its input accessory bar. */
+[data-app][data-keyboard] [data-tab-bar] {
 	display: none;
 }
-:root[data-app="android"][data-keyboard]:has([data-tab-bar]) {
+:root[data-app][data-keyboard]:has([data-tab-bar]) {
 	--tab-bar-height: 0px;
 }
 

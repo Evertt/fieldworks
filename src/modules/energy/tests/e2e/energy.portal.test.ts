@@ -41,6 +41,18 @@ describe("in the customer portal", () => {
 		expect(await site.locator('a[href^="/equipment"], a[href^="/energy/"]').count()).toBe(0);
 		expect(queries.length).toBeGreaterThan(0);
 
+		// The legend must leave the period description the width of the phone.
+		for (const width of [375, 402]) {
+			await page.setViewportSize({ width, height: 812 });
+			const header = site.locator('[data-consumption-chart] [data-slot="card-header"]');
+			const title = (await header.locator('[data-slot="card-title"]').boundingBox())!;
+			const period = (await header.locator('[data-slot="card-description"]').boundingBox())!;
+			const legend = (await header.locator("ul").boundingBox())!;
+			expect(period.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+			expect(legend.y).toBeGreaterThanOrEqual(period.y + period.height - 1);
+			expect(legend.x + legend.width).toBeLessThanOrEqual(width);
+		}
+
 		await page.getByRole("link", { name: "This month", exact: true }).click();
 		await page.waitForURL((url) => url.searchParams.get("period") === "month");
 		await site.getByText("Consumption this month").waitFor();

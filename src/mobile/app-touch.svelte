@@ -149,7 +149,12 @@
 			if (innerWidth !== full.width || innerHeight > full.height)
 				full = { width: innerWidth, height: innerHeight };
 			// More than the bars of the system take.
-			document.documentElement.toggleAttribute("data-keyboard", full.height - innerHeight > 150);
+			// WKWebView keeps the layout tall. A shorter visual viewport at the same
+			// scale means the keyboard covers the tabs. Don't treat pinch zoom as typing.
+			document.documentElement.toggleAttribute(
+				"data-keyboard",
+				full.height - innerHeight > 150 || (view.scale === 1 && innerHeight - view.height > 150),
+			);
 			const covered = Math.max(0, innerHeight - view.height - view.offsetTop);
 			set("--keyboard", covered);
 			set("--view-height", view.height);

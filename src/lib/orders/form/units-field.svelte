@@ -84,38 +84,45 @@
 	{#if listed.length}
 		<ol aria-labelledby="{id}-label" class="flex flex-col divide-y rounded-md border">
 			{#each listed as unit, index (unit.id)}
-				<li class="flex items-center gap-3 px-3 py-2 text-sm">
+				<li class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
 					<input {...field.as("checkbox", String(unit.id), true)} hidden />
 					<span class="w-6 shrink-0 text-right text-muted-foreground tabular-nums">
 						{formatNumber(index + 1)}
 					</span>
 					<div class="flex min-w-0 flex-1 flex-col">
-						<span class="truncate font-medium">{unitTitle(unit)}</span>
-						<span class="truncate text-xs text-muted-foreground">
+						<span class="font-medium wrap-anywhere whitespace-normal">{unitTitle(unit)}</span>
+						<span class="text-xs wrap-anywhere whitespace-normal text-muted-foreground">
 							{unitLine(unit, { site: unit.site.name, location: unit.location })}
 						</span>
 					</div>
-					<div class="flex shrink-0 items-center">
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							disabled={index === 0}
-							aria-label={m.orders_unit_move_up({ unit: unitTitle(unit) })}
-							onclick={() => move(index, -1)}
-						>
-							<ArrowUpIcon />
-						</Button>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							disabled={index === listed.length - 1}
-							aria-label={m.orders_unit_move_down({ unit: unitTitle(unit) })}
-							onclick={() => move(index, 1)}
-						>
-							<ArrowDownIcon />
-						</Button>
+					<div
+						class={[
+							"flex shrink-0 items-center",
+							listed.length > 1 && "col-span-full justify-end sm:col-auto",
+						]}
+					>
+						{#if listed.length > 1}
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								disabled={index === 0}
+								aria-label={m.orders_unit_move_up({ unit: unitTitle(unit) })}
+								onclick={() => move(index, -1)}
+							>
+								<ArrowUpIcon />
+							</Button>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								disabled={index === listed.length - 1}
+								aria-label={m.orders_unit_move_down({ unit: unitTitle(unit) })}
+								onclick={() => move(index, 1)}
+							>
+								<ArrowDownIcon />
+							</Button>
+						{/if}
 						<Button
 							type="button"
 							variant="ghost"
@@ -158,7 +165,7 @@
 										onSelect={() => toggleSite(siteUnits)}
 									>
 										{@render tick(all)}
-										<span class="truncate font-medium">
+										<span class="font-medium wrap-anywhere whitespace-normal">
 											{m.orders_units_all_at({
 												site: siteUnits[0].site.name,
 												count: formatNumber(siteUnits.length),
@@ -174,8 +181,8 @@
 									>
 										{@render tick(chosen.includes(unit.id))}
 										<div class="flex min-w-0 flex-col">
-											<span class="truncate">{unitTitle(unit)}</span>
-											<span class="truncate text-xs text-muted-foreground">
+											<span class="wrap-anywhere whitespace-normal">{unitTitle(unit)}</span>
+											<span class="text-xs wrap-anywhere whitespace-normal text-muted-foreground">
 												{unitLine(unit, { location: unit.location })}
 											</span>
 										</div>
