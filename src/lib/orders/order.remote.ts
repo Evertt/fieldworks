@@ -31,6 +31,12 @@ import { forMembers } from "#lib/server/remote-functions.ts";
 import { appointment } from "./appointment.ts";
 import { orderFields } from "./form/order-schema.ts";
 import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
+import {
+	AlreadyCreated,
+	beginCreation,
+	creationIntent,
+	creationOwner,
+} from "./server/creation-receipt.ts";
 import { checkWindow, createOrders, setMeetingSite } from "./server/creation.ts";
 import { crewOf } from "./server/crew.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
@@ -234,7 +240,7 @@ export const getOrderFormOptions = forMembers.query(async () => {
 			.where(inTenant(customerSite))
 			.orderBy(asc(customerSite.name), asc(customerSite.id)),
 	]);
-	return { customers, equipments, engineers, sites };
+	return { customers, equipments, engineers, sites, draftOwner: creationOwner() };
 });
 
 const orderSchema = v.object(orderFields);
@@ -261,6 +267,7 @@ async function saveOrder(
 	input: OrderInput,
 	/** Photos to put on it, in the store already (`withStoredPhotos()`). */
 	photos: readonly StoredFile[] = [],
+	intent?: Awaited<ReturnType<typeof creationIntent>>,
 ) {
 	const {
 		modules,
@@ -274,6 +281,7 @@ async function saveOrder(
 	const equipmentIds = [...new Set(units)];
 
 	return db.transaction(async (tx) => {
+		const receipt = intent ? await beginCreation(tx, intent) : undefined;
 		// Refused for an order that changed since, or can't be changed (invoiced, awaiting
 		// acceptance), or a 404.
 		const change = await beginOrderChange(tx, edited?.id ?? null, fields.status, edited?.version);
@@ -338,6 +346,7 @@ async function saveOrder(
 			},
 		);
 		await addOrderPhotos(tx, { id: orderId, number }, photos);
+		await receipt?.(number);
 		return number;
 	});
 }
@@ -404,9 +413,24 @@ export const createOrder = forMembers.form(
 		photos: v.optional(v.array(v.file()), []),
 		/** Whose pages it was made on, to show the order there: the planner's for a phone, or the office's. */
 		on: v.optional(v.picklist(["planner", "office"]), "office"),
+		/** Older installed apps and desktop forms still use the redirect below. */
+		clientKey: v.optional(v.pipe(v.string(), v.uuid())),
+		draftOwner: v.optional(v.string()),
 	}),
-	async ({ photos, on, ...input }) => {
-		const number = await withStoredPhotos(photos, (stored) => saveOrder(null, input, stored));
+	async ({ photos, on, clientKey, draftOwner, ...input }) => {
+		let number: string;
+		try {
+			number = await withStoredPhotos(photos, async (stored) => {
+				const intent = clientKey
+					? await creationIntent(clientKey, draftOwner, input, photos)
+					: undefined;
+				return saveOrder(null, input, stored, intent);
+			});
+		} catch (error) {
+			if (!(error instanceof AlreadyCreated)) throw error;
+			number = error.number;
+		}
+		if (clientKey) return { number };
 		redirect(303, on === "planner" ? `${PLANNER_HOME}/${number}` : `/orders/${number}`);
 	},
 );

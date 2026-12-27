@@ -400,6 +400,7 @@
 	"wiki_table_order_line": "Een materiaal dat op een opdracht is gebruikt, met de prijs van dat moment.",
 	"wiki_table_order_line_location": "Uit welke bus of opslag een regel zijn materiaal haalt.",
 	"wiki_table_order_message": "Een bericht tussen het kantoor en de monteurs over een opdracht.",
+	"wiki_table_order_creation": "Het opdrachtnummer dat de aanvrager bij een herhaalde inzending terugkrijgt.",
 	"wiki_table_order_note": "Een notitie van tijdens het werk aan een opdracht.",
 	"wiki_table_order_photo": "Een foto van een opdracht. De afbeelding zelf staat in de bestandsopslag.",
 	"wiki_table_order_progress": "Een eigen status van de organisatie die een opdracht kreeg, met een notitie.",

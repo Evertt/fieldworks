@@ -34,14 +34,16 @@
 	{m.orders_new()}
 </h1>
 
-<OrderSteps
-	form={createOrder}
-	{options}
-	prefill={orderPrefill(page.url.searchParams, options)}
-	{cancelHref}
-	on="planner"
->
-	{#snippet parts(fields)}
-		<ExtensionSlot point={formParts} props={{ order: undefined }} {fields} />
-	{/snippet}
-</OrderSteps>
+{#key options.draftOwner}
+	<OrderSteps
+		form={createOrder}
+		{options}
+		prefill={orderPrefill(page.url.searchParams, options)}
+		{cancelHref}
+		on="planner"
+	>
+		{#snippet parts(fields)}
+			<ExtensionSlot point={formParts} props={{ order: undefined }} {fields} />
+		{/snippet}
+	</OrderSteps>
+{/key}

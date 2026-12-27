@@ -12,6 +12,7 @@
 	import { watchTenantChanges } from "#lib/components/activity/activity.remote.ts";
 	import { provideChangeFeed } from "#lib/components/activity/change-feed.svelte.ts";
 	import { provideUndo } from "#lib/components/undo/undo-toast.ts";
+	import { provideOrderDrafts } from "#lib/orders/index.ts";
 
 	import { undo } from "../(app)/undo.remote.ts";
 	import { getViewAs } from "../demo.remote.ts";
@@ -26,6 +27,7 @@
 
 	provideChangeFeed(watchTenantChanges);
 	provideUndo(undo);
+	provideOrderDrafts();
 
 	const orderTypes = useTenantOrderTypes();
 	// The tenant's query leads who isn't of the office to their own portal.
