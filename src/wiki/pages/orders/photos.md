@@ -87,15 +87,15 @@ never sees the other's files.
 **Request sizes.** Workers take 100 MB a request. A Node server of your own (`adapter-node`) takes
 `BODY_SIZE_LIMIT`, 512 KB unless set: set it to `26M` (README.md).
 
-- <SourceLink path="src/lib/orders/server/photos.ts" line={190}><code>addPhotosLater()</code></SourceLink>
-  and <SourceLink path="src/lib/orders/server/photos.ts" line={208}><code>removeOrderPhoto()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={106}><code>withStoredPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={192}><code>addPhotosLater()</code></SourceLink>
+  and <SourceLink path="src/lib/orders/server/photos.ts" line={210}><code>removeOrderPhoto()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={107}><code>withStoredPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={90}><code>withStoredFiles()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={276}><code>sweepOrderPhotos()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={297}><code>servePhoto()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={279}><code>sweepOrderPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={300}><code>servePhoto()</code></SourceLink>
 - <SourceLink path="src/lib/server/access/core.ts" line={137}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   and <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={344} symbol="orderPhoto"><code>order_photo</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={365} symbol="orderPhoto"><code>order_photo</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Photos" />

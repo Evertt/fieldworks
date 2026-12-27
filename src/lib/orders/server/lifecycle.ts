@@ -29,6 +29,7 @@ import { Refused } from "#lib/server/refused.ts";
 import { appointment } from "../appointment.ts";
 import type { OrderFormParts } from "../extensions.ts";
 import { can, orderTransitions, type TransitionRule } from "../lifecycle.ts";
+import { refuseApprovedChange } from "./approval.ts";
 import { moveWindow } from "./creation.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import { assigneeProblem } from "./order-changes.ts";
@@ -111,6 +112,7 @@ async function writeDecision(
 		Partial<Pick<Order, "completedAt" | "engineerId" | "scheduledFor" | "scheduledUntil">>,
 	kind: "decision" | "undo",
 ) {
+	if (isDoneOrder(found.status)) await refuseApprovedChange(tx, found.id);
 	await tx.update(order).set(values).where(idInTenant(order, found.id));
 	if (
 		kind === "decision" ||
@@ -294,6 +296,7 @@ export async function beginOrderChange(
 		await refuseIfChanged(tx, { type: "order", id: before.id }, version);
 	}
 	if (before && !can("set", before.status)) throw new Refused(orderTransitions.set.refusal(before));
+	if (before && isDoneOrder(before.status)) await refuseApprovedChange(tx, before.id);
 	const columns = {
 		status: to,
 		completedAt: completion("follows", to, before?.completedAt ?? null, Temporal.Now.instant())!,

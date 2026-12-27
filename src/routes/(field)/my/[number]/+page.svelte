@@ -36,6 +36,7 @@
 		OrderPhotosCard,
 		OrderThread,
 		SignOff,
+		VisitDocument,
 		TimeCard,
 		WorkOrderLink,
 	} from "#lib/orders/components.ts";
@@ -65,6 +66,7 @@
 	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
 	import VisitProgress from "./visit-progress.svelte";
+	import VisitReview from "./visit-review.svelte";
 
 	let { params }: PageProps = $props();
 
@@ -95,6 +97,9 @@
 	);
 
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
+	const completionTitle = $derived(
+		data.reviewedSigning ? m.portal_visit_action() : m.portal_complete_title(),
+	);
 	const order = $derived(data.order);
 	const { customer } = $derived(data.order);
 	/** Who to call about the job: the order's own contact, or the customer's. */
@@ -148,9 +153,11 @@
 	const part = $derived(__MOBILE_BACKEND__ ? page.url.searchParams.get("part") : null);
 	const partTitle = $derived(
 		part === "complete"
-			? blocked
-				? remaining
-				: m.portal_complete_title()
+			? data.copy
+				? m.portal_signed_off()
+				: blocked
+					? remaining
+					: completionTitle
 			: parts.find(({ id }) => id === part)?.label,
 	);
 	/** The classes of what's on the page itself (null) or on that of a part. On the web it's one page. */
@@ -244,7 +251,13 @@
 				class="h-12 w-full text-base"
 			>
 				<CircleCheckIcon data-icon="inline-start" />
-				{edit ? m.portal_edit_review() : blocked ? remaining : m.portal_to_complete()}
+				{edit
+					? m.portal_edit_review()
+					: blocked
+						? remaining
+						: data.reviewedSigning
+							? completionTitle
+							: m.portal_to_complete()}
 			</Button>
 		{/if}
 
@@ -347,7 +360,7 @@
 </div>
 
 <!-- (The app's row to it shows once a module has something here: `native.css`.) -->
-<div class={on("work")} data-part-work>
+<div class={on("work")} id="visit-work" data-part-work>
 	<ExtensionSlot
 		point={orderParts}
 		onfailure={progress.failed}
@@ -382,9 +395,13 @@
 	{#if actions.work}
 		<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
 			<Card.Header>
-				<Card.Title>{blocked ? remaining : m.portal_complete_title()}</Card.Title>
+				<Card.Title>{blocked ? remaining : completionTitle}</Card.Title>
 				{#if !edit && !blocked}
-					<Card.Description>{m.portal_complete_description()}</Card.Description>
+					<Card.Description
+						>{data.reviewedSigning
+							? m.portal_visit_wait()
+							: m.portal_complete_description()}</Card.Description
+					>
 				{/if}
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-6">
@@ -401,17 +418,33 @@
 				<!-- Keep typed names through a correction. Only the same customer can reuse them. -->
 				<div class={edit || blocked ? "hidden" : "contents"}>
 					{#key signing}
-						<CompleteForm
-							customerId={order.customerId}
-							email={customer.email}
-							orderId={order.id}
-							contactName={customer.contactName}
-							engineerName={me.name}
-							{partsChanged}
-							{work}
-							active={!edit && !blocked && (!__MOBILE_BACKEND__ || part === "complete")}
-							ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
-						/>
+						{#if data.reviewedSigning}
+							<VisitReview
+								orderId={order.id}
+								customerId={order.customerId}
+								owner={data.noteOwner}
+								address={customer.email}
+								contact={customer.contactName}
+								blocked={!!edit || blocked || (!!__MOBILE_BACKEND__ && part !== "complete")}
+								workHref={__MOBILE_BACKEND__ ? partHref("work") : "#visit-work"}
+								ondone={() =>
+									document
+										.querySelector("[data-approved-visit]")
+										?.scrollIntoView({ block: "start" })}
+							/>
+						{:else}
+							<CompleteForm
+								customerId={order.customerId}
+								email={customer.email}
+								orderId={order.id}
+								contactName={customer.contactName}
+								engineerName={me.name}
+								{partsChanged}
+								{work}
+								active={!edit && !blocked && (!__MOBILE_BACKEND__ || part === "complete")}
+								ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
+							/>
+						{/if}
 					{/key}
 				</div>
 			</Card.Content>
@@ -419,12 +452,21 @@
 	{:else if edit}
 		<VisitEdit {edit} href={__MOBILE_BACKEND__ ? partHref(edit.part ?? "work") : undefined} />
 	{:else if data.signoff ?? data.unsigned}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>{m.portal_signed_off()}</Card.Title>
-			</Card.Header>
+		<Card.Root data-approved-visit class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
+			{#if !__MOBILE_BACKEND__ || part !== "complete" || !data.copy}
+				<Card.Header>
+					<Card.Title>{m.portal_signed_off()}</Card.Title>
+				</Card.Header>
+			{/if}
 			<Card.Content>
-				<SignOff signoff={(data.signoff ?? data.unsigned)!} />
+				{#if data.copy && data.copy !== "restricted"}
+					<VisitDocument document={data.copy.document} copy={data.copy} />
+					{#if __MOBILE_BACKEND__ && part === "complete"}
+						<div class="mt-6"><WorkOrderLink orderId={order.id} size="lg" /></div>
+					{/if}
+				{:else if !data.copy}
+					<SignOff signoff={(data.signoff ?? data.unsigned)!} />
+				{/if}
 			</Card.Content>
 		</Card.Root>
 	{/if}

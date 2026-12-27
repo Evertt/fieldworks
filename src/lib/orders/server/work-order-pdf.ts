@@ -30,8 +30,12 @@ export async function workOrderPdf({
 	parts,
 	company,
 	organization,
+	copy,
 }: NonNullable<Awaited<ReturnType<typeof readWorkOrder>>>) {
-	const title = m.orders_pdf_title({ number: job.number });
+	const title = copy
+		? copy.document.title + " · " + copy.document.number
+		: m.orders_pdf_title({ number: job.number });
+	if (copy) organization = copy.document.organization;
 	const sheet = await pdfSheet({
 		title,
 		author: organization,
@@ -67,6 +71,38 @@ export async function workOrderPdf({
 		if (below) sheet.paragraph(below, { size: 9, muted: true, width: room });
 		sheet.y -= 3;
 	};
+
+	// Reviewed documents never borrow facts, labels, or the company header from today's order.
+	if (copy) {
+		const { document: approved } = copy;
+		sheet.paragraph(approved.organization, { size: 16, bold: true });
+		sheet.paragraph(title, { size: 14, bold: true });
+		for (const section of approved.sections) {
+			heading(section.heading, 60);
+			if (section.detail) sheet.paragraph(section.detail);
+			for (const line of section.lines) row(line.text, line.value, line.remark);
+			if (section.closing) sheet.paragraph(section.closing);
+		}
+		if (copy.signature) sheet.paragraph(approved.scope);
+		heading(approved.signatures, 180);
+		sheet.paragraph(copy.accepted);
+		const mark =
+			(who: string, name: string | null, image: string | null) =>
+			async (x: number, column: number) => {
+				sheet.paragraph(who, { x, width: column, bold: true });
+				if (image) {
+					if (!(await sheet.signature(image, x, sheet.y, column, 70)))
+						throw new Error("Unreadable approved signature");
+					sheet.y -= 76;
+				}
+				sheet.paragraph(name ?? copy.unsignedReason ?? "", { x, width: column });
+			};
+		await sheet.columns(
+			mark(approved.client, copy.signerName, copy.signature),
+			mark(approved.engineer, copy.engineerName, copy.engineerSignature),
+		);
+		return sheet.save();
+	}
 
 	// --- Header ---------------------------------------------------------------------------------
 	text(organization, left, { size: 18, bold: true });

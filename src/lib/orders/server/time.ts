@@ -37,6 +37,7 @@ import {
 	type TimeInput,
 	type Visit,
 } from "../time/time.ts";
+import { refuseApprovedChange } from "./approval.ts";
 import { findEngineerOrder } from "./field.ts";
 import { refusedWhole, orderHoursChanged } from "./hooks.ts";
 
@@ -79,6 +80,7 @@ async function orderToTime(tx: Transaction, id: number, expected?: string) {
 	);
 	if (isAwaitingAcceptance(found.status)) throw new Refused(acceptFirst(found.number));
 	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
+	await refuseApprovedChange(tx, id);
 	const basis = labourBasis(found.laborHours, await labourEntries(tx, id));
 	if (expected !== undefined && expected !== basis.key) throw new Refused(m.orders_time_stale());
 	return { ...found, basis };

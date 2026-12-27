@@ -23,7 +23,13 @@
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
 	import { isDoneOrder } from "#lib/models.ts";
-	import { OrderDocuments, SignOff, WorkOrderLink, WorkUnits } from "#lib/orders/components.ts";
+	import {
+		OrderDocuments,
+		SignOff,
+		VisitDocument,
+		WorkOrderLink,
+		WorkUnits,
+	} from "#lib/orders/components.ts";
 	import { plannedUntil } from "#lib/orders/index.ts";
 
 	import { clientStatus, clientStatusDisplay } from "../../client-status.ts";
@@ -158,11 +164,19 @@
 
 		<ExtensionSlot point={orderParts} props={{ number: order.number }} />
 
-		{#if isDoneOrder(order.status)}
+		{#if isDoneOrder(order.status) && data.copy !== "restricted"}
 			<WorkOrderLink orderId={order.id} size="lg" />
 		{/if}
 
-		{#if data.signoff ?? data.unsigned}
+		{#if data.copy === "restricted"}
+			<p class="text-sm text-muted-foreground">{m.portal_visit_scope_denied()}</p>
+		{:else if data.copy}
+			<Card.Root
+				><Card.Content
+					><VisitDocument document={data.copy.document} copy={data.copy} /></Card.Content
+				></Card.Root
+			>
+		{:else if data.signoff ?? data.unsigned}
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{m.client_signoff_title()}</Card.Title>

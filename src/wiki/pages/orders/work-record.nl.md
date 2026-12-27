@@ -20,7 +20,11 @@ Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en
 
 Heb je materiaal, een gebrek of een advies nog niet opgeslagen? Kies voor het tekenen **Wijzigingen bekijken**. Met **Opslaan en doorgaan** bewaar je de wijziging. Kies je **Wijzigingen wissen**, dan zet de app na je bevestiging de laatst opgeslagen versie terug. Alleen naar materiaal zoeken telt niet als verbruik.
 
+Let bij **Nog te doen** op de waarschuwing onder het aantal punten. Een afkeurpunt telt als beantwoord, maar je moet nog wel uitleggen wat er mis is. Tik op de installatie om meteen bij de ontbrekende uitleg te komen.
+
 Zet je handtekening, controleer de naam en bevestig. Alleen tikken laat het vak leeg. De klant doet hetzelfde, of je vult in waarom die niet kan tekenen. Ga je weg bij het tekenen of lukt het afronden niet? Controleer de werkbon en teken opnieuw.
+
+Zie je in de proefversie **Bezoek controleren**? Beschrijf dan wat je hebt gedaan als er geen ingevulde controlelijst is. Controleer het opgeslagen werk en de e-mailadressen. Kies een tijdelijke code van zes cijfers die alleen jij kent. Teken en kies **Aan klant geven**. Voer de code zelf in zodra je de telefoon terugkrijgt. Is de werkbon intussen gewijzigd? Controleer de gegevens dan samen en teken opnieuw. Op de bevestigde werkbon blijven de oorspronkelijke gegevens staan, ook als de klantgegevens later veranderen.
 
 Als het werk klaar is, houdt de opdracht er een **werkverslag** van bij:
 
@@ -136,6 +140,6 @@ via `createOrders()`, dat het vastlegt in het logboek.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={431}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={290} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

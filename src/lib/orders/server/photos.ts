@@ -47,6 +47,7 @@ import {
 	mayAddPhotos,
 	photoTypes,
 } from "../photos.ts";
+import { refuseApprovedChange } from "./approval.ts";
 import { findEngineerOrder } from "./field.ts";
 
 const megabytes = numberFormatter({ style: "unit", unit: "megabyte", maximumFractionDigits: 0 });
@@ -121,6 +122,7 @@ export async function addOrderPhotos(
 	photos: readonly StoredFile[],
 ) {
 	if (!photos.length) return;
+	await refuseApprovedChange(tx, of.id);
 	const [{ has }] = await tx
 		.select({ has: count() })
 		.from(orderPhoto)
@@ -218,6 +220,7 @@ export async function removeOrderPhoto(id: number) {
 			.from(orderPhoto)
 			.where(and(idInTenant(orderPhoto, id), theirs));
 		const photo = orNotFound(found, m.orders_photo_not_found());
+		await refuseApprovedChange(tx, photo.orderId);
 		const [parent] = await tx
 			.select({ id: order.id, number: order.number })
 			.from(order)

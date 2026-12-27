@@ -24,7 +24,11 @@ The office and assigned engineer see the PO, job contact and planning notes. The
 
 If you still have unsaved materials, a defect or advice, choose **Review changes** before signing. **Save and continue** saves the change. **Discard changes** asks for confirmation and restores the last saved version. An empty material search doesn't count as a part.
 
+In **Still to do**, look for the warning under the count. Even an answered check needs attention if you rejected it without saying why. Select the unit to go straight to the missing explanation.
+
 Draw your signature, check the name and confirm it. A tap alone leaves the pad blank. The customer does the same, or you record why they cannot sign. If you leave the signing screen or completion is refused, check the work and sign again.
+
+In the **Review visit** pilot, describe the result if there is no completed checklist. Check the saved work and the email addresses. Choose a temporary six-digit code privately and sign before you select **Hand to customer**. When the customer gives the phone back, enter the code yourself. If the work has changed, review it together and sign again. An accepted work order keeps its original wording even if the customer details change later.
 
 When the work is done, the order keeps a **work record** of it:
 
@@ -130,6 +134,6 @@ answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders(
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={431}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={290} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

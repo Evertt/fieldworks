@@ -12,19 +12,25 @@
 		name,
 		label,
 		ink = $bindable(""),
-	}: { field: RemoteFormField<string>; name: string; label?: string; ink?: string } = $props();
+		accepted = $bindable(false),
+	}: {
+		field?: RemoteFormField<string>;
+		name: string;
+		label?: string;
+		ink?: string;
+		accepted?: boolean;
+	} = $props();
 
-	let confirmed = $state(false);
 	watch.pre([() => name, () => ink], () => {
-		confirmed = false;
+		accepted = false;
 	});
-	const errors = $derived(confirmed ? undefined : field.issues());
+	const errors = $derived(accepted ? undefined : field?.issues());
 </script>
 
 <SignaturePad bind:value={ink} {label} invalid={!!errors?.length} />
-<input {...withoutValue(field.as("hidden", ""))} value={confirmed ? ink : ""} />
+{#if field}<input {...withoutValue(field.as("hidden", ""))} value={accepted ? ink : ""} />{/if}
 {#if ink}
-	{#if confirmed}
+	{#if accepted}
 		<p class="flex items-center gap-2 text-sm font-medium wrap-anywhere" role="status">
 			<CircleCheckIcon class="size-5 shrink-0" />
 			{m.portal_signature_confirmed({ name })}
@@ -34,7 +40,7 @@
 			type="button"
 			variant="outline"
 			class="h-auto min-h-12 whitespace-normal"
-			onclick={() => (confirmed = true)}
+			onclick={() => (accepted = true)}
 			data-confirm-signature
 		>
 			<span class="wrap-anywhere">{m.portal_sign_as({ name })}</span>

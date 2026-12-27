@@ -6,7 +6,7 @@
  */
 import { eq } from "drizzle-orm";
 
-import { readPrintedOrder } from "#lib/orders/server/index.ts";
+import { approvedCopy, readPrintedOrder } from "#lib/orders/server/index.ts";
 import type { Viewer } from "#lib/server/access/viewer.ts";
 import { currentTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -21,10 +21,13 @@ import { checklist } from "./schema.ts";
 export async function loadWorkOrder(number: string, viewer: Viewer) {
 	const read = await db.transaction(async (tx) => {
 		const printed = await readPrintedOrder({ number }, viewer, tx);
+		const copy = printed && (await approvedCopy(tx, printed.job, viewer, printed.record.units));
+		if (copy === "restricted") return undefined;
 		return (
 			printed && {
 				...printed,
-				checklists: await checklistRecords(eq(checklist.orderId, printed.job.id), tx),
+				copy,
+				checklists: copy ? [] : await checklistRecords(eq(checklist.orderId, printed.job.id), tx),
 			}
 		);
 	});
@@ -33,6 +36,7 @@ export async function loadWorkOrder(number: string, viewer: Viewer) {
 	const { units, sites, time, colleagues, signoff, unsigned, engineer } = record;
 	const shown = new Set(units.map((unit) => unit.id));
 	return {
+		copy: read.copy,
 		/** Whose work order it is: the tenant's. */
 		organization: currentTenant().name,
 		order: {

@@ -3,6 +3,7 @@
  * `forEngineers`, and every order lookup is scoped to the tenant and to their engineer id, so
  * another engineer's order (or another tenant's) is a 404, also by a tampered id.
  */
+import { getRequestEvent } from "$app/server";
 import { invalid } from "@sveltejs/kit";
 import { and, asc, desc, isNotNull } from "drizzle-orm";
 import * as v from "valibot";
@@ -13,6 +14,9 @@ import { currentDay, dayOf } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
+	approveWork,
+	approvedCopy,
+	prepareApproval,
 	completeJob,
 	findEngineerOrder,
 	moveJob,
@@ -30,7 +34,7 @@ import {
 	visitOf,
 } from "#lib/orders/server/index.ts";
 import { visitSequence } from "#lib/portal/extensions.ts";
-import { id, laborHours, omittableText, text } from "#lib/schema.ts";
+import { id, laborHours, omittableText, text, textMax, email, recordId } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { noteOwner, engineerOrderNotFound, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -38,12 +42,66 @@ import { inList } from "#lib/server/db/parameters.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
+import { Refused } from "#lib/server/refused.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
 import { groupByDay, optionalSignature, signature } from "./work.ts";
 
 /** A read only. The engineer may preview their work while the PDF remains unavailable. */
 export const getVisitReview = forEngineers.query(v.string(), readVisitReview);
+
+// Off in distributed builds. Only the isolated e2e server accepts a per-browser test switch.
+const reviewedSigning = () =>
+	import.meta.env.VITE_VISIT_APPROVAL === "1" ||
+	(import.meta.env.VITE_TEST_SWITCHES === "1" &&
+		getRequestEvent().cookies.get("test_visit") === "1");
+
+const reviewFields = {
+	id: recordId(),
+	customerId: recordId(),
+	result: v.pipe(v.string(), v.trim(), textMax(1000)),
+	address: v.optional(email()),
+	recipients: v.pipe(v.array(email()), v.maxLength(10)),
+};
+
+/** Recheck the session on the network before removing the handover screen. */
+export const resumeFieldWork = forEngineers.command(v.string(), (owner) => {
+	if (!owner || owner !== noteOwner()) throw new Refused(m.portal_visit_scope_denied());
+	return true;
+});
+
+/** Commands avoid cached answers and keep the result and recipients out of URLs. */
+export const prepareVisit = forEngineers.command(v.object(reviewFields), async (input) => {
+	if (!reviewedSigning()) throw new Refused(m.portal_visit_disabled());
+	return prepareApproval(input);
+});
+
+export const completeVisit = forEngineers.command(
+	v.object({
+		...reviewFields,
+		revision: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)),
+		operation: v.pipe(v.string(), v.uuid()),
+		signoff: v.union([
+			v.strictObject({
+				engineerSignature: signature(m.portal_engineer_signature_required),
+				signerName: v.pipe(text(m.portal_signer_required), textMax(200)),
+				signature: signature(),
+			}),
+			v.strictObject({
+				engineerSignature: signature(m.portal_engineer_signature_required),
+				signerName: v.null(),
+				signature: v.null(),
+				unsignedReason: v.pipe(text(m.portal_unsigned_reason_required), textMax(300)),
+			}),
+		]),
+	}),
+	async (input) => {
+		if (!reviewedSigning()) throw new Refused(m.portal_visit_disabled());
+		const receipt = await approveWork(input);
+		refreshMyOrder(receipt.number);
+		return receipt;
+	},
+);
 
 /** The columns of an order in the lists. */
 const listColumns = {
@@ -135,6 +193,8 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	]);
 	return {
 		noteOwner: noteOwner(),
+		reviewedSigning: reviewedSigning(),
+		copy: signoff || unsigned ? await approvedCopy(db, found, { audience: "engineer" }) : null,
 		order: { ...found, units },
 		/** The days of a job of several that are theirs, if not all. */
 		workerDays: ownDays.get(found.id) ?? null,
@@ -293,6 +353,7 @@ export const completeWork = forEngineers.form(
 		),
 	),
 	async ({ id, signoff, ...mail }) => {
+		if (reviewedSigning()) throw new Refused(m.portal_visit_disabled());
 		const { number, delivered } = await completeJob(id, signoff, mail);
 		refreshMyOrder(number);
 		return delivered;

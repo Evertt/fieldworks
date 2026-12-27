@@ -401,6 +401,7 @@
 	"wiki_table_order_line_location": "From which van or store a line takes its material.",
 	"wiki_table_order_message": "A message between the office and the engineers about an order.",
 	"wiki_table_order_creation": "The number returned when someone retries the same order submission.",
+	"wiki_table_order_approval": "The reviewed work order, its exact wording, signatures and completion receipt.",
 	"wiki_table_order_note": "A note written while working on an order.",
 	"wiki_table_order_photo": "A photo of an order. The image itself is in file storage.",
 	"wiki_table_order_progress": "A status of the organization’s own that an order got, with a note.",

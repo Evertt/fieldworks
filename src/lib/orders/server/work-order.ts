@@ -8,6 +8,7 @@ import { orNotFound } from "#lib/server/records.ts";
 
 import { visitBlockers, workOrderParts } from "../extensions.ts";
 import { labourBasis } from "../time/time.ts";
+import { approvedCopy } from "./approval.ts";
 import { readPrintedOrder } from "./work-record.ts";
 
 type Printable = NonNullable<Awaited<ReturnType<typeof readPrintedOrder>>>;
@@ -94,8 +95,13 @@ export async function previewWorkOrder(printed: Printable, tx: Transaction) {
 export async function readWorkOrder(id: number, reader: Viewer, tx: Transaction) {
 	const printed = await readPrintedOrder({ id }, reader, tx);
 	if (!printed || !isDoneOrder(printed.job.status)) return undefined;
-	const [parts, company] = await Promise.all([printableParts(printed, tx), letterhead(tx)]);
-	return { ...printed, parts, company, organization: currentTenant().name };
+	const copy = await approvedCopy(tx, printed.job, reader, printed.record.units);
+	if (copy === "restricted") return undefined;
+	const [parts, company] = await Promise.all([
+		copy ? [] : printableParts(printed, tx),
+		letterhead(tx),
+	]);
+	return { ...printed, parts, company, organization: currentTenant().name, copy };
 }
 
 /**

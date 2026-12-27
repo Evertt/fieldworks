@@ -43,9 +43,12 @@
 	}
 
 	function start(event: PointerEvent) {
-		if (!event.isPrimary || event.button !== 0 || stroke) return;
+		if (!event.isPrimary || event.button !== 0 || stroke || !canvas) return;
+		// In a dialog the pad can mount before showModal gives it a size.
+		if (!canvas.width || !canvas.height) prepare(canvas);
+		if (!canvas.width || !canvas.height) return;
 		event.preventDefault();
-		canvas!.setPointerCapture(event.pointerId);
+		canvas.setPointerCapture(event.pointerId);
 		const [x, y] = point(event);
 		stroke = { id: event.pointerId, x, y };
 	}

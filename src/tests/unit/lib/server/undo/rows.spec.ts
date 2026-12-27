@@ -121,6 +121,10 @@ beforeAll(async () => {
 		"insert into order_signoff(organization_id,order_id,signer_name,signature,signed_at) values(?,?,'A','data:image/png;base64,abc',12345)",
 		[org, work],
 	);
+	await rows(
+		"insert into order_approval(organization_id,order_id,operation,actor,intent,revision,signed,document,accepted_at) values(?,?,?,'engineer','input','v1',0,'{}',12345)",
+		[org, work, "approval-" + work],
+	);
 	const line = await value<number>(
 		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) select ?,?,id,1,100 from material where organization_id=? limit 1 returning id",
 		[org, work, org],

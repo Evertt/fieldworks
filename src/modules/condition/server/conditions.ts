@@ -14,6 +14,8 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
 import { equipmentSubject } from "#lib/activity/index.ts";
 import { unitBySerial } from "#lib/equipment/server/index.ts";
+import { formatNumber } from "#lib/i18n/index.ts";
+import type { WorkOrderPart } from "#lib/orders/extensions.ts";
 import { fieldActions } from "#lib/orders/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import {
@@ -27,7 +29,7 @@ import {
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
 import { withTenantRefs } from "#lib/server/db/columns.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList, insertRows } from "#lib/server/db/parameters.ts";
 import { engineer, equipment, order, orderUnit, user } from "#lib/server/db/schema.ts";
 import { afterCommit } from "#lib/server/db/serialize.ts";
@@ -430,6 +432,45 @@ export async function checklistCondition(
 		.orderBy(desc(unitCondition.recordedAt), desc(unitCondition.id))
 		.limit(1);
 	return found;
+}
+
+/** Advice belongs to the unit on this job, even when a later inspection has
+ * superseded the equipment's current score. Never print office-only notes. */
+export async function conditionWorkOrder({
+	orderId,
+	unitIds,
+	runner,
+}: {
+	orderId: number;
+	unitIds: readonly number[];
+	runner: Runner;
+}): Promise<WorkOrderPart[]> {
+	if (!unitIds.length) return [];
+	const rows = await runner
+		.select({
+			id: unitCondition.equipmentId,
+			score: unitCondition.score,
+			advice: unitCondition.advice,
+			serial: equipment.serialNumber,
+		})
+		.from(unitCondition)
+		.innerJoin(...tenantJoin(equipment, unitCondition.equipmentId))
+		.where(
+			and(
+				inTenant(unitCondition),
+				eq(unitCondition.orderId, orderId),
+				eq(unitCondition.source, "checklist"),
+				isNull(unitCondition.componentId),
+				inList(unitCondition.equipmentId, unitIds),
+			),
+		)
+		.orderBy(asc(unitCondition.recordedAt), asc(unitCondition.id));
+	const byId = new Map(rows.map((row) => [row.id, row]));
+	const lines = unitIds.flatMap((id) => {
+		const row = byId.get(id);
+		return row ? [{ text: row.serial, value: formatNumber(row.score), remark: row.advice }] : [];
+	});
+	return lines.length ? [{ heading: m.condition_field_score(), lines }] : [];
 }
 
 /** The conditions its checklist on the order gave the unit's components, in their order. */

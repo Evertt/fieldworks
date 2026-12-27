@@ -22,6 +22,7 @@ import {
 import { doneOrderStatuses, pendingOrderStatuses } from "#lib/models.ts";
 import {
 	customerTriage,
+	approvedCopy,
 	customerWork,
 	listedUnitsOf,
 	photosOf,
@@ -150,7 +151,8 @@ export const getPortalCalendar = forCustomers.query(date(), async (day) => {
  * done its work order's sign-off; and the photos they added to their report.
  */
 export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
-	const scope = await customerWork(await currentCustomer(), number);
+	const access = await currentCustomer();
+	const scope = await customerWork(access, number);
 	const [[found], record] = await Promise.all([
 		selectOrders().where(scope.where),
 		readWorkRecord(scope),
@@ -160,11 +162,21 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 	const photos = (await photosOf([found.id])).get(found.id) ?? [];
 	// For its timeline: who received it, and when the engineer set out for it.
 	const progress = { organization: currentTenant().name, departedAt: await departedAt(found.id) };
+	const copy =
+		signoff || unsigned
+			? await approvedCopy(
+					db,
+					{ id: found.id, customerId: access.customer.id },
+					{ audience: "customer", access },
+					units,
+				)
+			: null;
 	return {
 		order: { ...found, engineer, units, photos, ...progress },
 		sites: record.sites,
-		signoff,
-		unsigned,
+		copy,
+		signoff: copy === "restricted" ? null : signoff,
+		unsigned: copy === "restricted" ? null : unsigned,
 	};
 });
 

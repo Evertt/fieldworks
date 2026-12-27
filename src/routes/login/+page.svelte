@@ -5,15 +5,25 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
+	import { onMount } from "svelte";
 
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 
 	import { demoRoleLabels, demoRoles } from "../demo-roles.ts";
 	import { demoSignIn, demoSignInEnabled } from "../demo.remote.ts";
+	import { handoverKey } from "../handover-lock.ts";
 	import PublicShell from "../public-shell.svelte";
 	import { login } from "./login.remote.ts";
 
 	const { email, _password, redirectTo } = login.fields;
+	// Only unauthenticated visitors can reach this page.
+	onMount(() => {
+		try {
+			sessionStorage.removeItem(handoverKey);
+		} catch {
+			// Signing in also works when session storage is disabled.
+		}
+	});
 	const emailId = $props.id();
 	const passwordId = `${emailId}-password`;
 </script>

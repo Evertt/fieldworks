@@ -260,6 +260,27 @@ export const orderTime = tenantTable(
 	],
 );
 
+/** Append once per reviewed completion. The mutable sign-off on the order stays
+ * readable by older clients. This copy carries its own wording, marks and identity. */
+export const orderApproval = tenantTable(
+	"order_approval",
+	{
+		orderId: integer("order_id").notNull(),
+		operation: text("operation").notNull(),
+		actor: text("actor").notNull(),
+		intent: text("intent").notNull(),
+		revision: text("revision").notNull(),
+		signed: integer("signed", { mode: "boolean" }).notNull(),
+		document: text("document").notNull(),
+		acceptedAt: moment("accepted_at").notNull(),
+	},
+	(table) => [
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+		index("order_approval_organization_order").on(table.organizationId, table.orderId),
+		uniqueIndex("order_approval_organization_operation").on(table.organizationId, table.operation),
+	],
+);
+
 /**
  * The sign-off of a completed order, the work order's signatures: who signed for the customer and
  * their signature as drawn on the engineer's screen (a PNG data URL), and the engineer's own. A

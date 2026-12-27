@@ -14,6 +14,7 @@ import { Refused } from "#lib/server/refused.ts";
 import { captureRows } from "#lib/server/undo/rows.ts";
 
 import { acceptFirst, notEditable } from "../lifecycle.ts";
+import { refuseApprovedChange } from "./approval.ts";
 import { colleaguesOf } from "./colleagues.ts";
 import { moveWindow } from "./creation.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
@@ -34,6 +35,7 @@ export async function dropOrder(tx: Transaction, id: number) {
 		m.orders_not_found_plain(),
 	);
 	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "deleted"));
+	await refuseApprovedChange(tx, id);
 	await saveOrderParts({ tx, order: found, kind: "delete" }).catch(refusedWhole);
 	const colleagueIds = (await colleaguesOf([id], tx)).map((one) => one.id);
 	const rows = await captureRows(tx, order, found.id);

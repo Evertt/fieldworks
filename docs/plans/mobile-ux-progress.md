@@ -1,9 +1,10 @@
 # Mobile UX implementation notes
 
-First pass on 27 December 2026, from `693e78be`. The [plan](mobile-ux.md) remains the release
-checklist. **Keep release 1 out of real customer sign-off.** A device can clear stale marks
-it knows about. The server still needs to bind both approvals to one reviewed revision and
-keep the approved copy through corrections.
+Work on 27 December 2026, from `693e78be`. The [plan](mobile-ux.md) remains the release
+checklist. **Keep release 1 out of real customer sign-off.** The reviewed signing path is
+disabled by default. Only build a disposable local trial with `VITE_VISIT_APPROVAL=1`.
+Use an isolated database, synthetic jobs and the trial's disabled mail transport.
+Turning off the pilot leaves existing approved copies and their write protections intact.
 
 ## What changed in the Simulator
 
@@ -43,16 +44,51 @@ below for a fresh seed. Order numbers in a fresh trial may differ.
 | R8, P4 | Start an order, visit Day and Customers, then start New order. Resume and submit. Lose the response or fail the first detail read. | The active planner session restores the step and unit selection. Retry the same creation to recover its number. After acknowledgement only the detail read needs a retry.                          |
 | M2     | Search on the SE with the keyboard shown. Open Invoices, Quotations or Energy on the customer phone.                               | Compare the opened order to one opened through Orders. Detail pages retain their Back control and bell when the tabs shrink.                                                                       |
 
+## Second Simulator pass
+
+On iPhone 17 at 402 pt, open **Nog te doen** with one rejected point still missing its
+explanation. Door D-17 showed **1 afkeurpunt zonder uitleg** under **3/9 punten**. Selecting
+the warning focused the explanation above the keyboard. Saving it cleared just the warning.
+
+In the signing pilot, open an in-progress job without a checklist. Leave the result blank
+and try to continue. Give a result and select a recipient. After checking the review,
+set a temporary code, draw and confirm the engineer's mark. The customer should see the
+top of the work order with the keyboard closed. Try Back and **Make a correction**.
+The result and chosen destination should survive returning with the right code. Both
+people need to sign the revised text again.
+
+The Simulator exposed a keyboard issue during return. The webview moved the buttons and
+revealed the page below the modal. The private page now leaves layout while the customer
+has the phone. Sign out appears only for recovery. On the final pass an incorrect code
+kept the page hidden, the correct code opened the saved copy, and its PDF opened in the
+native viewer. For the test repair, compare the repair description and result, unit L-02,
+one emergency stop switch, 5 h 45 min and the two names and marks. One separate trial
+with a selected recipient logged the PDF attachment locally. No external delivery was tested.
+
 ## Server work and remaining limits
 
-- **H3** has a gated, read-only `getVisitReview` and an explicit public projection. Its parts come
-  from the PDF contributors. It checks open checklists and missing stock without simulating a save.
-  Printable copies list photo numbers and upload metadata. The preview flags a missing result when
-  no completed checklist describes the work. The result field, its storage and the engineer review UI
-  still need to be connected to the versioned completion path.
-- **H4–H6** are next. Keep existing clients working while introducing the disabled completion
-  path, transactional comparison, receipt, immutable document and re-signing. Test concurrent
-  changes, narrower site access and every print or delivery path before enabling handover.
+- **H1** now calls out each missing explanation separately from the answer count. Reproduce
+  with 3 of 9 answered and one rejected without a reason. Tap the warning, enter the missing
+  reason, then return. The warning clears while the count stays at 3 of 9.
+- **H3** uses the gated read-only preview and the same printable contributors for
+  `prepareVisit`. The latter takes the result and recipients in a request body. A job without
+  a checklist needs a result. Review includes materials, advice, time and numbered photos.
+  Follow-up and email are shown separately. No scheduled follow-up is inferred from this visit.
+- **H4** rechecks access, readiness, recipients and the exact document inside the completion
+  transaction. It compares again after saving module changes. One operation ID and payload
+  can recover a receipt without another transition or email. Delivery on retry is unknown.
+  The existing form remains available when the switch is off.
+- **H5** stores the wording, marks or unsigned reason and scope at acceptance. PDF, mail,
+  print and portal views can use this copy. A narrower site audience must be denied a full
+  copy. Signed pilot jobs currently refuse edits, deletion and reopening. The lock is
+  conservative. Build explicit correction, history, re-signing on both surfaces and portal
+  notification before release. Legacy records never acquire a fabricated approval.
+- **H6** uses a modal customer page and a temporary six-digit return code chosen privately
+  by the engineer. Returning also checks the engineer session online. A tab reload can only
+  offer sign-out. The code and signatures are held in memory. Treat this as a prototype.
+  Test app switcher previews, forced termination, platform navigation and accessibility
+  on hardware, and agree the acknowledgment method with operations before enabling it.
+  Signing needs a connection.
 - **H1, H2** still need a recoverable time draft, all contributors disappearing mid-edit and the
   billing decision. Keep the entered amount protected until that decision is made.
 - **R7, R8** still need failure testing across all writes and device storage policy. The planner
@@ -69,12 +105,15 @@ below for a fresh seed. Order numbers in a fresh trial may differ.
 
 ## Repeat the checks
 
-On 27 December, the full unit and component run passed 5,062 tests with one skipped.
-The 30 browser suites below passed all 174 tests, including 20 consecutive planner creations.
-The native library passed all nine tests. The project check and Knip passed. The project
-check still reported one lint warning and 207 Svelte warnings. This was the mobile subset
-of the browser suite. The earlier inspection timeout did not recur after separating the
-layout and grading cases and waiting for the saved answer. Its exact cause remains unproven.
+The second pass covered all 177 checks in the 31 browser suites below, including
+20 consecutive planner creations, handover recovery after reload and a completion
+whose first successful response never reached the browser.
+During the second pass the full unit and component suite passed 5,065 tests with one
+skipped. A decimal-entry test that failed once passed both in isolation and on the full
+rerun. Two more approval tests then passed with the focused work-order suite. They cover
+a material quantity change and a change inside completion that must roll back even the
+activity and stock movement. The native library passed all nine tests. Knip passed.
+The project check reported one lint warning and 207 Svelte warnings.
 
 Use the [verification matrix](mobile-ux.md#how-to-verify-and-release) and the isolated trial
 with mail disabled. The longer planner race test is opt-in. Run the mobile regression group
@@ -85,7 +124,7 @@ pnpm run check
 pnpm knip
 pnpm test:unit --maxWorkers=2
 PLANNER_STRESS=1 lockf -k /tmp/fieldworks-tests.lock pnpm exec vp test run --project e2e \
-  src/tests/e2e/{portal,portal.unsigned,portal.frame,portal.photos,portal.earlier,portal.live}.test.ts \
+  src/tests/e2e/{portal,portal.unsigned,portal.review,portal.frame,portal.photos,portal.earlier,portal.live}.test.ts \
   src/tests/e2e/{client,client.layout,client.tenancy,client.photos,client.acceptance}.test.ts \
   src/tests/e2e/{client.head-office,client.sites,client.progress}.test.ts \
   src/tests/e2e/{planner.new-order,planner,planner.more,i18n,orders,errors}.test.ts \

@@ -105,10 +105,10 @@ key, the keyword rules (`urgencyOf()`) answer. The assessment can be reused. Eac
 **The count.** `awaitingAcceptance(organizationId)` counts the orders for the menu's badge.
 
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={27}><code>requestOrder()</code></SourceLink>
-- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={257}><code>reportBreakdown</code></SourceLink>
+- <SourceLink path="src/routes/(customer)/portal/client.remote.ts" line={269}><code>reportBreakdown</code></SourceLink>
 - <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={39}><code>acceptReportedOrder</code></SourceLink>
   and <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={65}><code>rejectReportedOrder</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={302} symbol="orderRequest"><code>order_request</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={323} symbol="orderRequest"><code>order_request</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={77}><code>reportOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/triage.ts" line={487}><code>triageReport()</code></SourceLink>
 
