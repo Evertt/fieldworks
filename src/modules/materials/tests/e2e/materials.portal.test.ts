@@ -338,7 +338,7 @@ describe("the engineer portal's materials card", () => {
 			if (amount === "1") {
 				await quantity.fill("2");
 			}
-			await line.getByRole("combobox").click();
+			await line.getByRole("combobox", { name: `Material: ${roller.name}` }).click();
 		}
 		for (const [code, format] of [
 			["000099", "Code128"],

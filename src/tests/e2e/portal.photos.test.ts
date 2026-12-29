@@ -64,7 +64,7 @@ describe("photos added later", () => {
 			.getByRole("link", { name: `Add a photo for ${order.serial}`, exact: true })
 			.click();
 		await expect
-			.poll(() => card.locator('select[name="unitId"] option:checked').innerText())
+			.poll(() => card.getByLabel("Unit", { exact: true }).locator("option:checked").innerText())
 			.toBe(order.serial);
 		await card.getByLabel("When", { exact: true }).selectOption("before");
 		await card.getByLabel("Caption for the customer").fill("Wheel on arrival");
@@ -153,7 +153,7 @@ describe("photos added later", () => {
 			const serial = units[index].serial;
 			await page.getByRole("link", { name: `Add a photo for ${serial}`, exact: true }).click();
 			await expect
-				.poll(() => form.locator('select[name="unitId"] option:checked').innerText())
+				.poll(() => form.getByLabel("Unit", { exact: true }).locator("option:checked").innerText())
 				.toBe(serial);
 			await form.getByLabel("When", { exact: true }).selectOption(phase);
 			await form

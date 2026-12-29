@@ -116,6 +116,7 @@ const dialogs: Record<string, string[]> = {
 	"lib/orders/supplier-costs/supplier-costs-card.svelte": ["saveSupplierCost"],
 	"lib/orders/time/time-card.svelte": ["saveOrderTime"],
 	"lib/orders/type-settings/order-type-dialog.svelte": ["saveOrderType"],
+	"lib/orders/ui/order-photos.svelte": ["assignPhoto"],
 	"modules/automations/settings/automation-dialog.svelte": ["editAutomation", "addAutomation"],
 	"modules/automations/settings/status-dialog.svelte": ["editStatus", "addStatus"],
 	"modules/checklists/form/point-dialog.svelte": ["savePoint", "createPoint"],
