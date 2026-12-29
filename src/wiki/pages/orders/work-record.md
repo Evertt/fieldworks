@@ -34,7 +34,7 @@ When driving directly from the previous customer, check the starting point and t
 
 Choose a starting point under **Travel**. A linked trip can suggest a depot. A recent job can suggest the previous customer. You can remember a depot for the first job of the day. Home and other starting points need no private address. For work at several sites, select the meeting site.
 
-When you open **Complete job** on your phone, check the proposed end of work. On the web, choose **Review time and travel**. **Until now** updates the end. Enter any break and check each trip. If a suggested distance is missing, enter the kilometres or explicitly choose **Without km**. Use **Edit** for the full form. Only **Save time** records the proposal. You can also finish without recording time.
+When you open **Complete job** on your phone, check the proposed end of work. On the web, choose **Review time and travel**. **Until now** updates the end. Enter any break and check each trip. If a suggested trip has no travel time, enter the minutes or 0. If a suggested distance is missing, enter the kilometres or explicitly choose **Without km**. Use **Edit** for the full form. Only **Save time** records the proposal. You can also finish without recording time.
 
 If your organization joins the pilot, the app can estimate outbound and return distances separately. Time between departure and starting work takes precedence over estimated travel time. Check the first entry for this job today or choose **Review time and travel** before signing. Change or clear any figure. A later estimate leaves your edits alone. If the distance is unknown, enter it yourself. Trips shorter than 500 metres round to 0 km. Only saved figures count.
 

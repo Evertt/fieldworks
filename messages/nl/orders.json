@@ -405,6 +405,7 @@
 	"orders_quick_to": "Heen",
 	"orders_quick_from": "Heen vanaf {name}",
 	"orders_quick_missing": "Vul de afstand in of kies Zonder km.",
+	"orders_quick_missing_minutes": "Vul de reistijd in, of 0.",
 	"orders_quick_add": "Heenreis toevoegen",
 	"orders_quick_no_trip": "Geen heenreis",
 	"orders_quick_skipped": "Geen afstand meegerekend",
