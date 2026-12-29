@@ -410,6 +410,7 @@
 	"orders_route_default": "Use suggestion",
 	"orders_route_remember": "Remember as my starting depot on this device",
 	"orders_route_destination": "Work site",
+	"orders_route_keep_end": "Keep existing destination",
 	"orders_route_end": "Return destination",
 	"orders_route_back_to": "Back to {name}",
 	"orders_time_usual": "On this device, include the same trip back on single-job days",

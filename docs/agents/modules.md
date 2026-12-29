@@ -605,6 +605,11 @@ inclusive dates and a short label only, `null` for a viewer who may not read the
 and the person themselves read why, a planner only that someone is away (`planning()` answers them
 per day, and `sheet()` leaves out balances and paid absence: `details`). Logging against the engineer as parent refreshes the board.
 Workforce reads visits directly from `order_time`, filtered by worker even after reassignment.
+In Hours only, `sheet()` replaces each linked leg's known measures with its confirmed
+`workforce_journey` values. Zero is explicit. Never feed an actual into pricing or the work order.
+Deletion clears the link and Undo puts it back. A corrected day moves the leg with its visit. A new worker
+leaves the actual with its original owner. The engineer time forms record a declared return in `order_time_return` when saved.
+Old entries have no declared destination. A standalone `workforce_time` row may contain travel alone.
 Only a currently readable order contributes its number to a personal sheet. The yearly contract
 stores minutes, as do the non-order entries. Managers alone decide leave and maintain other workers' entries. Their leave entries are approved on save. The monthly target sums the same weekday minutes as the weekly sheet.
 Pass the admitted `viewerAs()` and `week()` or `month()` to `sheet()`. Decode a stored period with

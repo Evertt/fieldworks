@@ -159,6 +159,9 @@
 	const trip = $derived(
 		decision ?? (shared ? { on: false, copy: false } : proposal(choice, route?.route)),
 	);
+	const editingDepots = $derived(
+		shown.open && start?.id && !engineers && trip.on ? loadJourney?.().current?.depots : undefined,
+	);
 
 	function choose(next: RouteChoice) {
 		if (!journey) return;
@@ -405,6 +408,7 @@
 			backManual: trip.distance !== undefined,
 			manualTo: typedDistance && typedDistance > 0 ? there.manualKey : undefined,
 			manualBack: trip.on && trip.distance && trip.distance > 0 ? home.manualKey : undefined,
+			declaredReturn: trip.on && (back || distanceBack) ? String(toBase ?? "other") : undefined,
 			adjustThere: (value: number | null) => (typedMinutes = value ?? null),
 			adjustBack: (value: number | null) => (decision = { ...trip, minutes: value ?? null }),
 			setThere,
@@ -506,6 +510,10 @@
 				laborBasis: latest.key,
 				manualTo: typedDistance && typedDistance > 0 ? there.manualKey : undefined,
 				manualBack: trip.on && trip.distance && trip.distance > 0 ? home.manualKey : undefined,
+				declaredReturn:
+					trip.on && !engineers && !start.id && (back || distanceBack)
+						? String(toBase ?? "other")
+						: undefined,
 				version: start.id ? shown.version : undefined,
 				orderId: String(order.id),
 				entryId: start.id ? String(start.id) : undefined,
@@ -632,6 +640,21 @@
 					/>
 				</Field.Field>
 				{#if trip.on}
+					{#if start.id && !engineers}
+						<SelectField
+							field={fields.declaredReturn}
+							label={m.orders_route_end()}
+							placeholder={m.orders_route_keep_end()}
+							value={start.travelBackMinutes || start.distanceBack ? "" : "other"}
+							options={[
+								...(editingDepots ?? []).map((depot) => ({
+									value: String(depot.id),
+									label: depot.name,
+								})),
+								{ value: "other", label: m.orders_route_other() },
+							]}
+						/>
+					{/if}
 					<Field.FieldGroup class="grid grid-cols-2 gap-4">
 						<NumberField
 							field={fields.travelBackMinutes}

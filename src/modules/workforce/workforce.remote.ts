@@ -5,6 +5,7 @@ import { date, year, id, hiddenInt, omittableText } from "#lib/schema.ts";
 import { viewerAs } from "#lib/server/access/viewer.ts";
 
 import { field, query, managers } from "./remote-functions.ts";
+import { journeySchema, saveJourney, removeJourney } from "./server/journeys.ts";
 import { sheet, settings, week, month } from "./server/read.ts";
 import {
 	absenceSchema,
@@ -31,6 +32,11 @@ export const myWeek = field.query(date(), async (day) =>
 export const getSettings = managers.query(year(), async (year) => settings(year));
 export const keepOption = managers.form(optionSchema, async (input) => saveOption(input));
 export const keepContract = managers.form(contractSchema, async (input) => saveContract(input));
+export const confirmJourney = field.form(journeySchema, async (input) => saveJourney(input));
+export const deleteJourney = field.form(
+	v.object({ id: id(), version: hiddenInt(), entryVersion: v.optional(hiddenInt()) }),
+	async (input) => removeJourney(input.id, input.version, input.entryVersion),
+);
 export const registerTime = field.form(timeSchema, async (input) => saveTime(input));
 export const deleteTime = field.form(v.object({ id: id(), version: hiddenInt() }), async (input) =>
 	removeTime(input.id, input.version),

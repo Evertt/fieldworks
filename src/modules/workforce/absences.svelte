@@ -49,7 +49,7 @@
 	);
 </script>
 
-<Card.Root>
+<Card.Root id="absences">
 	<Card.Header
 		><Card.Title>{m.workforce_away()}</Card.Title>
 		{#if own}

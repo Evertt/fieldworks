@@ -22,9 +22,18 @@ import {
 	inTenant,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
+import { withTenantRefs } from "#lib/server/db/columns.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList, insertRows } from "#lib/server/db/parameters.ts";
-import { activity, engineer, manualDistance, order, orderTime } from "#lib/server/db/schema.ts";
+import {
+	activity,
+	depot,
+	engineer,
+	manualDistance,
+	order,
+	orderTime,
+	orderTimeReturn,
+} from "#lib/server/db/schema.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -152,6 +161,33 @@ async function workerOf(
 	return found;
 }
 
+/** Declared only by the engineer. A legacy edit without a choice leaves the destination alone. */
+async function declareReturn(
+	tx: Transaction,
+	entryId: number,
+	choice: TimeInput["declaredReturn"],
+) {
+	if (!choice) return false;
+	const { organizationId } = currentTenant();
+	const depotId = choice === "other" ? null : choice;
+	const [current] = await tx
+		.select({ depotId: orderTimeReturn.depotId })
+		.from(orderTimeReturn)
+		.where(and(inTenant(orderTimeReturn), eq(orderTimeReturn.entryId, entryId)));
+	if (current?.depotId === depotId) return false;
+	if (depotId)
+		orNotFound(
+			await tx.query.depot.findFirst({ columns: { id: true }, where: idInTenant(depot, depotId) }),
+			m.common_error_not_found(),
+		);
+	const refs = withTenantRefs(organizationId, { depotId });
+	await tx
+		.insert(orderTimeReturn)
+		.values({ organizationId, entryId, ...refs })
+		.onConflictDoUpdate({ target: orderTimeReturn.entryId, set: refs });
+	return true;
+}
+
 /** Registers time on an order, or changes an entry (`entryId`). Answers the order's number. */
 export const saveTime = (input: TimeInput) => db.transaction((tx) => saveTimeIn(tx, input));
 
@@ -172,6 +208,7 @@ export async function saveTimeIn(tx: Transaction, input: TimeInput) {
 		engineerId: chosen,
 		manualTo: _manualTo,
 		manualBack: _manualBack,
+		declaredReturn,
 		...fields
 	} = input;
 	// Whose it is only changes when the office says so.
@@ -199,20 +236,35 @@ export async function saveTimeIn(tx: Transaction, input: TimeInput) {
 	}
 	if (before) {
 		await forgetCorrectedLegs(tx, before, values);
+		let changedReturn = false;
+		if (
+			before.engineerId !== worker.engineerId ||
+			(!values.travelBackMinutes && !values.distanceBack)
+		) {
+			await tx
+				.delete(orderTimeReturn)
+				.where(and(inTenant(orderTimeReturn), eq(orderTimeReturn.entryId, before.id)));
+		} else if (!office) {
+			changedReturn = await declareReturn(tx, before.id, declaredReturn);
+		}
 		await tx.update(orderTime).set(values).where(idInTenant(orderTime, before.id));
-		await recordActivity(tx, {
+		const subjects = timeSubjects({ ...before, ...values }, found);
+		const logged = await recordActivity(tx, {
 			action: "updated",
-			...timeSubjects({ ...before, ...values }, found),
+			...subjects,
 			before,
 			after: values,
 			ignore: ["workerName", "correctedBy"],
 		});
+		if (changedReturn && !logged) await recordActivity(tx, { action: "updated", ...subjects });
 	} else {
 		const legs = office || !worker.engineerId ? [] : await manualLegs(tx, input);
 		const [{ id }] = await tx
 			.insert(orderTime)
 			.values({ ...values, organizationId, orderId: found.id })
 			.returning({ id: orderTime.id });
+		if (!office && (values.travelBackMinutes || values.distanceBack))
+			await declareReturn(tx, id, declaredReturn);
 		if (worker.engineerId && legs.length) {
 			const entry = {
 				organizationId,

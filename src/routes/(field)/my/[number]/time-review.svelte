@@ -115,6 +115,7 @@
 			<input {...fields.travelBackMinutes.as("number")} value={0} hidden />
 			<input {...fields.distanceBack.as("number")} value={0} hidden />
 		{/if}
+		{#if r.declaredReturn}<input {...fields.declaredReturn.as("hidden", r.declaredReturn)} />{/if}
 		{#if r.manualTo && present}<input {...fields.manualTo.as("hidden", r.manualTo)} />{/if}
 		{#if r.manualBack}<input {...fields.manualBack.as("hidden", r.manualBack)} />{/if}
 		<fieldset disabled={locked} class="min-w-0 space-y-3">

@@ -3,6 +3,7 @@ import { currentDay, isDay } from "#lib/dates.ts";
 import type { getWeek } from "./workforce.remote.ts";
 export type Sheet = Awaited<ReturnType<typeof getWeek>>;
 export type Worker = Sheet["team"][number];
+export type Leg = Worker["days"][number]["orders"][number]["legs"][number];
 export type Entry = Worker["days"][number]["entries"][number];
 export const selectedDay = (value: string | null) =>
 	isDay(value) ? Temporal.PlainDate.from(value) : currentDay();

@@ -13,8 +13,10 @@ import {
 	workforceAbsence as away,
 	workforceContract as contract,
 	workforceTime as time,
+	workforceJourney as journey,
 	workforceOption as option,
 } from "./schema.ts";
+const ownJourney = () => engineersOwn(journey.engineerId);
 const ownTime = () => engineersOwn(time.engineerId);
 const ownLeave = () => engineersOwn(away.engineerId);
 export default defineServerModule("workforce", [
@@ -37,6 +39,12 @@ export default defineServerModule("workforce", [
 			time.id,
 			{ office: true, engineer: ownTime },
 			{ change: { office: "manager", engineer: ownTime } },
+		),
+		workforce_journey: rows(
+			journey,
+			journey.id,
+			{ office: true, engineer: ownJourney },
+			{ change: { engineer: ownJourney } },
 		),
 		workforce_absence: rows(
 			away,

@@ -19,7 +19,17 @@ For training or workshop duties choose **Log other work**. Enter minutes or a st
 Add travel separately. Editing a timed entry keeps its imported correction. Switching to minutes replaces the corrected total. You can correct or delete your own entries.
 
 The week starts on Monday. Work, travel and paid absence count towards your contract hours.
-The office can expand each name and download a week or calendar month as CSV. Managers can log and correct other work, leave and illness. Saving leave here approves it. Durations in the file are minutes.
+The office can expand each name and download a week or calendar month as a spreadsheet. Managers can log and correct other work, leave and illness. Saving leave here approves it. Durations in the file are minutes.
+
+Each day starts with the visits, journeys and other tasks that have a start and finish. Follow the order number to check the original work. Extra work and corrections already count in the visit total. Under **Without recorded times** you see entries with only a duration, paid absence and breaks already deducted from work. Travel shows which figures came from the order and which you confirmed.
+
+## Correct your travel
+
+Use **Correct travel** next to your outbound or return journey. Enter the actual minutes, both times, or the distance. Leave a measure blank to keep the figure from the order. Enter zero to count nothing for that measure. You can correct your own journeys after signing. The customer’s work order, charges and invoice stay the same.
+
+If you saved a return but went straight to another customer, select **Return journey not made** and save. This sets both figures to zero in Hours. Choose **Use order figures** to undo the correction. If you did drive back, leave the return in place. Older visits without an explicit return still allow manual corrections.
+
+For a separate company journey, choose **Log other work** and fill in just travel minutes or kilometres. If the office removes a visit, your confirmed travel stays on the day. Restoring the visit links it again and counts it once.
 
 ## Time away
 
