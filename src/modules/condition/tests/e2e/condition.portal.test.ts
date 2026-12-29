@@ -9,6 +9,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { baseURL, mobileViewport, organizations, rows, useApp, users, value } from "#e2e/app.ts";
+import { signBoth } from "#e2e/portal-helpers.ts";
 
 import { png } from "./helpers.ts";
 
@@ -188,6 +189,8 @@ describe("Lev's inspection or maintenance order", () => {
 	});
 
 	test("his advice goes onto that condition, and is still there after a reload", async () => {
+		const marks = await signBoth(page());
+		const signed = await marks();
 		await asked(unit.serial_number)
 			.getByLabel("Advice")
 			.fill("Kabelset vervangen (SD-002) — draadbreuk bij de trommel.");
@@ -195,8 +198,10 @@ describe("Lev's inspection or maintenance order", () => {
 			.locator("#complete [data-visit-edit]")
 			.getByText("Unsaved changes · Advice")
 			.waitFor();
+		expect(await marks()).toEqual(signed);
 		await asked(unit.serial_number).getByRole("button", { name: "Save advice" }).click();
 		await app.toast("Advice saved");
+		await expect.poll(marks).toEqual(["", ""]);
 		await page().locator("#complete [data-visit-edit]").waitFor({ state: "detached" });
 		await app.go(`/my/${job.number}`);
 		expect(await asked(unit.serial_number).getByLabel("Advice").inputValue()).toBe(

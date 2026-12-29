@@ -22,7 +22,14 @@ Bij **Klus afronden** zie je ook wat je nog niet hebt opgeslagen. Kies **Opslaan
 
 Let bij **Nog te doen** op de waarschuwing onder het aantal punten. Een afkeurpunt telt als beantwoord, maar je moet nog wel uitleggen wat er mis is. Tik op de installatie om meteen bij de ontbrekende uitleg te komen.
 
-Controleer de namen en teken allebei op hetzelfde scherm. Alleen tikken laat het vak leeg. Kan de klant niet tekenen, vul dan de reden in. Rond de klus af met **Klus afronden**. Een e-mailadres verbeteren kan zonder opnieuw te tekenen. Wijzig je de naam van de klant, dan tekent alleen de klant opnieuw. Verandert het werk, dan tekenen jullie allebei opnieuw.
+Controleer de namen en teken allebei op hetzelfde scherm. Alleen tikken laat het vak leeg. Kan de klant niet tekenen, vul dan de reden in. Rond de klus af met **Klus afronden**. Wijzig je de naam bij een handtekening, dan tekent alleen die persoon opnieuw.
+
+Verandert het werk voordat je de klus afrondt, dan verdwijnen beide handtekeningen. De app meldt
+wat er is gewijzigd. Dat geldt voor de werkomschrijving, opmerkingen voor de klant, locatie,
+installaties, uren, reistotalen, foto’s, materialen, keuringsresultaten en advies. Verdeel je de
+reistijd van één bezoek anders over de heen- en terugrit en blijft het totaal gelijk, dan blijven
+beide handtekeningen staan. Dat geldt ook als je de afspraak, prioriteit, het e-mailadres of
+interne notities wijzigt.
 
 Als het werk klaar is, houdt de opdracht er een **werkverslag** van bij:
 

@@ -11,6 +11,7 @@ import {
 	users,
 	value,
 } from "#e2e/app.ts";
+import { signBoth } from "#e2e/portal-helpers.ts";
 
 const { north } = organizations;
 const app = useApp({ user: users.engineer, viewport: mobileViewport });
@@ -192,6 +193,8 @@ describe("the engineer portal's materials card", () => {
 		);
 		const before = await movements(job.number);
 		await app.go(`/my/${job.number}`);
+		const marks = await signBoth(page);
+		const signed = await marks();
 		const shown = page.locator("[data-line]").last();
 		await shown.getByRole("combobox", { name: `Material: ${line.name}` }).click();
 		await page.getByPlaceholder("Search by name or number…").fill(line.name);
@@ -199,12 +202,14 @@ describe("the engineer portal's materials card", () => {
 		expect(await shown.getByLabel("Taken from", { exact: true }).inputValue()).toBe("");
 		await page.getByRole("button", { name: "Save materials" }).click();
 		await app.toast("Materials saved");
+		expect(await marks()).toEqual(signed);
 		expect(await movements(job.number)).toEqual(before);
 	});
 
 	test("a part that isn't in the list is added by the name they looked for", async () => {
 		const { page } = app;
 		await app.go(`/my/${job.number}`);
+		const marks = await signBoth(page);
 		const lines = await page.locator("[data-line]").count();
 		await page.getByRole("button", { name: "Add material" }).click();
 		await page.getByPlaceholder("Search by name or number…").fill("Odd hinge bolt");
@@ -218,6 +223,7 @@ describe("the engineer portal's materials card", () => {
 		await dialog.getByLabel("Quantity").fill("3");
 		await dialog.getByRole("button", { name: "Save" }).click();
 		await app.toast("Part saved");
+		await expect.poll(marks).toEqual(["", ""]);
 		await page.locator("[data-loose-part]", { hasText: "Odd hinge bolt" }).waitFor();
 		// The line they were filling in was only there to look it up.
 		expect(await page.locator("[data-line]").count()).toBe(lines);

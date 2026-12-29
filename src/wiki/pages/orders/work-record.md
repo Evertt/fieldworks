@@ -26,7 +26,13 @@ The signing screen also shows unsaved changes. Choose **Save and continue** to i
 
 In **Still to do**, look for the warning under the count. Even an answered check needs attention if you rejected it without saying why. Select the unit to go straight to the missing explanation.
 
-Check the names and draw both signatures on the same screen. A tap alone leaves the pad blank. If the customer cannot sign, enter the reason. Choose **Complete job**. Correcting an email address keeps both signatures. Changing the customer’s name clears only their signature. A change to the work clears both.
+Check the names and draw both signatures on the same screen. A tap alone leaves the pad blank. If the customer cannot sign, enter the reason. Choose **Complete job**. Changing the name above a signature clears only that signature.
+
+Before you finish, a change to the work clears both signatures. The app tells you what changed.
+This includes the work description, customer remarks, site, equipment, hours, travel totals,
+photos, materials, inspection results and advice. Moving travel time between the two legs of the
+same visit keeps both signatures if the totals stay the same. So do changes to the appointment,
+priority, email address or internal notes.
 
 When the work is done, the order keeps a **work record** of it:
 

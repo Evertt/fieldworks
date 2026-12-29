@@ -19,7 +19,7 @@ import {
 	users,
 	value,
 } from "#e2e/app.ts";
-import { signedInPage } from "#e2e/portal-helpers.ts";
+import { signBoth, signedInPage } from "#e2e/portal-helpers.ts";
 import { printedSheet } from "#e2e/print.ts";
 
 import { checklistsOfOrder, engineerOf, resultsOf, sign } from "./helpers.ts";
@@ -113,10 +113,14 @@ describe("Lev's inspection order", () => {
 			expect(await page().locator("#complete canvas").count()).toBe(2);
 		};
 		const advice = "Replace the top hinge.";
+		const marks = await signBoth(page());
+		const signed = await marks();
 		await fail(advice);
+		expect(await marks()).toEqual(signed);
 		await guard.getByRole("button", { name: "Save and continue" }).click();
 		await guard.waitFor({ state: "detached" });
 		expect(await value("select remarks from checklist where id = ?", [first.id])).toBe(advice);
+		await expect.poll(marks).toEqual(["", ""]);
 		await fail("Do not keep this edit");
 		await guard.getByRole("button", { name: "Discard changes" }).click();
 		await page().getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();

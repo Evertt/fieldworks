@@ -1,7 +1,7 @@
 <!--
 	@component
 	Completes a job with the work order's sign-off: the engineer's signature, under their name as the
-	office knows them (shown, not sent), then the name of who signs for the customer and their
+	office knows them, then the name of who signs for the customer and their
 	signature. Where the customer can't sign, the engineer ticks that and says why, in place of both. The
 	engineer always signs. A refusal of the order as a whole (e.g. a checklist that
 	isn't completed) shows until the modules' cards change what the order may do (`partsChanged`).
@@ -30,7 +30,6 @@
 		contactName,
 		engineerName,
 		partsChanged,
-		work,
 		saving,
 		ondone,
 	}: {
@@ -40,7 +39,6 @@
 		contactName: string;
 		engineerName: string;
 		partsChanged: number;
-		work: string;
 		saving: boolean;
 		/** Called once the job is completed. */
 		ondone?: () => void;
@@ -52,15 +50,20 @@
 	let checking = $state(false);
 	let pads = $state(0);
 
-	// Keep the drawings across navigation within this job and unrelated validation errors.
-	// An actual change to the work invalidates both. Never submit an old mark under another name.
+	/** Invalidate both drawings only when the saved work changes. */
+	export function invalidate(reason: string) {
+		if (!signature && !engineerSignature) return;
+		signature = engineerSignature = "";
+		pads++;
+		if (!form.pending) toast.warning(reason);
+	}
+
+	const engineer = $derived(engineerName.trim());
 	watch.pre(
-		[() => work, () => partsChanged, () => engineerName],
+		() => engineer,
 		() => {
-			if (!signature && !engineerSignature) return;
-			signature = engineerSignature = "";
-			pads++;
-			if (!form.pending) toast.warning(m.portal_work_changed());
+			if (engineerSignature && !form.pending) toast.warning(m.portal_engineer_name_changed());
+			engineerSignature = "";
 		},
 		{ lazy: true },
 	);
@@ -85,10 +88,13 @@
 	// Of this order and customer: a form keeps what was typed, also when it's drawn again.
 	const form = $derived(completeWork.for(`${orderId}/${customerId}`));
 	const fields = $derived(form.fields);
-	const signer = $derived((fields.signerName.value() ?? contactName).trim());
+	// An office edit to the contact must never rename the person who just signed.
+	const suggestedName = untrack(() => contactName);
+	const signer = $derived((fields.signerName.value() ?? suggestedName).trim());
 	watch.pre(
 		() => signer,
 		() => {
+			if (signature && !form.pending) toast.warning(m.portal_signer_changed());
 			signature = "";
 		},
 		{ lazy: true },
@@ -123,9 +129,10 @@
 	class="flex flex-col gap-6"
 >
 	<input {...fields.id.as("hidden", String(orderId))} />
+	<!-- Compare only. The name stored with the signature comes from the server. -->
+	<input {...fields.seenEngineer.as("hidden", engineer)} />
 	<fieldset class="flex flex-col gap-4" data-signature="engineer">
 		<legend class="mb-2 text-sm font-semibold">{m.portal_engineer_signature()}</legend>
-		<!-- Not submitted: the server signs in the engineer's own name. -->
 		<FormField
 			label={m.portal_engineer_name()}
 			issues={undefined}
@@ -135,7 +142,7 @@
 				<Input {id} value={engineerName} readonly />
 			{/snippet}
 		</FormField>
-		{#key pads}<SignaturePad
+		{#key [pads, engineer].join("/")}<SignaturePad
 				bind:value={engineerSignature}
 				label={m.portal_engineer_signature_pad()}
 				invalid={!!fields.engineerSignature.issues()?.length}
@@ -161,7 +168,7 @@
 			<TextField
 				field={fields.signerName}
 				label={m.portal_signed_by()}
-				value={contactName}
+				value={suggestedName}
 				autocomplete="off"
 				description={m.portal_signed_by_description()}
 			/>

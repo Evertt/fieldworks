@@ -79,8 +79,8 @@ export function checklistDraft<Point extends DraftPoint>(
 	const typing = (point: Point) => remarkTyped.get(point.id)!;
 
 	/** What the server has of each point's result, as its saves confirm it. */
-	const answered: Record<number, PointResult | null> = Object.fromEntries(
-		untrack(() => checklist().results.map((point) => [point.id, point.result])),
+	const answered = $state<Record<number, PointResult | null>>(
+		Object.fromEntries(untrack(() => checklist().results.map((point) => [point.id, point.result]))),
 	);
 
 	/**
@@ -145,6 +145,14 @@ export function checklistDraft<Point extends DraftPoint>(
 
 	return {
 		points,
+		/** These saves don't refresh the checklist. Only the server's acknowledgement
+		 * counts, even when a newer edit is already waiting to be saved. */
+		get recorded() {
+			return [
+				confirmedRemarks.trim(),
+				...points.map(({ id }) => [id, answered[id], confirmed[id].trim()]),
+			];
+		},
 		get unconfirmed() {
 			return !!outstanding || savedRemarks === null || remarks !== confirmedRemarks;
 		},

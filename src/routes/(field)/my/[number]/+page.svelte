@@ -14,6 +14,7 @@
 	import { toast } from "svelte-sonner";
 
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
+	import { onAnyChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import Callout from "#lib/components/callout.svelte";
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
@@ -41,13 +42,18 @@
 	import {
 		fieldActions,
 		jobSpan,
+		labourBasis,
 		plannedUntil,
 		timeTotals,
 		workerSpan,
 	} from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
 	import VisitEdit from "#lib/portal/visit-edit.svelte";
-	import { provideVisitEdits } from "#lib/portal/visit-edits.svelte.ts";
+	import {
+		provideVisitEdits,
+		signedRows,
+		watchSignedWork,
+	} from "#lib/portal/visit-edits.svelte.ts";
 	import { provideVisitProgress } from "#lib/portal/visit-progress.svelte.ts";
 
 	import { goBackTo } from "../../../../mobile/go-back.ts";
@@ -69,7 +75,11 @@
 
 	// Set up the modules' form registry before the page's first await.
 	let partsChanged = $state(0);
-	const firstEdit = provideVisitEdits(() => partsChanged++);
+	let completion = $state.raw<ReturnType<typeof CompleteForm>>();
+	const firstEdit = provideVisitEdits(
+		() => partsChanged++,
+		(reason) => completion?.invalidate(reason),
+	);
 	const edit = $derived(firstEdit());
 	const progress = provideVisitProgress();
 	const hasOutstanding = $derived(progress.outstanding.length > 0);
@@ -138,10 +148,44 @@
 	/** Whose signatures the form is for: for another order, or another customer by now, it's a new one. */
 	const signing = $derived(`${order.id}/${order.customerId}`);
 
-	// Exclude private notes and messages. Modules also signal changes via partsChanged.
-	const work = $derived(
-		JSON.stringify([order, data.sites, data.time, data.photos, data.colleagues]),
-	);
+	// The order and customer key the form. Scheduling, contacts and internal notes can
+	// change independently of the work the two people are signing for.
+	watchSignedWork(m.portal_work_changed, () => [order.description, order.customerRemarks]);
+	watchSignedWork(m.portal_equipment_changed, () => [
+		signedRows(data.sites, (site) => [
+			site.id,
+			site.address,
+			site.postalCode,
+			site.city,
+			site.country,
+		]),
+		signedRows(order.units, (unit) => [unit.id, unit.serialNumber, unit.site.id, unit.locationId]),
+	]);
+	watchSignedWork(m.portal_photos_changed, () => data.photos.map(({ id }) => id).sort());
+	watchSignedWork(m.portal_time_changed, () => [
+		labourBasis(order.laborHours, data.time).minutes,
+		// The work order gives travel per visit, combining both legs.
+		signedRows(data.time, (entry) => [
+			entry.day,
+			entry.engineerId,
+			entry.workStart,
+			entry.workEnd,
+			entry.breakMinutes,
+			entry.workMinutes,
+			entry.extraMinutes,
+			entry.extraMinutes ? entry.extraDescription : null,
+			entry.extraMinutes > 0 && entry.extraUnforeseen,
+			entry.correctionMinutes,
+			entry.travelToMinutes + entry.travelBackMinutes,
+			entry.distanceTo + entry.distanceBack,
+		]),
+	]);
+
+	// The engineer feed includes their own engineer record. The signing name can
+	// change there without anything changing on the order itself.
+	onAnyChange((change) => {
+		if (change.type === "engineer") void getCurrentUser().refresh();
+	});
 
 	// Live: the office rescheduling or changing the order, its customer, or its units and sites as the
 	// work record found them, shows without a reload (a unit added to the order is an order change).
@@ -383,13 +427,13 @@
 				{/if}
 				{#key signing}
 					<CompleteForm
+						bind:this={completion}
 						customerId={order.customerId}
 						email={customer.email}
 						orderId={order.id}
 						contactName={customer.contactName}
 						engineerName={me.name}
 						{partsChanged}
-						{work}
 						saving={!!edit?.pending()}
 						ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
 					/>

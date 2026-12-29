@@ -3,6 +3,7 @@
  * The module owns its draft, validation and remote form. The page can bring it into view,
  * submit that same form or ask it to restore the saved values.
  */
+import { watch } from "runed";
 import { createContext, onMount } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { SvelteSet } from "svelte/reactivity";
@@ -33,12 +34,31 @@ export interface VisitEdit extends Edit {
 const [current, provide] = createContext<{
 	forms: SvelteSet<VisitEdit>;
 	changed: () => void;
+	invalidate: (reason: string) => void;
 }>();
 
-export function provideVisitEdits(changed: () => void) {
+export function provideVisitEdits(changed: () => void, invalidate: (reason: string) => void) {
 	const forms = new SvelteSet<VisitEdit>();
-	provide({ forms, changed });
+	provide({ forms, changed, invalidate });
 	return () => [...forms].find(needsAttention);
+}
+
+/** Compare only saved work, ignoring refreshes and successful saves of the same values.
+ * A form submission can dismiss an old refusal without invalidating either signature. */
+export function watchSignedWork(reason: () => string, read: () => unknown) {
+	const { invalidate } = current();
+	watch.pre(
+		() => JSON.stringify(read()),
+		(next, before) => {
+			if (next !== before) invalidate(reason());
+		},
+		{ lazy: true },
+	);
+}
+
+/** Row order and database bookkeeping aren't part of the work. Preserve duplicate rows. */
+export function signedRows<T>(rows: readonly T[], facts: (row: T) => readonly unknown[]) {
+	return rows.map((row) => JSON.stringify(facts(row))).sort();
 }
 
 const needsAttention = (edit: VisitEdit) =>

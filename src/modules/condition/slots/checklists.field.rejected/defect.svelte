@@ -15,7 +15,7 @@
 	import FilterChips from "#lib/components/filter-chips.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
-	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
+	import { visitForm, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { extentLabel } from "../../display.ts";
 	import { conditionLabels } from "../../labels.ts";
@@ -58,6 +58,10 @@
 		extent: data.defect?.extent ?? null,
 		intensity: data.defect?.intensity ?? null,
 	});
+	watchSignedWork(m.portal_condition_changed, () => [
+		original,
+		data.photos.map(({ id }) => id).sort(),
+	]);
 	const { severity, extent, intensity } = $derived(draft ?? original);
 	function choose(change: Partial<Grade>) {
 		const next = { severity, extent, intensity, ...change };

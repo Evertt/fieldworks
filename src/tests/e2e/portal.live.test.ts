@@ -2,7 +2,7 @@ import type { Page } from "playwright";
 import { expect, test } from "vite-plus/test";
 
 import { baseURL, hydrated, mobileViewport, organizations, rows, useApp, users } from "./app.ts";
-import { signedInPage } from "./portal-helpers.ts";
+import { signBoth, signedInPage, signingJob } from "./portal-helpers.ts";
 
 const { north } = organizations;
 const app = useApp({ user: users.engineer, viewport: mobileViewport });
@@ -73,4 +73,87 @@ test("an open portal shows what the office assigns, changes and cancels, without
 		await office.context().close();
 	}
 	expect(await notReloaded()).toBe(true);
+});
+
+test("a live priority change preserves both signatures, a change to the work clears them", async () => {
+	const { page } = app;
+	const job = await signingJob("LIVE-105");
+	await app.go(`/my/${job.number}`);
+	const marks = await signBoth(page);
+	const signed = await marks();
+	const { page: office } = await signedInPage(app, users.admin);
+	try {
+		await editOrder(office, job.number, async (form) => {
+			await form.getByLabel("Priority").selectOption("urgent");
+		});
+		await page.getByText("Urgent", { exact: true }).first().waitFor();
+		expect(await marks()).toEqual(signed);
+
+		await editOrder(office, job.number, (form) =>
+			form.getByLabel("Description").fill("Repair both dock gates"),
+		);
+		await page.getByText("Repair both dock gates").waitFor();
+		await expect.poll(marks).toEqual(["", ""]);
+		await page.getByText(/The job description or customer remarks changed/).waitFor();
+		expect(await page.getByLabel("Signed by").inputValue()).toBe("Robin Customer");
+	} finally {
+		await office.context().close();
+	}
+});
+
+test("moving travel between legs keeps signatures until the total changes", async () => {
+	const { page } = app;
+	const job = await signingJob("LIVE-106");
+	await app.go(`/my/${job.number}`);
+	const dialog = page.getByRole("dialog");
+	const travel = async (there: string, back: string) => {
+		await dialog.getByLabel("Travel there (minutes)").fill(there);
+		await dialog.getByLabel("Travel back (minutes)").fill(back);
+		await dialog.getByRole("button", { name: "Save" }).click();
+		await app.toast("Time saved");
+		await dialog.waitFor({ state: "hidden" });
+	};
+	await page.getByRole("button", { name: "Register time" }).click();
+	await dialog.getByLabel("Start").fill("");
+	await dialog.getByLabel("End").fill("");
+	await travel("20", "20");
+	const edit = page.getByRole("button", { name: /Change the time of/ });
+	await edit.waitFor();
+	const marks = await signBoth(page);
+	const signed = await marks();
+	await edit.click();
+	await travel("30", "10");
+	await edit.click();
+	expect(await dialog.getByLabel("Travel there (minutes)").inputValue()).toBe("30");
+	expect(await marks()).toEqual(signed);
+	await travel("30", "15");
+	await expect.poll(marks).toEqual(["", ""]);
+	await page.getByText(/The recorded hours or travel changed/).waitFor();
+});
+
+test("the office renaming the signing engineer clears only their signature", async () => {
+	const { page } = app;
+	const job = await signingJob("LIVE-107");
+	const engineer = await me();
+	await app.go(`/my/${job.number}`);
+	const marks = await signBoth(page);
+	const [, customer] = await marks();
+	const input = page.getByLabel("Your name");
+	const original = await input.inputValue();
+	const { page: office } = await signedInPage(app, users.admin);
+	const rename = async (name: string) => {
+		await office.goto(`${baseURL}/engineers/${engineer.id}/edit`);
+		await hydrated(office);
+		await office.getByLabel("Name", { exact: true }).fill(name);
+		await office.getByRole("button", { name: "Save engineer" }).click();
+		await office.waitForURL((url) => url.pathname === `/engineers/${engineer.id}`);
+	};
+	try {
+		await rename("Rory Field");
+		await expect.poll(() => input.inputValue()).toBe("Rory Field");
+		await expect.poll(marks).toEqual(["", customer]);
+	} finally {
+		await rename(original);
+		await office.context().close();
+	}
 });

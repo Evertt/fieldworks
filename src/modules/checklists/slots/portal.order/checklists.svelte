@@ -6,9 +6,10 @@
 	complete the order may be outdated by it.
 -->
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { watch } from "runed";
 
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
+	import { signedRows, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
 
 	import FieldChecklist from "../../portal/field-checklist.svelte";
 	import { getFieldChecklists } from "../../portal/field-checklists.remote.ts";
@@ -22,12 +23,15 @@
 		() => getFieldChecklists(number).refresh(),
 	);
 
-	const statuses = $derived(data.checklists.map((checklist) => checklist.status).join());
-	let seen: string | undefined;
-	$effect(() => {
-		if (seen !== undefined && statuses !== seen) untrack(changed);
-		seen = statuses;
-	});
+	const statuses = $derived(
+		JSON.stringify(signedRows(data.checklists, (item) => [item.id, item.unit.id, item.status])),
+	);
+	watch(
+		() => statuses,
+		() => changed(),
+		{ lazy: true },
+	);
+	watchSignedWork(m.portal_inspection_changed, () => statuses);
 </script>
 
 {#if data.checklists.length}

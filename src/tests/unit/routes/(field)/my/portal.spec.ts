@@ -105,6 +105,22 @@ describe("an engineer's work", () => {
 		}
 	});
 
+	test("a missed engineer rename cannot attach a signature to the new name", async () => {
+		const before = await snapshot(own.id);
+		const answer = await as(erik, () =>
+			submit(completeWork, {
+				id: String(own.id),
+				signerName: "Robin Customer",
+				signature: drawn,
+				engineerSignature: drawn,
+				seenEngineer: "Previous signing name",
+			}),
+		);
+		expect(answer.status).toBe(400);
+		expect(answer.issues).toContainEqual(expect.objectContaining({ name: "engineerSignature" }));
+		expect(await snapshot(own.id)).toEqual(before);
+	});
+
 	test("is completed with the customer's and their own signature", async () => {
 		const before = await snapshot(own.id);
 		const answer = await as(erik, () =>

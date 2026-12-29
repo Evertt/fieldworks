@@ -19,7 +19,7 @@
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDateTime, formatNumber } from "#lib/i18n/index.ts";
 	import VisitEdit from "#lib/portal/visit-edit.svelte";
-	import { pointEdits, visitDraft } from "#lib/portal/visit-edits.svelte.ts";
+	import { pointEdits, visitDraft, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
 	import { visitSection } from "#lib/portal/visit-progress.svelte.ts";
 
 	import { fieldChecklist, fieldRejected } from "../api/extensions.ts";
@@ -75,6 +75,7 @@
 		complete,
 	});
 
+	watchSignedWork(m.portal_inspection_changed, () => draft.recorded);
 	const editable = $derived(canChange && checklist.status === "draft");
 	// A remark remains on the customer’s report even if the answer changes.
 	// Keep the field mounted while replacing its last character.

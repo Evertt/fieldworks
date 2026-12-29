@@ -11,7 +11,7 @@
 	import { toast } from "svelte-sonner";
 
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
-	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
+	import { signedRows, visitForm, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
 
 	import {
 		adviseFieldConditionForm,
@@ -33,6 +33,19 @@
 	);
 	const form = $derived(adviseFieldConditionForm.for(`${number}-${equipmentId}`));
 	const advice = $derived(data?.recorded?.advice ?? "");
+	watchSignedWork(m.portal_condition_changed, () => [
+		advice,
+		data?.recorded?.score,
+		signedRows(data?.components ?? [], (part) => [part.number, part.score]),
+		signedRows(data?.recorded?.defects ?? [], (defect) => [
+			defect.description,
+			defect.severity,
+			defect.extent,
+			defect.intensity,
+			defect.component?.number,
+			defect.photos.map(({ id }) => id).sort(),
+		]),
+	]);
 	const edit = visitForm({
 		label: m.condition_field_advice,
 		pending: () => form.pending,

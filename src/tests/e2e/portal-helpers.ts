@@ -1,5 +1,5 @@
-import type { Page } from "playwright";
-import { onTestFinished } from "vite-plus/test";
+import type { Locator, Page } from "playwright";
+import { expect, onTestFinished } from "vite-plus/test";
 
 import {
 	type App,
@@ -13,6 +13,33 @@ import {
 	signInContext,
 	users,
 } from "./app.ts";
+
+/** Draws a squiggle on a signature pad, as a finger would. */
+export async function sign(pad: Locator) {
+	await pad.scrollIntoViewIfNeeded();
+	const box = (await pad.boundingBox())!;
+	await pad.page().mouse.move(box.x + 20, box.y + box.height / 2);
+	await pad.page().mouse.down();
+	for (let i = 1; i <= 10; i++) {
+		await pad.page().mouse.move(box.x + 20 + i * 20, box.y + box.height / 2 + (i % 2 ? -25 : 25));
+	}
+	await pad.page().mouse.up();
+}
+
+/** Inspect what would actually be submitted, including after the page refreshes. */
+export async function signBoth(page: Page) {
+	await page.getByLabel("Signed by").fill("Robin Customer");
+	await sign(page.getByLabel("Signature", { exact: true }));
+	await sign(page.getByLabel("Engineer's signature"));
+	const marks = () =>
+		page
+			.locator('[data-signature] input[type="hidden"]')
+			.evaluateAll((inputs: HTMLInputElement[]) => inputs.map((input) => input.value));
+	await expect
+		.poll(marks)
+		.toEqual([expect.stringMatching(/^data:image/), expect.stringMatching(/^data:image/)]);
+	return marks;
+}
 
 /** Signing tests need a job without a checklist for a known portal contact.
  * The engineer's scheduled jobs belong to the day and start-job tests on this worker. */

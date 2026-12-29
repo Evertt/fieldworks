@@ -1,4 +1,3 @@
-import type { Locator } from "playwright";
 import { describe, expect, test } from "vite-plus/test";
 
 import { formatTimeSlot } from "#lib/i18n/format.ts";
@@ -15,7 +14,7 @@ import {
 	users,
 	value,
 } from "./app.ts";
-import { signedInPage } from "./portal-helpers.ts";
+import { sign, signedInPage } from "./portal-helpers.ts";
 
 const { north } = organizations;
 const app = useApp({ user: users.engineer, viewport: mobileViewport });
@@ -82,18 +81,6 @@ const siteOfOrder = (id: number) =>
 		 where o.id = ?`,
 		[id],
 	);
-
-/** Draws a squiggle on a signature pad, as a finger would. */
-async function sign(pad: Locator) {
-	await pad.scrollIntoViewIfNeeded();
-	const box = (await pad.boundingBox())!;
-	await app.page.mouse.move(box.x + 20, box.y + box.height / 2);
-	await app.page.mouse.down();
-	for (let i = 1; i <= 10; i++) {
-		await app.page.mouse.move(box.x + 20 + i * 20, box.y + box.height / 2 + (i % 2 ? -25 : 25));
-	}
-	await app.page.mouse.up();
-}
 
 /** The order numbers on the cards in a section of the list. */
 const cardsIn = (section: string) =>
