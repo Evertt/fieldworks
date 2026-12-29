@@ -449,7 +449,6 @@ export const orderWork = tenantTable(
 	{
 		orderId: integer("order_id").primaryKey(),
 		text: text("text").notNull(),
-		revision: integer("revision").notNull(),
 	},
 	(table) => [
 		index("order_work_organization_order").on(table.organizationId, table.orderId),

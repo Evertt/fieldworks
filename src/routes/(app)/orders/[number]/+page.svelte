@@ -29,6 +29,7 @@
 		TypeLabel,
 		UnitsCard,
 		WorkCheckCard,
+		WorkPerformed,
 		WorkReport,
 	} from "#lib/orders/components.ts";
 	import { points } from "#lib/orders/extensions.ts";
@@ -178,7 +179,10 @@
 			/>
 		{/if}
 		{#if isDoneOrder(order.status)}
-			<WorkCheckCard number={order.number} />
+			<WorkCheckCard number={order.number} workPerformed={data.workPerformed} />
+		{:else if data.workPerformed}
+			<Card.Root><Card.Content><WorkPerformed text={data.workPerformed} /></Card.Content></Card.Root
+			>
 		{/if}
 		<JobDetails {order} site={data.sites[0]} contact />
 		<OrderLinesCard {order} totals={data.totals} />

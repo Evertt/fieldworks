@@ -422,6 +422,10 @@ describe("deleting an order", () => {
 			"insert into checklist_result(organization_id,checklist_id,text,position) values(?,?,'Point',0)",
 			[org, checklist],
 		);
+		await rows(
+			"insert into order_work(organization_id,order_id,text) values(?,?,'Adjusted the valve')",
+			[org, id],
+		);
 		await rows("insert into order_note(organization_id,order_id,text) values(?,?,'Note')", [
 			org,
 			id,
@@ -465,6 +469,7 @@ describe("deleting an order", () => {
 				"order_unit",
 				"order_line",
 				"order_note",
+				"order_work",
 				"order_photo",
 				"order_site",
 				"order_document",

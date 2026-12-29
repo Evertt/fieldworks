@@ -38,6 +38,7 @@
 		SignOff,
 		TimeCard,
 		WorkOrderLink,
+		WorkPerformed,
 	} from "#lib/orders/components.ts";
 	import {
 		fieldActions,
@@ -70,6 +71,7 @@
 	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
 	import VisitProgress from "./visit-progress.svelte";
+	import WorkEditor from "./work-editor.svelte";
 
 	let { params }: PageProps = $props();
 
@@ -103,6 +105,7 @@
 			: undefined,
 	);
 	const actions = $derived(fieldActions(order.status));
+	const canReport = $derived(data.workRevision !== undefined && me.noteOwner === data.noteOwner);
 
 	/*
 	 * In the mobile app the order's page is short, and leads on to its time, photos and so on, each a
@@ -151,6 +154,7 @@
 	// The order and customer key the form. Scheduling, contacts and internal notes can
 	// change independently of the work the two people are signing for.
 	watchSignedWork(m.portal_work_changed, () => [order.description, order.customerRemarks]);
+	watchSignedWork(m.portal_report_review, () => data.workPerformed);
 	watchSignedWork(m.portal_equipment_changed, () => [
 		signedRows(data.sites, (site) => [
 			site.id,
@@ -383,8 +387,26 @@
 	/>
 </div>
 
-<!-- (The app's row to it shows once a module has something here: `native.css`.) -->
 <div class={on("work")} id="visit-work" data-part-work>
+	<div class="contents">
+		{#if canReport}
+			{#key [signing, data.noteOwner].join("/")}
+				<WorkEditor
+					editable={actions.work}
+					{order}
+					owner={data.noteOwner}
+					text={data.workPerformed}
+					revision={data.workRevision}
+				/>
+			{/key}
+		{/if}
+	</div>
+	<div class="contents">
+		{#if (!actions.work || !canReport) && data.workPerformed}
+			<Card.Root><Card.Content><WorkPerformed text={data.workPerformed} /></Card.Content></Card.Root
+			>
+		{/if}
+	</div>
 	<ExtensionSlot
 		point={orderParts}
 		onfailure={progress.failed}
@@ -423,6 +445,7 @@
 				<Card.Description>{m.portal_complete_description()}</Card.Description>
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-6">
+				<WorkPerformed text={data.workPerformed} />
 				{#if !data.time.length && !order.laborHours}
 					<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
 						<p>{m.portal_time_first()}</p>
@@ -443,13 +466,14 @@
 				{#key signing}
 					<CompleteForm
 						bind:this={completion}
+						reviewedWork={data.workRevision}
 						customerId={order.customerId}
 						email={customer.email}
 						orderId={order.id}
 						contactName={customer.contactName}
 						engineerName={me.name}
 						{partsChanged}
-						saving={!!edit?.pending()}
+						saving={!!edit?.pending() || !!edit?.beforeCompletion}
 						ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
 					/>
 				{/key}

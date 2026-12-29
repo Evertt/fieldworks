@@ -76,7 +76,10 @@ export const earlierOrder = (number: string, earlier: string) =>
 			tx.select(columns).from(order).where(scope.where),
 			readWorkRecord(scope, tx),
 		]);
-		const { units, notes, engineer, colleagues } = orNotFound(record, m.portal_earlier_not_found());
+		const { units, notes, engineer, colleagues, workPerformed } = orNotFound(
+			record,
+			m.portal_earlier_not_found(),
+		);
 		const unitIds = units.map((unit) => unit.id);
 		const parts = await collect(workOrderParts, {
 			orderId: job.id,
@@ -88,6 +91,7 @@ export const earlierOrder = (number: string, earlier: string) =>
 			order: { ...job, units },
 			workers: [engineer, ...colleagues.map(({ name }) => name)].filter((name) => name !== null),
 			notes,
+			workPerformed,
 			parts: parts.flat(),
 		};
 	});

@@ -10,7 +10,7 @@ import {
 	getPortalSite,
 	getPortalSiteReport,
 } from "#routes/(customer)/portal/sites/sites.remote.ts";
-import { completeWork } from "#routes/(field)/my/portal.remote.ts";
+import { completeWork, getMyOrder, saveWorkPerformed } from "#routes/(field)/my/portal.remote.ts";
 import { GET as documentFile } from "#routes/documents/order/[id]/+server.ts";
 import { GET as photo } from "#routes/photos/[id]/+server.ts";
 import { GET as pdf } from "#routes/work-orders/[id]/+server.ts";
@@ -40,6 +40,7 @@ vi.mock("#lib/server/files/photos.ts", () => {
 });
 
 const number = "ORD-SITES";
+const report = "D-18 rollers replaced";
 const limited = north.customer;
 const full = { ...shltr.customer, organization: limited.organization };
 const unknown = "visitor@example.org";
@@ -121,6 +122,18 @@ beforeAll(async () => {
 		`insert into order_note(organization_id, order_id, text) values('org-north',?,'Private notes')`,
 		[id],
 	);
+	const revised = await as(north.engineer, async () => {
+		const { noteOwner, workRevision } = await data(getMyOrder, number);
+		return submit(saveWorkPerformed, {
+			id: String(id),
+			customerId: String(customerId),
+			owner: noteOwner,
+			revision: String(workRevision),
+			text: report,
+		});
+	});
+	expect(revised.status).toBe(200);
+	expect((await as(full, () => data(getPortalOrder, number))).workPerformed).toBeNull();
 	const open = await as(limited, () => data(getPortalSite, String(first)));
 	expect(open.open.find((o) => o.number === number)?.description).toContain("other sites");
 	expect(
@@ -128,6 +141,7 @@ beforeAll(async () => {
 			submit(completeWork, {
 				id: String(id),
 				customerId: String(customerId),
+				reviewedWork: String(revised.data),
 				signerName: "On site",
 				signature: drawn,
 				engineerSignature: drawn,
@@ -157,13 +171,17 @@ test("the list, order, gallery, timeline, documents and actual PDF agree about b
 			const detail = await data(getPortalOrder, number);
 			const list = (await data(getPortalOrders)).find((o) => o.number === number);
 			const timeline = await data(getPortalUnitTimeline, { serial: "D-17" });
-			const report = await data(getPortalSiteReport, { id: String(first) });
-			const reported = report.orders.find((o) => o.number === number);
+			const siteReport = await data(getPortalSiteReport, { id: String(first) });
+			const reported = siteReport.orders.find((o) => o.number === number);
 			expect(reported).toBeDefined();
 			const { documents } = await data(getOrderDocuments, number);
 			const response = await file(pdf, id);
 			const printed = pdfTexts(new Uint8Array(await response.arrayBuffer())).join(" ");
 			const whole = actor === full;
+			expect(detail.workPerformed).toBe(whole ? report : null);
+			expect(detail).not.toHaveProperty("workRevision");
+			expect(printed.split(report)).toHaveLength(whole ? 2 : 1);
+			expect(printed.includes("Work performed")).toBe(whole);
 			expect(detail.order.photos.map((p) => p.id)).toEqual(whole ? photos : []);
 			expect(documents.map((d) => d.id)).toEqual(whole ? [documentId] : []);
 			for (const output of [
@@ -207,6 +225,7 @@ test("mixed completion and resend attach a full PDF only for a verified reader, 
 			expect(mail.text).toContain("/portal/orders/" + number);
 			if (to === full.email) {
 				const text = pdfTexts(mail.attachments![0].content).join(" ");
+				expect(text.split(report)).toHaveLength(2);
 				expect(text).toContain("D-17 roller");
 				expect(text).toContain("D-18 advice");
 				expect(text).not.toContain("Private notes");

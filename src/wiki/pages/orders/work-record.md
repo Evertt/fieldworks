@@ -28,7 +28,11 @@ If you usually drive straight back on single-job days, you can remember that cho
 
 If your company counts kilometres once per vehicle and you shared a van, choose **Rode with** beside your colleague's name. It appears when one colleague has recorded the outbound drive. It copies their minutes there and sets your outbound distance to zero. Enter the return separately. If your company counts each person's kilometres, enter your own distance.
 
-The signing screen also shows unsaved changes. Choose **Save and continue** to include the change. If you leave or complete the job without saving, you may lose it.
+Under **Work performed**, briefly describe what you did. This field is optional. Everyone on the crew shares one text across visits and days. Choose **Save work performed** and review it above the signatures. A change to the saved text clears both signatures. If a colleague saved a change in the meantime, compare the two versions. Choose **Keep editing my text** to combine the changes before saving, or **Use saved text** to drop your draft.
+
+The office sees this text on the order and, after completion, in the work order check. The app keeps it out of the AI model. Once complete, contacts who can see the whole order and engineers who can look up earlier work for this customer can read it too. Keep internal information in notes. The report stays with the order. After deletion you can recover both for 30 days unless the order is permanently deleted sooner.
+
+The signing screen also shows unsaved changes. Choose **Save and continue** to include the change. You must save or discard any change to **Work performed** before completing the job. Leaving the page can lose unsaved changes.
 
 In **Still to do**, look for the warning under the count. Even an answered check needs attention if you rejected it without saying why. Select the unit to go straight to the missing explanation.
 
@@ -142,8 +146,8 @@ checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude 
 findings as data and writes the verdict, the reasons and the follow-up. Without a key the rules
 answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={80}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={438}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={84}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={449}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

@@ -35,6 +35,8 @@ It's made when someone opens or mails it, from the order as it is then. A copy i
 a correction the office can send a new one. A contact opens only their finished orders, with only the
 units at their sites. For a single site, the engineer can also send a PDF to someone without an account. When several sites are involved, only an active contact with access to all of them gets the full PDF. A separate meeting site counts too.
 
+When an engineer fills in **Work performed**, the same text appears on the printout, in the PDF and in the attachment. Contacts limited to some of the sites on the order never see this section. Private notes stay with the office and engineers.
+
 Each recipient gets a separate email. Anyone ineligible for the PDF gets only a portal link. Signing in shows just the details they can see. The link grants no access. Resending checks each recipient again.
 
 ## The page to print
@@ -83,7 +85,7 @@ units shown. It draws with `pdfSheet()`, which invoices use too, so it needs no 
 - <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={26}><code>workOrderPdf()</code></SourceLink>
 - <SourceLink path="src/lib/server/pdf.ts" line={48}><code>pdfSheet()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={21}><code>loadWorkOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={192}><code>printedWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={201}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">the printed page</SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

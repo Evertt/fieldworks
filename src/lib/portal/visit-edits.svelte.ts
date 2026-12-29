@@ -16,6 +16,8 @@ interface Edit {
 	label: () => string;
 	detail?: () => string;
 	point?: () => number;
+	/** A shared report must be saved or discarded before completing this job. */
+	beforeCompletion?: boolean;
 	dirty: () => boolean;
 	pending: () => number | boolean;
 	canSave?: () => boolean;
@@ -40,7 +42,10 @@ const [current, provide] = createContext<{
 export function provideVisitEdits(changed: () => void, invalidate: (reason: string) => void) {
 	const forms = new SvelteSet<VisitEdit>();
 	provide({ forms, changed, invalidate });
-	return () => [...forms].find(needsAttention);
+	return () => {
+		const edits = [...forms].filter(needsAttention);
+		return edits.find((entry) => entry.beforeCompletion) ?? edits[0];
+	};
 }
 
 /** Compare only saved work, ignoring refreshes and successful saves of the same values.

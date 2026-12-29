@@ -24,6 +24,7 @@ import {
 	alongside,
 	engineerWork,
 	writeFieldNote,
+	writeWorkPerformed,
 	myDaysOn,
 	orderCommitted,
 	photosOf,
@@ -32,7 +33,7 @@ import {
 	visitOf,
 } from "#lib/orders/server/index.ts";
 import { visitSequence } from "#lib/portal/extensions.ts";
-import { id, laborHours, omittableText, text } from "#lib/schema.ts";
+import { hiddenInt, id, laborHours, omittableText, text, textMax } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import {
 	currentEngineer,
@@ -212,6 +213,8 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	]);
 	return {
 		noteOwner: noteOwner(),
+		workPerformed: record.workPerformed,
+		workRevision: record.workRevision,
 		order: { ...found, units },
 		/** The days of a job of several that are theirs, if not all. */
 		workerDays: ownDays.get(found.id) ?? null,
@@ -315,7 +318,27 @@ export const sendQueuedNote = forEngineers.command(
 	},
 );
 
+export const saveWorkPerformed = forEngineers.form(
+	v.object({
+		id: id(),
+		customerId: id(),
+		owner: v.string(),
+		revision: hiddenInt({ min: 0 }),
+		text: v.pipe(
+			v.string(),
+			v.transform((text) => text.replaceAll("\r\n", "\n").trim()),
+			textMax(1000),
+		),
+	}),
+	async (input) => {
+		const { number, revision } = await writeWorkPerformed(input);
+		await getMyOrder(number).refresh();
+		return revision;
+	},
+);
+
 const completeFields = v.object({
+	reviewedWork: v.optional(hiddenInt({ min: 0 })),
 	...signedMailFields,
 	signerName: omittableText(200),
 	signature: optionalSignature(),
@@ -372,13 +395,13 @@ export const completeWork = forEngineers.form(
 			}),
 		),
 	),
-	async ({ id, signoff, seenEngineer, ...mail }, issue) => {
+	async ({ id, signoff, seenEngineer, reviewedWork, ...mail }, issue) => {
 		// A rename can reach the server before the live update reaches the phone.
 		if (seenEngineer !== undefined && seenEngineer !== (await currentEngineer()).name.trim()) {
 			await getCurrentUser().refresh();
 			invalid(issue.engineerSignature(m.portal_engineer_name_changed()));
 		}
-		const { number, delivered } = await completeJob(id, signoff, mail);
+		const { number, delivered } = await completeJob(id, signoff, mail, reviewedWork);
 		refreshMyOrder(number);
 		return delivered;
 	},

@@ -20,6 +20,7 @@ export { default as OrderPhotos } from "./ui/order-photos.svelte";
 export { default as OrderTags } from "./ui/order-tags.svelte";
 export { default as SignOff } from "./ui/sign-off.svelte";
 export { default as TypeLabel } from "./ui/type-label.svelte";
+export { default as WorkPerformed } from "./ui/work-performed.svelte";
 export { default as WorkOrderLink } from "./ui/work-order-link.svelte";
 export { default as WorkOrderPart } from "./ui/work-order-part.svelte";
 export { default as WorkUnits } from "./ui/work-units.svelte";

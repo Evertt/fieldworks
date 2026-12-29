@@ -1,0 +1,177 @@
+<script lang="ts">
+	import { watch } from "runed";
+	import { tick } from "svelte";
+	import { toast } from "svelte-sonner";
+
+	import FormField from "#lib/components/form/form-field.svelte";
+	import { withoutValue } from "#lib/components/form/line-items.svelte.ts";
+	import SubmitButton from "#lib/components/form/submit-button.svelte";
+	import { ran } from "#lib/components/form/submitted.ts";
+	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
+
+	import { checkCompletion, saveWorkPerformed } from "../portal.remote.ts";
+
+	let {
+		editable,
+		order,
+		owner,
+		text,
+		revision,
+	}: {
+		editable: boolean;
+		order: { id: number; customerId: number };
+		owner: string;
+		text: string | null;
+		revision: number;
+	} = $props();
+
+	// Keep the version the engineer started from, including during live updates.
+	const form = $derived(saveWorkPerformed.for([order.id, order.customerId, owner].join("/")));
+	let draft = $state.raw<{ text: string; revision: number }>();
+	const saved = $derived(text ?? "");
+	const dirty = $derived(draft !== undefined && draft.text.trim() !== saved);
+	const conflict = $derived(dirty && draft?.revision !== revision && !form.pending);
+	let refused = $state<number>();
+	const stale = $derived(dirty && refused === revision);
+	const refresh = () => ran(checkCompletion(String(order.id)));
+	const discard = () => (draft = undefined);
+
+	async function copy() {
+		const value = draft?.text;
+		if (value && (await ran(() => navigator.clipboard.writeText(value))))
+			toast.success(m.portal_report_copied());
+	}
+
+	// A whitespace-only change or an identical save by a colleague isn't an outstanding draft.
+	watch.pre(
+		() => saved,
+		(next, before) => {
+			if (!form.pending && draft && (draft.text.trim() === before || draft.text.trim() === next))
+				discard();
+		},
+		{ lazy: true },
+	);
+
+	function change(value: string) {
+		draft =
+			!form.pending && value === saved
+				? undefined
+				: {
+						text: value,
+						revision: draft && (dirty || form.pending) ? draft.revision : revision,
+					};
+	}
+
+	const edit = visitForm({
+		label: m.orders_work_performed,
+		beforeCompletion: true,
+		pending: () => form.pending,
+		dirty: () => dirty,
+		canSave: () => !conflict && !stale,
+		checkSaved: async () => {
+			await checkCompletion(String(order.id));
+			await tick();
+			if (!dirty) discard();
+		},
+		discard,
+	});
+</script>
+
+{#if editable}
+	<Card.Root>
+		<Card.Content>
+			<form
+				{@attach edit.register}
+				{...form.enhance(async (instance) => {
+					if (!dirty || conflict || stale || form.pending > 1) return;
+					const sent = draft;
+					if (!(await edit.save(instance.submit))) {
+						// Kit omits server refreshes from validation responses.
+						if (instance.element.isConnected && form.fields.revision.issues()?.length) {
+							refused = sent?.revision;
+							await refresh();
+						}
+						return;
+					}
+					if (!instance.element.isConnected) return;
+					if (sent === draft || !dirty) discard();
+					else if (draft && instance.result !== undefined)
+						draft = { ...draft, revision: instance.result };
+					toast.success(m.portal_report_saved());
+				})}
+				class="flex flex-col gap-3"
+			>
+				<input {...form.fields.id.as("hidden", String(order.id))} />
+				<input {...form.fields.customerId.as("hidden", String(order.customerId))} />
+				<input {...form.fields.owner.as("hidden", owner)} />
+				<input {...form.fields.revision.as("hidden", String(draft?.revision ?? revision))} />
+				<FormField
+					label={m.orders_work_performed()}
+					issues={form.fields.text.issues()}
+					description={m.portal_report_hint()}
+				>
+					{#snippet children({ id })}
+						<Textarea
+							{id}
+							{...withoutValue(form.fields.text.as("text"))}
+							bind:value={() => draft?.text ?? saved, change}
+							rows={3}
+							maxlength={1000}
+						/>
+					{/snippet}
+				</FormField>
+				{#if conflict}
+					<p role="alert" class="text-sm text-destructive">{m.portal_report_conflict()}</p>
+					<div class="rounded-lg bg-muted p-3 text-sm">
+						<p class="font-medium">{m.portal_report_latest()}</p>
+						<p class="wrap-anywhere whitespace-pre-wrap">{saved || m.portal_report_empty()}</p>
+					</div>
+					<Button
+						type="button"
+						class="h-auto min-h-12 whitespace-normal"
+						onclick={() => {
+							if (draft) draft = { ...draft, revision };
+						}}>{m.portal_report_keep()}</Button
+					>
+					<Button
+						type="button"
+						variant="outline"
+						class="h-auto min-h-12 whitespace-normal"
+						onclick={discard}>{m.portal_report_use()}</Button
+					>
+				{:else}
+					<Field.FieldError errors={form.fields.issues()} />
+					{#if stale}
+						<p role="alert" class="text-sm text-destructive">{m.portal_report_conflict()}</p>
+					{/if}
+				{/if}
+				{#if edit.uncertain()}
+					<Button type="button" disabled={edit.checking} onclick={edit.checkSaved}
+						>{m.common_check_saved()}</Button
+					>
+				{:else if stale}
+					<Button type="button" onclick={refresh}>{m.common_check_saved()}</Button>
+				{:else}
+					<SubmitButton
+						variant="outline"
+						size="lg"
+						class="h-auto min-h-12 whitespace-normal"
+						disabled={!dirty || conflict}
+						pending={form.pending}
+					>
+						{m.portal_report_save()}
+					</SubmitButton>
+				{/if}
+			</form>
+		</Card.Content>
+	</Card.Root>
+{:else if dirty && draft?.text.trim()}
+	<Card.Root>
+		<Card.Content class="flex flex-col gap-3">
+			<p role="status">{m.portal_report_closed()}</p>
+			<p class="wrap-anywhere whitespace-pre-wrap select-all">{draft.text}</p>
+			<Button type="button" onclick={copy}>{m.common_token_copy()}</Button>
+			<Button type="button" variant="outline" onclick={discard}>{m.portal_edit_discard()}</Button>
+		</Card.Content>
+	</Card.Root>
+{/if}

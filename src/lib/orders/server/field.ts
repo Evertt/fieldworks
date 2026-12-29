@@ -1,17 +1,20 @@
-import { and } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
 import { visible } from "#lib/server/access/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { outdated } from "#lib/server/activity/version.ts";
+import { outdated, workReportRevision } from "#lib/server/activity/version.ts";
 import {
+	currentTenant,
+	inTenant,
+	noteOwner,
 	engineerOrderNotFound,
 	idInTenant,
 	type OrderRef,
 	orderNamed,
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { order } from "#lib/server/db/schema.ts";
+import { order, orderWork } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { type FieldAction, fieldActions, fieldRefusal } from "../lifecycle.ts";
@@ -46,17 +49,73 @@ export async function findEngineerOrder(
 export const moveJob = async (id: number, verb: "depart" | "start") =>
 	(await db.transaction((tx) => transitionOrder(tx, { verb, id }))).number;
 
+/** Read inside the same transaction that checks the assignment and commits a save or signature. */
+async function savedWork(tx: Transaction, orderId: number) {
+	const [work] = await tx
+		.select({ text: orderWork.text, revision: workReportRevision(orderWork.orderId) })
+		.from(orderWork)
+		.where(and(inTenant(orderWork), eq(orderWork.orderId, orderId)));
+	return work ?? { text: "", revision: 0 };
+}
+
+/** A single report for this crew, even on a job of several days. */
+export const writeWorkPerformed = (input: {
+	id: number;
+	customerId: number;
+	owner: string;
+	revision: number;
+	text: string;
+}) =>
+	db.transaction(async (tx) => {
+		const job = await findEngineerOrder(tx, { id: input.id }, "work");
+		if (job.customerId !== input.customerId || input.owner !== noteOwner())
+			throw new Refused(m.common_save_changed());
+		const work = await savedWork(tx, job.id);
+		if (work.text === input.text) return { number: job.number, revision: work.revision };
+		if (work.revision !== input.revision)
+			throw new Refused({ path: ["revision"], message: m.portal_report_conflict() });
+		const values = { text: input.text };
+		await tx
+			.insert(orderWork)
+			.values({
+				organizationId: currentTenant().organizationId,
+				orderId: job.id,
+				...values,
+			})
+			.onConflictDoUpdate({
+				target: orderWork.orderId,
+				set: values,
+				setWhere: inTenant(orderWork),
+			});
+		// Record the change without copying customer-facing prose into the activity log.
+		await recordActivity(tx, {
+			action: "work_reported",
+			subject: orderSubject(job),
+		});
+		return { number: job.number, revision: (await savedWork(tx, job.id)).revision };
+	});
+
 /**
  * Completes a job under way with its sign-off, and mails the work order to whoever `mail` names, in
  * one transaction. Answers its number, and whether the mail went out to everyone (it does when there
  * was none to send).
  */
-export async function completeJob(id: number, signoff: SignedWork, mail: Omit<SignedMail, "id">) {
+export async function completeJob(
+	id: number,
+	signoff: SignedWork,
+	mail: Omit<SignedMail, "id">,
+	reviewedWork?: number,
+) {
 	const { number, delivered } = await db.transaction(async (tx) => {
 		// What was signed was for the customer the engineer saw.
 		const { customerId } = await findEngineerOrder(tx, { id });
 		if (mail.customerId !== undefined && mail.customerId !== customerId)
 			throw outdated(m.common_save_changed());
+		// Older apps have no report to review. Never let them sign one unseen.
+		const work = await savedWork(tx, id);
+		if (reviewedWork === undefined && work.text) throw new Refused(m.portal_report_update());
+		if (reviewedWork !== undefined && reviewedWork !== work.revision)
+			throw new Refused({ path: ["reviewedWork"], message: m.portal_report_review() });
 		const finished = await transitionOrder(tx, { verb: "complete", id, signoff });
 		const mailing = mail.mailCustomer || mail.recipients.length > 0;
 		return {

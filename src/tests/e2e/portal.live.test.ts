@@ -1,7 +1,17 @@
 import type { Page } from "playwright";
 import { expect, test } from "vite-plus/test";
 
-import { baseURL, hydrated, mobileViewport, organizations, rows, useApp, users } from "./app.ts";
+import {
+	baseURL,
+	fixture,
+	hydrated,
+	isRemote,
+	mobileViewport,
+	organizations,
+	rows,
+	useApp,
+	users,
+} from "./app.ts";
 import { signBoth, signedInPage, signingJob } from "./portal-helpers.ts";
 
 const { north } = organizations;
@@ -158,5 +168,186 @@ test("the office renaming the signing engineer clears only their signature", asy
 	} finally {
 		await rename(original);
 		await office.context().close();
+	}
+});
+
+test("work performed stays a draft until acknowledged, then changes what both people sign", async () => {
+	const { page } = app;
+	const job = await signingJob("LIVE-108");
+	await app.go(`/my/${job.number}`);
+	const field = page.getByLabel("Work performed", { exact: true });
+	const marks = await signBoth(page);
+	const signed = await marks();
+	const guard = page.locator("#complete [data-visit-edit]");
+	const first = "Adjusted the gate.";
+	const final = "Adjusted the gate and checked the rollers.";
+	await field.fill(first);
+	await guard.getByText("Unsaved changes · Work performed").waitFor();
+	expect(await marks()).toEqual(signed);
+	await page.route(
+		(url) => isRemote(url.href, "saveWorkPerformed"),
+		async (route) => {
+			await field.fill(final);
+			await route.continue();
+		},
+		{ times: 1 },
+	);
+	await guard.getByRole("button", { name: "Save and continue" }).click();
+	await app.toast("Work performed saved");
+	expect(await field.inputValue()).toBe(final);
+	await page.locator("#complete [data-work-performed]").getByText(first).waitFor();
+	await expect.poll(marks).toEqual(["", ""]);
+	await page.getByRole("button", { name: "Save work performed" }).click();
+	await guard.waitFor({ state: "detached" });
+	await app.go(`/my/${job.number}`);
+	expect(await field.inputValue()).toBe(final);
+	const review = page.locator("#complete [data-work-performed]");
+	await review.getByText(final).waitFor();
+	const check = await signBoth(page);
+	const second = await check();
+	await page.getByLabel("Add a note").fill("Private reminder");
+	await page.getByRole("button", { name: "Add note" }).click();
+	await app.toast("Note added");
+	expect(await check()).toEqual(second);
+	await page.getByRole("button", { name: "Complete job" }).click();
+	await app.toast("Job completed");
+	await field.waitFor({ state: "detached" });
+	expect(await rows("select text from order_work where order_id=?", [job.id])).toEqual([
+		{ text: final },
+	]);
+	expect(
+		await rows(
+			"select count(*) as changes from activity where subject_type='order' and action='work_reported' and subject_id=?",
+			[String(job.id)],
+		),
+	).toEqual([{ changes: 2 }]);
+	for (const [actor, path] of [
+		[users.admin, "/orders/"],
+		[users.northCustomer, "/portal/orders/"],
+	] as const) {
+		const { page: reader } = await signedInPage(app, actor);
+		try {
+			await reader.goto(baseURL + path + job.number);
+			await hydrated(reader);
+			await reader.locator("[data-work-performed]").getByText(final).waitFor();
+			expect(await reader.getByText(final, { exact: true }).count()).toBe(1);
+			if (actor === users.admin)
+				await reader.locator("[data-work-check] [data-work-performed]").waitFor();
+			else expect(await reader.getByText("Private reminder").count()).toBe(0);
+		} finally {
+			await reader.context().close();
+		}
+	}
+});
+
+test("a missed live update refreshes the report on refusal without losing the draft", async () => {
+	const { page } = app;
+	const job = await signingJob("LIVE-109");
+	await app.go(`/my/${job.number}`);
+	const field = page.getByLabel("Work performed", { exact: true });
+	const finish = page.getByRole("button", { name: "Complete job" });
+	const save = page.getByRole("button", { name: "Save work performed" });
+	const review = page.locator("#complete [data-work-performed]");
+	await field.fill("Checked rollers.");
+	expect(await finish.isEnabled()).toBe(false);
+	// A colleague's saved report, with no feed event reaching this tab.
+	const logReport = () =>
+		fixture(
+			"insert into activity(organization_id,user_name,action,subject_type,subject_id,subject_label) values(?,'','work_reported','order',?,?)",
+			[north.id, String(job.id), job.number],
+		);
+	await fixture(
+		"insert into order_work(organization_id,order_id,text) values(?,?,'Adjusted gate.')",
+		[north.id, job.id],
+	);
+	await logReport();
+	await page.route(
+		(url) => isRemote(url.href, "checkCompletion"),
+		(route) => route.abort("failed"),
+		{ times: 1 },
+	);
+	await app.expectingErrors(async () => {
+		await save.click();
+		await page.getByText(/The saved report has changed/).waitFor();
+	});
+	expect(await field.inputValue()).toBe("Checked rollers.");
+	await page.locator("#visit-work").getByRole("button", { name: "Check saved work" }).click();
+	await page.getByText("Latest saved text").waitFor();
+	expect(await field.inputValue()).toBe("Checked rollers.");
+	await review.getByText("Adjusted gate.").waitFor();
+	await page.getByRole("button", { name: "Keep editing my text" }).click();
+	const combined = "Adjusted gate. Checked rollers.";
+	await field.fill(combined);
+	await save.click();
+	await app.toast("Work performed saved");
+	await review.getByText(combined).waitFor();
+	const marks = await signBoth(page);
+	await fixture("update order_work set text='Checked lock.' where order_id=?", [job.id]);
+	await logReport();
+	await finish.click();
+	await review.getByText("Checked lock.").waitFor();
+	await expect.poll(marks).toEqual(["", ""]);
+	await signBoth(page);
+	await finish.click();
+	await app.toast("Job completed");
+});
+
+test("checking a lost acknowledgement keeps text typed in the meantime", async () => {
+	const { page } = app;
+	const job = await signingJob("LIVE-110");
+	await app.go(`/my/${job.number}`);
+	const field = page.getByLabel("Work performed", { exact: true });
+	const save = page.getByRole("button", { name: "Save work performed" });
+	await field.fill("Checked rollers.");
+	await page.route(
+		(url) => isRemote(url.href, "saveWorkPerformed"),
+		async (route) => {
+			await field.fill("Checked rollers and lock.");
+			await route.fetch();
+			await route.abort("failed");
+		},
+		{ times: 1 },
+	);
+	await app.expectingErrors(async () => {
+		await save.click();
+		await page.getByText("Latest saved text").waitFor();
+	});
+	expect(await field.inputValue()).toBe("Checked rollers and lock.");
+	await page.getByRole("button", { name: "Keep editing my text" }).click();
+	await save.click();
+	await app.toast("Work performed saved");
+	expect(await rows("select text from order_work where order_id=?", [job.id])).toEqual([
+		{ text: "Checked rollers and lock." },
+	]);
+	expect(
+		await rows(
+			"select count(*) as changes from activity where subject_type='order' and action='work_reported' and subject_id=?",
+			[String(job.id)],
+		),
+	).toEqual([{ changes: 2 }]);
+});
+
+test("a completion on another device leaves unsaved work available to copy only", async () => {
+	const { page } = app;
+	const job = await signingJob("LIVE-111");
+	await app.go("/my/" + job.number);
+	const draft = "Replace this roller next week.";
+	await page.getByLabel("Work performed", { exact: true }).fill(draft);
+	const other = await page.context().newPage();
+	try {
+		await other.goto(baseURL + "/my/" + job.number);
+		await hydrated(other);
+		await signBoth(other);
+		await other.getByRole("button", { name: "Complete job" }).click();
+		await page.getByText(/Your draft was not saved/).waitFor();
+		await page.getByText(draft, { exact: true }).waitFor();
+		const work = page.locator("#visit-work");
+		expect(await work.getByRole("button", { name: "Copy", exact: true }).isVisible()).toBe(true);
+		expect(await work.getByRole("button", { name: "Save work performed" }).count()).toBe(0);
+		expect(await rows("select text from order_work where order_id=?", [job.id])).toEqual([]);
+		await work.getByRole("button", { name: "Discard changes" }).click();
+		await page.getByText(draft, { exact: true }).waitFor({ state: "detached" });
+	} finally {
+		await other.close();
 	}
 });

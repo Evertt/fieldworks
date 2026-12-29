@@ -176,6 +176,7 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 	return {
 		order: { ...portalOrder(found), engineer, units, photos, ...progress },
 		sites: record.sites,
+		workPerformed: record.workPerformed,
 		signoff,
 		unsigned,
 	};

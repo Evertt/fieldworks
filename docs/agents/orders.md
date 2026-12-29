@@ -248,6 +248,19 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   `#lib/orders/components.ts`; a unit's line under its title is `unitLine(unit, { category, site,
 location })` (`#lib/equipment/index.ts`), the extras the page shows, always in that order.
 
+### Work performed
+
+The assigned crew shares one optional report in `order_work`. `writeWorkPerformed()` checks the
+order, customer, account and revision in the save transaction, including on clear. Only a
+change to the text advances the revision, the id of the latest `work_reported` entry on the order.
+The log never gets the text. `completeJob()`
+checks the reviewed revision again before signing. An older client can complete only when
+there is no report to review.
+
+The work record checks `wholeOrder()` for the shared text. The customer portal shows it only
+after completion. The office check displays the same report to the planner without including
+it in model input. Keep private notes and planning remarks separate.
+
 ### Earlier work for a customer
 
 An engineer with an order for a customer reads what was done there before, by anyone:

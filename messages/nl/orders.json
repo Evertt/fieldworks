@@ -75,6 +75,7 @@
 	"orders_detail_name": "Naam",
 	"orders_detail_hourly_rate": "Uurtarief",
 	"orders_no_engineer": "Nog geen monteur toegewezen.",
+	"orders_work_performed": "Uitgevoerd werk",
 	"orders_report_title": "Werkbon",
 	"orders_report_description": "Vastgelegd door de monteur ter plaatse.",
 	"orders_signoff_signed": "Afgetekend door {name} op {date}",

@@ -68,6 +68,10 @@ beforeAll(async () => {
 		[job.customerId, erik],
 	);
 	await rows(
+		"insert into order_work (organization_id,order_id,text) values (?,?,'Adjusted the valve')",
+		[northId, theirs.id],
+	);
+	await rows(
 		`insert into order_note (organization_id, order_id, text) values (?, ?, 'The valve sticks')`,
 		[northId, theirs.id],
 	);
@@ -106,6 +110,7 @@ describe("an engineer with an order for the customer", () => {
 			data(getEarlierOrder, { number: job.number, earlier: theirs.number }),
 		);
 		expect(found.order.number).toBe(theirs.number);
+		expect(found.workPerformed).toBe("Adjusted the valve");
 		expect(found.workers.length).toBeGreaterThan(0);
 		expect(found.notes.map((note) => note.text)).toContain("The valve sticks");
 		const [material] = await rows<{ name: string }>(

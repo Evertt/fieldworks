@@ -18,10 +18,11 @@
 	import { formatCents, formatNumber } from "#lib/i18n/index.ts";
 
 	import { orderPriorityDisplay } from "../display.ts";
+	import WorkPerformed from "../ui/work-performed.svelte";
 	import { verdictDisplay } from "./verdicts.ts";
 	import { createFollowUp, getWorkCheck } from "./work-check.remote.ts";
 
-	let { number }: { number: string } = $props();
+	let { number, workPerformed }: { number: string; workPerformed: string | null } = $props();
 
 	const check = $derived(await getWorkCheck(number));
 
@@ -71,6 +72,7 @@
 			</Card.Action>
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-4 text-sm">
+			<WorkPerformed text={workPerformed} />
 			{#if check.summary}
 				<p>{check.summary}</p>
 			{/if}

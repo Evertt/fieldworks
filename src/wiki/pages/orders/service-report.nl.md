@@ -32,6 +32,8 @@ Hij wordt gemaakt als iemand hem opent of mailt, van de opdracht zoals die dan i
 kopie bewaard, dus na een correctie kan het kantoor een nieuwe sturen. Een klantcontact opent alleen
 zijn afgeronde opdrachten, met alleen de apparaten op zijn vestigingen. Bij één vestiging kan de monteur ook iemand zonder account een pdf sturen. Bij meerdere vestigingen krijgt alleen een actief klantcontact met toegang tot al die vestigingen de volledige pdf. Een apart gekozen ontmoetingsplek telt ook mee.
 
+Heeft de monteur **Uitgevoerd werk** ingevuld, dan staat dezelfde tekst op de werkbon, in de pdf en in de bijlage. Een klantcontact dat maar een deel van de vestigingen mag zien, krijgt de tekst nergens te zien. Interne notities blijven op kantoor en bij de monteurs.
+
 Elke ontvanger krijgt een eigen mail. Wie niet voor de pdf in aanmerking komt, krijgt alleen een link naar het klantportaal. Na inloggen zie je de gegevens die je mag bekijken. De link geeft geen extra toegang. Bij opnieuw versturen controleert de app de toegang opnieuw.
 
 ## De pagina om af te drukken
@@ -84,7 +86,7 @@ tekent hem als die is bewaard, en `/work-orders/[id]` geeft hem aan wie hem van 
 - <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={26}><code>workOrderPdf()</code></SourceLink>
 - <SourceLink path="src/lib/server/pdf.ts" line={48}><code>pdfSheet()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={21}><code>loadWorkOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={192}><code>printedWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={201}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">de afgedrukte pagina</SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

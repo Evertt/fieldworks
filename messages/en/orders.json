@@ -75,6 +75,7 @@
 	"orders_detail_name": "Name",
 	"orders_detail_hourly_rate": "Hourly rate",
 	"orders_no_engineer": "No engineer assigned yet.",
+	"orders_work_performed": "Work performed",
 	"orders_report_title": "Field report",
 	"orders_report_description": "Recorded by the engineer on site.",
 	"orders_signoff_signed": "Signed off by {name} on {date}",

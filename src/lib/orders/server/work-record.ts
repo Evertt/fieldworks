@@ -17,9 +17,10 @@ import {
 	unitColumns,
 	type UnitOf,
 } from "#lib/equipment/server/index.ts";
-import { doneOrderStatuses } from "#lib/models.ts";
+import { doneOrderStatuses, isDoneOrder } from "#lib/models.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { type Viewer, viewerAs } from "#lib/server/access/viewer.ts";
+import { workReportRevision } from "#lib/server/activity/version.ts";
 import {
 	atSites,
 	type CustomerAccess,
@@ -44,6 +45,7 @@ import {
 	orderPhoto,
 	orderSignoff,
 	orderSite,
+	orderWork,
 	user,
 } from "#lib/server/db/schema.ts";
 
@@ -53,6 +55,8 @@ import { listedUnitsOf } from "./units.ts";
 
 /** What an audience sees of the work record. */
 interface Policy {
+	/** Only the crew edits. Customers see the completed report for a whole order. */
+	report: "edit" | "read" | "completed";
 	/** The notes engineers wrote. */
 	notes: boolean;
 	/** The time registered on it. */
@@ -79,6 +83,7 @@ interface Policy {
 /** What each audience sees of an order's work record: the only place it's declared. */
 const audiences = {
 	office: {
+		report: "read",
 		notes: true,
 		time: true,
 		colleagues: "full",
@@ -88,6 +93,7 @@ const audiences = {
 		units: "office",
 	},
 	engineer: {
+		report: "edit",
 		notes: true,
 		time: true,
 		colleagues: "omit",
@@ -99,6 +105,7 @@ const audiences = {
 	// Of a colleague's done order, for whoever works for its customer now: what was found and done,
 	// not the time it took nor who signed, and of its sites what every engineer sees.
 	colleague: {
+		report: "read",
 		notes: true,
 		time: false,
 		colleagues: "name",
@@ -108,6 +115,7 @@ const audiences = {
 		units: "engineer",
 	},
 	customer: {
+		report: "completed",
 		notes: false,
 		time: false,
 		colleagues: "omit",
@@ -118,6 +126,7 @@ const audiences = {
 	},
 	// Handed to the customer: their view of its units.
 	workOrder: {
+		report: "read",
 		notes: false,
 		time: true,
 		colleagues: "name",
@@ -407,11 +416,13 @@ type UnitsOf<A extends Audience> = PolicyOf<A>["units"];
 
 /** The work record as audience `A` sees it: a key its table says no to isn't in the type. */
 export type WorkRecord<A extends Audience> = {
+	workPerformed: string | null;
 	/** In their order, each at its site. */
 	units: UnitOf<UnitsOf<A>>[];
 	/** Where the work is: the units' sites or the chosen site, with a single-site fallback. */
 	sites: SiteOf<UnitsOf<A>>[];
 } & (A extends "office" ? { siteId: number | null } : {}) &
+	(PolicyOf<A>["report"] extends "edit" ? { workRevision: number } : {}) &
 	(PolicyOf<A>["signoff"] extends true
 		? {
 				/** The sign-off with the customer's signature, or null. */
@@ -459,10 +470,15 @@ export async function readWorkRecords<A extends Audience>(
 			customerId: order.customerId,
 			siteId: orderSite.siteId,
 			whole: scope.whole,
+			status: order.status,
+			workPerformed: orderWork.text,
+			workRevision:
+				policy.report === "edit" ? workReportRevision(orderWork.orderId) : sql<number>`0`,
 			engineer: engineer.name,
 		})
 		.from(order)
 		.leftJoin(orderSite, and(eq(orderSite.orderId, order.id), sameTenant(orderSite, order)))
+		.leftJoin(orderWork, and(eq(orderWork.orderId, order.id), sameTenant(orderWork, order)))
 		.leftJoin(...tenantJoin(engineer, order.engineerId))
 		.where(scope.where);
 	if (!found.length) return new Map();
@@ -495,7 +511,12 @@ export async function readWorkRecords<A extends Audience>(
 			const record: Record<string, unknown> = {
 				units: own,
 				sites,
+				workPerformed:
+					one.whole && (policy.report !== "completed" || isDoneOrder(one.status))
+						? one.workPerformed || null
+						: null,
 			};
+			if (policy.report === "edit") record.workRevision = one.workRevision ?? 0;
 			if (signoffs) {
 				record.signoff = signed?.signature ? signoff : null;
 				record.unsigned = signed && !signed.signature ? signoff : null;

@@ -48,6 +48,7 @@ export async function loadWorkOrder(number: string, viewer: Viewer) {
 		/** The time registered on it. */
 		time,
 		photos: read.photos,
+		workPerformed: record.workPerformed,
 		signoff,
 		unsigned,
 	};

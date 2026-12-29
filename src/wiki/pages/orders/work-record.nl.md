@@ -24,7 +24,11 @@ Rijd je op dagen met één klus meestal meteen terug? Onder **Terugrit** kun je 
 
 Telt je bedrijf kilometers per voertuig en reed je mee? Kies **Meegereden met** bij de naam van je collega. Die optie verschijnt als één collega de heenreis heeft geregistreerd. Je neemt de minuten van de heenreis over en je afstand wordt nul. Vul de terugrit apart in. Telt je bedrijf kilometers per persoon, vul dan je eigen afstand in.
 
-Bij **Klus afronden** zie je ook wat je nog niet hebt opgeslagen. Kies **Opslaan en doorgaan** om die wijziging mee te nemen. Als je zonder opslaan vertrekt of de klus afrondt, kun je de wijziging kwijtraken.
+Beschrijf bij **Uitgevoerd werk** kort wat je hebt gedaan. Dit veld is niet verplicht. Alle monteurs op de opdracht werken aan één tekst, ook als de klus meerdere dagen duurt. Kies **Uitgevoerd werk opslaan** en controleer de tekst boven de handtekeningen. Verandert de opgeslagen tekst, dan tekenen jullie opnieuw. Heeft een collega intussen iets gewijzigd, vergelijk dan beide teksten. Kies **Verder met mijn tekst** om de wijzigingen te combineren voordat je opslaat. Met **Opgeslagen tekst gebruiken** laat je je eigen wijzigingen vervallen.
+
+Kantoor leest de tekst op de opdracht en na afronding bij de werkboncontrole. De tekst gaat niet naar het AI-model. Na afronding zien ook de klantcontacten met toegang tot de hele opdracht en monteurs die eerder werk voor deze klant mogen bekijken de tekst. Houd interne informatie in de notities. De tekst blijft bij de opdracht. Na verwijdering kun je beide nog 30 dagen herstellen, tenzij je de opdracht definitief verwijdert.
+
+Bij **Klus afronden** zie je ook wat je nog niet hebt opgeslagen. Kies **Opslaan en doorgaan** om die wijziging mee te nemen. Voordat je de klus afrondt, moet je wijzigingen in **Uitgevoerd werk** opslaan of weggooien. Verlaat je de pagina zonder op te slaan, dan kun je de wijzigingen kwijtraken.
 
 Let bij **Nog te doen** op de waarschuwing onder het aantal punten. Een afkeurpunt telt als beantwoord, maar je moet nog wel uitleggen wat er mis is. Tik op de installatie om meteen bij de ontbrekende uitleg te komen.
 
@@ -149,8 +153,8 @@ Claude de notities en bevindingen als gegevens en schrijft het oordeel, de reden
 vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={80}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={438}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={84}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={449}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

@@ -124,6 +124,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 			sites,
 			/** What was recorded on it in the field. */
 			notes,
+			workPerformed: record.workPerformed,
 			/** The time registered on it. */
 			time,
 			/** Who works on it besides its engineer. */
