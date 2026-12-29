@@ -228,7 +228,8 @@ export default async function setup(project: TestProject) {
 	const seededDb = createClient({ url: `file:${template}` });
 	await seededDb.execute("update simulation set running = 0");
 	seededDb.close();
-	if (!dev) {
+	// CI downloads this run's build for each shard (.github/workflows/e2e.yml).
+	if (!dev && process.env.E2E_PREBUILT !== "1") {
 		// A production build, as deployed: Paraglide's messages a module per message, in a folder of
 		// their own, so the build leaves the one the other tests read alone (scripts/paraglide.ts).
 		// With the test switches built in (`VITE_TEST_SWITCHES`, `#lib/errors/crash-switch.ts`), which

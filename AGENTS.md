@@ -13,10 +13,10 @@ removal on the server, a format, a colour or a reactive utility, find its one wa
 
 1. `pnpm run check`: generation, format, lint, svelte-check and the Worker's types.
 2. `pnpm knip`: drop what's unused, or say in `knip.ts` why knip can't see the use.
-3. The tests of what you changed: its specs (`pnpm exec vp test run <spec>`) and the e2e files of
-   the sections and modules it touches (`pnpm exec vp test run --project e2e <file>`). After merging
-   a branch: `pnpm test:unit`, every spec without e2e, since guard specs fail on code another branch
-   brought in.
+3. Run `pnpm test:fast` locally, then the specs relevant to your changes
+   (`pnpm exec vp test run <spec>`) and the e2e files of the sections and modules you touched
+   (`pnpm exec vp test run --project e2e <file>`). Include relevant guard specs after a merge.
+   Leave the full unit and browser suite (`pnpm test:unit`) and the whole suite (`pnpm test`) to CI.
 
 Every e2e run (and `pnpm test`, the whole suite) goes through the shared lock, so runs from other
 checkouts wait their turn: `flock /tmp/fieldworks-tests.lock …` (macOS: `lockf -k`). CI

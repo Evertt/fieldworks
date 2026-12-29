@@ -1,0 +1,77 @@
+# One production build per run (per TEST_NOW in Dates). The six shards and their retries
+# share only the preview files. Each shard still seeds its own database at its test clock.
+name: End-to-end tests
+
+on:
+  workflow_call:
+    inputs:
+      test_now:
+        type: string
+        default: ""
+      date_index:
+        type: number
+        default: 0
+
+permissions:
+  contents: read
+
+env:
+  TZ: Europe/Amsterdam
+  TEST_NOW: ${{ inputs.test_now }}
+
+jobs:
+  build:
+    name: Build for end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-tests
+      - run: cp .env.example .env
+      # Match src/tests/e2e/global-setup.ts, including the clock inherited by vp build.
+      - run: vp build
+        env:
+          NODE_ENV: production
+          NODE_OPTIONS: --import=./src/tests/clock/register.ts
+          VITE_TEST_SWITCHES: "1"
+          BETTER_AUTH_SECRET: unused-for-building-the-test-preview
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ inputs.date_index }}-${{ github.run_attempt }}
+          path: .svelte-kit/output
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  test:
+    name: End-to-end tests (${{ matrix.shard }}/6)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-tests
+      - name: Create .env
+        run: |
+          sed -e "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=\"$(openssl rand -base64 32)\"|" \
+            .env.example > .env
+      - run: vp exec playwright install --with-deps chromium
+      # On a later retry of just the failed jobs the preview may have expired. In that case
+      # let the shard build it as it would locally.
+      - id: preview
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          path: .svelte-kit/output
+      # Pass TEST_NOW and E2E_PREBUILT through to the retry too. Vite Task filters them out.
+      - run: node scripts/test.ts --project e2e --shard=${{ matrix.shard }}/6
+        env:
+          E2E_PREBUILT: ${{ steps.preview.outcome == 'success' && '1' || '0' }}

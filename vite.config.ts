@@ -170,6 +170,28 @@ export default defineConfig({
 			scripts: true,
 			tasks: true,
 		},
+		tasks: {
+			"compile-messages": {
+				command: [
+					"paraglide-js compile",
+					`--project ${paraglideOptions.project}`,
+					`--outdir ${paraglideOutdirs["locale-modules"]}`,
+					`--strategy ${paraglideOptions.strategy.join(" ")}`,
+					"--emit-ts-declarations --output-structure locale-modules --silent",
+				].join(" "),
+				// Paraglide reads its existing output to avoid rewriting unchanged files.
+				// Cache the complete directory, including files it didn't write this time.
+				cache: {
+					input: [
+						"pnpm-lock.yaml",
+						"project.inlang/settings.json",
+						"messages/**/*.json",
+						"src/modules/*/messages/**/*.json",
+					],
+					output: [`${paraglideOutdirs["locale-modules"]}/**`],
+				},
+			},
+		},
 	},
 	staged: {
 		"*": "vp check --fix",

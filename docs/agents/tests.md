@@ -20,6 +20,20 @@ only in `E2E_DEV=1` runs (one dev server, the files one at a time). `pnpm test` 
 fails once more, afresh (`scripts/test.ts`; CI too): a file that fails twice is a real failure, and
 one that only passes the second time is worth a look in the log. `vp test run` runs them once.
 
+**CI reuses generated translations**. Test jobs restore them before installation when the
+messages, compiler settings and dependencies match (`.github/actions/setup-tests`). Keep the
+cache key in sync with `compile-messages` in `vite.config.ts`, which also caches them locally.
+The unit job restores Vitest's transformed modules. Vitest fingerprints the source and
+configuration and runs every test. The check job restores Vite Task's cache for
+`vp check`, `svelte-check` and the Worker's `tsc`. Locally, `pnpm run check` generates the app
+first. In CI, installation already did that. Use `pnpm exec vp run --last-details` just after a
+check to see which steps ran and why.
+
+The six end-to-end shards download the same preview from the current workflow run
+(`.github/workflows/e2e.yml`). Dates builds a separate preview at each `TEST_NOW`. Only these
+jobs set `E2E_PREBUILT=1`. Run locally with it unset so the tests build the current checkout.
+Every shard and retry still makes fresh databases, file stores and sessions.
+
 **Paraglide's messages**: every Vite instance compiles them when it starts, into a folder per
 layout (`scripts/paraglide.ts`): the unit and component tests, the dev server and `pnpm generate`
 write `src/lib/paraglide` (a module per language), the production builds, the e2e one included,
