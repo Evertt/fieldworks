@@ -63,6 +63,13 @@
 			value={material?.name}
 			class="md:col-span-2"
 		/>
+		<TextField
+			field={fields.supplierCode}
+			label={m.materials_supplier_code()}
+			description={m.materials_supplier_code_hint()}
+			value={material?.supplierCode}
+			class="md:col-span-2"
+		/>
 		<SelectField
 			field={fields.unit}
 			label={m.materials_unit()}

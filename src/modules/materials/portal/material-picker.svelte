@@ -6,18 +6,24 @@
 -->
 <script lang="ts">
 	import type { RemoteFormField } from "$app/server";
+	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
 	import PackagePlusIcon from "@lucide/svelte/icons/package-plus";
+	import ScanBarcodeIcon from "@lucide/svelte/icons/scan-barcode";
+	import type { DetectedBarcode } from "barcode-detector/ponyfill";
 	import { untrack } from "svelte";
 
+	import CodeScanner from "#lib/components/code-scanner.svelte";
 	import ComboboxOption from "#lib/components/form/combobox-option.svelte";
 	import Combobox from "#lib/components/form/combobox.svelte";
+	import { historyDialog } from "#lib/components/history-dialog.svelte.ts";
 
 	import { getSuggestedMaterials } from "./field-materials.remote.ts";
-	import { materialsFound } from "./material-choice.ts";
+	import { materialsFound, scannedMaterials } from "./material-choice.ts";
 
 	interface Choice {
 		id: number;
 		sku: string;
+		supplierCode?: string | null;
 		serial?: string | null;
 		name: string;
 	}
@@ -38,13 +44,19 @@
 		materials: readonly Choice[];
 		/** Their own van, with the ids of the materials in it. */
 		van?: { name: string; holds: ReadonlySet<number> };
-		onchoose: (id: string) => void;
+		onchoose: (id: string, scanned?: boolean) => void;
 		onoutside: (name: string) => void;
 	} = $props();
 
 	let open = $state(untrack(() => !value));
 	let text = $state("");
+	const scanner = historyDialog("material-scan");
+	const picker = $props.id();
+	let scanned = $state.raw<number[]>();
 	const typed = $derived(text.trim());
+	const narrowed = $derived(
+		scanned && !typed ? materials.filter(({ id }) => scanned?.includes(id)) : null,
+	);
 	const chosen = $derived(materials.find(({ id }) => String(id) === value));
 
 	// Don't move the catalogue under someone's finger when the network is slow.
@@ -56,7 +68,7 @@
 		return parts && performance.now() - request.started <= 300 ? parts : [];
 	});
 	const suggestions = $derived(
-		typed
+		typed || narrowed
 			? []
 			: hints.flatMap(({ id, serial }) => {
 					const part = materials.find((item) => item.id === id);
@@ -70,7 +82,9 @@
 			? materials.filter((item) => !suggestions.some(({ id }) => id === item.id))
 			: materials,
 	);
-	const found = $derived(materialsFound(catalogue, text, ({ id }) => !!van?.holds.has(id)));
+	const found = $derived(
+		materialsFound(narrowed ?? catalogue, text, ({ id }) => !!van?.holds.has(id)),
+	);
 
 	const name = (each: Choice) =>
 		[each.serial, `${each.name} (${each.sku})`].filter(Boolean).join(" · ");
@@ -78,6 +92,28 @@
 	function close() {
 		open = false;
 		text = "";
+		scanned = undefined;
+	}
+
+	function readCodes(frame: DetectedBarcode[]) {
+		const matches = scannedMaterials(materials, frame);
+		if (!matches.length) return false;
+		scanner.open = false;
+		if (matches.length === 1) {
+			close();
+			onchoose(String(matches[0].id), true);
+		} else {
+			text = "";
+			scanned = matches.map(({ id }) => id);
+			open = true;
+		}
+		return true;
+	}
+
+	function searchInstead() {
+		scanner.open = false;
+		scanned = undefined;
+		open = true;
 	}
 </script>
 
@@ -105,8 +141,34 @@
 	label={m.materials_portal_material()}
 	class="h-11"
 	bind:open
-	bind:text
+	bind:text={
+		() => text,
+		(query) => {
+			text = query;
+			if (query) scanned = undefined;
+		}
+	}
 >
+	{#snippet searchAction()}
+		<Button
+			type="button"
+			variant="ghost"
+			size="icon-lg"
+			class="size-11"
+			aria-label={m.materials_scan()}
+			onclick={() => {
+				open = false;
+				scanner.show(picker);
+			}}
+		>
+			<ScanBarcodeIcon class="size-5" />
+		</Button>
+	{/snippet}
+	{#if narrowed}
+		<p class="px-2 py-1 text-sm text-muted-foreground" role="status">
+			{m.materials_scan_multiple()}
+		</p>
+	{/if}
 	{#if suggestions.length}
 		<Command.Group heading={m.materials_portal_suggested()}>
 			{#each suggestions as each (each.id)}
@@ -140,19 +202,51 @@
 	{#if found.more}
 		<p class="px-2 py-1.5 text-xs text-muted-foreground">{m.materials_portal_more()}</p>
 	{/if}
-	<Command.Group class="border-t">
-		<Command.Item
-			value="outside"
-			class="min-h-11"
-			onSelect={() => {
-				onoutside(typed);
-				close();
-			}}
-		>
-			<PackagePlusIcon />
-			<span>
-				{typed ? m.materials_portal_outside({ name: typed }) : m.materials_portal_outside_unnamed()}
-			</span>
-		</Command.Item>
-	</Command.Group>
+	{#if !narrowed}
+		<Command.Group class="border-t">
+			<Command.Item
+				value="outside"
+				class="min-h-11"
+				onSelect={() => {
+					onoutside(typed);
+					close();
+				}}
+			>
+				<PackagePlusIcon />
+				<span>
+					{typed
+						? m.materials_portal_outside({ name: typed })
+						: m.materials_portal_outside_unnamed()}
+				</span>
+			</Command.Item>
+		</Command.Group>
+	{/if}
 </Combobox>
+
+{#if scanner.open && scanner.value === picker}
+	<CodeScanner
+		formats={["code_128", "code_39", "ean_13", "ean_8", "upc_a", "itf", "data_matrix", "qr_code"]}
+		title={m.materials_scan()}
+		hint={m.materials_scan_hint()}
+		foreignHint={m.materials_scan_unknown()}
+		denied={m.materials_scan_denied()}
+		unavailable={m.materials_scan_unavailable()}
+		onread={readCodes}
+		onclose={searchInstead}
+	>
+		{#snippet children(_, stop)}
+			<Button
+				type="button"
+				variant="secondary"
+				class="primary-action"
+				onclick={() => {
+					stop();
+					searchInstead();
+				}}
+			>
+				<KeyboardIcon data-icon="inline-start" />
+				{m.materials_scan_search()}
+			</Button>
+		{/snippet}
+	</CodeScanner>
+{/if}

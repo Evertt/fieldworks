@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "vite-plus/test";
+import { prepareZXingModule, writeBarcode, type WriterOptions } from "zxing-wasm/writer";
 
 import {
 	baseURL,
@@ -247,5 +250,112 @@ describe("the engineer portal's materials card", () => {
 		expect(
 			await rows(`select name, quantity, unit_price from loose_part where order_id = ?`, [job.id]),
 		).toEqual([{ name: "Odd hinge bolt", quantity: 3, unit_price: null }]);
+	});
+
+	test("scans packaging into a draft, keeping the quantity when the same roller is scanned again", async () => {
+		const { page } = app;
+		const [roller, kit, seal] = await rows<{ id: number; name: string; stock: number }>(
+			`select id, name, stock from material where organization_id = ? and unit = 'pcs'
+			and id not in (select material_id from order_line where order_id = ?) order by id limit 3`,
+			[north.id, job.id],
+		);
+		await rows(
+			`update material set supplier_code = case when id = ? then 'ROLL-17' else '4006381333931' end
+			where id in (?,?,?)`,
+			[roller.id, roller.id, kit.id, seal.id],
+		);
+		const before = await movements(job.number);
+		await app.go(`/my/${job.number}`);
+		await page.getByRole("button", { name: "Add material" }).click();
+		const line = page.locator("[data-line]").last();
+		const scan = page.getByRole("button", { name: "Scan material" });
+		const manual = page.getByRole("button", { name: "Search instead" });
+		await page.evaluate(() => {
+			Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+				configurable: true,
+				value: async () => {
+					throw new DOMException("Denied", "NotAllowedError");
+				},
+			});
+		});
+		await scan.click();
+		await page.locator('[data-scan-blocked="denied"]').waitFor();
+		// Give the actual packaged decoder a video of the label on a dark background.
+		prepareZXingModule({
+			overrides: {
+				wasmBinary: readFileSync(
+					new URL(import.meta.resolve("zxing-wasm/writer/zxing_writer.wasm")),
+				),
+			},
+		});
+		async function showLabel(code: string, format: WriterOptions["format"], retry = false) {
+			const { image } = await writeBarcode(code, { format, scale: 3 });
+			await page.evaluate(
+				(source) => {
+					Object.defineProperty(window, "BarcodeDetector", {
+						configurable: true,
+						value: undefined,
+					});
+					Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+						configurable: true,
+						value: async () => {
+							const label = new Image();
+							label.src = source;
+							await label.decode();
+							const camera = document.createElement("canvas");
+							camera.width = 640;
+							camera.height = 480;
+							const context = camera.getContext("2d")!;
+							const stream = camera.captureStream(10);
+							function frame() {
+								if (!stream.active) return;
+								context.fillRect(0, 0, camera.width, camera.height);
+								context.drawImage(
+									label,
+									(camera.width - label.width) / 2,
+									(camera.height - label.height) / 2,
+								);
+								requestAnimationFrame(frame);
+							}
+							frame();
+							return stream;
+						},
+					});
+				},
+				"data:image/png;base64," + Buffer.from(await image!.arrayBuffer()).toString("base64"),
+			);
+			await (retry ? page.getByRole("button", { name: "Try the camera again" }) : scan).click();
+		}
+		const quantity = line.getByLabel("Quantity");
+		for (const amount of ["1", "2"]) {
+			await showLabel("ROLL-17", "Code128", amount === "1");
+			await page.locator("[data-qr-scanner]").waitFor({ state: "detached" });
+			await line.getByRole("combobox", { name: `Material: ${roller.name}` }).waitFor();
+			await expect
+				.poll(() => quantity.evaluate((input) => input === document.activeElement))
+				.toBe(true);
+			expect(await quantity.inputValue()).toBe(amount);
+			if (amount === "1") {
+				await quantity.fill("2");
+			}
+			await line.getByRole("combobox").click();
+		}
+		for (const [code, format] of [
+			["000099", "Code128"],
+			[`${baseURL}/q/0123456789abcdef01234567`, "QRCode"],
+		] as const) {
+			await showLabel(code, format);
+			await page.locator("[data-scan-foreign]").waitFor();
+			expect(app.path()).toBe(`/my/${job.number}`);
+			await manual.click();
+		}
+		await showLabel("4006381333931", "EAN13");
+		await page.getByText("Several materials match.", { exact: false }).waitFor();
+		const choices = page.getByRole("listbox").getByRole("option");
+		expect(await choices.count()).toBe(2);
+		await choices.filter({ hasText: kit.name }).click();
+		await line.getByRole("combobox", { name: `Material: ${kit.name}` }).waitFor();
+		expect(await stockOf(roller.id)).toBe(roller.stock);
+		expect(await movements(job.number)).toEqual(before);
 	});
 });

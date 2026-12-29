@@ -1,12 +1,14 @@
 import * as v from "valibot";
 
-import { optionalId, quantity, text, unitPrice } from "#lib/schema.ts";
+import { optionalId, optionalText, quantity, text, unitPrice } from "#lib/schema.ts";
 
 import { materialUnits } from "../model.ts";
 
 /** The fields of the material form, shared by creating and editing a material. */
 export const materialFields = {
 	name: text(m.materials_name_required),
+	// Older clients omit the field. Only a submitted empty value clears it.
+	supplierCode: v.optional(optionalText(128)),
 	unit: v.picklist(materialUnits, m.materials_unit_required),
 	unitPrice: unitPrice(m.materials_price_required),
 };

@@ -142,7 +142,13 @@
 				value={line.materialId}
 				{materials}
 				{van}
-				onchoose={(id) => {
+				onchoose={(id, scanned) => {
+					// A second scan on this line keeps the chosen quantity and place.
+					if (scanned) {
+						const input = document.getElementById(`quantity-${line.key}`);
+						input?.focus();
+						if (input instanceof HTMLInputElement) input.select();
+					}
 					// The one it has: where it's taken from stays too.
 					if (id === line.materialId) return;
 					line.materialId = id;
@@ -178,6 +184,7 @@
 			<div class="flex items-center gap-2">
 				<InputGroup.Root class="h-11 flex-1">
 					<InputGroup.Input
+						id={`quantity-${line.key}`}
 						aria-label={m.materials_portal_quantity()}
 						inputmode="decimal"
 						min={quantityStep(unit ?? "m")}

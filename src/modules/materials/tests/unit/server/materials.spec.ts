@@ -16,6 +16,7 @@ import {
 	getMaterial,
 	updateMaterial,
 } from "#modules/materials/material.remote.ts";
+import { getUsableMaterials } from "#modules/materials/portal/field-materials.remote.ts";
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
@@ -27,6 +28,7 @@ import {
 	south,
 	submit,
 	value,
+	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
 
 const [northId, southId] = [organizationId("north"), organizationId("south")];
@@ -162,13 +164,16 @@ describe("creating and editing a material", () => {
 
 	test("a new one gets the next SKU, and its stock as its opening balance by whoever made it; logged", async () => {
 		const sku = await nextSku(northId);
-		const answer = await as(north.owner, () => submit(createMaterial, newMaterial()));
+		const answer = await as(north.owner, () =>
+			submit(createMaterial, newMaterial({ supplierCode: " 00123 " })),
+		);
 		expect(answer).toMatchObject({ status: 303, location: `/materials/${sku}` });
 		const created = await material(sku);
 		expect(created).toMatchObject({
 			name: "Test gasket (materials spec)",
 			unit: "pcs",
 			unit_price: 1250,
+			supplier_code: "00123",
 			stock: 4,
 		});
 		expect(await movements(created.id)).toEqual([
@@ -194,7 +199,12 @@ describe("creating and editing a material", () => {
 		);
 		expect(answer).toMatchObject({ status: 303, location: `/materials/${created.sku}` });
 		expect(answer.refreshed).toContain("getMaterial");
-		expect(await material(created.sku)).toMatchObject({ unit: "m", unit_price: 399, stock: 4 });
+		expect(await material(created.sku)).toMatchObject({
+			unit: "m",
+			unit_price: 399,
+			stock: 4,
+			supplier_code: "00123",
+		});
 		const stale = await as(north.owner, () =>
 			submit(updateMaterial, editOf(created, { version, unit: "m" })),
 		);
@@ -204,6 +214,37 @@ describe("creating and editing a material", () => {
 		expect(JSON.parse(updated.changes!)).toMatchObject({
 			unit: ["pcs", "m"],
 			unitPrice: [1250, 399],
+		});
+	});
+
+	test("a supplier barcode is only in the tenant's usable catalogue, and can be cleared", async () => {
+		const created = await latest();
+		const ours = await as(north.engineer, () => data(getUsableMaterials));
+		expect(ours.find(({ id }) => id === created.id)).toEqual({
+			id: created.id,
+			name: created.name,
+			sku: created.sku,
+			unit: created.unit,
+			supplierCode: "00123",
+		});
+		const theirs = await as(south.engineer, () => data(getUsableMaterials));
+		expect(
+			theirs.some(({ id, supplierCode }) => id === created.id || supplierCode === "00123"),
+		).toBe(false);
+		expect(await as(north.customer, () => call(getUsableMaterials))).toMatchObject({ status: 403 });
+		expect(
+			await withoutModule("north", "materials", () =>
+				as(north.engineer, () => call(getUsableMaterials)),
+			),
+		).toMatchObject({ status: 404 });
+		const version = await versionOf(north.owner, "material", created.id);
+		const cleared = await as(north.owner, () =>
+			submit(updateMaterial, editOf(created, { version, supplierCode: "" })),
+		);
+		expect(cleared.status).toBe(303);
+		expect(await material(created.sku)).toMatchObject({ supplier_code: null });
+		expect(JSON.parse((await logOf(created.id)).at(-1)!.changes!)).toMatchObject({
+			supplierCode: ["00123", null],
 		});
 	});
 
