@@ -196,7 +196,7 @@ test("only the current explanation contributes to optional forms and each future
 	// A late answer from the old explanation must not consume the new one's task.
 	onfollowup.mock.calls[2][0].request.oncreated("ORD-18");
 	await expect.element(page.getByText("Order created · ORD-17")).toBeVisible();
-	await expect.element(page.getByText(/ORD-18/)).not.toBeInTheDocument();
+	await expect.element(page.getByText("Order created · ORD-18")).toBeVisible();
 	expect(retry.elements()).toHaveLength(1);
 	await retry.click();
 	expect(onfollowup.mock.calls[3][0].unitId).toBe(18);

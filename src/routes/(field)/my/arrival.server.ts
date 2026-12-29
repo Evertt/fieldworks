@@ -8,6 +8,7 @@ import { meetingSite } from "#lib/orders/index.ts";
 import { reserveDraftRequest, type WorkRecord } from "#lib/orders/server/index.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { arrivalFinding } from "#lib/portal/extensions.ts";
+import { wholeIn } from "#lib/schema.ts";
 import { currentTenant } from "#lib/server/auth/index.ts";
 import { collect } from "#lib/server/extensions.ts";
 
@@ -113,10 +114,7 @@ export async function shortlistFindings(read: () => Promise<Briefing>) {
 		]);
 		if (!response || response.length > 64) return null;
 		indexes = v.parse(
-			v.pipe(
-				v.array(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(candidates.length - 1))),
-				v.length(slots),
-			),
+			v.pipe(v.array(wholeIn({ min: 0, max: candidates.length - 1 })), v.length(slots)),
 			JSON.parse(response),
 		);
 		if (new Set(indexes).size !== indexes.length) return null;

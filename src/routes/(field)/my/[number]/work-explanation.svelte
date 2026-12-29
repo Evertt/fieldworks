@@ -37,7 +37,13 @@
 	let failed = $state(false);
 	let proposal = $state.raw<Proposal>();
 	// Keep the receipt if correcting the explanation yields the same task in a new position.
-	const requests = new SvelteMap<string, { clientKey: string; number?: string }>();
+	const requests = new SvelteMap<
+		string,
+		{ clientKey: string; number?: string; description: string }
+	>();
+	const followUpKeys = $derived(
+		proposal?.followUp.map((item) => JSON.stringify([item.unitId, item.text.trim()])) ?? [],
+	);
 	const paragraph = $derived(proposal?.work.map((item) => item.text.trim()).join(" ") ?? "");
 	let requestId = 0;
 	const suggestions = visitSuggestions();
@@ -78,13 +84,14 @@
 		const previous = requests.get(key);
 		if (!draft || previous?.number) return;
 		const clientKey = previous?.clientKey ?? crypto.randomUUID();
-		if (!previous) requests.set(key, { clientKey });
+		const receipt = { clientKey, description: draft.description };
+		if (!previous) requests.set(key, receipt);
 		onfollowup({
 			...draft,
 			request: {
 				clientKey,
 				oncreated(number) {
-					if (number) requests.set(key, { clientKey, number });
+					if (number) requests.set(key, { ...receipt, number });
 				},
 			},
 		});
@@ -143,6 +150,13 @@
 				/>
 			{/snippet}
 		</FormField>
+		{#each requests as [key, request] (key)}
+			{#if request.number && !followUpKeys.includes(key)}
+				<p role="status" class="text-sm">
+					<strong>{m.orders_follow_saved()} · {request.number}</strong> · {request.description}
+				</p>
+			{/if}
+		{/each}
 		{#if proposal}
 			{#if paragraph}
 				<section class="flex flex-col gap-2">
@@ -172,7 +186,7 @@
 					{#each proposal.followUp as item, i (i)}
 						<p>{item.text}</p>
 						<p class="text-sm text-muted-foreground">“{item.evidence}”</p>
-						{const key = $derived(JSON.stringify([item.unitId, item.text.trim()]))}
+						{const key = $derived(followUpKeys[i])}
 						{const number = $derived(requests.get(key)?.number)}
 						{#if number}
 							<p role="status" class="text-sm font-medium">

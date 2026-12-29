@@ -411,6 +411,7 @@ export default defineConfig({
 					entries: [
 						"src/tests/unit/**/*.svelte.{test,spec}.{js,ts}",
 						"src/modules/*/tests/unit/**/*.svelte.{test,spec}.{js,ts}",
+						"src/routes/**/*.svelte",
 						"src/lib/**/*.svelte",
 						"src/modules/**/*.svelte",
 						"src/modules/*/module.ts",

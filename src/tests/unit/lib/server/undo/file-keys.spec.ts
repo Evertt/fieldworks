@@ -16,6 +16,8 @@ const others = {
 	"equipment_document.filename": "what a download is called",
 	"location_document.filename": "what a download is called",
 	"order_document.filename": "what a download is called",
+	"order_photo_unit.photo_id": "an order photo linked to equipment",
+	"checklist_photo.photo_id": "an order photo linked to an inspection point",
 	"order_creation.client_key": "the retry key of a new order",
 	"time_receipt.client_key": "the retry key of an assisted time entry",
 	"order_note.client_key": "the retry key of a queued note",
