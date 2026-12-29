@@ -3,6 +3,8 @@ import { describe, expect, test } from "vite-plus/test";
 import { parseTableUrl, type TableUrlSpec } from "#lib/components/data-table/url-state.ts";
 import {
 	matchingViews,
+	selectedView,
+	openView,
 	tableViewsKey,
 	viewQuery,
 	viewState,
@@ -63,6 +65,38 @@ describe("viewState", () => {
 
 	test("an empty query is the table's defaults", () => {
 		expect(viewState("", spec)).toEqual(state(""));
+	});
+});
+
+describe("choosing a saved view", () => {
+	const columns = { current: { total: true }, defaults: { total: true } };
+	const shared = { id: 1, mine: false, query: "?status=quote", columns: null };
+	const own = { ...shared, id: 2, mine: true, columns: columns.current };
+	const views = [shared, own];
+	const quote = state(shared.query);
+
+	test("a matching open view takes precedence over a personal one", () => {
+		expect(selectedView(views, 1, quote, spec, columns).active).toBe(shared);
+		expect(selectedView(views, undefined, quote, spec, columns).active).toBe(own);
+		expect(selectedView([shared], undefined, quote, spec, columns).active).toBe(shared);
+	});
+	test("hiding a saved column marks the opened view as edited until it is restored", () => {
+		const hidden = { ...columns, current: { total: false } };
+		expect(selectedView([own], 2, quote, spec, hidden)).toEqual({
+			active: undefined,
+			current: own,
+		});
+		expect(selectedView([own], 2, quote, spec, columns).active).toBe(own);
+		expect(selectedView([], 2, quote, spec, columns).current).toBeUndefined();
+	});
+	test("opening a legacy view leaves the columns alone, clearing it resets them", () => {
+		expect(openView(own, spec).columns).toEqual(columns.current);
+		expect(openView(shared, spec)).toEqual({ id: 1, state: quote, columns: undefined });
+		expect(openView(undefined, spec)).toEqual({
+			id: undefined,
+			state: viewState("", spec),
+			columns: null,
+		});
 	});
 });
 

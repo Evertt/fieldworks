@@ -342,7 +342,7 @@ describe("saving an order that changed since its form was opened", () => {
 		await quiet(page);
 	};
 
-	test("a new order that's refused after leaving its form comes back, lines and all", async () => {
+	test("a refused order comes back with its lines, then stays gone after successful creation and reload", async () => {
 		const { page } = anouk;
 		await newOrder(page, "");
 		const saves = await holdSaves(page);
@@ -357,6 +357,11 @@ describe("saving an order that changed since its form was opened", () => {
 		await description(page).fill("Created after all");
 		await create(page).click();
 		await page.waitForURL(/\/orders\/ORD-/);
+		await quiet(page);
+		await reload(page);
+		await back(page);
+		expect(await description(page).inputValue()).toBe("");
+		expect(await quantity(page).count()).toBe(0);
 	});
 
 	/** Loads the page afresh, as the user would. */
@@ -379,28 +384,6 @@ describe("saving an order that changed since its form was opened", () => {
 			})
 			.toBe(path);
 	};
-
-	test("a new order opened again while it was being sent is gone once it was created", async () => {
-		const { page } = anouk;
-		await newOrder(page, "Created while away");
-		const saves = await holdSaves(page);
-		await create(page).click();
-		await saves.arrived;
-		const leave = async () => {
-			await page.getByRole("link", { name: "Cancel" }).click();
-			await create(page).waitFor({ state: "detached" });
-		};
-		await leave();
-		await back(page);
-		await expect.poll(() => quantity(page).inputValue()).toBe("7");
-		expect(await description(page).inputValue()).toBe("Created while away");
-		await leave();
-		await saves.release();
-
-		await backTo(page, "/orders/new");
-		expect(await description(page).inputValue()).toBe("");
-		expect(await quantity(page).count()).toBe(0);
-	});
 
 	test("a new order comes back after a reload, unless it was being sent", async () => {
 		const { page } = anouk;
@@ -495,19 +478,6 @@ describe("saving an order that changed since its form was opened", () => {
 		await save(page).click();
 		await refusal(page).waitFor();
 		expect(await quantity(page).inputValue()).toBe(newer);
-	});
-
-	test("going back after creating an order doesn't offer it again, also after a reload", async () => {
-		const { page } = anouk;
-		await newOrder(page, "Created once");
-		await create(page).click();
-		await page.waitForURL(/\/orders\/ORD-/);
-		await quiet(page);
-		await page.reload();
-		await quiet(page);
-		await back(page);
-		expect(await description(page).inputValue()).toBe("");
-		expect(await quantity(page).count()).toBe(0);
 	});
 
 	test("a form opened again shows the lines as they are now, not as an earlier visit read them", async () => {

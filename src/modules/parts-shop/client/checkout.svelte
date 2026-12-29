@@ -23,12 +23,14 @@
 
 	let {
 		lines,
+		total,
 		available,
 		partner,
 		onremove,
 		onplaced,
 	}: {
 		lines: Line[];
+		total: number;
 		available: number;
 		partner: boolean;
 		onremove: (productId: number) => void;
@@ -36,9 +38,6 @@
 		onplaced: () => void;
 	} = $props();
 
-	const total = $derived(
-		lines.reduce((sum, line) => sum + lineAmount(line.quantity, line.product.price), 0),
-	);
 	const after = $derived(balanceAfter(available, total));
 	const fields = $derived(placeClientShopOrder.fields);
 </script>

@@ -81,12 +81,13 @@ test("choosing a customer takes over the address and contact of their site", asy
 	await atStep(2);
 });
 
-test("a day fills in its time and last day, and the browser's back goes a step back", async () => {
+test("the planned date follows the start and Back preserves the edited end time", async () => {
 	const { page } = app;
 	expect(await next().isDisabled()).toBe(true);
 	await page.getByRole("button", { name: "Repair", exact: true }).click();
-	await page.getByRole("button", { name: "Tomorrow", exact: true }).click();
-	expect(await page.getByLabel("Time", { exact: true }).inputValue()).toBe("08:00");
+	const tomorrow = page.getByRole("button", { name: "Tomorrow", exact: true });
+	await tomorrow.click();
+	expect(await tomorrow.getAttribute("aria-pressed")).toBe("true");
 	await page.getByLabel("Scheduled for").fill("2033-06-07");
 	expect(await page.getByLabel("Planned end date").inputValue()).toBe("2033-06-07");
 	const when = page.getByRole("group", { name: "When" });

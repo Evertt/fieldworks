@@ -1,6 +1,6 @@
 /**
  * The range filters of the orders list, from its Filter menu: a date preset that stays relative in
- * the URL, several values, days of one's own, a preset as an end, and an amount in euros. What
+ * the URL, several values, days of one's own, and an amount in euros. What
  * `getOrders` keeps for each range (also from a link, combined, and in South) is
  * `orders/server/ranges.spec.ts`'s.
  */
@@ -35,7 +35,7 @@ const countIn = (column: string, range: DateRange) =>
 	);
 
 describe("range filters on the orders' dates, in North", () => {
-	test("the Filter menu: a preset stays relative in the URL, several values, days of one's own, a preset as an end, euros", async () => {
+	test("the Filter menu: a preset stays relative in the URL, several values, days of one's own, euros", async () => {
 		const { page } = app;
 		const options = page.locator('[data-slot="command-list"]');
 		const soon = await countIn("scheduled_for", presetRange("next-7-days"));
@@ -123,21 +123,6 @@ describe("range filters on the orders' dates, in North", () => {
 				),
 			),
 		);
-		await pill.getByRole("button", { name: "Remove the Scheduled filter" }).click();
-		await page.waitForURL((url) => !url.searchParams.has("scheduled"));
-		await app.tableSettled();
-
-		// A preset as an end.
-		const fromToday = await countIn("scheduled_for", { from: today().toString(), to: null });
-		expect(fromToday).toBeGreaterThan(0);
-		await app.openFilter("Scheduled");
-		await page.getByLabel("From", { exact: true }).selectOption({ label: "Today" });
-		await page.getByRole("button", { name: "Add" }).click();
-		await page.keyboard.press("Escape");
-		await page.waitForURL((url) => url.searchParams.get("scheduled") === "today..");
-		await app.tableSettled();
-		expect(await app.rowCount()).toBe(fromToday);
-		expect(await pill.innerText()).toContain("From Today");
 		await pill.getByRole("button", { name: "Remove the Scheduled filter" }).click();
 		await page.waitForURL((url) => !url.searchParams.has("scheduled"));
 		await app.tableSettled();

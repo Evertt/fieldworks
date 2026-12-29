@@ -17,6 +17,7 @@
 
 	import { registerTableFilter } from "./filters.svelte.ts";
 	import { listLimits } from "./list-definition.ts";
+	import { changeRanges } from "./range-input.ts";
 	import RangeValues from "./range-values.svelte";
 	import { useTableContext } from "./table.svelte.ts";
 	import { noneToken } from "./url-state.ts";
@@ -61,14 +62,15 @@
 		column?.setFilterValue(next.length ? [...next] : undefined);
 	}
 	function toggle(token: string) {
-		if (tokens.includes(token)) set(tokens.filter((t) => t !== token));
-		else if (!full) set([...tokens, token]);
+		const next = changeRanges(tokens, token, "toggle");
+		if (next !== tokens) set(next);
 	}
 
 	function add(event: SubmitEvent) {
 		event.preventDefault();
 		if (!custom || full) return;
-		if (!tokens.includes(custom)) set([...tokens, custom]);
+		const next = changeRanges(tokens, custom, "add");
+		if (next !== tokens) set(next);
 		onadded();
 	}
 

@@ -23,17 +23,8 @@
 	import { orderStatusDisplay } from "#lib/orders/index.ts";
 	import InlineCode from "#wiki/parts/inline-code.svelte";
 
-	import {
-		choices,
-		colleague,
-		giveStatus,
-		type PlayEntry,
-		type Playground,
-		playgroundOrder,
-		startPlayground,
-		undoChange,
-		type Who,
-	} from "./undo-playground.ts";
+	import { choices, colleague, type PlayEntry, playgroundOrder } from "./undo-playground.ts";
+	import { undoSession } from "./undo-session.svelte.ts";
 
 	let {
 		seconds = UNDO_SECONDS,
@@ -44,111 +35,11 @@
 
 	const id = $props.id();
 
-	/** A change of yours that can still be undone: its entry, and when that ends (epoch ms). */
-	interface Offer {
-		entry: number;
-		until: number;
-	}
-
-	/** A toast in the playground: a change's, with Undo while its `offer` runs, or an undo's. */
-	interface Toast {
-		key: number;
-		tone: "success" | "error";
-		text: string;
-		/** Why there's no Undo. */
-		detail?: string;
-		offer?: Offer;
-	}
-
-	let order = $state(startPlayground());
-	/** The newest last. */
-	let offers = $state.raw<Offer[]>([]);
-	let toasts = $state.raw<Toast[]>([]);
-	let chosen = $state<ManualOrderStatus | "">("");
-	let nextKey = 0;
-	const timers: ReturnType<typeof setTimeout>[] = [];
-
-	onDestroy(() => timers.forEach(clearTimeout));
-
-	function later(run: () => void, ms: number) {
-		timers.push(setTimeout(run, ms));
-	}
-
-	function show(toast: Omit<Toast, "key">) {
-		const key = nextKey++;
-		toasts = [...toasts, { ...toast, key }];
-		if (!toast.offer) later(() => close(key), toast.detail ? 12_000 : 6000);
-	}
-
-	const close = (key: number) => (toasts = toasts.filter((toast) => toast.key !== key));
-
-	/** Ends `offer`, with its toast. */
-	function end(offer: Offer) {
-		offers = offers.filter((each) => each !== offer);
-		toasts = toasts.filter((toast) => toast.offer !== offer);
-	}
-
+	const session = undoSession(() => seconds);
+	onDestroy(session.dispose);
+	const { change, close, startOver, undo, undoNewest } = session;
+	const order = $derived(session.order);
 	const statusLabel = (status: ManualOrderStatus) => label("orderStatus", status);
-
-	/** Puts the order in `state`; a chosen status it now has can't be given any more. */
-	function move(state: Playground) {
-		order = state;
-		if (chosen === state.status) chosen = "";
-	}
-
-	function change(who: Who, to: ManualOrderStatus) {
-		// As the server: the status it has already is no change.
-		if (to === order.status) return;
-		const { state, entry, final } = giveStatus(order, who, to);
-		move(state);
-		// A colleague's change is theirs: the toast is on their screen.
-		if (who !== "you") return;
-		const text = m.orders_status_changed({
-			number: playgroundOrder,
-			status: statusLabel(to).toLowerCase(),
-		});
-		if (final) {
-			show({
-				tone: "success",
-				text,
-				detail: m.common_undo_final_customer_told({ label: playgroundOrder }),
-			});
-			return;
-		}
-		const offer = { entry: entry.id, until: Date.now() + seconds * 1000 };
-		offers = [...offers, offer];
-		later(() => end(offer), seconds * 1000);
-		show({ tone: "success", text, offer });
-	}
-
-	/** Undoes `offer`, unless its time is up: by the clock, as a timer stands still in a sleep. */
-	function undo(offer: Offer) {
-		end(offer);
-		if (Date.now() >= offer.until) return;
-		const answer = undoChange(order, offer.entry);
-		if ("refused" in answer) {
-			show({ tone: "error", text: answer.refused });
-			return;
-		}
-		move(answer.state);
-		show({ tone: "success", text: m.common_undone() });
-	}
-
-	/** For Ctrl/Cmd+Z: undoes your newest change that can still be undone; whether there was one. */
-	function undoNewest() {
-		const newest = offers.findLast((offer) => Date.now() < offer.until);
-		if (newest) undo(newest);
-		return !!newest;
-	}
-
-	function startOver(reported = order.reported) {
-		timers.forEach(clearTimeout);
-		timers.length = 0;
-		order = startPlayground(reported);
-		chosen = "";
-		offers = [];
-		toasts = [];
-	}
 
 	/** An entry as the history reads it; only you undo here. */
 	const sentence = (entry: PlayEntry) => {
@@ -187,7 +78,7 @@
 					{m.wiki_undo_give_status()}
 				</Label>
 				<div class="flex flex-wrap gap-2">
-					<NativeSelect.Root id="{id}-status" bind:value={chosen} size="sm">
+					<NativeSelect.Root id="{id}-status" bind:value={session.chosen} size="sm">
 						<NativeSelect.Option value="">{m.common_bulk_choose()}</NativeSelect.Option>
 						{#each choices(order) as status (status)}
 							<NativeSelect.Option value={status}>{statusLabel(status)}</NativeSelect.Option>
@@ -195,9 +86,9 @@
 					</NativeSelect.Root>
 					<Button
 						size="sm"
-						disabled={chosen === ""}
+						disabled={session.chosen === ""}
 						onclick={() => {
-							if (chosen !== "") change("you", chosen);
+							if (session.chosen !== "") change("you", session.chosen);
 						}}
 					>
 						{m.common_bulk_apply()}
@@ -253,7 +144,7 @@
 
 	<!-- The toasts, where the app shows them: newest at the bottom. -->
 	<ol class="mt-4 flex min-h-12 flex-col gap-2" aria-live="polite" data-playground-toasts>
-		{#each toasts as toast (toast.key)}
+		{#each session.toasts as toast (toast.key)}
 			{const offer = $derived(toast.offer)}
 			<li
 				class="flex items-center gap-2 rounded-lg border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-sm"
