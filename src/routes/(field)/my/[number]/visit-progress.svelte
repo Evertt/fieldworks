@@ -16,10 +16,10 @@
 	} = $props();
 	const done = $derived(progress.items.filter((item) => item.state === "ready"));
 
-	async function open(item: VisitSection) {
+	async function open(item: VisitSection, focus = item.focus) {
 		if (item.state !== "failed" && href) await goto(href);
 		await tick();
-		const target = item.focus();
+		const target = focus();
 		target?.scrollIntoView({ block: target.matches("input,textarea") ? "start" : "center" });
 		target?.focus({ preventScroll: true });
 	}
@@ -57,6 +57,16 @@
 						<ChevronRightIcon class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
 					{/if}
 				</button>
+				{#each item.shortcuts ?? [] as shortcut (shortcut.id)}
+					<Button
+						type="button"
+						variant="link"
+						class="h-auto min-h-11 w-full justify-start px-0 text-left wrap-anywhere whitespace-normal"
+						onclick={() => open(item, shortcut.focus)}
+					>
+						{shortcut.label}
+					</Button>
+				{/each}
 			</li>
 		{/each}
 	</ul>

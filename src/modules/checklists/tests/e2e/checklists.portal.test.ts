@@ -128,6 +128,51 @@ describe("Lev's inspection order", () => {
 		expect(await field.inputValue()).toBe(advice);
 	});
 
+	test("a previous finding links to its point and only offers text after today's rejection", async () => {
+		const [first] = await checklistsOfOrder(job.id);
+		const [a] = await resultsOf(first.id);
+		const former = "Wear on the upper roller";
+		await rows(
+			`update checklist_result set result='nok', remark=? where id=(
+			 select r.id from checklist_result r join checklist c on r.checklist_id=c.id
+			 join "order" o on o.id=c.order_id
+			 where c.equipment_id=? and c.status='completed' and o.status in ('completed','invoiced')
+			 and r.template_item_id=(select template_item_id from checklist_result where id=?)
+			 order by c.completed_at desc limit 1)`,
+			[former, first.equipment_id, a.id],
+		);
+		await app.go(`/my/${job.number}`);
+		const current = point(first.serial_number, a.text);
+		const history = current.locator("[data-earlier-finding]");
+		await history.getByText(former).waitFor();
+		expect(await history.innerText()).toContain("Rejected");
+		const copy = current.getByRole("button", { name: "Use previous text" });
+		expect(await copy.count()).toBe(0);
+		const progress = page().locator("[data-visit-progress]");
+		if (!(await progress.isVisible())) await page().locator("#complete summary").click();
+		const item = progress.locator(`[data-visit-section="checklist-${first.id}"]`);
+		await item.getByRole("button", { name: `Previous finding · ${a.text}` }).click();
+		await expect.poll(() => current.locator(":focus").count()).toBe(1);
+		expect((await resultsOf(first.id))[0]).toMatchObject({ result: null, remark: null });
+		await current.getByRole("button", { name: "Reject" }).click();
+		await item.locator("[data-visit-warning]").waitFor();
+		await copy.waitFor();
+		const unchanged = async () => ({
+			lines: await rows("select * from order_line where order_id=?", [job.id]),
+			grade: await rows("select * from condition_point_defect where checklist_point_id=?", [a.id]),
+		});
+		const before = await unchanged();
+		await copy.click();
+		await expect.poll(async () => (await resultsOf(first.id))[0].remark).toBe(former);
+		await item.locator("[data-visit-warning]").waitFor({ state: "detached" });
+		expect(await unchanged()).toEqual(before);
+		expect((await checklistsOfOrder(job.id))[0].status).toBe("draft");
+		await app.go(`/my/${job.number}`);
+		await current.getByRole("textbox").waitFor();
+		expect(await current.getByRole("textbox").inputValue()).toBe(former);
+		expect(await copy.count()).toBe(0);
+	});
+
 	test("each answer is saved as it's given, and is still there after a reload", async () => {
 		const [first] = await checklistsOfOrder(job.id);
 		const [a, b] = await resultsOf(first.id);
@@ -172,7 +217,7 @@ describe("Lev's inspection order", () => {
 		await progress.waitFor();
 		expect(await progress.locator("[data-visit-section]").count()).toBe(checklists.length);
 		expect(await page().locator("#complete canvas").count()).toBe(2);
-		const next = progress.locator(`[data-visit-section="checklist-${first.id}"] button`);
+		const next = progress.locator(`[data-visit-section="checklist-${first.id}"] button`).first();
 		expect(await next.innerText()).toContain(first.serial_number);
 		await next.click();
 		const missing = points.find((point) => !point.result)!;

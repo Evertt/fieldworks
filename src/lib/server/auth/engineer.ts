@@ -144,8 +144,8 @@ export async function engineerOrder(ref: OrderRef): Promise<SQL> {
 /**
  * For a query on `order`: the done orders of the customer of the engineer's own order `ref`, whoever
  * did them: what was done there before, for whoever goes there now. None if `ref` isn't theirs, or
- * isn't open any more: an old job at a customer opens nothing of what colleagues do there since. Read only, and only by `colleagueWork()` and `earlierOrders()`
- * (`#lib/orders/server`): the access registry's `order` rule stays the orders they work on.
+ * isn't open any more: an old job at a customer opens nothing of what colleagues do there since. Read only, for Earlier work
+ * and previous checklist findings. The registry's `order` rule stays the orders they work on.
  */
 export async function doneAtCustomerOf(ref: OrderRef): Promise<SQL> {
 	const mine = and(await engineerOrder(ref), inList(order.status, openOrderStatuses));

@@ -17,7 +17,7 @@
 
 	import { unitTitle } from "#lib/equipment/index.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
-	import { formatDateTime, formatNumber } from "#lib/i18n/index.ts";
+	import { formatDate, formatDateTime, formatNumber } from "#lib/i18n/index.ts";
 	import VisitEdit from "#lib/portal/visit-edit.svelte";
 	import { pointEdits, visitDraft, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
 	import { visitSection } from "#lib/portal/visit-progress.svelte.ts";
@@ -27,7 +27,14 @@
 	import ChecklistPoints from "../detail/checklist-points.svelte";
 	import { completerName, pickedResultClasses } from "../display.ts";
 	import { checklistLabels } from "../labels.ts";
-	import { isAnswered, type PointResult, pointResults, rejections } from "../model.ts";
+	import {
+		type EarlierFinding,
+		isAnswered,
+		type PointResult,
+		pointResults,
+		rejections,
+		textLimits,
+	} from "../model.ts";
 	import OutcomeBadge from "../ui/outcome-badge.svelte";
 	import { answer, complete, remarkForCustomer, remarkOn } from "./field-checklists.remote.ts";
 
@@ -63,6 +70,8 @@
 				location: string | null;
 			};
 			results: Point[];
+			earlier?: Record<number, EarlierFinding>;
+			history?: EarlierFinding[];
 		};
 		canChange: boolean;
 	} = $props();
@@ -128,6 +137,13 @@
 			id: `checklist-${checklist.id}`,
 			title: [unitTitle(checklist.unit), checklist.unit.serialNumber].join(" · "),
 			detail,
+			shortcuts: draft.points
+				.filter((point) => !point.result && checklist.earlier?.[point.id])
+				.map((point) => ({
+					id: String(point.id),
+					label: m.checklists_earlier_shortcut({ point: point.text }),
+					focus: () => document.getElementById(`answer-${point.id}`),
+				})),
 			warning:
 				!done && draft.problems.unexplained
 					? m.checklists_progress_reason({ count: draft.problems.unexplained })
@@ -150,8 +166,31 @@
 		}
 	}
 
+	function useText(point: Point, text: string) {
+		draft.setRemark(point, text);
+		draft.flushRemark(point);
+		document.getElementById(`explain-${point.id}`)?.focus();
+	}
+
 	const icons = { ok: CircleCheckIcon, nok: CircleXIcon, na: CircleMinusIcon };
 </script>
+
+{#snippet finding(item: EarlierFinding, unit = false)}
+	{const details = $derived({
+		date: formatDate(item.completedAt),
+		outcome:
+			item.result === "nok"
+				? m.checklists_site_rejected()
+				: checklistLabels.label("pointResult", item.result),
+	})}
+	<div class="border-l-2 pl-3 text-sm wrap-anywhere text-muted-foreground" data-earlier-finding>
+		<p class="text-xs font-medium">
+			{unit ? m.checklists_earlier_unit(details) : m.checklists_earlier_point(details)}
+		</p>
+		{#if unit}<p>{item.text}</p>{/if}
+		{#if item.remark}<p class="whitespace-pre-line">{item.remark}</p>{/if}
+	</div>
+{/snippet}
 
 <Card.Root data-field-checklist={checklist.unit.serialNumber}>
 	<Card.Header>
@@ -184,6 +223,9 @@
 			{/if}
 			<ChecklistPoints results={checklist.results} remarks={checklist.remarks} grouped />
 		{:else}
+			{#each checklist.history ?? [] as past (past.id)}
+				{@render finding(past, true)}
+			{/each}
 			{#each groups as [group, items] (group)}
 				<fieldset class="flex min-w-0 flex-col gap-4" data-group={group}>
 					{#if group}
@@ -192,11 +234,15 @@
 						</legend>
 					{/if}
 					{#each items as point (point.id)}
+						{const previous = $derived(checklist.earlier?.[point.id])}
 						{const missing = $derived(draft.tried && !isAnswered(point))}
 						<div class="flex flex-col gap-2" data-point={point.text}>
 							<p class={["text-sm", missing && "text-destructive"]} id={`point-${point.id}`}>
 								{point.text}
 							</p>
+							{#if previous}
+								{@render finding(previous)}
+							{/if}
 							<div
 								class="grid grid-cols-3 gap-2"
 								role="group"
@@ -238,6 +284,19 @@
 								/>
 							{/if}
 							{#if point.result === "nok"}
+								{const text = $derived(
+									previous?.result === "nok" ? previous.remark?.trim() : undefined,
+								)}
+								{#if text && text.length <= textLimits.remark && !point.remark && !draft.saving && !draft.completing}
+									<Button
+										type="button"
+										variant="outline"
+										class="min-h-11 self-start"
+										onclick={() => useText(point, text)}
+									>
+										{m.checklists_use_text()}
+									</Button>
+								{/if}
 								{#if missing}
 									<p class="text-sm text-destructive">{m.checklists_remark_required()}</p>
 								{/if}

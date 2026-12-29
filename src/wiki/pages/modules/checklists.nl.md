@@ -33,6 +33,17 @@ staat in de zijbalk direct na Apparatuur.
   meteen opgeslagen. Een afgekeurd punt vraagt om een opmerking: wat er mis is, of welk onderdeel
   nodig is. Een checklist is afgerond zodra elk punt beantwoord is, met een algemene opmerking en
   advies aan de klant.
+- **Eerdere bevindingen.** Tijdens het invullen ziet de monteur de laatste afkeur of opmerking
+  bij hetzelfde punt van dit apparaat, met datum en uitkomst. Die komt uit afgeronde opdrachten
+  voor deze klant. Na goedkeuring verdwijnt een eerdere afkeur. Bij N.v.t. zonder opmerking
+  blijft die zichtbaar. Ga vanuit de voortgangslijst naar het punt of volg de checklist op
+  volgorde. Bevindingen uit de laatste checklist van deze soort staan bij de apparaathistorie
+  als de punten niet meer overeenkomen.
+  Nadat je het punt zelf hebt afgekeurd, kun je met **Tekst overnemen** de eerdere reden in een
+  lege opmerking zetten. Die wordt meteen opgeslagen. Controleer dus wat de klant te zien krijgt.
+  Je antwoorden, beoordelingen en materialen blijven zoals je ze hebt ingevuld. De geïnstalleerde
+  app kan de laatst gelezen checklist maximaal zeven dagen bewaren, tot je je afmeldt of van
+  account wisselt.
 - **Regels voor de opdracht.** Een opdracht kan niet worden afgerond zolang een van de checklists
   open staat. Zodra een checklist is ingevuld, kan het apparaat niet meer van de opdracht af, kan de
   opdracht niet van soort veranderen en niet worden verwijderd.
@@ -102,7 +113,7 @@ parameters bindt omdat Onderdelenbeheer hem vaak herhaalt in één statement.
   de checklists die de apparaten van een opdracht volgen.
 - <SourceLink path="src/modules/checklists/server/field.ts" line={45}>Filler</SourceLink>: één set
   regels voor de monteur en het kantoor.
-- <SourceLink path="src/modules/checklists/model.ts" line={227}>inspectionStatus()</SourceLink>: geldig,
+- <SourceLink path="src/modules/checklists/model.ts" line={236}>inspectionStatus()</SourceLink>: geldig,
   bijna verlopen, verlopen, afgekeurd, geen.
 
 <DocsPointer doc="docs/agents/modules.md" section="Modules" />
