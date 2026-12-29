@@ -6,6 +6,7 @@ import { currentDay, startOfDay } from "#lib/dates.ts";
 import { workDraftProviders } from "#lib/orders/server/propose-work-draft.ts";
 import { workDraftTextLimit, type WorkDraftProvider } from "#lib/orders/server/work-draft.ts";
 import { noteOwner } from "#lib/server/auth/index.ts";
+import { getMyOrder } from "#routes/(field)/my/portal.remote.ts";
 import { proposeWorkPerformed } from "#routes/(field)/my/work-draft.remote.ts";
 import {
 	dutchExplanation,
@@ -24,6 +25,7 @@ import {
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
 import { tenantDump } from "#unit/lib/server/undo/round-trip.test-support.ts";
+import { freezeNow } from "#unit/temporal-support.ts";
 
 const org = organizationId("north");
 const actor = north.engineer;
@@ -74,6 +76,8 @@ function enable(provider: WorkDraftProvider = fakeWorkDraftProvider) {
 	workDraftProviders.set(org, recorded);
 	return recorded;
 }
+const offer = (who = actor) =>
+	as(who, async () => (await call(getMyOrder, "SYNTH-17")).data?.workDraft);
 const propose = (who = actor, overrides: Record<string, unknown> = {}) =>
 	as(
 		who,
@@ -117,21 +121,46 @@ test("only this customer, account and assigned engineer on a working day can req
 		[org, id, other],
 	);
 	expect(await propose(colleague)).toMatchObject({ status: 404 });
+	expect(await offer(colleague)).toBeUndefined();
 	expect(provider).not.toHaveBeenCalled();
 	await rows("update order_worker_days set from_day=0 where order_id=?", [id]);
+	expect(await offer(colleague)).toMatchObject({ limit: workDraftTextLimit });
 	expect(await propose(colleague)).toMatchObject({ status: 200, data: { kind: "draft" } });
 });
 
 test("a tenant and a provider must both opt in", async () => {
 	const provider = vi.fn(fakeWorkDraftProvider);
 	workDraftProviders.set(org, provider);
+	expect(await offer()).toBeUndefined();
 	expect(await propose()).toMatchObject({ data: plain });
 	WORK_DRAFT_TENANTS.push(organizationId("south"));
 	expect(await propose()).toMatchObject({ data: plain });
 	WORK_DRAFT_TENANTS.push(org);
+	expect(await offer()).toMatchObject({ limit: workDraftTextLimit });
 	workDraftProviders.delete(org);
+	expect(await offer()).toBeUndefined();
 	expect(await propose()).toMatchObject({ data: plain });
 	expect(provider).not.toHaveBeenCalled();
+});
+
+test("recording a start or crossing midnight keeps the same engineer’s open editor", async () => {
+	enable();
+	const midnight = await as(actor, () => startOfDay(currentDay().add({ days: 1 })));
+	freezeNow(midnight.subtract({ minutes: 1 }));
+	const before = await offer();
+	expect(before).toMatchObject({ engineerId: await engineerIdOf(actor) });
+	const activity = await value<number>(
+		`insert into activity(organization_id,user_id,user_name,action,subject_type,subject_id,subject_label,created_at)
+		select organization_id,user_id,'Test','work_started','order',?,'Test',? from engineer where id=? returning id`,
+		[String(id), Temporal.Now.instant().epochMilliseconds / 1000, await engineerIdOf(actor)],
+	);
+	try {
+		expect(await offer()).toEqual(before);
+		freezeNow(midnight);
+		expect(await offer()).toEqual(before);
+	} finally {
+		await rows("delete from activity where id=?", [activity]);
+	}
 });
 
 test("each POST sends only bounded, permitted choices and leaves the entire order, activity and stock untouched", async () => {

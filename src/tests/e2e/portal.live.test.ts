@@ -177,6 +177,7 @@ test("work performed stays a draft until acknowledged, then changes what both pe
 	await app.go(`/my/${job.number}`);
 	const field = page.getByLabel("Work performed", { exact: true });
 	const marks = await signBoth(page);
+	expect(await page.getByText("Tell us what you did").count()).toBe(0);
 	const signed = await marks();
 	const guard = page.locator("#complete [data-visit-edit]");
 	const first = "Adjusted the gate.";

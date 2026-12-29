@@ -10,14 +10,19 @@
 	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { checkCompletion, saveWorkPerformed } from "../portal.remote.ts";
+	import WorkExplanation from "./work-explanation.svelte";
 
 	let {
+		assistance,
+		onfollowup,
 		editable,
 		order,
 		owner,
 		text,
 		revision,
 	}: {
+		assistance?: { limit: number; engineerId: number };
+		onfollowup: () => void;
 		editable: boolean;
 		order: { id: number; customerId: number };
 		owner: string;
@@ -27,6 +32,7 @@
 
 	// Keep the version the engineer started from, including during live updates.
 	const form = $derived(saveWorkPerformed.for([order.id, order.customerId, owner].join("/")));
+	let report = $state<HTMLTextAreaElement | null>(null);
 	let draft = $state.raw<{ text: string; revision: number }>();
 	const saved = $derived(text ?? "");
 	const dirty = $derived(draft !== undefined && draft.text.trim() !== saved);
@@ -80,6 +86,22 @@
 {#if editable}
 	<Card.Root>
 		<Card.Content>
+			{#if assistance}
+				{#key assistance.engineerId}
+					<WorkExplanation
+						{order}
+						{owner}
+						limit={assistance.limit}
+						current={draft?.text ?? saved}
+						disabled={!!form.pending || conflict || stale || edit.uncertain()}
+						{onfollowup}
+						onapply={(text) => {
+							change(text);
+							report?.focus();
+						}}
+					/>
+				{/key}
+			{/if}
 			<form
 				{@attach edit.register}
 				{...form.enhance(async (instance) => {
@@ -112,6 +134,7 @@
 				>
 					{#snippet children({ id })}
 						<Textarea
+							bind:ref={report}
 							{id}
 							{...withoutValue(form.fields.text.as("text"))}
 							bind:value={() => draft?.text ?? saved, change}

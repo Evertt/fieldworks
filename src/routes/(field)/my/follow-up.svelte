@@ -8,7 +8,12 @@
 	import { getOrderTypes } from "#lib/orders/remotes.ts";
 
 	import { followUp } from "./follow-up.remote.ts";
-	let { kind, id, context }: { kind: "unit" | "order"; id: number; context: string } = $props();
+	let {
+		kind,
+		id,
+		context,
+		open = $bindable(false),
+	}: { open?: boolean; kind: "unit" | "order"; id: number; context: string } = $props();
 	const settings = $derived(await getOrderTypes());
 	const types = $derived(offeredOrderTypes(settings));
 	const form = $derived(followUp.for(kind + id));
@@ -18,6 +23,7 @@
 </script>
 
 <FormDialog
+	bind:open
 	{form}
 	title={m.orders_follow_up()}
 	description={context}

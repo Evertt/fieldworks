@@ -81,6 +81,7 @@
 	// Set up the modules' form registry before the page's first await.
 	let partsChanged = $state(0);
 	let timeCard = $state.raw<ReturnType<typeof TimeCard>>();
+	let followUpOpen = $state(false);
 	let completion = $state.raw<ReturnType<typeof CompleteForm>>();
 	const firstEdit = provideVisitEdits(
 		() => partsChanged++,
@@ -405,6 +406,8 @@
 					owner={data.noteOwner}
 					text={data.workPerformed}
 					revision={data.workRevision}
+					assistance={data.workDraft}
+					onfollowup={() => (followUpOpen = true)}
 				/>
 			{/key}
 		{/if}
@@ -508,5 +511,5 @@
 		<WorkOrderLink orderId={order.id} size="lg" />
 	{/if}
 
-	<FollowUp kind="order" id={order.id} context={customer.name} />
+	<FollowUp bind:open={followUpOpen} kind="order" id={order.id} context={customer.name} />
 </div>

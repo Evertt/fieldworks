@@ -39,6 +39,7 @@ import {
 	reviewTime,
 	registerAssistedTime,
 	findTimeReceipt,
+	workDraftFor,
 } from "#lib/orders/server/index.ts";
 import { visitSequence } from "#lib/portal/extensions.ts";
 import { hiddenInt, id, laborHours, omittableText, recordId, text, textMax } from "#lib/schema.ts";
@@ -227,6 +228,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		arrival,
 		workPerformed: record.workPerformed,
 		workRevision: record.workRevision,
+		workDraft: await workDraftFor(found, ownDays.get(found.id)),
 		order: { ...found, units },
 		/** The days of a job of several that are theirs, if not all. */
 		workerDays: ownDays.get(found.id) ?? null,
