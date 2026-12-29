@@ -48,7 +48,11 @@
 			{leg.actual
 				? leg.actual.source === "skipped"
 					? m.workforce_skipped()
-					: m.workforce_actual()
+					: leg.actual.minutes === null
+						? m.workforce_stated_time()
+						: leg.actual.distance === null
+							? m.workforce_stated_distance()
+							: m.workforce_actual()
 				: m.workforce_stated()}
 		</p>
 	</div>

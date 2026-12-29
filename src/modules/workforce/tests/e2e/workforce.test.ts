@@ -74,6 +74,8 @@ test("an engineer logs time on the phone and sees the office decision", async ()
 	await app.signIn(users.engineer);
 	await app.go("/workforce/my?day=2027-06-08");
 	await row.getByText("Cover arranged").waitFor();
+	await page.locator('a[href="#absences"]').first().click();
+	await page.locator("#absences:target").waitFor();
 	expect(await fitsWidth(page)).toBe(true);
 });
 
@@ -105,10 +107,14 @@ test("an engineer corrects a declared return in Hours and restores the order fig
 	const dialog = page.getByRole("dialog");
 	const save = () => app.submit(dialog.getByRole("button", { name: "Save", exact: true }));
 	await edit.click();
-	await dialog.getByLabel("Travel (minutes)").fill("22");
+	await dialog.getByLabel("Start", { exact: true }).fill("17:10");
+	await dialog.getByLabel("Finish", { exact: true }).fill("17:32");
 	await dialog.getByLabel("Distance (km)").fill("11");
 	await save();
 	await leg.getByText(/22 mins.*11 km/).waitFor();
+	const row = page.locator('[data-event="leg"]').filter({ has: leg });
+	await row.locator("[data-event-time]").filter({ hasText: "17:10" }).waitFor();
+	await leg.getByText("Actual travel").waitFor();
 	await edit.click();
 	await dialog.getByRole("checkbox", { name: "Return journey not made" }).click();
 	await save();
@@ -121,5 +127,7 @@ test("an engineer corrects a declared return in Hours and restores the order fig
 		page.getByRole("alertdialog").getByRole("button", { name: "Use order figures" }),
 	);
 	await leg.getByText(/15 mins.*9 km/).waitFor();
+	await leg.getByText("Estimate from the order").waitFor();
+	expect(await row.locator("[data-event-time]").count()).toBe(0);
 	expect(await value("select travel_back_minutes from order_time where id=?", [visit.id])).toBe(15);
 });

@@ -21,6 +21,8 @@ Add travel separately. Editing a timed entry keeps its imported correction. Swit
 The week starts on Monday. Work, travel and paid absence count towards your contract hours.
 The office can expand each name and download a week or calendar month as a spreadsheet. Managers can log and correct other work, leave and illness. Saving leave here approves it. Durations in the file are minutes.
 
+Each day starts with the visits, journeys and other tasks that have a start and finish. Follow the order number to check the original work. Extra work and corrections already count in the visit total. Under **Without recorded times** you see entries with only a duration, paid absence and breaks already deducted from work. Travel shows which figures came from the order and which you confirmed.
+
 ## Correct your travel
 
 Use **Correct travel** next to your outbound or return journey. Enter the actual minutes, both times, or the distance. Leave a measure blank to keep the figure from the order. Enter zero to count nothing for that measure. You can correct your own journeys after signing. The customer’s work order, charges and invoice stay the same.
