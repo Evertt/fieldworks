@@ -498,6 +498,13 @@
       "when": 1798563325456,
       "tag": "0070_manual-distance",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1798564891892,
+      "tag": "0071_time-receipts",
+      "breakpoints": true
     }
   ]
 }

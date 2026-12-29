@@ -118,7 +118,8 @@ export async function engineersOwn(engineerId: SQLiteColumn): Promise<SQL> {
  * For a query joined with `engineer`: `userId`, whose account a record is of, is the engineer's
  * account still (or neither has one).
  */
-export const engineersAccount = (userId: SQLiteColumn): SQL => sql`${userId} is ${engineer.userId}`;
+export const engineersAccount = (userId: SQLiteColumn | string): SQL =>
+	sql`${userId} is ${engineer.userId}`;
 
 /** The signed-in engineer as the one who did what's being recorded: their id and name. */
 export async function asWorker() {

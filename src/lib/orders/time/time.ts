@@ -177,8 +177,32 @@ export const timeSchema = v.pipe(
 
 export type TimeInput = v.InferOutput<typeof timeSchema>;
 
+export const timeSubmission = {
+	clientKey: v.pipe(v.string(), v.uuid()),
+	timeReview: v.pipe(v.string(), v.length(64)),
+};
+
+/** Only the assisted form requires a reviewed visit and labour preview. */
+export const assistedTimeSchema = v.intersect([
+	timeSchema,
+	v.object(timeSubmission),
+	// In the assisted form an omitted distance is unknown. A deliberate zero must be explicit.
+	v.required(
+		v.pick(timeFields, [
+			"laborBasis",
+			"travelToMinutes",
+			"travelBackMinutes",
+			"distanceTo",
+			"distanceBack",
+		]),
+		m.validation_required,
+	),
+]);
+
 /** What the engineer's app knows of a visit from the buttons they pressed. */
 export interface Visit {
+	/** Available on an active visit the engineer may submit. */
+	timeReview?: string;
 	departedAt: Temporal.Instant | null;
 	startedAt: Temporal.Instant | null;
 	completedAt: Temporal.Instant | null;

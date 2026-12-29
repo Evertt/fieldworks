@@ -20,6 +20,7 @@ export * from "./pricing.ts";
 export { quickOrder } from "./quick-order.ts";
 export { customerTriage } from "./triage.ts";
 export * from "./time.ts";
+export * from "./time-receipt.ts";
 export * from "./types.ts";
 export * from "./units.ts";
 export { serveWorkOrder } from "./work-order.ts";

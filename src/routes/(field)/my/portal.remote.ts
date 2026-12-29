@@ -13,7 +13,7 @@ import { directionsTo } from "#lib/customers/index.ts";
 import { currentDay, dayOf, startOfDay } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
-import type { TravelDay } from "#lib/orders/index.ts";
+import { assistedTimeSchema, timeSubmission, type TravelDay } from "#lib/orders/index.ts";
 import {
 	completeJob,
 	findEngineerOrder,
@@ -31,9 +31,12 @@ import {
 	plannedIn,
 	readWorkRecord,
 	visitOf,
+	reviewTime,
+	registerAssistedTime,
+	findTimeReceipt,
 } from "#lib/orders/server/index.ts";
 import { visitSequence } from "#lib/portal/extensions.ts";
-import { hiddenInt, id, laborHours, omittableText, text, textMax } from "#lib/schema.ts";
+import { hiddenInt, id, laborHours, omittableText, recordId, text, textMax } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import {
 	currentEngineer,
@@ -225,7 +228,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		/** Who else works on it. */
 		colleagues,
 		/** When they set out and started, to suggest the time of a new entry. */
-		visit,
+		visit: { ...visit, timeReview: await reviewTime(found, visit, time, ownDays.get(found.id)) },
 		travelDay,
 		signoff,
 		unsigned,
@@ -270,6 +273,23 @@ export const checkCompletion = forEngineers.command(id(), async (orderId) => {
 	await Promise.all([getMyOrder(found.number).refresh(), getMyWork().refresh()]);
 	return found.status;
 });
+
+export const saveAssistedTime = forEngineers.form(
+	assistedTimeSchema,
+	async ({ clientKey, timeReview, ...input }) => {
+		refreshMyOrder(await registerAssistedTime(input, { clientKey, timeReview }));
+	},
+);
+
+/** A POST bypasses cached reads. Never replay a mutation to find out if it arrived. */
+export const checkAssistedTime = forEngineers.command(
+	v.object({ orderId: recordId(), ...timeSubmission }),
+	async (intent) => {
+		const { number, saved } = await findTimeReceipt(intent);
+		await getMyOrder(number).refresh();
+		return saved;
+	},
+);
 
 /** Starts a scheduled job (on the way to it or not): it's then in progress. */
 export const startWork = forEngineers.form(v.object({ id: id() }), async (input) => {

@@ -145,6 +145,16 @@ if left blank, the customer's only site. The units are read as their audience se
 and the office on its page, with the same card. A new entry starts with the moments of "On my way" and
 "Start job". The order's `laborHours`, which its price follows, is what the entries add up to.
 
+**If the connection drops while saving a suggested time entry**, the app checks with the server
+before offering a retry. The server checks the engineer, visit and labour total again when saving.
+Once the job is complete, the suggestion can no longer change it. You can still correct time in the
+regular form while the order allows changes.
+
+The server keeps a private receipt in `time_receipt` until the account or organization is deleted.
+It contains the account and organization IDs, a random request ID and fingerprints of the visit and
+submitted values. Only the same engineer with access to the order can check the receipt. Removing
+an entry leaves its receipt intact so a retry cannot add it back.
+
 **The check** is `checkWorkOrder()` in `src/lib/orders/server/work-check.ts`, split like the
 dispatch assistant's: fixed code reckons the facts (the median hours per unit, the price through
 `priceOrders()`, a missing sign-off), modules add what they found through `orders.findings` (the
@@ -154,6 +164,6 @@ answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders(
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={84}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={458}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={219} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={315} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

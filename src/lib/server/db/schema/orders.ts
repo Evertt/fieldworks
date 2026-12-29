@@ -194,6 +194,25 @@ export const orderCreation = tenantTable(
 	{ key: "own" },
 );
 
+/** A historical receipt survives removal of the time entry, so a replay cannot recreate it.
+ * The visit and submitted values are fingerprints only. */
+export const timeReceipt = tenantTable(
+	"time_receipt",
+	{
+		clientKey: text("client_key").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		visit: text("visit").notNull(),
+		fingerprint: text("fingerprint").notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.organizationId, table.clientKey] }),
+		index("time_receipt_user").on(table.userId),
+	],
+	{ key: "own" },
+);
+
 // What engineers record on their orders in the field (see `src/routes/(field)/my`).
 
 /** A note written on an order while working on it. */

@@ -5,7 +5,7 @@ import { serveWorkOrder } from "#lib/orders/server/index.ts";
 import { timeTotals } from "#lib/orders/time/time.ts";
 import { getCharges, saveCharges } from "#modules/charges/settings.remote.ts";
 import { completeWork } from "#routes/(field)/my/portal.remote.ts";
-import { saveTravelDay } from "#unit/lib/orders/server/travel.test-support.ts";
+import { saveTravelDay, travelProposal } from "#unit/lib/orders/server/travel.test-support.ts";
 import {
 	as,
 	call,
@@ -161,3 +161,17 @@ test.each([
 		}
 	},
 );
+
+test("replaying an assisted travel-only save charges the journey once", async () => {
+	await as(north.owner, () =>
+		submit(saveCharges, { travel: 60, distance: 0.45, extra: 0, callOut: 0 }),
+	);
+	const { send, number } = await travelProposal("TRAVEL-ONCE");
+	expect((await send()).status).toBe(200);
+	expect((await send()).status).toBe(200);
+	const { totals } = await as(north.member, () => data(getOrder, number));
+	expect(totals.costs.find((c) => c.label === "Service charges")?.items).toMatchObject([
+		{ key: "travel", amount: 2000 },
+		{ key: "distance", amount: 630 },
+	]);
+});

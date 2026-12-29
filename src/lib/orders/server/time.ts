@@ -153,85 +153,87 @@ async function workerOf(
 }
 
 /** Registers time on an order, or changes an entry (`entryId`). Answers the order's number. */
-export const saveTime = (input: TimeInput) =>
-	db.transaction(async (tx) => {
-		const { organizationId, user } = currentTenant();
-		const found = await orderToTime(tx, input.orderId, input.laborBasis);
-		const before = input.entryId ? await entryToChange(tx, input.entryId, found.id) : undefined;
-		if (before && input.version !== undefined)
-			await refuseIfChanged(tx, { type: "order_time", id: before.id }, input.version);
-		const office = audienceOf() === "office";
-		const correctionMinutes = office ? input.correctionMinutes : (before?.correctionMinutes ?? 0);
-		const {
-			version: _version,
-			laborBasis: _basis,
-			orderId: _order,
-			entryId: _entry,
-			engineerId: chosen,
-			manualTo: _manualTo,
-			manualBack: _manualBack,
-			...fields
-		} = input;
-		// Whose it is only changes when the office says so.
-		const worker =
-			before && (!office || !chosen || chosen === before.engineerId)
-				? { engineerId: before.engineerId, workerName: before.workerName }
-				: office
-					? await workerOf(tx, chosen ?? found.engineerId)
-					: await asWorker();
-		const values = {
-			...fields,
-			...worker,
-			// Only time taken over from elsewhere has a duration without times.
-			workMinutes: workMinutesOf(input, before && !before.workStart ? before.workMinutes : 0),
-			extraUnforeseen: input.extraMinutes > 0 && input.extraUnforeseen,
-			correctionMinutes,
-			...(correctionMinutes !== (before?.correctionMinutes ?? 0) && { correctedBy: user.id }),
-		};
-		if (payableMinutes(values) < 0) {
-			throw new Refused({ path: ["correctionMinutes"], message: m.orders_time_below_zero() });
+export const saveTime = (input: TimeInput) => db.transaction((tx) => saveTimeIn(tx, input));
+
+/** Both the manual form and the engineer's reviewed proposal write the same entry. */
+export async function saveTimeIn(tx: Transaction, input: TimeInput) {
+	const { organizationId, user } = currentTenant();
+	const found = await orderToTime(tx, input.orderId, input.laborBasis);
+	const before = input.entryId ? await entryToChange(tx, input.entryId, found.id) : undefined;
+	if (before && input.version !== undefined)
+		await refuseIfChanged(tx, { type: "order_time", id: before.id }, input.version);
+	const office = audienceOf() === "office";
+	const correctionMinutes = office ? input.correctionMinutes : (before?.correctionMinutes ?? 0);
+	const {
+		version: _version,
+		laborBasis: _basis,
+		orderId: _order,
+		entryId: _entry,
+		engineerId: chosen,
+		manualTo: _manualTo,
+		manualBack: _manualBack,
+		...fields
+	} = input;
+	// Whose it is only changes when the office says so.
+	const worker =
+		before && (!office || !chosen || chosen === before.engineerId)
+			? { engineerId: before.engineerId, workerName: before.workerName }
+			: office
+				? await workerOf(tx, chosen ?? found.engineerId)
+				: await asWorker();
+	const values = {
+		...fields,
+		...worker,
+		// Only time taken over from elsewhere has a duration without times.
+		workMinutes: workMinutesOf(input, before && !before.workStart ? before.workMinutes : 0),
+		extraUnforeseen: input.extraMinutes > 0 && input.extraUnforeseen,
+		correctionMinutes,
+		...(correctionMinutes !== (before?.correctionMinutes ?? 0) && { correctedBy: user.id }),
+	};
+	if (payableMinutes(values) < 0) {
+		throw new Refused({ path: ["correctionMinutes"], message: m.orders_time_below_zero() });
+	}
+	const travel = values.travelToMinutes + values.travelBackMinutes;
+	if (!values.workMinutes && !values.extraMinutes && !travel) {
+		throw new Refused({ path: ["workStart"], message: m.orders_time_nothing() });
+	}
+	if (before) {
+		await forgetCorrectedLegs(tx, before, values);
+		await tx.update(orderTime).set(values).where(idInTenant(orderTime, before.id));
+		await recordActivity(tx, {
+			action: "updated",
+			...timeSubjects({ ...before, ...values }, found),
+			before,
+			after: values,
+			ignore: ["workerName", "correctedBy"],
+		});
+	} else {
+		const legs = office || !worker.engineerId ? [] : await manualLegs(tx, input);
+		const [{ id }] = await tx
+			.insert(orderTime)
+			.values({ ...values, organizationId, orderId: found.id })
+			.returning({ id: orderTime.id });
+		if (worker.engineerId && legs.length) {
+			const entry = {
+				organizationId,
+				entryId: id,
+				engineerId: worker.engineerId,
+				day: input.day,
+			};
+			await insertRows(
+				tx,
+				manualDistance,
+				legs.map((leg) => ({ ...entry, ...leg })),
+			);
 		}
-		const travel = values.travelToMinutes + values.travelBackMinutes;
-		if (!values.workMinutes && !values.extraMinutes && !travel) {
-			throw new Refused({ path: ["workStart"], message: m.orders_time_nothing() });
-		}
-		if (before) {
-			await forgetCorrectedLegs(tx, before, values);
-			await tx.update(orderTime).set(values).where(idInTenant(orderTime, before.id));
-			await recordActivity(tx, {
-				action: "updated",
-				...timeSubjects({ ...before, ...values }, found),
-				before,
-				after: values,
-				ignore: ["workerName", "correctedBy"],
-			});
-		} else {
-			const legs = office || !worker.engineerId ? [] : await manualLegs(tx, input);
-			const [{ id }] = await tx
-				.insert(orderTime)
-				.values({ ...values, organizationId, orderId: found.id })
-				.returning({ id: orderTime.id });
-			if (worker.engineerId && legs.length) {
-				const entry = {
-					organizationId,
-					entryId: id,
-					engineerId: worker.engineerId,
-					day: input.day,
-				};
-				await insertRows(
-					tx,
-					manualDistance,
-					legs.map((leg) => ({ ...entry, ...leg })),
-				);
-			}
-			await recordActivity(tx, {
-				action: "created",
-				...timeSubjects({ id, ...values }, found),
-			});
-		}
-		await addUp(tx, found);
-		return found.number;
-	});
+		await recordActivity(tx, {
+			action: "created",
+			...timeSubjects({ id, ...values }, found),
+		});
+	}
+	await addUp(tx, found);
+	return found.number;
+}
 
 /** Deletes an entry. Answers the order's number. */
 export const removeTime = (id: number, version?: number, laborBasis?: string) =>
@@ -280,11 +282,14 @@ export async function timeOf(orderIds: number[], runner: Runner = db) {
 }
 
 /** When the engineer last set out for the order and started it, from its log, for `suggestEntry()`. */
-export async function visitOf(found: {
-	id: number;
-	completedAt: Temporal.Instant | null;
-}): Promise<Visit> {
-	const [latest, prior] = await db
+export async function visitOf(
+	found: {
+		id: number;
+		completedAt: Temporal.Instant | null;
+	},
+	runner: Runner = db,
+): Promise<Visit> {
+	const [latest, prior] = await runner
 		.select({
 			action: activity.action,
 			at: activity.createdAt,

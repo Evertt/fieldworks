@@ -151,6 +151,17 @@ opdracht en het kantoor op de opdrachtpagina, met dezelfde kaart. Een nieuwe reg
 momenten van "Ik ben onderweg" en "Klus starten". De `laborHours` van de opdracht, waar de prijs uit volgt, is de
 som van de registraties.
 
+**Valt de verbinding weg terwijl je een tijdvoorstel opslaat?** De app controleert eerst bij de
+server of het opslaan is gelukt. Bij het opslaan controleert de server opnieuw de monteur, het
+bezoek en het totaal aan arbeidsuren. Na afronding kan het voorstel de opdracht niet meer wijzigen.
+Zolang je de opdracht mag wijzigen, kun je de tijd via het gewone formulier corrigeren.
+
+De server bewaart een bevestiging in `time_receipt` totdat het account of de organisatie wordt
+verwijderd. Daarin staan de ID’s van het account en de organisatie, een willekeurig verzoeknummer en
+vingerafdrukken van het bezoek en de ingevulde waarden. Alleen dezelfde monteur met toegang tot de
+opdracht kan de bevestiging controleren. Verwijder je de registratie, dan blijft de bevestiging
+bestaan zodat een herhaald verzoek de registratie niet terugzet.
+
 **De controle** is `checkWorkOrder()` in `src/lib/orders/server/work-check.ts`, verdeeld zoals bij
 de planningsassistent: vaste code rekent de feiten uit (de mediaan van de uren per apparaat, de prijs
 via `priceOrders()`, een ontbrekende aftekening), modules voegen toe wat ze vonden via
@@ -161,6 +172,6 @@ via `createOrders()`, dat het vastlegt in het logboek.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={84}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={458}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={219} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={315} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />
