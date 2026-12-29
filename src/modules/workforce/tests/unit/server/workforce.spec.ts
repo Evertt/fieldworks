@@ -26,7 +26,7 @@ import {
 	recover,
 } from "#modules/workforce/workforce.remote.ts";
 import { getMyNotifications } from "#routes/(field)/notifications.remote.ts";
-import { saveTravelDay } from "#unit/lib/orders/server/travel.test-support.ts";
+import { saveTravelDay, travelProposal } from "#unit/lib/orders/server/travel.test-support.ts";
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
@@ -539,3 +539,23 @@ test.each([
 		});
 	},
 );
+
+test("replaying an assisted travel-only save adds one journey to Hours", async () => {
+	const {
+		send,
+		input: { day },
+	} = await travelProposal("TRAVEL-ONCE");
+	const hours = () =>
+		as(erik, async () =>
+			(await data(myWeek, day)).team[0].days.find((d) => d.date.toString() === day)!,
+		);
+	const before = await hours();
+	expect((await send()).status).toBe(200);
+	expect((await send()).status).toBe(200);
+	expect(await hours()).toMatchObject({
+		work: before.work,
+		travel: before.travel + 20,
+		distance: before.distance + 14,
+		total: before.total + 20,
+	});
+});

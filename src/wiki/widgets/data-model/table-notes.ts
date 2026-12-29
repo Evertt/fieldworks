@@ -73,6 +73,7 @@ export const tableNotes: Record<string, () => string> = {
 	order_line_location: m.wiki_table_order_line_location,
 	order_message: m.wiki_table_order_message,
 	order_creation: m.wiki_table_order_creation,
+	time_receipt: m.wiki_table_time_receipt,
 	order_note: m.wiki_table_order_note,
 	order_photo: m.wiki_table_order_photo,
 	order_progress: m.wiki_table_order_progress,

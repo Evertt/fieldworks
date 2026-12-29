@@ -11,6 +11,9 @@ export function creationOwner() {
 	return JSON.stringify([organizationId, user.id]);
 }
 
+export const fingerprintOf = (value: unknown) =>
+	digest(new TextEncoder().encode(JSON.stringify(value)).buffer);
+
 async function digest(bytes: ArrayBuffer) {
 	return Buffer.from(await crypto.subtle.digest("SHA-256", bytes)).toString("hex");
 }
@@ -29,7 +32,7 @@ export async function creationIntent(
 	const files = await Promise.all(
 		photos.map(async (file) => [file.type, await digest(await file.arrayBuffer())]),
 	);
-	const fingerprint = await digest(new TextEncoder().encode(JSON.stringify([input, files])).buffer);
+	const fingerprint = await fingerprintOf([input, files]);
 	return { clientKey, fingerprint };
 }
 

@@ -23,6 +23,8 @@ interface Edit {
 	canSave?: () => boolean;
 	/** An online check after a lost response. Never replay a mutation to check it. */
 	checkSaved?: () => Promise<unknown>;
+	/** A save that may have changed what the customer signs must be checked first. */
+	verifyBeforeDiscard?: boolean;
 	discard: () => void;
 }
 
@@ -122,6 +124,7 @@ export function visitForm(edit: Edit) {
 				return disconnected;
 			},
 			discard() {
+				if (edit.verifyBeforeDiscard && uncertain()) return;
 				failed = false;
 				disconnected = undefined;
 				edit.discard();
