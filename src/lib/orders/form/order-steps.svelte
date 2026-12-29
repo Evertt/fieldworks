@@ -15,7 +15,7 @@
 	button or a swipe goes a step back, and leaves the form from the first.
 -->
 <script lang="ts">
-	import { beforeNavigate, goto } from "$app/navigation";
+	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import InfoIcon from "@lucide/svelte/icons/info";
@@ -24,7 +24,6 @@
 	import Callout from "#lib/components/callout.svelte";
 	import FilterChips from "#lib/components/filter-chips.svelte";
 	import { footBar } from "#lib/components/foot-bar.ts";
-	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
 	import FormField from "#lib/components/form/form-field.svelte";
 	import type { ContinueForm, FormDraft } from "#lib/components/form/form-snapshot.ts";
 	import NumberField from "#lib/components/form/number-field.svelte";
@@ -68,7 +67,7 @@
 		on,
 		parts,
 	}: {
-		form: typeof createOrder;
+		form: Omit<typeof createOrder, "for">;
 		options: Awaited<ReturnType<typeof getOrderFormOptions>>;
 		prefill?: OrderPrefill;
 		cancelHref: string;
@@ -82,7 +81,8 @@
 	const drafts = untrack(() =>
 		on === "planner" && options.draftOwner ? currentOrderDrafts() : undefined,
 	);
-	let choices = $state.raw<OrderDraft[]>([]);
+	let offered = $state.raw<OrderDraft[]>([]);
+	const choices = $derived(offered.filter((item) => drafts?.open(item.key)));
 	let checking = $state(false);
 	let shrinking = $state(false);
 	let restore: (form: FormDraft) => void;
@@ -91,12 +91,12 @@
 		allow(draft) {
 			const key = draft.input?.clientKey;
 			if (typeof key !== "string" || !drafts?.open(key)) return false;
-			choices = [];
+			offered = [];
 			return true;
 		},
 		keep(draft) {
 			const key = draft.input?.clientKey;
-			if (!drafts || typeof key !== "string" || opening || !customer || choices.length) return;
+			if (!drafts || typeof key !== "string" || opening || !customer) return;
 			if (
 				step === 1 &&
 				!fields.customerId.value() &&
@@ -125,10 +125,11 @@
 	let unconfirmed = $state(false);
 	const planner = $derived(on === "planner" && !!options.draftOwner);
 
-	// Until the receipt arrives this form owns the request. A second New order
-	// page would reuse its remote fields, including the key used to close the draft.
-	beforeNavigate((navigation) => {
-		if (planner && form.pending && !opening && !navigation.willUnload) navigation.cancel();
+	// A receipt arriving after the planner moved on may close its own draft,
+	// but must not navigate away from what the planner is doing now.
+	let active = true;
+	onMount(() => () => {
+		active = false;
 	});
 
 	// Part of the existing form snapshot. An interrupted create retries this operation
@@ -136,7 +137,7 @@
 	onMount(() => {
 		if (!drafts || fields.clientKey.value()) return;
 		fields.clientKey.set(crypto.randomUUID());
-		if (!prefill) choices = drafts.list(options.draftOwner);
+		if (!prefill) offered = drafts.list(options.draftOwner);
 	});
 
 	async function resume(draft: OrderDraft) {
@@ -152,7 +153,6 @@
 
 	function discard(key: string) {
 		drafts?.close(key);
-		choices = choices.filter((item) => item.key !== key);
 	}
 
 	async function openCreated() {
@@ -160,6 +160,7 @@
 		if (!number || !planner) return;
 		const key = fields.clientKey.value();
 		if (key) drafts?.close(key);
+		if (!active) return;
 		opening = true;
 		unconfirmed = false;
 		const path = resolve("/(planner)/planner/[number]", { number });
@@ -335,55 +336,41 @@
 	});
 </script>
 
-{#if choices.length}
-	<section class="flex flex-col gap-4" data-order-drafts>
-		<h2 class="text-xl font-semibold">{m.orders_drafts_title()}</h2>
-		<p class="text-sm text-muted-foreground">{m.orders_drafts_session()}</p>
-		{#each choices as item (item.key)}
-			<div class="flex flex-col gap-3 rounded-xl border bg-card p-4">
-				{#if available(item, options)}
-					<h3 class="font-semibold wrap-anywhere">
-						{options.customers.find((customer) => String(customer.id) === item.customerId)?.name}
-					</h3>
-					{#if typeof item.form.input?.description === "string"}
-						<p class="line-clamp-2 wrap-anywhere">{item.form.input.description}</p>
-					{/if}
-					<p class="text-sm text-muted-foreground">{texts[orderSteps[item.step - 1]].name}</p>
-					<Button type="button" disabled={checking} class="min-h-12" onclick={() => resume(item)}>
-						{m.orders_draft_resume()}
-					</Button>
-				{:else}
-					<p role="alert">{m.orders_draft_invalid()}</p>
-				{/if}
-				<ConfirmDialog
-					title={m.orders_draft_discard_title()}
-					confirmLabel={m.orders_draft_discard()}
-					destructive
-					onconfirm={async () => discard(item.key)}
-				>
-					{#snippet trigger(props)}
-						<Button {...props} type="button" disabled={checking} variant="ghost"
-							>{m.orders_draft_discard()}</Button
-						>
-					{/snippet}
-				</ConfirmDialog>
-			</div>
-		{/each}
-		<Button
-			type="button"
-			variant="outline"
-			class="min-h-12"
-			disabled={checking}
-			onclick={() => (choices = [])}>{m.orders_draft_another()}</Button
+{#if choices.length && !customer && step === 1}
+	<details data-order-drafts>
+		<summary class="cursor-pointer py-3 font-medium text-primary"
+			>{m.orders_drafts_title()} · {choices.length}</summary
 		>
-	</section>
+		<div class="flex flex-col gap-4 pb-4">
+			<p class="text-sm text-muted-foreground">{m.orders_drafts_session()}</p>
+			{#each choices as item (item.key)}
+				<div class="flex flex-col gap-3 rounded-xl border bg-card p-4">
+					{#if available(item, options)}
+						<h3 class="font-semibold wrap-anywhere">
+							{options.customers.find((customer) => String(customer.id) === item.customerId)?.name}
+						</h3>
+						{#if typeof item.form.input?.description === "string"}
+							<p class="line-clamp-2 wrap-anywhere">{item.form.input.description}</p>
+						{/if}
+						<p class="text-sm text-muted-foreground">{texts[orderSteps[item.step - 1]].name}</p>
+						<Button type="button" disabled={checking} class="min-h-12" onclick={() => resume(item)}>
+							{m.orders_draft_resume()}
+						</Button>
+					{:else}
+						<p role="alert">{m.orders_draft_invalid()}</p>
+					{/if}
+					<Button
+						type="button"
+						disabled={checking}
+						variant="ghost"
+						onclick={() => discard(item.key)}>{m.orders_draft_discard()}</Button
+					>
+				</div>
+			{/each}
+		</div>
+	</details>
 {/if}
-<div
-	class={["flex-1 scroll-mt-24 flex-col", choices.length ? "hidden" : "flex"]}
-	data-touch
-	data-order-step={step}
-	bind:this={top}
->
+<div class="flex flex-1 scroll-mt-24 flex-col" data-touch data-order-step={step} bind:this={top}>
 	<RecordForm
 		{form}
 		snapshot={drafts ? `order:${options.draftOwner}` : "order"}

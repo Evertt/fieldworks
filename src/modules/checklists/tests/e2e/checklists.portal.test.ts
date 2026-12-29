@@ -73,7 +73,7 @@ describe("Lev's inspection order", () => {
 		expect(await fitsWidth(page())).toBe(true);
 	});
 
-	test("a failed checklist blocks signing until it loads again", async () => {
+	test("a failed checklist offers a retry next to the signature pads", async () => {
 		const key = "fieldworks:crash:part:checklists/portal.order/checklists";
 		const retry = page()
 			.locator("[data-visit-progress]")
@@ -84,14 +84,14 @@ describe("Lev's inspection order", () => {
 				await app.go(`/my/${job.number}`);
 				await retry.waitFor();
 			});
-			expect(await page().locator("#complete canvas").count()).toBe(0);
+			expect(await page().locator("#complete canvas").count()).toBe(2);
 		} finally {
 			await page().evaluate((key) => sessionStorage.removeItem(key), key);
 		}
 		await retry.click();
 		await page().locator("[data-field-checklists]").waitFor();
 		await retry.waitFor({ state: "detached" });
-		expect(await page().locator("#complete canvas").count()).toBe(0);
+		expect(await page().locator("#complete canvas").count()).toBe(2);
 	});
 
 	test("a failed customer remark survives, can be retried and discarded back to the last receipt", async () => {
@@ -110,7 +110,7 @@ describe("Lev's inspection order", () => {
 				await guard.getByRole("alert").waitFor();
 			});
 			expect(await field.inputValue()).toBe(value);
-			expect(await page().locator("#complete canvas").count()).toBe(0);
+			expect(await page().locator("#complete canvas").count()).toBe(2);
 		};
 		const advice = "Replace the top hinge.";
 		await fail(advice);
@@ -138,6 +138,16 @@ describe("Lev's inspection order", () => {
 				["nok", "Draadbreuk zichtbaar bij trommel — kabelset meenemen."],
 				["ok", null],
 			]);
+		// A correction must not hide a remark that the customer will still see.
+		const changed = point(first.serial_number, a.text);
+		await changed.getByRole("button", { name: "OK", exact: true }).click();
+		await remark.waitFor();
+		expect(await remark.inputValue()).toContain("Draadbreuk");
+		await remark.fill("");
+		await remark.fill("Draadbreuk zichtbaar bij trommel — kabelset meenemen.");
+		await remark.blur();
+		await changed.getByRole("button", { name: "Reject" }).click();
+		await page().locator("#complete [data-visit-edit]").waitFor({ state: "detached" });
 		await card(first.serial_number).getByText("2/").waitFor();
 
 		await app.go(`/my/${job.number}`);
@@ -154,9 +164,10 @@ describe("Lev's inspection order", () => {
 		const [first] = checklists;
 		const points = await resultsOf(first.id);
 		const progress = page().locator("[data-visit-progress]");
+		if (!(await progress.isVisible())) await page().locator("#complete summary").click();
 		await progress.waitFor();
 		expect(await progress.locator("[data-visit-section]").count()).toBe(checklists.length);
-		expect(await page().locator("#complete canvas").count()).toBe(0);
+		expect(await page().locator("#complete canvas").count()).toBe(2);
 		const next = progress.locator(`[data-visit-section="checklist-${first.id}"] button`);
 		expect(await next.innerText()).toContain(first.serial_number);
 		await next.click();
@@ -219,7 +230,7 @@ describe("Lev's inspection order", () => {
 		await sign(page(), page().getByLabel("Engineer's signature"));
 		await page().getByLabel("Signed by").fill("M. Verhoeven");
 		await sign(page(), page().getByLabel("Signature", { exact: true }));
-		// A server refusal still invalidates both marks even after all local checks passed.
+		// An invalid email address does not require either person to sign again.
 		const recipients = page().getByLabel("Other email addresses, separated by commas");
 		await recipients.fill("invalid");
 		await app.submit(page().getByRole("button", { name: "Complete job" }));
@@ -230,15 +241,8 @@ describe("Lev's inspection order", () => {
 			await page()
 				.locator("[data-signature] input[type=hidden]")
 				.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value)),
-		).toEqual(["", ""]);
-		expect(
-			await page()
-				.getByRole("button", { name: "Clear", exact: true })
-				.evaluateAll((buttons) => buttons.every((button) => button.matches(":disabled"))),
-		).toBe(true);
+		).toEqual([expect.stringMatching(/^data:image/), expect.stringMatching(/^data:image/)]);
 		await recipients.fill("");
-		await sign(page(), page().getByLabel("Engineer's signature"));
-		await sign(page(), page().getByLabel("Signature", { exact: true }));
 		await page().getByRole("button", { name: "Complete job" }).click();
 		await app.toast("Job completed");
 		expect(await value(`select status from "order" where id = ?`, [job.id])).toBe("completed");

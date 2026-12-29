@@ -16,11 +16,13 @@ Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebrui
 
 Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.
 
-**Arbeid op de opdracht** toont de uren die op de opdracht zijn ingevuld. Registreer je alleen een reis, dan blijven die uren staan. Laat kantoor ze controleren voordat je ze door gewerkte uren vervangt. Je ziet bij het invullen hoe het totaal voor alle monteurs verandert. Controleer ook de terugreis. De tijd en afstand zijn alvast gelijk aan de heenreis. Ga je meteen door naar de volgende klus? Maak dan beide velden leeg.
+**Arbeid op de opdracht** toont de ingevulde uren. Registreer je alleen reistijd, dan blijven die uren staan. De eerste registratie van gewerkte uren vervangt de ingevulde uren. Controleer het oude en nieuwe teamtotaal op de knop voordat je opslaat. De terugreis neemt de tijd en afstand van de heenreis over. Maak beide velden leeg als je meteen doorrijdt naar de volgende klus.
 
-Heb je materiaal, een gebrek of een advies nog niet opgeslagen? Kies voor het tekenen **Wijzigingen bekijken**. Met **Opslaan en doorgaan** bewaar je de wijziging. Kies je **Wijzigingen wissen**, dan zet de app na je bevestiging de laatst opgeslagen versie terug. Alleen naar materiaal zoeken telt niet als verbruik.
+Bij **Klus afronden** zie je ook wat je nog niet hebt opgeslagen. Kies **Opslaan en doorgaan** om die wijziging mee te nemen. Als je zonder opslaan vertrekt of de klus afrondt, kun je de wijziging kwijtraken.
 
-Zet je handtekening, controleer de naam en bevestig. Alleen tikken laat het vak leeg. De klant doet hetzelfde, of je vult in waarom die niet kan tekenen. Ga je weg bij het tekenen of lukt het afronden niet? Controleer de werkbon en teken opnieuw.
+Let bij **Nog te doen** op de waarschuwing onder het aantal punten. Een afkeurpunt telt als beantwoord, maar je moet nog wel uitleggen wat er mis is. Tik op de installatie om meteen bij de ontbrekende uitleg te komen.
+
+Controleer de namen en teken allebei op hetzelfde scherm. Alleen tikken laat het vak leeg. Kan de klant niet tekenen, vul dan de reden in. Rond de klus af met **Klus afronden**. Een e-mailadres verbeteren kan zonder opnieuw te tekenen. Wijzig je de naam van de klant, dan tekent alleen de klant opnieuw. Verandert het werk, dan tekenen jullie allebei opnieuw.
 
 Als het werk klaar is, houdt de opdracht er een **werkverslag** van bij:
 
@@ -135,7 +137,7 @@ vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()`
 via `createOrders()`, dat het vastlegt in het logboek.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={431}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={418}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

@@ -1,4 +1,5 @@
 import { createContext } from "svelte";
+import { SvelteSet } from "svelte/reactivity";
 
 import type { FormDraft } from "#lib/components/form/form-snapshot.ts";
 
@@ -41,7 +42,7 @@ export function available(draft: OrderDraft, options: Options) {
 /** Per planner shell, in memory only. Never share across tabs, roles, accounts or tenants. */
 function orderDrafts() {
 	const drafts = new Map<string, OrderDraft>();
-	const closed = new Set<string>();
+	const closed = new SvelteSet<string>();
 	return {
 		// During an unsuccessful navigation the new page's history state may
 		// never become current. The enclosing planner owns this acknowledgement.

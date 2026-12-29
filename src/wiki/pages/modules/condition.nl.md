@@ -151,7 +151,7 @@ optioneel zijn. De servicegeschiedenis is een weergave van het activiteitenlog
   score van een element uit zijn gebreken, volgens de methode van NEN 2767-1.
 - <SourceLink path="src/modules/condition/model.ts" line={191}>rolledUpStatus()</SourceLink>: de
   status van een apparaat, met die van zijn onderdelen.
-- <SourceLink path="src/modules/condition/server/conditions.ts" line={298}>recordChecklistConditions()</SourceLink>:
+- <SourceLink path="src/modules/condition/server/conditions.ts" line={300}>recordChecklistConditions()</SourceLink>:
   de condities en gebreken van een afgeronde checklist.
 - <SourceLink path="src/modules/condition/server/status-sql.ts">status-sql.ts</SourceLink>: dezelfde
   regels in SQL.

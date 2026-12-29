@@ -18,8 +18,16 @@ export const colors = {
 	rule: rgb(0.85, 0.86, 0.88),
 };
 
-/** Letters with a stroke, which Unicode doesn't take apart into a base letter and a mark. */
-const plain: Record<string, string> = { Ł: "L", ł: "l", Đ: "D", đ: "d", ı: "i" };
+/** Helvetica lacks these letters, the before/after arrow and the minus on time adjustments. */
+const plain: Record<string, string> = {
+	Ł: "L",
+	ł: "l",
+	Đ: "D",
+	đ: "d",
+	ı: "i",
+	"→": "->",
+	"−": "-",
+};
 
 interface TextOptions {
 	size?: number;

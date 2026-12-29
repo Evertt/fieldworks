@@ -23,7 +23,7 @@
 					<span>
 						{line.text}
 						{#if line.remark}
-							<span class="block text-muted-foreground">{line.remark}</span>
+							<span class="block whitespace-pre-line text-muted-foreground">{line.remark}</span>
 						{/if}
 					</span>
 					{#if line.value}

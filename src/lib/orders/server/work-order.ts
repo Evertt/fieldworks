@@ -6,85 +6,8 @@ import { db, type Transaction } from "#lib/server/db/index.ts";
 import { collect } from "#lib/server/extensions.ts";
 import { orNotFound } from "#lib/server/records.ts";
 
-import { visitBlockers, workOrderParts } from "../extensions.ts";
-import { labourBasis } from "../time/time.ts";
+import { workOrderParts } from "../extensions.ts";
 import { readPrintedOrder } from "./work-record.ts";
-
-type Printable = NonNullable<Awaited<ReturnType<typeof readPrintedOrder>>>;
-
-/** Both the review and the delivered document ask the same enabled modules about
- * the same ordered units. Failure of a contributor must fail the whole read. */
-async function printableParts({ job, record }: Printable, runner: Transaction) {
-	const unitIds = record.units.map((unit) => unit.id);
-	return (await collect(workOrderParts, { orderId: job.id, unitIds, runner })).flat();
-}
-
-/**
- * The engineer's read-only preview. Explicitly project what a customer may see.
- * Neither a previous sign-off nor the form's permissions, versions, staff ids or
- * internal notes belong here. The result is a preview, never authority to complete.
- */
-export async function previewWorkOrder(printed: Printable, tx: Transaction) {
-	const { job, record, photos } = printed;
-	const [parts, checks] = await Promise.all([
-		printableParts(printed, tx),
-		collect(visitBlockers, { orderId: job.id, tx }),
-	]);
-	const { minutes, typed } = labourBasis(job.laborHours, record.time);
-	const blockers = checks.flat();
-	if (!parts.some((part) => part.recordsWork)) {
-		blockers.push({ section: "result", message: m.portal_review_missing_result() });
-	}
-	return {
-		blockers,
-		labour: { minutes, typed },
-		// Follow-up isn't a promise on the signed work order.
-		next: { scheduledFor: job.scheduledFor, scheduledUntil: job.scheduledUntil, followUp: null },
-		public: {
-			organization: currentTenant().name,
-			number: job.number,
-			type: job.type,
-			customer: job.customer.name,
-			contact: job.customer.contactName,
-			reference: job.customerReference,
-			description: job.description,
-			remarks: job.customerRemarks,
-			engineer: record.engineer,
-			colleagues: record.colleagues.map(({ name }) => name),
-			sites: record.sites,
-			units: record.units.map(
-				({ id, name, serialNumber, manufacturer, model, location, site }) => ({
-					id,
-					name,
-					serialNumber,
-					manufacturer,
-					model,
-					location,
-					siteId: site.id,
-				}),
-			),
-			parts,
-			photos,
-			minutes,
-			time: record.time.map((entry) => ({
-				day: entry.day,
-				worker: entry.worker,
-				workStart: entry.workStart,
-				workEnd: entry.workEnd,
-				breakMinutes: entry.breakMinutes,
-				workMinutes: entry.workMinutes,
-				travelToMinutes: entry.travelToMinutes,
-				travelBackMinutes: entry.travelBackMinutes,
-				distanceTo: entry.distanceTo,
-				distanceBack: entry.distanceBack,
-				extraMinutes: entry.extraMinutes,
-				extraDescription: entry.extraDescription,
-				extraUnforeseen: entry.extraUnforeseen,
-				correctionMinutes: entry.correctionMinutes,
-			})),
-		},
-	};
-}
 
 /**
  * What the work order of the done order `id` says now, as `reader` may have it, or nothing: read in
@@ -94,8 +17,12 @@ export async function previewWorkOrder(printed: Printable, tx: Transaction) {
 export async function readWorkOrder(id: number, reader: Viewer, tx: Transaction) {
 	const printed = await readPrintedOrder({ id }, reader, tx);
 	if (!printed || !isDoneOrder(printed.job.status)) return undefined;
-	const [parts, company] = await Promise.all([printableParts(printed, tx), letterhead(tx)]);
-	return { ...printed, parts, company, organization: currentTenant().name };
+	const unitIds = printed.record.units.map((unit) => unit.id);
+	const [parts, company] = await Promise.all([
+		collect(workOrderParts, { orderId: id, unitIds, runner: tx }),
+		letterhead(tx),
+	]);
+	return { ...printed, parts: parts.flat(), company, organization: currentTenant().name };
 }
 
 /**

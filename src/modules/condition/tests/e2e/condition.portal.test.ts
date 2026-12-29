@@ -122,14 +122,15 @@ describe("Lev's inspection or maintenance order", () => {
 		const [rejected, skipped, ...passed] = points;
 		const last = passed.at(-1)!;
 		const defect = point(rejected.text).locator("[data-point-defect]");
+		const other = point(last.text).locator("[data-point-defect]");
+		await other.locator("[data-defect-severity]").getByRole("button", { name: "Severe" }).click();
 		await point(last.text).getByRole("button", { name: "OK", exact: true }).click();
+		await other.waitFor({ state: "detached" });
 		await page().locator("#complete [data-visit-edit]").waitFor({ state: "detached" });
 		await defect.locator("[data-defect-severity]").getByRole("button", { name: "Severe" }).click();
 		const complete = card(unit.serial_number).getByRole("button", { name: "Complete checklist" });
 		await card(unit.serial_number).getByText("Unsaved changes · Defect").waitFor();
-		expect(await complete.isDisabled()).toBe(true);
-		await point(rejected.text).getByRole("button", { name: "OK" }).click();
-		expect(await defect.isVisible()).toBe(true);
+		expect(await complete.isEnabled()).toBe(true);
 		await defect.locator("[data-defect-extent]").getByRole("button", { name: "30–70%" }).click();
 		await defect
 			.locator("[data-defect-intensity]")

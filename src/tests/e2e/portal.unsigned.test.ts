@@ -1,19 +1,14 @@
 import { expect, test } from "vite-plus/test";
 
-import { isRemote, mobileViewport, organizations, rows, useApp, users } from "./app.ts";
+import { isRemote, mobileViewport, rows, useApp, users } from "./app.ts";
+import { signingJob } from "./portal-helpers.ts";
 
 const app = useApp({ user: users.engineer, viewport: mobileViewport });
 
 test("a job is completed without the customer's signature, and its work order opens as a PDF", async () => {
 	const { page } = app;
 	page.setDefaultTimeout(5000);
-	const [job] = await rows<{ id: number; number: string }>(
-		`select o.id, o.number from "order" o join engineer e on e.id = o.engineer_id
-		 join user u on u.id = e.user_id where o.organization_id = ? and u.email = ?
-		 and o.status = 'scheduled' and o.type not in ('inspection', 'maintenance') order by o.id limit 1`,
-		[organizations.north.id, users.engineer],
-	);
-	await rows(`update "order" set status = 'in_progress' where id = ?`, [job.id]);
+	const job = await signingJob("UNSIGNED-105");
 	await app.go(`/my/${job.number}`);
 	const sign = async (label: string) => {
 		const pad = page.getByLabel(label, { exact: true });
@@ -43,8 +38,6 @@ test("a job is completed without the customer's signature, and its work order op
 	expect(await customers.inputValue()).toBe("");
 	await page.getByLabel("Signed by").fill("Robin Customer");
 	await sign("Signature");
-	expect(await customers.inputValue()).toBe("");
-	await confirm.click();
 	await expect.poll(() => customers.inputValue()).toMatch(/^data:image/);
 	await cannot.check();
 	await cannot.uncheck();
@@ -53,7 +46,6 @@ test("a job is completed without the customer's signature, and its work order op
 	expect(await page.getByLabel("Signed by").count()).toBe(0);
 	await page.getByLabel("Why not?").fill("Nobody was there");
 	await sign("Engineer's signature");
-	await confirm.click();
 	// A browser cannot distinguish a dropped request from a lost response. Exercise
 	// both outcomes, only allowing a new signature after checking the first one.
 	let attempts = 0;
@@ -66,26 +58,22 @@ test("a job is completed without the customer's signature, and its work order op
 		},
 	);
 	const finish = page.getByRole("button", { name: "Complete job" });
-	const check = page.getByRole("button", { name: "Check saved work" });
 	const pdf = page.getByRole("link", { name: "Work order (PDF)" });
 	await app.expectingErrors(async () => {
+		const checked = page.waitForResponse((response) => isRemote(response.url(), "checkCompletion"));
 		await finish.click();
-		await check.waitFor({ timeout: 5000 });
+		await checked;
 	});
-	expect(await finish.count()).toBe(0);
-	await check.click();
-	await finish.waitFor({ timeout: 5000 });
+	await expect.poll(() => finish.isEnabled()).toBe(true);
 	expect(attempts).toBe(1);
 	expect(await rows("select 1 from order_signoff where order_id = ?", [job.id])).toEqual([]);
-	await sign("Engineer's signature");
-	await confirm.click();
+	expect(
+		await page.locator('[data-signature="engineer"] input[type="hidden"]').inputValue(),
+	).toMatch(/^data:image/);
 	await app.expectingErrors(async () => {
 		await finish.click();
-		// The change feed can also deliver the completed order before the check.
-		await check.or(pdf).first().waitFor({ timeout: 5000 });
+		await pdf.waitFor({ timeout: 5000 });
 	});
-	if (await check.isVisible()) await check.click();
-	await pdf.waitFor({ timeout: 5000 });
 	expect(attempts).toBe(2);
 	const [signoff] = await rows(
 		`select signer_name, signature, unsigned_reason from order_signoff where order_id = ?`,

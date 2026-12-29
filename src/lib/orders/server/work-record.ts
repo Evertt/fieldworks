@@ -208,20 +208,7 @@ export async function printedWorkOrder(ref: OrderRef, viewer: Viewer) {
  * PDF are both made from.
  */
 export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Transaction) {
-	return readPrintable(await printedWorkOrder(ref, viewer), runner);
-}
-
-/** For the engineer's pre-completion review only. The PDF and customer continue to
- * use printedWorkOrder, which requires a done order for both portal audiences. */
-export async function reviewOrder(id: number, runner: Transaction) {
-	const own = await engineerWork({ id });
-	return readPrintable(
-		scope("workOrder", and(own.where, eq(order.status, "in_progress"))!),
-		runner,
-	);
-}
-
-async function readPrintable(scope: WorkScope<"workOrder">, runner: Transaction) {
+	const scope = await printedWorkOrder(ref, viewer);
 	const [[job], record] = await Promise.all([
 		runner
 			.select({

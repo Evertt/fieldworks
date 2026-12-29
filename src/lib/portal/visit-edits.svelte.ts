@@ -56,7 +56,7 @@ export function visitDraft(edit: VisitEdit) {
 	});
 }
 
-/** A checklist only locks its own points, never a defect on a different unit. */
+/** Only surface unsaved defects belonging to this checklist. */
 export function pointEdits() {
 	const { forms } = current();
 	return (ids: readonly number[]) =>
@@ -120,6 +120,7 @@ export function visitForm(edit: Edit) {
 			disconnected = undefined;
 			if (!(await submitted(submit, (error) => (disconnected = error)))) {
 				failed = true;
+				if (uncertain()) await checkSaved();
 				return false;
 			}
 			if (edit.part !== "notes") changed();

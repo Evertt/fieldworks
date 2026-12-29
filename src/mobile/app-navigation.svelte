@@ -56,7 +56,7 @@
 	function allowSwipe() {
 		if (!isIos) return;
 		const overlay = document.querySelector(
-			':is([role="dialog"], [role="alertdialog"], [role="menu"])[data-state="open"]',
+			'dialog[open], :is([role="dialog"], [role="alertdialog"], [role="menu"])[data-state="open"]',
 		);
 		const can = !overlay && (entryAt(stack, index())?.depth ?? 0) > 0;
 		if (can === canSwipe) return;
@@ -68,7 +68,7 @@
 	const openOver = () =>
 		[
 			...document.querySelectorAll<HTMLElement>(
-				':is([data-slot="popover-content"], [role="menu"], [role="listbox"], [data-back-closes])[data-state="open"]',
+				'dialog[open][data-back-closes], :is([data-slot="popover-content"], [role="menu"], [role="listbox"], [data-back-closes])[data-state="open"]',
 			),
 		].at(-1);
 
@@ -83,7 +83,10 @@
 		}
 		takingBack = onBackButtonPress(() => {
 			const open = openOver();
-			if (open) open.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+			if (open instanceof HTMLDialogElement)
+				open.dispatchEvent(new Event("cancel", { cancelable: true }));
+			else if (open)
+				open.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 			else history.back();
 		});
 	}

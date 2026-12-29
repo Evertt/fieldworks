@@ -17,9 +17,8 @@
 import { accessRules } from "#lib/access/extensions.ts";
 import { siteSummary } from "#lib/customers/extensions.ts";
 import { timeline } from "#lib/equipment/extensions.ts";
-import { unitTitle } from "#lib/equipment/index.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
-import { findings, saving, units, visitBlockers, workOrderParts } from "#lib/orders/extensions.ts";
+import { findings, saving, units, workOrderParts } from "#lib/orders/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import {
 	checkpoints as componentCheckpoints,
@@ -29,7 +28,7 @@ import {
 import { checkpoints } from "#modules/parts-shop/api/extensions.ts";
 
 import { checklistAccess } from "./access.ts";
-import { openChecklists, saveOrderChecklists, saveUnitChecklists } from "./checklists.ts";
+import { saveOrderChecklists, saveUnitChecklists } from "./checklists.ts";
 import { rejectedFieldPoint } from "./field-points.ts";
 import { checklistFindings } from "./findings.ts";
 import { inspectionSignal } from "./inspection-sql.ts";
@@ -44,13 +43,6 @@ export default defineServerModule("checklists", [
 	contribute(siteSummary, checklistSiteSummary),
 	contribute(units, saveUnitChecklists),
 	contribute(saving, saveOrderChecklists),
-	contribute(visitBlockers, async ({ tx, orderId }) => {
-		const open = await openChecklists(tx, orderId);
-		return open.map((unit) => ({
-			section: `checklist-${unit.id}`,
-			message: [m.checklists_complete(), unitTitle(unit), unit.serial].join(" · "),
-		}));
-	}),
 	contribute(unitSignals, inspectionSignal),
 	contribute(checkpoints, shopCheckpoints),
 	contribute(componentCheckpoints, unitCheckpoints),

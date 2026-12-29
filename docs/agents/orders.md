@@ -102,11 +102,12 @@ order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed 
 
 - `order.laborHours`, which prices, invoices and the work check read, follows recorded labour
   (work, extra work and correction). Travel alone leaves hours entered on the order intact.
-  Until a replacement policy is agreed, the office must reconcile a positive entered amount
-  before labour can replace it. The office can still edit it when only travel exists.
-  `labourBasis()` gives the total shown when the time dialog opened. The server checks its key
-  inside the transaction, including on deletion. Older apps omit the key but still cannot replace
-  entered labour. After completion `orders.hoursChanged` reports the new total in the same
+  The first labour entry replaces entered hours only with the matching preview basis. The
+  form shows the old and new totals on its submit button. Older clients without a preview
+  cannot overwrite an entered amount. The office can still edit it when only travel exists.
+  The form sends the latest displayed `labourBasis()` key on save and the basis shown by
+  the confirmation dialog on delete. The server verifies both inside the transaction.
+  After completion `orders.hoursChanged` reports the new total in the same
   transaction, without running stock or status rules.
 - The access registry's `order_time` is a part of `order`: the office changes any entry until the
   order is invoiced, the engineer those of the order's engineer (`fieldActions()`'s `time`, also
@@ -152,13 +153,8 @@ address it showed (`signedMailFields`), and the office's the order's version. An
 the attachment sends no customer: its recipients get the link only. An unsigned sign-off is the record's
 `unsigned`, not `signoff`, which older apps show as signed.
 
-An engineer can also read a preview of an in-progress job with `getVisitReview`. The server checks
-the engineer's ability to complete that order, then reads its printable facts in one transaction.
-The photo list contains the upload time and uploader when known. A module reports blockers with
-`contribute(visitBlockers, …)` using the transaction provided. Share read-only preconditions with
-the save hook. A completed checklist sets `recordsWork` on its printable part. A list of parts or the
-original complaint alone leaves the result outstanding. This preview conveys no approval and never
-changes who can download the PDF.
+The printed order includes photo upload details. The condition module contributes the score
+and customer advice recorded for that visit. Both use the viewer’s permitted data.
 
 ## Photos
 

@@ -20,11 +20,13 @@ Search orders by customer reference or PO number. Choose a work site or use the 
 
 The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.
 
-**Order labour** shows hours entered on the order. Registering travel alone leaves those hours intact. Ask the office to check them before recording work that would replace them. The time form shows how the total for the whole crew would change. Check the return journey too. It starts with the same time and distance as the trip there. Clear both if you're driving straight to the next job.
+**Order labour** shows the hours entered on the order. Travel alone leaves them intact. Your first recorded work replaces those hours. Check the old and new crew totals on the button before saving. The return journey starts with the same time and distance as the trip there. Clear both if you're driving straight to the next job.
 
-If you still have unsaved materials, a defect or advice, choose **Review changes** before signing. **Save and continue** saves the change. **Discard changes** asks for confirmation and restores the last saved version. An empty material search doesn't count as a part.
+The signing screen also shows unsaved changes. Choose **Save and continue** to include the change. If you leave or complete the job without saving, you may lose it.
 
-Draw your signature, check the name and confirm it. A tap alone leaves the pad blank. The customer does the same, or you record why they cannot sign. If you leave the signing screen or completion is refused, check the work and sign again.
+In **Still to do**, look for the warning under the count. Even an answered check needs attention if you rejected it without saying why. Select the unit to go straight to the missing explanation.
+
+Check the names and draw both signatures on the same screen. A tap alone leaves the pad blank. If the customer cannot sign, enter the reason. Choose **Complete job**. Correcting an email address keeps both signatures. Changing the customer’s name clears only their signature. A change to the work clears both.
 
 When the work is done, the order keeps a **work record** of it:
 
@@ -129,7 +131,7 @@ findings as data and writes the verdict, the reasons and the follow-up. Without 
 answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={431}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={418}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

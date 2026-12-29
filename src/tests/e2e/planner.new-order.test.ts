@@ -233,8 +233,11 @@ test("the planner can resume from New order after two tabs or discard without cr
 		for (const name of ["Day", "Customers", "To do", "New order"])
 			await page.getByRole("link", { name, exact: true }).click();
 		await page.locator("[data-order-drafts]").waitFor();
+		await atStep(1);
+		await page.locator("[data-step-customers]").waitFor();
 	};
 	await reopen();
+	await page.locator("[data-order-drafts] summary").click();
 	await page.getByText(description, { exact: true }).waitFor();
 	await page.getByRole("button", { name: "Resume", exact: true }).click();
 	await atStep(4);
@@ -243,11 +246,8 @@ test("the planner can resume from New order after two tabs or discard without cr
 	expect(await page.getByLabel("Description").inputValue()).toBe(description);
 	expect(await page.locator('input[type="checkbox"][name*="equipmentIds"]').count()).toBe(1);
 	await reopen();
-	await page.getByRole("button", { name: "Start another order" }).click();
-	await atStep(1);
-	await reopen();
+	await page.locator("[data-order-drafts] summary").click();
 	await page.getByRole("button", { name: "Discard draft" }).click();
-	await page.getByRole("alertdialog").getByRole("button", { name: "Discard draft" }).click();
 	await atStep(1);
 	expect(await page.locator("[data-order-drafts]").count()).toBe(0);
 	expect(await created(description)).toEqual([]);
@@ -343,3 +343,35 @@ test.runIf(process.env.PLANNER_STRESS === "1")(
 		expect(seen.size).toBe(20);
 	},
 );
+
+test("a late receipt closes only its own draft and does not interrupt another new order", async () => {
+	const { page } = app;
+	const description = "Delayed receipt";
+	const send = await prepare(description);
+	const committed = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	await page.route(
+		(url) => isRemote(url.href, "createOrder"),
+		async (route) => {
+			const response = await route.fetch();
+			committed.resolve();
+			await release.promise;
+			await route.fulfill({ response });
+		},
+		{ times: 1 },
+	);
+	try {
+		await send.click();
+		await committed.promise;
+		for (const name of ["Day", "To do", "New order"])
+			await page.getByRole("link", { name, exact: true }).click();
+		await atStep(1);
+		await page.getByRole("searchbox").fill("Test");
+	} finally {
+		release.resolve();
+	}
+	await app.toast("Order created");
+	await page.locator("[data-order-drafts]").waitFor({ state: "detached" });
+	expect(await page.getByRole("searchbox").inputValue()).toBe("Test");
+	expect(await created(description)).toHaveLength(1);
+});

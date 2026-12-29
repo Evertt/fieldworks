@@ -225,8 +225,9 @@ describe("the engineer portal", () => {
 		await dialog.getByLabel("End").fill("08:02");
 		const preview = dialog.locator("[data-time-preview]");
 		expect(await preview.innerText()).toContain("41 hrs 30 mins → 2 mins");
-		expect(await preview.innerText()).toContain("The office needs to review");
-		expect(await dialog.getByRole("button", { name: "Save" }).isDisabled()).toBe(true);
+		expect(
+			await dialog.getByRole("button", { name: "Replace 41 hrs 30 mins with 2 mins" }).isEnabled(),
+		).toBe(true);
 		await dialog.getByRole("button", { name: "Cancel" }).click();
 		await dialog.waitFor({ state: "hidden" });
 		expect((await orderByNumber(job.number)).labor_hours).toBe(41.5);
@@ -235,10 +236,6 @@ describe("the engineer portal", () => {
 
 	test("registering time adds it to the order's hours", async () => {
 		const { page } = app;
-		// The office reconciled the entered total. Reopen to review the new basis.
-		await rows('update "order" set labor_hours = 0 where id = ?', [job.id]);
-		await app.go("/my");
-		await page.locator(`a[data-order="${job.number}"]`).first().click();
 		await page.getByRole("button", { name: "Register time" }).click();
 		const dialog = page.getByRole("dialog");
 		// It starts with when the job was started, just now.
@@ -260,7 +257,7 @@ describe("the engineer portal", () => {
 		await dialog.getByLabel("Travel there (minutes)").fill("25");
 		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("");
 		expect(await dialog.locator("[data-time-preview]").innerText()).toContain("2 hrs 45 mins");
-		await dialog.getByRole("button", { name: "Save" }).click();
+		await dialog.getByRole("button", { name: "Replace 41 hrs 30 mins with 2 hrs 45 mins" }).click();
 		await app.toast("Time saved");
 		expect(
 			await rows(
@@ -300,11 +297,7 @@ describe("the engineer portal", () => {
 		await page.getByText("Replaced the gasket").waitFor();
 		const guard = page.locator("#complete [data-visit-edit]");
 		await guard.getByText(/Unsaved changes/).waitFor();
-		expect(await page.locator("#complete canvas").count()).toBe(0);
-		await page.evaluate(() => history.back());
-		await expect
-			.poll(() => guard.evaluate((node) => node.getBoundingClientRect().top < innerHeight))
-			.toBe(true);
+		expect(await page.locator("#complete canvas").count()).toBe(2);
 		expect(await field.inputValue()).toBe("A new note before the receipt");
 		await guard.getByRole("button", { name: "Discard changes" }).click();
 		await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
@@ -317,18 +310,14 @@ describe("the engineer portal", () => {
 		const { page } = app;
 		await page.getByLabel("Signed by").fill("Robin Customer");
 		await sign(page.getByLabel("Signature", { exact: true }));
-		await page.getByRole("button", { name: "Confirm signature as Robin Customer" }).click();
-		await page.getByLabel("Signed by").fill("Robin Customer Jr");
-		await page.getByRole("button", { name: "Confirm signature as Robin Customer Jr" }).waitFor();
-		await page.getByLabel("Signed by").fill("Robin Customer");
-		await page.getByRole("button", { name: "Confirm signature as Robin Customer" }).click();
 		await sign(page.getByLabel("Engineer's signature"));
-		await page.locator('[data-signature="engineer"] [data-confirm-signature]').click();
-		// Kit has to reverse the browser's Back before opening the dialog's own entry.
-		await page.evaluate(() => history.back());
-		const warning = page.getByRole("alertdialog");
-		await warning.getByRole("button", { name: "Cancel" }).click();
-		await warning.waitFor({ state: "hidden" });
+		const mark = page.locator('[data-signature="customer"] input[type="hidden"]');
+		await expect.poll(() => mark.inputValue()).toMatch(/^data:image/);
+		await page.getByLabel("Signed by").fill("Robin Customer Jr");
+		await expect.poll(() => mark.inputValue()).toBe("");
+		await page.getByLabel("Signed by").fill("Robin Customer");
+		await sign(page.getByLabel("Signature", { exact: true }));
+		expect(await page.locator("[data-confirm-signature]").count()).toBe(0);
 		for (const image of await page.locator('[data-signature] input[type="hidden"]').all()) {
 			expect(await image.inputValue()).toMatch(/^data:image/);
 		}

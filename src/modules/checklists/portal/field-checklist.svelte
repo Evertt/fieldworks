@@ -76,6 +76,9 @@
 	});
 
 	const editable = $derived(canChange && checklist.status === "draft");
+	// A remark remains on the customer’s report even if the answer changes.
+	// Keep the field mounted while replacing its last character.
+	let editingRemark = $state<number>();
 	visitDraft({
 		label: () => [unitTitle(checklist.unit), checklist.unit.serialNumber].join(" · "),
 		detail: () => draft.outstanding?.remark || draft.remarks,
@@ -209,33 +212,31 @@
 											pickedResultClasses[result],
 										]}
 										aria-pressed={point.result === result}
-										onclick={() => {
-											const unsaved = pending([point.id]);
-											if (unsaved && result !== point.result) {
-												unsaved.target()?.scrollIntoView({ block: "center" });
-												toast.warning(m.portal_edit_unsaved({ section: unsaved.label() }));
-												return;
-											}
-											draft.setResult(point, result);
-										}}
+										onclick={() => draft.setResult(point, result)}
 									>
 										<Icon data-icon="inline-start" />
 										{checklistLabels.label("pointResult", result)}
 									</Button>
 								{/each}
 							</div>
-							{#if point.result === "nok"}
+							{#if point.result === "nok" || point.remark || editingRemark === point.id}
 								<Textarea
 									id={`explain-${point.id}`}
 									class="scroll-mt-[clamp(3rem,100dvh-42rem,9rem)]"
 									bind:value={() => point.remark ?? "", (value) => draft.setRemark(point, value)}
-									onblur={() => draft.flushRemark(point)}
+									onfocus={() => (editingRemark = point.id)}
+									onblur={() => {
+										editingRemark = undefined;
+										draft.flushRemark(point);
+									}}
 									rows={2}
 									maxlength={500}
 									placeholder={m.checklists_remark_placeholder()}
 									aria-label={m.checklists_remark_label({ point: point.text })}
 									aria-invalid={missing || undefined}
 								/>
+							{/if}
+							{#if point.result === "nok"}
 								{#if missing}
 									<p class="text-sm text-destructive">{m.checklists_remark_required()}</p>
 								{/if}
@@ -272,7 +273,7 @@
 					type="button"
 					size="lg"
 					class="h-12 text-base"
-					disabled={draft.completing || !!edit}
+					disabled={draft.completing || !!edit?.pending()}
 					onclick={completeIt}
 				>
 					<CircleCheckIcon data-icon="inline-start" />

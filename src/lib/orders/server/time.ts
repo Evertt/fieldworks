@@ -81,7 +81,7 @@ async function orderToTime(tx: Transaction, id: number, expected?: string) {
 	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
 	const basis = labourBasis(found.laborHours, await labourEntries(tx, id));
 	if (expected !== undefined && expected !== basis.key) throw new Refused(m.orders_time_stale());
-	return { ...found, basis };
+	return { ...found, basis, previewed: expected !== undefined };
 }
 
 /** The entry `id` of the order `orderId` that the viewer may change, or a 404. */
@@ -117,11 +117,11 @@ const timeSubjects = (
 async function addUp(tx: Transaction, found: Awaited<ReturnType<typeof orderToTime>>) {
 	const orderId = found.id;
 	const entries = await labourEntries(tx, orderId);
-	// No tenant has opted into replacing entered hours. Preserve them on travel-only
-	// changes. The first labour entry needs office reconciliation, even on older clients.
+	// Travel alone does not replace manually entered hours. Only replace them
+	// when the client showed the same total that we checked in this transaction.
 	if (found.basis.typed) {
-		if (entries.some(recordsLabour)) throw new Refused(m.orders_time_reconcile());
-		return;
+		if (!entries.some(recordsLabour)) return;
+		if (!found.previewed) throw new Refused(m.orders_time_stale());
 	}
 	const hours = Math.max(0, hoursOf(labourBasis(0, entries).minutes));
 	await tx.update(order).set({ laborHours: hours }).where(idInTenant(order, orderId));

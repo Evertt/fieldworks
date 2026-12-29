@@ -18,8 +18,6 @@ import { type FieldAction, fieldActions, fieldRefusal } from "../lifecycle.ts";
 import { type SignedWork, transitionOrder } from "./lifecycle.ts";
 import { type SignedMail, signedMail } from "./signed-mail.ts";
 import { hasTime } from "./time.ts";
-import { previewWorkOrder } from "./work-order.ts";
-import { reviewOrder } from "./work-record.ts";
 
 /**
  * One of the signed-in engineer's orders, by id or number, in a transaction or not: the access
@@ -42,16 +40,6 @@ export async function findEngineerOrder(
 	if (!found) engineerOrderNotFound(ref);
 	if (action && !fieldActions(found.status)[action]) throw new Refused(fieldRefusal(found.status));
 	return found;
-}
-
-/** The current engineer must still be able to work on this exact order. */
-export function readVisitReview(number: string) {
-	return db.transaction(async (tx) => {
-		const { id } = await findEngineerOrder(tx, { number }, "work");
-		const printed = await reviewOrder(id, tx);
-		if (!printed) engineerOrderNotFound({ number });
-		return previewWorkOrder(printed, tx);
-	});
 }
 
 /** Sets out for a scheduled job, or starts it. Answers its number. */

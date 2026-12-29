@@ -301,26 +301,8 @@ export async function saveOrderChecklists(change: OrderMutation): Promise<Proble
 		(change.kind !== "create" && (!move || isDoneOrder(move.from)))
 	)
 		return undefined;
-	const open = await openChecklists(tx, target.id);
-	if (!open.length) return undefined;
-	const units = open.map((unit) => ({ title: unitTitle(unit) }));
-	return [
-		{
-			message: m.checklists_complete_refused({
-				number: target.number,
-				count: units.length,
-				units: names(units),
-			}),
-		},
-	];
-}
-
-/** Read the same outstanding units for a review and a transition. */
-export function openChecklists(tx: Transaction, orderId: number) {
-	return tx
+	const open = await tx
 		.select({
-			id: checklist.id,
-			serial: equipment.serialNumber,
 			name: equipment.name,
 			manufacturer: equipment.manufacturer,
 			model: equipment.model,
@@ -335,6 +317,19 @@ export function openChecklists(tx: Transaction, orderId: number) {
 				eq(orderUnit.equipmentId, checklist.equipmentId),
 			),
 		)
-		.where(and(eq(checklist.orderId, orderId), eq(checklist.status, "draft"), inTenant(checklist)))
+		.where(
+			and(eq(checklist.orderId, target.id), eq(checklist.status, "draft"), inTenant(checklist)),
+		)
 		.orderBy(asc(orderUnit.position));
+	if (!open.length) return undefined;
+	const units = open.map((unit) => ({ title: unitTitle(unit) }));
+	return [
+		{
+			message: m.checklists_complete_refused({
+				number: target.number,
+				count: units.length,
+				units: names(units),
+			}),
+		},
+	];
 }

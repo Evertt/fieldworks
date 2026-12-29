@@ -68,7 +68,6 @@
 	let outward = $state<number | null>(null);
 	let back = $state<number | null>();
 	let distanceBack = $state<number | null>();
-	const stale = $derived(!!basis && latest.key !== basis.key);
 	const proposed = $derived.by(() => {
 		if (!start || !basis) return;
 		const from = fields.workStart.value() ?? start.workStart;
@@ -85,7 +84,7 @@
 			? (fields.correctionMinutes.value() ?? 0)
 			: (previous?.correctionMinutes ?? 0);
 		if (workMinutes < 0 || workMinutes + extraMinutes + correctionMinutes < 0) return;
-		return previewLabour(basis, previous, { workMinutes, extraMinutes, correctionMinutes });
+		return previewLabour(latest, previous, { workMinutes, extraMinutes, correctionMinutes });
 	});
 
 	const totals = (before: number, after: number) =>
@@ -181,17 +180,22 @@
 		<FormDialog
 			{form}
 			recheck={recheck(form)}
-			disabled={stale || proposed?.replacement}
+			submitLabel={proposed?.replacement
+				? m.orders_time_replace({
+						before: formatMinutes(latest.minutes),
+						after: formatMinutes(proposed.minutes),
+					})
+				: m.common_save()}
 			title={start.id ? m.orders_time_edit_title() : m.orders_time_add()}
 			hidden={{
-				laborBasis: basis?.key,
+				laborBasis: latest.key,
 				version: start.id ? shown.version : undefined,
 				orderId: String(order.id),
 				entryId: start.id ? String(start.id) : undefined,
 			}}
 			done={m.orders_time_saved()}
 			reset
-			class="sm:max-w-lg"
+			class="sm:max-w-lg [&_button[type=submit]]:h-auto [&_button[type=submit]]:min-h-11 [&_button[type=submit]]:whitespace-normal"
 			bind:open={shown.open}
 		>
 			<Field.FieldGroup class="grid grid-cols-2 gap-4">
@@ -303,20 +307,15 @@
 					data-time-preview
 				>
 					<p class="text-muted-foreground">{m.orders_time_preview()}</p>
-					{#if stale}
-						<p>{m.orders_time_stale()}</p>
-						<Button type="button" variant="outline" onclick={() => (basis = latest)}>
-							{m.orders_time_review()}
-						</Button>
-					{:else if proposed}
+					{#if proposed}
 						<p class="text-lg font-semibold tabular-nums">
-							{totals(basis.minutes, proposed.minutes)}
+							{totals(latest.minutes, proposed.minutes)}
 						</p>
 						{#if proposed.replacement}
 							<p>{m.orders_time_reconcile()}</p>
 						{/if}
 					{:else}
-						<p class="tabular-nums">{formatMinutes(basis.minutes)}</p>
+						<p class="tabular-nums">{formatMinutes(latest.minutes)}</p>
 					{/if}
 				</div>
 			{/if}

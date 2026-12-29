@@ -68,7 +68,7 @@ beforeAll(async () => {
 	expect([own, southern].every(Boolean)).toBe(true);
 });
 
-test("travel preserves entered labour, a stale preview and an unapproved replacement change nothing", async () => {
+test("travel preserves entered labour, only an up-to-date preview can replace it", async () => {
 	const trip = input(own, { workStart: "", workEnd: "", breakMinutes: 0, travelBackMinutes: 20 });
 	await rows('update "order" set labor_hours = 41.5 where id = ?', [own.id]);
 	await as(erik, async () => {
@@ -81,9 +81,6 @@ test("travel preserves entered labour, a stale preview and an unapproved replace
 		});
 		const [travel] = await entries(own);
 		expect(await hours(own)).toBe(41.5);
-		expect(
-			await submit(saveOrderTime, input(own, { entryId: String(travel.id), laborBasis: basis })),
-		).toHaveProperty("issues");
 		expect(await submit(saveOrderTime, input(own))).toHaveProperty("issues");
 		expect(await entries(own)).toEqual([travel]);
 		expect(await hours(own)).toBe(41.5);
@@ -91,9 +88,14 @@ test("travel preserves entered labour, a stale preview and an unapproved replace
 			await submit(deleteOrderTime, { id: String(travel.id), laborBasis: basis }),
 		).toMatchObject({ status: 200 });
 		expect(await hours(own)).toBe(41.5);
+		expect(await submit(saveOrderTime, input(own, { laborBasis: basis }))).toMatchObject({
+			status: 200,
+		});
+		expect(await hours(own)).toBe(2.25);
+		const [work] = await entries(own);
+		expect(await submit(deleteOrderTime, { id: String(work.id) })).toMatchObject({ status: 200 });
+		expect(await hours(own)).toBe(0);
 	});
-	// The office reconciled the entered total. Subsequent visits can establish labour.
-	await rows('update "order" set labor_hours = 0 where id = ?', [own.id]);
 });
 
 describe("an engineer", () => {

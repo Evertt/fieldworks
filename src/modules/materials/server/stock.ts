@@ -81,13 +81,20 @@ export interface Movement {
  */
 export async function moveStock(tx: Transaction, { locationId = null, ...movement }: Movement) {
 	const { organizationId, user } = requireTenant();
-	const found = await stockItem(tx, movement.materialId);
+	const found = orNotFound(
+		await tx.query.material.findFirst({
+			columns: { id: true, sku: true, name: true, unit: true, stock: true },
+			where: idInTenant(material, movement.materialId),
+		}),
+		m.materials_not_found(),
+	);
+
 	const quantity = roundQuantity(movement.quantity);
 	if (quantity === 0) return found;
 	const stock = roundQuantity(found.stock + quantity);
 	if (quantity < 0) {
-		const short = await shortageAt(tx, found, locationId, -quantity);
-		if (short) throw new StockShortage(short);
+		const there = await stockAt(tx, found, locationId);
+		if (roundQuantity(there + quantity) < 0) throw new StockShortage({ ...found, stock: there });
 	}
 
 	const [{ id }] = await tx
@@ -99,43 +106,6 @@ export async function moveStock(tx: Transaction, { locationId = null, ...movemen
 	}
 	await tx.update(material).set({ stock }).where(idInTenant(material, found.id));
 	return { ...found, stock };
-}
-
-async function stockItem(tx: Transaction, id: number) {
-	return orNotFound(
-		await tx.query.material.findFirst({
-			columns: { id: true, sku: true, name: true, unit: true, stock: true },
-			where: idInTenant(material, id),
-		}),
-		m.materials_not_found(),
-	);
-}
-
-async function shortageAt(
-	tx: Transaction,
-	found: Awaited<ReturnType<typeof stockItem>>,
-	locationId: number | null,
-	needed: number,
-) {
-	const there = await stockAt(tx, found, locationId);
-	return roundQuantity(there - needed) < 0 ? { ...found, stock: there } : undefined;
-}
-
-/** Read the same ledger and place balances as moveOrderStock. Never take stock
- * to test availability, and never count the order's own reservation twice. */
-export async function orderShortages(tx: Transaction, orderId: number, after: OrderStock) {
-	const held = await heldByOrder(tx, orderId);
-	const messages: string[] = [];
-	for (const { materialId, locationId, quantity } of stockChanges(held, heldLines(after))) {
-		if (quantity <= 0) continue;
-		const short = await shortageAt(tx, await stockItem(tx, materialId), locationId, quantity);
-		if (!short) continue;
-		const taken =
-			held.find((line) => line.materialId === materialId && line.locationId === locationId)
-				?.quantity ?? 0;
-		messages.push(shortage(roundQuantity(short.stock + taken), short));
-	}
-	return messages;
 }
 
 /** Moves `quantity` of a material from one place to another, in `tx`; the warehouse if none. */

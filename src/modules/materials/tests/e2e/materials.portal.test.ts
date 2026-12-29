@@ -110,7 +110,7 @@ describe("the engineer portal's materials card", () => {
 		// A new line opens the search: by words of the name or the number, in any order.
 		const search = page.getByPlaceholder("Search by name or number…");
 		await search.waitFor();
-		// Looking for a part is harmless. Picking one must be settled before either person signs.
+		// Looking for a part is harmless. A draft appears alongside the signature pads.
 		const signOff = page.locator("#complete");
 		const guard = signOff.locator("[data-visit-edit]");
 		expect(await guard.count()).toBe(0);
@@ -120,7 +120,7 @@ describe("the engineer portal's materials card", () => {
 		await line.getByRole("combobox", { name: `Material: ${part.name}` }).waitFor();
 		await line.getByLabel("Quantity").fill("2");
 		await guard.getByText("Unsaved changes · Materials").waitFor();
-		expect(await signOff.locator("canvas").count()).toBe(0);
+		expect(await signOff.locator("canvas").count()).toBe(2);
 		expect(await stockOf(part.id)).toBe(part.stock);
 		await guard.getByRole("button", { name: "Review changes" }).click();
 		expect(await line.getByLabel("Quantity").inputValue()).toBe("2");
@@ -134,14 +134,10 @@ describe("the engineer portal's materials card", () => {
 			},
 			{ times: 1 },
 		);
-		const check = guard.getByRole("button", { name: "Check saved work" });
 		await app.expectingErrors(async () => {
 			await guard.getByRole("button", { name: "Save and continue" }).click();
-			await check.waitFor();
+			await guard.waitFor({ state: "detached" });
 		});
-		expect(await page.getByRole("button", { name: "Save materials" }).count()).toBe(0);
-		await check.click();
-		await guard.waitFor({ state: "detached" });
 		expect(await signOff.locator("canvas").count()).toBe(2);
 
 		expect(await lineCount(job.id)).toBe(lines + 1);

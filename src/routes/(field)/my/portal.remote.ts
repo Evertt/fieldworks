@@ -25,7 +25,6 @@ import {
 	myDaysOn,
 	orderCommitted,
 	photosOf,
-	readVisitReview,
 	readWorkRecord,
 	visitOf,
 } from "#lib/orders/server/index.ts";
@@ -41,9 +40,6 @@ import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
 import { groupByDay, optionalSignature, signature } from "./work.ts";
-
-/** A read only. The engineer may preview their work while the PDF remains unavailable. */
-export const getVisitReview = forEngineers.query(v.string(), readVisitReview);
 
 /** The columns of an order in the lists. */
 const listColumns = {

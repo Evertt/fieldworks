@@ -143,7 +143,7 @@ modules they refer to are optional. The service history is a view of the activit
   element's score from its defects, by NEN 2767-1's method.
 - <SourceLink path="src/modules/condition/model.ts" line={191}>rolledUpStatus()</SourceLink>: a
   unit's status with its components'.
-- <SourceLink path="src/modules/condition/server/conditions.ts" line={298}>recordChecklistConditions()</SourceLink>:
+- <SourceLink path="src/modules/condition/server/conditions.ts" line={300}>recordChecklistConditions()</SourceLink>:
   a completed checklist's conditions and defects.
 - <SourceLink path="src/modules/condition/server/status-sql.ts">status-sql.ts</SourceLink>: the same
   rules in SQL.

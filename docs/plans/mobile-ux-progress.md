@@ -1,9 +1,15 @@
 # Mobile UX implementation notes
 
-First pass on 27 December 2026, from `693e78be`. The [plan](mobile-ux.md) remains the release
-checklist. **Keep release 1 out of real customer sign-off.** A device can clear stale marks
-it knows about. The server still needs to bind both approvals to one reviewed revision and
-keep the approved copy through corrections.
+## Scope of the simplified branch
+
+This branch uses the ordinary job sign-off. Both people sign on one screen. If the
+customer cannot sign, the engineer records the reason. There is no separate approval,
+signed snapshot, correction request or invoice hold. The only new database migration
+is the order creation receipt. Use a clean trial database when switching from a build
+that had the experimental schema.
+
+The [original plan](mobile-ux.md) records the proposals. The checks below describe
+the simplified implementation.
 
 ## What changed in the Simulator
 
@@ -16,7 +22,7 @@ below for a fresh seed. Order numbers in a fresh trial may differ.
 - **Engineer, Dutch, iPhone 13 mini.** Selected one cylinder with two on the van. Stopping
   the service before saving kept the choice on screen without a consumption. Reconnecting
   and saving added one line and one movement of −1. A separate time entry with 25 minutes
-  outbound suggested 25 back. Two minutes of work could not overwrite 36 h 30 min.
+  outbound suggested 25 back. The current form shows both totals before replacing entered hours.
 - **Planner, Dutch, iPhone 13 mini.** Resumed “Inspect door tracks” at Extra after changing
   tabs. The database held one order and one creation receipt for the resulting number.
   On the SE in English, the same order opened via search and via the list with the same
@@ -30,31 +36,25 @@ below for a fresh seed. Order numbers in a fresh trial may differ.
 
 ## What to try
 
-| Plan   | Interaction                                                                                                                        | Observable result                                                                                                                                                                                  |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1, M1 | Reject a point, choose the largest extent and final stage, enter a percentage, save, then skip the next point.                     | Controls fit at 375 and 402 pt. Check the actual fieldset and button contents in both languages. Unit identities wrap in the planner as well.                                                      |
-| R2     | Use the installed app's local note action with and without a connection.                                                           | The exact text enters the existing owner-scoped queue. A newer edit stays in the field. A local receipt survives relaunch.                                                                         |
-| R3, H1 | Choose a part and go straight to completion. Try the same with a defect, advice, an unsaved note or a photo.                       | Save, review or explicitly discard. The customer cannot sign over that edit. Choosing a part leaves the stock untouched until Save.                                                                |
-| H1     | Open completion on an unfinished inspection. Tap a unit missing a rejection reason. Fail a remark save.                            | Progress identifies the missing answer. Tapping the unit focuses the reason. A failed remark stays available for retry or discard back to the last acknowledged text. A failed module shows Retry. |
-| R4, R5 | Tap a pad, cancel a drag, confirm a short mark by name, then leave or correct the job.                                             | A tap or cancelled stroke cannot become a signature. Leaving asks before clearing. A refusal clears both marks. The unsigned route requires a reason.                                              |
-| R6     | Submit an empty report, then correct one field at a time. Try a time range and a photo upload.                                     | Local rules recheck after submission. Remaining errors stay visible and the first problem is reachable.                                                                                            |
-| R7     | Stop the server before Save. Separately drop a response after commit.                                                              | A proven connection failure retains the input. Lost material and completion responses offer a server check. Checking sends no second write. An uncached job has a way back to saved work.          |
-| H2     | Add travel to an order with entered hours, then try adding two minutes of work.                                                    | Return defaults to outbound and can be cleared. Travel preserves the entered labour. Replacing it shows the delta and requires office reconciliation.                                              |
-| R8, P4 | Start an order, visit Day and Customers, then start New order. Resume and submit. Lose the response or fail the first detail read. | The active planner session restores the step and unit selection. Retry the same creation to recover its number. After acknowledgement only the detail read needs a retry.                          |
-| M2     | Search on the SE with the keyboard shown. Open Invoices, Quotations or Energy on the customer phone.                               | Compare the opened order to one opened through Orders. Detail pages retain their Back control and bell when the tabs shrink.                                                                       |
+| Plan   | Interaction                                                                                                                        | Observable result                                                                                                                                                                                      |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R1, M1 | Reject a point, choose the largest extent and final stage, enter a percentage, save, then skip the next point.                     | Controls fit at 375 and 402 pt. Check the actual fieldset and button contents in both languages. Unit identities wrap in the planner as well.                                                          |
+| R2     | Use the installed app's local note action with and without a connection.                                                           | The exact text enters the existing owner-scoped queue. A newer edit stays in the field. A local receipt survives relaunch.                                                                             |
+| R3, H1 | Choose a part and open completion. Try a defect, advice, an unsaved note or a photo.                                               | The edit offers save, review and discard alongside the pads. Only saving the part changes stock.                                                                                                       |
+| H1     | Open completion on an unfinished inspection. Tap a unit missing a rejection reason. Fail a remark save.                            | Progress identifies the missing answer. Tapping the unit focuses the reason. A failed remark stays available for retry or discard back to the last acknowledged text. A failed module shows Retry.     |
+| R4, R5 | Tap a pad, cancel a drag, draw, go back within the job and correct an email address.                                               | A tap or cancelled stroke cannot become a signature. Navigation and address errors preserve the drawings. Changing the customer signer clears that mark. The unsigned route requires a reason.         |
+| R6     | Submit an empty report, then correct one field at a time. Try a time range and a photo upload.                                     | Local rules recheck after submission. Remaining errors stay visible and the first problem is reachable.                                                                                                |
+| R7     | Stop the server before Save. Separately drop a response after commit.                                                              | A proven connection failure retains the input. Lost material and completion responses trigger an automatic server check. Checking sends no second write. An uncached job has a way back to saved work. |
+| H2     | Add travel to an order with entered hours, then try adding two minutes of work.                                                    | Return defaults to outbound and can be cleared. Travel preserves the entered labour. The replacement button shows both totals. A stale submission is refused.                                          |
+| R8, P4 | Start an order, visit Day and Customers, then start New order. Resume and submit. Lose the response or fail the first detail read. | The fresh form is available immediately. Resuming restores the step and unit selection. Retry the same creation to recover its number. After acknowledgement only the detail read needs a retry.       |
+| M2     | Search on the SE with the keyboard shown. Open Invoices, Quotations or Energy on the customer phone.                               | Compare the opened order to one opened through Orders. Detail pages retain their Back control and bell when the tabs shrink.                                                                           |
 
 ## Server work and remaining limits
 
-- **H3** has a gated, read-only `getVisitReview` and an explicit public projection. Its parts come
-  from the PDF contributors. It checks open checklists and missing stock without simulating a save.
-  Printable copies list photo numbers and upload metadata. The preview flags a missing result when
-  no completed checklist describes the work. The result field, its storage and the engineer review UI
-  still need to be connected to the versioned completion path.
-- **H4–H6** are next. Keep existing clients working while introducing the disabled completion
-  path, transactional comparison, receipt, immutable document and re-signing. Test concurrent
-  changes, narrower site access and every print or delivery path before enabling handover.
-- **H1, H2** still need a recoverable time draft, all contributors disappearing mid-edit and the
-  billing decision. Keep the entered amount protected until that decision is made.
+- **H1, H2** The app clears marks when the work changes locally. A work order uses
+  current data at download time. Printable copies list photo numbers and upload details.
+  Entered hours survive a travel-only entry. A first labour entry can replace them
+  after the client has shown the current total.
 - **R7, R8** still need failure testing across all writes and device storage policy. The planner
   draft list lives in its shell. It doesn't promise recovery after termination. Selected files must
   be picked again. Preserve the two note actions pending the decision in O2.
@@ -83,7 +83,6 @@ on macOS with the shared lock. The file groups use zsh or bash brace expansion.
 ```bash
 pnpm run check
 pnpm knip
-pnpm test:unit --maxWorkers=2
 PLANNER_STRESS=1 lockf -k /tmp/fieldworks-tests.lock pnpm exec vp test run --project e2e \
   src/tests/e2e/{portal,portal.unsigned,portal.frame,portal.photos,portal.earlier,portal.live}.test.ts \
   src/tests/e2e/{client,client.layout,client.tenancy,client.photos,client.acceptance}.test.ts \

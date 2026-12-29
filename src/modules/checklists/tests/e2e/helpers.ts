@@ -174,7 +174,6 @@ export async function sign(page: Page, pad: Locator) {
 		await page.mouse.move(box.x + 20 + i * 20, box.y + box.height / 2 + (i % 2 ? -25 : 25));
 	}
 	await page.mouse.up();
-	await page.locator("[data-confirm-signature]").click();
 }
 
 // --- The work orders page -----------------------------------------------------------------------
