@@ -207,6 +207,8 @@ describe("mail", () => {
 			"src/env.ts",
 			// An old label's link, sent on from its own host to the app's: no mail.
 			"src/hooks.server.ts",
+			// Paid fictional drafts require a loopback deployment. No link is constructed.
+			"src/lib/orders/server/work-draft-demo.ts",
 			// `accountLink()`: never the request's address in production.
 			"src/lib/server/auth/better-auth.ts",
 			// The push service's address, not the app's.

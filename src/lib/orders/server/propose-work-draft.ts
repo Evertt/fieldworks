@@ -22,6 +22,7 @@ import { fieldActions } from "../lifecycle.ts";
 import { myDaysOn } from "./crew.ts";
 import { findEngineerOrder } from "./field.ts";
 import { listedUnitsOf } from "./units.ts";
+import { demoWorkDraft } from "./work-draft-demo.ts";
 import {
 	extractWorkDraft,
 	workDraftCandidateLimit,
@@ -30,8 +31,7 @@ import {
 	type WorkDraftProvider,
 } from "./work-draft.ts";
 
-/** A tenant must also opt in through WORK_DRAFT_TENANTS. Until the C9 review, only synthetic
- * tests register providers. An API key has no effect here. */
+/** Tests can register a fixture provider. A key alone never enables paid work drafts. */
 export const workDraftProviders = new Map<string, WorkDraftProvider>();
 
 /** One process on Node, one object on Cloudflare. No request content or answers kept. */
@@ -58,7 +58,8 @@ interface Explanation {
 
 function selected() {
 	const { organizationId } = currentTenant();
-	return WORK_DRAFT_TENANTS.includes(organizationId) && workDraftProviders.get(organizationId);
+	if (!WORK_DRAFT_TENANTS.includes(organizationId)) return;
+	return workDraftProviders.get(organizationId) ?? demoWorkDraft(organizationId);
 }
 
 function onShift(job: Planned, days?: WorkerDays) {

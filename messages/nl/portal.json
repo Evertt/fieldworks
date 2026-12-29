@@ -66,7 +66,7 @@
 	"portal_signer_changed": "De naam van de ondertekenaar is gewijzigd. Laat de klant opnieuw tekenen.",
 	"portal_explain": "Vertel wat je hebt gedaan",
 	"portal_explain_input": "Je uitleg",
-	"portal_explain_hint": "Typ of dicteer met je toetsenbord. Laat privégegevens weg. Alleen het werk dat je opslaat komt op de werkbon.",
+	"portal_explain_hint": "Gebruik alleen verzonnen gegevens. Voor een voorstel gaan je uitleg en bijpassende installaties en materialen naar Anthropic. Alleen opgeslagen werk komt op de werkbon.",
 	"portal_explain_proposed": "Voorstel voor uitgevoerd werk",
 	"portal_explain_long": "Het voorstel is te lang. Kopieer de delen die je wilt gebruiken naar het verslag hieronder.",
 	"portal_explain_replace": "Tekst van het verslag vervangen",

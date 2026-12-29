@@ -97,7 +97,7 @@ function statedAmount(
 	const numeric = /^(\d+(?:[.,]\d{1,2})?)([a-z]*)$/.exec(count);
 	const number = numeric
 		? Number(numeric[1].replace(",", "."))
-		: words.indexOf(count.replace("éé", "ee").replace(/^(a|an)$/, "one")) + 1;
+		: words.indexOf(count.replaceAll("é", "e").replace(/^(a|an)$/, "one")) + 1;
 	if (number !== quantity || words.includes(noun) || /^\d/.test(noun)) return false;
 	const suffix = numeric?.[2];
 	if (suffix && suffix !== "x") return suffix === unit;

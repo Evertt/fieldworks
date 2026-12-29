@@ -448,7 +448,7 @@ const pairs: Pair[] = [
 	},
 	{
 		key: "partial-work",
-		parts: [used("r", 2, "twee looprollen", "two rollers")],
+		parts: [used("r", 2, "Twee looprollen", "two rollers")],
 		nl: {
 			text: "D-17. Twee looprollen vervangen maar de rails niet gesmeerd.",
 			work: [claim("a", "Twee looprollen vervangen", /(?:twee|2) looprollen vervangen/)],

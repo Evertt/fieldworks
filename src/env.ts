@@ -100,8 +100,13 @@ export const variables = defineEnvVars({
 	},
 	WORK_DRAFT_TENANTS: {
 		description:
-			"Optional. Comma-separated organization IDs allowed to test work drafts with synthetic data. Off by default. A provider must also be registered. No live provider is available.",
+			"Optional. Comma-separated organization IDs allowed to test work drafts with synthetic data. Off by default. A provider must also be registered.",
 		schema: tenantIds,
+	},
+	WORK_DRAFT_HAIKU_DEMO: {
+		description:
+			"Optional. Set to true only for the local SHLTR demo with fictional visits. Requires DEMO_SIGN_IN, org-shltr in WORK_DRAFT_TENANTS, a local database, localhost origin and ANTHROPIC_API_KEY. Each request can spend Anthropic credits.",
+		schema: (value) => value === "true",
 	},
 	VALHALLA_URL: {
 		description:

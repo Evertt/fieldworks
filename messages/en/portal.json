@@ -66,7 +66,7 @@
 	"portal_signer_changed": "The signer’s name changed. Ask the customer to sign again.",
 	"portal_explain": "Tell us what you did",
 	"portal_explain_input": "Your explanation",
-	"portal_explain_hint": "Type or dictate with your keyboard. Leave out private details. Only the work you save appears on the work order.",
+	"portal_explain_hint": "Use fictional details only. Requesting a suggestion sends your explanation and matching equipment and parts to Anthropic. Only saved work appears on the work order.",
 	"portal_explain_proposed": "Suggested work performed",
 	"portal_explain_long": "The suggestion is too long. Copy the parts you want into the report below.",
 	"portal_explain_replace": "Replace report text",

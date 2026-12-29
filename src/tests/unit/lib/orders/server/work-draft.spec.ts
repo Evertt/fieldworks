@@ -154,6 +154,20 @@ test("a correction yields a single count, an unspoken quantity stays absent", as
 	expect(await propose(text, noCount)).toEqual({ kind: "draft", ...noCount });
 });
 
+test.each(["Een", "Eén", "Één"])("recognizes %s as a single part in Dutch", async (count) => {
+	const evidence = count + " looprol";
+	const text = evidence + " vervangen.";
+	const response = {
+		...corrected,
+		work: [quote(text)],
+		parts: [{ ...used, evidence, quantity: 1 }],
+	};
+	expect(await extractWorkDraft({ ...input, text }, async () => JSON.stringify(response))).toEqual({
+		kind: "draft",
+		...response,
+	});
+});
+
 test("a future delivery stays separate from a denied replacement", async () => {
 	const future = "Bring two rollers next time.";
 	const text = "I did not replace two rollers. " + future;

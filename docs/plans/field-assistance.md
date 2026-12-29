@@ -492,8 +492,8 @@ unsupported quantities. Inspect database, activity, stock and order status befor
 
 ### C9. Establish a practical quality and cost gate
 
-The [v1 evaluation report](field-assistance-evaluation.md) records the synthetic baseline,
-how to reproduce it and why generation remains off for field content.
+The [evaluation report](field-assistance-evaluation.md) records the rules baseline and the
+Haiku trial, how to reproduce both and why generation remains off for field content.
 
 **Needs** — C2. Pass this gate before any live field content is processed. Repeat the relevant
 checks for each new target, language or provider. Add a versioned, anonymized evaluation set with
