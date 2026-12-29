@@ -22,6 +22,7 @@ export function sheetDownload(table: ReturnType<typeof useTableContext>) {
 			downloading = true;
 			// As the list is now: the user may go elsewhere while the rows come.
 			const shown = sheetColumns(table.getAllLeafColumns());
+			// oxlint-disable-next-line typescript/restrict-template-expressions
 			const name = `${document.title} ${currentDay()}`;
 			const notice = toast.loading(m.common_table_downloading());
 			await ran(async () => {
