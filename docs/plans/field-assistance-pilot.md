@@ -4,6 +4,23 @@ These are local engineering decisions. No volunteer field trial has taken place.
 [implementation plan](field-assistance.md) for release gates and the
 [offline evaluation](field-assistance-evaluation.md) for the status of generated text.
 
+## B3 · Permission and route checks
+
+The Android API 36 emulator used fictional jobs, test positions and a local
+route fixture. With sharing off, granting precise access at departure matched
+Magazijn on the phone. The suggestion was 25 minutes and 18 km out, with
+25 minutes and 16 km back to Werkplaats. The office position stayed empty.
+Granting after the 12-second window left the planned origin in place at
+20 minutes and 14 km. Refusing after the same delay switched assistance off.
+The job had already departed and could start without another prompt.
+
+An approximate grant let the engineer share an approximate position from
+My work. Travel stayed manual without a precision upgrade request. With both
+features enabled, matching a depot left the position and timestamp from My work
+unchanged. Stop sharing cleared the position. On iOS the simulator also covered
+refusal and a matched departure. These checks cover permission handling and
+selection of a route, not distance accuracy on a real road.
+
 ## C5 · Keep keyboard entry
 
 Keep the existing editable work description and the keyboard's dictation control where
@@ -80,6 +97,17 @@ through regeneration in that editor. Retry, delayed responses and changed
 suggestions have component tests. The receipt belongs to the open editor. A fresh
 visit after relaunch is a new request and still requires explicit confirmation.
 This run cannot establish model quality.
+
+## D1, D2, D7 and D8 · Reconciliation checks
+
+On the iPhone simulator, a 30-minute break added no paid time. Assigning
+20 minutes to workshop work changed the day from 2 h 30 min to 2 h 50 min.
+Undo restored the earlier total. A 15 min / 9 km return could be changed
+in Hours to 22 min / 11 km or skipped. The customer order kept its original
+figures. In the company-paid example the outbound 20 min / 18 km between
+customers appeared only in Hours, while the 25 min / 16 km return remained
+on the order. The tests used synthetic data on an iPhone 17 and a smaller SE,
+including dark mode and larger text.
 
 ## D3 · Platform decision
 

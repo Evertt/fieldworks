@@ -56,6 +56,45 @@ test("one request per intentional action and no lookup without location support"
 	).toBeUndefined();
 });
 
+test("a refusal never enters the Android WebView and a late grant never samples", async () => {
+	vi.useFakeTimers();
+	const read = vi.fn((success: PositionCallback) => success(fix()));
+	const pins = vi.fn(async () => [place]);
+	const denied = vi.fn();
+	const { signal } = new AbortController();
+	for (const access of ["denied", "approximate", "precise"] as const) {
+		const answer = Promise.withResolvers<typeof access>();
+		const result = sample(device(read), pins, denied, signal, () => answer.promise);
+		await vi.advanceTimersByTimeAsync(15_000);
+		answer.resolve(access);
+		expect(await result).toBeUndefined();
+	}
+	expect(denied).toHaveBeenCalledTimes(2);
+	expect(read).not.toHaveBeenCalled();
+	expect(pins).not.toHaveBeenCalled();
+	expect(await sample(device(read), pins, denied, signal, async () => "precise" as const)).toEqual({
+		kind: "depot",
+		id: 2,
+	});
+});
+
+test("changing accounts while Android asks cannot capture a fix or change the next account's preference", async () => {
+	const read = vi.fn();
+	const pins = vi.fn(async () => [place]);
+	const denied = vi.fn();
+	for (const access of ["denied", "precise"] as const) {
+		const account = new AbortController();
+		const answer = Promise.withResolvers<typeof access>();
+		const result = sample(device(read), pins, denied, account.signal, () => answer.promise);
+		account.abort();
+		answer.resolve(access);
+		expect(await result).toBeUndefined();
+	}
+	expect(denied).not.toHaveBeenCalled();
+	expect(read).not.toHaveBeenCalled();
+	expect(pins).not.toHaveBeenCalled();
+});
+
 test("cancellation, late responses and the four-hour trip limit", async () => {
 	vi.useFakeTimers();
 	const then = Date.now();
@@ -82,7 +121,20 @@ test("cancellation, late responses and the four-hour trip limit", async () => {
 	await vi.advanceTimersByTimeAsync(12000);
 	expect(await stale).toBeUndefined();
 	late?.({ code: 1 } as GeolocationPositionError);
-	expect(denied).not.toHaveBeenCalled();
+	expect(denied).toHaveBeenCalledOnce();
+	const cancelled = new AbortController();
+	const previous = sample(
+		device((_, error) => {
+			late = error;
+		}),
+		async () => [place],
+		denied,
+		cancelled.signal,
+	);
+	cancelled.abort();
+	expect(await previous).toBeUndefined();
+	late?.({ code: 1 } as GeolocationPositionError);
+	expect(denied).toHaveBeenCalledOnce();
 	vi.setSystemTime(then + pairLimit);
 	expect(freshPair(then, Date.now())).toBe(true);
 	vi.advanceTimersByTime(1);

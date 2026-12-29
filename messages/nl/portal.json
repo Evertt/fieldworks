@@ -145,7 +145,7 @@
 	"portal_hours_from_time": "De uren volgen uit de tijd die op deze klus is geregistreerd. Werk de app bij om ze te wijzigen.",
 	"portal_snapshots": "Reisgegevens invullen",
 	"portal_snapshots_notice": "Als je dit aanzet, kijkt je telefoon bij vertrek en bij de start van het werk één keer waar je bent. Je telefoon zoekt zelf een standplaats of werklocatie in de buurt. Alleen de zakelijke locaties gaan naar de routeserver. Je telefoon wist je positie na elke controle. Een onafgemaakte rit vervalt na vier uur. Locatie delen op de kaart staat hier los van.",
-	"portal_snapshots_denied": "Locatietoegang staat uit. Kies zelf een vertrekpunt bij de tijdregistratie.",
+	"portal_snapshots_denied": "Je exacte locatie is niet beschikbaar. Kies zelf een vertrekpunt bij de tijdregistratie.",
 	"portal_snapshots_match": "Herkend op je telefoon",
 	"portal_time_first_title": "Nog geen tijd geregistreerd",
 	"portal_time_first": "Registreer je tijd voordat de klant tekent, dan staat die op de werkbon.",

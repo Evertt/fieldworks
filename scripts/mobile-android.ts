@@ -41,6 +41,10 @@ const run = (command: string, args: string[]) =>
 if (!existsSync(project)) run("pnpm", ["tauri", "android", "init"]);
 // The project starts with Tauri's icon.
 cpSync(join(tauri, "icons/android"), join(project, "app/src/main/res"), { recursive: true });
+cpSync(
+	join(tauri, "src/LocationPermission.kt"),
+	join(project, "app/src/main/java/nl/devign/fieldworks/LocationPermission.kt"),
+);
 
 // The camera reads a unit's code, an engineer may show the office where they are, and the session
 // never goes into a backup or onto another phone.

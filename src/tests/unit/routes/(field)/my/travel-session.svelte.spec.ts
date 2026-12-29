@@ -45,6 +45,20 @@ afterEach(() => {
 	geo.mockClear();
 });
 
+test("refusing permission after the sample deadline turns off the next request", async () => {
+	let refuse: PositionErrorCallback | null | undefined;
+	geo.mockImplementationOnce((_, error?: PositionErrorCallback | null) => {
+		refuse = error;
+	});
+	await start();
+	refuse?.({ code: 1 } as GeolocationPositionError);
+	expect(travel.enabled).toBe(false);
+	expect(travel.denied).toBe(true);
+	expect(localStorage.getItem("travel-fill:test-driver")).toBeNull();
+	travel.begin(1, "start", true)?.(true);
+	expect(geo).toHaveBeenCalledOnce();
+});
+
 test("a failed start can be retried, a saved pair survives long work but requires both real actions", async () => {
 	await start();
 	travel.begin(1, "start", true)?.(false);

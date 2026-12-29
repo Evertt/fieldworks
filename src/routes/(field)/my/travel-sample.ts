@@ -1,3 +1,5 @@
+import { locationPermission } from "#lib/location-permission.ts";
+
 /** A precise fix stays inside this calculation. The result names a business place only. */
 export type BusinessMatch = { kind: "depot" | "previous" | "site"; id: number };
 export type Pin = BusinessMatch & { latitude: number; longitude: number };
@@ -32,20 +34,34 @@ export function freshPair(departure: number, arrival: number) {
 	return arrival > departure && arrival - departure <= pairLimit;
 }
 
-/** No background subscription. Start both requests in the user gesture, then forget
- * the location even if permission or a business lookup takes too long. */
-export function sample(
+const sampleWindow = 12_000;
+
+/** No background subscription. Only use a fresh sample from the initiating action. */
+export async function sample(
 	location: Geolocation | undefined,
 	places: () => PromiseLike<readonly Pin[]>,
 	denied: () => void,
 	signal: AbortSignal,
+	requestPermission = locationPermission,
 ) {
+	if (!location || signal.aborted) return;
+	const requested = Date.now();
+	const permission = requestPermission();
+	if (permission) {
+		const access = await permission.catch(() => null);
+		if (signal.aborted) return;
+		if (access !== "precise") {
+			denied();
+			return;
+		}
+	}
+	const remaining = sampleWindow - (Date.now() - requested);
+	if (remaining <= 0) return;
 	return new Promise<BusinessMatch | undefined>((resolve) => {
-		if (!location || signal.aborted) return resolve(undefined);
 		let fix: Fix | undefined;
 		let pins: readonly Pin[] | undefined;
 		let done = false;
-		const deadline = setTimeout(stop, 12000);
+		const deadline = setTimeout(stop, remaining);
 		signal.addEventListener("abort", stop, { once: true });
 		function stop() {
 			if (done) return;
@@ -65,9 +81,10 @@ export function sample(
 					if (pins) stop();
 				},
 				(error) => {
-					if (done) return;
 					stop();
-					if (error.code === 1) denied();
+					// The permission sheet can outlive the sample. Respect a refusal even then,
+					// unless the engineer has switched accounts or cancelled this trip.
+					if (error.code === 1 && !signal.aborted) denied();
 				},
 				{ enableHighAccuracy: true, maximumAge: 0, timeout: 10000 },
 			);

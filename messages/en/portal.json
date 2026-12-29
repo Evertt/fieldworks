@@ -145,7 +145,7 @@
 	"portal_hours_from_time": "The hours follow from the time registered on this job. Update the app to change them.",
 	"portal_snapshots": "Fill in travel details",
 	"portal_snapshots_notice": "If you switch this on, your phone checks your location once on departure and once when you start work. It matches nearby depots or job sites on this device. A route request uses only the business locations. Your phone’s position is discarded after each check. An unfinished trip expires after four hours. Map sharing is separate.",
-	"portal_snapshots_denied": "Location access is off. Choose your starting point when you record time.",
+	"portal_snapshots_denied": "Precise location is unavailable. Choose your starting point when you record time.",
 	"portal_snapshots_match": "Matched on your phone",
 	"portal_time_first_title": "No time registered yet",
 	"portal_time_first": "Register your time before the customer signs, so it's on the work order.",

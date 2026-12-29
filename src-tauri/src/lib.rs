@@ -3,6 +3,7 @@ mod bounce;
 mod demo;
 mod label;
 mod links;
+mod location;
 mod preview;
 mod swipe;
 mod vault;
@@ -12,6 +13,8 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(location::init());
     // Opens the links that leave the app (`links.rs`); the pages themselves can't call it.
     #[cfg(target_os = "android")]
     let builder = builder.plugin(
@@ -36,6 +39,8 @@ pub fn run() {
             demo::show_demo_notification,
             preview::preview_file,
             label::read_label,
+            location::location_permission,
+            location::approximate_position,
             swipe::allow_swipe_back
         ])
         .run(tauri::generate_context!())

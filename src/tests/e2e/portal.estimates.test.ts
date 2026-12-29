@@ -367,7 +367,7 @@ for (const [mode, sharing] of [
 			await depart.click();
 			await app.toast("The customer knows you're on the way");
 			if (mode === "denied") {
-				await page.getByText(/Location access is off/).waitFor();
+				await page.getByText(/Precise location is unavailable/).waitFor();
 				expect(await setting.isChecked()).toBe(false);
 			}
 			await page.getByRole("button", { name: "Start job" }).click();
