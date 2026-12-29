@@ -3,15 +3,22 @@ import { isHttpError } from "@sveltejs/kit";
 
 import { currentDay } from "#lib/dates.ts";
 import { unitTitle } from "#lib/equipment/index.ts";
+import type { OrderStatus } from "#lib/models.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { visibleOrNone } from "#lib/server/access/index.ts";
-import { currentTenant, engineerOrderNotFound, noteOwner } from "#lib/server/auth/index.ts";
+import {
+	asWorker,
+	currentTenant,
+	engineerOrderNotFound,
+	noteOwner,
+} from "#lib/server/auth/index.ts";
 import { db, type Runner } from "#lib/server/db/index.ts";
 import { collect } from "#lib/server/extensions.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { inSpan, memberSpan } from "../appointment.ts";
+import { inSpan, memberSpan, type Planned, type WorkerDays } from "../appointment.ts";
 import { draftParts } from "../extensions.ts";
+import { fieldActions } from "../lifecycle.ts";
 import { myDaysOn } from "./crew.ts";
 import { findEngineerOrder } from "./field.ts";
 import { listedUnitsOf } from "./units.ts";
@@ -19,6 +26,7 @@ import {
 	extractWorkDraft,
 	workDraftCandidateLimit,
 	workDraftLabelLimit,
+	workDraftTextLimit,
 	type WorkDraftProvider,
 } from "./work-draft.ts";
 
@@ -48,15 +56,33 @@ interface Explanation {
 	text: string;
 }
 
+function selected() {
+	const { organizationId } = currentTenant();
+	return WORK_DRAFT_TENANTS.includes(organizationId) && workDraftProviders.get(organizationId);
+}
+
+function onShift(job: Planned, days?: WorkerDays) {
+	if (!days) return true;
+	const span = memberSpan(job, { days });
+	return span && inSpan(span, currentDay());
+}
+
+/** Only an offer. The command checks the assignment again before and after generation. */
+export async function workDraftFor(
+	job: Planned & { status: OrderStatus },
+	days: WorkerDays | undefined,
+) {
+	if (!selected() || !fieldActions(job.status).work || !onShift(job, days)) return;
+	const { engineerId } = await asWorker();
+	return { limit: workDraftTextLimit, engineerId };
+}
+
 async function currentVisit(runner: Runner, { id, customerId, owner }: Explanation) {
 	const job = await findEngineerOrder(runner, { id }, "work");
 	if (owner !== noteOwner() || customerId !== job.customerId)
 		throw new Refused(m.common_save_changed());
 	const days = (await myDaysOn([id], runner)).get(id);
-	if (days) {
-		const span = memberSpan(job, { days });
-		if (!span || !inSpan(span, currentDay())) engineerOrderNotFound({ id });
-	}
+	if (!onShift(job, days)) engineerOrderNotFound({ id });
 }
 
 async function candidates(runner: Runner, { id, text }: Explanation) {
@@ -96,8 +122,6 @@ async function candidates(runner: Runner, { id, text }: Explanation) {
 /** Read the assignment and its candidates together. The provider runs outside that transaction. */
 export async function proposeWorkDraft(input: Explanation) {
 	const { organizationId, modules } = currentTenant();
-	const selected = () =>
-		WORK_DRAFT_TENANTS.includes(organizationId) && workDraftProviders.get(organizationId);
 	const provider = selected();
 	const plain = { kind: "plain", text: input.text } as const;
 	if (!provider) {

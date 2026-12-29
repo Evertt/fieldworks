@@ -107,6 +107,8 @@ met hun oordeel.
 
 De lokale testversie werkt met verzonnen voorbeelden. Die krijgt de gekozen tekst (maximaal 2.000 tekens), de taal van de app en maximaal 20 apparaten van de opdracht (ID, serienummer en naam) en 20 bijpassende materialen die de monteur mag gebruiken (ID, naam, artikelnummer, eenheid en of het aantal een geheel getal moet zijn). Zonder optionele modules krijgt die alleen de tekst en de taal. De app bewaart de uitleg en het concept niet, wijzigt de voorraad niet en voegt niets toe aan het logboek. Er gaat niets naar een externe dienst. De API-sleutel voor de werkboncontrole op kantoor zet deze functie niet aan.
 
+In de testversie typ of dicteer je met je toetsenbord bij **Vertel wat je hebt gedaan**. Met **Tekst voorstellen** zie je je eigen woorden bij het voorgestelde verslag. Werk voor de volgende keer staat apart. De knop voor vervolgwerk opent het bestaande formulier. Een tip over de tijd telt geen minuten bij. **Overnemen** vult het verslag in. Bestaande tekst vervang je alleen als je daar zelf voor kiest. Pas met **Uitgevoerd werk opslaan** deel je het bewerkte verslag. Als je het paneel dichtklapt, blijft je uitleg in het geheugen. Hij komt niet in opnamen van foutmeldingen en verdwijnt zodra je de opdracht verlaat of van bezoek wisselt.
+
 **Eén lezer.** `readWorkRecord(scope)` in `src/lib/orders/server/work-record.ts` leest het, en
 `readWorkRecords()` leest meerdere opdrachten in evenveel statements als één (de opdrachtpagina en
 zijn hovercard delen die). Wie het verslag gebruikt, schrijft geen eigen selects van apparaten,
