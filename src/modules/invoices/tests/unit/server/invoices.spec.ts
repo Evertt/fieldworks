@@ -240,7 +240,7 @@ describe("a new invoice, in North", () => {
 		expect(await value(`select count(*) from invoice`)).toBe(before);
 	});
 
-	test("makes a draft with the next number and the tenant's terms, priced like the orders' pages", async () => {
+	test("uses the tenant's terms and the orders' prices", { tags: "fast" }, async () => {
 		const { orders, items } = await as(north.owner, () => data(getBillable, customer.id));
 		orderIds = orders.map((o) => o.id);
 		const last = await lastSequence("invoice", northId);
@@ -299,7 +299,10 @@ describe("a new invoice, in North", () => {
 			vat: vatOf(subtotal, stored.vat_rate),
 			total: subtotal + vatOf(subtotal, stored.vat_rate),
 		});
-		expect(shown).toMatchObject({ organization: "Fieldworks Noord", invoice: { state: "draft" } });
+		expect(shown).toMatchObject({
+			organization: "Fieldworks Noord",
+			invoice: { state: "draft" },
+		});
 
 		// Logged by who made it, with what it bills.
 		const [entry] = await activityAbout("invoice", stored.id, northId);
@@ -413,7 +416,7 @@ describe("a new invoice, in North", () => {
 		);
 	});
 
-	test("issuing it dates it, fixes its due date and invoices its orders, logged", async () => {
+	test("issuing sets the dates, invoices the orders and logs both", { tags: "fast" }, async () => {
 		const { id } = await invoiceOf(number, northId);
 		const answer = await as(north.owner, () => submit(issueInvoice, { id: String(id) }));
 		expect(answer).toMatchObject({ status: 200 });
@@ -484,7 +487,7 @@ describe("a new invoice, in North", () => {
 		});
 	});
 
-	test("marking it paid records today; paid is final", async () => {
+	test("marking it paid records today; paid is final", { tags: "fast" }, async () => {
 		const { id } = await invoiceOf(number, northId);
 		expect(await as(north.owner, () => submit(markPaid, { id: String(id) }))).toMatchObject({
 			status: 200,

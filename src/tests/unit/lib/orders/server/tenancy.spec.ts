@@ -170,7 +170,7 @@ describe("an order", () => {
 		expect(await as(south.owner, () => call(getOrder, northOnly))).toMatchObject({ status: 404 });
 	});
 
-	test("with a number both have is South's own", async () => {
+	test("with a number both have is South's own", { tags: "fast" }, async () => {
 		const [own, other] = await rows<{ organization_id: string; name: string }>(
 			`select o.organization_id, c.name from "order" o join customer c on c.id = o.customer_id
 			 where o.number = ? and o.organization_id in (?, ?) order by o.organization_id = ? desc`,
@@ -293,7 +293,7 @@ describe("South's changes to North's orders", () => {
 		}
 	});
 
-	test("the edit form itself saves, so the refusals above are the tenant's", async () => {
+	test("South can edit its own order", { tags: "fast" }, async () => {
 		const answer = await as(south.owner, async () =>
 			submit(updateOrder, await editForm(south.owner, shared, { description: "Edited by South" })),
 		);

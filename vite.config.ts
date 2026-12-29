@@ -118,9 +118,12 @@ const nodeSpecs = globSync(serverSpecs.include, { exclude: serverSpecs.exclude }
  * (`src/tests/unit/lib/server/harness/`, see docs/agents/tests.md). Each file gets a database of
  * its own, so they don't share modules either. Found from the source, like the isolated ones.
  */
-const harnessServerSpecs = nodeSpecs
-	.filter(({ code }) => code.includes("#unit/lib/server/harness/"))
-	.map(({ file }) => file);
+const harnessSpecs = nodeSpecs.filter(({ code }) => code.includes("#unit/lib/server/harness/"));
+const harnessServerSpecs = harnessSpecs.map(({ file }) => file);
+
+// Vitest applies tags after loading each file and its database. For `pnpm test:fast`, load only
+// files that can contain the tag. Keep all harness files out of the other projects either way.
+const fastSpecs = harnessSpecs.filter(({ code }) => /\bfast\b/.test(code)).map(({ file }) => file);
 
 /**
  * The other Node specs that need modules of their own: those that replace a module with
@@ -302,6 +305,7 @@ export default defineConfig({
 	]),
 	test: {
 		expect: { requireAssertions: true },
+		tags: [{ name: "fast", description: "Core workflows on the seeded database" }],
 		// Keeps the transformed modules on disk between runs. Vitest 5.0.1 overflowed the stack reading
 		// back the messages (`patches/vitest@5.0.1.patch`; docs/agents/tests.md).
 		fsModuleCache: true,
@@ -385,7 +389,7 @@ export default defineConfig({
 				test: {
 					name: "server-harness",
 					...serverSpecs,
-					include: harnessServerSpecs,
+					include: process.argv.includes("--tagsFilter=fast") ? fastSpecs : harnessServerSpecs,
 					// The seeded demo database, made once per run, and a copy of it for each file.
 					globalSetup: ["src/tests/unit/lib/server/harness/global-setup.ts"],
 					setupFiles: [...serverSpecs.setupFiles, "./src/tests/unit/lib/server/harness/setup.ts"],

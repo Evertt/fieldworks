@@ -13,6 +13,7 @@ import {
 	later,
 	mondayOf,
 	momentSeconds,
+	monthGrid,
 	overwriteGetTimeZone,
 	runtimeTimeZone,
 	startOfDay,
@@ -122,22 +123,46 @@ test("the day of a moment is read in the user's zone", () => {
 	inZone("Pacific/Honolulu", () => expect(dayOf(moment).toString()).toBe("2026-10-12"));
 });
 
-test.each([
-	["2026-10-05", "2026-10-05"],
-	["2026-10-07", "2026-10-05"],
-	// Sunday is the last day of the week, not the first.
-	["2026-10-11", "2026-10-05"],
-	["2026-10-12", "2026-10-12"],
-	// Across a year.
-	["2027-01-01", "2026-12-28"],
-])("the Monday of %s's week is %s", (day, monday) => {
-	expect(mondayOf(Temporal.PlainDate.from(day)).toString()).toBe(monday);
+const date = fc
+	.integer({ min: 0, max: 14609 })
+	.map((days) => Temporal.PlainDate.from("2000-01-01").add({ days }).toString());
+
+test("a week's Monday is on or up to six days before the given day", () => {
+	fc.assert(
+		fc.property(date, (iso) => {
+			const day = Temporal.PlainDate.from(iso);
+			const start = mondayOf(day);
+			expect(start.dayOfWeek).toBe(1);
+			expect(day.since(start).days).toBeGreaterThanOrEqual(0);
+			expect(day.since(start).days).toBeLessThan(7);
+		}),
+		{ examples: [["2026-10-05"], ["2026-10-11"], ["2027-01-01"]] },
+	);
+});
+
+test("a month grid contains exactly the Monday-to-Sunday weeks that touch the month", () => {
+	fc.assert(
+		fc.property(date, (iso) => {
+			const day = Temporal.PlainDate.from(iso);
+			const { first, start, length, range } = monthGrid(day);
+			const end = Temporal.PlainDate.from(range.to);
+			const last = day.with({ day: day.daysInMonth });
+			expect(first.equals(day.with({ day: 1 }))).toBe(true);
+			expect(range.from).toBe(start.toString());
+			expect(start.dayOfWeek).toBe(1);
+			expect(end.dayOfWeek).toBe(7);
+			expect(first.since(start).days).toBeGreaterThanOrEqual(0);
+			expect(first.since(start).days).toBeLessThan(7);
+			expect(end.since(last).days).toBeGreaterThanOrEqual(0);
+			expect(end.since(last).days).toBeLessThan(7);
+			expect(length).toBe(end.since(start).days + 1);
+		}),
+		// Four, five and six weeks, including leap day and a year boundary.
+		{ examples: [["2027-02-10"], ["2028-02-29"], ["2026-08-31"], ["2027-01-01"]] },
+	);
 });
 
 test("the local day changes exactly at its start, even across clock changes", () => {
-	const date = fc
-		.integer({ min: 0, max: 14609 })
-		.map((days) => Temporal.PlainDate.from("2000-01-01").add({ days }).toString());
 	const zone = fc.constantFrom(
 		"UTC",
 		"Europe/Amsterdam",

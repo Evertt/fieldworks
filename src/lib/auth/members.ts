@@ -7,7 +7,7 @@
 
 import { isManager, type MemberRole, type TeamRole, teamRoles } from "./roles.ts";
 
-export { type MemberRole, memberRoles } from "./roles.ts";
+export type { MemberRole } from "./roles.ts";
 
 /** Whether a member with these roles is an owner (the one role with rules of its own: see below). */
 export const isOwner = (roles: readonly string[]) => roles.includes("owner");

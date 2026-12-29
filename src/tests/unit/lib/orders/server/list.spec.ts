@@ -55,7 +55,7 @@ const anyUnitLike = `exists (select 1 from order_unit x join equipment u on u.id
 	or u.name like ?))`;
 
 describe("North's orders list", () => {
-	test("pages through all of North's orders, newest first, a page at a time", async () => {
+	test("pages through North's orders, newest first", { tags: "fast" }, async () => {
 		const numbers = (
 			await rows<{ number: string }>(
 				`select number from "order" where organization_id = ? order by created_at desc, id limit 100`,
@@ -70,7 +70,7 @@ describe("North's orders list", () => {
 		expect((await listed({ pageIndex: 1 })).numbers).toEqual(numbers.slice(50));
 	});
 
-	test("filters by customer and status, sorted by urgency and number", async () => {
+	test("filters by customer and status, then sorts by urgency", { tags: "fast" }, async () => {
 		// The customer with the most open orders.
 		const [{ code }] = await rows<{ code: string }>(
 			`select c.code from "order" o join customer c on c.id = o.customer_id

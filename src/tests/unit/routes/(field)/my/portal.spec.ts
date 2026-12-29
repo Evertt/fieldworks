@@ -75,7 +75,7 @@ beforeAll(async () => {
 });
 
 describe("an engineer's work", () => {
-	test("is their own orders, open and done", async () => {
+	test("is their own orders, open and done", { tags: "fast" }, async () => {
 		const { open, recent } = await as(erik, () => data(getMyWork));
 		const theirs = new Set(
 			(
@@ -182,7 +182,7 @@ describe("an engineer's work", () => {
 		);
 	});
 
-	test("is signed off in their own name, whatever name the form sends", async () => {
+	test("is signed off under the engineer's own name", { tags: "fast" }, async () => {
 		const answer = await as(erik, () =>
 			submit(completeWork, {
 				id: String(own.id),

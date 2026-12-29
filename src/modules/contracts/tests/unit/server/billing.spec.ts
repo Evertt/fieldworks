@@ -30,11 +30,6 @@ test("only the months that start in the period, both days included", () => {
 	expect(contractMonths(year, day("2026-10-02"), day("2026-10-31"))).toEqual([]);
 });
 
-test("nothing before the contract starts or after it ends", () => {
-	expect(contractMonths(year, day("2025-01-01"), day("2025-12-31"))).toEqual([]);
-	expect(contractMonths(year, day("2027-01-01"), day("2027-12-31"))).toEqual([]);
-});
-
 test("mid-month starts run to the day before, and the last month ends with the contract", () => {
 	const contract = { startsOn: day("2026-01-31"), endsOn: day("2026-04-15") };
 	expect(days(contractMonths(contract, day("2026-01-01"), day("2026-12-31")))).toEqual(
@@ -97,6 +92,9 @@ test("adjacent windows bill exactly the starts in their union, without splitting
 		}),
 		{
 			examples: [
+				// Entirely before and entirely after the contract.
+				[year, -31, 14, 15],
+				[year, 365, 180, 183],
 				[year, 0, 30, 0],
 				[year, 0, 31, 0],
 			],

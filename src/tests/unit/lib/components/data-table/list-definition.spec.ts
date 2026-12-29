@@ -231,28 +231,6 @@ describe("toListQuery", () => {
 		expect(accepts(startingAt(first, 999_999_999_999))).toBe(true);
 	});
 
-	test("is the same query, and the same key, for states that mean the same", () => {
-		const a = fromUrl("status=quote,paid&sort=-priority&other=1&q=boiler");
-		const b = fromUrl("q=%20boiler&sort=-priority&status=paid&status=quote");
-		expect(a).toStrictEqual(b);
-		expect(queryKey(a)).toBe(queryKey(b));
-		expect(queryKey(fromUrl("status=quote"))).not.toBe(queryKey(fromUrl("status=scheduled")));
-	});
-
-	test("has every key, and nothing undefined", () => {
-		for (const query of [fromUrl(""), fromUrl("engineer=x&status=bogus&group=bogus")]) {
-			expect(Object.keys(query).toSorted()).toEqual([
-				"filters",
-				"group",
-				"pageIndex",
-				"pageSize",
-				"q",
-				"sort",
-			]);
-			expect(JSON.parse(JSON.stringify(query))).toStrictEqual(query);
-		}
-	});
-
 	test("cuts a filter's values where there are more than the list takes", () => {
 		const codes = Array.from({ length: 80 }, (_, i) => `C-${String(i).padStart(3, "0")}`);
 		const query = fromUrl(`customer=${codes.join(",")}`);
@@ -272,58 +250,63 @@ describe("toListQuery", () => {
 		expect(accepts(query)).toBe(true);
 	});
 
-	test("always passes the schema", () => {
-		// A deterministic stream of states, from sensible to garbage.
-		let seed = 42;
-		const random = (n: number) => {
-			seed = (seed * 1664525 + 1013904223) % 2 ** 32;
-			return seed % n;
-		};
-		const pick = <T>(items: readonly T[]) => items[random(items.length)];
-		const junk = [
-			"",
-			" ",
-			"x",
-			"a,b",
-			"-1",
-			"0",
-			"1",
-			"42",
-			"NaN",
-			"é",
-			"😀",
-			"\\",
-			`"`,
-			"C-1",
-			"none",
-			"x".repeat(100),
-		];
-		const tokens = () =>
-			Array.from({ length: random(70) }, () =>
-				random(3) ? pick([...junk, ...orderStatuses, ...orderTypes]) : String(random(5000)),
-			);
-		for (let i = 0; i < 300; i++) {
-			const state: TableUrlState = {
-				globalFilter: Array.from({ length: random(300) }, () => pick(junk)).join(""),
-				sorting: Array.from({ length: random(5) }, () => ({
-					id: pick(["number", "status", "bogus", "createdAt", ...junk]),
-					desc: random(2) === 0,
-				})),
-				columnFilters: [
-					"customer",
-					"equipment",
-					"type",
-					"status",
-					"priority",
-					"engineer",
-					"bogus",
-				].flatMap((filter) => (random(2) ? [{ id: filter, value: tokens() }] : [])),
-				grouping: random(2) ? [pick(["status", "number", "bogus", "customer"])] : [],
-			};
-			const query = toListQuery(ordersList, state);
-			expect(v.safeParse(ordersList.query, query).issues).toBeUndefined();
-			expect(v.safeParse(ordersList.where, whereOf(query)).issues).toBeUndefined();
-		}
+	test("even stale table state makes a valid query, independent of filter order and duplicates", () => {
+		const token = fc.oneof(
+			fc.constantFrom(
+				...orderStatuses,
+				...orderTypes,
+				...orderPriorities,
+				"none",
+				"NaN",
+				"C-1",
+				"😀",
+			),
+			fc.integer({ min: -10, max: 5000 }).map(String),
+			fc.string({ maxLength: 100, size: "max" }),
+		);
+		const column = fc.constantFrom(...Object.keys(ordersList.columns), "bogus");
+		const state = fc.record({
+			globalFilter: fc.string({ unit: "grapheme", maxLength: 300, size: "max" }),
+			sorting: fc.array(fc.record({ id: column, desc: fc.boolean() }), { maxLength: 5 }),
+			grouping: fc.array(column, { maxLength: 1 }),
+			columnFilters: fc.uniqueArray(
+				fc.record({ id: column, value: fc.array(token, { maxLength: 70, size: "max" }) }),
+				{ selector: (filter) => filter.id },
+			),
+		});
+		fc.assert(
+			fc.property(state, (original) => {
+				const query = toListQuery(ordersList, original);
+				expect(v.parse(ordersList.query, query)).toStrictEqual(query);
+				const where = whereOf(query);
+				expect(v.parse(ordersList.where, where)).toStrictEqual(where);
+				expect(JSON.parse(JSON.stringify(query))).toStrictEqual(query);
+
+				const equivalent = toListQuery(ordersList, {
+					...original,
+					columnFilters: original.columnFilters.toReversed().map(({ id, value }) => ({
+						id,
+						value: [...value.toReversed(), ...value],
+					})),
+				});
+				expect(equivalent).toStrictEqual(query);
+			}),
+			{
+				examples: [
+					[
+						{
+							globalFilter: "  boiler  ",
+							sorting: [{ id: "bogus", desc: true }],
+							grouping: ["bogus"],
+							columnFilters: [
+								{ id: "status", value: ["scheduled", "quote", "paid"] },
+								{ id: "engineer", value: ["10", "none", "NaN", "2"] },
+							],
+						},
+					],
+				],
+			},
+		);
 	});
 });
 
@@ -333,7 +316,7 @@ describe("the query schema", () => {
 		expect(
 			accepts({
 				q: "boiler",
-				filters: { customer: ["C-1"], status: ["quote", "paid"].slice(0, 1), engineer: [3, 4] },
+				filters: { customer: ["C-1"], status: ["quote"], engineer: [3, 4] },
 				sort: [
 					{ id: "priority", desc: true },
 					{ id: "number", desc: false },
@@ -460,6 +443,7 @@ describe("queryKey", () => {
 		);
 		const nextPage = { ...canonical, pageIndex: 1 };
 		expect(queryKey(canonical)).not.toBe(queryKey(nextPage));
+		expect(queryKey(fromUrl("status=quote"))).not.toBe(queryKey(fromUrl("status=scheduled")));
 	});
 });
 

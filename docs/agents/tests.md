@@ -2,6 +2,16 @@
 
 Read before you add a test file, a test helper, or a component test harness.
 
+`pnpm test:fast` runs the core workflows during development. It runs the `fast` tests in
+`server-harness` on the seeded database, without a build or browser. Use it alongside the
+specs for what you change. `pnpm test:unit` runs all the Node and browser component tests.
+CI runs those and the end-to-end suite on every code push.
+
+To include a workflow in the fast run, tag an existing server harness test with
+`test("…", { tags: "fast" }, async () => { … })`. Keep the tag literal in the spec so
+`vite.config.ts` can skip loading unrelated files. Include any steps it depends on, then run
+`pnpm test:fast` on its own. The same tests still run in the full suite.
+
 `pnpm test` runs everything: unit tests (`*.spec.ts` in Node; `*.svelte.spec.ts` in the browser)
 and the end-to-end tests, which drive a production build of the app in Chromium (built with
 `NODE_ENV=production`, as deployed), one server and fresh, seeded database per test worker (see the
@@ -124,6 +134,8 @@ of those files or its specs; it is not part of `pnpm test` or CI.
 - Each file runs against its own spec only (`src/lib/dates.ts` against
   `src/tests/unit/lib/dates.spec.ts`), with a fixed fast-check seed: see `src/tests/mutation/`. So
   add a file to the list once it has a Node spec at that path that doesn't need the server harness.
+- When trimming examples, `pnpm test:mutation --kill-matrix` reports which tests catch the same
+  mutations. Check the behaviour each pins before removing one.
 - A `Timeout` counts as noticed: check that it is an endless loop, not a slow run.
 - Read each survivor. Behaviour that matters gets a test. A change that can't alter any outcome is
   accepted, with the reason: `pnpm exec mutator accept <key> --reason "…"`, kept in

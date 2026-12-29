@@ -35,6 +35,10 @@
 		"reason": "Without adjustments the one line is the gross price, which is the total: there is nothing to correct.",
 		"where": "src/modules/invoices/invoice.ts:144:29 lines.length > 1 -> lines.length >= 1"
 	},
+	"237tyu2r7x4": {
+		"reason": "For a fixed table specification, rebuilding the lookup maps returns the same URL and table state. The cache only saves work.",
+		"where": "src/lib/components/data-table/url-state.ts:178:2 compiled.set(spec, result); -> ;"
+	},
 	"25ubszjwcfs": {
 		"reason": "The sum only differs from the total when adjustments took it below zero, and then the total is zero.",
 		"where": "src/modules/invoices/invoice.ts:146:34 last.amount + price.total -> last.amount - price.total"

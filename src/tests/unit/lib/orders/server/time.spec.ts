@@ -68,7 +68,7 @@ beforeAll(async () => {
 });
 
 describe("an engineer", () => {
-	test("registers time on their job, which the order's hours then follow", async () => {
+	test("logs time that updates the order's hours", { tags: "fast" }, async () => {
 		const answer = await as(erik, () =>
 			submit(saveOrderTime, input(own, { extraMinutes: 30, extraDescription: "New seal" })),
 		);

@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 
 import {
@@ -5,6 +6,7 @@ import {
 	bonusShare,
 	completeCategories,
 	countsForLevel,
+	creditLeft,
 	creditTaken,
 	creditValidUntil,
 	defaultCategoryRules,
@@ -287,16 +289,49 @@ describe("the wallet's replay", () => {
 		expect(creditTaken(entries, 99)).toEqual([]);
 	});
 
-	test("gives a spend back piece by piece, as if it hadn't been spent", () => {
-		const after = [...entries, ...reversalsOf(entries, 3)];
-		expect(walletSummary(after, day("2025-06-02"))).toEqual(
-			walletSummary(entries.slice(0, 2), day("2025-06-02")),
+	test("reversing a purchase restores each award, even when some have since expired", () => {
+		const cents = fc.integer({ min: 1, max: 1_000_000 });
+		const award = fc.record({ amount: cents, days: fc.integer({ min: 0, max: 365 }) });
+		const on = day("2025-06-01");
+		fc.assert(
+			fc.property(fc.array(award, { minLength: 1 }), cents, (credits, requested) => {
+				const awards: WalletEntry[] = credits.map(({ amount, days }, i) => ({
+					id: i + 1,
+					kind: "award",
+					amount,
+					validUntil: on.add({ days }),
+					bonusYearId: i + 1,
+				}));
+				const total = credits.reduce((sum, credit) => sum + credit.amount, 0);
+				const id = awards.length + 1;
+				const amount = Math.min(requested, total);
+				const ledger: WalletEntry[] = [
+					...awards,
+					{ id, kind: "spend", amount: -amount, validUntil: null, on },
+				];
+				expect(walletSummary(ledger, on).available).toBe(total - amount);
+
+				const restored = [...ledger, ...reversalsOf(ledger, id)];
+				const left = creditLeft(restored);
+				expect(awards.map((_, i) => left.get(i + 1))).toEqual(
+					credits.map((credit) => credit.amount),
+				);
+				for (const date of [on, on.add({ days: 180 })]) {
+					expect(walletSummary(restored, date)).toEqual(walletSummary(awards, date));
+				}
+			}),
+			{
+				examples: [
+					[
+						[
+							{ amount: 100_000, days: 365 },
+							{ amount: 50_000, days: 0 },
+						],
+						70_000,
+					],
+				],
+			},
 		);
-		expect(walletSummary(after, day("2025-06-02"))).toMatchObject({
-			awarded: euros(1_500),
-			spent: 0,
-			available: euros(1_500),
-		});
 	});
 
 	test("gives credit back expired that has expired since, for the job to expire again", () => {

@@ -127,7 +127,7 @@ describe("a report with photos and a kind of fault", () => {
 		).map((row) => String(row.id));
 	});
 
-	test("keeps the fault with the report, and the photos in their order under the tenant's keys", async () => {
+	test("keeps the fault and stores the tenant's photos in order", { tags: "fast" }, async () => {
 		expect(await value(`select fault from order_request where order_id = ?`, [reported.id])).toBe(
 			"door_wont_close",
 		);
@@ -290,7 +290,7 @@ describe("a new order the office makes with photos", () => {
 	const made = () =>
 		value<number>(`select count(*) from "order" where description = 'Made with photos'`);
 
-	test("keeps them on the order, and shows it on the pages it was made on", async () => {
+	test("keeps the photos and returns to the planner or office", { tags: "fast" }, async () => {
 		const planner = await as(shltr.member, async () =>
 			submit(createOrder, await input({ on: "planner", photos: [jpeg(), png()] })),
 		);
