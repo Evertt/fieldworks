@@ -158,7 +158,9 @@ describe("the toast", () => {
 
 	test("offers Undo for 30 seconds by the clock, also with the pointer on it", async () => {
 		vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-		changed("SN-1 updated", offer());
+		const change = offer();
+		const sentAt = Date.now();
+		showOpenOffers([change], sentAt);
 		await undoButton().hover();
 		await vi.advanceTimersByTimeAsync(29_500);
 		await expect.element(undoButton()).toBeVisible();
@@ -166,6 +168,10 @@ describe("the toast", () => {
 		await expect.element(undoButton()).not.toBeInTheDocument();
 		await pressUndo();
 		expect(sent).not.toHaveBeenCalled();
+		// Expiry still lets the late confirmation through, without a second chance to undo.
+		toastChange("SN-1 updated", change, { sentAt });
+		await expect.element(page.getByText("SN-1 updated")).toBeVisible();
+		await expect.element(undoButton()).not.toBeInTheDocument();
 	});
 
 	test("says what an undo skipped, and why", async () => {
