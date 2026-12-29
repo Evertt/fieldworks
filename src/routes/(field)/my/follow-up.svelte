@@ -183,7 +183,17 @@
 				{#snippet failed(_error, reset)}
 					{@render planning()}
 					<p class="text-sm text-muted-foreground">{m.orders_follow_unavailable()}</p>
-					<Button type="button" variant="outline" onclick={reset}>{m.common_try_again()}</Button>
+					<Button
+						type="button"
+						variant="outline"
+						onclick={async () => {
+							// Reset alone would read the failed query from the cache again.
+							const key = shown.key;
+							if (await ran(() => getFollowUpOptions(record.source).refresh())) {
+								if (open && shown.key === key) reset();
+							}
+						}}>{m.common_try_again()}</Button
+					>
 				{/snippet}
 			</svelte:boundary>
 		{/if}

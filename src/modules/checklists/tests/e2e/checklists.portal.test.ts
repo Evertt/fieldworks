@@ -216,7 +216,7 @@ describe("Lev's inspection order", () => {
 		await rejected.getByRole("link", { name: /Add a photo for/ }).click();
 		const upload = page().locator("[data-add-photos]").first();
 		await expect
-			.poll(() => upload.locator('select[name="pointId"]').inputValue())
+			.poll(() => upload.getByLabel("Checklist point", { exact: true }).inputValue())
 			.toBe(String(pointOnDoor.id));
 		await upload.locator('input[type="file"]').setInputFiles({
 			name: "roller.png",
@@ -254,7 +254,7 @@ describe("Lev's inspection order", () => {
 		const manual = dialog.getByLabel("Estimate (minutes)", { exact: true });
 		await manual.fill("60");
 		await retry.click();
-		await retry.waitFor({ state: "detached" });
+		await retry.waitFor({ state: "detached", timeout: 5000 });
 		expect(await manual.inputValue()).toBe("60");
 		await manual.fill("");
 		expect(await manual.inputValue()).toBe("");
