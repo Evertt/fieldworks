@@ -75,3 +75,38 @@ test("a save that waited for another's logs what it changed of that one", async 
 		[1000, 2000],
 	]);
 });
+
+test("the crew is charged per entered minute and kilometre, including an explicit passenger zero", async () => {
+	const org = organizationId("north");
+	const number = "CREW-TRAVEL";
+	const id = await value<number>(
+		`insert into "order"(organization_id,number,customer_id,type,status,priority,description) select ?,?,id,'repair','quote','normal','Crew' from customer where organization_id=? limit 1 returning id`,
+		[org, number, org],
+	);
+	expect(
+		await as(north.owner, () =>
+			submit(saveCharges, { travel: 60, distance: 0.45, extra: 0, callOut: 0 }),
+		),
+	).toMatchObject({ status: 303 });
+	await rows(
+		`insert into order_time(organization_id,order_id,engineer_id,worker_name,day,travel_to_minutes,distance_to)
+		select organization_id,?,id,name,'2026-12-24',20,14 from engineer where organization_id=? and active=1 limit 2`,
+		[id, org],
+	);
+	const charges = async () => {
+		const { totals } = await as(north.member, () => data(getOrder, number));
+		return totals.costs.find((c) => c.label === "Service charges")?.items;
+	};
+	expect(await charges()).toMatchObject([
+		{ key: "travel", amount: 4000 },
+		{ key: "distance", amount: 1260 },
+	]);
+	await rows(
+		"update order_time set distance_to=0 where id=(select max(id) from order_time where order_id=?)",
+		[id],
+	);
+	expect(await charges()).toMatchObject([
+		{ key: "travel", amount: 4000 },
+		{ key: "distance", amount: 630 },
+	]);
+});

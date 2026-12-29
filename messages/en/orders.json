@@ -328,6 +328,7 @@
 	"orders_time_break": "Break (minutes)",
 	"orders_time_work": "Work",
 	"orders_time_travel": "Travel",
+	"orders_time_ride": "Rode with {worker} · {time} there · 0 km",
 	"orders_time_travel_to": "Travel there (minutes)",
 	"orders_time_travel_back": "Travel back (minutes)",
 	"orders_time_distance_to": "Distance there (km)",

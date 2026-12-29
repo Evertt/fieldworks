@@ -181,6 +181,21 @@ export interface Visit {
 	completedAt: Temporal.Instant | null;
 }
 
+/** Offer a ride only when there's a single driver to choose from on the first entry. */
+export function sharedRide<
+	T extends {
+		day: Temporal.PlainDate;
+		changeable: boolean;
+		travelToMinutes: number;
+		distanceTo: number;
+	},
+>(entries: readonly T[], day: string) {
+	const sameDay = entries.filter((entry) => entry.day.toString() === day);
+	if (sameDay.some((entry) => entry.changeable)) return;
+	const rides = sameDay.filter((entry) => entry.travelToMinutes > 0 && entry.distanceTo > 0);
+	return rides.length === 1 ? rides[0] : undefined;
+}
+
 /** `moment`'s time of day in `timeZone`, to the nearest five minutes. */
 function roundedTime(moment: Temporal.Instant, timeZone: string) {
 	return moment

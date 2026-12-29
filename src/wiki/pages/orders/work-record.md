@@ -22,6 +22,8 @@ The office and assigned engineer see the PO, job contact and planning notes. The
 
 **Order labour** shows the hours entered on the order. Travel alone leaves them intact. Your first recorded work replaces those hours. Check the old and new crew totals on the button before saving. The return journey starts with the same time and distance as the trip there. Clear both if you're driving straight to the next job.
 
+If your company counts kilometres once per vehicle and you shared a van, choose **Rode with** beside your colleague's name. It appears when one colleague has recorded the outbound drive. It copies their minutes there and sets your outbound distance to zero. Enter the return separately. If your company counts each person's kilometres, enter your own distance.
+
 The signing screen also shows unsaved changes. Choose **Save and continue** to include the change. If you leave or complete the job without saving, you may lose it.
 
 In **Still to do**, look for the warning under the count. Even an answered check needs attention if you rejected it without saying why. Select the unit to go straight to the missing explanation.

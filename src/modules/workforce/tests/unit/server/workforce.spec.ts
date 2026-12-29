@@ -3,7 +3,8 @@ import { expect, test } from "vite-plus/test";
 import { getSubjectActivity } from "#lib/components/activity/activity.remote.ts";
 import { currentDay, mondayOf } from "#lib/dates.ts";
 import { getAbsences } from "#lib/engineers/ui/availability.remote.ts";
-import { getTriage } from "#lib/orders/remotes.ts";
+import { getOrder, getTriage, saveOrderTime } from "#lib/orders/remotes.ts";
+import { timeLines, timeTotals } from "#lib/orders/time/time.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
 import { planning } from "#modules/workforce/server/read.ts";
 import { hoursSheet } from "#modules/workforce/week.ts";
@@ -508,3 +509,59 @@ test("a stale workforce setting cannot replace a newer leave type or annual cont
 		});
 	});
 });
+
+test.each([
+	{ day: "2026-12-21", split: false },
+	{ day: "2026-12-22", split: true },
+])(
+	"Atlas and Bosch count the middle drive once in Hours (split shift: $split)",
+	async ({ day, split }) => {
+		const [{ id }] = (await mine()).team;
+		const visit = async (site: string, entries: Record<string, unknown>[]) => {
+			const number = `${site}-${day}`;
+			const orderId = await value<number>(
+				`insert into "order"(organization_id,number,customer_id,engineer_id,type,status,priority,description)
+			select organization_id,?,id,?,'repair','in_progress','normal',? from customer where organization_id='org-north' limit 1 returning id`,
+				[number, id, site],
+			);
+			return as(north.member, async () => {
+				for (const entry of entries) {
+					expect(
+						await submit(saveOrderTime, { orderId: String(orderId), day, ...entry }),
+					).toMatchObject({ status: 200 });
+				}
+				return (await data(getOrder, number)).time;
+			});
+		};
+		const atlas = await visit("Atlas", [
+			{ workStart: "08:20", workEnd: "09:50", travelToMinutes: 20, distanceTo: 14 },
+		]);
+		const outward = { workStart: "10:15", travelToMinutes: 25, distanceTo: 18 };
+		const home = { workEnd: "14:15", travelBackMinutes: 15, distanceBack: 9 };
+		const bosch = await visit(
+			"Bosch",
+			split
+				? [
+						{ ...outward, workEnd: "12:00" },
+						{ workStart: "12:30", ...home },
+					]
+				: [{ ...outward, ...home, breakMinutes: 30 }],
+		);
+		expect(timeTotals(atlas)).toEqual({ payable: 90, travel: 20, distance: 14 });
+		expect(timeTotals(bosch)).toEqual({ payable: 210, travel: 40, distance: 27 });
+		// The sheet and the work-order PDF use the same lines per entry.
+		expect(atlas.flatMap(timeLines)).toContain("Travel: 20 mins · 14 km");
+		expect(bosch.flatMap(timeLines)).toEqual(
+			expect.arrayContaining(
+				split ? ["Travel: 25 mins · 18 km", "Travel: 15 mins · 9 km"] : ["Travel: 40 mins · 27 km"],
+			),
+		);
+		const [worker] = (await as(erik, () => data(myWeek, day))).team;
+		expect(worker.days.find((d) => d.date.toString() === day)).toMatchObject({
+			work: 300,
+			travel: 60,
+			distance: 41,
+			total: 360,
+		});
+	},
+);

@@ -28,6 +28,7 @@
 		labourBasis,
 		minutesBetween,
 		previewLabour,
+		sharedRide,
 		suggestEntry,
 		timeSchema,
 		type Visit,
@@ -66,6 +67,12 @@
 	let previous = $state.raw<TimeEntry>();
 	// Undefined follows the outward journey. An explicit blank is a decision to drive on.
 	let outward = $state<number | null>(null);
+	let distance = $state<number | null>(null);
+	const ride = $derived(
+		!engineers && start && !start.id
+			? sharedRide(entries, fields.day.value() ?? start.day.toString())
+			: undefined,
+	);
 	let back = $state<number | null>();
 	let distanceBack = $state<number | null>();
 	const proposed = $derived.by(() => {
@@ -93,9 +100,18 @@
 			after: formatMinutes(after),
 		});
 
+	function rideTogether() {
+		if (!ride) return;
+		outward = ride.travelToMinutes;
+		distance = 0;
+		back ??= null;
+		distanceBack ??= null;
+	}
+
 	function add() {
 		basis = latest;
 		previous = undefined;
+		distance = null;
 		back = undefined;
 		distanceBack = undefined;
 		start = {
@@ -109,6 +125,7 @@
 	function change(entry: TimeEntry) {
 		basis = latest;
 		previous = entry;
+		distance = entry.distanceTo || null;
 		outward = entry.travelToMinutes || null;
 		back = entry.travelBackMinutes || null;
 		distanceBack = entry.distanceBack || null;
@@ -236,6 +253,19 @@
 			</Field.FieldGroup>
 			<Field.Set>
 				<Field.Legend>{m.orders_time_travel()}</Field.Legend>
+				{#if ride && distance === null}
+					<Button
+						type="button"
+						variant="outline"
+						class="h-auto min-h-11 whitespace-normal"
+						onclick={rideTogether}
+					>
+						{m.orders_time_ride({
+							worker: ride.worker,
+							time: formatMinutes(ride.travelToMinutes),
+						})}
+					</Button>
+				{/if}
 				{#if !start.id}
 					<Field.FieldDescription>{m.orders_time_return_hint()}</Field.FieldDescription>
 				{/if}
@@ -257,7 +287,8 @@
 					<NumberField
 						field={fields.distanceTo}
 						label={m.orders_time_distance_to()}
-						value={orEmpty(start.distanceTo)}
+						value={distance}
+						onvalue={(value) => (distance = value ?? null)}
 						min={0}
 					/>
 					<NumberField

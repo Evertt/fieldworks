@@ -328,6 +328,7 @@
 	"orders_time_break": "Pauze (minuten)",
 	"orders_time_work": "Werk",
 	"orders_time_travel": "Reizen",
+	"orders_time_ride": "Meegereden met {worker} · {time} heen · 0 km",
 	"orders_time_travel_to": "Heenreis (minuten)",
 	"orders_time_travel_back": "Terugreis (minuten)",
 	"orders_time_distance_to": "Afstand heen (km)",

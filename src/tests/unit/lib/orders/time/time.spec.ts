@@ -5,9 +5,23 @@ import {
 	labourBasis,
 	minutesBetween,
 	previewLabour,
+	sharedRide,
 	suggestEntry,
 	timeTotals,
 } from "#lib/orders/time/time.ts";
+
+test("a passenger can pick one colleague’s outbound trip for this day only", () => {
+	const day = Temporal.PlainDate.from("2026-12-29");
+	const driver = { day, changeable: false, travelToMinutes: 20, distanceTo: 14 };
+	const yesterday = { ...driver, day: day.subtract({ days: 1 }) };
+	const ride = (entries: (typeof driver)[]) => sharedRide(entries, day.toString());
+	expect(ride([yesterday, driver])).toBe(driver);
+	expect(ride([driver, { ...driver, distanceTo: 0 }])).toBe(driver);
+	expect(ride([yesterday])).toBeUndefined();
+	expect(ride([driver, { ...driver, distanceTo: 16 }])).toBeUndefined();
+	expect(ride([driver, { ...driver, changeable: true }])).toBeUndefined();
+	expect(ride([{ ...driver, distanceTo: 0 }])).toBeUndefined();
+});
 
 test("travel leaves entered labour intact, and the first work entry previews the whole replacement", () => {
 	const trip = { workMinutes: 0, extraMinutes: 0, correctionMinutes: 0 };
@@ -81,9 +95,13 @@ describe("a new entry", () => {
 	});
 
 	test("goes on where today's last entry ended", () => {
-		expect(suggest({ startedAt: "08:00" }, [{ day, workEnd: "10:15" }])).toMatchObject({
+		expect(
+			suggest({ departedAt: "07:40", startedAt: "08:00" }, [{ day, workEnd: "10:15" }]),
+		).toMatchObject({
 			workStart: "10:15",
 			workEnd: "",
+			travelToMinutes: 0,
+			travelBackMinutes: 0,
 		});
 	});
 
@@ -101,5 +119,26 @@ describe("a new entry", () => {
 				"Europe/Amsterdam",
 			),
 		).toMatchObject({ workStart: "", workEnd: "" });
+	});
+});
+
+test("the first entry assumes a round trip even when the next destination is unknown", () => {
+	const atlas = suggest({ departedAt: "08:00", startedAt: "08:20", completedAt: "09:50" });
+	const bosch = suggest({ departedAt: "09:50", startedAt: "10:15", completedAt: "14:15" });
+	// The form mirrors distance while typing, covered in portal.test.ts.
+	const mirrored = (entry: typeof atlas, distanceTo: number, pause = 0) => ({
+		...entry,
+		workMinutes: minutesBetween(entry.workStart, entry.workEnd) - pause,
+		extraMinutes: 0,
+		correctionMinutes: 0,
+		distanceTo,
+		distanceBack: distanceTo,
+	});
+	const roundTrip = mirrored(atlas, 14);
+	expect(timeTotals([roundTrip])).toEqual({ payable: 90, travel: 40, distance: 28 });
+	expect(timeTotals([roundTrip, mirrored(bosch, 18, 30)])).toEqual({
+		payable: 300,
+		travel: 90,
+		distance: 64,
 	});
 });

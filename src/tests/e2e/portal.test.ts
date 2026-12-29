@@ -237,21 +237,28 @@ describe("the engineer portal", () => {
 		expect(await dialog.getByLabel("End").getAttribute("aria-invalid")).not.toBe("true");
 		await dialog.getByLabel("Travel there (minutes)").fill("20");
 		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("20");
+		await dialog.getByLabel("Distance there (km)").fill("14");
+		expect(await dialog.getByLabel("Distance back (km)").inputValue()).toBe("14");
 		await dialog.getByLabel("Travel there (minutes)").fill("");
 		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("");
 		await dialog.getByLabel("Travel there (minutes)").fill("20");
 		await dialog.getByLabel("Travel back (minutes)").fill("");
+		await dialog.getByLabel("Distance back (km)").fill("");
 		await dialog.getByLabel("Travel there (minutes)").fill("25");
+		await dialog.getByLabel("Distance there (km)").fill("18");
+		expect(await dialog.getByLabel("Distance back (km)").inputValue()).toBe("");
 		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("");
 		expect(await dialog.locator("[data-time-preview]").innerText()).toContain("2 hrs 45 mins");
 		await dialog.getByRole("button", { name: "Replace 41 hrs 30 mins with 2 hrs 45 mins" }).click();
 		await app.toast("Time saved");
 		expect(
 			await rows(
-				"select travel_to_minutes,travel_back_minutes from order_time where order_id = ?",
+				"select travel_to_minutes,travel_back_minutes,distance_to,distance_back from order_time where order_id = ?",
 				[job.id],
 			),
-		).toEqual([{ travel_to_minutes: 25, travel_back_minutes: 0 }]);
+		).toEqual([
+			{ travel_to_minutes: 25, travel_back_minutes: 0, distance_to: 18, distance_back: 0 },
+		]);
 		await page.locator("[data-time-total]").getByText("2 hrs 45 mins").waitFor();
 		expect((await orderByNumber(job.number)).labor_hours).toBe(2.75);
 	});
@@ -497,5 +504,30 @@ describe("what a field engineer can't do", () => {
 		await app.submit(save);
 		expect(await app.issues()).toContain("Start the job first");
 		expect([await snapshot(planned.id), await snapshot(own.id)]).toEqual(before);
+	});
+
+	test("accepting the suggested return saves both legs of a round trip", async () => {
+		const { page } = app;
+		const [own] = await rows<Order>(
+			`select id, number from "order" where engineer_id = ? and status = 'in_progress' limit 1`,
+			[(await me()).id],
+		);
+		await app.go(`/my/${own.number}`);
+		await page.getByRole("button", { name: "Register time" }).click();
+		const dialog = page.getByRole("dialog");
+		await dialog.getByLabel("Start").fill("");
+		await dialog.getByLabel("End").fill("");
+		await dialog.getByLabel("Travel there (minutes)").fill("20");
+		await dialog.getByLabel("Distance there (km)").fill("14");
+		await dialog.getByRole("button", { name: "Save" }).click();
+		await app.toast("Time saved");
+		expect(
+			await rows(
+				"select travel_to_minutes,travel_back_minutes,distance_to,distance_back from order_time where order_id = ? order by id desc limit 1",
+				[own.id],
+			),
+		).toEqual([
+			{ travel_to_minutes: 20, travel_back_minutes: 20, distance_to: 14, distance_back: 14 },
+		]);
 	});
 });

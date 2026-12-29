@@ -18,6 +18,8 @@ Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en
 
 **Arbeid op de opdracht** toont de ingevulde uren. Registreer je alleen reistijd, dan blijven die uren staan. De eerste registratie van gewerkte uren vervangt de ingevulde uren. Controleer het oude en nieuwe teamtotaal op de knop voordat je opslaat. De terugreis neemt de tijd en afstand van de heenreis over. Maak beide velden leeg als je meteen doorrijdt naar de volgende klus.
 
+Telt je bedrijf kilometers per voertuig en reed je mee? Kies **Meegereden met** bij de naam van je collega. Die optie verschijnt als één collega de heenreis heeft geregistreerd. Je neemt de minuten van de heenreis over en je afstand wordt nul. Vul de terugrit apart in. Telt je bedrijf kilometers per persoon, vul dan je eigen afstand in.
+
 Bij **Klus afronden** zie je ook wat je nog niet hebt opgeslagen. Kies **Opslaan en doorgaan** om die wijziging mee te nemen. Als je zonder opslaan vertrekt of de klus afrondt, kun je de wijziging kwijtraken.
 
 Let bij **Nog te doen** op de waarschuwing onder het aantal punten. Een afkeurpunt telt als beantwoord, maar je moet nog wel uitleggen wat er mis is. Tik op de installatie om meteen bij de ontbrekende uitleg te komen.
