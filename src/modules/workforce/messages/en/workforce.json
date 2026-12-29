@@ -108,7 +108,7 @@
 	"workforce_journey_times": "Enter both times and leave the duration blank, or enter the matching number of minutes.",
 	"workforce_journey_empty": "Enter travel minutes, both times or a distance.",
 	"workforce_correct_travel": "Correct travel",
-	"workforce_company_duplicate": "This drive is already in Hours. Leave the outbound figures blank or correct the drive in Hours.",
+	"workforce_company_duplicate": "This drive is already in Hours. Save the work with the outbound figures blank. Log a separate trip in Hours if you made the drive twice.",
 	"workforce_company_travel": "Company travel",
 	"workforce_company_reset": "Restore company travel",
 	"workforce_company_hint": "This drive counts only in Hours. A blank keeps the original value from {figures}. Enter zero to count nothing."

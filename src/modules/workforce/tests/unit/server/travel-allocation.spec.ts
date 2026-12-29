@@ -2,7 +2,12 @@ import { afterEach, expect, test } from "vite-plus/test";
 
 import { deleteOrderTime, getOrder, saveOrderTime } from "#lib/orders/remotes.ts";
 import { timeTotals } from "#lib/orders/time/time.ts";
-import { confirmJourney, deleteJourney, myWeek } from "#modules/workforce/workforce.remote.ts";
+import {
+	confirmJourney,
+	deleteJourney,
+	getWeek,
+	myWeek,
+} from "#modules/workforce/workforce.remote.ts";
 import { getMyJourney } from "#routes/(field)/my/journey.remote.ts";
 import { checkAssistedTime, saveAssistedTime } from "#routes/(field)/my/portal.remote.ts";
 import { travelProposal } from "#unit/lib/orders/server/travel.test-support.ts";
@@ -349,4 +354,114 @@ test("adding an unclassified drive by editing work alerts the office under compa
 		).status,
 	).toBe(200);
 	expect((await arrival()).time[0].outboundAllocation).toBe("review");
+});
+
+test("a standalone drive cannot be charged again by editing work that had no outbound travel", async () => {
+	const { input, arrival, hours } = await route();
+	await policy("hours");
+	const save = (draft: Record<string, unknown>) =>
+		as(north.engineer, () => submit(saveOrderTime, draft));
+	expect(
+		(
+			await save({
+				...input,
+				travelPolicy: "hours",
+				workStart: "",
+				workEnd: "",
+				breakMinutes: 0,
+				travelBackMinutes: 0,
+				distanceBack: 0,
+			})
+		).status,
+	).toBe(200);
+	const work = { ...input, previousSiteId: undefined, travelToMinutes: 0, distanceTo: 0 };
+	expect((await save(work)).status).toBe(200);
+	const [entry] = (await arrival()).time;
+	const before = await hours();
+	expect(before).toMatchObject({
+		travel: 60,
+		distance: 41,
+		standalone: [{ travel: 25, distance: 18 }],
+	});
+	expect(
+		(
+			await save({
+				...input,
+				previousSiteId: undefined,
+				laborBasis: undefined,
+				entryId: String(entry.id),
+				version: String(entry.version),
+			})
+		).status,
+	).toBe(400);
+	expect(await hours()).toEqual(before);
+	expect((await arrival()).time).toEqual([entry]);
+});
+
+test("office day corrections and reassignment preserve the drive once, with its original driver", async () => {
+	const { input, arrival, hours } = await route();
+	await policy("hours");
+	expect(
+		(await as(north.engineer, () => submit(saveOrderTime, { ...input, travelPolicy: "hours" })))
+			.status,
+	).toBe(200);
+	const [original] = (await arrival()).time;
+	const driver = original.engineerId!;
+	const colleague = await value<number>(
+		"select id from engineer where organization_id='org-north' and active=1 and id<>? limit 1",
+		[driver],
+	);
+	const day = Temporal.PlainDate.from(input.day).add({ days: 10 }).toString();
+	const sheet = async () => (await as(north.member, () => data(getWeek, day))).team;
+	const moved = async () =>
+		(await sheet())
+			.find((worker) => worker.id === driver)!
+			.days.find((d) => d.date.toString() === day)!;
+	const change = async (engineerId: number) => {
+		const [entry] = (await arrival()).time;
+		return as(north.member, () =>
+			submit(saveOrderTime, {
+				...input,
+				previousSiteId: undefined,
+				day,
+				engineerId: String(engineerId),
+				laborBasis: undefined,
+				entryId: String(entry.id),
+				version: String(entry.version),
+				travelToMinutes: 0,
+				distanceTo: 0,
+			}),
+		);
+	};
+	const [leg] = (await hours()).orders.find((o) => o.id === original.id)!.legs;
+	await withoutModule("north", "workforce", async () =>
+		expect((await change(driver)).status).toBe(400),
+	);
+	expect((await change(driver)).status).toBe(200);
+	expect(await hours()).toMatchObject({ travel: 20, distance: 14 });
+	expect((await moved()).orders.find((o) => o.id === original.id)?.legs[0].actual).toMatchObject({
+		id: leg.actual!.id,
+		minutes: 25,
+		distance: 18,
+	});
+	expect((await change(colleague)).status).toBe(200);
+	expect(await hours()).toMatchObject({ travel: 20, distance: 14 });
+	expect(await moved()).toMatchObject({
+		travel: 25,
+		distance: 18,
+		standalone: [{ id: leg.actual!.id, travel: 25, distance: 18 }],
+	});
+	const other = (await sheet())
+		.find((worker) => worker.id === colleague)!
+		.days.find((d) => d.date.toString() === day)!;
+	expect(other.orders.find((o) => o.id === original.id)).toMatchObject({ travel: 15, distance: 9 });
+	expect((await arrival()).time[0].outboundAllocation).toBeUndefined();
+	const repeat = {
+		...input,
+		previousSiteId: undefined,
+		laborBasis: undefined,
+		engineerId: String(driver),
+		day,
+	};
+	expect((await as(north.member, () => submit(saveOrderTime, repeat))).status).toBe(400);
 });
