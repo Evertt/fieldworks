@@ -115,4 +115,10 @@ test("the time sheet offers only authorized business locations and the engineerâ
 		prior,
 	]);
 	expect((await read()).previous?.likely).toBe(false);
+	// Keeping a personal time entry after reassignment must not expose the old job's address.
+	await rows(
+		'update "order" set engineer_id=(select id from engineer where organization_id=? and id<>? limit 1) where id=?',
+		[org, worker, prior],
+	);
+	expect((await read()).previous).toBeNull();
 });

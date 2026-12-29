@@ -7,7 +7,14 @@ import { findEngineerOrder, visitOf, workSitesOf } from "#lib/orders/server/inde
 import { routeEndpoints } from "#lib/portal/extensions.ts";
 import { id } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
-import { currentTenant, engineersOwn, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import {
+	currentTenant,
+	engineerOrders,
+	engineersOwn,
+	inTenant,
+	sameTenant,
+	tenantJoin,
+} from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { activity, customer, customerSite, order, orderTime } from "#lib/server/db/schema.ts";
@@ -29,11 +36,12 @@ async function previousWork(orderId: number, day: Temporal.PlainDate) {
 			distanceBack: orderTime.distanceBack,
 		})
 		.from(orderTime)
-		.innerJoin(...tenantJoin(order, orderTime.orderId))
+		.innerJoin(order, and(eq(order.id, orderTime.orderId), sameTenant(order, orderTime)))
 		.innerJoin(...tenantJoin(customer, order.customerId))
 		.where(
 			and(
 				await visibleOrNone("order_time"),
+				await engineerOrders(),
 				await engineersOwn(orderTime.engineerId),
 				ne(order.id, orderId),
 				eq(orderTime.day, day),

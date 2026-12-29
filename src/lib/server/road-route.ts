@@ -58,7 +58,12 @@ function routeBody({ from, to, mode, departure }: Leg) {
 	// Valhalla expects the local time at the origin. This pilot covers Dutch departures.
 	const local = departure?.toZonedDateTimeISO("Europe/Amsterdam").toPlainDateTime();
 	return JSON.stringify({
-		locations: [from, to].map(({ latitude, longitude }) => ({ lat: latitude, lon: longitude })),
+		// Near the graph boundary the 35 km default can silently route to a different town.
+		locations: [from, to].map(({ latitude, longitude }) => ({
+			lat: latitude,
+			lon: longitude,
+			search_cutoff: 250,
+		})),
 		costing: mode,
 		units: "kilometers",
 		directions_type: "none",
@@ -85,7 +90,8 @@ async function lookup(target: Provider, body: string): Promise<Estimate | Failur
 		if (!response.ok) {
 			if (response.status === 400) {
 				const error = v.safeParse(v.object({ error_code: v.number() }), await response.json());
-				if (error.success && isOneOf([170, 441, 442], error.output.error_code)) return "no-route";
+				if (error.success && isOneOf([170, 171, 441, 442], error.output.error_code))
+					return "no-route";
 			}
 			return "http";
 		}

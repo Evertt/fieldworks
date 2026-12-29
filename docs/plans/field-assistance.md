@@ -270,6 +270,8 @@ removing a member and changing organizations.
 
 ### B2. Compare road routing providers on real journeys
 
+See the [Rotterdam comparison, pilot choice and repeatable fixture](field-assistance-routing.md).
+
 **Needs** — B1. Build a small server-side road-route adapter with a deterministic fake.
 Inputs are two resolved endpoints, travel mode and optional departure time. Return metres,
 seconds, source and freshness or “unavailable”. Compare a hosted and a self-managed option

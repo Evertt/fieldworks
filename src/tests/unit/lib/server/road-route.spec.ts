@@ -48,8 +48,8 @@ test("posts only the pins and routing options, returns the road summary in metre
 	});
 	expect(JSON.parse(init.body)).toEqual({
 		locations: [
-			{ lat: 52.1, lon: 5.1 },
-			{ lat: 52.2, lon: 5.2 },
+			{ lat: 52.1, lon: 5.1, search_cutoff: 250 },
+			{ lat: 52.2, lon: 5.2, search_cutoff: 250 },
 		],
 		costing: "auto",
 		units: "kilometers",
@@ -132,6 +132,7 @@ test("quota, no route, redirects, malformed results and network errors leave no 
 	const route = roadRouter(provider, (reason) => reasons.push(reason));
 	for (const response of [
 		new Response(null, { status: 429 }),
+		Response.json({ error_code: 171 }, { status: 400 }),
 		Response.json({ error_code: 442 }, { status: 400 }),
 		Response.redirect("https://elsewhere.example/"),
 		Response.json({ trip: { ...trip, summary: { ...trip.summary, has_ferry: true } } }),
@@ -150,6 +151,7 @@ test("quota, no route, redirects, malformed results and network errors leave no 
 	expect(await route(leg)).toMatchObject({ metres: 14123 });
 	expect(reasons).toEqual([
 		"quota",
+		"no-route",
 		"no-route",
 		"http",
 		"ferry",
