@@ -28,6 +28,8 @@ een telefoon als een paar honderd kB aankomt. Zonder JavaScript gaan de foto's z
 
 Tik op de camera naast een apparaat of controlepunt. Controleer **Apparaat**, kies eventueel **Voor** of **Na** en voeg je foto’s toe. Deze gegevens gelden voor alle foto’s die je tegelijk uploadt. Je kunt bij een ander apparaat al een upload starten terwijl de eerste nog loopt. Mislukt een upload, pas dan die selectie aan en probeer het opnieuw.
 
+Kies in de iOS-app voor monteurs één foto en tik op **Lees typeplaatje**. Vergelijk het serienummer en het model met het typeplaatje. Je kunt voor de foto een passend apparaat uit de opdracht kiezen. Een eerder gekozen apparaat of controlepunt blijft staan. Je toestel leest de tekst zelf. Je deelt de foto pas als je hem uploadt.
+
 De klant ziet het bijschrift. Kies **Alleen intern** voor foto’s die alleen het kantoor en de ingeplande monteurs mogen zien. De koppeling met het controlepunt en het label voor of na blijven altijd intern. Tik bij **Foto’s** op de groepsnaam om terug te gaan naar de bron. Kies **Bewerken** bij je eigen foto om de gegevens te wijzigen. Met **Hele opdracht** maak je de foto los van het apparaat. Het bestand blijft hetzelfde. Verander je het gedeelde bijschrift of wie de foto mag zien, dan vervallen de handtekeningen die nog niet zijn opgeslagen.
 
 Verhuist een apparaat naar een andere locatie, dan blijven de foto’s bij de opdracht voor de monteurs en het kantoor. Klanten kunnen de foto’s niet meer openen, ook als de opdracht al is ondertekend. In een nieuwe pdf ontbreken de foto’s en bijschriften. Eerder gedownloade exemplaren blijven ongewijzigd.

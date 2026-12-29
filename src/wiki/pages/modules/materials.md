@@ -55,6 +55,7 @@ The engineer portal checks the saved lines again before changing stock. If a col
   One match takes you to the quantity. For a shared code, choose from the matching materials. If the
   code is unknown or the camera is unavailable, switch to typing. Scanning the same line twice keeps
   its quantity. Stock changes only when you save.
+- **Read nameplate.** In the iOS app, tap the text scanner beside the barcode scanner. Take a temporary photo or pick one from the library. Your device looks for matching article numbers. Check partial numbers and the difference between O and zero. Open a match in the ordinary list and choose the material there. Cancel clears the lookup. The app never uploads this image.
 - **Parts outside the catalogue.** A part you don't keep, such as a bolt bought on the way, goes on the
   order by name, with a quantity and a unit. The engineer adds it from the same search and sees no
   price. The office adds the price on the order's page, where it can also add such a part itself. The

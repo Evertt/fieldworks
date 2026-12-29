@@ -58,6 +58,7 @@ Het monteursportaal controleert de opgeslagen regels opnieuw voordat de voorraad
   gedeelde code kies je het juiste materiaal uit de lijst. Is de code onbekend of werkt de camera
   niet, dan kun je typen. Scan je dezelfde regel twee keer, dan blijft het aantal staan. De voorraad
   verandert pas als je opslaat.
+- **Lees typeplaatje.** Tik in de iOS-app op de tekstscanner naast de barcodescanner. Maak een tijdelijke foto of kies er een uit je bibliotheek. Je toestel zoekt naar bijpassende artikelnummers. Let op onvolledige nummers en het verschil tussen de letter O en de nul. Open een resultaat in de gewone lijst en kies daar het materiaal. Met annuleren wis je de zoekopdracht. De app uploadt deze foto nooit.
 - **Onderdelen buiten de catalogus.** Een onderdeel dat je niet bijhoudt, zoals een bout die onderweg
   is gekocht, komt met zijn naam op de opdracht, met een aantal en een eenheid. De monteur voegt het
   toe vanuit dezelfde zoeklijst en ziet geen prijs. Kantoor vult de prijs in op de pagina van de

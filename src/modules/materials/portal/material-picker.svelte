@@ -9,6 +9,7 @@
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
 	import PackagePlusIcon from "@lucide/svelte/icons/package-plus";
 	import ScanBarcodeIcon from "@lucide/svelte/icons/scan-barcode";
+	import ScanTextIcon from "@lucide/svelte/icons/scan-text";
 	import type { DetectedBarcode } from "barcode-detector/ponyfill";
 	import { untrack } from "svelte";
 
@@ -16,6 +17,7 @@
 	import ComboboxOption from "#lib/components/form/combobox-option.svelte";
 	import Combobox from "#lib/components/form/combobox.svelte";
 	import { historyDialog } from "#lib/components/history-dialog.svelte.ts";
+	import { canReadLabel, LabelReader } from "#lib/orders/components.ts";
 
 	import { getSuggestedMaterials } from "./field-materials.remote.ts";
 	import { materialsFound, scannedMaterials } from "./material-choice.ts";
@@ -52,6 +54,7 @@
 	let text = $state("");
 	const scanner = historyDialog("material-scan");
 	const picker = $props.id();
+	let reader = $state.raw<ReturnType<typeof LabelReader>>();
 	let scanned = $state.raw<number[]>();
 	const typed = $derived(text.trim());
 	const narrowed = $derived(
@@ -150,6 +153,21 @@
 	}
 >
 	{#snippet searchAction()}
+		{#if canReadLabel}
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon-lg"
+				class="size-11"
+				aria-label={m.orders_read_plate()}
+				onclick={() => {
+					open = false;
+					reader?.start();
+				}}
+			>
+				<ScanTextIcon class="size-5" />
+			</Button>
+		{/if}
 		<Button
 			type="button"
 			variant="ghost"
@@ -166,7 +184,7 @@
 	{/snippet}
 	{#if narrowed}
 		<p class="px-2 py-1 text-sm text-muted-foreground" role="status">
-			{m.materials_scan_multiple()}
+			{narrowed.length === 1 ? m.materials_portal_choose() : m.materials_scan_multiple()}
 		</p>
 	{/if}
 	{#if suggestions.length}
@@ -222,6 +240,22 @@
 		</Command.Group>
 	{/if}
 </Combobox>
+{#if canReadLabel}
+	<LabelReader
+		bind:this={reader}
+		entries={materials.map((part) => ({
+			id: part.id,
+			article: part.sku,
+			supplierCode: part.supplierCode,
+			name: [name(part), part.supplierCode].filter(Boolean).join(" · "),
+		}))}
+		onchoose={(id) => {
+			text = "";
+			scanned = [id];
+			open = true;
+		}}
+	/>
+{/if}
 
 {#if scanner.open && scanner.value === picker}
 	<CodeScanner

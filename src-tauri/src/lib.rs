@@ -1,6 +1,7 @@
 mod backend;
 mod bounce;
 mod demo;
+mod label;
 mod links;
 mod preview;
 mod swipe;
@@ -34,6 +35,7 @@ pub fn run() {
             backend::backend_cancel_all,
             demo::show_demo_notification,
             preview::preview_file,
+            label::read_label,
             swipe::allow_swipe_back
         ])
         .run(tauri::generate_context!())

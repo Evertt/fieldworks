@@ -3,7 +3,12 @@
 	export interface PhotoOptions {
 		orderId: number;
 		owner: string;
-		units: readonly { id: number; serialNumber: string; site: { id: number } }[];
+		units: readonly {
+			id: number;
+			serialNumber: string;
+			model?: string;
+			site: { id: number; name?: string };
+		}[];
 		points: readonly PhotoPoint[];
 		source: (unitId: number, pointId?: number) => string;
 	}
@@ -18,11 +23,13 @@
 
 	import type { assignPhoto } from "../photos.remote.ts";
 	import type { OrderPhoto } from "../photos.ts";
+	import LabelReader, { canReadLabel } from "./label-reader.svelte";
 
 	let {
 		options,
 		fields,
 		photo,
+		lookupPhoto,
 		start,
 	}: {
 		options: PhotoOptions;
@@ -31,6 +38,7 @@
 			"unitId" | "siteId" | "pointId" | "phase" | "caption" | "internal" | "owner"
 		>;
 		photo?: OrderPhoto;
+		lookupPhoto?: File;
 		start?: { unitId?: number; pointId?: number };
 	} = $props();
 
@@ -61,6 +69,21 @@
 
 <input {...fields.owner.as("hidden", options.owner)} />
 <input {...fields.siteId.as("hidden", String(unit?.site.id ?? ""))} />
+{#if canReadLabel && lookupPhoto && units.length}
+	{#key lookupPhoto}
+		<LabelReader
+			photo={lookupPhoto}
+			assigned={!!unit}
+			entries={options.units.map((item) => ({
+				id: item.id,
+				name: [item.serialNumber, item.model, item.site.name].filter(Boolean).join(" · "),
+				serial: item.serialNumber,
+				model: item.model,
+			}))}
+			onchoose={(id) => choose(String(id))}
+		/>
+	{/key}
+{/if}
 <div class="grid min-w-0 grid-cols-2 gap-3">
 	{#if units.length || missingUnit}
 		<SelectField

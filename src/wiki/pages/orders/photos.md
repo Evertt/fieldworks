@@ -31,6 +31,8 @@ a few hundred KB. Without JavaScript the photos go as they are, up to 10 MB each
 
 On the visit, tap the camera beside a unit or a checklist point. Check **Unit**, choose **Before** or **After** if useful, and add your photos. All photos in this upload get the same details. You can start another upload from a different unit while the first is sending. If an upload fails, correct that selection and try again.
 
+In the iOS engineer app, choose one photo and tap **Read nameplate**. Check the original serial number and model against the plate. You can choose a match from this job for the photo. A unit or checklist point you already chose stays in place. Recognition runs on the device. Only uploading shares the photo.
+
 The caption goes to the customer. Choose **Internal only** for evidence that only the office and the assigned engineers should see. The checklist link and before or after label are always internal. In **Photos**, tap the group heading to return to its source. Use **Edit** on your own photo to change its details or choose **Whole order** to remove the unit. This keeps the original file. Changing the shared caption or who can see a photo clears signatures still being drawn.
 
 If a unit moves to another site, its photos stay with the order for staff. Customers can no longer open them, even on a previously signed order. A fresh PDF omits the photos and captions. This does not change copies already downloaded.

@@ -4,6 +4,13 @@ import { render } from "vitest-browser-svelte";
 
 import Harness from "./suggested-material.test-harness.svelte";
 
+vi.mock("#lib/orders/components.ts", async () => ({
+	canReadLabel: true,
+	LabelReader: (await import("#lib/orders/ui/label-reader.svelte")).default,
+}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: async () => ["Article: R-5X"] }));
+vi.mock("#lib/orders/ui/shrink.ts", () => ({ shrinkPhoto: async (file: File) => file }));
+
 const { submit, reload } = vi.hoisted(() => ({ submit: vi.fn(), reload: vi.fn() }));
 vi.mock("#modules/materials/portal/field-materials.remote.ts", async () => {
 	const { fakeForm, fakeField } = await import("#unit/lib/components/form/fake-form.ts");
@@ -23,9 +30,9 @@ vi.mock("#modules/materials/portal/field-materials.remote.ts", async () => {
 		],
 		getUsableMaterials: async () => [
 			{ id: 4, name: "Roller", sku: "R-4", unit: "pcs" },
-			{ id: 5, name: "Roller", sku: "R-5", unit: "pcs" },
+			{ id: 5, name: "Roller", sku: "R-5", supplierCode: "R-5X", unit: "pcs" },
 		],
-		getSuggestedMaterials: vi.fn(),
+		getSuggestedMaterials: () => ({ current: [] }),
 		checkFieldMaterials: reload,
 		saveFieldMaterials: form,
 	};
@@ -127,4 +134,19 @@ test("a lost response refreshes the new line id without replaying the save or lo
 		"lines[0].id": "23",
 		"lines[0].quantity": "3",
 	});
+});
+
+test("a recognized label reopens the picker and only a manual choice edits the draft", async () => {
+	const component = await render(Harness, { lines: [saved] });
+	await expect.element(page.getByRole("combobox", { name: /Material: Roller/ })).toBeVisible();
+	const input = component.container.querySelector<HTMLInputElement>("input[type=file]")!;
+	const files = new DataTransfer();
+	files.items.add(new File(["temporary"], "plate.jpg", { type: "image/jpeg" }));
+	input.files = files.files;
+	input.dispatchEvent(new Event("change", { bubbles: true }));
+	await page.getByRole("button", { name: /Find Roller .*R-5X/ }).click();
+	await expect.element(pending).not.toBeInTheDocument();
+	await page.getByRole("option", { name: /R-5/ }).click();
+	await expect.element(pending).toBeVisible();
+	expect(submit).not.toHaveBeenCalled();
 });
