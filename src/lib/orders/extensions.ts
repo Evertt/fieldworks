@@ -321,3 +321,15 @@ export const photoPoints = defineCollector<
 		link: (tx: Transaction, pointId: number, photoIds: number[]) => Promise<void>;
 	}
 >("orders.photoPoints", { onError: "fail" });
+
+/** Today's rejected point, as recorded on the authorized source order and unit. */
+export const followUpFinding = defineCollector<
+	{ runner: Runner; orderId: number; unitId: number; pointId: number },
+	{ text: string; remark: string | null; templateItemId: number | null } | undefined
+>("orders.followUpFinding", { onError: "fail" });
+
+/** Parts that could be brought on the next visit. No quantities or stock movements. */
+export const followUpParts = defineCollector<
+	{ runner: Runner; unitId: number; templateItemId?: number | null },
+	{ id: number; sku: string; name: string }[]
+>("orders.followUpParts", { onError: "skip" });

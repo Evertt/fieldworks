@@ -50,7 +50,7 @@
 		timeTotals,
 		workerSpan,
 	} from "#lib/orders/index.ts";
-	import { order as orderParts } from "#lib/portal/extensions.ts";
+	import { type FollowUpDraft, order as orderParts } from "#lib/portal/extensions.ts";
 	import { providePhotoFocus } from "#lib/portal/photo-focus.ts";
 	import VisitEdit from "#lib/portal/visit-edit.svelte";
 	import {
@@ -85,6 +85,11 @@
 	let partsChanged = $state(0);
 	let timeCard = $state.raw<ReturnType<typeof TimeCard>>();
 	let followUpOpen = $state(false);
+	let followUpDraft = $state.raw<FollowUpDraft>();
+	function openFollowUp(draft?: FollowUpDraft) {
+		followUpDraft = draft;
+		followUpOpen = true;
+	}
 	let completion = $state.raw<ReturnType<typeof CompleteForm>>();
 	const firstEdit = provideVisitEdits(
 		() => partsChanged++,
@@ -110,6 +115,13 @@
 
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
 	const order = $derived(data.order);
+	const affected = $derived(
+		followUpDraft?.unitId
+			? order.units.find((unit) => unit.id === followUpDraft?.unitId)
+			: order.units.length === 1
+				? order.units[0]
+				: undefined,
+	);
 	const { customer } = $derived(data.order);
 	const arrival = $derived(me.noteOwner === data.noteOwner ? data.arrival : null);
 	const contact = $derived(arrival?.contact ?? jobContact(order));
@@ -449,7 +461,7 @@
 					text={data.workPerformed}
 					revision={data.workRevision}
 					assistance={data.reportTools}
-					onfollowup={() => (followUpOpen = true)}
+					onfollowup={openFollowUp}
 				/>
 			{/key}
 		{/if}
@@ -463,7 +475,12 @@
 	<ExtensionSlot
 		point={orderParts}
 		onfailure={progress.failed}
-		props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
+		props={{
+			number: order.number,
+			id: order.id,
+			changed: () => partsChanged++,
+			onfollowup: openFollowUp,
+		}}
 	/>
 </div>
 
@@ -585,5 +602,27 @@
 		<WorkOrderLink orderId={order.id} size="lg" />
 	{/if}
 
-	<FollowUp bind:open={followUpOpen} kind="order" id={order.id} context={customer.name} />
+	<FollowUp
+		bind:open={
+			() => followUpOpen,
+			(value) => {
+				followUpOpen = value;
+				if (!value) followUpDraft = undefined;
+			}
+		}
+		customerId={order.customerId}
+		siteId={affected?.site.id}
+		kind={followUpDraft?.unitId || affected ? "unit" : "order"}
+		id={followUpDraft?.unitId ?? affected?.id ?? order.id}
+		sourceOrderId={followUpDraft?.unitId || affected ? order.id : undefined}
+		pointId={followUpDraft?.pointId}
+		description={followUpDraft?.description ?? m.orders_follow_from({ number: order.number })}
+		context={[
+			customer.name,
+			affected?.site.name ?? (data.sites.length === 1 ? data.sites[0].name : undefined),
+			affected?.serialNumber,
+		]
+			.filter(Boolean)
+			.join(" · ")}
+	/>
 </div>

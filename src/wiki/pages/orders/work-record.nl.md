@@ -12,6 +12,8 @@ summary: Wat er op de locatie van een opdracht is gedaan, op één plek gelezen,
 
 Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het kantoor beoordeelt de aanvraag, tenzij een beheerder bij het opdrachttype in de instellingen zelf inplannen toestaat. Kies bij afronding wie de werkbon per e-mail krijgt. De ontvanger krijgt een [pdf of een link naar het klantportaal](/wiki/orders/service-report), afhankelijk van de vestigingen die diegene mag zien. Het kantoor kan hem bij de handtekeningen opnieuw versturen. Wie hem verstuurt, krijgt een melding als de e-mail niet is verstuurd.
 
+Kies **Vervolgopdracht maken** bij een afgekeurd controlepunt om een reparatie voor alleen dat apparaat voor te bereiden. Controleer de vestiging en pas de omschrijving aan. Foto’s van dat punt staan vooraan. Selecteer de foto’s of onderdelen die het kantoor nodig heeft. Deze verwijzingen blijven intern en de voorraad verandert niet. Met **Annuleren** vervalt je concept. Heb je na het opslaan geen bevestiging gekregen? Opnieuw opslaan geeft dezelfde opdracht terug.
+
 Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebruik die van het eerste apparaat. Vul alleen de afwijkende contactgegevens voor de opdracht in. Geef zowel de einddatum als de eindtijd op om de geplande periode te tonen.
 
 Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.

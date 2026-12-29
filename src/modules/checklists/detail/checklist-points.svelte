@@ -9,6 +9,7 @@
 	import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
 	import CircleMinusIcon from "@lucide/svelte/icons/circle-minus";
 	import CircleXIcon from "@lucide/svelte/icons/circle-x";
+	import type { Snippet } from "svelte";
 
 	import { checklistLabels } from "../labels.ts";
 	import { type PointResult, rejectedFirst } from "../model.ts";
@@ -25,12 +26,14 @@
 		results,
 		remarks = null,
 		grouped = false,
+		rejected,
 	}: {
 		results: readonly Point[];
 		/** The general remark for the customer. */
 		remarks?: string | null;
 		/** Under their groups, in their order; else the rejected ones first. */
 		grouped?: boolean;
+		rejected?: Snippet<[Point]>;
 	} = $props();
 
 	const sections = $derived(
@@ -98,6 +101,7 @@
 									{point.remark}
 								</span>
 							{/if}
+							{#if point.result === "nok"}{@render rejected?.(point)}{/if}
 						</div>
 					</li>
 				{/each}
