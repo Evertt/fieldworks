@@ -270,6 +270,23 @@ test("each POST sends only bounded, permitted choices and leaves the entire orde
 	expect(await snapshot()).toEqual(before);
 });
 
+test("the report and proposed follow-up are independent of each optional editor", async () => {
+	enable();
+	for (const name of ["checklists", "materials", "workforce"] as const) {
+		await withoutModule("north", name, async () => {
+			expect(await propose()).toMatchObject({
+				data: {
+					kind: "draft",
+					work: [{ text: "Twee looprollen vervangen en rails gesmeerd." }],
+					followUp: [
+						{ unitId: String(unit), text: "Volgende keer de onderste afdichting vervangen." },
+					],
+				},
+			});
+		});
+	}
+});
+
 test("no catalogue when Materials is off and only wording without modules", async () => {
 	const provider = enable();
 	await withoutModule("north", "materials", async () => {

@@ -11,6 +11,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { getOrders } from "#lib/orders/list/order-list.remote.ts";
 import { ordersList } from "#lib/orders/list/orders-list.ts";
 import { createOrder, deleteOrder, getOrder, updateOrder } from "#lib/orders/order.remote.ts";
+import { lineSnapshot } from "#modules/materials/line-snapshot.ts";
 import { getOrderLines } from "#modules/materials/orders/order-lines.remote.ts";
 import {
 	getFieldMaterials,
@@ -120,6 +121,53 @@ describe("the engineer portal", () => {
 		);
 		expect(entry).toMatchObject({ user_id: job.user_id, action: "created" });
 		expect(JSON.parse(entry.changes)).toEqual({ quantity: [null, 2] });
+		expect(await unbalancedStock(northId)).toEqual([]);
+	});
+
+	test("saving an explicit new total deducts only the difference and a stale line set never overwrites newer work", async () => {
+		const [job] = await rows<{ id: number; number: string }>(
+			`select o.id, o.number from "order" o join engineer e on e.id = o.engineer_id
+			 join user u on u.id = e.user_id where u.email = ? and o.status = 'in_progress' limit 1`,
+			[north.engineer.email],
+		);
+		const [roller, seal] = await rows<{ id: number }>(
+			`select id from material where organization_id = ? and unit = 'pcs' and stock >= 10 order by stock desc limit 2`,
+			[northId],
+		);
+		const read = async () =>
+			(await as(north.engineer, () => data(getFieldMaterials, job.number))).lines;
+		const save = (baseline: string, lines: object[]) =>
+			as(north.engineer, () => submit(saveFieldMaterials, { id: String(job.id), baseline, lines }));
+		const rollers = { materialId: String(roller.id), quantity: 2 };
+		expect((await save(lineSnapshot(await read()), [rollers])).status).toBe(200);
+		const initial = await read();
+		const two = { ...rollers, id: String(initial[0].id) };
+		const four = { ...two, quantity: 4 };
+		const before = lineSnapshot(initial);
+		const count = await movementCount(northId);
+		const stock = () => value<number>(`select stock from material where id = ?`, [roller.id]);
+		const onHand = await stock();
+
+		expect((await save(before, [two])).status).toBe(200);
+		expect((await save(before, [two])).status).toBe(200);
+		expect(await movementCount(northId)).toBe(count);
+		expect((await save(before, [four])).status).toBe(200);
+		expect(await stock()).toBe(onHand - 2);
+		expect(await movementCount(northId)).toBe(count + 1);
+		expect(await read()).toEqual([{ ...initial[0], quantity: 4 }]);
+		expect((await save(before, [four])).status).toBe(400);
+		const latest = lineSnapshot(await read());
+		expect((await save(latest, [four, { materialId: String(seal.id), quantity: 1 }])).status).toBe(
+			200,
+		);
+		const withSeal = await read();
+		expect(await save(latest, [two])).toMatchObject({
+			status: 400,
+			issues: [{ name: "baseline", message: expect.stringMatching(/Materials changed/) }],
+		});
+		expect(await read()).toEqual(withSeal);
+		expect(await stock()).toBe(onHand - 2);
+		expect(await movementCount(northId)).toBe(count + 2);
 		expect(await unbalancedStock(northId)).toEqual([]);
 	});
 

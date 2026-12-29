@@ -38,11 +38,13 @@
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
 		{#if data.canChange}
-			<FieldMaterialsForm
-				orderId={data.orderId}
-				lines={data.lines}
-				onoutside={(name) => looseParts?.add(name)}
-			/>
+			{#key data.orderId}
+				<FieldMaterialsForm
+					orderId={data.orderId}
+					lines={data.lines}
+					onoutside={(name) => looseParts?.add(name)}
+				/>
+			{/key}
 		{:else if data.lines.length}
 			<ul class="flex flex-col divide-y">
 				{#each data.lines as line (line.id)}

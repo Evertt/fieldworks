@@ -14,6 +14,8 @@ Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het k
 
 Kies **Vervolgopdracht maken** bij een afgekeurd controlepunt om een reparatie voor alleen dat apparaat voor te bereiden. Controleer de vestiging en pas de omschrijving aan. Foto’s van dat punt staan vooraan. Selecteer de foto’s of onderdelen die het kantoor nodig heeft. Deze verwijzingen blijven intern en de voorraad verandert niet. Met **Annuleren** vervalt je concept. Heb je na het opslaan geen bevestiging gekregen? Opnieuw opslaan geeft dezelfde opdracht terug.
 
+Bij een reparatie krijg je een schatting in minuten als voor dit apparaat minstens drie afgeronde reparaties met gewerkte uren bekend zijn. Anders blijft het veld leeg. Bij een duidelijke melding zoals ‘Niet veilig te gebruiken’ kan de app een prioriteit voorstellen. Je kunt beide waarden wijzigen of wissen. De schatting helpt het kantoor bij de planning en telt niet mee als gewerkte tijd. Bij de controle van het oorspronkelijke bezoek ziet het kantoor de aanvraag, de status en de oorspronkelijke bevinding.
+
 Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebruik die van het eerste apparaat. Vul alleen de afwijkende contactgegevens voor de opdracht in. Geef zowel de einddatum als de eindtijd op om de geplande periode te tonen.
 
 Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.
@@ -23,6 +25,8 @@ Een klantcontact dat maar een deel van de vestigingen van de opdracht mag zien, 
 **Arbeid op de opdracht** toont de ingevulde uren. Registreer je alleen reistijd, dan blijven die uren staan. De eerste registratie van gewerkte uren vervangt de ingevulde uren. Controleer het oude en nieuwe teamtotaal op de knop voordat je opslaat. Laat **Terugrit** uit als je doorrijdt naar de volgende klant. Zet de terugrit aan om de tijd en afstand apart in te vullen of kies **Zelfde rit terug** om beide over te nemen. Controleer het reistotaal voordat je opslaat. Zet je de terugrit uit, dan tellen beide waarden niet meer mee.
 
 Rijd je op dagen met één klus meestal meteen terug? Onder **Terugrit** kun je die keuze op dit apparaat onthouden voor je account en organisatie. Bij een volgende stop, onduidelijke planning of extra tijdregistratie telt de app de terugrit niet automatisch mee. Zet de voorkeur op dezelfde plek uit om toekomstige voorstellen te wijzigen.
+
+Rijd je rechtstreeks vanaf de vorige klant? Controleer het vertrekpunt en de melding onder de heenrit. Afhankelijk van de bedrijfsinstelling telt de rit mee op deze opdracht of alleen in Uren. Staat de rit alleen in Uren en is er verder geen tijd op de opdracht geboekt, dan zijn er geen voorrijkosten.
 
 Kies bij **Reizen** je vertrekpunt. Een gekoppelde rit kan een standplaats voorstellen. Na een klus kan de app de vorige klant voorstellen. Voor de eerste klus van de dag kun je een vaste standplaats onthouden. Voor thuis of een ander vertrekpunt hoef je geen privéadres in te vullen. Kies bij meerdere locaties waar je afspreekt.
 
@@ -119,6 +123,8 @@ De lokale testversie werkt met verzonnen voorbeelden. Die krijgt de gekozen teks
 
 In de testversie typ of dicteer je met je toetsenbord bij **Vertel wat je hebt gedaan**. Met **Tekst voorstellen** zie je je eigen woorden bij het voorgestelde verslag. Werk voor de volgende keer staat apart. De knop voor vervolgwerk opent het bestaande formulier. Een tip over de tijd telt geen minuten bij. **Overnemen** vult het verslag in. Bestaande tekst vervang je alleen als je daar zelf voor kiest. Pas met **Uitgevoerd werk opslaan** deel je het bewerkte verslag. Als je het paneel dichtklapt, blijft je uitleg in het geheugen. Hij komt niet in opnamen van foutmeldingen en verdwijnt zodra je de opdracht verlaat of van bezoek wisselt.
 
+In dezelfde tests kun je elk gebruikt materiaal apart kiezen. Zijn er meerdere mogelijkheden, kies dan het juiste artikel. Laat het totaal staan, stel een nieuw totaal in of voeg er een aantal aan toe. Controleer de voorraadplek en het nieuwe aantal en sla op zoals je gewend bent. Je kunt een voorstel maar één keer overnemen. Een bevinding hoort bij een apparaat en een punt dat je zelf hebt afgekeurd. Kies je werk voor later, dan opent een bewerkbaar concept met die zin.
+
 **Eén lezer.** `readWorkRecord(scope)` in `src/lib/orders/server/work-record.ts` leest het, en
 `readWorkRecords()` leest meerdere opdrachten in evenveel statements als één (de opdrachtpagina en
 zijn hovercard delen die). Wie het verslag gebruikt, schrijft geen eigen selects van apparaten,
@@ -184,6 +190,6 @@ via `createOrders()`, dat het vastlegt in het logboek.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={85}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={465}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={228} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={340} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={228} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={341} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

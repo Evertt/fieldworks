@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
-import type { OrderType } from "#lib/models.ts";
+import type { OrderPriority, OrderType } from "#lib/models.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import {
 	asWorker,
@@ -33,6 +33,7 @@ import {
 	creationOwner,
 } from "./creation-receipt.ts";
 import { createOrders, type OrderDraft } from "./creation.ts";
+import { hoursBenchmark } from "./hours-benchmark.ts";
 import { pointsForPhotos } from "./photo-context.ts";
 import { photosOf } from "./photos.ts";
 import { requiredOrderTypes } from "./types.ts";
@@ -66,10 +67,10 @@ async function source(runner: Runner, { kind, id, sourceOrderId, pointId }: Sour
 	if (kind === "order" && (sourceOrderId || pointId)) throw new Refused(m.common_save_changed());
 	const jobId = kind === "order" ? id : sourceOrderId;
 	const job = jobId ? await visit(runner, jobId) : undefined;
-	const origin = job && { id: job.id, number: job.number };
+	const visitRef = job && { id: job.id, number: job.number };
 	if (kind === "order" && job) {
 		const { customerId, siteId, units } = job;
-		return { draft: { customerId, siteId, units }, origin, visitUnits: units };
+		return { draft: { customerId, siteId, units }, visitRef, visitUnits: units };
 	}
 	const unit = orNotFound(
 		await runner
@@ -91,7 +92,7 @@ async function source(runner: Runner, { kind, id, sourceOrderId, pointId }: Sour
 	if (pointId && !finding) throw new Refused(m.common_save_changed());
 	return {
 		draft: { customerId: unit.customerId, siteId: unit.siteId, units: [id] },
-		origin,
+		visitRef,
 		visitUnits: job?.units,
 		unit: { id, serial: unit.serial },
 		finding,
@@ -115,16 +116,16 @@ export function fitsFollowUp(
 
 async function evidencePhotos(
 	runner: Runner,
-	{ origin, unit, visitUnits }: AuthorizedSource,
+	{ visitRef, unit, visitUnits }: AuthorizedSource,
 	pointId?: number,
 ) {
-	if (!origin) return [];
+	if (!visitRef) return [];
 	const [photos, points] = await Promise.all([
-		photosOf([origin.id], { gallery: true, runner }),
-		pointId ? pointsForPhotos(origin.id, runner) : [],
+		photosOf([visitRef.id], { gallery: true, runner }),
+		pointId ? pointsForPhotos(visitRef.id, runner) : [],
 	]);
 	const linked = new Set(points.find((point) => point.id === pointId)?.photoIds);
-	return (photos.get(origin.id) ?? [])
+	return (photos.get(visitRef.id) ?? [])
 		.filter((photo) => fitsFollowUp(photo.unitId, unit?.id, visitUnits))
 		.map(({ id }) => ({ id, linked: linked.has(id) }))
 		.sort((a, b) => Number(b.linked) - Number(a.linked));
@@ -141,16 +142,67 @@ async function parts(runner: Runner, { unit, finding }: AuthorizedSource) {
 	).flat();
 }
 
+async function repairEstimate({ visitRef, unit }: AuthorizedSource) {
+	if (!unit) return null;
+	const { expected, sample } = await hoursBenchmark({
+		id: visitRef?.id,
+		type: "repair",
+		unitId: unit.id,
+	});
+	if (!expected || expected > 24) return null;
+	return { minutes: Math.round(expected * 60), sample };
+}
+
+/** Only a clear, affirmative report of the current impact. A failed check or the name of
+ * a safety part alone says nothing about whether it is safe to operate. */
+function reportedImpact(remark?: string | null): OrderPriority | undefined {
+	const report = remark
+		?.trim()
+		.toLowerCase()
+		.replaceAll("’", "'")
+		.replace(/[.!]+$/, "");
+	if (!report) return;
+	if (
+		[
+			"unsafe",
+			"unsafe to use",
+			"safety hazard",
+			"emergency stop failed",
+			"onveilig",
+			"onveilig om te gebruiken",
+			"niet veilig te gebruiken",
+			"noodstop werkt niet",
+		].includes(report)
+	)
+		return "urgent";
+	if (
+		[
+			"door won't open",
+			"door won't close",
+			"door does not open",
+			"door does not close",
+			"out of service",
+			"deur gaat niet open",
+			"deur gaat niet dicht",
+			"buiten gebruik",
+		].includes(report)
+	)
+		return "high";
+}
+
 export async function followUpOptions(input: Source) {
 	const from = await source(db, input);
-	const [photos, materials] = await Promise.all([
+	const [photos, materials, estimate] = await Promise.all([
 		evidencePhotos(db, from, input.pointId),
 		parts(db, from),
+		repairEstimate(from),
 	]);
-	return { photos, materials };
+	return { photos, materials, estimate, priority: reportedImpact(from.finding?.remark) };
 }
 
 interface Submission extends Source {
+	estimatedMinutes?: number;
+	priority?: OrderPriority | "";
 	type: OrderType;
 	description: string;
 	day?: Temporal.PlainDate;
@@ -181,9 +233,15 @@ async function save(tx: Transaction, input: Submission) {
 		(input.siteId && input.siteId !== from.draft.siteId)
 	)
 		throw new Refused(m.common_save_changed());
-	const draft = { ...from.draft, type, description };
+	const draft = {
+		...from.draft,
+		type,
+		description,
+		...(input.priority && { priority: input.priority }),
+	};
 	const followUp: Evidence = {
-		source: from.origin,
+		source: from.visitRef,
+		estimatedMinutes: input.estimatedMinutes ?? undefined,
 		unit: from.unit,
 		finding:
 			pointId && from.finding

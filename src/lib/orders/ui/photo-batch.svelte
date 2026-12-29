@@ -81,7 +81,14 @@
 	<input {...form.fields.id.as("hidden", String(orderId))} />
 	{#if options}
 		<div class="flex flex-col gap-3" inert={!!form.pending}>
-			<PhotoFields {options} fields={form.fields} {start} />
+			<PhotoFields
+				{options}
+				fields={form.fields}
+				{start}
+				lookupPhoto={visit && form.fields.photos.value()?.length === 1
+					? form.fields.photos.value()?.[0]
+					: undefined}
+			/>
 		</div>
 	{/if}
 	<PhotoPicker

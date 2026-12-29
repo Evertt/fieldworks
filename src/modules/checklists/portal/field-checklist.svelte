@@ -22,7 +22,12 @@
 	import type { FollowUpDraft } from "#lib/portal/extensions.ts";
 	import { getPhotoFocus, hasPhotoFocus } from "#lib/portal/photo-focus.ts";
 	import VisitEdit from "#lib/portal/visit-edit.svelte";
-	import { pointEdits, visitDraft, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
+	import {
+		pointEdits,
+		visitDraft,
+		visitSuggestions,
+		watchSignedWork,
+	} from "#lib/portal/visit-edits.svelte.ts";
 	import { visitSection } from "#lib/portal/visit-progress.svelte.ts";
 
 	import { fieldChecklist, fieldRejected } from "../api/extensions.ts";
@@ -91,6 +96,7 @@
 	});
 
 	watchSignedWork(m.portal_inspection_changed, () => draft.recorded);
+	const suggestions = visitSuggestions();
 	const editable = $derived(canChange && checklist.status === "draft");
 	// A remark remains on the customer’s report even if the answer changes.
 	// Keep the field mounted while replacing its last character.
@@ -329,6 +335,25 @@
 								{const text = $derived(
 									previous?.result === "nok" ? previous.remark?.trim() : undefined,
 								)}
+								{#if !point.remark && !draft.saving && !draft.completing}
+									{#each suggestions.findings(checklist.unit.id) as finding, i (i)}
+										{#if finding.text.length <= textLimits.remark}
+											<section data-private class="flex flex-col gap-1">
+												<p class="text-sm text-muted-foreground">“{finding.evidence}”</p>
+												<Button
+													type="button"
+													variant="outline"
+													class="h-auto min-h-12 whitespace-normal"
+													onclick={() => {
+														if (suggestions.useFinding(finding)) useText(point, finding.text);
+													}}
+												>
+													{m.checklists_use_finding({ text: finding.text })}
+												</Button>
+											</section>
+										{/if}
+									{/each}
+								{/if}
 								{#if text && text.length <= textLimits.remark && !point.remark && !draft.saving && !draft.completing}
 									<Button
 										type="button"

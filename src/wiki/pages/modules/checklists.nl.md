@@ -87,6 +87,8 @@ Werkbonnen heeft niets nodig, en werkt zonder beide.
 
 <HowItWorks />
 
+In de tests met verzonnen voorbeelden kun je ook een reden uit je uitleg kiezen. Keur het punt eerst zelf af. Zodra de app je antwoord heeft opgeslagen, kun je de voorgestelde opmerking voor dat apparaat opslaan. Een bestaande opmerking blijft staan.
+
 Het manifest, `module.ts`, noemt de soorten opdrachten waarmee de module werkt (`orderTypes:
 ["inspection", "maintenance"]`), de plek in de zijbalk (`nav: { after: "equipment" }`) en
 `enhances: ["condition", "parts-shop"]`. De module haakt in op de kern en op de modules die hij

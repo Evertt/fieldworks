@@ -1,5 +1,6 @@
 import { beforeAll, expect, test } from "vite-plus/test";
 
+import { getWorkCheck } from "#lib/orders/detail/work-check.remote.ts";
 import { getOrder, saveOrderType } from "#lib/orders/remotes.ts";
 import { followUp, getFollowUpOptions } from "#routes/(field)/my/follow-up.remote.ts";
 import {
@@ -153,6 +154,117 @@ test("foreign, stale or mismatched evidence cannot be attached, or silently wide
 	expect(
 		await value("select count(*) from order_creation where client_key=?", [input.clientKey]),
 	).toBe(0);
+});
+
+test("only comparable labour and explicit impact suggest a plan, corrections belong to the request", async () => {
+	await rows(
+		`update "order" set type='other' where type='repair' and status in ('completed','invoiced')
+		and id in (select order_id from order_unit where equipment_id=?)`,
+		[door],
+	);
+	const repair = async (number: string, hours: number) => {
+		const id = await value<number>(
+			`insert into "order"(organization_id, number, customer_id, engineer_id, type, status, priority, description, labor_hours,completed_at)
+			select organization_id, ?,customer_id, engineer_id, 'repair','completed',priority,'Previous repair',?,unixepoch() from "order"
+			where id = ? returning id`,
+			[number, hours, job],
+		);
+		await rows(
+			`insert into order_unit(organization_id, order_id, customer_id, equipment_id, position)
+			select organization_id, ?, customer_id, equipment_id, 0 from order_unit where order_id = ? and equipment_id = ?`,
+			[id, job, door],
+		);
+	};
+	expect((await read()).estimate).toBeNull();
+	await repair("REPAIR-0", 0);
+	await repair("REPAIR-1", 1);
+	await repair("REPAIR-2", 1.5);
+	expect((await read()).estimate).toBeNull();
+	await repair("REPAIR-3", 4);
+	expect((await read()).estimate).toEqual({ minutes: 90, sample: 3 });
+	expect((await read()).priority).toBeUndefined();
+	const remark = (text: string) =>
+		rows("update checklist_result set remark=? where id=?", [text, point]);
+	await remark("No longer unsafe.");
+	expect((await read()).priority).toBeUndefined();
+	await remark("Deur gaat niet open.");
+	expect((await read()).priority).toBe("high");
+	await remark("Door won’t open.");
+	expect((await read()).priority).toBe("high");
+	await remark("Unsafe to use.");
+	expect((await read()).priority).toBe("urgent");
+	const original = () => rows('select * from "order" where id=?', [job]);
+	const before = await original();
+	const input = {
+		...request(),
+		description: "Repair the safety stop",
+		estimatedMinutes: 75,
+		priority: "high",
+	};
+	expect((await send({ ...input, estimatedMinutes: -1 })).status).toBe(400);
+	expect((await send({ ...input, priority: "unknown" })).status).toBe(400);
+	const result = await send(input);
+	expect(result.status).toBe(200);
+	if (!result.data) throw new Error("Missing order number");
+	const made = await as(shltr.owner, () => data(getOrder, result.data!));
+	expect(made.request?.followUp?.estimatedMinutes).toBe(75);
+	expect(made.order).toMatchObject({
+		priority: "high",
+		laborHours: 0,
+		status: "awaiting_acceptance",
+	});
+	expect(await original()).toEqual(before);
+	expect(await value("select stock from material where id=?", [roller])).toBe(2);
+	expect(await value("select count(*) from order_line where order_id=?", [made.order.id])).toBe(0);
+	await remark("Wear on D-17");
+});
+
+test("the office sees the field decision and can still spot a different rejected point", async () => {
+	const visit = await send({
+		kind: "order",
+		id: String(job),
+		type: "repair",
+		description: "Inspect wiring",
+		priority: "",
+	});
+	if (!visit.data) throw new Error("Missing visit request");
+	const manual = await as(shltr.owner, () => data(getOrder, visit.data!));
+	expect(manual.request?.followUp?.estimatedMinutes).toBeUndefined();
+	const requested = await send({ ...request(), description: "Repair lower roller" });
+	if (!requested.data) throw new Error("Missing order number");
+	const number = await value<string>(
+		`update "order" set status='completed', completed_at=unixepoch() where id=? returning number`,
+		[job],
+	);
+	const check = () => as(shltr.owner, () => data(getWorkCheck, number));
+	const extra = await value<number>(
+		`insert into checklist_result(organization_id, checklist_id, template_item_id, text, position, result, remark)
+		 select organization_id, id, 900002, 'Upper hinge', 1000, 'nok', 'Replace hinge' from checklist where order_id=? and equipment_id=? returning id`,
+		[job, other],
+	);
+	try {
+		const first = await check();
+		expect(first?.requested).toContainEqual(
+			expect.objectContaining({
+				status: "awaiting_acceptance",
+				serial: "D-17",
+				finding: { id: point, text: "Lower roller", remark: "Wear on D-17" },
+			}),
+		);
+		expect(first?.followUp?.description).toContain("Upper hinge");
+		await rows("delete from checklist_result where id=?", [extra]);
+		await rows(`update "order" set status='cancelled' where number=? and organization_id=?`, [
+			requested.data,
+			org,
+		]);
+		const next = await check();
+		expect(next?.requested.find((item) => item.number === requested.data)?.status).toBe(
+			"cancelled",
+		);
+		expect(next?.followUp).toBeNull();
+	} finally {
+		await rows(`update "order" set status='in_progress',completed_at=null where id=?`, [job]);
+	}
 });
 
 test("without Materials the finding still works, while stale selections are refused", async () => {

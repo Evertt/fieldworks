@@ -212,6 +212,18 @@
 		typedMinutes !== undefined ? typedMinutes : clock || there.minutes || null,
 	);
 	const distance = $derived(typedDistance !== undefined ? typedDistance : (there.distance ?? null));
+	const allocation = $derived.by(() => {
+		if (start?.id || !journey?.travelPolicy || !origin || (!outward && !distance)) return;
+		if (origin === "previous" && journey.previous) {
+			const travelPolicy = journey.travelPolicy;
+			return {
+				travelPolicy,
+				previousSiteId: String(journey.previous.site.id),
+				message: travelPolicy === "hours" ? m.orders_trip_hours() : m.orders_trip_order(),
+			};
+		}
+		return { travelPolicy: "other" as const };
+	});
 	const mirror = $derived(trip.copy);
 	const estimatedBack = $derived(sameBack ? undefined : home.minutes);
 	const estimatedDistance = $derived(sameBack ? undefined : home.distance);
@@ -379,6 +391,7 @@
 		if (!review) return;
 		return {
 			...review,
+			allocation,
 			departed: !!clock,
 			unresolved: !journey && !!loadJourney,
 			trip,
@@ -461,6 +474,9 @@
 </Card.Root>
 
 {#snippet actions(entry: TimeEntry)}
+	{#if engineers && entry.outboundAllocation === "review"}
+		<p class="max-w-56 text-sm font-medium">{m.orders_trip_review()}</p>
+	{/if}
 	{#if canAdd && entry.changeable}
 		<div class="-my-1.5 flex">
 			<Button
@@ -501,6 +517,8 @@
 				: m.common_save()}
 			title={start.id ? m.orders_time_edit_title() : m.orders_time_add()}
 			hidden={{
+				travelPolicy: allocation?.travelPolicy,
+				previousSiteId: allocation?.previousSiteId,
 				laborBasis: latest.key,
 				manualTo: typedDistance && typedDistance > 0 ? there.manualKey : undefined,
 				manualBack: trip.on && trip.distance && trip.distance > 0 ? home.manualKey : undefined,
@@ -584,25 +602,37 @@
 						})}
 					</Button>
 				{/if}
-				<!-- Leave room below the focused input for the return switch above the iOS toolbar. -->
-				<Field.FieldGroup class="grid grid-cols-2 gap-4 [&_input]:scroll-mb-48">
-					<NumberField
-						field={fields.travelToMinutes}
-						label={m.orders_time_travel_to()}
-						value={outward}
-						description={roadTime ? m.orders_route_estimate() : undefined}
-						onvalue={(value) => (typedMinutes = value ?? null)}
-						min={0}
+				{#if start.outboundAllocation === "hours"}
+					<p class="text-sm">{m.orders_trip_hours()}</p>
+				{:else}
+					<!-- Leave room below the focused input for the return switch above the iOS toolbar. -->
+					<Field.FieldGroup class="grid grid-cols-2 gap-4 [&_input]:scroll-mb-48">
+						<NumberField
+							field={fields.travelToMinutes}
+							label={m.orders_time_travel_to()}
+							value={outward}
+							description={roadTime ? m.orders_route_estimate() : undefined}
+							onvalue={(value) => (typedMinutes = value ?? null)}
+							min={0}
+						/>
+						<NumberField
+							field={fields.distanceTo}
+							label={m.orders_time_distance_to()}
+							value={distance}
+							description={distanceHint(there, typedDistance, false)}
+							onvalue={setThere}
+							min={0}
+						/>
+					</Field.FieldGroup>
+					{#if allocation?.message}<p class="text-sm font-medium">{allocation.message}</p>{/if}
+				{/if}
+				{#if engineers && start.outboundAllocation === "review"}
+					<CheckboxField
+						field={fields.confirmOutbound}
+						label={m.orders_trip_confirm()}
+						description={m.orders_trip_confirm_hint()}
 					/>
-					<NumberField
-						field={fields.distanceTo}
-						label={m.orders_time_distance_to()}
-						value={distance}
-						description={distanceHint(there, typedDistance, false)}
-						onvalue={setThere}
-						min={0}
-					/>
-				</Field.FieldGroup>
+				{/if}
 				{#if needTo}
 					<p class="text-sm">{m.orders_quick_missing()}</p>
 					<Button type="button" class="min-h-11" variant="outline" onclick={() => setThere(0)}

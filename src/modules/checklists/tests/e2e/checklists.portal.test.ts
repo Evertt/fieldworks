@@ -236,18 +236,40 @@ describe("Lev's inspection order", () => {
 				shltr.id,
 			]);
 		const before = await count();
-		await trigger.click();
+		await page().route(
+			(url) => isRemote(url.href, "getFollowUpOptions"),
+			(route) => route.abort("failed"),
+			{ times: 1 },
+		);
+		const retry = dialog.getByRole("button", { name: "Try again" });
+		await app.expectingErrors(async () => {
+			await trigger.click();
+			await retry.waitFor();
+		});
 		expect(await description.inputValue()).toContain("Wear on the upper roller");
 		expect(await dialog.getByLabel("Type", { exact: true }).inputValue()).toBe("repair");
 		expect(await dialog.innerText()).toContain(first.serial_number);
 		expect(await fitsWidth(page())).toBe(true);
 		await description.fill("Discard this text");
+		const manual = dialog.getByLabel("Estimate (minutes)", { exact: true });
+		await manual.fill("60");
+		await retry.click();
+		await retry.waitFor({ state: "detached" });
+		expect(await manual.inputValue()).toBe("60");
+		await manual.fill("");
+		expect(await manual.inputValue()).toBe("");
+		expect(await description.inputValue()).toBe("Discard this text");
 		await dialog.getByRole("button", { name: "Cancel" }).click();
 		await dialog.waitFor({ state: "hidden" });
 		expect(await count()).toBe(before);
 		await trigger.click();
 		expect(await description.inputValue()).toContain("Wear on the upper roller");
 		await description.fill("Repair the roller after inspection");
+		const estimate = dialog.getByLabel("Estimate (minutes)", { exact: true });
+		await estimate.fill("75");
+		const priority = dialog.getByLabel("Proposed priority", { exact: true });
+		expect(await priority.inputValue()).toBe("");
+		await priority.selectOption("high");
 		const materials = dialog.getByRole("group", { name: "Parts to bring" });
 		const selectedPart = materials.getByRole("checkbox").first();
 		await selectedPart.check();
@@ -270,6 +292,8 @@ describe("Lev's inspection order", () => {
 			await expect.poll(() => save.isEnabled()).toBe(true);
 		});
 		expect(await description.inputValue()).toBe("Repair the roller after inspection");
+		expect(await estimate.inputValue()).toBe("75");
+		expect(await priority.inputValue()).toBe("high");
 		await save.click();
 		await dialog.waitFor({ state: "hidden" });
 		expect(await count()).toBe(Number(before) + 1);
@@ -278,7 +302,11 @@ describe("Lev's inspection order", () => {
 			where o.description=? and o.organization_id=?`,
 			["Repair the roller after inspection", shltr.id],
 		);
-		expect(JSON.parse(evidence)).toMatchObject({ photoIds: [photoId], parts: [{ id: partId }] });
+		expect(JSON.parse(evidence)).toMatchObject({
+			estimatedMinutes: 75,
+			photoIds: [photoId],
+			parts: [{ id: partId }],
+		});
 		expect(
 			await rows(
 				`select u.equipment_id from order_unit u join "order" o on o.id=u.order_id where o.description=? and o.organization_id=?`,

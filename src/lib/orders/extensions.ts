@@ -116,6 +116,37 @@ export interface PriceAdjustment {
 	amount: number;
 }
 
+/** Where a confirmed journey between customers counts. */
+export const companyTravel = defineCollector<Runner, boolean>("orders.companyTravel", {
+	onError: "fail",
+});
+
+/** The enabled Hours destination, writing only for the current engineer in the time transaction. */
+export type RecordCompanyLeg = (
+	tx: Transaction,
+	leg: {
+		previousSiteId: number;
+		orderId: number;
+		entryId?: number;
+		day: Temporal.PlainDate;
+		minutes: number;
+		distance: number;
+	},
+) => Promise<void>;
+export type CompanyTravelDestination = {
+	record: RecordCompanyLeg;
+	checkUnlinked: (
+		tx: Transaction,
+		orderId: number,
+		engineerId: number,
+		day: Temporal.PlainDate,
+	) => Promise<void>;
+};
+export const companyLeg = defineCollector<void, CompanyTravelDestination>("orders.companyLeg", {
+	onError: "fail",
+	now: true,
+});
+
 /**
  * What orders cost besides labour, by order id: a module's one cost per order, e.g. the materials
  * used on it. With `items`, also what each cost is made of, for a page that shows them. Asked
@@ -150,10 +181,10 @@ export const tag = defineCollector<
  * with the engineer's remark. Plain sentences, in the language they were written in. A module that
  * fails is left out: the check still runs, without its findings.
  */
-export const findings = defineCollector<{ orders: OrderFacts[] }, Map<number, string[]>>(
-	"orders.findings",
-	{ onError: "skip" },
-);
+export const findings = defineCollector<
+	{ orders: OrderFacts[]; requested?: { orderId: number; unitId?: number; pointId?: number }[] },
+	Map<number, string[]>
+>("orders.findings", { onError: "skip" });
 
 /** A part of the work order as a PDF: a heading, and lines of what was done or found. */
 export interface WorkOrderPart {

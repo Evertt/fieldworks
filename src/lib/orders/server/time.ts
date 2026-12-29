@@ -49,7 +49,8 @@ import {
 } from "../time/time.ts";
 import { forgetCorrectedLegs, manualLegs } from "./distance-history.ts";
 import { findEngineerOrder } from "./field.ts";
-import { refusedWhole, orderHoursChanged } from "./hooks.ts";
+import { companyLegWriter, refusedWhole, orderHoursChanged } from "./hooks.ts";
+import { allocateOutbound } from "./journey.ts";
 
 /** Legacy engineer clients cannot edit the raw total once any time has been registered. */
 export const hasTime = async (runner: Runner, orderId: number) =>
@@ -209,6 +210,9 @@ export async function saveTimeIn(tx: Transaction, input: TimeInput) {
 		manualTo: _manualTo,
 		manualBack: _manualBack,
 		declaredReturn,
+		confirmOutbound,
+		previousSiteId,
+		travelPolicy,
 		...fields
 	} = input;
 	// Whose it is only changes when the office says so.
@@ -218,8 +222,35 @@ export async function saveTimeIn(tx: Transaction, input: TimeInput) {
 			: office
 				? await workerOf(tx, chosen ?? found.engineerId)
 				: await asWorker();
+	if ((office || before) && (travelPolicy || previousSiteId))
+		throw new Refused(m.orders_trip_changed());
+	if (before?.outboundAllocation === "hours" && (fields.travelToMinutes || fields.distanceTo))
+		throw new Refused(m.orders_trip_hours());
+	const review = office && before?.outboundAllocation === "review";
+	if (
+		review &&
+		!confirmOutbound &&
+		(before.travelToMinutes !== fields.travelToMinutes || before.distanceTo !== fields.distanceTo)
+	)
+		throw new Refused({ path: ["confirmOutbound"], message: m.orders_trip_confirm() });
+	const added =
+		!before || (!before.outboundAllocation && !before.travelToMinutes && !before.distanceTo);
+	const leg = !office && added ? await allocateOutbound(tx, input) : undefined;
+	if (
+		!leg?.record &&
+		worker.engineerId &&
+		(fields.travelToMinutes || fields.distanceTo) &&
+		(!before ||
+			!before.day.equals(input.day) ||
+			before.engineerId !== worker.engineerId ||
+			(!before.travelToMinutes && !before.distanceTo))
+	)
+		await companyLegWriter()?.checkUnlinked(tx, found.id, worker.engineerId, input.day);
 	const values = {
 		...fields,
+		...(leg && { outboundAllocation: leg.allocation }),
+		...(leg?.record && { travelToMinutes: 0, distanceTo: 0 }),
+		...(review && confirmOutbound && { outboundAllocation: "order" as const }),
 		...worker,
 		// Only time taken over from elsewhere has a duration without times.
 		workMinutes: workMinutesOf(input, before && !before.workStart ? before.workMinutes : 0),
@@ -231,7 +262,18 @@ export async function saveTimeIn(tx: Transaction, input: TimeInput) {
 		throw new Refused({ path: ["correctionMinutes"], message: m.orders_time_below_zero() });
 	}
 	const travel = values.travelToMinutes + values.travelBackMinutes;
-	if (!values.workMinutes && !values.extraMinutes && !travel) {
+	if (
+		!values.workMinutes &&
+		!values.extraMinutes &&
+		!travel &&
+		!(leg?.record && values.distanceBack)
+	) {
+		// A standalone internal drive must not create even an empty order entry:
+		// service charges count a call-out once per order with time.
+		if (leg?.record) {
+			await leg.record();
+			return found.number;
+		}
 		throw new Refused({ path: ["workStart"], message: m.orders_time_nothing() });
 	}
 	if (before) {
@@ -258,11 +300,15 @@ export async function saveTimeIn(tx: Transaction, input: TimeInput) {
 		});
 		if (changedReturn && !logged) await recordActivity(tx, { action: "updated", ...subjects });
 	} else {
-		const legs = office || !worker.engineerId ? [] : await manualLegs(tx, input);
+		const legs =
+			office || !worker.engineerId
+				? []
+				: await manualLegs(tx, leg?.record ? { ...input, manualTo: undefined } : input);
 		const [{ id }] = await tx
 			.insert(orderTime)
 			.values({ ...values, organizationId, orderId: found.id })
 			.returning({ id: orderTime.id });
+		await leg?.record?.(id);
 		if (!office && (values.travelBackMinutes || values.distanceBack))
 			await declareReturn(tx, id, declaredReturn);
 		if (worker.engineerId && legs.length) {
@@ -316,6 +362,7 @@ export async function timeOf(orderIds: number[], runner: Runner = db) {
 			workEnd: orderTime.workEnd,
 			breakMinutes: orderTime.breakMinutes,
 			workMinutes: orderTime.workMinutes,
+			outboundAllocation: orderTime.outboundAllocation,
 			travelToMinutes: orderTime.travelToMinutes,
 			travelBackMinutes: orderTime.travelBackMinutes,
 			distanceTo: orderTime.distanceTo,
@@ -330,7 +377,11 @@ export async function timeOf(orderIds: number[], runner: Runner = db) {
 		.leftJoin(...tenantJoin(engineer, orderTime.engineerId))
 		.where(and(inList(orderTime.orderId, orderIds), inTenant(orderTime), seen))
 		.orderBy(asc(orderTime.day), asc(orderTime.workStart), asc(orderTime.id));
-	return rows.map(({ own, ...row }) => ({ ...row, changeable: Boolean(own) }));
+	return rows.map(({ own, outboundAllocation, ...row }) => ({
+		...row,
+		...(outboundAllocation && { outboundAllocation }),
+		changeable: Boolean(own),
+	}));
 }
 
 /** When the engineer last set out for the order and started it, from its log, for `suggestEntry()`. */

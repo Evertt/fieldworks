@@ -105,6 +105,8 @@ opdracht zien dit overzicht. Het komt niet in het klantportaal, in e-mails of op
 verbinding kan de geïnstalleerde app tot een week lang een kopie van een eerder geopende opdracht
 tonen. Kijk eerst wanneer de app die kopie heeft opgeslagen.
 
+In tests met verzonnen voorbeelden verschijnt **Belangrijkste bevindingen tonen** als er meer afkeurpunten zijn dan er ruimte is. De testdienst kiest uit genummerde bevindingen. De app toont de oorspronkelijke tekst, datum, het serienummer en de link. Met **Oorspronkelijk overzicht tonen** ga je terug naar het eerste overzicht. Duurt het te lang, dan blijft het overzicht staan. Veranderen de gegevens tijdens de selectie, dan haalt de app het overzicht opnieuw op.
+
 Bij een ingeplande opdracht tikt de monteur op **Ik ben onderweg** als hij vertrekt; de klant leest
 dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), registreert hij zijn tijd, voegt hij notities en foto's toe en rondt hij de klus
 af: de klant tekent op het scherm (of de monteur noteert waarom dat niet kan), en de monteur ook. Wie de QR-code van een apparaat of een plek

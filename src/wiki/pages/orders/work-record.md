@@ -18,6 +18,8 @@ From a visit or a scanned unit, choose **Add follow-up work**. The office review
 
 Choose **Add follow-up work** beside a rejected checklist point to start a repair for that unit alone. Check the site and edit the description. Photos linked to that point appear first. Select any photos or parts the office should consider. These references stay internal and leave stock unchanged. **Cancel** discards the draft. Saving again after a lost response returns the same order.
 
+For a repair, the suggested minutes come from at least three completed repairs on this unit with recorded labour. With less history the field stays blank. A clear report such as “Unsafe to use” can suggest a priority. You can change or clear both values. The estimate helps the office plan the job and never counts as time worked. When the office checks the original visit, it sees the linked request, its status and the original finding.
+
 Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
 
 The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.
@@ -27,6 +29,8 @@ A contact with access to only some of the sites on an order sees the units and i
 **Order labour** shows the hours entered on the order. Travel alone leaves them intact. Your first recorded work replaces those hours. Check the old and new crew totals on the button before saving. Leave **Return trip** off when driving to the next customer. Turn it on to enter a different journey home or choose **Same trip back** to copy both figures. Check the travel total before saving. Switching the return off removes both figures from the total.
 
 If you usually drive straight back on single-job days, you can remember that choice under **Return trip** on this device for your account and organization. A later stop, an unclear plan or another entry prevents an automatic return. Turn off the preference in the same place to change future suggestions.
+
+When driving directly from the previous customer, check the starting point and the message below the outbound figures. Depending on your company’s policy, the drive counts on this order or only in Hours. A drive recorded only in Hours without any other time on the order incurs no call-out fee.
 
 Choose a starting point under **Travel**. A linked trip can suggest a depot. A recent job can suggest the previous customer. You can remember a depot for the first job of the day. Home and other starting points need no private address. For work at several sites, select the meeting site.
 
@@ -119,6 +123,8 @@ The fake receives the selected text (up to 2,000 characters), the app language, 
 
 In the test editor, **Tell us what you did** accepts typing or keyboard dictation. **Suggest wording** shows the original phrases beside the proposed report and keeps future work separate. The follow-up button opens the existing form. A time hint never adds minutes. **Apply** fills the report field. Replacing existing text requires an explicit choice. Only **Save work performed** shares the edited report. The explanation stays in memory when the panel closes and is excluded from bug recordings. Leaving the order or changing visits clears it.
 
+The same tests offer each used material separately. Choose the exact part when several match. Keep the existing total unless you mean to set a new one or add more. Check the stock location and resulting quantity, then save as usual. A suggestion can only be applied once. A finding needs a matching unit and a point you rejected. Choosing future work opens an editable follow-up draft for that sentence.
+
 **One reader.** `readWorkRecord(scope)` in `src/lib/orders/server/work-record.ts` reads it, and
 `readWorkRecords()` reads several orders in as many statements as one (the order's page and its
 hover card share it). The readers don't write their own selects of units, notes or sign-offs:
@@ -176,6 +182,6 @@ answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders(
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={85}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={465}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={228} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={340} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={228} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={341} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

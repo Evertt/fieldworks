@@ -24,12 +24,14 @@ async function earlierScope(orderId: number, unitIds: number[]) {
 
 /** Only the latest checklist of each kind per unit can supply an arrival warning.
  * Rank whole checklists before looking for a rejection, even if the template changed. */
-export async function latestRejection({
+export async function latestRejections({
 	orderId,
 	unitIds,
+	limit,
 }: {
 	orderId: number;
 	unitIds: number[];
+	limit: number;
 }) {
 	const results = db
 		.select({
@@ -51,15 +53,15 @@ export async function latestRejection({
 		.innerJoin(...tenantJoin(order, checklist.orderId))
 		.where(await earlierScope(orderId, unitIds))
 		.as("results");
-	const [point] = await db
+	const points = await db
 		.select()
 		.from(results)
 		.where(and(eq(results.rank, 1), eq(results.result, "nok")))
 		.orderBy(desc(results.completedAt), desc(results.checklistId), asc(results.position))
-		.limit(1);
-	if (!point?.completedAt) return null;
-	const { unitId, number, completedAt } = point;
-	return { unitId, number, completedAt, text: point.remark || point.text };
+		.limit(limit);
+	return points.flatMap(({ unitId, number, completedAt, remark, text }) =>
+		completedAt ? [{ unitId, number, completedAt, text: remark || text }] : [],
+	);
 }
 
 /** One read for all the units, through the same scope as Earlier work. No draft or undated results. */

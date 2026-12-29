@@ -2,12 +2,14 @@
 	import { resolve } from "$app/paths";
 
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
+	import NumberField from "#lib/components/form/number-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import { ran } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { currentDay } from "#lib/dates.ts";
 	import { formatNumber, labelOptions } from "#lib/i18n/index.ts";
+	import { orderPriorities } from "#lib/models.ts";
 	import { offeredOrderTypes } from "#lib/orders/index.ts";
 	import { getOrderTypes } from "#lib/orders/remotes.ts";
 
@@ -50,8 +52,38 @@
 	const form = $derived(followUp.for(shown.key));
 	const fields = $derived(form.fields);
 	let selected = $derived(record.type);
+	let corrected = $state<{ key: string; minutes: number | null }>();
+	let urgency = $state<{ key: string; priority: string }>();
 	const plan = $derived(types.some((type) => type === selected && settings[type]?.selfPlan));
 </script>
+
+{#snippet planning(options?: Awaited<ReturnType<typeof getFollowUpOptions>>)}
+	{const estimate = $derived(selected === "repair" ? options?.estimate : null)}
+	<div class="grid grid-cols-2 gap-3">
+		<NumberField
+			field={fields.estimatedMinutes}
+			label={m.orders_follow_minutes()}
+			min={1}
+			max={1440}
+			value={corrected?.key === shown.key ? corrected.minutes : estimate?.minutes}
+			onvalue={(minutes) => (corrected = { key: shown.key, minutes })}
+			description={corrected?.key !== shown.key && estimate
+				? m.orders_follow_sample({ count: formatNumber(estimate.sample) })
+				: undefined}
+		/>
+		<SelectField
+			field={fields.priority}
+			label={m.orders_triage_priority()}
+			options={labelOptions("orderPriority", orderPriorities)}
+			placeholder={m.orders_follow_unknown()}
+			value={urgency?.key === shown.key ? urgency.priority : options?.priority}
+			onvalue={(priority) => (urgency = { key: shown.key, priority })}
+			description={options?.priority && urgency?.key !== shown.key
+				? m.orders_follow_impact()
+				: undefined}
+		/>
+	</div>
+{/snippet}
 
 <FormDialog
 	bind:open
@@ -89,6 +121,7 @@
 		{#if open}
 			<svelte:boundary>
 				{const options = $derived(await getFollowUpOptions(record.source))}
+				{@render planning(options)}
 				{#if options.photos.length || options.materials.length}
 					<div class="flex flex-col gap-3">
 						{#if options.materials.length}
@@ -143,6 +176,7 @@
 						{m.orders_follow_loading()}
 					</p>{/snippet}
 				{#snippet failed(_error, reset)}
+					{@render planning()}
 					<p class="text-sm text-muted-foreground">{m.orders_follow_unavailable()}</p>
 					<Button type="button" variant="outline" onclick={reset}>{m.common_try_again()}</Button>
 				{/snippet}

@@ -43,8 +43,8 @@ export const routeEndpoints = defineCollector<
 	{ startDepotId: number | null; endDepotId: number | null } | null
 >("portal.routeEndpoints", { onError: "skip" });
 
-/** One dated rejection, linked to the engineer's Earlier work for this customer. */
+/** Dated rejections, newest first, linked to the engineer's Earlier work for this customer. */
 export const arrivalFinding = defineCollector<
-	{ orderId: number; unitIds: number[] },
-	{ unitId: number; number: string; completedAt: Temporal.Instant; text: string } | null
+	{ orderId: number; unitIds: number[]; limit: number },
+	{ unitId: number; number: string; completedAt: Temporal.Instant; text: string }[]
 >("portal.arrivalFinding", { onError: "skip" });

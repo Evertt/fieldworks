@@ -16,6 +16,8 @@ staat in de zijbalk na Monteurs.
 
 Kies je **Maak verslag** in het monteursportaal, vink dan alleen de hoeveelheden aan die je hebt gebruikt. Een artikel op de opdracht kan nog een reservering zijn. Het voorbeeld bevat geen prijzen en verandert niets aan de voorraad of de materialen op de opdracht.
 
+Het monteursportaal controleert de opgeslagen regels opnieuw voordat de voorraad wijzigt. Heeft een collega intussen iets aangepast? Controleer je eigen wijzigingen voordat je **Mijn wijzigingen wissen en opgeslagen regels laden** kiest. Voer de wijzigingen die je wilt houden opnieuw in.
+
 ## Wat de module toevoegt
 
 - **Een catalogus.** Elk materiaal heeft een artikelnummer, een naam, een eenheid (stuks, meter,
@@ -56,6 +58,7 @@ Kies je **Maak verslag** in het monteursportaal, vink dan alleen de hoeveelheden
   gedeelde code kies je het juiste materiaal uit de lijst. Is de code onbekend of werkt de camera
   niet, dan kun je typen. Scan je dezelfde regel twee keer, dan blijft het aantal staan. De voorraad
   verandert pas als je opslaat.
+- **Lees typeplaatje.** Tik in de iOS-app op de tekstscanner naast de barcodescanner. Maak een tijdelijke foto of kies er een uit je bibliotheek. Je toestel zoekt naar bijpassende artikelnummers. Let op onvolledige nummers en het verschil tussen de letter O en de nul. Open een resultaat in de gewone lijst en kies daar het materiaal. Met annuleren wis je de zoekopdracht. De app uploadt deze foto nooit.
 - **Onderdelen buiten de catalogus.** Een onderdeel dat je niet bijhoudt, zoals een bout die onderweg
   is gekocht, komt met zijn naam op de opdracht, met een aantal en een eenheid. De monteur voegt het
   toe vanuit dezelfde zoeklijst en ziet geen prijs. Kantoor vult de prijs in op de pagina van de

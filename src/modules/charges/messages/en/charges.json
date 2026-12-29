@@ -8,5 +8,10 @@
 	"charges_extra": "Extra work surcharge per hour",
 	"charges_km": "{distance} km",
 	"charges_once": "1 order",
-	"charges_limit": "Enter a rate of at most €10,000."
+	"charges_limit": "Enter a rate of at most €10,000.",
+	"charges_between": "Travel between customers",
+	"charges_arriving": "Charge the arriving order",
+	"charges_hours_only": "Company travel in Hours only",
+	"charges_policy_hint": "Applies to new journeys from the previous customer. Earlier entries keep their allocation.",
+	"charges_hours_disabled": "Travel between customers counts on the arriving order. Enable Hours and leave to offer company travel."
 }

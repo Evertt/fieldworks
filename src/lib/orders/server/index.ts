@@ -11,7 +11,7 @@ export { proposeJourney, estimatesEnabled } from "./estimate-journey.ts";
 export * from "./lifecycle.ts";
 export { ordersFound, orderSearch, withOrderJoins } from "./list-sql.ts";
 export * from "./lookup.ts";
-export { orderCommitted } from "./hooks.ts";
+export { orderCommitted, canStoreCompanyTravel } from "./hooks.ts";
 export * from "./operations.ts";
 export * from "./order-changes.ts";
 export * from "./photos.ts";
@@ -30,7 +30,7 @@ export * from "./follow-up.ts";
 export { writeFieldNote } from "./notes.ts";
 
 export { engineerAvailability } from "./availability.ts";
-export { proposeWorkDraft, reportToolsFor } from "./propose-work-draft.ts";
+export { proposeWorkDraft, reportToolsFor, reserveDraftRequest } from "./propose-work-draft.ts";
 export { workDraftTextLimit } from "./work-draft.ts";
 export { serviceReport, sharedReportSite } from "./service-report.ts";
 

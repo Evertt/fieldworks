@@ -1,8 +1,9 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, like } from "drizzle-orm";
 import * as v from "valibot";
 
 import { getTimeZone } from "#lib/dates.ts";
 import { formatDate } from "#lib/i18n/index.ts";
+import type { RecordCompanyLeg } from "#lib/orders/extensions.ts";
 import {
 	date,
 	hiddenInt,
@@ -28,6 +29,82 @@ import { Refused } from "#lib/server/refused.ts";
 import { saveAndLog } from "#lib/server/save.ts";
 
 import { workforceJourney as journey } from "./schema.ts";
+
+/** A former company drive must not count twice if the policy or submitting client changed. */
+export async function checkUnlinked(
+	tx: Transaction,
+	orderId: number,
+	engineerId: number,
+	day: Temporal.PlainDate,
+) {
+	const [existing] = await tx
+		.select({ id: journey.id })
+		.from(journey)
+		.where(
+			and(
+				inTenant(journey),
+				eq(journey.engineerId, engineerId),
+				isNull(journey.entryId),
+				like(journey.companyKey, `${orderId}:${day.toString()}:%`),
+			),
+		)
+		.limit(1);
+	if (existing) throw new Refused(m.workforce_company_duplicate());
+}
+
+/** One outbound leg per engineer, order, day and previous stop, even before a visit is
+ * recorded or after its removal. Never expose the key outside this write. */
+export const recordCompanyLeg: RecordCompanyLeg = async (
+	tx,
+	{ orderId, previousSiteId, entryId, day, minutes, distance },
+) => {
+	const { engineerId, workerName } = await asWorker();
+	const label = workerName + " · " + formatDate(day);
+	const companyKey = `${orderId}:${day.toString()}:${previousSiteId}`;
+	const [existing] = await tx
+		.select({ row: journey, stamp: editVersion("workforce_journey", journey.id) })
+		.from(journey)
+		.where(
+			and(
+				inTenant(journey),
+				eq(journey.engineerId, engineerId),
+				eq(journey.companyKey, companyKey),
+			),
+		);
+	const link = withTenantRefs(currentTenant().organizationId, { entryId: entryId ?? null });
+	if (existing) {
+		const { row: before, stamp } = existing;
+		if (before.entryId || before.companyMinutes !== minutes || before.companyDistance !== distance)
+			throw new Refused(m.workforce_company_duplicate());
+		if (!entryId) return;
+		// Reattach the original, including any corrections. No second travel entry.
+		await saveAndLog(tx, journey, {
+			type: "workforce_journey",
+			label,
+			before,
+			version: stamp,
+			values: link,
+		});
+		return;
+	}
+	await saveAndLog(tx, journey, {
+		type: "workforce_journey",
+		label,
+		version: 0,
+		values: {
+			engineerId,
+			day,
+			leg: "outbound",
+			source: "company",
+			minutes,
+			distance,
+			companyKey,
+			companyMinutes: minutes,
+			companyDistance: distance,
+			...link,
+		},
+	});
+};
 
 export const returnLink = and(
 	sameTenant(orderTimeReturn, orderTime),
@@ -86,15 +163,14 @@ export const saveJourney = (input: Input) =>
 		const [found] = await tx
 			.select({
 				day: orderTime.day,
-				version: editVersion("order_time", orderTime.id),
 				declared: orderTimeReturn.entryId,
 			})
 			.from(orderTime)
 			.leftJoin(orderTimeReturn, returnLink)
 			.where(and(idInTenant(orderTime, entryId), eq(orderTime.engineerId, engineerId)));
 		const visit = orNotFound(found, m.common_error_not_found());
-		if (!visit.day.equals(day) || visit.version !== entryVersion)
-			throw outdated(m.common_save_changed());
+		if (!visit.day.equals(day)) throw outdated(m.common_save_changed());
+		await refuseIfChanged(tx, { type: "order_time", id: entryId }, entryVersion);
 		if (input.skip && (leg !== "back" || !visit.declared))
 			throw new Refused(m.common_save_changed());
 		const before = await tx.query.workforceJourney.findFirst({
@@ -117,7 +193,7 @@ export const saveJourney = (input: Input) =>
 			actual.endedAt?.epochMilliseconds === before.endedAt?.epochMilliseconds
 		)
 			return;
-		if ((before?.id ?? null) !== id || (!before && version !== 0))
+		if ((before?.id ?? null) !== id || (!before && version))
 			throw outdated(m.common_save_changed());
 		await saveAndLog(tx, journey, {
 			type: "workforce_journey",
@@ -142,11 +218,30 @@ export const removeJourney = (id: number, version: number, entryVersion?: number
 		const actual = await ownJourney(tx, id, engineerId);
 		const [visit] = actual.entryId
 			? await tx
-					.select({ version: editVersion("order_time", orderTime.id) })
+					.select({ id: orderTime.id })
 					.from(orderTime)
 					.where(and(idInTenant(orderTime, actual.entryId), eq(orderTime.engineerId, engineerId)))
 			: [];
-		if (visit?.version !== entryVersion) throw outdated(m.common_save_changed());
+		if (visit && entryVersion !== undefined)
+			await refuseIfChanged(tx, { type: "order_time", id: visit.id }, entryVersion);
+		else if (visit || entryVersion !== undefined) throw outdated(m.common_save_changed());
+		// Reset an override to the accepted Hours leg, never to the order's zero.
+		if (visit && actual.companyMinutes !== null && actual.companyDistance !== null) {
+			await saveAndLog(tx, journey, {
+				type: "workforce_journey",
+				label: workerName + " · " + formatDate(actual.day),
+				before: actual,
+				version,
+				values: {
+					source: "company",
+					minutes: actual.companyMinutes,
+					distance: actual.companyDistance,
+					startedAt: null,
+					endedAt: null,
+				},
+			});
+			return;
+		}
 		await refuseIfChanged(tx, { type: "workforce_journey", id }, version);
 		await deleteAndLog(journey, {
 			tx,

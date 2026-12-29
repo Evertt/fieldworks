@@ -111,5 +111,11 @@
 	"workforce_journey_hint": "Op de opdracht blijft {figures} staan. Je wijzigt hier alleen je uren. Laat een veld leeg om de opdrachtwaarde te houden. Vul nul in om niets te tellen of geef beide tijden op voor de duur.",
 	"workforce_journey_times": "Vul beide tijden in en laat de duur leeg of vul het bijbehorende aantal minuten in.",
 	"workforce_journey_empty": "Vul reistijd, beide tijden of een afstand in.",
-	"workforce_correct_travel": "Reis corrigeren"
+	"workforce_correct_travel": "Reis corrigeren",
+	"workforce_company_duplicate": "Deze rit staat al in Uren. Laat de heenrit leeg of corrigeer de rit in Uren.",
+	"workforce_company_travel": "Bedrijfsrit",
+	"workforce_company_time": "Werkelijke afstand · tijd uit bedrijfsrit",
+	"workforce_company_distance": "Werkelijke tijd · afstand uit bedrijfsrit",
+	"workforce_company_reset": "Bedrijfsrit herstellen",
+	"workforce_company_hint": "Deze rit telt alleen mee in Uren. Laat een veld leeg voor de oorspronkelijke waarde van {figures}. Vul nul in om niets te tellen."
 }
