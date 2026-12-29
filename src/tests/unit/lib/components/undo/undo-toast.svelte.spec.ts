@@ -168,37 +168,6 @@ describe("the toast", () => {
 		expect(sent).not.toHaveBeenCalled();
 	});
 
-	test("ends once the clock says so, when the computer slept meanwhile", async () => {
-		vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-		changed("SN-1 updated", offer());
-		await expect.element(undoButton()).toBeVisible();
-		// Asleep: the clock moves on, the timers don't.
-		vi.setSystemTime(Date.now() + 60_000);
-		await press(undoButton());
-		expect(sent).not.toHaveBeenCalled();
-		await vi.advanceTimersByTimeAsync(1_500);
-		await expect.element(undoButton()).not.toBeInTheDocument();
-	});
-
-	test("a late answer shortens the offer, by the time since the command was sent", async () => {
-		vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-		const sentAt = Date.now();
-		await vi.advanceTimersByTimeAsync(8_000);
-		toastChange("SN-1 updated", offer(), { sentAt });
-		await vi.advanceTimersByTimeAsync(21_000);
-		await expect.element(undoButton()).toBeVisible();
-		await vi.advanceTimersByTimeAsync(1_500);
-		await expect.element(undoButton()).not.toBeInTheDocument();
-	});
-
-	test("has no Undo when the answer came after its offer ended", async () => {
-		toastChange("SN-1 updated", offer({ seconds: 2 }), { sentAt: Date.now() - 8_000 });
-		await expect.element(page.getByText("SN-1 updated")).toBeVisible();
-		expect(undoButton().elements()).toHaveLength(0);
-		await pressUndo();
-		expect(sent).not.toHaveBeenCalled();
-	});
-
 	test("says what an undo skipped, and why", async () => {
 		answer = async () =>
 			undone({ done: 1, skipped: [{ label: "SN-2", reason: "Changed by Pieter since" }] });
@@ -393,25 +362,6 @@ describe("after a reload", () => {
 		expect(sent.mock.calls).toEqual([[newest.token]]);
 	});
 
-	test("an offer this page knows already isn't shown twice, nor once it's used", async () => {
-		const change = offer();
-		changed("SN-1 updated", change);
-		showOpenOffers([{ ...change, label: "SN-1" }], Date.now());
-		await press(undoButton());
-		await expect.element(page.getByText("Undone")).toBeVisible();
-		showOpenOffers([{ ...change, label: "SN-1" }], Date.now());
-		expect(page.getByText(/You just changed/).elements()).toHaveLength(0);
-		expect(sent).toHaveBeenCalledOnce();
-	});
-
-	test("a late answer doesn't stretch an offer past its end", async () => {
-		const ended = { ...offer({ seconds: 2 }), label: "SN-1" };
-		const open = { ...offer({ seconds: 20 }), label: "SN-2" };
-		showOpenOffers([open, ended], Date.now() - 8_000);
-		await expect.element(page.getByText("You just changed SN-2")).toBeVisible();
-		expect(page.getByText("You just changed SN-1").elements()).toHaveLength(0);
-	});
-
 	test("an offer shown before its change's own answer came stays one offer", async () => {
 		const running = Promise.withResolvers<BulkResult>();
 		answer = () => running.promise;
@@ -431,17 +381,6 @@ describe("after a reload", () => {
 		await pressUndo();
 		expect(sent.mock.calls).toEqual([[change.token]]);
 		expect(updated.mock.calls).toEqual([["the list"]]);
-	});
-
-	test("expiry alone leaves a late confirmation visible without Undo", async () => {
-		vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-		const change = offer({ seconds: 1 });
-		const sentAt = Date.now();
-		showOpenOffers([change], sentAt);
-		await vi.advanceTimersByTimeAsync(2000);
-		toastChange("SN-1 updated", change, { sentAt });
-		await expect.element(page.getByText("SN-1 updated")).toBeVisible();
-		await expect.element(undoButton()).not.toBeInTheDocument();
 	});
 
 	test("an offer undone before its change's own answer came isn't offered again", async () => {

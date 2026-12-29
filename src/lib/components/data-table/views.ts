@@ -68,3 +68,35 @@ export function matchingViews<View extends { query: string; columns?: ColumnVisi
 				sameVisibility(withSaved(columns.defaults, view.columns), columns.current)),
 	);
 }
+
+interface SavedView {
+	id: number;
+	query: string;
+	columns: ColumnVisibility | null;
+}
+
+/** Prefer the last view opened if it still matches, then a personal view. An edited
+ * view remains the target of Update even after it stops matching. */
+export function selectedView<View extends SavedView & { mine: boolean }>(
+	views: readonly View[],
+	opened: number | undefined,
+	state: TableUrlState,
+	spec: TableUrlSpec,
+	columns: TableColumns,
+) {
+	const matching = matchingViews(views, state, spec, columns);
+	const active =
+		matching.find((view) => view.id === opened) ??
+		matching.find((view) => view.mine) ??
+		matching[0];
+	return { active, current: active ?? views.find((view) => view.id === opened) };
+}
+
+/** A legacy view leaves the columns alone. Clearing a view restores their defaults. */
+export function openView(view: SavedView | undefined, spec: TableUrlSpec) {
+	return {
+		id: view?.id,
+		state: viewState(view?.query ?? "", spec),
+		columns: view ? (view.columns ?? undefined) : null,
+	};
+}
