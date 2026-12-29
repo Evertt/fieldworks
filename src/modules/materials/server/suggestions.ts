@@ -2,7 +2,7 @@ import { and, gt } from "drizzle-orm";
 
 import { findEngineerOrder, listedUnitsOf } from "#lib/orders/server/index.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
-import { db } from "#lib/server/db/index.ts";
+import { db, type Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { collect } from "#lib/server/extensions.ts";
 
@@ -53,4 +53,32 @@ export async function fieldSuggestions(orderId: number) {
 		if (suggestions.length === 3) break;
 	}
 	return suggestions;
+}
+
+/** Stock may arrive before the next visit. Only the catalogue and the links matter here. */
+export async function partsToBring({
+	runner,
+	unitId,
+	templateItemId,
+}: {
+	runner: Runner;
+	unitId: number;
+	templateItemId?: number | null;
+}) {
+	const links = (
+		await collect(suggestedParts, {
+			runner,
+			singleUnit: templateItemId ? undefined : unitId,
+			points: templateItemId ? [{ equipmentId: unitId, templateItemId }] : [],
+		})
+	).flat();
+	const ids = [
+		...new Set(links.filter((link) => link.equipmentId === unitId).map((link) => link.materialId)),
+	];
+	if (!ids.length) return [];
+	return runner
+		.select({ id: material.id, sku: material.sku, name: material.name })
+		.from(material)
+		.where(and(await visibleOrNone("material"), inList(material.id, ids)))
+		.orderBy(material.name, material.sku);
 }

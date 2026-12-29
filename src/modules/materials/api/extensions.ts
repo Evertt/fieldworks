@@ -1,5 +1,6 @@
 /** Hints for the engineer's material picker. Only asked about their own job in progress. */
 import { defineCollector } from "#lib/extensions/define.ts";
+import type { Runner } from "#lib/server/db/index.ts";
 
 interface Rejection {
 	equipmentId: number;
@@ -13,6 +14,7 @@ export const rejectedPoints = defineCollector<{ orderId: number }, Rejection[]>(
 );
 
 export interface PartQuery {
+	runner?: Runner;
 	/** Without a point, a component link is useful only on a single-unit job. */
 	singleUnit: number | undefined;
 	points: readonly Rejection[];

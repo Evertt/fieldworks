@@ -14,6 +14,7 @@ import { spreadsheets } from "#lib/imports/extensions.ts";
 import {
 	costs,
 	draftParts,
+	followUpParts,
 	saving,
 	serviceReportFacts,
 	workOrderParts,
@@ -39,6 +40,7 @@ import { loosePartsOn } from "./loose-parts.ts";
 import { refuseTakenName } from "./materials.ts";
 import { material, orderLine } from "./schema.ts";
 import { materialSheet } from "./sheet.ts";
+import { partsToBring } from "./suggestions.ts";
 
 /**
  * What was used on an order, without what it cost: its materials, then the parts that aren't in the
@@ -67,6 +69,7 @@ export default defineServerModule("materials", [
 	contribute(searchSources, () => [materialSearch()]),
 	contribute(spreadsheets, async () => materialSheet),
 	contribute(accessRules, () => materialAccess),
+	contribute(followUpParts, partsToBring),
 	contribute(draftParts, async ({ runner, words, limit }) => {
 		if (!words.length) return [];
 		// Match a spoken plural against common singular labels (rollers, looprollen, motoren).
