@@ -265,21 +265,27 @@
 		if (leg.pending) return m.orders_route_loading();
 		if (!copied && journey?.estimates) return m.orders_route_unknown();
 	}
-	const needTo = $derived(
-		!engineers &&
-			start &&
-			!start.id &&
-			distance === null &&
-			(!!clock || !!there.minutes || (!!outward && !!route?.from)),
+	// History can supply kilometres alone. A blank time on a suggested leg isn't a chosen zero.
+	const newEntry = $derived(!engineers && !!start && !start.id);
+	const suggestedTo = $derived(
+		newEntry &&
+			(!!clock ||
+				!!there.source ||
+				(!!route?.from && (choice.origin !== undefined || outward !== null || distance !== null))),
 	);
-	const needBack = $derived(
-		!engineers &&
-			start &&
-			!start.id &&
+	const suggestedBack = $derived(
+		newEntry &&
 			trip.on &&
-			distanceBack === null &&
-			(!!estimatedBack || !!route?.end || (mirror && !!outward)),
+			(!!route?.end || estimatedDistance !== undefined || (mirror && (!!outward || !!distance))),
 	);
+	const needToMinutes = $derived(suggestedTo && outward === null);
+	const needBackMinutes = $derived(suggestedBack && back === null);
+	const needTo = $derived(suggestedTo && distance === null);
+	const needBack = $derived(suggestedBack && distanceBack === null);
+	function minutesHint(missing: boolean, estimated: boolean) {
+		if (missing) return m.orders_quick_missing_minutes();
+		if (estimated) return m.orders_route_estimate();
+	}
 	const travel = $derived(
 		travelLine(
 			(outward ?? 0) + (trip.on ? (back ?? 0) : 0),
@@ -514,7 +520,7 @@
 		<FormDialog
 			{form}
 			recheck={recheck(form)}
-			disabled={!!needTo || !!needBack}
+			disabled={needTo || needBack || needToMinutes || needBackMinutes}
 			submitLabel={proposed?.replacement
 				? m.orders_time_replace({
 						before: formatMinutes(latest.minutes),
@@ -617,7 +623,7 @@
 							field={fields.travelToMinutes}
 							label={m.orders_time_travel_to()}
 							value={outward}
-							description={roadTime ? m.orders_route_estimate() : undefined}
+							description={minutesHint(needToMinutes, roadTime)}
 							onvalue={(value) => (typedMinutes = value ?? null)}
 							min={0}
 						/>
@@ -690,7 +696,7 @@
 							field={fields.travelBackMinutes}
 							label={m.orders_time_travel_back()}
 							value={back}
-							description={roadBack ? m.orders_route_estimate() : undefined}
+							description={minutesHint(needBackMinutes, roadBack)}
 							onvalue={(value) => (decision = { ...trip, minutes: value ?? null })}
 							min={0}
 						/>

@@ -46,8 +46,9 @@ test("the last stop has an independent return, restored until switched off and s
 		await dialog.waitFor({ state: "hidden" });
 	};
 	const edit = page.getByRole("button", { name: /Change the time of/ });
-	await dialog.getByLabel("Travel there (minutes)").fill("25");
 	await dialog.getByLabel("Distance there (km)").fill("18");
+	expect(await dialog.getByRole("button", { name: "Save" }).isEnabled()).toBe(true);
+	await dialog.getByLabel("Travel there (minutes)").fill("25");
 	await toggle.click();
 	const hint = dialog.getByText("Enter the return trip below to include it.");
 	await hint.waitFor();

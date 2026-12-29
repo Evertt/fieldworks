@@ -135,7 +135,12 @@ test("office to Atlas to Bosch and back saves 41 km without typing a distance", 
 	await toggle.click();
 	await end.selectOption(office);
 	await expect.poll(() => back.inputValue()).toBe("16");
+	await dialog.getByLabel("Travel back (minutes)").fill("");
+	const submit = dialog.getByRole("button", { name: "Save", exact: true });
+	await dialog.getByText("Enter the travel time or 0 minutes.").waitFor();
+	expect(await submit.isDisabled()).toBe(true);
 	await toggle.click();
+	expect(await submit.isEnabled()).toBe(true);
 	await dialog.getByText("Total travel · 20 mins · 14 km").waitFor();
 	await save();
 	await page.getByRole("button", { name: "Register time" }).click();
@@ -237,6 +242,7 @@ test("when routing fails, three manual days suggest a distance but no minutes", 
 	await open();
 	await dialog.getByText("Distance unknown").waitFor();
 	await distance.fill("17");
+	expect(await dialog.getByRole("button", { name: "Save", exact: true }).isDisabled()).toBe(true);
 	await dialog.getByLabel("Travel there (minutes)").fill("25");
 	await dialog.getByRole("button", { name: "Save", exact: true }).click();
 	await app.toast("Time saved");
@@ -264,7 +270,21 @@ test("when routing fails, three manual days suggest a distance but no minutes", 
 	await open();
 	await dialog.getByText("Previous trips", { exact: true }).waitFor();
 	expect(await distance.inputValue()).toBe("18");
-	expect(await dialog.getByLabel("Travel there (minutes)").inputValue()).toBe("");
+	const minutes = dialog.getByLabel("Travel there (minutes)");
+	await dialog.getByLabel("Start", { exact: true }).fill("08:00");
+	await dialog.getByLabel("End", { exact: true }).fill("09:00");
+	const save = dialog.getByRole("button", { name: /^(Save$|Replace )/ });
+	expect(await minutes.inputValue()).toBe("");
+	expect(await save.isDisabled()).toBe(true);
+	await minutes.fill("0");
+	await save.click();
+	await app.toast("Time saved");
+	expect(
+		await rows("select travel_to_minutes,distance_to from order_time where order_id=? and day=?", [
+			job.id,
+			entry.day,
+		]),
+	).toEqual([{ travel_to_minutes: 0, distance_to: 18 }]);
 });
 
 for (const [mode, sharing] of [

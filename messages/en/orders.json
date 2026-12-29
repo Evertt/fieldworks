@@ -405,6 +405,7 @@
 	"orders_quick_to": "Outward",
 	"orders_quick_from": "From {name}",
 	"orders_quick_missing": "Enter the distance or choose Without km.",
+	"orders_quick_missing_minutes": "Enter the travel time or 0 minutes.",
 	"orders_quick_add": "Add outward trip",
 	"orders_quick_no_trip": "No outward travel",
 	"orders_quick_skipped": "No distance recorded",
