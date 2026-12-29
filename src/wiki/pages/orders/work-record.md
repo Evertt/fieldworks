@@ -16,6 +16,8 @@ covers: []
 
 From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets the work order by email. Recipients get a [PDF or a portal link](/wiki/orders/service-report) depending on the sites they can see. The office can send it again beside the signatures. Whoever sends it is told if the email didn't go out.
 
+Choose **Add follow-up work** beside a rejected checklist point to start a repair for that unit alone. Check the site and edit the description. Photos linked to that point appear first. Select any photos or parts the office should consider. These references stay internal and leave stock unchanged. **Cancel** discards the draft. Saving again after a lost response returns the same order.
+
 Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
 
 The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.
@@ -28,6 +30,8 @@ If you usually drive straight back on single-job days, you can remember that cho
 
 Choose a starting point under **Travel**. A linked trip can suggest a depot. A recent job can suggest the previous customer. You can remember a depot for the first job of the day. Home and other starting points need no private address. For work at several sites, select the meeting site.
 
+When you open **Complete job** on your phone, check the proposed end of work. On the web, choose **Review time and travel**. **Until now** updates the end. Enter any break and check each trip. If a suggested distance is missing, enter the kilometres or explicitly choose **Without km**. Use **Edit** for the full form. Only **Save time** records the proposal. You can also finish without recording time.
+
 If your organization joins the pilot, the app can estimate outbound and return distances separately. Time between departure and starting work takes precedence over estimated travel time. Check the first entry for this job today or choose **Review time and travel** before signing. Change or clear any figure. A later estimate leaves your edits alone. If the distance is unknown, enter it yourself. Trips shorter than 500 metres round to 0 km. Only saved figures count.
 
 Your organization's private routing server receives the two business pins and routing options. The server keeps a computed route in memory for up to five minutes. The app does not track your phone. If your organization also enables **Previous trips**, the app can fill a missing distance from similar figures you entered on at least three days for the same drive. For up to 90 days it keeps the business location references, direction, date, kilometres and link to your time entry for this purpose. Only your own manually entered distances count. Accepting an estimate adds no example.
@@ -35,6 +39,8 @@ Your organization's private routing server receives the two business pins and ro
 If your company counts kilometres once per vehicle and you shared a van, choose **Rode with** beside your colleague's name. It appears when one colleague has recorded the outbound drive. It copies their minutes there and sets your outbound distance to zero. Enter the return separately. If your company counts each person's kilometres, enter your own distance.
 
 Under **Work performed**, briefly describe what you did. This field is optional. Everyone on the crew shares one text across visits and days. Choose **Save work performed** and review it above the signatures. A change to the saved text clears both signatures. If a colleague saved a change in the meantime, compare the two versions. Choose **Keep editing my text** to combine the changes before saving, or **Use saved text** to drop your draft.
+
+To prepare a summary, write what you did and choose **Create report**. Review the reported issue, completed checks and advice. Select the quantities you actually used. **Apply** fills the field for editing. Nothing is shared until you save it. The preview uses the app language for headings and keeps your words as written. It works without AI. For jobs across sites or without a clear choice between several sites, write the report by hand. Keep details private if they belong to a different site. Once the report includes a **Work done** heading, edit it directly to avoid adding the same facts twice.
 
 The office sees this text on the order and, after completion, in the work order check. The app keeps it out of the AI model. Once complete, contacts who can see the whole order and engineers who can look up earlier work for this customer can read it too. Keep internal information in notes. The report stays with the order. After deletion you can recover both for 30 days unless the order is permanently deleted sooner.
 

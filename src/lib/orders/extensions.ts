@@ -290,6 +290,23 @@ export const draftParts = defineCollector<
 	{ id: number; name: string; sku: string; unit: string; whole: boolean }[]
 >("orders.draftParts", { onError: "fail" });
 
+/** Only customer-facing fields. Saved material lines still need the engineer to confirm use. */
+export type ServiceReportFact =
+	| { kind: "material"; name: string; quantity: string }
+	| { kind: "incomplete"; serial: string }
+	| {
+			kind: "checklist";
+			serial: string;
+			outcome: string;
+			rejected: string[];
+			advice: string | null;
+	  };
+
+export const serviceReportFacts = defineCollector<
+	{ orderId: number; runner: Runner },
+	ServiceReportFact[]
+>("orders.serviceReportFacts", { onError: "fail" });
+
 /** Private checklist labels and associations, available only for an already scoped work order. */
 export interface PhotoPoint {
 	id: number;
@@ -304,3 +321,15 @@ export const photoPoints = defineCollector<
 		link: (tx: Transaction, pointId: number, photoIds: number[]) => Promise<void>;
 	}
 >("orders.photoPoints", { onError: "fail" });
+
+/** Today's rejected point, as recorded on the authorized source order and unit. */
+export const followUpFinding = defineCollector<
+	{ runner: Runner; orderId: number; unitId: number; pointId: number },
+	{ text: string; remark: string | null; templateItemId: number | null } | undefined
+>("orders.followUpFinding", { onError: "fail" });
+
+/** Parts that could be brought on the next visit. No quantities or stock movements. */
+export const followUpParts = defineCollector<
+	{ runner: Runner; unitId: number; templateItemId?: number | null },
+	{ id: number; sku: string; name: string }[]
+>("orders.followUpParts", { onError: "skip" });

@@ -19,6 +19,7 @@
 	import { unitTitle } from "#lib/equipment/index.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatDateTime, formatNumber } from "#lib/i18n/index.ts";
+	import type { FollowUpDraft } from "#lib/portal/extensions.ts";
 	import { getPhotoFocus, hasPhotoFocus } from "#lib/portal/photo-focus.ts";
 	import VisitEdit from "#lib/portal/visit-edit.svelte";
 	import { pointEdits, visitDraft, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
@@ -52,6 +53,7 @@
 	let {
 		checklist,
 		canChange,
+		onfollowup,
 	}: {
 		checklist: {
 			id: number;
@@ -77,6 +79,7 @@
 			history?: EarlierFinding[];
 		};
 		canChange: boolean;
+		onfollowup?: (draft: FollowUpDraft) => void;
 	} = $props();
 
 	// What the engineer gives, kept here as they go (see `checklistDraft()`).
@@ -178,6 +181,25 @@
 	const icons = { ok: CircleCheckIcon, nok: CircleXIcon, na: CircleMinusIcon };
 </script>
 
+{#snippet followUp(point: Point)}
+	{#if onfollowup}
+		<Button
+			type="button"
+			class="min-h-11 self-start"
+			disabled={!!draft.saving || draft.completing || draft.outstanding?.id === point.id}
+			variant="outline"
+			onclick={() =>
+				onfollowup?.({
+					unitId: checklist.unit.id,
+					pointId: point.id,
+					description: [point.text, point.remark?.trim()].filter(Boolean).join(" — "),
+				})}
+		>
+			{m.orders_follow_up()}
+		</Button>
+	{/if}
+{/snippet}
+
 {#snippet finding(item: EarlierFinding, unit = false)}
 	{const details = $derived({
 		date: formatDate(item.completedAt),
@@ -224,7 +246,12 @@
 					})}
 				</p>
 			{/if}
-			<ChecklistPoints results={checklist.results} remarks={checklist.remarks} grouped />
+			<ChecklistPoints
+				rejected={followUp}
+				results={checklist.results}
+				remarks={checklist.remarks}
+				grouped
+			/>
 		{:else}
 			{#each checklist.history ?? [] as past (past.id)}
 				{@render finding(past, true)}
@@ -312,6 +339,7 @@
 										{m.checklists_use_text()}
 									</Button>
 								{/if}
+								{@render followUp(point)}
 								{#if missing}
 									<p class="text-sm text-destructive">{m.checklists_remark_required()}</p>
 								{/if}

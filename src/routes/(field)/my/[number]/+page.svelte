@@ -42,15 +42,15 @@
 	} from "#lib/orders/components.ts";
 	import {
 		fieldActions,
+		timeLines,
 		photoFacts,
-		hasEntryOn,
 		jobSpan,
 		labourBasis,
 		plannedUntil,
 		timeTotals,
 		workerSpan,
 	} from "#lib/orders/index.ts";
-	import { order as orderParts } from "#lib/portal/extensions.ts";
+	import { type FollowUpDraft, order as orderParts } from "#lib/portal/extensions.ts";
 	import { providePhotoFocus } from "#lib/portal/photo-focus.ts";
 	import VisitEdit from "#lib/portal/visit-edit.svelte";
 	import {
@@ -75,6 +75,7 @@
 	import CompleteForm from "./complete-form.svelte";
 	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
+	import TimeReview from "./time-review.svelte";
 	import VisitProgress from "./visit-progress.svelte";
 	import WorkEditor from "./work-editor.svelte";
 
@@ -84,6 +85,11 @@
 	let partsChanged = $state(0);
 	let timeCard = $state.raw<ReturnType<typeof TimeCard>>();
 	let followUpOpen = $state(false);
+	let followUpDraft = $state.raw<FollowUpDraft>();
+	function openFollowUp(draft?: FollowUpDraft) {
+		followUpDraft = draft;
+		followUpOpen = true;
+	}
 	let completion = $state.raw<ReturnType<typeof CompleteForm>>();
 	const firstEdit = provideVisitEdits(
 		() => partsChanged++,
@@ -109,6 +115,13 @@
 
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
 	const order = $derived(data.order);
+	const affected = $derived(
+		followUpDraft?.unitId
+			? order.units.find((unit) => unit.id === followUpDraft?.unitId)
+			: order.units.length === 1
+				? order.units[0]
+				: undefined,
+	);
 	const { customer } = $derived(data.order);
 	const arrival = $derived(me.noteOwner === data.noteOwner ? data.arrival : null);
 	const contact = $derived(arrival?.contact ?? jobContact(order));
@@ -447,8 +460,8 @@
 					owner={data.noteOwner}
 					text={data.workPerformed}
 					revision={data.workRevision}
-					assistance={data.workDraft}
-					onfollowup={() => (followUpOpen = true)}
+					assistance={data.reportTools}
+					onfollowup={openFollowUp}
 				/>
 			{/key}
 		{/if}
@@ -462,7 +475,12 @@
 	<ExtensionSlot
 		point={orderParts}
 		onfailure={progress.failed}
-		props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
+		props={{
+			number: order.number,
+			id: order.id,
+			changed: () => partsChanged++,
+			onfollowup: openFollowUp,
+		}}
 	/>
 </div>
 
@@ -510,15 +528,34 @@
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-6">
 				<WorkPerformed text={data.workPerformed} />
-				{#if !data.time.length && !order.laborHours}
-					<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
-						<p>{m.portal_time_first()}</p>
-					</Callout>
-				{/if}
-				{#if actions.time && !hasEntryOn(currentDay(), data.time)}
-					<Button type="button" variant="outline" class="min-h-11" onclick={() => timeCard?.add()}>
-						<ClockIcon />{m.orders_route_review()}
-					</Button>
+				{#if actions.time && timeCard}
+					{const mine = $derived(
+						data.time.filter((entry) => entry.changeable && entry.day.equals(currentDay())),
+					)}
+					{#if mine.length}
+						<div class="space-y-1 text-sm tabular-nums">
+							<p class="font-medium">
+								{m.orders_time_title()} · {formatMinutes(timeTotals(mine).payable)}
+							</p>
+							{#each mine as entry (entry.id)}
+								<p class="text-muted-foreground">{timeLines(entry).join(" · ")}</p>
+							{/each}
+						</div>
+					{/if}
+					{#if !data.visit.startedAt && !data.time.length && !order.laborHours}
+						<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
+							<p>{m.portal_time_first()}</p>
+						</Callout>
+					{/if}
+					{#key [signing, me.noteOwner, data.noteOwner].join("/")}
+						<TimeReview
+							card={timeCard}
+							orderId={order.id}
+							existing={!!mine.length}
+							canReview={!!data.visit.timeReview && me.noteOwner === data.noteOwner}
+							active={part === "complete"}
+						/>
+					{/key}
 				{/if}
 				{#if hasOutstanding}
 					<details
@@ -565,5 +602,27 @@
 		<WorkOrderLink orderId={order.id} size="lg" />
 	{/if}
 
-	<FollowUp bind:open={followUpOpen} kind="order" id={order.id} context={customer.name} />
+	<FollowUp
+		bind:open={
+			() => followUpOpen,
+			(value) => {
+				followUpOpen = value;
+				if (!value) followUpDraft = undefined;
+			}
+		}
+		customerId={order.customerId}
+		siteId={affected?.site.id}
+		kind={followUpDraft?.unitId || affected ? "unit" : "order"}
+		id={followUpDraft?.unitId ?? affected?.id ?? order.id}
+		sourceOrderId={followUpDraft?.unitId || affected ? order.id : undefined}
+		pointId={followUpDraft?.pointId}
+		description={followUpDraft?.description ?? m.orders_follow_from({ number: order.number })}
+		context={[
+			customer.name,
+			affected?.site.name ?? (data.sites.length === 1 ? data.sites[0].name : undefined),
+			affected?.serialNumber,
+		]
+			.filter(Boolean)
+			.join(" · ")}
+	/>
 </div>

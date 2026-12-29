@@ -17,6 +17,8 @@ covers: [module:materials]
 Materials is the catalogue of parts and consumables, with a price and a stock level each, and the
 link between them and the orders that use them. Its sidebar entry sits after Engineers.
 
+When you choose **Create report** in the engineer portal, only select quantities you actually used. An item on the order may still be a reservation. The preview includes no prices and changes neither stock nor the materials on the order.
+
 ## What it adds
 
 - **A catalogue.** Each material has an article number (SKU), a name, a unit (pieces, metres,

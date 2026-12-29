@@ -68,16 +68,19 @@ function onShift(job: Planned, days?: WorkerDays) {
 }
 
 /** Only an offer. The command checks the assignment again before and after generation. */
-export async function workDraftFor(
+export async function reportToolsFor(
 	job: Planned & { status: OrderStatus },
 	days: WorkerDays | undefined,
 ) {
-	if (!selected() || !fieldActions(job.status).work || !onShift(job, days)) return;
+	if (!fieldActions(job.status).work || !onShift(job, days)) return;
 	const { engineerId } = await asWorker();
-	return { limit: workDraftTextLimit, engineerId };
+	return { limit: selected() ? workDraftTextLimit : undefined, engineerId };
 }
 
-async function currentVisit(runner: Runner, { id, customerId, owner }: Explanation) {
+export async function currentVisit(
+	runner: Runner,
+	{ id, customerId, owner }: Omit<Explanation, "text">,
+) {
 	const job = await findEngineerOrder(runner, { id }, "work");
 	if (owner !== noteOwner() || customerId !== job.customerId)
 		throw new Refused(m.common_save_changed());

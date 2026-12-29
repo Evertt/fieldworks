@@ -18,7 +18,7 @@
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
-	import { getTimeZone } from "#lib/dates.ts";
+	import { currentDay, getTimeZone } from "#lib/dates.ts";
 	import { formatDate, formatMinutes } from "#lib/i18n/index.ts";
 
 	import type { TimeEntry } from "../server/work-record.ts";
@@ -32,6 +32,7 @@
 		type RouteChoice,
 	} from "./journey.ts";
 	import { suggestReturn, type ReturnTrip, type TravelDay } from "./return.ts";
+	import { reviewInterval } from "./review.ts";
 	import TimeTable from "./time-table.svelte";
 	import { deleteOrderTime, saveOrderTime } from "./time.remote.ts";
 	import {
@@ -111,8 +112,14 @@
 	const depotKey = $derived(owner && !engineers ? `usual-depot:${owner}` : null);
 	let usualDepot = $state<number | null>(null);
 	let choice = $state.raw<RouteChoice>({});
+	let review = $state.raw<{
+		opening: string;
+		interval: NonNullable<ReturnType<typeof reviewInterval>>;
+		token: string;
+		labour: ReturnType<typeof labourBasis>;
+	}>();
 	const request = $derived(
-		shown.open && depotKey && start && !start.id && !hasEntryOn(start.day, entries)
+		(shown.open || review) && depotKey && start && !start.id && !hasEntryOn(start.day, entries)
 			? loadJourney?.()
 			: null,
 	);
@@ -179,7 +186,7 @@
 	);
 	const there = legEstimate(
 		"outbound",
-		() => shown.key,
+		() => review?.opening ?? shown.key,
 		() => {
 			if (!destination || !route?.from) return;
 			if (origin === "previous") return { ...destination, origin, previousSiteId: route.from.id };
@@ -189,7 +196,7 @@
 	);
 	const home = legEstimate(
 		"back",
-		() => shown.key,
+		() => review?.opening ?? shown.key,
 		() => (destination && trip.on && toBase ? { ...destination, returnTo: toBase } : undefined),
 		() => estimateJourney,
 	);
@@ -206,10 +213,14 @@
 	const estimatedBack = $derived(sameBack ? undefined : home.minutes);
 	const estimatedDistance = $derived(sameBack ? undefined : home.distance);
 	const back = $derived(
-		trip.minutes !== undefined ? trip.minutes : (estimatedBack ?? (mirror ? outward : null)),
+		trip.minutes !== undefined
+			? trip.minutes
+			: (estimatedBack ?? (mirror && outward ? outward : null)),
 	);
 	const distanceBack = $derived(
-		trip.distance !== undefined ? trip.distance : (estimatedDistance ?? (mirror ? distance : null)),
+		trip.distance !== undefined
+			? trip.distance
+			: (estimatedDistance ?? (mirror && distance ? distance : null)),
 	);
 	const copying = $derived(
 		mirror &&
@@ -234,6 +245,21 @@
 		if (leg.pending) return m.orders_route_loading();
 		if (!copied && journey?.estimates) return m.orders_route_unknown();
 	}
+	const needTo = $derived(
+		!engineers &&
+			start &&
+			!start.id &&
+			distance === null &&
+			(!!clock || !!there.minutes || (!!outward && !!route?.from)),
+	);
+	const needBack = $derived(
+		!engineers &&
+			start &&
+			!start.id &&
+			trip.on &&
+			distanceBack === null &&
+			(!!estimatedBack || !!route?.end || (mirror && !!outward)),
+	);
 	const travel = $derived(
 		travelLine(
 			(outward ?? 0) + (trip.on ? (back ?? 0) : 0),
@@ -285,7 +311,7 @@
 			decision = { on: false, copy: false };
 	}
 
-	export function add() {
+	function initialize() {
 		basis = latest;
 		sameBack = false;
 		previous = undefined;
@@ -299,10 +325,90 @@
 			...suggestEntry(visit, entries, Temporal.Now.instant(), getTimeZone()),
 		};
 		typedMinutes = undefined;
+	}
+
+	export function add() {
+		review = undefined;
+		initialize();
 		shown.open = true;
 	}
 
+	export function beginReview() {
+		const now = Temporal.Now.instant();
+		if (shown.open || !visit.timeReview || hasEntryOn(currentDay(), entries)) return;
+		const interval = reviewInterval(visit, now, getTimeZone());
+		if (!interval) return;
+		initialize();
+		start = interval;
+		review = { opening: now.toString(), interval, token: visit.timeReview, labour: latest };
+	}
+	export function untilNow() {
+		const interval = reviewInterval(visit, Temporal.Now.instant(), getTimeZone());
+		if (
+			!review ||
+			!interval ||
+			!interval.day.equals(review.interval.day) ||
+			visit.timeReview !== review.token
+		)
+			return false;
+		review = { ...review, interval };
+		start = interval;
+		return true;
+	}
+	export function clearReview() {
+		review = undefined;
+	}
+	export function editReview(pause: number | null) {
+		if (!review) return;
+		start = { ...review.interval, breakMinutes: pause ?? 0 };
+		review = undefined;
+		shown.open = true;
+	}
+	function setThere(value: number | null) {
+		typedDistance = value ?? null;
+		there.typed();
+	}
+	function setBack(value: number | null) {
+		decision = { ...trip, distance: value ?? null };
+		home.typed();
+	}
+	export function summary() {
+		if (!review) return;
+		return {
+			...review,
+			departed: !!clock,
+			unresolved: !journey && !!loadJourney,
+			trip,
+			outward,
+			distance,
+			back,
+			distanceBack,
+			travel,
+			ride,
+			rideTogether,
+			copying,
+			byRoad,
+			roadTime,
+			roadBack,
+			from: origin === "previous" ? journey?.previous?.name : route?.from?.name,
+			to: route?.end?.name,
+			next: itinerary?.nextCustomer,
+			thereHint: distanceHint(there, typedDistance, false),
+			backHint: distanceHint(home, trip.distance, mirror && distance !== null),
+			thereManual: typedDistance !== undefined,
+			backManual: trip.distance !== undefined,
+			manualTo: typedDistance && typedDistance > 0 ? there.manualKey : undefined,
+			manualBack: trip.on && trip.distance && trip.distance > 0 ? home.manualKey : undefined,
+			adjustThere: (value: number | null) => (typedMinutes = value ?? null),
+			adjustBack: (value: number | null) => (decision = { ...trip, minutes: value ?? null }),
+			setThere,
+			setBack,
+			toggle: (on: boolean) => (decision = { ...trip, on }),
+		};
+	}
+
 	function change(entry: TimeEntry) {
+		review = undefined;
 		basis = latest;
 		sameBack = false;
 		previous = entry;
@@ -382,6 +488,7 @@
 		<FormDialog
 			{form}
 			recheck={recheck(form)}
+			disabled={!!needTo || !!needBack}
 			submitLabel={proposed?.replacement
 				? m.orders_time_replace({
 						before: formatMinutes(latest.minutes),
@@ -442,10 +549,12 @@
 				description changes. These travel fields have fixed column layouts. -->
 			<Field.Set class="[&_[data-slot=field-group]]:[container-type:normal]">
 				<Field.Legend>{m.orders_time_travel()}</Field.Legend>
-				{#if journey && route}
+				<!-- The sheet can animate out after saving has already cleared the route.
+				     Keep the last pair together for the lifetime of the exiting controls. -->
+				{#each journey && route ? [{ journey, route }] : [] as selection (selection.journey.day.toString())}
 					<JourneyFields
-						{journey}
-						{route}
+						journey={selection.journey}
+						route={selection.route}
 						{choice}
 						{choose}
 						{usualDepot}
@@ -453,7 +562,7 @@
 						first={!!itinerary?.firstVisit}
 						returning={trip.on}
 					/>
-				{/if}
+				{/each}
 				{#if ride && typedDistance == null}
 					<Button
 						type="button"
@@ -482,13 +591,16 @@
 						label={m.orders_time_distance_to()}
 						value={distance}
 						description={distanceHint(there, typedDistance, false)}
-						onvalue={(value) => {
-							typedDistance = value ?? null;
-							there.typed();
-						}}
+						onvalue={setThere}
 						min={0}
 					/>
 				</Field.FieldGroup>
+				{#if needTo}
+					<p class="text-sm">{m.orders_quick_missing()}</p>
+					<Button type="button" class="min-h-11" variant="outline" onclick={() => setThere(0)}
+						>{m.orders_quick_without()}</Button
+					>
+				{/if}
 				<Field.Field orientation="horizontal" class="min-h-11">
 					<Field.FieldContent>
 						<Field.FieldLabel for="{id}-return">{m.orders_time_return()}</Field.FieldLabel>
@@ -528,13 +640,16 @@
 							label={m.orders_time_distance_back()}
 							value={distanceBack}
 							description={distanceHint(home, trip.distance, mirror && distance !== null)}
-							onvalue={(value) => {
-								decision = { ...trip, distance: value ?? null };
-								home.typed();
-							}}
+							onvalue={setBack}
 							min={0}
 						/>
 					</Field.FieldGroup>
+					{#if needBack}
+						<p class="text-sm">{m.orders_quick_missing()}</p>
+						<Button type="button" class="min-h-11" variant="outline" onclick={() => setBack(0)}
+							>{m.orders_quick_without()}</Button
+						>
+					{/if}
 					{#if (outward || distance) && (outward !== back || distance !== distanceBack)}
 						<Button
 							type="button"

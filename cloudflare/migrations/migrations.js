@@ -73,6 +73,7 @@ import m0070 from './0070_manual-distance.sql';
 import m0071 from './0071_time-receipts.sql';
 import m0072 from './0072_material-supplier-code.sql';
 import m0073 from './0073_order-photo-context.sql';
+import m0074 from './0074_follow-up-evidence.sql';
 
   export default {
     journal,
@@ -150,7 +151,8 @@ m0069,
 m0070,
 m0071,
 m0072,
-m0073
+m0073,
+m0074
     }
   }
   
