@@ -6,7 +6,8 @@ import { and, eq } from "drizzle-orm";
 
 import { unitTitle } from "#lib/equipment/index.ts";
 import { formatDate } from "#lib/i18n/index.ts";
-import type { WorkOrderPart } from "#lib/orders/extensions.ts";
+import type { ServiceReportFact, WorkOrderPart } from "#lib/orders/extensions.ts";
+import { visibleOrNone } from "#lib/server/access/index.ts";
 import type { Runner } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 
@@ -49,4 +50,36 @@ export async function checklistWorkOrderParts({
 		})),
 		closing: each.remarks,
 	}));
+}
+
+/** Never take an unanswered inspection for a pass, or a work note for customer advice. */
+export async function checklistReportFacts({
+	orderId,
+	runner,
+}: {
+	orderId: number;
+	runner: Runner;
+}): Promise<ServiceReportFact[]> {
+	const records = await checklistRecords(
+		and(eq(checklist.orderId, orderId), await visibleOrNone("checklist")),
+		runner,
+	);
+	return records.map((each) => {
+		const serial = each.unit.serialNumber;
+		if (
+			each.status !== "completed" ||
+			!each.results.length ||
+			each.results.some((point) => !point.result)
+		)
+			return { kind: "incomplete", serial };
+		return {
+			kind: "checklist",
+			serial,
+			outcome: outcome(each).label,
+			rejected: each.results
+				.filter((point) => point.result === "nok")
+				.map((point) => [point.text, point.remark].filter(Boolean).join(" · ")),
+			advice: each.remarks,
+		};
+	});
 }

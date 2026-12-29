@@ -19,6 +19,8 @@ points an engineer checks, made from a template for the unit's equipment categor
 module is called **Work orders** (the digital checkpoint work order); its sidebar entry sits right
 after Equipment.
 
+**Create report** in the engineer portal includes completed checks by serial number, with rejected points and advice for the customer. Draft answers stay out of the report. You can leave individual checks or advice out of the summary. Only you see the warnings for unfinished checks and omitted rejections. The original checklist stays on the work order. Preparing a report never answers a point.
+
 ## What it adds
 
 - **Templates.** A manager builds a template per norm: a name, the norm it inspects by (for example

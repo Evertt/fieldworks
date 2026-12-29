@@ -14,6 +14,8 @@ Materialen is de catalogus van onderdelen en verbruiksartikelen, elk met een pri
 voorraad, en de koppeling tussen die artikelen en de opdrachten die ze gebruiken. Het menu-item
 staat in de zijbalk na Monteurs.
 
+Kies je **Maak verslag** in het monteursportaal, vink dan alleen de hoeveelheden aan die je hebt gebruikt. Een artikel op de opdracht kan nog een reservering zijn. Het voorbeeld bevat geen prijzen en verandert niets aan de voorraad of de materialen op de opdracht.
+
 ## Wat de module toevoegt
 
 - **Een catalogus.** Elk materiaal heeft een artikelnummer, een naam, een eenheid (stuks, meter,

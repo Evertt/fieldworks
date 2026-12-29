@@ -37,6 +37,8 @@ units at their sites. For a single site, the engineer can also send a PDF to som
 
 When an engineer fills in **Work performed**, the same text appears on the printout, in the PDF and in the attachment. Contacts limited to some of the sites on the order never see this section. Private notes stay with the office and engineers.
 
+**Create report** prepares the text before signing using the description and your account of the work. Completed checklists can add results and customer advice. You choose which saved material quantities to include. Only the text you save becomes part of the shared report. The preview stays on screen and no model receives the data. A later change to a quantity updates the materials on the PDF. Check the report text separately because the app never rewrites it.
+
 Each recipient gets a separate email. Anyone ineligible for the PDF gets only a portal link. Signing in shows just the details they can see. The link grants no access. Resending checks each recipient again.
 
 ## The page to print

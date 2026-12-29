@@ -34,6 +34,8 @@ zijn afgeronde opdrachten, met alleen de apparaten op zijn vestigingen. Bij éé
 
 Heeft de monteur **Uitgevoerd werk** ingevuld, dan staat dezelfde tekst op de werkbon, in de pdf en in de bijlage. Een klantcontact dat maar een deel van de vestigingen mag zien, krijgt de tekst nergens te zien. Interne notities blijven op kantoor en bij de monteurs.
 
+Met **Maak verslag** zet je vóór het tekenen de omschrijving en je eigen tekst in een verslag. Afgeronde checklists kunnen resultaten en advies voor de klant toevoegen. Je kiest zelf welke opgeslagen hoeveelheden materiaal je vermeldt. Alleen de tekst die je opslaat komt in het gedeelde verslag. Het voorbeeld blijft op het scherm en er gaan geen gegevens naar een AI-model. Verander je later een hoeveelheid, dan verandert de lijst met materialen in de pdf mee. Controleer ook het verslag, want de tekst verandert niet vanzelf.
+
 Elke ontvanger krijgt een eigen mail. Wie niet voor de pdf in aanmerking komt, krijgt alleen een link naar het klantportaal. Na inloggen zie je de gegevens die je mag bekijken. De link geeft geen extra toegang. Bij opnieuw versturen controleert de app de toegang opnieuw.
 
 ## De pagina om af te drukken

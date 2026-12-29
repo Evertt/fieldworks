@@ -289,3 +289,20 @@ export const draftParts = defineCollector<
 	{ runner: Runner; words: string[]; limit: number },
 	{ id: number; name: string; sku: string; unit: string; whole: boolean }[]
 >("orders.draftParts", { onError: "fail" });
+
+/** Only customer-facing fields. Saved material lines still need the engineer to confirm use. */
+export type ServiceReportFact =
+	| { kind: "material"; name: string; quantity: string }
+	| { kind: "incomplete"; serial: string }
+	| {
+			kind: "checklist";
+			serial: string;
+			outcome: string;
+			rejected: string[];
+			advice: string | null;
+	  };
+
+export const serviceReportFacts = defineCollector<
+	{ orderId: number; runner: Runner },
+	ServiceReportFact[]
+>("orders.serviceReportFacts", { onError: "fail" });
