@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, getTableColumns, gte, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
 
-import { currentDay, mondayOf, dayOf, getTimeZone } from "#lib/dates.ts";
+import { currentDay, mondayOf, dayOf, getTimeZone, startOfDay } from "#lib/dates.ts";
 import { absentOn } from "#lib/engineers/index.ts";
 import { formatMinutes } from "#lib/i18n/index.ts";
 import { payableMinutes } from "#lib/orders/index.ts";
@@ -198,8 +198,14 @@ export async function sheet(
 				and(
 					inTenant(journey),
 					await visibleOrNone("workforce_journey", "read", viewer),
-					gte(journeyDay, previous.toString()),
-					lte(journeyDay, end.toString()),
+					or(
+						and(gte(journeyDay, previous.toString()), lte(journeyDay, end.toString())),
+						// A corrected visit day moves the total, but a recorded interval may still occupy the old day.
+						and(
+							gte(journey.startedAt, startOfDay(previous)),
+							lt(journey.startedAt, startOfDay(end.add({ days: 1 }))),
+						),
+					),
 				),
 			),
 		(tx ?? db)
@@ -283,14 +289,20 @@ export async function sheet(
 			crossing(entry.day, entry.workStart, entry.workEnd);
 		for (const entry of otherByWorker.get(worker.id) ?? [])
 			crossing(entry.day, entry.start, entry.end);
-		for (const leg of journeysByWorker.get(worker.id) ?? [])
-			if (
-				leg.startedAt &&
-				leg.endedAt &&
-				!dayOf(leg.startedAt).equals(dayOf(leg.endedAt)) &&
-				!leg.day.equals(dayOf(leg.endedAt))
-			)
-				carried(leg.endedAt);
+		const moved = new Map<string, { from: Temporal.Instant; to: Temporal.Instant }[]>();
+		for (const leg of journeysByWorker.get(worker.id) ?? []) {
+			const { startedAt: from, endedAt: to } = leg;
+			if (!from || !to) continue;
+			const fromDay = dayOf(from);
+			const toDay = dayOf(to);
+			if (!fromDay.equals(leg.day)) {
+				const key = fromDay.toString();
+				const intervals = moved.get(key) ?? [];
+				intervals.push({ from, to });
+				moved.set(key, intervals);
+			}
+			if (!fromDay.equals(toDay) && !leg.day.equals(toDay)) carried(to);
+		}
 		const days = Array.from({ length: start.until(end).days + 1 }, (_, i) => {
 			const date = start.add({ days: i });
 			const contracted = date.dayOfWeek > 5 ? 0 : dailyMinutes(weeklyIn(date.year));
@@ -360,6 +372,7 @@ export async function sheet(
 			return {
 				date,
 				carryEnd: overnight.get(date.toString()) ?? null,
+				moved: moved.get(date.toString()) ?? [],
 				contracted,
 				orders,
 				standalone,
