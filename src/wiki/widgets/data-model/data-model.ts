@@ -71,6 +71,7 @@ export const parts: readonly Part[] = [
 			"order_work",
 			"order_message",
 			"order_photo",
+			"order_photo_unit",
 			"order_document",
 			"order_signoff",
 			"order_purchase",
@@ -153,6 +154,7 @@ export const parts: readonly Part[] = [
 		tables: [
 			"checklist",
 			"checklist_result",
+			"checklist_photo",
 			"checklist_template",
 			"checklist_template_category",
 			"checklist_template_item",

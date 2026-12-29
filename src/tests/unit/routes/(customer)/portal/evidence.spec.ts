@@ -3,6 +3,7 @@ import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { getPortalUnitTimeline } from "#lib/equipment/timeline/timeline.remote.ts";
 import { resendSigned } from "#lib/orders/detail/resend.remote.ts";
 import { getOrderDocuments } from "#lib/orders/documents/documents.remote.ts";
+import { photoFacts } from "#lib/orders/index.ts";
 import { getOrder } from "#lib/orders/remotes.ts";
 import type { Mail } from "#lib/server/mail/index.ts";
 import { getPortalOrder, getPortalOrders } from "#routes/(customer)/portal/client.remote.ts";
@@ -49,6 +50,8 @@ const unknown = "visitor@example.org";
 const recipients = [limited.email, full.email, unknown].join(",");
 let id: number, customerId: number, first: number, second: number, documentId: number;
 let photos: number[];
+const scoped: number[] = [];
+let internal: number;
 
 beforeAll(async () => {
 	const units = await rows<{
@@ -114,7 +117,23 @@ beforeAll(async () => {
 				[id, i, door],
 			),
 		);
+		const photoId = await value<number>(
+			`insert into order_photo(organization_id,order_id,position,object_key,content_type,size,scope,caption,phase)
+            values('org-north',?,?,?,'image/png',4,'unit',?,'before') returning id`,
+			[id, i + 2, door + " evidence", door + " wheel"],
+		);
+		scoped.push(photoId);
+		await rows(
+			`insert into order_photo_unit(organization_id,photo_id,order_id,equipment_id,site_id)
+            values('org-north',?,?,?,?)`,
+			[photoId, id, unit.id, unit.site],
+		);
 	}
+	internal = await value<number>(
+		`insert into order_photo(organization_id,order_id,position,object_key,content_type,size,scope,caption)
+        values('org-north',?,4,'internal','image/png',4,'internal','Private photograph') returning id`,
+		[id],
+	);
 	documentId = await value<number>(
 		`insert into order_document(organization_id,order_id,title,customer_visible,object_key,content_type,size,filename)
 		values('org-north',?,'D-18 plan',1,'D-18','application/pdf',4,'D-18.pdf') returning id`,
@@ -147,9 +166,13 @@ beforeAll(async () => {
 	expect((await as(full, () => data(getPortalOrder, number))).workPerformed).toBeNull();
 	const open = await as(limited, () => data(getPortalSite, String(first)));
 	expect(open.open.find((o) => o.number === number)?.description).toContain("other sites");
-	expect(
-		await as(north.engineer, () =>
+	const field = await as(north.engineer, () => data(getMyOrder, number));
+	expect(field.internalPhotos.map((p) => p.id)).toEqual([internal]);
+	expect(field.photos.map((p) => p.id)).toEqual([...photos, ...scoped]);
+	const finish = (reviewedPhotos?: string) =>
+		as(north.engineer, () =>
 			submit(completeWork, {
+				reviewedPhotos,
 				id: String(id),
 				customerId: String(customerId),
 				reviewedWork: String(revised.data),
@@ -158,8 +181,16 @@ beforeAll(async () => {
 				engineerSignature: drawn,
 				recipients,
 			}),
-		),
-	).toMatchObject({ status: 200, data: true });
+		);
+	expect((await finish()).status).toBe(400);
+	const reviewed = photoFacts(field.photos);
+	await rows("update order_photo set caption='Changed' where id=?", [scoped[0]]);
+	expect(await finish(reviewed)).toMatchObject({
+		status: 400,
+		issues: [{ name: "reviewedPhotos" }],
+	});
+	await rows("update order_photo set caption='D-17 wheel',phase='after' where id=?", [scoped[0]]);
+	expect(await finish(reviewed)).toMatchObject({ status: 200, data: true });
 });
 const file = (get: typeof photo, key: number) => get({ params: { id: String(key) } } as never);
 
@@ -174,6 +205,19 @@ test("only whole-order readers can fetch either untagged photo or the shared ord
 		expect(response.headers.get("cache-control")).toContain("no-store");
 		expect(await response.text()).toBe(key === photos[0] ? "D-17" : "D-18");
 	}
+});
+
+test("a unit photo has one audience across the gallery, preview and original", async () => {
+	for (const actor of [full, limited]) {
+		await expect(as(actor, () => file(photo, internal))).rejects.toMatchObject({ status: 404 });
+		expect(await (await as(actor, () => file(photo, scoped[0]))).text()).toBe("D-17 evidence");
+	}
+	await expect(as(limited, () => file(photo, scoped[1]))).rejects.toMatchObject({ status: 404 });
+	await expect(as(south.owner, () => file(photo, scoped[0]))).rejects.toMatchObject({
+		status: 404,
+	});
+	expect(await (await as(full, () => file(photo, scoped[1]))).text()).toBe("D-18 evidence");
+	expect(await (await as(north.engineer, () => file(photo, internal))).text()).toBe("internal");
 });
 
 test("the list, order, gallery, timeline, documents and actual PDF agree about both sites", async () => {
@@ -193,7 +237,14 @@ test("the list, order, gallery, timeline, documents and actual PDF agree about b
 			expect(detail).not.toHaveProperty("workRevision");
 			expect(printed.split(report)).toHaveLength(whole ? 2 : 1);
 			expect(printed.includes("Work performed")).toBe(whole);
-			expect(detail.order.photos.map((p) => p.id)).toEqual(whole ? photos : []);
+			expect(detail.order.photos.map((p) => p.id)).toEqual(
+				whole ? [...photos, ...scoped] : [scoped[0]],
+			);
+			expect(detail.order.photos.find((p) => p.id === scoped[0])).not.toHaveProperty("phase");
+			expect(printed).toContain("D-17 wheel");
+			expect(printed.includes("D-18 wheel")).toBe(whole);
+			expect(printed).not.toContain("Private photograph");
+			expect(JSON.stringify(timeline)).not.toContain("/photos/" + scoped[1]);
 			expect(documents.map((d) => d.id)).toEqual(whole ? [documentId] : []);
 			for (const output of [
 				JSON.stringify(detail),
@@ -210,11 +261,33 @@ test("the list, order, gallery, timeline, documents and actual PDF agree about b
 			expect(printed).toContain("D-17 roller");
 			expect(printed.includes("D-18 roller")).toBe(whole);
 			expect(printed.includes("D-18 advice")).toBe(whole);
-			expect(printed.includes("Photo 1")).toBe(whole);
+			expect(printed.includes("Photo 2")).toBe(whole);
 			expect(printed.includes("3 hrs 30 mins")).toBe(whole);
 			expect(printed).toContain("On site");
 			expect(JSON.stringify(timeline).includes("/photos/" + photos[1])).toBe(whole);
 		});
+	}
+});
+
+test("moving a unit after signing withholds its photo and caption from fresh downloads", async () => {
+	const move = (site: number) =>
+		rows(
+			"update equipment set site_id=? where serial_number='D-17' and organization_id='org-north'",
+			[site],
+		);
+	await move(second);
+	try {
+		await expect(as(full, () => file(photo, scoped[0]))).rejects.toMatchObject({ status: 404 });
+		const portal = await as(full, () => data(getPortalOrder, number));
+		expect(portal.order.photos.map((p) => p.id)).not.toContain(scoped[0]);
+		const response = await as(full, () => file(pdf, id));
+		expect(pdfTexts(new Uint8Array(await response.arrayBuffer())).join(" ")).not.toContain(
+			"D-17 wheel",
+		);
+		const field = await as(north.engineer, () => data(getMyOrder, number));
+		expect(field.internalPhotos.find((p) => p.id === scoped[0])?.caption).toBe("D-17 wheel");
+	} finally {
+		await move(first);
 	}
 });
 
@@ -241,6 +314,8 @@ test("mixed completion and resend attach a full PDF only for a verified reader, 
 				expect(text).toContain("D-17 roller");
 				expect(text).toContain("D-18 advice");
 				expect(text).not.toContain("Private notes");
+				expect(text).toContain("D-18 wheel");
+				expect(text).not.toContain("Private photograph");
 			} else {
 				expect(mail.attachments).toBeUndefined();
 				expect(mail.text).not.toContain("D-18");

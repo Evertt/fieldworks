@@ -20,7 +20,7 @@ Search orders by customer reference or PO number. Choose a work site or use the 
 
 The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.
 
-A contact with access to only some of the sites on an order sees the units and inspection results at their sites. The description, customer reference, remarks, the reason for a missing signature, hours, materials list, photos and shared order documents cover the whole order and stay hidden.
+A contact with access to only some of the sites on an order sees the units and inspection results at their sites. The description, customer reference, remarks, the reason for a missing signature, hours, materials list, unassigned photos and shared order documents cover the whole order and stay hidden.
 
 **Order labour** shows the hours entered on the order. Travel alone leaves them intact. Your first recorded work replaces those hours. Check the old and new crew totals on the button before saving. Leave **Return trip** off when driving to the next customer. Turn it on to enter a different journey home or choose **Same trip back** to copy both figures. Check the travel total before saving. Switching the return off removes both figures from the total.
 
@@ -78,7 +78,7 @@ Four screens show it, and none shows quite the same thing:
   units are as the customer sees them.
 
 Each photo on the printed work order is listed by number, when it was added and, if available,
-who added it. The images stay on the order.
+who added it. Shared captions appear with their photos. Contacts can see shared unit photos at their own sites. Internal labels and images stay off the work order.
 
 An engineer can also look back. **Earlier work here** on their order lists what was done for that
 customer before, by them or a colleague: the notes, the units, who did it and the materials used, without
@@ -174,8 +174,8 @@ checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude 
 findings as data and writes the verdict, the reasons and the follow-up. Without a key the rules
 answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={84}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={458}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={85}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={465}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={219} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={315} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

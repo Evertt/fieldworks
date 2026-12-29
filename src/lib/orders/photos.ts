@@ -52,3 +52,24 @@ export const isPhotoType = (type: string): type is PhotoType => Object.hasOwn(ph
  */
 export const mayAddPhotos = (audience: "office" | "engineer", status: OrderStatus) =>
 	audience === "office" ? isEditableOrder(status) : fieldActions(status).photo;
+
+/** What the order page may show. The checklist point and phase are staff labels only. */
+export interface OrderPhoto {
+	id: number;
+	deletable: boolean;
+	unitId?: number;
+	caption?: string;
+	phase?: "before" | "after";
+	point?: { id: number; text: string };
+	internal?: boolean;
+	version?: number;
+}
+
+/** Only customer-facing facts belong to the sign-off. */
+export function photoFacts(
+	photos: readonly { id: number; unitId?: number | null; caption?: string | null }[],
+) {
+	return JSON.stringify(
+		photos.toSorted((a, b) => a.id - b.id).map((p) => [p.id, p.unitId, p.caption]),
+	);
+}

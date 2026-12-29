@@ -23,6 +23,8 @@ import {
 	equipment,
 	order,
 	orderSite,
+	orderPhoto,
+	orderPhotoUnit,
 	orderUnit,
 } from "#lib/server/db/schema.ts";
 
@@ -190,4 +192,25 @@ export async function orderMailReaders(
 			);
 		}),
 	);
+}
+
+/** Order-wide evidence requires every site. A unit assignment is valid only at its original
+ * site, even when preparing a customer copy in the office or returning work to a partner. */
+export function sharedOrderPhoto(access?: CustomerAccess) {
+	return or(
+		and(eq(orderPhoto.scope, "order"), wholeOrder(access, orderPhoto.orderId)),
+		and(
+			eq(orderPhoto.scope, "unit"),
+			sql`exists (
+            select 1 from ${orderPhotoUnit} inner join ${equipment}
+            on ${tenantJoin(equipment, orderPhotoUnit.equipmentId)[1]}
+            where ${and(
+							inTenant(orderPhotoUnit),
+							eq(orderPhotoUnit.photoId, orderPhoto.id),
+							eq(orderPhotoUnit.siteId, equipment.siteId),
+							access && customerEquipment(access),
+						)}
+        )`,
+		),
+	)!;
 }

@@ -107,7 +107,10 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 						),
 					)
 			: [],
-		photosOf(found.map((one) => one.id)),
+		photosOf(
+			found.map((one) => one.id),
+			{ gallery: true },
+		),
 		crewOf(ids),
 	]);
 	const notFound = (number: string) => m.orders_not_found({ number });
@@ -142,7 +145,8 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 			 */
 			request: requestOf.get(one.id) ?? null,
 			/** Its photos (the report's, the engineer's and the office's), each deletable or not. */
-			photos: photos.get(one.id) ?? [],
+			photos: (photos.get(one.id) ?? []).filter((p) => !p.internal),
+			internalPhotos: (photos.get(one.id) ?? []).filter((p) => p.internal),
 		};
 	};
 });
