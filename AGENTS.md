@@ -9,6 +9,14 @@ message names the file and line.
 removal on the server, a format, a colour or a reactive utility, find its one way in
 `docs/agents/kit.md`. A guard spec refuses the hand-written form.
 
+## Keep everyday work simple
+
+Weigh a failure’s likelihood and consequences against the cost of preventing it. Start with
+problems people encounter in normal use. For a speculative edge case with little impact, skip
+the extra code, prompts and workflow steps. A rare risk can still justify a safeguard when
+it could cause serious harm, such as data loss or access across tenants. Prefer a safeguard
+that asks nothing extra of the user.
+
 ## Before committing
 
 1. Run `pnpm run check` locally. It generates the app and runs the same checks as CI,

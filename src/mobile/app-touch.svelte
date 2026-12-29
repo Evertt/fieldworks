@@ -159,18 +159,33 @@
 			set("--keyboard", covered);
 			set("--view-height", view.height);
 		};
-		// The dialog is lower then, which may leave the field one is in out of its view.
-		const resize = () => {
+		// WebKit can pan again after resizing. Once the sheet has moved, center the
+		// field so the floating Previous/Next toolbar can't cover its last line.
+		const ios = document.documentElement.dataset.app === "ios";
+		let frame: number;
+		const update = () => {
 			measure();
 			const field = document.activeElement;
-			if (field?.closest('[data-slot="dialog-content"]'))
-				field.scrollIntoView({ block: "nearest" });
+			if (!field?.closest('[data-slot="dialog-content"]')) return;
+			if (!ios) return field.scrollIntoView({ block: "nearest" });
+			cancelAnimationFrame(frame);
+			if (
+				!document.documentElement.hasAttribute("data-keyboard") ||
+				!field.matches("input, textarea")
+			)
+				return;
+			frame = requestAnimationFrame(() => field.scrollIntoView({ block: "center" }));
 		};
-		view.addEventListener("resize", resize);
-		view.addEventListener("scroll", measure);
+		const pan = ios ? update : measure;
+		view.addEventListener("resize", update);
+		view.addEventListener("scroll", pan);
+		// Switching fields can leave the keyboard exactly the same size.
+		if (ios) document.addEventListener("focusin", update);
 		return () => {
-			view.removeEventListener("resize", resize);
-			view.removeEventListener("scroll", measure);
+			cancelAnimationFrame(frame);
+			view.removeEventListener("resize", update);
+			view.removeEventListener("scroll", pan);
+			document.removeEventListener("focusin", update);
 		};
 	}
 
