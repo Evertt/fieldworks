@@ -36,7 +36,7 @@ export const workDraftProviders = new Map<string, WorkDraftProvider>();
 
 /** One process on Node, one object on Cloudflare. No request content or answers kept. */
 const usage = new Map<string, { active: number; starts: number[] }>();
-function reserve(organizationId: string) {
+export function reserveDraftRequest(organizationId: string) {
 	const now = Date.now();
 	const budget = usage.get(organizationId) ?? { active: 0, starts: [] };
 	budget.starts = budget.starts.filter((at) => now - at < 60_000);
@@ -135,7 +135,7 @@ export async function proposeWorkDraft(input: Explanation) {
 	try {
 		const choices = await db.transaction(async (tx) => {
 			await currentVisit(tx, input);
-			release = reserve(organizationId);
+			release = reserveDraftRequest(organizationId);
 			// Only optional candidate reads can fail soft. The assignment check above must refuse.
 			if (!release) return;
 			try {
