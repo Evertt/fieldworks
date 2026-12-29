@@ -309,3 +309,61 @@ test("a unit needs spoken evidence and a box is not a piece", async () => {
 		await extractWorkDraft({ ...input, text, parts }, async () => JSON.stringify(response)),
 	).toEqual({ kind: "draft", ...response });
 });
+
+test.each([
+	["I cannot replace the rollers.", "I cannot replace the rollers."],
+	["Next time, replace two rollers", "replace two rollers"],
+	["Volgende keer, twee looprollen vervangen", "twee looprollen vervangen"],
+	["I did not replace the rollers and grease the rails", "grease the rails"],
+	["Ik heb de rollen niet vervangen en de rails gesmeerd", "de rails gesmeerd"],
+] as const)(
+	"a clipped action inherits the preceding denial or plan in %s",
+	async (text, evidence) => {
+		expect(await propose(text, { ...corrected, work: [quote(evidence)], parts: [] })).toEqual({
+			kind: "plain",
+			text,
+		});
+	},
+);
+
+test.each([
+	["en", "I replaced two rollers, sorry, three.", "two rollers"],
+	["nl", "Ik verving twee looprollen, nee, drie.", "twee looprollen"],
+] as const)(
+	"a later correction supersedes the earlier %s count",
+	async (language, text, evidence) => {
+		const response = { ...corrected, work: [quote(evidence)], parts: [{ ...used, evidence }] };
+		expect(
+			await extractWorkDraft({ ...input, text, language }, async () => JSON.stringify(response)),
+		).toEqual({ kind: "plain", text });
+	},
+);
+
+test("findings cannot drop a denial but can describe a defect in the negative", async () => {
+	const finding = (evidence: string) => ({
+		...corrected,
+		work: [],
+		parts: [],
+		findings: [quote(evidence)],
+	});
+	const text = "No oil leak found";
+	expect(await propose(text, finding("oil leak found"))).toEqual({ kind: "plain", text });
+	const defect = "De deur sluit niet goed";
+	expect(await propose(defect, finding("sluit niet goed"))).toEqual({
+		kind: "draft",
+		...finding("sluit niet goed"),
+	});
+});
+
+test("the second mention of the same rollers can be corrected independently", async () => {
+	const done = "I replaced two rollers.";
+	const next = "Bring two rollers, sorry, three next time.";
+	const text = done + " " + next;
+	const response = {
+		...corrected,
+		work: [quote(done)],
+		followUp: [quote(next)],
+		parts: [{ ...used, action: "bring" }],
+	};
+	expect(await propose(text, response)).toEqual({ kind: "plain", text });
+});
