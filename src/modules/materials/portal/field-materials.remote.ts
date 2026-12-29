@@ -3,7 +3,7 @@ import * as v from "valibot";
 
 import { fieldActions } from "#lib/orders/index.ts";
 import { findEngineerOrder } from "#lib/orders/server/index.ts";
-import { id } from "#lib/schema.ts";
+import { id, recordId } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -15,6 +15,10 @@ import { ofLine } from "../server/lines.ts";
 import { loosePartsOn } from "../server/loose-parts.ts";
 import { stockByPlace, theirPlaces } from "../server/places.ts";
 import { lineLocation, material, orderLine, stockLocation } from "../server/schema.ts";
+import { fieldSuggestions } from "../server/suggestions.ts";
+
+/** Asked when the picker opens, so a newly rejected point counts immediately. */
+export const getSuggestedMaterials = forEngineers.query(recordId(), fieldSuggestions);
 
 /**
  * The materials used on one of the engineer's orders (by its number), the parts that aren't in the

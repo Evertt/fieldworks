@@ -13,7 +13,7 @@ export default defineModule({
 	actions: checklistActions,
 	// Tells the condition module a unit's inspection status and its completed checklists, and the
 	// parts shop the points its products fix.
-	enhances: ["condition", "parts-shop"],
+	enhances: ["materials", "condition", "parts-shop"],
 	nav: { after: "equipment" },
 	// Inspection and maintenance orders get a checklist per unit.
 	orderTypes: ["inspection", "maintenance"],

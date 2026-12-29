@@ -25,11 +25,12 @@ import {
 	fieldPoints,
 	unitSignals,
 } from "#modules/condition/api/extensions.ts";
+import { rejectedPoints } from "#modules/materials/api/extensions.ts";
 import { checkpoints } from "#modules/parts-shop/api/extensions.ts";
 
 import { checklistAccess } from "./access.ts";
 import { saveOrderChecklists, saveUnitChecklists } from "./checklists.ts";
-import { rejectedFieldPoint } from "./field-points.ts";
+import { rejectedMaterialPoints, rejectedFieldPoint } from "./field-points.ts";
 import { checklistFindings } from "./findings.ts";
 import { inspectionSignal } from "./inspection-sql.ts";
 import { checklistNotificationRules } from "./notifications.ts";
@@ -39,6 +40,7 @@ import { checklistTimeline } from "./timeline.ts";
 import { checklistWorkOrderParts } from "./work-order-parts.ts";
 
 export default defineServerModule("checklists", [
+	contribute(rejectedPoints, rejectedMaterialPoints),
 	contribute(accessRules, () => checklistAccess),
 	contribute(siteSummary, checklistSiteSummary),
 	contribute(units, saveUnitChecklists),

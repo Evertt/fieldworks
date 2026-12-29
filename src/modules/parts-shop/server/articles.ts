@@ -5,10 +5,11 @@
  */
 import { and, asc, eq } from "drizzle-orm";
 
-import { inTenant, sameTenant } from "#lib/server/auth/index.ts";
+import { inTenant, sameTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import type { ArticleCheckpoints } from "#modules/condition/api/extensions.ts";
+import type { PartQuery, PartSuggestion } from "#modules/materials/api/extensions.ts";
 
 import { shopProduct, shopProductCheckpoint } from "./schema.ts";
 
@@ -38,4 +39,27 @@ export async function articleCheckpointsOf({
 		materialId,
 		templateItemIds: rows.map((row) => row.templateItemId),
 	}));
+}
+
+/** Materials that repair a point rejected on this job. No shop details or prices go to the field. */
+export async function repairParts({ points }: PartQuery): Promise<PartSuggestion[]> {
+	if (!points.length) return [];
+	const ids = [...new Set(points.map((point) => point.templateItemId))];
+	const matches = await db
+		.select({
+			materialId: shopProduct.materialId,
+			templateItemId: shopProductCheckpoint.templateItemId,
+		})
+		.from(shopProductCheckpoint)
+		.innerJoin(...tenantJoin(shopProduct, shopProductCheckpoint.productId))
+		.where(and(inTenant(shopProductCheckpoint), inList(shopProductCheckpoint.templateItemId, ids)))
+		.orderBy(asc(shopProduct.materialId));
+	const fixes = Map.groupBy(matches, (row) => row.templateItemId);
+	return points.flatMap(({ equipmentId, templateItemId }) =>
+		(fixes.get(templateItemId) ?? []).map(({ materialId }) => ({
+			equipmentId,
+			materialId,
+			source: "repair" as const,
+		})),
+	);
 }

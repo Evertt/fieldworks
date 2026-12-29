@@ -137,6 +137,7 @@
 		<div class="flex flex-col gap-2 rounded-lg border p-3" data-line>
 			<input {...lineFields.id.as("hidden", line.id)} />
 			<MaterialPicker
+				{orderId}
 				field={lineFields.materialId}
 				value={line.materialId}
 				{materials}

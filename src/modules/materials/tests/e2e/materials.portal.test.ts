@@ -191,14 +191,31 @@ describe("the engineer portal's materials card", () => {
 			 where material_id = ? and quantity = 5 and kind = 'transfer' group by organization_id`,
 			[line.material_id],
 		);
+		await rows(
+			`insert into component (organization_id, equipment_id, number, name, material_id, position)
+			 select organization_id, equipment_id, 'OC-E2E', 'Roller', ?, 0 from order_unit where order_id = ?`,
+			[line.material_id, job.id],
+		);
 		const before = await movements(job.number);
 		await app.go(`/my/${job.number}`);
 		const marks = await signBoth(page);
 		const signed = await marks();
 		const shown = page.locator("[data-line]").last();
 		await shown.getByRole("combobox", { name: `Material: ${line.name}` }).click();
-		await page.getByPlaceholder("Search by name or number…").fill(line.name);
-		await page.getByRole("option", { name: line.name }).first().click();
+		const heading = page.getByText("Suggested for this job");
+		await heading.waitFor();
+		const suggestion = page.getByRole("option", { name: "In your van" });
+		await suggestion.waitFor();
+		const choices = page.getByRole("listbox").getByRole("option");
+		expect(await choices.filter({ hasText: line.name }).count()).toBe(1);
+		const search = page.getByPlaceholder("Search by name or number…");
+		const sku = await value<string>("select sku from material where id = ?", [line.material_id]);
+		await search.fill(sku);
+		await heading.waitFor({ state: "hidden" });
+		expect(await choices.first().innerText()).toContain(line.name);
+		await search.clear();
+		await suggestion.click();
+		expect(await movements(job.number)).toEqual(before);
 		expect(await shown.getByLabel("Taken from", { exact: true }).inputValue()).toBe("");
 		await page.getByRole("button", { name: "Save materials" }).click();
 		await app.toast("Materials saved");

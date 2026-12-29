@@ -304,5 +304,7 @@
 	"materials_activity_subject_place": "plek",
 	"materials_activity_action_stock_moved": "{user} heeft voorraad van {subject} verplaatst",
 	"materials_history_at": "bij {place}",
+	"materials_portal_suggested": "Voorgesteld voor deze opdracht",
+	"materials_portal_in_van": "In de bus",
 	"materials_portal_other": "Andere materialen"
 }

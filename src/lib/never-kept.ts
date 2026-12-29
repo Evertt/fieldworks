@@ -7,6 +7,8 @@
 const names = new Set([
 	/** Offers are only good for the moment they're asked for. */
 	"getOpenOffers",
+	/** Stock and failed checks may have changed since the picker last opened. */
+	"getSuggestedMaterials",
 	/** One answer for each few letters typed would pile up. */
 	"findRecords",
 	/** Where engineers last were: they're told it's gone after a day, and when they stop. */

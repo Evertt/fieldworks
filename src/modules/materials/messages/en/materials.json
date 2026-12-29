@@ -304,5 +304,7 @@
 	"materials_activity_subject_place": "place",
 	"materials_activity_action_stock_moved": "{user} moved stock of {subject}",
 	"materials_history_at": "at {place}",
+	"materials_portal_suggested": "Suggested for this job",
+	"materials_portal_in_van": "In your van",
 	"materials_portal_other": "Other materials"
 }

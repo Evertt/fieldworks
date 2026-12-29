@@ -39,9 +39,13 @@ link between them and the orders that use them. Its sidebar entry sits after Eng
   hold none. Scheduling takes the stock, cancelling gives it back, and deleting the order gives back
   what it took. When there is not enough, the change is refused with a message such as "Only 3 pcs
   of ... in stock", at the line in the form.
-- **In the field.** On the engineer portal's order page, the engineer records the materials they
-  used. They come out of stock. They find a material by typing words of its name or its number, with
-  what's in their own van first.
+- **In the field.** Search by name or number. An exact number comes first, then parts in your van.
+  Before you type, you may see up to three available parts for this job. A rejected checklist point
+  can suggest the matching component on that unit and repair parts linked in the Parts Shop.
+  On jobs with several units, the serial number identifies the unit. On a single-unit job, you
+  can also see other linked components. **In your van** means you have it with you. Suggestions
+  appear only in the picker and stay out of the work record. Pick a part,
+  check the quantity and place, then save to take it from stock.
 - **Parts outside the catalogue.** A part you don't keep, such as a bolt bought on the way, goes on the
   order by name, with a quantity and a unit. The engineer adds it from the same search and sees no
   price. The office adds the price on the order's page, where it can also add such a part itself. The

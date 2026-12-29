@@ -33,3 +33,16 @@ test("shows so many at a time, and says there are more", () => {
 	expect(found.more).toBe(true);
 	expect(materialsFound(materials, "", inVan).more).toBe(false);
 });
+
+test("an exact SKU precedes even a full van of partial matches", () => {
+	const van = Array.from({ length: SHOWN }, (_, i) => ({
+		id: i + 10,
+		name: "Kit",
+		sku: `MAT-0001-${i}`,
+	}));
+	const found = materialsFound([...van, ...materials], " mat-0001 ", (item) => van.includes(item));
+	expect(found.exact).toEqual(materials[0]);
+	expect(found.theirs).toEqual(van.slice(0, SHOWN - 1));
+	expect(found.others).toEqual([]);
+	expect(found.more).toBe(true);
+});
