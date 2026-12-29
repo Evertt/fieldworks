@@ -3,7 +3,7 @@ export * from "./display.ts";
 export * from "./lifecycle.ts";
 export { orderPrefill } from "./form/prefill.ts";
 export { currentOrderDrafts, provideOrderDrafts } from "./form/order-drafts.ts";
-export { mayAddPhotos } from "./photos.ts";
+export { mayAddPhotos, photoFacts } from "./photos.ts";
 export * from "./list/orders-list.ts";
 export { type Journey, meetingSite } from "./time/journey.ts";
 export type { TravelDay } from "./time/return.ts";

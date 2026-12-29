@@ -85,6 +85,8 @@
 	<OrderPhotosCard
 		orderId={order.id}
 		photos={data.photos}
+		internalPhotos={data.internalPhotos}
+		units={order.units}
 		canAdd={mayAddPhotos("office", order.status)}
 		description={m.orders_photos_description()}
 	/>
@@ -132,7 +134,7 @@
 		},
 		{
 			id: "photos",
-			empty: !data.photos.length,
+			empty: !data.photos.length && !data.internalPhotos.length,
 			add: mayAddPhotos("office", order.status)
 				? { label: m.orders_add_photos(), icon: ImageIcon }
 				: undefined,

@@ -35,7 +35,10 @@ async function myOpenOrders(ids: number[]) {
 		.innerJoin(...tenantJoin(customer, order.customerId))
 		.where(and(await engineerOrders(), inList(order.status, openOrderStatuses), onAnyUnit(ids)))
 		.orderBy(asc(order.scheduledFor), asc(order.id));
-	const photos = await photosOf(orders.map((one) => one.id));
+	const photos = await photosOf(
+		orders.map((one) => one.id),
+		{ unitIds: ids },
+	);
 	return orders.map((one) => ({ ...one, photos: photos.get(one.id) ?? [] }));
 }
 

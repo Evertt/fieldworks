@@ -29,6 +29,7 @@ import {
 	type OrderRef,
 	orderNamed,
 	sameTenant,
+	sharedOrderPhoto,
 	tenantJoin,
 	wholeOrder,
 } from "#lib/server/auth/index.ts";
@@ -257,13 +258,19 @@ export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Tr
 	// Upload metadata is all we know. Never imply that it is the capture time or
 	// expose storage keys or account ids in a customer document.
 	const photos = await runner
-		.select({ id: orderPhoto.id, addedAt: orderPhoto.createdAt, addedBy: user.name })
+		.select({
+			id: orderPhoto.id,
+			addedAt: orderPhoto.createdAt,
+			addedBy: user.name,
+			caption: orderPhoto.caption,
+		})
 		.from(orderPhoto)
 		.leftJoin(user, eq(user.id, orderPhoto.userId))
 		.where(
 			and(
 				inTenant(orderPhoto),
 				eq(orderPhoto.orderId, job.id),
+				sharedOrderPhoto(),
 				await visibleOrNone("order_photo", "read", viewer),
 			),
 		)

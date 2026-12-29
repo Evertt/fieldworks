@@ -27,6 +27,14 @@ them:
 The phone or browser shrinks each photo before sending it, so even a large phone photo goes up as
 a few hundred KB. Without JavaScript the photos go as they are, up to 10 MB each and 25 MB at once.
 
+## Add photos to a unit or checklist point
+
+On the visit, tap the camera beside a unit or a checklist point. Check **Unit**, choose **Before** or **After** if useful, and add your photos. All photos in this upload get the same details. You can start another upload from a different unit while the first is sending. If an upload fails, correct that selection and try again.
+
+The caption goes to the customer. Choose **Internal only** for evidence that only the office and the assigned engineers should see. The checklist link and before or after label are always internal. In **Photos**, tap the group heading to return to its source. Use **Edit** on your own photo to change its details or choose **Whole order** to remove the unit. This keeps the original file. Changing the shared caption or who can see a photo clears signatures still being drawn.
+
+If a unit moves to another site, its photos stay with the order for staff. Customers can no longer open them, even on a previously signed order. A fresh PDF omits the photos and captions. This does not change copies already downloaded.
+
 ## Who may delete a photo
 
 - **The office** may delete any photo of an order, at any time.
@@ -35,31 +43,30 @@ a few hundred KB. Without JavaScript the photos go as they are, up to 10 MB each
   taken off the order can no longer delete theirs.
 - Nobody else, and nobody in another organization, sees a delete button or gets past the server.
 
-Every photo added or deleted is in the order's activity, with who did it.
+Every photo added, edited or deleted is in the order's activity, with who did it.
 
 ## Where photos show
 
 - The order's page in the office, with a photos card that adds and deletes them. Until it has
   photos, **Photos** is under **Add**.
 - The engineer's order, with the same card.
-- The customer's order page, when the contact can see every site on the order.
+- The customer's order page, for shared photos the contact can see.
 - A unit's timeline, in every shell: small thumbnails with the order's completion or with the
   photos added; in the engineer portal a scanned unit's orders also count theirs.
 
-Photos belong to the whole order. They have no site of their own. If a contact can see only some of the order’s sites, all its photos stay hidden, including timeline thumbnails, upload details on the work order and direct links.
+A shared unit photo is visible to contacts with access to that site. If the unit moves to another site or leaves the order, the photo becomes internal until reassigned. Photos without a unit, including earlier uploads, require access to the whole order. These rules also apply to thumbnails, direct links and details on the work order. Internal photos stay off the timeline, partner handover and work order.
 
 <TryIt as="engineer" /> <TryIt as="planner" />
 
 <HowItWorks />
 
-**One table, one route.** Every photo is an `order_photo` row (a tenant table whose rows go when
+**One file per photo.** Every photo is an `order_photo` row (a tenant table whose rows go when
 their order is deleted), with who added it (`userId`) and its place among the order's photos. The
 file is in the photo store: the `PHOTOS` R2 bucket on Cloudflare, a folder elsewhere (`PHOTOS_DIR`),
 under keys that start with the tenant's id. `/photos/<id>` serves a photo only to whoever may read
-the whole order (`servePhoto()`), and is a 404 for anyone else, also for a tampered id.
+that photo (`servePhoto()`), and is a 404 for anyone else, also for a tampered id.
 
-**Who may do what** is the access registry's `order_photo` rule: a part of `order`, so whoever reads
-the whole order reads its photos. Its change (deleting) is the office's for all of them; engineers and
+**Who may do what** is the access registry's `order_photo` rule: a part of `order`, narrowed for contacts by `sharedOrderPhoto()`. The `order_photo_unit` row records the original site. The optional `checklist_photo` row links the same image to a point. Its change (deleting) is the office's for all of them; engineers and
 customers' contacts get a change of their own through `partOf()`'s `changedBy`: of the orders they
 read, the photos they added while the order is in `pendingOrderStatuses`. `photosOf()` tells each
 page per photo whether the viewer may delete it. Adding goes by the change of `order` (the office,
@@ -89,15 +96,15 @@ never sees the other's files.
 **Request sizes.** Workers take 100 MB a request. A Node server of your own (`adapter-node`) takes
 `BODY_SIZE_LIMIT`, 512 KB unless set: set it to `26M` (README.md).
 
-- <SourceLink path="src/lib/orders/server/photos.ts" line={190}><code>addPhotosLater()</code></SourceLink>
-  and <SourceLink path="src/lib/orders/server/photos.ts" line={208}><code>removeOrderPhoto()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={106}><code>withStoredPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={203}><code>addPhotosLater()</code></SourceLink>
+  and <SourceLink path="src/lib/orders/server/photos.ts" line={255}><code>removeOrderPhoto()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={110}><code>withStoredPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={90}><code>withStoredFiles()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={276}><code>sweepOrderPhotos()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/photos.ts" line={297}><code>servePhoto()</code></SourceLink>
-- <SourceLink path="src/lib/server/access/core.ts" line={142}><code>order_photo</code></SourceLink>
-- <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
-  and <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={390} symbol="orderPhoto"><code>order_photo</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={343}><code>sweepOrderPhotos()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/photos.ts" line={364}><code>servePhoto()</code></SourceLink>
+- <SourceLink path="src/lib/server/access/core.ts" line={143}><code>order_photo</code></SourceLink>
+- <SourceLink path="src/lib/orders/photos.remote.ts" line={22}><code>addPhotos</code></SourceLink>
+  and <SourceLink path="src/lib/orders/photos.remote.ts" line={30}><code>deletePhoto</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={389} symbol="orderPhoto"><code>order_photo</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Photos" />

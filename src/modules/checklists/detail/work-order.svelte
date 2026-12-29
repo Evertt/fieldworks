@@ -202,6 +202,7 @@
 					)}
 					{#if photo.addedBy}
 						· {photo.addedBy}{/if}
+					{#if photo.caption}{" · " + photo.caption}{/if}
 				</p>
 			{/each}
 		</section>

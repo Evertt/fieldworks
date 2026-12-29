@@ -19,6 +19,7 @@ import { Refused } from "#lib/server/refused.ts";
 
 import { type FieldAction, fieldActions, fieldRefusal } from "../lifecycle.ts";
 import { type SignedWork, transitionOrder } from "./lifecycle.ts";
+import { checkPhotoReview } from "./photo-context.ts";
 import { type SignedMail, signedMail } from "./signed-mail.ts";
 import { hasTime } from "./time.ts";
 
@@ -113,6 +114,7 @@ export async function completeJob(
 	signoff: SignedWork,
 	mail: Omit<SignedMail, "id">,
 	reviewedWork?: number,
+	reviewedPhotos?: string,
 ) {
 	const { number, delivered } = await db.transaction(async (tx) => {
 		// What was signed was for the customer the engineer saw.
@@ -124,6 +126,7 @@ export async function completeJob(
 		if (reviewedWork === undefined && work.text) throw new Refused(m.portal_report_update());
 		if (reviewedWork !== undefined && reviewedWork !== work.revision)
 			throw new Refused({ path: ["reviewedWork"], message: m.portal_report_review() });
+		await checkPhotoReview(tx, id, reviewedPhotos);
 		const finished = await transitionOrder(tx, { verb: "complete", id, signoff });
 		const mailing = mail.mailCustomer || mail.recipients.length > 0;
 		return {

@@ -20,6 +20,7 @@ import { timeline } from "#lib/equipment/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
 import {
 	findings,
+	photoPoints,
 	saving,
 	serviceReportFacts,
 	units,
@@ -42,6 +43,7 @@ import { rejectedMaterialPoints, rejectedFieldPoint } from "./field-points.ts";
 import { checklistFindings } from "./findings.ts";
 import { inspectionSignal } from "./inspection-sql.ts";
 import { checklistNotificationRules } from "./notifications.ts";
+import { checklistPhotoPoints } from "./photo-points.ts";
 import { shopCheckpoints, unitCheckpoints } from "./shop.ts";
 import { checklistSiteSummary } from "./site-summary.ts";
 import { checklistTimeline } from "./timeline.ts";
@@ -49,6 +51,7 @@ import { checklistReportFacts, checklistWorkOrderParts } from "./work-order-part
 
 export default defineServerModule("checklists", [
 	contribute(arrivalFinding, latestRejection),
+	contribute(photoPoints, checklistPhotoPoints),
 	contribute(rejectedPoints, rejectedMaterialPoints),
 	contribute(accessRules, () => checklistAccess),
 	contribute(siteSummary, checklistSiteSummary),

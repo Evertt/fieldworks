@@ -10,6 +10,7 @@
 	checklist is done.
 -->
 <script lang="ts">
+	import CameraIcon from "@lucide/svelte/icons/camera";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import CircleMinusIcon from "@lucide/svelte/icons/circle-minus";
 	import CircleXIcon from "@lucide/svelte/icons/circle-x";
@@ -18,6 +19,7 @@
 	import { unitTitle } from "#lib/equipment/index.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatDateTime, formatNumber } from "#lib/i18n/index.ts";
+	import { getPhotoFocus, hasPhotoFocus } from "#lib/portal/photo-focus.ts";
 	import VisitEdit from "#lib/portal/visit-edit.svelte";
 	import { pointEdits, visitDraft, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
 	import { visitSection } from "#lib/portal/visit-progress.svelte.ts";
@@ -38,6 +40,7 @@
 	import OutcomeBadge from "../ui/outcome-badge.svelte";
 	import { answer, complete, remarkForCustomer, remarkOn } from "./field-checklists.remote.ts";
 
+	const photos = hasPhotoFocus() ? getPhotoFocus() : undefined;
 	interface Point {
 		id: number;
 		group: string;
@@ -237,9 +240,21 @@
 						{const previous = $derived(checklist.earlier?.[point.id])}
 						{const missing = $derived(draft.tried && !isAnswered(point))}
 						<div class="flex flex-col gap-2" data-point={point.text}>
-							<p class={["text-sm", missing && "text-destructive"]} id={`point-${point.id}`}>
-								{point.text}
-							</p>
+							<div class="flex items-center justify-between gap-2">
+								<p class={["text-sm", missing && "text-destructive"]} id={`point-${point.id}`}>
+									{point.text}
+								</p>
+								{#if photos?.enabled}
+									<Button
+										size="icon-lg"
+										variant="ghost"
+										href={photos.href}
+										aria-label={m.orders_photo_for({ source: point.text })}
+										onclick={() => photos?.choose(checklist.unit.id, point.id)}
+										><CameraIcon /></Button
+									>
+								{/if}
+							</div>
 							{#if previous}
 								{@render finding(previous)}
 							{/if}

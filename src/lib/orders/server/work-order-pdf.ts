@@ -163,7 +163,7 @@ export async function workOrderPdf({
 			row(
 				m.orders_photo_alt({ number: formatNumber(index + 1) }),
 				formatDateTime(photo.addedAt),
-				photo.addedBy,
+				[photo.addedBy, photo.caption].filter(Boolean).join(" · "),
 			);
 		}
 	}

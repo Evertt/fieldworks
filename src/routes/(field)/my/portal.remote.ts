@@ -33,6 +33,7 @@ import {
 	myDaysOn,
 	orderCommitted,
 	photosOf,
+	pointsForPhotos,
 	plannedIn,
 	readWorkRecord,
 	visitOf,
@@ -217,13 +218,14 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
 	const { units, sites, notes, time, signoff, unsigned } = record;
-	const [photos, visit, colleagues, ownDays, travelDay, arrival] = await Promise.all([
-		photosOf([found.id]),
+	const [photos, visit, colleagues, ownDays, travelDay, arrival, photoPoints] = await Promise.all([
+		photosOf([found.id], { gallery: true }),
 		visitOf(found),
 		alongside(found.id),
 		myDaysOn([found.id]),
 		found.status === "in_progress" ? travelToday(found.id) : null,
 		arrivalBriefing(found, record),
+		pointsForPhotos(found.id),
 	]);
 	return {
 		noteOwner: noteOwner(),
@@ -246,7 +248,9 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		travelDay,
 		signoff,
 		unsigned,
-		photos: photos.get(found.id) ?? [],
+		photos: (photos.get(found.id) ?? []).filter((p) => !p.internal),
+		internalPhotos: (photos.get(found.id) ?? []).filter((p) => p.internal),
+		photoPoints,
 	};
 });
 
@@ -373,6 +377,7 @@ export const saveWorkPerformed = forEngineers.form(
 );
 
 const completeFields = v.object({
+	reviewedPhotos: v.optional(v.string()),
 	reviewedWork: v.optional(hiddenInt({ min: 0 })),
 	...signedMailFields,
 	signerName: omittableText(200),
@@ -430,13 +435,19 @@ export const completeWork = forEngineers.form(
 			}),
 		),
 	),
-	async ({ id, signoff, seenEngineer, reviewedWork, ...mail }, issue) => {
+	async ({ id, signoff, seenEngineer, reviewedWork, reviewedPhotos, ...mail }, issue) => {
 		// A rename can reach the server before the live update reaches the phone.
 		if (seenEngineer !== undefined && seenEngineer !== (await currentEngineer()).name.trim()) {
 			await getCurrentUser().refresh();
 			invalid(issue.engineerSignature(m.portal_engineer_name_changed()));
 		}
-		const { number, delivered } = await completeJob(id, signoff, mail, reviewedWork);
+		const { number, delivered } = await completeJob(
+			id,
+			signoff,
+			mail,
+			reviewedWork,
+			reviewedPhotos,
+		);
 		refreshMyOrder(number);
 		return delivered;
 	},

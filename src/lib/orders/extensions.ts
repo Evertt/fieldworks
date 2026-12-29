@@ -306,3 +306,18 @@ export const serviceReportFacts = defineCollector<
 	{ orderId: number; runner: Runner },
 	ServiceReportFact[]
 >("orders.serviceReportFacts", { onError: "fail" });
+
+/** Private checklist labels and associations, available only for an already scoped work order. */
+export interface PhotoPoint {
+	id: number;
+	unitId: number;
+	text: string;
+	photoIds: number[];
+}
+export const photoPoints = defineCollector<
+	{ orderIds: readonly number[]; runner: Runner },
+	{
+		points: PhotoPoint[];
+		link: (tx: Transaction, pointId: number, photoIds: number[]) => Promise<void>;
+	}
+>("orders.photoPoints", { onError: "fail" });

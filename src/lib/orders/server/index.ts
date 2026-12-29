@@ -33,3 +33,5 @@ export { engineerAvailability } from "./availability.ts";
 export { proposeWorkDraft, reportToolsFor } from "./propose-work-draft.ts";
 export { workDraftTextLimit } from "./work-draft.ts";
 export { serviceReport, sharedReportSite } from "./service-report.ts";
+
+export { pointsForPhotos } from "./photo-context.ts";

@@ -17,6 +17,7 @@
 		units,
 		href,
 		showSite,
+		action,
 		title,
 		children,
 	}: {
@@ -25,6 +26,7 @@
 		href?: (unit: U) => string;
 		/** Whether each line names its unit's site; by default, when they're at more than one. */
 		showSite?: boolean;
+		action?: Snippet<[U]>;
 		/** A unit's title instead of the plain one, e.g. the office's `EquipmentLink`. */
 		title?: Snippet<[U]>;
 		/** Lines below a unit, e.g. its warranty. */
@@ -42,19 +44,22 @@
 		{#snippet below()}
 			{@render children?.(unit)}
 		{/snippet}
-		<li>
-			<UnitRow
-				{unit}
-				href={href?.(unit)}
-				number={units.length > 1 ? index + 1 : undefined}
-				extras={{
-					category: unit.category,
-					site: sited ? unit.site.name : null,
-					location: unit.location,
-				}}
-				title={title && ownTitle}
-				children={children && below}
-			/>
+		<li class="flex items-center gap-2">
+			<div class="min-w-0 flex-1">
+				<UnitRow
+					{unit}
+					href={href?.(unit)}
+					number={units.length > 1 ? index + 1 : undefined}
+					extras={{
+						category: unit.category,
+						site: sited ? unit.site.name : null,
+						location: unit.location,
+					}}
+					title={title && ownTitle}
+					children={children && below}
+				/>
+			</div>
+			{@render action?.(unit)}
 		</li>
 	{/each}
 </ol>

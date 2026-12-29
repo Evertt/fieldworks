@@ -16,7 +16,7 @@ Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebrui
 
 Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.
 
-Een klantcontact dat maar een deel van de vestigingen van de opdracht mag zien, ziet alleen de eigen apparaten en bijbehorende keuringsresultaten. De omschrijving, klantreferentie, opmerkingen, reden voor een ontbrekende handtekening, uren, materiaallijst, foto’s en gedeelde opdrachtdocumenten gelden voor de hele opdracht en blijven dan verborgen.
+Een klantcontact dat maar een deel van de vestigingen van de opdracht mag zien, ziet alleen de eigen apparaten en bijbehorende keuringsresultaten. De omschrijving, klantreferentie, opmerkingen, reden voor een ontbrekende handtekening, uren, materiaallijst, foto’s zonder apparaat en gedeelde opdrachtdocumenten gelden voor de hele opdracht en blijven dan verborgen.
 
 **Arbeid op de opdracht** toont de ingevulde uren. Registreer je alleen reistijd, dan blijven die uren staan. De eerste registratie van gewerkte uren vervangt de ingevulde uren. Controleer het oude en nieuwe teamtotaal op de knop voordat je opslaat. Laat **Terugrit** uit als je doorrijdt naar de volgende klant. Zet de terugrit aan om de tijd en afstand apart in te vullen of kies **Zelfde rit terug** om beide over te nemen. Controleer het reistotaal voordat je opslaat. Zet je de terugrit uit, dan tellen beide waarden niet meer mee.
 
@@ -76,7 +76,7 @@ Vier schermen tonen het, en geen twee precies hetzelfde:
   monteur met zijn volledige naam. De apparaten staan erop zoals de klant ze ziet.
 
 Bij elke foto staat op de werkbon het nummer, wanneer de foto is toegevoegd en, indien bekend,
-wie dat deed. De foto's zelf blijven bij de opdracht.
+wie dat deed. Bij de foto’s staan de gedeelde bijschriften. Klantcontacten zien gedeelde foto’s van apparaten op hun eigen vestigingen. Interne labels en de afbeeldingen zelf staan niet op de werkbon.
 
 Een monteur kan ook terugkijken. **Eerder werk hier** bij zijn opdracht toont wat er eerder voor die
 klant is gedaan, door hemzelf of een collega: de notities, de apparaten, wie het deed en de gebruikte
@@ -180,8 +180,8 @@ Claude de notities en bevindingen als gegevens en schrijft het oordeel, de reden
 vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={84}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={458}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={85}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={465}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={219} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={315} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

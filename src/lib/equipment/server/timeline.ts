@@ -173,7 +173,10 @@ async function coreEntries(
 					.from(engineer)
 					.where(and(inTenant(engineer), inList(engineer.id, engineerIds)))
 			: [],
-		photosOf(orders.map((each) => each.id)),
+		photosOf(
+			orders.map((each) => each.id),
+			{ unitIds: [query.unit.id] },
+		),
 	]);
 	const engineerName = new Map(engineers.map((each) => [each.id, each.name]));
 	const seenPhotos = new Set([...photos.values()].flat().map((photo) => photo.id));
