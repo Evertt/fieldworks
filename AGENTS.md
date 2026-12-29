@@ -25,7 +25,8 @@ its result after pushing. It skips a push that only changes `docs/`, which needs
 either, unless you rename or remove a file there: the wiki links to some, so run
 `src/tests/unit/wiki/links.spec.ts`. Parallel agents that edit code each work in their own
 worktree: rename its branch after the task, then `git worktreeinclude apply` (`.env`) and
-`pnpm install`.
+`pnpm install`. With a matching lockfile, install seeds a linked worktree's missing Vite Task and
+Vitest caches from the main checkout. They are separate copies, so worktrees can run in parallel.
 
 ## Where things live
 

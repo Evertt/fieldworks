@@ -2,8 +2,8 @@
  * How Paraglide compiles the messages (`project.inlang`) into JavaScript, shared by the Vite plugin
  * (`vite.config.ts`) and `pnpm generate` (`scripts/generate.ts`).
  *
- * Paraglide writes a folder of modules, and every Vite instance (dev server, build, each Vitest
- * project, the end-to-end tests' build) compiles it anew when it starts. It writes only the files
+ * Paraglide writes a folder of modules. Vite compiles it on startup unless the fast run or CI
+ * already prepared the same layout. Paraglide writes only the files
  * whose content changed, in place, so writers that agree leave the folder alone, and readers never
  * see it change. There are two layouts, so two folders, each with writers that agree:
  *

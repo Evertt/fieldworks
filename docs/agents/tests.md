@@ -29,12 +29,20 @@ configuration and runs every test. The check job restores Vite Task's cache for
 first. In CI, installation already did that. Use `pnpm exec vp run --last-details` just after a
 check to see which steps ran and why.
 
+**New worktrees**. `pnpm install` runs `scripts/seed-caches.ts` before generation. With the same
+lockfile, a linked worktree starts with private copies of the main checkout's Vite Task and
+Vitest module caches. Existing caches stay in place. A missing cache just makes the first run
+cold. The Vitest patch makes project paths in the cache key relative and updates the file names
+on read. A transform that embeds the other checkout's path must be compiled again. Keep this
+check when upgrading Vitest. The fast run and CI reuse the generated translations. The plugin
+still compiles them in watch mode and builds the per-message layout for production.
+
 The six end-to-end shards download the same preview from the current workflow run
 (`.github/workflows/e2e.yml`). Dates builds a separate preview at each `TEST_NOW`. Only these
 jobs set `E2E_PREBUILT=1`. Run locally with it unset so the tests build the current checkout.
 Every shard and retry still makes fresh databases, file stores and sessions.
 
-**Paraglide's messages**: every Vite instance compiles them when it starts, into a folder per
+**Paraglide's messages**: Vite and `compile-messages` agree on one folder per
 layout (`scripts/paraglide.ts`): the unit and component tests, the dev server and `pnpm generate`
 write `src/lib/paraglide` (a module per language), the production builds, the e2e one included,
 `.svelte-kit/paraglide` (a module per message, as deployed). Writers of one folder agree, so they

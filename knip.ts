@@ -55,7 +55,8 @@ const config: KnipConfig = {
 	// compiler, and says so when no project pattern mentions the extension. There are no Vue files.)
 	project: ["src/**/*.{ts,svelte,css,vue}", "scripts/**/*.ts", "cloudflare/*.ts", "*.ts"],
 	// `cloudflare:workers` is the Workers runtime's own module, not a package.
-	ignoreDependencies: ["cloudflare"],
+	// Vite Task runs svelte-check through env in vite.config.ts, outside package.json.
+	ignoreDependencies: ["cloudflare", "svelte-check"],
 	// The worker SvelteKit's adapter writes, which exists only after `pnpm build:cloudflare` (not in
 	// CI); typed by `cloudflare/kit-worker.d.ts`.
 	ignoreUnresolved: ["#kit-worker"],

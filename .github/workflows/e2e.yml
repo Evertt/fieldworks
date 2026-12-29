@@ -74,4 +74,5 @@ jobs:
       # Pass TEST_NOW and E2E_PREBUILT through to the retry too. Vite Task filters them out.
       - run: node scripts/test.ts --project e2e --shard=${{ matrix.shard }}/6
         env:
+          PARAGLIDE_PREBUILT: "true"
           E2E_PREBUILT: ${{ steps.preview.outcome == 'success' && '1' || '0' }}

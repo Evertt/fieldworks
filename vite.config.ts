@@ -171,6 +171,66 @@ export default defineConfig({
 			tasks: true,
 		},
 		tasks: {
+			// A directory scan sees different local tools and build products in every
+			// worktree. Fingerprint the files the checks use, including generated types.
+			"check:style": {
+				command: "vp check",
+				cache: {
+					input: [
+						"**/*",
+						"!**/node_modules/**",
+						"!.git/**",
+						"!.claude/**",
+						"!.agents/**",
+						"!.github/**",
+						"!.opencode/**",
+						"!**/.DS_Store",
+						"!.codegraph/**",
+						"!.vscode/mcp.json",
+						"!src-tauri/{target,gen}/**",
+						"!{build,build-mobile,.wrangler,.photos,.trial,.mutator,.bug-reports}/**",
+						"!*.db*",
+						"!.dev.vars",
+						"!.svelte-kit/**",
+						".svelte-kit/types/**",
+						// Only settings.json is tracked. Inlang writes its own metadata.
+						"!project.inlang/{cache,.lix}/**",
+						"!project.inlang/{.gitignore,.meta.json,README.md}",
+					],
+				},
+			},
+			"check:app": {
+				// Kit calls loadEnv with an empty prefix. Vite's Node client reports even
+				// the runner ID and the task's absolute PATH as inputs. Use the explicit
+				// environment below for this check, alongside the project's .env files.
+				command: "env -u VP_RUN_NODE_CLIENT_PATH svelte-check",
+				cache: {
+					env: [
+						"CI",
+						"TZ",
+						"NODE_OPTIONS",
+						"NODE_ENV",
+						"ADAPTER",
+						"MOBILE_BACKEND",
+						"PUBLIC_*",
+						"VITE_*",
+					],
+					input: [
+						"src/**",
+						"scripts/**",
+						"cloudflare/**/*.ts",
+						"messages/**/*.json",
+						"project.inlang/settings.json",
+						"*.ts",
+						"*.json",
+						"pnpm-*.yaml",
+						"patches/**",
+						".env*",
+						".svelte-kit/types/**",
+						"!**/.DS_Store",
+					],
+				},
+			},
 			"compile-messages": {
 				command: [
 					"paraglide-js compile",
@@ -316,14 +376,18 @@ export default defineConfig({
 		// ~2,900 modules for 6, or back, broke what was reading it (a dev server, the tests, another
 		// build). `paraglideOutput` points `#lib/paraglide/…` at the folder. See scripts/paraglide.ts.
 		paraglideOutput(import.meta.dirname),
-		paraglideVitePlugin({
-			...paraglideOptions,
-			strategy: [...paraglideOptions.strategy],
-			outputStructure: paraglideOutputStructure(),
-			outdir: paraglideOutdirs[paraglideOutputStructure()],
-			// The type check reads the dev layout's (`pnpm generate` writes them too).
-			emitTsDeclarations: paraglideOutputStructure() === "locale-modules",
-		}),
+		// In the fast run Vite Task already checked the same inputs. Paraglide's own
+		// plugin cache contains absolute paths and always misses in a fresh worktree.
+		process.env.PARAGLIDE_PREBUILT === "true" && paraglideOutputStructure() === "locale-modules"
+			? undefined
+			: paraglideVitePlugin({
+					...paraglideOptions,
+					strategy: [...paraglideOptions.strategy],
+					outputStructure: paraglideOutputStructure(),
+					outdir: paraglideOutdirs[paraglideOutputStructure()],
+					// The type check reads the dev layout's (`pnpm generate` writes them too).
+					emitTsDeclarations: paraglideOutputStructure() === "locale-modules",
+				}),
 	]),
 	test: {
 		expect: { requireAssertions: true },

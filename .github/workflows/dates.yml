@@ -65,6 +65,8 @@ jobs:
       # `pnpm test`'s script, which runs a failed file once more (as in CI), but not through
       # `vp run test`: Vite Task gives a script only the common variables, not TEST_NOW.
       - run: node scripts/test.ts --project 'server-*'
+        env:
+          PARAGLIDE_PREBUILT: "true"
 
   e2e:
     name: End-to-end tests at ${{ matrix.at.now }} (${{ matrix.at.why }})
