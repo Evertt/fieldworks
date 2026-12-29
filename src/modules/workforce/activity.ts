@@ -3,7 +3,7 @@ import { resolve } from "$app/paths";
 
 // Only types from `#lib/activity/index.ts`: it imports the modules, and so this file, in turn.
 import type { SubjectType } from "#lib/activity/index.ts";
-import { formatMinutes, formatStoredDay } from "#lib/i18n/index.ts";
+import { formatMinutes, formatStoredDay, formatStoredMoment } from "#lib/i18n/index.ts";
 
 const week = () => resolve("/(app)/(modules)/workforce");
 const settings = () => resolve("/(app)/(modules)/workforce/settings");
@@ -53,6 +53,22 @@ export const workforceSubjects = {
 			distance: { label: m.workforce_km },
 			correctionMinutes: { label: m.workforce_log_correction, format: duration },
 			description: { label: m.workforce_details },
+		},
+	},
+	workforce_journey: {
+		noun: m.workforce_actual,
+		href: week,
+		fields: {
+			day: { label: m.workforce_day, format: formatStoredDay },
+			minutes: { label: m.workforce_log_travel, format: duration },
+			distance: { label: m.workforce_km },
+			startedAt: { label: m.workforce_start, format: formatStoredMoment },
+			endedAt: { label: m.workforce_end, format: formatStoredMoment },
+			source: {
+				label: m.workforce_source,
+				format: (value: unknown) =>
+					value === "skipped" ? m.workforce_skipped() : m.workforce_manual(),
+			},
 		},
 	},
 	workforce_absence: {

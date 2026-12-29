@@ -188,6 +188,42 @@ describe("photos added later", () => {
 				{ unit: units[1].id, phase: "after" },
 			]);
 		await expect.poll(() => card.locator("[data-photo-group]").count()).toBe(2);
+		for (const phase of ["", "after"]) {
+			await choose(0, phase);
+			await send();
+			await expect.poll(() => card.locator("[data-order-photo]").count()).toBe(phase ? 4 : 3);
+		}
+		const pair = card.locator("[data-photo-pair]");
+		await pair.waitFor();
+		const photos = await photosOf(order.id);
+		expect(
+			await pair
+				.locator("[data-order-photo]")
+				.evaluateAll((images) => images.map((image) => image.getAttribute("data-order-photo"))),
+		).toEqual([String(photos[0].id), String(photos[3].id)]);
+		await pair.locator(`[data-edit-photo="${photos[3].id}"]`).click();
+		const dialog = page.getByRole("dialog");
+		const caption = dialog.getByLabel("Caption for the customer");
+		const suggestion = `${units[0].serial} after the work`;
+		expect(await caption.inputValue()).toBe("");
+		await dialog.getByRole("button", { name: `Use “${suggestion}”` }).click();
+		expect(await caption.inputValue()).toBe(suggestion);
+		await app.submit(dialog.getByRole("button", { name: "Save" }));
+		await pair.getByText(suggestion).waitFor();
+		const edit = pair.locator(`[data-edit-photo="${photos[3].id}"]`);
+		await edit.click();
+		await dialog.getByLabel("Unit", { exact: true }).selectOption(String(units[1].id));
+		expect(await caption.inputValue()).toBe("");
+		await dialog.getByLabel("Unit", { exact: true }).selectOption(String(units[0].id));
+		await caption.fill("View from the loading dock");
+		await app.submit(dialog.getByRole("button", { name: "Save" }));
+		await pair.getByText("View from the loading dock").waitFor();
+		await edit.click();
+		await dialog.getByLabel("When", { exact: true }).selectOption("");
+		expect(await caption.inputValue()).toBe("View from the loading dock");
+		await app.submit(dialog.getByRole("button", { name: "Save" }));
+		await pair.waitFor({ state: "detached" });
+		expect(await photosOf(order.id)).toEqual(photos);
 	});
 
 	test("without JavaScript, the office adds a photo as it is", async () => {

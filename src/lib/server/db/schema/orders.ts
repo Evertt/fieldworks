@@ -17,8 +17,17 @@ import {
 } from "#lib/models.ts";
 
 import { user } from "../auth.schema.ts";
-import { createdAt, day, moment, tenantRef, tenantTable } from "../columns.ts";
+import {
+	createdAt,
+	day,
+	moment,
+	optionalTenantColumns,
+	optionalTenantRef,
+	tenantRef,
+	tenantTable,
+} from "../columns.ts";
 import { customer, customerSite } from "./customers.ts";
+import { depot } from "./depots.ts";
 import { engineer } from "./engineers.ts";
 import { equipment } from "./equipment.ts";
 
@@ -278,6 +287,22 @@ export const orderTime = tenantTable(
 		tenantRef(table, table.engineerId, engineer),
 	],
 	{ referenced: true },
+);
+
+/** A declared drive back, even when the engineer selected no business base.
+ * No declaration is inferred from the four numeric fields on an older entry. */
+export const orderTimeReturn = tenantTable(
+	"order_time_return",
+	{
+		entryId: integer("entry_id").primaryKey(),
+		...optionalTenantColumns("depot"),
+	},
+	(t) => [
+		tenantRef(t, t.entryId, orderTime, { onDelete: "cascade" }),
+		index("order_time_return_entry").on(t.organizationId, t.entryId),
+		...optionalTenantRef(t, "depot", depot),
+	],
+	{ key: "own" },
 );
 
 /** One manually entered leg. The versioned business route key contains no coordinates. */

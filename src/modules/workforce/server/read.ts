@@ -9,14 +9,16 @@ import { viewerAs, type Viewer } from "#lib/server/access/viewer.ts";
 import { editVersion } from "#lib/server/activity/version.ts";
 import { engineersOwn, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { engineer, order, orderTime } from "#lib/server/db/schema.ts";
+import { depot, engineer, order, orderTime, orderTimeReturn } from "#lib/server/db/schema.ts";
 
 import { dailyMinutes, defaults, leaveDays } from "../leave.ts";
 import { compare, absence, covers } from "../model.ts";
+import { returnLink } from "./journeys.ts";
 import {
 	workforceAbsence as away,
 	workforceContract as contract,
 	workforceTime as time,
+	workforceJourney as journey,
 	workforceOption as option,
 } from "./schema.ts";
 
@@ -138,16 +140,24 @@ export async function sheet(
 	// A planner sees that someone is away, not why, nor what it does to their balance or total.
 	const details = !!(await visible("workforce_absence", "read", viewer));
 	const planned = details ? [] : await planning({ start, end });
-	const [workers, choices, visits, other, records] = await Promise.all([
+	// Correcting the visit day also moves the same worker's leg. A removed or reassigned
+	// visit cannot move the original worker's confirmed travel to somebody else's sheet.
+	const journeyDay = sql<string>`coalesce(${orderTime.day},${journey.day})`;
+	const [workers, choices, visits, journeys, other, records] = await Promise.all([
 		roster(viewer, year),
 		options(),
 		db
 			.select({
 				entry: orderTime,
+				entryVersion: editVersion("order_time", orderTime.id),
+				declared: orderTimeReturn.entryId,
+				depot: depot.name,
 				number: sql<string | null>`case when ${orders} then ${order.number} end`,
 			})
 			.from(orderTime)
 			.innerJoin(...tenantJoin(order, orderTime.orderId))
+			.leftJoin(orderTimeReturn, returnLink)
+			.leftJoin(...tenantJoin(depot, orderTimeReturn.depotId))
 			.where(
 				and(
 					inTenant(orderTime),
@@ -157,6 +167,36 @@ export async function sheet(
 				),
 			)
 			.orderBy(asc(orderTime.workStart)),
+		db
+			.select({
+				id: journey.id,
+				version: editVersion("workforce_journey", journey.id),
+				engineerId: journey.engineerId,
+				entryId: journey.entryId,
+				day: journeyDay.mapWith(journey.day),
+				leg: journey.leg,
+				minutes: journey.minutes,
+				distance: journey.distance,
+				startedAt: journey.startedAt,
+				endedAt: journey.endedAt,
+				source: journey.source,
+			})
+			.from(journey)
+			.leftJoin(
+				orderTime,
+				and(
+					tenantJoin(orderTime, journey.entryId)[1],
+					eq(orderTime.engineerId, journey.engineerId),
+				),
+			)
+			.where(
+				and(
+					inTenant(journey),
+					await visibleOrNone("workforce_journey", "read", viewer),
+					gte(journeyDay, start.toString()),
+					lte(journeyDay, end.toString()),
+				),
+			),
 		db
 			.select({ ...getTableColumns(time), version: editVersion("workforce_time", time.id) })
 			.from(time)
@@ -205,6 +245,7 @@ export async function sheet(
 		(row) => row.engineerId,
 	);
 	const visitsByWorker = Map.groupBy(visits, (visit) => visit.entry.engineerId);
+	const journeysByWorker = Map.groupBy(journeys, (row) => row.engineerId);
 	const otherByWorker = Map.groupBy(other, (entry) => entry.engineerId);
 	const team = workers.map(({ weeklyIn, worker }) => {
 		const approved = approvedByWorker.get(worker.id) ?? [];
@@ -221,22 +262,56 @@ export async function sheet(
 		const days = Array.from({ length: start.until(end).days + 1 }, (_, i) => {
 			const date = start.add({ days: i });
 			const contracted = date.dayOfWeek > 5 ? 0 : dailyMinutes(weeklyIn(date.year));
+			const actuals = (journeysByWorker.get(worker.id) ?? []).filter((row) => row.day.equals(date));
 			const orders = (visitsByWorker.get(worker.id) ?? [])
 				.filter(({ entry }) => entry.day.equals(date))
-				.map(({ entry, number }) => ({
-					id: entry.id,
-					number,
-					minutes: payableMinutes(entry),
-					travel: entry.travelToMinutes + entry.travelBackMinutes,
-					distance: entry.distanceTo + entry.distanceBack,
+				.map(({ entry, number, entryVersion, declared, depot }) => {
+					const legs = (["outbound", "back"] as const).map((leg) => {
+						const actual =
+							actuals.find((row) => row.entryId === entry.id && row.leg === leg) ?? null;
+						const back = leg === "back";
+						const statedMinutes = back ? entry.travelBackMinutes : entry.travelToMinutes;
+						const statedDistance = back ? entry.distanceBack : entry.distanceTo;
+						return {
+							entryId: entry.id,
+							entryVersion,
+							leg,
+							actual,
+							declared: back && !!declared,
+							depot: back ? depot : null,
+							statedMinutes,
+							statedDistance,
+							minutes: actual?.minutes ?? statedMinutes,
+							distance: actual?.distance ?? statedDistance,
+						};
+					});
+					return {
+						id: entry.id,
+						number,
+						legs,
+						workStart: entry.workStart,
+						workEnd: entry.workEnd,
+						breakMinutes: entry.breakMinutes,
+						minutes: payableMinutes(entry),
+						travel: legs[0].minutes + legs[1].minutes,
+						distance: legs[0].distance + legs[1].distance,
+					};
+				});
+			// A removed or reassigned entry no longer supplies an estimate. Keep confirmed measures alone.
+			const standalone = actuals
+				.filter((a) => !orders.some((o) => o.id === a.entryId) && (a.minutes || a.distance))
+				.map(({ entryId: _entryId, ...a }) => ({
+					...a,
+					travel: a.minutes ?? 0,
+					distance: a.distance ?? 0,
 				}));
 			const entries = (otherByWorker.get(worker.id) ?? []).filter((entry) =>
 				entry.day.equals(date),
 			);
 			const items = [...orders, ...entries];
 			const work = items.reduce((n, e) => n + e.minutes, 0);
-			const travel = items.reduce((n, e) => n + e.travel, 0);
-			const distance = items.reduce((n, e) => n + e.distance, 0);
+			const travel = [...items, ...standalone].reduce((n, e) => n + e.travel, 0);
+			const distance = [...items, ...standalone].reduce((n, e) => n + e.distance, 0);
 			const sick =
 				compare(date, today) <= 0 && approved.some((a) => a.kind === "sickness" && covers(a, date));
 			const absence = leave.get(date.toString()) ?? (sick ? contracted : 0);
@@ -244,6 +319,7 @@ export async function sheet(
 				date,
 				contracted,
 				orders,
+				standalone,
 				entries,
 				work,
 				travel,

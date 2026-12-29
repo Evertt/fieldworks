@@ -19,7 +19,15 @@ For training or workshop duties choose **Log other work**. Enter minutes or a st
 Add travel separately. Editing a timed entry keeps its imported correction. Switching to minutes replaces the corrected total. You can correct or delete your own entries.
 
 The week starts on Monday. Work, travel and paid absence count towards your contract hours.
-The office can expand each name and download a week or calendar month as CSV. Managers can log and correct other work, leave and illness. Saving leave here approves it. Durations in the file are minutes.
+The office can expand each name and download a week or calendar month as a spreadsheet. Managers can log and correct other work, leave and illness. Saving leave here approves it. Durations in the file are minutes.
+
+## Correct your travel
+
+Use **Correct travel** next to your outbound or return journey. Enter the actual minutes, both times, or the distance. Leave a measure blank to keep the figure from the order. Enter zero to count nothing for that measure. You can correct your own journeys after signing. The customer’s work order, charges and invoice stay the same.
+
+If you saved a return but went straight to another customer, select **Return journey not made** and save. This sets both figures to zero in Hours. Choose **Use order figures** to undo the correction. If you did drive back, leave the return in place. Older visits without an explicit return still allow manual corrections.
+
+For a separate company journey, choose **Log other work** and fill in just travel minutes or kilometres. If the office removes a visit, your confirmed travel stays on the day. Restoring the visit links it again and counts it once.
 
 ## Time away
 

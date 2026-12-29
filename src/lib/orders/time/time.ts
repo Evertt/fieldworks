@@ -118,6 +118,7 @@ const timeFields = v.object({
 	/** Versioned route keys, only when this engineer entered the kilometres by hand. */
 	manualTo: v.optional(v.string()),
 	manualBack: v.optional(v.string()),
+	declaredReturn: v.optional(v.union([v.literal("other"), v.literal(""), id()])),
 	extraMinutes: minutes(),
 	extraDescription: omittableText(500),
 	extraUnforeseen: v.optional(v.boolean(), false),

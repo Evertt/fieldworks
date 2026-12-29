@@ -20,6 +20,7 @@
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
+	import { locales } from "#lib/paraglide/runtime.js";
 
 	import type { assignPhoto } from "../photos.remote.ts";
 	import type { OrderPhoto } from "../photos.ts";
@@ -61,7 +62,36 @@
 	);
 	const choices = $derived(points.map((p) => ({ value: String(p.id), label: p.text })));
 
+	// Only a chosen unit and an explicit phase can supply a customer caption.
+	// Keep the private point label out, even when it identifies a clear pair.
+	const suggestion = $derived.by(() => {
+		if (!unit || missingUnit || missingPoint) return;
+		const serial = unit.serialNumber;
+		switch (fields.phase.value() ?? photo?.phase) {
+			case "before":
+				return m.orders_photo_caption_before({ serial });
+			case "after":
+				return m.orders_photo_caption_after({ serial });
+		}
+	});
+	let copied = $state(
+		untrack(() => {
+			if (!photo?.caption || !unit || !photo.phase) return;
+			const serial = unit.serialNumber;
+			const label =
+				photo.phase === "before" ? m.orders_photo_caption_before : m.orders_photo_caption_after;
+			return locales.some((locale) => photo.caption === label({ serial }, { locale }))
+				? photo.caption
+				: undefined;
+		}),
+	);
+	function resetSuggestion() {
+		if (copied && (fields.caption.value() ?? photo?.caption) === copied) fields.caption.set("");
+		copied = undefined;
+	}
+
 	function choose(value: string) {
+		resetSuggestion();
 		unit = options.units.find((u) => String(u.id) === value);
 		pointId = undefined;
 	}
@@ -109,6 +139,7 @@
 			{ value: "after", label: m.orders_photo_after() },
 		]}
 		value={photo?.phase}
+		onchange={resetSuggestion}
 	/>
 </div>
 {#if choices.length || missingPoint}
@@ -139,4 +170,16 @@
 		value={photo?.caption}
 		description={unit ? m.orders_photo_shared_unit() : m.orders_photo_shared_order()}
 	/>
+	{#if suggestion && !(fields.caption.value() ?? photo?.caption)}
+		<Button
+			type="button"
+			variant="outline"
+			class="h-auto min-h-11 wrap-anywhere whitespace-normal"
+			onclick={() => {
+				if (!suggestion) return;
+				copied = suggestion;
+				fields.caption.set(suggestion);
+			}}>{m.orders_photo_use_caption({ caption: suggestion })}</Button
+		>
+	{/if}
 {/if}

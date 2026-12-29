@@ -161,7 +161,9 @@ export const saveTime = (
 		const workMinutes = duration(input.start, input.end, input.minutes);
 		const correctionMinutes = input.start ? (before?.correctionMinutes ?? 0) : 0;
 		const minutes = payableMinutes({ workMinutes, extraMinutes: 0, correctionMinutes });
-		if (!workMinutes || minutes <= 0 || minutes + input.travel > 1440)
+		const travelOnly =
+			!input.start && !input.end && !input.minutes && (input.travel || input.distance);
+		if (!travelOnly && (!workMinutes || minutes <= 0 || minutes + input.travel > 1440))
 			throw new Refused(m.workforce_bad_time());
 		const values = {
 			...input,
