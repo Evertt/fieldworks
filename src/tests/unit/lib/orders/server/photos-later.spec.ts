@@ -330,6 +330,43 @@ describe("an engineer's photo context", () => {
 		expect(files()).toEqual(stored);
 	});
 
+	test("a phase is private until a caption is chosen, and unpairing preserves the approved caption and file", async () => {
+		const source = await atUnit();
+		expect((await upload({ ...source, phase: "before" })).status).toBe(200);
+		const photo = (await mine()).photos.at(-1)!;
+		const customer = async () =>
+			(await as(riedel, () => data(getPortalOrder, order.number))).order.photos.find(
+				(p) => p.id === photo.id,
+			);
+		expect(await customer()).not.toHaveProperty("caption");
+		const stored = await photosOfOrder();
+		const serial = await value<string>("select serial_number from equipment where id=?", [
+			order.unitId,
+		]);
+		const caption = serial + " before the work";
+		for (const phase of ["before", ""]) {
+			const shown = (await mine()).photos.find((p) => p.id === photo.id)!;
+			expect(
+				(
+					await as(lev, () =>
+						submit(assignPhoto, {
+							id: String(photo.id),
+							version: String(shown.version),
+							orderId: String(order.id),
+							...source,
+							phase,
+							caption,
+						}),
+					)
+				).status,
+			).toBe(200);
+			expect((await customer())?.caption).toBe(caption);
+			expect(await photosOfOrder()).toEqual(stored);
+		}
+		expect((await mine()).photos.at(-1)).not.toHaveProperty("phase");
+		expect((await remove(lev, photo.id)).status).toBe(200);
+	});
+
 	test("keeps one file, validates the point again and changes just one photo", async () => {
 		const source = await atUnit();
 		const checklist = await value<number>(
