@@ -16,16 +16,16 @@ interface Exception {
 }
 
 /** A condition that finds a row by `column`. */
-const by = (column: string) => new RegExp(`"${column}"\\s*=\\s*\\?`);
+const by = (column: string) => new RegExp(`"(?:${column})"\\s*=\\s*\\?`);
 
 /**
  * The statements that are right without a tenant. Add one only for a statement that can't know its
  * tenant, or that is about all of them; otherwise add the condition.
  */
 const exceptions: readonly Exception[] = [
-	// What tells the tenant: a sticker's code, an integration's token. Both can't be guessed.
-	{ table: "equipment", statement: by("qr_token") },
-	{ table: "equipment_location", statement: by("qr_token") },
+	// What tells the tenant: a sticker's code (`findQrTargets()`), an integration's token.
+	{ table: "equipment", statement: by("qr_token|old_qr_code") },
+	{ table: "equipment_location", statement: by("qr_token|old_qr_code") },
 	{ table: "integration_token", statement: by("token_hash") },
 	// A browser has one push address, which moves with it to another organization.
 	{ table: "push_subscription", statement: by("endpoint") },

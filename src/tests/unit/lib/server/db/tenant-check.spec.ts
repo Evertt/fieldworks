@@ -56,9 +56,10 @@ describe("the exceptions", () => {
 	const tables = new Set(["equipment", "customer", "order"]);
 
 	it("lets a unit be found by its QR code, and only the unit", () => {
-		expect(tablesWithoutTenant('select 1 from "equipment" where "qr_token" = ?', tables)).toEqual(
-			[],
-		);
+		for (const code of ["qr_token", "old_qr_code"]) {
+			const query = `select 1 from "equipment" where "equipment"."${code}" = ?`;
+			expect(tablesWithoutTenant(query, tables)).toEqual([]);
+		}
 		expect(
 			tablesWithoutTenant(
 				'select 1 from "equipment" join "customer" on true where "equipment"."qr_token" = ?',

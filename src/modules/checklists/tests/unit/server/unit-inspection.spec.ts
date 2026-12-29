@@ -4,9 +4,9 @@
  * (`inspectionSql()`): the same, also when its newest completed inspection has no last valid day
  * (which completing one always sets), which both pass over.
  */
-import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vite-plus/test";
 
+import { idInTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { equipment } from "#lib/server/db/schema.ts";
 import { getUnitChecklists } from "#modules/checklists/checklists.remote.ts";
@@ -20,7 +20,7 @@ const statuses = (unit: { id: number; serial: string }) =>
 		const [{ bucket }] = await db
 			.select({ bucket: inspectionSql().bucket })
 			.from(equipment)
-			.where(eq(equipment.id, unit.id));
+			.where(idInTenant(equipment, unit.id));
 		return { page: page.status, sql: bucket, validUntil: page.validUntil?.toString() ?? null };
 	});
 
