@@ -17,6 +17,8 @@ Under **Set a different departure or arrival**, choose **Departure depot**, **Ar
 
 The trip keeps the link until the depot or trip is deleted. Anyone who can see the trip sees the current depot name. If the depot is removed, its original name stays on the trip as text. Only an assigned crew member working at the first stop on its first day gets the departure depot for that visit. The arrival depot applies to the last stop on its last day. Signing up or working only at a middle stop gives you neither.
 
+In the [travel pilot](/wiki/orders/work-record), the app calculates each direction separately. Even when you return to the same depot, the trip back can be longer. Review the figures before saving time.
+
 ## Join a trip
 
 Open the **Trips** tab in the app and choose **I’m available**. You can withdraw until the office assigns you. The bell tells you when you join the crew. Open a stop to see the order or navigate to your next visit. You only see the stops you still work on.

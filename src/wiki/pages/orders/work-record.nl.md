@@ -22,7 +22,11 @@ Een klantcontact dat maar een deel van de vestigingen van de opdracht mag zien, 
 
 Rijd je op dagen met één klus meestal meteen terug? Onder **Terugrit** kun je die keuze op dit apparaat onthouden voor je account en organisatie. Bij een volgende stop, onduidelijke planning of extra tijdregistratie telt de app de terugrit niet automatisch mee. Zet de voorkeur op dezelfde plek uit om toekomstige voorstellen te wijzigen.
 
-Kies bij **Reizen** je vertrekpunt. Een gekoppelde rit kan een standplaats voorstellen. Begint en eindigt de rit daar? Controleer dan de overgenomen terugrit. Na een klus kan de app de vorige klant voorstellen. Voor de eerste klus van de dag kun je een vaste standplaats onthouden. Voor thuis of een ander vertrekpunt hoef je geen privéadres in te vullen. Kies bij meerdere locaties waar je afspreekt. Vul de kilometers zelf in.
+Kies bij **Reizen** je vertrekpunt. Een gekoppelde rit kan een standplaats voorstellen. Na een klus kan de app de vorige klant voorstellen. Voor de eerste klus van de dag kun je een vaste standplaats onthouden. Voor thuis of een ander vertrekpunt hoef je geen privéadres in te vullen. Kies bij meerdere locaties waar je afspreekt.
+
+Doet je organisatie mee aan de proef? Dan kan de app de kilometers voor de heenreis en terugrit apart schatten. De tijd tussen vertrek en de start van het werk gaat voor de geschatte reistijd. Controleer het voorstel bij je eerste tijdregistratie van de dag op deze opdracht of kies **Tijd en reis controleren** voor je tekent. Je kunt elk getal wijzigen of wissen. Een latere schatting laat jouw invoer staan. Is de afstand onbekend? Vul dan zelf de kilometers in. Een rit korter dan 500 meter telt als 0 km. Alleen wat je opslaat telt mee.
+
+Voor de routeberekening ontvangt de eigen routeserver van je organisatie alleen de twee zakelijke kaartspelden en de routeopties. Een berekende route blijft maximaal vijf minuten in het servergeheugen. De app volgt je telefoon niet. Als je organisatie ook **Eerdere ritten** gebruikt, kan de app bij een ontbrekende route een afstand voorstellen op basis van minstens drie dagen waarop je voor dezelfde rit ongeveer evenveel kilometers invulde. De app bewaart hiervoor maximaal 90 dagen de verwijzingen naar de zakelijke locaties, de richting, de dag, de kilometers en de koppeling met je tijdregistratie. Alleen je eigen handmatig ingevulde afstanden tellen mee. Een schatting overnemen levert geen nieuw voorbeeld op.
 
 Telt je bedrijf kilometers per voertuig en reed je mee? Kies **Meegereden met** bij de naam van je collega. Die optie verschijnt als één collega de heenreis heeft geregistreerd. Je neemt de minuten van de heenreis over en je afstand wordt nul. Vul de terugrit apart in. Telt je bedrijf kilometers per persoon, vul dan je eigen afstand in.
 
@@ -161,6 +165,6 @@ via `createOrders()`, dat het vastlegt in het logboek.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={84}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={458}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={296} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

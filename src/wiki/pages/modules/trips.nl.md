@@ -13,6 +13,8 @@ Kies bij **Ander vertrek of andere aankomst instellen** een **Standplaats bij ve
 
 De koppeling blijft bestaan tot je de standplaats of de rit verwijdert. Iedereen die de rit kan zien, ziet de huidige naam van de standplaats. Verwijder je de standplaats, dan blijft de oorspronkelijke naam als tekst op de rit staan. De standplaats bij vertrek geldt alleen voor ingedeelde monteurs die op de eerste dag bij de eerste stop werken. Die bij aankomst geldt voor de laatste dag van de laatste stop. Heb je je alleen aangemeld of werk je alleen bij een tussenstop? Dan geldt geen van beide voor jou.
 
+Bij de proef met [reistijd en kilometers](/wiki/orders/work-record) berekent de app beide richtingen apart. Ook als je naar dezelfde standplaats terugrijdt, kan de terugrit langer zijn. Controleer de cijfers voordat je de tijd opslaat.
+
 ## Meerijden
 
 Open de tab **Ritten** in de app en kies **Ik ben beschikbaar**. Je kunt je aanmelding intrekken tot kantoor je inplant. Via de bel hoor je wanneer je bent ingedeeld. Open een stop om de opdracht te bekijken of navigeer naar het volgende bezoek. Je ziet alleen de stops waar je nog aan werkt.

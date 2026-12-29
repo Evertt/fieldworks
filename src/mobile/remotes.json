@@ -506,6 +506,7 @@
 	"src/routes/(field)/my/earlier.remote.ts#getEarlierOrder",
 	"src/routes/(field)/my/earlier.remote.ts#getEarlierOrders",
 	"src/routes/(field)/my/follow-up.remote.ts#followUp",
+	"src/routes/(field)/my/journey.remote.ts#estimateJourney",
 	"src/routes/(field)/my/journey.remote.ts#getMyJourney",
 	"src/routes/(field)/my/places.remote.ts#getMyLocation",
 	"src/routes/(field)/my/places.remote.ts#getMyUnit",

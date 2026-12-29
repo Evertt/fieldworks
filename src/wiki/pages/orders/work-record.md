@@ -26,7 +26,11 @@ A contact with access to only some of the sites on an order sees the units and i
 
 If you usually drive straight back on single-job days, you can remember that choice under **Return trip** on this device for your account and organization. A later stop, an unclear plan or another entry prevents an automatic return. Turn off the preference in the same place to change future suggestions.
 
-Choose a starting point under **Travel**. A linked trip can suggest a depot. If the trip starts and ends there, check the copied return. A recent job can suggest the previous customer. You can remember a depot for the first job of the day. Home and other starting points need no private address. For work at several sites, select the meeting site. Enter kilometres yourself.
+Choose a starting point under **Travel**. A linked trip can suggest a depot. A recent job can suggest the previous customer. You can remember a depot for the first job of the day. Home and other starting points need no private address. For work at several sites, select the meeting site.
+
+If your organization joins the pilot, the app can estimate outbound and return distances separately. Time between departure and starting work takes precedence over estimated travel time. Check the first entry for this job today or choose **Review time and travel** before signing. Change or clear any figure. A later estimate leaves your edits alone. If the distance is unknown, enter it yourself. Trips shorter than 500 metres round to 0 km. Only saved figures count.
+
+Your organization's private routing server receives the two business pins and routing options. The server keeps a computed route in memory for up to five minutes. The app does not track your phone. If your organization also enables **Previous trips**, the app can fill a missing distance from similar figures you entered on at least three days for the same drive. For up to 90 days it keeps the business location references, direction, date, kilometres and link to your time entry for this purpose. Only your own manually entered distances count. Accepting an estimate adds no example.
 
 If your company counts kilometres once per vehicle and you shared a van, choose **Rode with** beside your colleague's name. It appears when one colleague has recorded the outbound drive. It copies their minutes there and sets your outbound distance to zero. Enter the return separately. If your company counts each person's kilometres, enter your own distance.
 
@@ -154,6 +158,6 @@ answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders(
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={84}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={458}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={296} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

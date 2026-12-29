@@ -20,7 +20,7 @@
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import { SiteCard } from "#lib/customers/components.ts";
-	import { dayOf } from "#lib/dates.ts";
+	import { currentDay, dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import {
 		formatDate,
@@ -42,6 +42,7 @@
 	} from "#lib/orders/components.ts";
 	import {
 		fieldActions,
+		hasEntryOn,
 		jobSpan,
 		labourBasis,
 		plannedUntil,
@@ -64,7 +65,7 @@
 	import PhoneHeading from "../../../phone-heading.svelte";
 	import PhoneRows from "../../../phone-rows.svelte";
 	import FollowUp from "../follow-up.svelte";
-	import { getMyJourney } from "../journey.remote.ts";
+	import { estimateJourney, getMyJourney } from "../journey.remote.ts";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";
 	import type { PageProps } from "./$types";
@@ -78,6 +79,7 @@
 
 	// Set up the modules' form registry before the page's first await.
 	let partsChanged = $state(0);
+	let timeCard = $state.raw<ReturnType<typeof TimeCard>>();
 	let completion = $state.raw<ReturnType<typeof CompleteForm>>();
 	const firstEdit = provideVisitEdits(
 		() => partsChanged++,
@@ -377,16 +379,20 @@
 </div>
 
 <div class={on("time")} data-part>
-	<TimeCard
-		{order}
-		entries={data.time}
-		visit={data.visit}
-		travelDay={data.travelDay}
-		loadJourney={() => getMyJourney(String(order.id))}
-		owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
-		canAdd={actions.time}
-		size="lg"
-	/>
+	{#key [signing, me.noteOwner, data.noteOwner].join("/")}
+		<TimeCard
+			bind:this={timeCard}
+			{estimateJourney}
+			{order}
+			entries={data.time}
+			visit={data.visit}
+			travelDay={data.travelDay}
+			loadJourney={() => getMyJourney(String(order.id))}
+			owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
+			canAdd={actions.time}
+			size="lg"
+		/>
+	{/key}
 </div>
 
 <div class={on("work")} id="visit-work" data-part-work>
@@ -452,6 +458,11 @@
 					<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
 						<p>{m.portal_time_first()}</p>
 					</Callout>
+				{/if}
+				{#if actions.time && !hasEntryOn(currentDay(), data.time)}
+					<Button type="button" variant="outline" class="min-h-11" onclick={() => timeCard?.add()}>
+						<ClockIcon />{m.orders_route_review()}
+					</Button>
 				{/if}
 				{#if hasOutstanding}
 					<details

@@ -22,6 +22,7 @@
 	import { formatDate, formatMinutes } from "#lib/i18n/index.ts";
 
 	import type { TimeEntry } from "../server/work-record.ts";
+	import { legEstimate, type EstimateJourney } from "./estimates.svelte.ts";
 	import JourneyFields from "./journey-fields.svelte";
 	import {
 		canUseUsual,
@@ -51,6 +52,7 @@
 		visit = { departedAt: null, startedAt: null, completedAt: null },
 		travelDay,
 		loadJourney,
+		estimateJourney,
 		owner,
 		canAdd,
 		engineers,
@@ -61,6 +63,7 @@
 		visit?: Visit;
 		travelDay?: TravelDay | null;
 		loadJourney?: () => { current: Journey | undefined; error: unknown };
+		estimateJourney?: EstimateJourney;
 		owner?: string | null;
 		canAdd: boolean;
 		/** For the office: who may have worked. */
@@ -82,8 +85,9 @@
 	const latest = $derived(labourBasis(order.laborHours, entries));
 	let basis = $state.raw<ReturnType<typeof labourBasis>>();
 	let previous = $state.raw<TimeEntry>();
-	let outward = $state<number | null>(null);
-	let distance = $state<number | null>(null);
+	// Undefined accepts a proposal. Null is a deliberate blank.
+	let typedMinutes = $state<number | null>();
+	let typedDistance = $state<number | null>();
 	const ride = $derived(
 		!engineers && start && !start.id
 			? sharedRide(entries, fields.day.value() ?? start.day.toString())
@@ -93,6 +97,7 @@
 	const preference = $derived(owner && !engineers ? `usual-round-trip:${owner}` : null);
 	let usual = $state(false);
 	let decision = $state.raw<ReturnTrip>();
+	let sameBack = $state(false);
 	const itinerary = $derived(
 		!engineers &&
 			start &&
@@ -136,11 +141,17 @@
 		});
 	}
 
-	const trip = $derived(decision ?? proposal(choice, route?.route));
+	// A colleague already registered a vehicle. Let the engineer choose their own
+	// route or ride along before proposing a second vehicle's travel.
+	const shared = $derived(!!ride && !choice.origin && !choice.returnTo);
+	const trip = $derived(
+		decision ?? (shared ? { on: false, copy: false } : proposal(choice, route?.route)),
+	);
 
 	function choose(next: RouteChoice) {
 		if (!journey) return;
 		const updated = resolveJourney(journey, itinerary, next, usualDepot);
+		sameBack = false;
 		// A site correction keeps both legs. Only untouched figures can follow a changed route.
 		const changedEnd = next.returnTo !== choice.returnTo;
 		if (changedEnd || updated.origin !== route?.origin) {
@@ -151,13 +162,78 @@
 		}
 		choice = next;
 	}
-	const back = $derived(trip.copy && trip.minutes === undefined ? outward : trip.minutes);
+
+	const destination = $derived(
+		!shared &&
+			journey?.estimates &&
+			owner &&
+			route?.destination &&
+			(!journey.ambiguous || choice.siteId)
+			? { orderId: order.id, owner, day: journey.day, siteId: route.destination.id }
+			: undefined,
+	);
+	const origin = $derived(route?.origin);
+	const toBase = $derived(
+		route?.end?.id ??
+			(trip.copy && typeof origin === "number" && !choice.returnTo ? origin : undefined),
+	);
+	const there = legEstimate(
+		"outbound",
+		() => shown.key,
+		() => {
+			if (!destination || !route?.from) return;
+			if (origin === "previous") return { ...destination, origin, previousSiteId: route.from.id };
+			if (typeof origin === "number") return { ...destination, origin };
+		},
+		() => estimateJourney,
+	);
+	const home = legEstimate(
+		"back",
+		() => shown.key,
+		() => (destination && trip.on && toBase ? { ...destination, returnTo: toBase } : undefined),
+		() => estimateJourney,
+	);
+	const clock = $derived(
+		start && !start.id && (fields.day.value() ?? start.day.toString()) === start.day.toString()
+			? start.travelToMinutes
+			: undefined,
+	);
+	const outward = $derived(
+		typedMinutes !== undefined ? typedMinutes : clock || there.minutes || null,
+	);
+	const distance = $derived(typedDistance !== undefined ? typedDistance : (there.distance ?? null));
+	const mirror = $derived(trip.copy);
+	const estimatedBack = $derived(sameBack ? undefined : home.minutes);
+	const estimatedDistance = $derived(sameBack ? undefined : home.distance);
+	const back = $derived(
+		trip.minutes !== undefined ? trip.minutes : (estimatedBack ?? (mirror ? outward : null)),
+	);
 	const distanceBack = $derived(
-		trip.copy && trip.distance === undefined ? distance : trip.distance,
+		trip.distance !== undefined ? trip.distance : (estimatedDistance ?? (mirror ? distance : null)),
 	);
 	const copying = $derived(
-		trip.copy && (trip.minutes === undefined || trip.distance === undefined),
+		mirror &&
+			((trip.minutes === undefined && !estimatedBack && !!outward) ||
+				(trip.distance === undefined && estimatedDistance === undefined && !!distance)),
 	);
+	const roadTime = $derived(typedMinutes === undefined && !clock && !!there.minutes);
+	const roadBack = $derived(trip.on && trip.minutes === undefined && !!estimatedBack);
+	const byRoad = $derived(
+		roadTime ||
+			roadBack ||
+			(typedDistance === undefined && there.source === "road") ||
+			(trip.on && !sameBack && trip.distance === undefined && home.source === "road"),
+	);
+	function distanceHint(leg: typeof there, entered: number | null | undefined, copied: boolean) {
+		if (entered !== undefined)
+			return entered === null && journey?.estimates ? m.orders_route_unknown() : undefined;
+		if (leg === home && sameBack) return;
+		if (leg.distance === 0) return m.orders_route_short();
+		if (leg.source === "history") return m.orders_route_history();
+		if (leg.source === "road") return m.orders_route_estimate();
+		if (leg.pending) return m.orders_route_loading();
+		if (!copied && journey?.estimates) return m.orders_route_unknown();
+	}
 	const travel = $derived(
 		travelLine(
 			(outward ?? 0) + (trip.on ? (back ?? 0) : 0),
@@ -203,15 +279,17 @@
 
 	function rideTogether() {
 		if (!ride) return;
-		outward = ride.travelToMinutes;
-		distance = 0;
-		if (!decision) decision = { on: false, copy: false };
+		typedMinutes = ride.travelToMinutes;
+		typedDistance = 0;
+		if (trip.minutes === undefined && trip.distance === undefined)
+			decision = { on: false, copy: false };
 	}
 
-	function add() {
+	export function add() {
 		basis = latest;
+		sameBack = false;
 		previous = undefined;
-		distance = null;
+		typedDistance = undefined;
 		decision = undefined;
 		choice = {};
 		usualDepot = depotKey ? Number(localStorage.getItem(depotKey)) || null : null;
@@ -220,15 +298,16 @@
 			engineerId: order.engineerId,
 			...suggestEntry(visit, entries, Temporal.Now.instant(), getTimeZone()),
 		};
-		outward = start.travelToMinutes || null;
+		typedMinutes = undefined;
 		shown.open = true;
 	}
 
 	function change(entry: TimeEntry) {
 		basis = latest;
+		sameBack = false;
 		previous = entry;
-		distance = entry.distanceTo || null;
-		outward = entry.travelToMinutes || null;
+		typedDistance = entry.distanceTo || null;
+		typedMinutes = entry.travelToMinutes || null;
 		decision = {
 			on: !!(entry.travelBackMinutes || entry.distanceBack),
 			copy: false,
@@ -312,6 +391,8 @@
 			title={start.id ? m.orders_time_edit_title() : m.orders_time_add()}
 			hidden={{
 				laborBasis: latest.key,
+				manualTo: typedDistance && typedDistance > 0 ? there.manualKey : undefined,
+				manualBack: trip.on && trip.distance && trip.distance > 0 ? home.manualKey : undefined,
 				version: start.id ? shown.version : undefined,
 				orderId: String(order.id),
 				entryId: start.id ? String(start.id) : undefined,
@@ -373,7 +454,7 @@
 						returning={trip.on}
 					/>
 				{/if}
-				{#if ride && distance === null}
+				{#if ride && typedDistance == null}
 					<Button
 						type="button"
 						variant="outline"
@@ -392,14 +473,19 @@
 						field={fields.travelToMinutes}
 						label={m.orders_time_travel_to()}
 						value={outward}
-						onvalue={(value) => (outward = value ?? null)}
+						description={roadTime ? m.orders_route_estimate() : undefined}
+						onvalue={(value) => (typedMinutes = value ?? null)}
 						min={0}
 					/>
 					<NumberField
 						field={fields.distanceTo}
 						label={m.orders_time_distance_to()}
 						value={distance}
-						onvalue={(value) => (distance = value ?? null)}
+						description={distanceHint(there, typedDistance, false)}
+						onvalue={(value) => {
+							typedDistance = value ?? null;
+							there.typed();
+						}}
 						min={0}
 					/>
 				</Field.FieldGroup>
@@ -433,6 +519,7 @@
 							field={fields.travelBackMinutes}
 							label={m.orders_time_travel_back()}
 							value={back}
+							description={roadBack ? m.orders_route_estimate() : undefined}
 							onvalue={(value) => (decision = { ...trip, minutes: value ?? null })}
 							min={0}
 						/>
@@ -440,7 +527,11 @@
 							field={fields.distanceBack}
 							label={m.orders_time_distance_back()}
 							value={distanceBack}
-							onvalue={(value) => (decision = { ...trip, distance: value ?? null })}
+							description={distanceHint(home, trip.distance, mirror && distance !== null)}
+							onvalue={(value) => {
+								decision = { ...trip, distance: value ?? null };
+								home.typed();
+							}}
 							min={0}
 						/>
 					</Field.FieldGroup>
@@ -449,7 +540,11 @@
 							type="button"
 							variant="outline"
 							class="min-h-11"
-							onclick={() => (decision = { on: true, copy: true })}
+							onclick={() => {
+								decision = { on: true, copy: true };
+								sameBack = true;
+								home.forget();
+							}}
 						>
 							{m.orders_time_copy()}
 						</Button>
@@ -460,6 +555,14 @@
 							<Field.FieldLabel for="{id}-usual">{m.orders_time_usual()}</Field.FieldLabel>
 						</Field.Field>
 					{/if}
+				{/if}
+				{#if byRoad}
+					<a
+						class="text-xs text-muted-foreground underline underline-offset-2"
+						href="https://www.openstreetmap.org/copyright"
+						target="_blank"
+						rel="noreferrer">{m.orders_route_credit()}</a
+					>
 				{/if}
 				{#if travel}
 					<p class="text-sm font-medium tabular-nums" role="status">
