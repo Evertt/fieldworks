@@ -42,6 +42,9 @@
 		{#if check?.summary ?? check?.points[0]?.reason}
 			<p class="text-sm">{check?.summary ?? check?.points[0]?.reason}</p>
 		{/if}
+		{#each check?.requested ?? [] as request (request.number)}
+			<p class="text-xs">{m.orders_follow_requested()} · <OrderLink number={request.number} /></p>
+		{/each}
 		{#if check?.followUp}
 			<p class="inline-flex items-center gap-1.5 text-xs text-info">
 				<ClipboardPlusIcon class="size-3.5" aria-hidden="true" />

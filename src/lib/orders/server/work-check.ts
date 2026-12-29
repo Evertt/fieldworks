@@ -14,32 +14,27 @@ import { ANTHROPIC_API_KEY } from "$app/env/private";
  * the check has none to look at.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
-import {
-	doneOrderStatuses,
-	isDoneOrder,
-	type OrderPriority,
-	orderPriorities,
-} from "#lib/models.ts";
+import { isDoneOrder, type OrderPriority, orderPriorities } from "#lib/models.ts";
 import { isOneOf } from "#lib/one-of.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { inList } from "#lib/server/db/parameters.ts";
 import {
 	customer,
 	engineer,
 	equipment,
 	equipmentCategory,
 	order,
-	orderUnit,
+	orderRequest,
 } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { findings } from "../extensions.ts";
 import { createOrders } from "./creation.ts";
+import { hoursBenchmark } from "./hours-benchmark.ts";
 import { orderByNumber } from "./lookup.ts";
 import { priceOrders } from "./pricing.ts";
 import { listedUnitsOf } from "./units.ts";
@@ -53,82 +48,38 @@ type WorkCheckVerdict = (typeof workCheckVerdicts)[number];
 const workCheckTopics = ["hours", "costs", "followUp", "record"] as const;
 type WorkCheckTopic = (typeof workCheckTopics)[number];
 
-/** How many comparable orders the hours need before they're compared. */
-const MIN_SAMPLE = 3;
-/** The most comparable orders read, the latest first. */
-const SAMPLE_LIMIT = 200;
 /** Booked hours this many times the expected, or more, are far over; this share or less, far under. */
 const OVER_ATTENTION = 1.5;
 const OVER_DEVIATION = 2;
 const UNDER_ATTENTION = 0.4;
 
-const median = (values: number[]) => {
-	if (!values.length) return null;
-	const sorted = values.toSorted((a, b) => a - b);
-	const middle = Math.floor(sorted.length / 2);
-	return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-};
-
-const round = (value: number, step = 0.25) => Math.round(value / step) * step;
-
-/**
- * The hours the tenant's done orders of the same type take per unit, on units of the same
- * categories (any of the order's), or of the same type at all when those are too few: the median,
- * times the order's units, is what the order is expected to take.
- */
-async function hoursBenchmark(found: {
-	id: number;
-	type: (typeof order.$inferSelect)["type"];
-	unitCount: number;
-	categoryIds: number[];
-}) {
-	const alike = and(
-		inTenant(order),
-		eq(order.type, found.type),
-		inList(order.status, doneOrderStatuses),
-		ne(order.id, found.id),
-	);
-	const columns = { id: order.id, laborHours: order.laborHours, createdAt: order.createdAt };
-	const comparable = (byCategory: boolean) =>
-		byCategory
-			? db
-					.selectDistinct(columns)
-					.from(orderUnit)
-					.innerJoin(...tenantJoin(order, orderUnit.orderId))
-					.innerJoin(...tenantJoin(equipment, orderUnit.equipmentId))
-					.where(and(inTenant(orderUnit), alike, inList(equipment.categoryId, found.categoryIds)))
-					.orderBy(desc(order.createdAt))
-					.limit(SAMPLE_LIMIT)
-			: db
-					.select(columns)
-					.from(order)
-					.where(alike)
-					.orderBy(desc(order.createdAt))
-					.limit(SAMPLE_LIMIT);
-	let byCategory = found.categoryIds.length > 0;
-	let rows = byCategory ? await comparable(true) : [];
-	if (rows.length < MIN_SAMPLE) {
-		byCategory = false;
-		rows = await comparable(false);
-	}
-	if (rows.length < MIN_SAMPLE) return { sample: rows.length, byCategory, expected: null };
-	const counts = await db
-		.select({ orderId: orderUnit.orderId, equipmentId: orderUnit.equipmentId })
-		.from(orderUnit)
+/** Field requests and self-planned jobs keep their office decision. No private evidence goes to the model. */
+async function fieldRequests(sourceId: number) {
+	const rows = await db
+		.select({
+			number: order.number,
+			status: order.status,
+			description: order.description,
+			evidence: orderRequest.followUp,
+		})
+		.from(orderRequest)
+		.innerJoin(...tenantJoin(order, orderRequest.orderId))
 		.where(
 			and(
-				inTenant(orderUnit),
-				inList(
-					orderUnit.orderId,
-					rows.map((row) => row.id),
-				),
+				inTenant(orderRequest),
+				eq(orderRequest.via, "field"),
+				sql`json_extract(${orderRequest.followUp}, '$.source.id') = ${sourceId}`,
 			),
-		);
-	const unitsOf = new Map<number, number>();
-	for (const row of counts) unitsOf.set(row.orderId, (unitsOf.get(row.orderId) ?? 0) + 1);
-	const perUnit = median(rows.map((row) => row.laborHours / Math.max(1, unitsOf.get(row.id) ?? 0)));
-	const expected = perUnit === null ? null : round(perUnit * Math.max(1, found.unitCount));
-	return { sample: rows.length, byCategory, expected: expected || null };
+		)
+		.orderBy(order.id);
+	return rows.map(({ number, status, description, evidence }) => ({
+		number,
+		status,
+		description,
+		unitId: evidence?.unit?.id,
+		serial: evidence?.unit?.serial,
+		finding: evidence?.finding,
+	}));
 }
 
 /** What the check knows of a done order: the work record, the hours' benchmark, the price. */
@@ -155,11 +106,12 @@ async function checkFacts(number: string) {
 			.leftJoin(...tenantJoin(engineer, order.engineerId))
 			.where(where),
 	);
-	const [units, record] = await Promise.all([
+	const [units, record, requested] = await Promise.all([
 		listedUnitsOf([found.id], {
 			columns: { categoryId: equipment.categoryId, category: equipmentCategory.name },
 		}).then((all) => all.get(found.id) ?? []),
 		officeOrder(number).then(readWorkRecord),
+		fieldRequests(found.id),
 	]);
 	const facts = {
 		id: found.id,
@@ -176,10 +128,18 @@ async function checkFacts(number: string) {
 			categoryIds: [...new Set(units.map((unit) => unit.categoryId))],
 		}),
 		priceOrders([{ ...facts, laborHours: found.laborHours, hourlyRate: found.hourlyRate }]),
-		collect(findings, { orders: [facts] }),
+		collect(findings, {
+			orders: [facts],
+			requested: requested.map(({ unitId, finding }) => ({
+				orderId: found.id,
+				unitId,
+				pointId: finding?.id,
+			})),
+		}),
 	]);
 	return {
 		order: found,
+		requested,
 		units,
 		notes: record?.notes ?? [],
 		signed: !!record?.signoff?.signature,
@@ -261,7 +221,10 @@ function ruleCheck(facts: Facts) {
 	if (!facts.signed) {
 		points.push({ topic: "record", verdict: "attention", reason: m.orders_check_rule_unsigned() });
 	}
-	const texts = [...facts.notes.map((note) => note.text), ...facts.findings];
+	// An order-wide suggestion could repeat an existing request. Only offer other known findings.
+	const texts = facts.requested.length
+		? facts.findings
+		: [...facts.notes.map((note) => note.text), ...facts.findings];
 	const hit = texts.find((text) => followUpWords.some((word) => text.toLowerCase().includes(word)));
 	const followUp: FollowUp | null = hit
 		? { description: hit.slice(0, 300), parts: [], priority: "normal" }
@@ -472,6 +435,7 @@ async function claudeCheck(facts: Facts): Promise<Judgement | null> {
 
 /** The check of a done order, as its card shows it. */
 export interface WorkCheck {
+	requested: Facts["requested"];
 	source: "claude" | "rules";
 	verdict: WorkCheckVerdict;
 	summary: string | null;
@@ -489,7 +453,8 @@ export interface WorkCheck {
 
 async function checkFor(facts: Facts): Promise<WorkCheck> {
 	const rules = ruleCheck(facts);
-	const judgement = await claudeCheck(facts);
+	// A free-form proposal cannot reliably distinguish two findings on different units.
+	const judgement = facts.requested.length ? null : await claudeCheck(facts);
 	// The model judges, by the points it flags (its verdict is the worst of them), but never calls
 	// fine what the rules flag.
 	const verdict = judgement
@@ -511,6 +476,7 @@ async function checkFor(facts: Facts): Promise<WorkCheck> {
 		: rules.followUp;
 	return {
 		source: judgement ? "claude" : "rules",
+		requested: facts.requested,
 		verdict,
 		summary: judgement?.summary ?? null,
 		points: judgement?.points ?? rules.points,
@@ -541,6 +507,8 @@ const made = new Map<string, Promise<WorkCheck>>();
 export async function checkWorkOrder(number: string): Promise<WorkCheck | null> {
 	const facts = await checkFacts(number);
 	if (!isDoneOrder(facts.order.status)) return null;
+	// The rule-based check is cheap and the office decision on a linked request may change.
+	if (facts.requested.length) return checkFor(facts);
 	const key = [
 		facts.order.id,
 		facts.order.laborHours,

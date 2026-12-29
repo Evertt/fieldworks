@@ -375,6 +375,8 @@ export const orderRequest = tenantTable(
 			unit?: { id: number; serial: string };
 			finding?: { id: number; text: string; remark: string | null };
 			photoIds: number[];
+			/** A planning estimate only, never payable or billable labour. */
+			estimatedMinutes?: number;
 			parts: { id: number; sku: string; name: string }[];
 		}>(),
 	},

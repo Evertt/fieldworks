@@ -9,7 +9,7 @@
 <script lang="ts">
 	import InboxIcon from "@lucide/svelte/icons/inbox";
 
-	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
+	import { formatDate, formatDateTime, formatMinutes, label } from "#lib/i18n/index.ts";
 	import { isAwaitingAcceptance, type OrderStatus } from "#lib/models.ts";
 
 	import type { getOrder } from "../order.remote.ts";
@@ -58,6 +58,9 @@
 					<p class="whitespace-pre-line">
 						{[evidence.finding.text, evidence.finding.remark].filter(Boolean).join(" — ")}
 					</p>
+				{/if}
+				{#if evidence.estimatedMinutes}
+					<p>{m.orders_follow_duration()} · {formatMinutes(evidence.estimatedMinutes)}</p>
 				{/if}
 				{#if evidence.parts.length}
 					<p>
