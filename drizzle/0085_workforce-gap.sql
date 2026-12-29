@@ -1,0 +1,1 @@
+ALTER TABLE `workforce_time` ADD `gap` text;

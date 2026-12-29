@@ -42,6 +42,7 @@ export const workforceTime = tenantTable(
 	{
 		engineerId: integer("engineer_id").notNull(),
 		projectId: integer("project_id"),
+		gap: text("gap", { enum: ["break", "workshop", "parts", "other"] }),
 		day: day("day").notNull(),
 		start: text("start"),
 		end: text("end"),

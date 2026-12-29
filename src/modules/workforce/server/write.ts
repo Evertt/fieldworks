@@ -18,6 +18,7 @@ import {
 	yearBounds,
 } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
+import { viewerAs } from "#lib/server/access/viewer.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { refuseIfChanged } from "#lib/server/activity/version.ts";
 import {
@@ -35,6 +36,8 @@ import { saveAndLog } from "#lib/server/save.ts";
 
 import { dailyMinutes, defaults, workingDays } from "../leave.ts";
 import { absence, compare, covers, duration } from "../model.ts";
+import { timeline } from "../timeline.ts";
+import { sheet } from "./read.ts";
 import {
 	workforceAbsence as away,
 	workforceTime as time,
@@ -120,6 +123,7 @@ export const timeSchema = v.object({
 	version: v.optional(hiddenInt()),
 	day: date(),
 	projectId: optional(),
+	gap: v.optional(v.picklist(["break", "workshop", "parts", "other"])),
 	start: v.optional(optionalTime(), ""),
 	end: v.optional(optionalTime(), ""),
 	minutes: bounded(960),
@@ -150,6 +154,51 @@ async function ownEntry(tx: Transaction, id: number, workerId?: number) {
 
 	return row;
 }
+/** Read the same evidence in the write transaction. Another device may already have filled the gap. */
+async function checkGap(
+	tx: Transaction,
+	workerId: number | undefined,
+	engineerId: number,
+	input: v.InferOutput<typeof timeSchema>,
+	before?: typeof time.$inferSelect,
+) {
+	const { start, end, day } = input;
+	if (
+		!start ||
+		!end ||
+		end <= start ||
+		input.travel ||
+		input.distance ||
+		input.projectId ||
+		input.minutes ||
+		!duration(start, end, 0) ||
+		(before && !before.gap)
+	)
+		throw new Refused(m.workforce_changed_gap());
+	// Shortening cannot add paid minutes. Let a worker resolve an overlap even if the remaining
+	// interval is too small to suggest. Changing a break to paid work still needs fresh evidence.
+	const addsPay = before?.gap === "break" && input.gap !== "break";
+	if (
+		!addsPay &&
+		before?.day.equals(day) &&
+		before.start &&
+		before.end &&
+		before.start <= start &&
+		before.end >= end
+	)
+		return;
+	const viewer = workerId === undefined ? await viewerAs("engineer") : await viewerAs("office");
+	const current = await sheet(viewer, { start: day, end: day, year: day.year, kind: "week" }, tx);
+	const date = current.team.find((worker) => worker.id === engineerId)?.days[0];
+	if (!date) throw new Refused(m.workforce_changed_gap());
+	const events = timeline({
+		...date,
+		entries: date.entries.filter((entry) => entry.id !== before?.id),
+	});
+	if (![...events.gaps.values()].some((interval) => interval.start <= start && interval.end >= end))
+		throw new Refused(m.workforce_changed_gap());
+}
+
 export const saveTime = (
 	{ id, version, ...input }: v.InferOutput<typeof timeSchema>,
 	workerId?: number,
@@ -158,15 +207,23 @@ export const saveTime = (
 		const { engineerId, workerName } = await workerFor(tx, workerId);
 		const before = id ? await ownEntry(tx, id, workerId) : undefined;
 		if (input.projectId) await activeOption(tx, input.projectId, false, before?.projectId);
+		const gap = input.gap ?? before?.gap ?? null;
+		if (gap) await checkGap(tx, workerId, engineerId, { ...input, id, version, gap }, before);
 		const workMinutes = duration(input.start, input.end, input.minutes);
 		const correctionMinutes = input.start ? (before?.correctionMinutes ?? 0) : 0;
-		const minutes = payableMinutes({ workMinutes, extraMinutes: 0, correctionMinutes });
+		const minutes =
+			gap === "break" ? 0 : payableMinutes({ workMinutes, extraMinutes: 0, correctionMinutes });
 		const travelOnly =
 			!input.start && !input.end && !input.minutes && (input.travel || input.distance);
-		if (!travelOnly && (!workMinutes || minutes <= 0 || minutes + input.travel > 1440))
+		if (
+			gap !== "break" &&
+			!travelOnly &&
+			(!workMinutes || minutes <= 0 || minutes + input.travel > 1440)
+		)
 			throw new Refused(m.workforce_bad_time());
 		const values = {
 			...input,
+			gap,
 			minutes,
 			correctionMinutes,
 			engineerId,

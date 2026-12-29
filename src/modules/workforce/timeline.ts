@@ -1,4 +1,5 @@
-import { getTimeZone } from "#lib/dates.ts";
+import { dayOf, getTimeZone } from "#lib/dates.ts";
+import { MAX_WORK_MINUTES, minutesBetween } from "#lib/orders/index.ts";
 
 import type { Worker, Leg, Entry } from "./week.ts";
 
@@ -88,5 +89,52 @@ export function timeline(day: WorkDay) {
 	const timed = rows
 		.filter((row): row is TimelineRow & { time: Interval } => !!row.time)
 		.toSorted((a, b) => Temporal.Instant.compare(a.time.from, b.time.from));
-	return { timed, untimed: rows.filter((row) => !row.time) };
+	const untimed = rows.filter((row) => !row.time);
+	return { timed, untimed, ...review(day, timed, untimed) };
+}
+
+type Timed = TimelineRow & { time: Interval };
+
+/** A duration could fit any free interval. Wait for recorded times instead of filling it twice. */
+function review(day: WorkDay, timed: Timed[], untimed: TimelineRow[]) {
+	const overlaps = new Set<string>();
+	const overnight = new Set<string>();
+	let latest: Timed | undefined;
+	for (const row of timed) {
+		if (day.carryEnd && Temporal.Instant.compare(row.time.from, day.carryEnd) < 0) {
+			overnight.add(row.key);
+			overlaps.add(row.key);
+		}
+		if (latest && Temporal.Instant.compare(row.time.from, latest.time.to) < 0) {
+			overlaps.add(row.key);
+			overlaps.add(latest.key);
+		}
+		if (!latest || Temporal.Instant.compare(row.time.to, latest.time.to) > 0) latest = row;
+	}
+	const incomplete =
+		day.away ||
+		untimed.some(
+			({ item }) =>
+				item.kind !== "deduction" && (item.kind !== "leg" || item.leg.actual?.source !== "skipped"),
+		) ||
+		day.orders.some((row) => row.extraMinutes || row.correctionMinutes) ||
+		day.entries.some((row) => row.correctionMinutes);
+	const gaps = new Map<string, { start: string; end: string }>();
+	if (!incomplete && !overlaps.size) {
+		for (let i = 1; i < timed.length; i++) {
+			const left = timed[i - 1].time;
+			const right = timed[i].time;
+			if (!dayOf(left.to).equals(day.date) || !dayOf(right.from).equals(day.date)) continue;
+			const minutes = left.to.until(right.from).total("minutes");
+			// A clock change can make elapsed minutes disagree with the editable local times.
+			if (
+				minutes >= 15 &&
+				minutes <= MAX_WORK_MINUTES &&
+				left.end < right.start &&
+				minutes === minutesBetween(left.end, right.start)
+			)
+				gaps.set(timed[i].key, { start: left.end, end: right.start });
+		}
+	}
+	return { overlaps, overnight, gaps };
 }

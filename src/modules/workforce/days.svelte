@@ -11,7 +11,9 @@
 		formatTimeSlot,
 		formatDateTime,
 	} from "#lib/i18n/index.ts";
+	import { minutesBetween } from "#lib/orders/index.ts";
 
+	import { gapLabels } from "./activity.ts";
 	import Entry from "./entry.svelte";
 	import Journey from "./journey.svelte";
 	import { timeline, hasWork, type WorkDay } from "./timeline.ts";
@@ -53,6 +55,20 @@
 				<strong>{formatMinutes(day.total)}</strong>
 			</h3>
 			{#each [...events.timed, ...events.untimed] as { item, key, time }, index (key)}
+				{const gap = $derived(events.gaps.get(key))}
+				{#if own && gap}
+					<div
+						class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed px-3 py-1"
+						data-gap={gap.start}
+					>
+						<p>
+							{formatTimeSlot(gap.start, gap.end)} · {formatMinutes(
+								minutesBetween(gap.start, gap.end),
+							)}
+						</p>
+						<Entry {gap} day={day.date} {options} />
+					</div>
+				{/if}
 				{#if index === events.timed.length}
 					<h4 class="mt-1 text-xs font-medium text-muted-foreground" data-untimed>
 						{m.workforce_untimed()}
@@ -65,6 +81,11 @@
 					]}
 					data-event={item.kind}
 				>
+					{#if events.overlaps.has(key)}<p class="text-xs font-medium text-destructive">
+							{events.overnight.has(key)
+								? m.workforce_overnight_conflict()
+								: m.workforce_gap_conflict()}
+						</p>{/if}
 					{#if time}<p class="text-xs font-medium text-muted-foreground" data-event-time>
 							{!dayOf(time.from).equals(day.date) || !dayOf(time.to).equals(day.date)
 								? formatDateTime(time.from) + " – " + formatDateTime(time.to)
@@ -89,7 +110,9 @@
 						<Journey leg={item.leg} {own} day={day.date} />
 					{:else if item.kind === "retained"}
 						<p>
-							{m.workforce_actual()} · {formatMinutes(item.actual.travel)} · {formatKilometres(
+							{item.actual.source === "company"
+								? m.workforce_company_travel()
+								: m.workforce_actual()} · {formatMinutes(item.actual.travel)} · {formatKilometres(
 								item.actual.distance,
 							)}
 							{#if own}<Button
@@ -116,8 +139,14 @@
 						>
 							<p class="mr-auto min-w-0 wrap-anywhere">
 								{#if item.kind === "entry"}
-									{entry.projectId ? names.get(entry.projectId) : m.workforce_other()} · {formatMinutes(
-										entry.minutes,
+									{entry.gap
+										? gapLabels[entry.gap]()
+										: entry.projectId
+											? names.get(entry.projectId)
+											: m.workforce_other()} · {formatMinutes(
+										entry.gap === "break" && time
+											? minutesBetween(time.start, time.end)
+											: entry.minutes,
 									)}
 									{#if entry.correctionMinutes}<span class="block text-xs text-muted-foreground"
 											>{m.orders_time_corrected()} · {formatMinutes(entry.correctionMinutes)}</span

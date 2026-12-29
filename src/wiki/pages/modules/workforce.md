@@ -23,6 +23,8 @@ The office can expand each name and download a week or calendar month as a sprea
 
 Each day starts with the visits, journeys and other tasks that have a start and finish. Follow the order number to check the original work. Extra work and corrections already count in the visit total. Under **Without recorded times** you see entries with only a duration, paid absence and breaks already deducted from work. Travel shows which figures came from the order and which you confirmed.
 
+When two recorded intervals leave at least 15 minutes open, choose **Fill gap**. Select **Break** to mark time already excluded from paid work. **Workshop**, **Collect parts** and **Other** count as work. Check the times before saving. Cancel to leave the gap open. **Undo** removes the entry and restores the previous total. If visits overlap or a journey has no times, check those records first.
+
 ## Correct your travel
 
 Use **Correct travel** next to your outbound or return journey. Enter the actual minutes, both times, or the distance. Leave a measure blank to keep the figure from the order. Enter zero to count nothing for that measure. You can correct your own journeys after signing. The customer’s work order, charges and invoice stay the same.
