@@ -23,7 +23,7 @@
 
 <script lang="ts">
 	import { browser } from "$app/env";
-	import { goto } from "$app/navigation";
+	import { goto, refreshAll } from "$app/navigation";
 	import { page, updated } from "$app/state";
 	import LogInIcon from "@lucide/svelte/icons/log-in";
 	import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
@@ -65,8 +65,13 @@
 		canGoBack = history.length > 1;
 	});
 
-	/** Loads the page anew, in place, with its data and queries. */
-	const retry = () => goto(location.href, { replace: true, reset: false, refreshAll: true });
+	// Retry failed queries before remounting the page. With goto's refreshAll option,
+	// a slow layout query can make the page request its data in a loop.
+	async function retry() {
+		const url = location.href;
+		await refreshAll();
+		if (location.href === url) await goto(url, { replace: true, reset: false });
+	}
 
 	// Once per error: the page's own error, as SvelteKit keeps it.
 	$effect(() => {
