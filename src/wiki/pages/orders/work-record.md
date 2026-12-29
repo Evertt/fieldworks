@@ -117,6 +117,8 @@ The fake receives the selected text (up to 2,000 characters), the app language, 
 
 In the test editor, **Tell us what you did** accepts typing or keyboard dictation. **Suggest wording** shows the original phrases beside the proposed report and keeps future work separate. The follow-up button opens the existing form. A time hint never adds minutes. **Apply** fills the report field. Replacing existing text requires an explicit choice. Only **Save work performed** shares the edited report. The explanation stays in memory when the panel closes and is excluded from bug recordings. Leaving the order or changing visits clears it.
 
+The same tests offer each used material separately. Choose the exact part when several match. Keep the existing total unless you mean to set a new one or add more. Check the stock location and resulting quantity, then save as usual. A suggestion can only be applied once. A finding needs a matching unit and a point you rejected. Choosing future work opens an editable follow-up draft for that sentence.
+
 **One reader.** `readWorkRecord(scope)` in `src/lib/orders/server/work-record.ts` reads it, and
 `readWorkRecords()` reads several orders in as many statements as one (the order's page and its
 hover card share it). The readers don't write their own selects of units, notes or sign-offs:

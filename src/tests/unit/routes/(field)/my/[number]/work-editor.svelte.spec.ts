@@ -93,7 +93,7 @@ test("with modules off, apply only the work and keep both texts through dismissa
 	await expect.element(report).toHaveValue("");
 	await expect.element(publish).toBeDisabled();
 	await button("Add follow-up work").click();
-	expect(onfollowup).toHaveBeenCalledOnce();
+	expect(onfollowup).toHaveBeenCalledExactlyOnceWith({ description: follow, unitId: undefined });
 	await expect.element(button("Your explanation")).toBeVisible();
 	await button("Discard suggestion").click();
 	await expect.element(button("Your explanation")).not.toBeInTheDocument();
@@ -136,6 +136,62 @@ test("a manual edit during generation wins until explicitly replaced, time is on
 	await button("Replace report text").click();
 	await expect.element(report).toHaveValue(applied);
 	expect(save).not.toHaveBeenCalled();
+});
+
+test("only the current explanation contributes to optional forms and each future task opens separately", async () => {
+	const proposal = await example();
+	const second = "Rails nameten.";
+	propose.mockResolvedValue({
+		...proposal,
+		findings: [{ ...proposal.findings[0], unitId: "17" }],
+		parts: [
+			{ action: "used", candidateIds: ["4"], quantity: 2, unit: null, evidence: "two rollers" },
+		],
+		followUp: [...proposal.followUp, { unitId: "17", text: second, evidence: second }],
+	});
+	const ready = page.getByText("Forms ready");
+	const { component, onfollowup } = await start();
+	await expect.element(ready).toBeVisible();
+	await button("Apply").click();
+	await expect.element(report).toHaveValue(applied);
+	await expect.element(ready).toBeVisible();
+	await button("Add follow-up work").last().click();
+	expect(onfollowup).toHaveBeenCalledExactlyOnceWith({ description: second, unitId: 17 });
+	await input.fill("Corrected");
+	await expect.element(ready).not.toBeInTheDocument();
+	await suggest.click();
+	await expect.element(ready).toBeVisible();
+	await component.rerender({ assistance: { engineerId: 7 } });
+	await expect.element(ready).not.toBeInTheDocument();
+	await expect.element(report).toHaveValue(applied);
+	expect(save).not.toHaveBeenCalled();
+});
+
+test("distinct part choices can share evidence even without proposed report wording", async () => {
+	const part = {
+		action: "used",
+		candidateIds: ["4"],
+		quantity: 2,
+		unit: null,
+		evidence: "two rollers and seals",
+	};
+	propose.mockResolvedValue({
+		kind: "draft",
+		work: [],
+		followUp: [],
+		findings: [],
+		times: [],
+		parts: [part, { ...part }, { ...part, candidateIds: ["7"] }],
+	});
+	const { component } = await start();
+	await expect.element(page.getByText("2 material suggestions")).toBeVisible();
+	await expect.element(button("Apply")).not.toBeInTheDocument();
+	await button("Discard suggestion").click();
+	await expect.element(page.getByText("0 material suggestions")).toBeVisible();
+	await suggest.click();
+	await expect.element(page.getByText("2 material suggestions")).toBeVisible();
+	await component.rerender({ orderId: 18 });
+	await expect.element(page.getByText("0 material suggestions")).toBeVisible();
 });
 
 test("editing the explanation or changing engineers invalidates a late response", async () => {

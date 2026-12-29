@@ -19,6 +19,8 @@ link between them and the orders that use them. Its sidebar entry sits after Eng
 
 When you choose **Create report** in the engineer portal, only select quantities you actually used. An item on the order may still be a reservation. The preview includes no prices and changes neither stock nor the materials on the order.
 
+The engineer portal checks the saved lines again before changing stock. If a colleague changed them while you were editing, review your changes before choosing **Discard my changes and load saved lines**. Reapply any changes you still need.
+
 ## What it adds
 
 - **A catalogue.** Each material has an article number (SKU), a name, a unit (pieces, metres,

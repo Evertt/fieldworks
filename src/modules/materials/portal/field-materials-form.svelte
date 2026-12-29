@@ -6,15 +6,19 @@
 <script lang="ts">
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
+	import { watch } from "runed";
+	import { onDestroy, tick, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import { lineItems, withoutValue } from "#lib/components/form/line-items.svelte.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
+	import { ran } from "#lib/components/form/submitted.ts";
 	import { label } from "#lib/i18n/index.ts";
-	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
+	import { visitForm, visitSuggestions } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { formatQuantity } from "../display.ts";
 	import { materialLabels } from "../labels.ts";
+	import { lineSnapshot } from "../line-snapshot.ts";
 	import { quantityStep } from "../model.ts";
 	import {
 		checkFieldMaterials,
@@ -23,6 +27,7 @@
 		saveFieldMaterials as saveMaterials,
 	} from "./field-materials.remote.ts";
 	import MaterialPicker from "./material-picker.svelte";
+	import SuggestedMaterial from "./suggested-material.svelte";
 
 	let {
 		orderId,
@@ -64,8 +69,17 @@
 		new Map(materials.map((material) => [String(material.id), material.unit])),
 	);
 
+	const suggestions = visitSuggestions();
+	let active = true;
+	onDestroy(() => {
+		active = false;
+	});
+	const defaultPlace = (id: string) =>
+		String(places.find((place) => inPlace(String(place.id), id) > 0)?.id ?? "");
+	let original = $state.raw(untrack(() => saved));
+	const baseline = $derived(lineSnapshot(original));
 	const lines = lineItems(() =>
-		saved.map((line) => ({
+		original.map((line) => ({
 			id: String(line.id),
 			materialId: String(line.materialId),
 			quantity: line.quantity,
@@ -77,16 +91,53 @@
 	// Opening a search adds a blank row. It doesn't mean a part was used.
 	const chosen = $derived(lines.rows.filter((row) => row.materialId));
 	const dirty = $derived(
-		chosen.length !== saved.length ||
+		chosen.length !== original.length ||
 			chosen.some((row, i) => {
-				const was = saved[i];
+				const was = original[i];
 				return (
+					row.id !== String(was.id) ||
 					row.materialId !== String(was.materialId) ||
 					row.quantity !== was.quantity ||
 					row.locationId !== String(was.locationId ?? "")
 				);
 			}),
 	);
+	let refused = $state(false);
+	function restart() {
+		refused = false;
+		original = saved;
+		lines.restart();
+		suggestions.finishMaterials(false);
+	}
+
+	const latest = $derived(lineSnapshot(saved));
+	const conflict = $derived((baseline !== latest && dirty) || refused);
+
+	// Even a successful save can be followed by edits before the response reaches the phone.
+	let sent: typeof lines.rows = [];
+	function reconcile(accepted: boolean) {
+		if (!active) return;
+		if (accepted) suggestions.finishMaterials(true);
+		if (
+			sent.length !== saved.length ||
+			sent.some((row, i) => {
+				const stored = saved[i];
+				return (
+					row.materialId !== String(stored.materialId) ||
+					row.quantity !== stored.quantity ||
+					row.locationId !== String(stored.locationId ?? "")
+				);
+			})
+		)
+			return;
+		original = saved;
+		if (!accepted) suggestions.finishMaterials(true);
+		for (const row of lines.rows) {
+			const index = sent.findIndex((item) => item.key === row.key);
+			if (index !== -1) row.id = String(saved[index].id);
+		}
+	}
+
 	const edit = visitForm({
 		label: m.materials_portal_title,
 		detail: () =>
@@ -108,29 +159,69 @@
 				: m.materials_portal_none_yet(),
 		dirty: () => dirty,
 		pending: () => saveMaterials.pending,
-		canSave: () => chosen.length === lines.rows.length,
+		canSave: () => !conflict && chosen.length === lines.rows.length,
 		checkSaved: async () => {
 			await checkFieldMaterials(String(orderId));
-			// A committed save assigned ids to new lines. Keep any newer edit intact.
-			if (!dirty) lines.restart();
+			await tick();
+			reconcile(false);
 		},
-		discard: () => lines.restart(),
+		discard: restart,
 	});
+	watch.pre(
+		() => baseline !== latest && !dirty && !saveMaterials.pending && !edit.uncertain(),
+		(reload) => {
+			if (reload) restart();
+		},
+		{ lazy: true },
+	);
 </script>
 
 <form
 	{@attach edit.register}
 	{...saveMaterials.enhance(async ({ submit }) => {
-		const sent = JSON.stringify(lines.rows);
+		if (conflict || saveMaterials.pending > 1 || edit.uncertain()) return;
+		sent = $state.snapshot(lines.rows);
 		if (await edit.save(submit)) {
-			// New lines now have server ids. Don't overwrite a later edit while reconciling.
-			if (sent === JSON.stringify(lines.rows)) lines.restart();
+			await tick();
+			reconcile(true);
 			toast.success(m.materials_portal_saved());
-		}
+		} else if (fields.baseline.issues()?.length) refused = true;
 	})}
 	class="flex flex-col gap-4"
 >
 	<input {...saveMaterials.fields.id.as("hidden", String(orderId))} />
+	<input {...fields.baseline.as("hidden", baseline)} />
+	{#if conflict && !edit.uncertain() && !saveMaterials.pending}
+		<p role="alert">{m.materials_portal_conflict()}</p>
+		<Button
+			type="button"
+			variant="outline"
+			class="min-h-12"
+			onclick={async () => {
+				const before = JSON.stringify(lines.rows);
+				if (await ran(checkFieldMaterials(String(orderId)))) {
+					await tick();
+					if (active && before === JSON.stringify(lines.rows)) restart();
+				}
+			}}>{m.materials_portal_reload()}</Button
+		>
+	{:else if !saveMaterials.pending && !edit.uncertain()}
+		{#each suggestions.used as part (part)}
+			<SuggestedMaterial
+				{part}
+				{materials}
+				rows={chosen}
+				{defaultPlace}
+				place={(id) =>
+					placesFor(id).find((item) => String(item.id) === id)?.name ?? m.materials_warehouse()}
+				add={(row) => lines.add(row)}
+				change={(key, quantity) => {
+					const line = chosen.find((item) => item.key === key);
+					if (line) line.quantity = quantity;
+				}}
+			/>
+		{/each}
+	{/if}
 	{#each lines.rows as line, index (line.key)}
 		{const lineFields = $derived(fields.lines[index])}
 		{const unit = $derived(units.get(line.materialId))}
@@ -153,9 +244,7 @@
 					if (id === line.materialId) return;
 					line.materialId = id;
 					// From their van if it's there, which they can change.
-					line.locationId = String(
-						places.find((place) => inPlace(String(place.id), id) > 0)?.id ?? "",
-					);
+					line.locationId = defaultPlace(id);
 				}}
 				onoutside={(name) => {
 					// The line was only there to look it up.
@@ -242,6 +331,7 @@
 				size="lg"
 				class="h-auto min-h-12 whitespace-normal"
 				pending={saveMaterials.pending}
+				disabled={!!conflict}
 			>
 				{m.materials_portal_save()}
 			</SubmitButton>

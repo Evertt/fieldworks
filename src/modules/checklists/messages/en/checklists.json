@@ -227,6 +227,7 @@
 	"checklists_earlier_point": "Previous finding · {date} · {outcome}",
 	"checklists_earlier_unit": "Unit history · {date} · {outcome}",
 	"checklists_earlier_shortcut": "Previous finding · {point}",
+	"checklists_use_finding": "Save as reason for rejection — {text}",
 	"checklists_use_text": "Use previous text",
 	"checklists_portal_title": "Checklists",
 	"checklists_portal_work": "Answer every point; each answer is saved as you go. Complete each checklist before you complete the job.",

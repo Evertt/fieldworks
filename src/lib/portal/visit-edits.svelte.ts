@@ -11,6 +11,8 @@ import { SvelteSet } from "svelte/reactivity";
 import { ran, submitted } from "#lib/components/form/submitted.ts";
 import type { ConnectionFailure } from "#lib/errors/classify.ts";
 
+import { VisitSuggestions } from "./visit-suggestions.svelte.ts";
+
 interface Edit {
 	part?: "work" | "notes" | "photos";
 	label: () => string;
@@ -37,13 +39,16 @@ export interface VisitEdit extends Edit {
 
 const [current, provide] = createContext<{
 	forms: SvelteSet<VisitEdit>;
+	suggestions: VisitSuggestions;
 	changed: () => void;
 	invalidate: (reason: string) => void;
 }>();
 
+export const visitSuggestions = () => current().suggestions;
+
 export function provideVisitEdits(changed: () => void, invalidate: (reason: string) => void) {
 	const forms = new SvelteSet<VisitEdit>();
-	provide({ forms, changed, invalidate });
+	provide({ forms, changed, invalidate, suggestions: new VisitSuggestions() });
 	return () => {
 		const edits = [...forms].filter(needsAttention);
 		return edits.find((entry) => entry.beforeCompletion) ?? edits[0];

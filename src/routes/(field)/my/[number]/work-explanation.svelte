@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { onDestroy } from "svelte";
+
 	import FormField from "#lib/components/form/form-field.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
-	import { visitDraft } from "#lib/portal/visit-edits.svelte.ts";
+	import { visitDraft, visitSuggestions } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { proposeWorkPerformed } from "../work-draft.remote.ts";
 
@@ -22,7 +24,7 @@
 		current: string;
 		disabled: boolean;
 		onapply: (text: string) => void;
-		onfollowup: () => void;
+		onfollowup: (draft: { description: string; unitId?: number }) => void;
 	} = $props();
 
 	let open = $state(false);
@@ -34,6 +36,11 @@
 	let proposal = $state.raw<Proposal>();
 	const paragraph = $derived(proposal?.work.map((item) => item.text.trim()).join(" ") ?? "");
 	let requestId = 0;
+	const suggestions = visitSuggestions();
+	onDestroy(() => {
+		requestId++;
+		if (proposal) suggestions.clear(proposal);
+	});
 
 	// Offer review at completion without making a private explanation a required save.
 	visitDraft({
@@ -57,6 +64,7 @@
 		requestId++;
 		unapplied = false;
 		pending = false;
+		if (proposal) suggestions.clear(proposal);
 		proposal = undefined;
 		failed = false;
 	}
@@ -70,7 +78,16 @@
 		await ran(async () => {
 			const result = await proposeWorkPerformed({ id, customerId, owner, text });
 			if (requestId !== sent || result.kind !== "draft") return;
-			if (result.work.length || result.followUp.length || result.times.length) proposal = result;
+			if (
+				result.work.length ||
+				result.followUp.length ||
+				result.times.length ||
+				result.findings.length ||
+				result.parts.length
+			) {
+				proposal = result;
+				suggestions.offer(result);
+			}
 		});
 		if (requestId !== sent) return;
 		pending = false;
@@ -134,13 +151,16 @@
 					{#each proposal.followUp as item, i (i)}
 						<p>{item.text}</p>
 						<p class="text-sm text-muted-foreground">“{item.evidence}”</p>
+						<Button
+							type="button"
+							class="h-auto min-h-12 whitespace-normal"
+							variant="outline"
+							onclick={() => {
+								const draft = suggestions.followUp(i);
+								if (draft) onfollowup(draft);
+							}}>{m.orders_follow_up()}</Button
+						>
 					{/each}
-					<Button
-						type="button"
-						class="h-auto min-h-12 whitespace-normal"
-						variant="outline"
-						onclick={onfollowup}>{m.orders_follow_up()}</Button
-					>
 				</section>
 			{/if}
 			{#if proposal.times.length}

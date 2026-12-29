@@ -117,6 +117,8 @@ De lokale testversie werkt met verzonnen voorbeelden. Die krijgt de gekozen teks
 
 In de testversie typ of dicteer je met je toetsenbord bij **Vertel wat je hebt gedaan**. Met **Tekst voorstellen** zie je je eigen woorden bij het voorgestelde verslag. Werk voor de volgende keer staat apart. De knop voor vervolgwerk opent het bestaande formulier. Een tip over de tijd telt geen minuten bij. **Overnemen** vult het verslag in. Bestaande tekst vervang je alleen als je daar zelf voor kiest. Pas met **Uitgevoerd werk opslaan** deel je het bewerkte verslag. Als je het paneel dichtklapt, blijft je uitleg in het geheugen. Hij komt niet in opnamen van foutmeldingen en verdwijnt zodra je de opdracht verlaat of van bezoek wisselt.
 
+In dezelfde tests kun je elk gebruikt materiaal apart kiezen. Zijn er meerdere mogelijkheden, kies dan het juiste artikel. Laat het totaal staan, stel een nieuw totaal in of voeg er een aantal aan toe. Controleer de voorraadplek en het nieuwe aantal en sla op zoals je gewend bent. Je kunt een voorstel maar één keer overnemen. Een bevinding hoort bij een apparaat en een punt dat je zelf hebt afgekeurd. Kies je werk voor later, dan opent een bewerkbaar concept met die zin.
+
 **Eén lezer.** `readWorkRecord(scope)` in `src/lib/orders/server/work-record.ts` leest het, en
 `readWorkRecords()` leest meerdere opdrachten in evenveel statements als één (de opdrachtpagina en
 zijn hovercard delen die). Wie het verslag gebruikt, schrijft geen eigen selects van apparaten,
