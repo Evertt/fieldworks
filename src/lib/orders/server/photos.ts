@@ -2,7 +2,7 @@
  * The photos of an order (`order_photo`): a customer's contact adds them to a breakdown they report
  * in the portal (`reportOrder()`), its engineer on site and the office on the order's page later
  * (`addPhotosLater()`). The files are in the photo store (`photoStore()`), the rows say whose they
- * are, and whoever may read the order sees them (the access registry's `order_photo`, a part of
+ * are, and whoever may read the whole order sees them (the access registry's `order_photo`, a part of
  * `order`), at `/photos/<id>` (`servePhoto()`), never at a public URL. The office deletes any, the
  * one who added a photo theirs while the order is still to be done (`removeOrderPhoto()`, the same
  * rule's change).
@@ -294,8 +294,8 @@ export const sweepOrderPhotos = (now = Temporal.Now.instant(), store = photoStor
  * customer's contact who sees it; a 401 signed out); a 404 for anyone else, also another tenant's.
  * Served as stored (`serveStoredFile()`).
  */
-export const servePhoto = (id: string): Promise<Response> =>
-	serveStoredFile(
+export async function servePhoto(id: string): Promise<Response> {
+	const response = await serveStoredFile(
 		{ type: "order_photo", id },
 		async (photoId) =>
 			(
@@ -306,3 +306,7 @@ export const servePhoto = (id: string): Promise<Response> =>
 			)[0],
 		photoStore(),
 	);
+	// A browser may next open the same URL with a different contact or a narrower site grant.
+	response.headers.set("cache-control", "private, no-store");
+	return response;
+}

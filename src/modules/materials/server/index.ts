@@ -63,7 +63,8 @@ export default defineServerModule("materials", [
 	contribute(saving, saveOrderMaterials),
 	contribute(articles, materialArticles),
 	contribute(partsUsed, ({ tx, orderId }) => materialsUsed(tx, orderId)),
-	contribute(workOrderParts, async ({ orderId, runner }) => {
+	contribute(workOrderParts, async ({ orderId, whole, runner }) => {
+		if (!whole) return [];
 		const used = await materialsUsed(runner, orderId);
 		if (!used.length) return [];
 		const lines = used.map(({ name, sku, quantity, unit }) => ({

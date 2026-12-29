@@ -14,11 +14,13 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets the work order by email. It’s attached as a [PDF](/wiki/orders/service-report), so nobody needs an account. The office can send it again beside the signatures. Whoever sends it is told if the email didn't go out.
+From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets the work order by email. Recipients get a [PDF or a portal link](/wiki/orders/service-report) depending on the sites they can see. The office can send it again beside the signatures. Whoever sends it is told if the email didn't go out.
 
 Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
 
 The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.
+
+A contact with access to only some of the sites on an order sees the units and inspection results at their sites. The description, customer reference, remarks, the reason for a missing signature, hours, materials list, photos and shared order documents cover the whole order and stay hidden.
 
 **Order labour** shows the hours entered on the order. Travel alone leaves them intact. Your first recorded work replaces those hours. Check the old and new crew totals on the button before saving. Leave **Return trip** off when driving to the next customer. Turn it on to enter a different journey home or choose **Same trip back** to copy both figures. Check the travel total before saving. Switching the return off removes both figures from the total.
 
@@ -140,8 +142,8 @@ checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude 
 findings as data and writes the verdict, the reasons and the follow-up. Without a key the rules
 answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={418}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={80}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={438}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

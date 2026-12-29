@@ -29,6 +29,7 @@ import {
 	orderNamed,
 	sameTenant,
 	tenantJoin,
+	wholeOrder,
 } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -139,10 +140,17 @@ export interface WorkScope<A extends Audience> {
 	readonly where: SQL;
 	/** Of its units, only those this holds for (on `equipment`), e.g. a contact's sites. */
 	readonly unitsAt: SQL | undefined;
+	/** Whether material covering the order as a whole can be shared. */
+	readonly whole: SQL<boolean>;
 }
 
-const scope = <A extends Audience>(audience: A, where: SQL, unitsAt?: SQL) =>
-	({ audience, where: and(where, inTenant(order))!, unitsAt }) as WorkScope<A>;
+const scope = <A extends Audience>(audience: A, where: SQL, access?: CustomerAccess) =>
+	({
+		audience,
+		where: and(where, inTenant(order))!,
+		unitsAt: access && atSites(access, equipment.siteId),
+		whole: wholeOrder(access),
+	}) as WorkScope<A>;
 
 /** The orders `viewer` may read (the access registry's `order` rule); none if it has no rule. */
 const ordersOf = (viewer: Viewer) => visibleOrNone("order", "read", viewer);
@@ -172,7 +180,7 @@ export const customerWork = async (access: CustomerAccess, number: string) =>
 	scope(
 		"customer",
 		and(eq(order.number, number), await ordersOf({ audience: "customer", access }))!,
-		atSites(access, equipment.siteId),
+		access,
 	);
 
 /**
@@ -187,7 +195,7 @@ export async function printedWorkOrder(ref: OrderRef, viewer: Viewer) {
 		return scope(
 			"workOrder",
 			and(named, await ordersOf(viewer), inList(order.status, doneOrderStatuses))!,
-			atSites(viewer.access, equipment.siteId),
+			viewer.access,
 		);
 	}
 	if (viewer.audience === "engineer") {
@@ -213,6 +221,7 @@ export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Tr
 		runner
 			.select({
 				id: order.id,
+				whole: scope.whole,
 				number: order.number,
 				type: order.type,
 				status: order.status,
@@ -243,9 +252,20 @@ export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Tr
 		.from(orderPhoto)
 		.leftJoin(user, eq(user.id, orderPhoto.userId))
 		.where(
-			and(inTenant(orderPhoto), eq(orderPhoto.orderId, job.id), await visibleOrNone("order_photo")),
+			and(
+				inTenant(orderPhoto),
+				eq(orderPhoto.orderId, job.id),
+				await visibleOrNone("order_photo", "read", viewer),
+			),
 		)
 		.orderBy(asc(orderPhoto.position), asc(orderPhoto.id));
+	if (!job.whole) {
+		job.description = m.orders_other_sites();
+		job.customerReference = null;
+		job.customerRemarks = null;
+		// Both print layouts use zero for an absent order-wide labour total.
+		job.laborHours = 0;
+	}
 	return { job, record, photos };
 }
 
@@ -438,6 +458,7 @@ export async function readWorkRecords<A extends Audience>(
 			number: order.number,
 			customerId: order.customerId,
 			siteId: orderSite.siteId,
+			whole: scope.whole,
 			engineer: engineer.name,
 		})
 		.from(order)
@@ -463,7 +484,7 @@ export async function readWorkRecords<A extends Audience>(
 			let signoff: Record<string, unknown> | null = signed;
 			if (signed && !policy.collectedBy) {
 				const { collectedBy: _, ...rest } = signed;
-				signoff = rest;
+				signoff = !one.whole && rest.unsignedReason ? { ...rest, unsignedReason: null } : rest;
 			}
 			const sites = sitesOf(
 				own,
@@ -486,7 +507,7 @@ export async function readWorkRecords<A extends Audience>(
 				record.colleagues =
 					policy.colleagues === "full" ? theirs : theirs.map(({ id, name }) => ({ id, name }));
 			}
-			if (time) record.time = time.get(one.id) ?? [];
+			if (time) record.time = one.whole ? (time.get(one.id) ?? []) : [];
 			if (policy.engineer === "full") record.engineer = one.engineer;
 			// Only who's coming, by their first name.
 			if (policy.engineer === "first") record.engineer = one.engineer && firstName(one.engineer);

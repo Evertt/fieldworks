@@ -5,7 +5,13 @@ import { formatDate, formatTime } from "#lib/i18n/index.ts";
 import { colleaguesOf } from "#lib/orders/server/index.ts";
 import { mayRead } from "#lib/server/access/index.ts";
 import { viewerIn } from "#lib/server/access/viewer.ts";
-import { currentTenant, idInTenant, idsInTenant, inTenant } from "#lib/server/auth/index.ts";
+import {
+	currentTenant,
+	idInTenant,
+	idsInTenant,
+	inTenant,
+	orderMailReaders,
+} from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
 import { customer, engineer, type order, orderRequest, user } from "#lib/server/db/schema.ts";
 import { escapeHtml, type Mail, mailLink } from "#lib/server/mail/index.ts";
@@ -89,13 +95,18 @@ export async function mailsFor(
 	].filter(({ email }) => email);
 	// Someone who is two of them gets it once.
 	const each = new Map(people.toReversed().map((one) => [one.email.toLowerCase(), one]));
+	const portal = [...each]
+		.filter(([, person]) => person.path.startsWith("/portal/"))
+		.map(([address]) => address);
+	const readers = portal.length ? await orderMailReaders(tx, job, portal) : new Set<string>();
 	return [...each.values()].map(({ name, email, path }) => {
 		// Mail to a portal address follows the same visibility as the customer timeline.
 		const own = {
 			...values,
 			...(path.startsWith("/portal/") && {
 				status: visible?.name,
-				note: trigger?.note ?? undefined,
+				description: readers.has(email.toLowerCase()) ? values.description : undefined,
+				note: readers.has(email.toLowerCase()) ? (trigger?.note ?? undefined) : undefined,
 				engineer: values.engineer?.split(" ")[0],
 			}),
 			contact: name,

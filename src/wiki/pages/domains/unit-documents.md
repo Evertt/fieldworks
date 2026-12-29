@@ -79,7 +79,7 @@ only once uploaded again.
   and <SourceLink path="src/lib/equipment/server/documents.ts" line={19}><code>unitDocuments</code></SourceLink>
 - <SourceLink path="src/lib/server/files/stored.ts" line={134}><code>sweepFiles()</code></SourceLink>
   and <SourceLink path="src/lib/server/files/stored.ts" line={165}><code>serveStoredFile()</code></SourceLink>
-- <SourceLink path="src/lib/server/access/core.ts" line={156}><code>equipment_document</code></SourceLink>
+- <SourceLink path="src/lib/server/access/core.ts" line={160}><code>equipment_document</code></SourceLink>
 - <SourceLink path="src/lib/equipment/documents/documents.remote.ts" line={28}><code>getUnitDocuments</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/equipment.ts" line={171} symbol="equipmentDocument"><code>equipment_document</code></SourceLink>
 

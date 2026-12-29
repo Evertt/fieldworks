@@ -38,6 +38,7 @@ import {
 	type CustomerAccess,
 	inTenant,
 	sameTenant,
+	wholeOrder,
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -73,18 +74,29 @@ const orderColumns = {
 };
 
 /** Orders as the portal shows them, with their request if the customer reported them. */
-const selectOrders = () =>
+const selectOrders = (access: CustomerAccess) =>
 	db
-		.select(orderColumns)
+		.select({ ...orderColumns, whole: wholeOrder(access) })
 		.from(order)
 		.leftJoin(
 			orderRequest,
 			and(eq(orderRequest.orderId, order.id), sameTenant(orderRequest, order)),
 		);
 
+/** An order's free text and report belong to the whole job, even in a list or calendar. */
+function portalOrder({ whole, ...job }: Awaited<ReturnType<typeof selectOrders>>[number]) {
+	if (!whole) {
+		job.description = m.orders_other_sites();
+		job.customerReference = null;
+		job.customerRemarks = null;
+		if (job.rejectionReason) job.rejectionReason = job.description;
+	}
+	return job;
+}
+
 /** The customer's orders that `where` picks and the contact sees, newest first, with their units. */
 async function ordersWhere(access: CustomerAccess, where?: SQL, limit = 200) {
-	const rows = await selectOrders()
+	const rows = await selectOrders(access)
 		.where(and(await visibleOrNone("order"), where))
 		.orderBy(desc(order.createdAt), desc(order.id))
 		.limit(limit);
@@ -92,7 +104,7 @@ async function ordersWhere(access: CustomerAccess, where?: SQL, limit = 200) {
 		rows.map((row) => row.id),
 		seenBy(await customerUnits(access)),
 	);
-	return rows.map((row) => ({ ...row, units: units.get(row.id) ?? [] }));
+	return rows.map((row) => ({ ...portalOrder(row), units: units.get(row.id) ?? [] }));
 }
 
 /** How long a rejected report stays on the home page, so the customer sees the outcome. */
@@ -150,9 +162,10 @@ export const getPortalCalendar = forCustomers.query(date(), async (day) => {
  * done its work order's sign-off; and the photos they added to their report.
  */
 export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
-	const scope = await customerWork(await currentCustomer(), number);
+	const access = await currentCustomer();
+	const scope = await customerWork(access, number);
 	const [[found], record] = await Promise.all([
-		selectOrders().where(scope.where),
+		selectOrders(access).where(scope.where),
 		readWorkRecord(scope),
 	]);
 	if (!found || !record) error(404, m.client_order_not_found({ number }));
@@ -161,7 +174,7 @@ export const getPortalOrder = forCustomers.query(v.string(), async (number) => {
 	// For its timeline: who received it, and when the engineer set out for it.
 	const progress = { organization: currentTenant().name, departedAt: await departedAt(found.id) };
 	return {
-		order: { ...found, engineer, units, photos, ...progress },
+		order: { ...portalOrder(found), engineer, units, photos, ...progress },
 		sites: record.sites,
 		signoff,
 		unsigned,

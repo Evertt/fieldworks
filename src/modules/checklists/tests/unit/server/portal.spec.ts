@@ -539,7 +539,15 @@ describe("the customer portal's checklists", () => {
 			[shltrId, contact, done.customerId, done.siteId],
 		);
 
+		await rows(
+			`update "order" set description='Other site request',customer_remarks='Other site advice', labor_hours=3.5 where id=?`,
+			[done.id],
+		);
 		const workOrder = await as(shltr.customer, () => data(getClientWorkOrder, done.number));
+		expect(workOrder.order.description).not.toContain("Other site request");
+		expect(workOrder.order.customerRemarks).toBeNull();
+		expect(workOrder.order.laborHours).toBe(0);
+		expect(workOrder.photos).toEqual([]);
 		expect(workOrder.units.map((unit) => unit.serialNumber)).toEqual([done.serial]);
 		expect(workOrder.sites.map((site) => site.id)).toEqual([done.siteId]);
 		expect(workOrder.checklists).toEqual([]);

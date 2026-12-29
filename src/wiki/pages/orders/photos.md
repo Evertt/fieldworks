@@ -42,9 +42,11 @@ Every photo added or deleted is in the order's activity, with who did it.
 - The order's page in the office, with a photos card that adds and deletes them. Until it has
   photos, **Photos** is under **Add**.
 - The engineer's order, with the same card.
-- The customer's order page, on the card of their report.
+- The customer's order page, when the contact can see every site on the order.
 - A unit's timeline, in every shell: small thumbnails with the order's completion or with the
   photos added; in the engineer portal a scanned unit's orders also count theirs.
+
+Photos belong to the whole order. They have no site of their own. If a contact can see only some of the order’s sites, all its photos stay hidden, including timeline thumbnails, upload details on the work order and direct links.
 
 <TryIt as="engineer" /> <TryIt as="planner" />
 
@@ -54,10 +56,10 @@ Every photo added or deleted is in the order's activity, with who did it.
 their order is deleted), with who added it (`userId`) and its place among the order's photos. The
 file is in the photo store: the `PHOTOS` R2 bucket on Cloudflare, a folder elsewhere (`PHOTOS_DIR`),
 under keys that start with the tenant's id. `/photos/<id>` serves a photo only to whoever may read
-its order (`servePhoto()`), and is a 404 for anyone else, also for a tampered id.
+the whole order (`servePhoto()`), and is a 404 for anyone else, also for a tampered id.
 
 **Who may do what** is the access registry's `order_photo` rule: a part of `order`, so whoever reads
-the order reads its photos. Its change (deleting) is the office's for all of them; engineers and
+the whole order reads its photos. Its change (deleting) is the office's for all of them; engineers and
 customers' contacts get a change of their own through `partOf()`'s `changedBy`: of the orders they
 read, the photos they added while the order is in `pendingOrderStatuses`. `photosOf()` tells each
 page per photo whether the viewer may delete it. Adding goes by the change of `order` (the office,
@@ -93,7 +95,7 @@ never sees the other's files.
 - <SourceLink path="src/lib/server/files/stored.ts" line={90}><code>withStoredFiles()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={276}><code>sweepOrderPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={297}><code>servePhoto()</code></SourceLink>
-- <SourceLink path="src/lib/server/access/core.ts" line={137}><code>order_photo</code></SourceLink>
+- <SourceLink path="src/lib/server/access/core.ts" line={141}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   and <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={344} symbol="orderPhoto"><code>order_photo</code></SourceLink>

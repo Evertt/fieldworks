@@ -11,11 +11,14 @@
 import { and, eq, or, type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
+import { isCustomerContact, parseRoles } from "#lib/auth/index.ts";
 import type { Runner } from "#lib/server/db/index.ts";
-import { inList } from "#lib/server/db/parameters.ts";
+import { inList, notInList } from "#lib/server/db/parameters.ts";
 import {
 	user,
+	member,
 	portalContact,
+	portalContactSite,
 	customerSite,
 	equipment,
 	order,
@@ -23,7 +26,7 @@ import {
 	orderUnit,
 } from "#lib/server/db/schema.ts";
 
-import { type CustomerAccess, inTenant, tenantJoin } from "./session.ts";
+import { type CustomerAccess, inTenant, sameTenant, tenantJoin } from "./session.ts";
 
 /** A tenant table of a customer's records: with the customer's id and the tenant's. */
 interface CustomerTable {
@@ -94,4 +97,97 @@ export async function fullPortalRecipient(runner: Runner, customerId: number, ad
 			),
 		);
 	return !!linked;
+}
+
+/** Evidence can concern any unit or a separate meeting site. Count each site once. */
+function orderSites(id: SQLiteColumn | number) {
+	return sql`select ${equipment.siteId} as site from ${orderUnit}
+		inner join ${equipment} on ${tenantJoin(equipment, orderUnit.equipmentId)[1]}
+		where ${and(inTenant(orderUnit), eq(orderUnit.orderId, id))}
+		union select ${orderSite.siteId} as site from ${orderSite}
+		where ${and(inTenant(orderSite), eq(orderSite.orderId, id))}`;
+}
+
+/**
+ * For an already visible order, may this reader see material with no unit or site of its own?
+ * customerOrders requires a matching site for limited contacts. Here we also exclude any other site.
+ */
+export function wholeOrder(access?: CustomerAccess, id: SQLiteColumn = order.id) {
+	return (
+		!access || access.siteIds === null
+			? sql`1`
+			: sql`not exists (select 1 from (${orderSites(id)}) where ${notInList(sql`site`, access.siteIds)})`
+	).mapWith(Boolean);
+}
+
+/**
+ * Which selected addresses may receive a full customer copy, checked in the same transaction
+ * as the order. The sender may name a non-portal recipient for a single site. A known contact
+ * must still belong to this customer and have access to every site, even on a single-site job.
+ */
+export async function orderMailReaders(
+	runner: Runner,
+	job: { id: number; customerId: number },
+	addresses: readonly string[],
+) {
+	const sites = await runner.all<{ site: number }>(orderSites(job.id));
+	let single = sites.length === 1;
+	if (!sites.length) {
+		const choices = await runner
+			.select({ id: customerSite.id })
+			.from(customerSite)
+			.where(and(inTenant(customerSite), eq(customerSite.customerId, job.customerId)))
+			.limit(2);
+		single = choices.length === 1;
+	}
+	const contacts = await runner
+		.select({
+			address: portalContact.email,
+			account: user.email,
+			invitationId: portalContact.invitationId,
+			customerId: portalContact.customerId,
+			role: member.role,
+			allSites: portalContact.allSites,
+			site: portalContactSite.siteId,
+		})
+		.from(portalContact)
+		.leftJoin(user, eq(user.id, portalContact.userId))
+		.leftJoin(
+			member,
+			and(eq(member.userId, portalContact.userId), sameTenant(member, portalContact)),
+		)
+		.leftJoin(
+			portalContactSite,
+			and(
+				eq(portalContactSite.contactId, portalContact.id),
+				sameTenant(portalContactSite, portalContact),
+			),
+		)
+		.where(
+			and(
+				inTenant(portalContact),
+				or(inList(portalContact.email, addresses), inList(sql`lower(${user.email})`, addresses)),
+			),
+		);
+	return new Set(
+		addresses.filter((address) => {
+			const matches = contacts.filter(
+				(c) => c.address === address || c.account?.toLowerCase() === address,
+			);
+			if (!matches.length) return single;
+			return (
+				matches.every(
+					(c) =>
+						c.customerId === job.customerId &&
+						c.address === address &&
+						((single && !c.account && c.invitationId) ||
+							(c.account?.toLowerCase() === address &&
+								c.role &&
+								isCustomerContact(parseRoles(c.role)))),
+				) &&
+				(matches[0].allSites ||
+					(sites.length > 0 && sites.every(({ site }) => matches.some((c) => c.site === site))))
+			);
+		}),
+	);
 }

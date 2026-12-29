@@ -18,7 +18,7 @@ import { onUnit, photosOf } from "#lib/orders/server/index.ts";
 import { readOrNotFound, visibleOrNone } from "#lib/server/access/index.ts";
 import { type MemberViewer, viewer } from "#lib/server/access/viewer.ts";
 import { stillStands } from "#lib/server/activity/index.ts";
-import { inTenant } from "#lib/server/auth/index.ts";
+import { inTenant, sameTenant, wholeOrder } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { activity, engineer, equipment, order, orderRequest } from "#lib/server/db/schema.ts";
@@ -112,11 +112,15 @@ async function coreEntries(
 			number: order.number,
 			type: order.type,
 			description: order.description,
+			whole: wholeOrder(asking.audience === "customer" ? asking.access : undefined),
 			via: orderRequest.via,
 			reported: sql<number>`${orderRequest.orderId} is not null`.mapWith(Boolean),
 		})
 		.from(order)
-		.leftJoin(orderRequest, eq(orderRequest.orderId, order.id))
+		.leftJoin(
+			orderRequest,
+			and(eq(orderRequest.orderId, order.id), sameTenant(orderRequest, order)),
+		)
 		.where(and(inTenant(order), onUnit(query.unit.id), await visibleOrNone("order")));
 	const orderById = new Map(orders.map((each) => [String(each.id), each]));
 	const orderIds = [...orderById.keys()];
@@ -200,6 +204,7 @@ interface LogContext {
 				number: string;
 				type: OrderType;
 				description: string;
+				whole: boolean;
 				via: ReportChannel | null;
 				reported: boolean;
 		  }
@@ -240,6 +245,7 @@ function logEntries(rows: readonly Row[], context: LogContext): TimelineEntry[] 
 		if (!found) continue;
 		const previous = latest.get(orderId);
 		const base = { at: row.createdAt, order: found.number };
+		const description = found.whole ? found.description : null;
 
 		if (row.subjectType === "order_photo") {
 			const photo = { id: Number(row.subjectId), src: `/photos/${row.subjectId}` };
@@ -285,7 +291,7 @@ function logEntries(rows: readonly Row[], context: LogContext): TimelineEntry[] 
 									: found.via === "qr"
 										? m.equipment_timeline_reported_qr()
 										: m.equipment_timeline_reported_portal(),
-							detail: office ? withBy(found.description, by(row)) : found.description,
+							detail: office ? withBy(found.description, by(row)) : description,
 							tone: "warning",
 							icon: "report",
 						}
@@ -294,7 +300,7 @@ function logEntries(rows: readonly Row[], context: LogContext): TimelineEntry[] 
 							...base,
 							kind: "order.created",
 							title: m.equipment_timeline_created({ type: label("orderType", found.type) }),
-							detail: found.description,
+							detail: description,
 							tone: "info",
 							icon: "order",
 						};
@@ -386,7 +392,7 @@ function logEntries(rows: readonly Row[], context: LogContext): TimelineEntry[] 
 					title: photos.length
 						? m.equipment_timeline_completed_photos({ count: photos.length })
 						: m.equipment_timeline_completed(),
-					detail: [found.description, by(row)].filter(Boolean).join(" · "),
+					detail: [description, by(row)].filter(Boolean).join(" · "),
 					photos,
 					tone: "success",
 					icon: "completed",
@@ -400,7 +406,7 @@ function logEntries(rows: readonly Row[], context: LogContext): TimelineEntry[] 
 					kind: "order.rejected",
 					title: m.equipment_timeline_rejected(),
 					// The reason, written for the customer.
-					detail: row.note,
+					detail: found.whole ? row.note : null,
 					tone: "danger",
 					icon: "cancelled",
 				};

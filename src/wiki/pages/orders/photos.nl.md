@@ -40,10 +40,12 @@ Elke toegevoegde of verwijderde foto staat in de activiteit van de opdracht, met
 - De pagina van de opdracht op kantoor, met een fotokaart om ze toe te voegen en te verwijderen.
   Zolang er geen foto's zijn, staat **Foto's** bij **Toevoegen**.
 - De opdracht van de monteur, met dezelfde kaart.
-- De pagina van de opdracht bij de klant, op de kaart van zijn melding.
+- De pagina van de opdracht bij de klant, als het klantcontact alle vestigingen van de opdracht mag zien.
 - De tijdlijn van een apparaat, in elke omgeving: kleine miniaturen bij het afronden van de
   opdracht of bij de toegevoegde foto's; in het monteursportaal tellen de opdrachten van een gescand
   apparaat ook de hunne.
+
+Foto’s horen bij de hele opdracht. Ze hebben geen eigen vestiging. Heeft een klantcontact maar toegang tot een deel van de opdracht, dan blijven alle foto’s verborgen, ook op de tijdlijn, op de werkbon en via een rechtstreekse link.
 
 <TryIt as="engineer" /> <TryIt as="planner" />
 
@@ -53,11 +55,11 @@ Elke toegevoegde of verwijderde foto staat in de activiteit van de opdracht, met
 meegaan als hun opdracht wordt verwijderd), met wie hem toevoegde (`userId`) en zijn plek tussen de
 foto's van de opdracht. Het bestand staat in de foto-opslag: de R2-bucket `PHOTOS` op Cloudflare,
 elders een map (`PHOTOS_DIR`), onder sleutels die met het id van de tenant beginnen. `/photos/<id>`
-geeft een foto alleen aan wie zijn opdracht mag lezen (`servePhoto()`), en anders een 404, ook bij
+geeft een foto alleen aan wie de hele opdracht mag lezen (`servePhoto()`), en anders een 404, ook bij
 een ander id.
 
 **Wie wat mag** is de regel `order_photo` van het toegangsregister: een deel van `order`, dus wie
-de opdracht leest, leest zijn foto's. De wijziging (verwijderen) is voor het kantoor bij allemaal;
+de hele opdracht leest, ziet de foto's. De wijziging (verwijderen) is voor het kantoor bij allemaal;
 monteurs en klantcontacten krijgen een eigen wijziging via `partOf()` met `changedBy`: van de
 opdrachten die ze lezen, de foto's die ze toevoegden, zolang de opdracht in `pendingOrderStatuses`
 zit. `photosOf()` zegt elke pagina per foto of de kijker hem mag verwijderen. Toevoegen gaat naar
@@ -95,7 +97,7 @@ documenten met `<tenant>/equipment/`, dus de ene opruimronde ziet de bestanden v
 - <SourceLink path="src/lib/server/files/stored.ts" line={90}><code>withStoredFiles()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={276}><code>sweepOrderPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={297}><code>servePhoto()</code></SourceLink>
-- <SourceLink path="src/lib/server/access/core.ts" line={137}><code>order_photo</code></SourceLink>
+- <SourceLink path="src/lib/server/access/core.ts" line={141}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   en <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={344} symbol="orderPhoto"><code>order_photo</code></SourceLink>

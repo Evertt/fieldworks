@@ -169,11 +169,11 @@ export interface WorkOrderPart {
 /**
  * What a module puts on an order's work order (`server/work-order-pdf.ts`), which the customer
  * reads: e.g. the materials used, without their prices, or a unit's checklist. Only about the units
- * asked for, the ones its reader may see. A module that fails fails the work order: it mustn't go
+ * asked for, the ones its reader may see. Unscoped parts require `whole`. A module that fails fails the work order: it mustn't go
  * out with a part missing.
  */
 export const workOrderParts = defineCollector<
-	{ orderId: number; unitIds: readonly number[]; runner: Runner },
+	{ orderId: number; unitIds: readonly number[]; whole: boolean; runner: Runner },
 	WorkOrderPart[]
 >("orders.workOrderParts", { onError: "fail" });
 
