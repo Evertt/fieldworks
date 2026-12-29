@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { onDestroy } from "svelte";
+	import { SvelteMap } from "svelte/reactivity";
 
 	import FormField from "#lib/components/form/form-field.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
+	import type { FollowUpDraft } from "#lib/portal/extensions.ts";
 	import { visitDraft, visitSuggestions } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { proposeWorkPerformed } from "../work-draft.remote.ts";
@@ -24,7 +26,7 @@
 		current: string;
 		disabled: boolean;
 		onapply: (text: string) => void;
-		onfollowup: (draft: { description: string; unitId?: number }) => void;
+		onfollowup: (draft: FollowUpDraft) => void;
 	} = $props();
 
 	let open = $state(false);
@@ -34,6 +36,8 @@
 	let pending = $state(false);
 	let failed = $state(false);
 	let proposal = $state.raw<Proposal>();
+	// Keep the receipt if correcting the explanation yields the same task in a new position.
+	const requests = new SvelteMap<string, { clientKey: string; number?: string }>();
 	const paragraph = $derived(proposal?.work.map((item) => item.text.trim()).join(" ") ?? "");
 	let requestId = 0;
 	const suggestions = visitSuggestions();
@@ -67,6 +71,23 @@
 		if (proposal) suggestions.clear(proposal);
 		proposal = undefined;
 		failed = false;
+	}
+
+	function requestFollowUp(index: number, key: string) {
+		const draft = suggestions.followUp(index);
+		const previous = requests.get(key);
+		if (!draft || previous?.number) return;
+		const clientKey = previous?.clientKey ?? crypto.randomUUID();
+		if (!previous) requests.set(key, { clientKey });
+		onfollowup({
+			...draft,
+			request: {
+				clientKey,
+				oncreated(number) {
+					if (number) requests.set(key, { clientKey, number });
+				},
+			},
+		});
 	}
 
 	async function suggest() {
@@ -151,15 +172,20 @@
 					{#each proposal.followUp as item, i (i)}
 						<p>{item.text}</p>
 						<p class="text-sm text-muted-foreground">“{item.evidence}”</p>
-						<Button
-							type="button"
-							class="h-auto min-h-12 whitespace-normal"
-							variant="outline"
-							onclick={() => {
-								const draft = suggestions.followUp(i);
-								if (draft) onfollowup(draft);
-							}}>{m.orders_follow_up()}</Button
-						>
+						{const key = $derived(JSON.stringify([item.unitId, item.text.trim()]))}
+						{const number = $derived(requests.get(key)?.number)}
+						{#if number}
+							<p role="status" class="text-sm font-medium">
+								{m.orders_follow_saved()} · {number}
+							</p>
+						{:else}
+							<Button
+								type="button"
+								class="h-auto min-h-12 whitespace-normal"
+								variant="outline"
+								onclick={() => requestFollowUp(i, key)}>{m.orders_follow_up()}</Button
+							>
+						{/if}
 					{/each}
 				</section>
 			{/if}

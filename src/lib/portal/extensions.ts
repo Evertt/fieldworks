@@ -12,6 +12,8 @@ export interface FollowUpDraft {
 	description: string;
 	unitId?: number;
 	pointId?: number;
+	/** A suggestion keeps its submission key across retries within one visit. */
+	request?: { clientKey: string; oncreated: (number?: string) => void };
 }
 
 /**

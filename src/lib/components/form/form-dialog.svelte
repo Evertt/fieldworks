@@ -124,12 +124,14 @@
 			{...form.enhance(async (instance) => {
 				const { element, submit } = instance;
 				const send = updates ? () => submit().updates(...updates()) : submit;
+				// A dialog reopened for another record may already have a different callback.
+				const ondone = finished.ondone;
 				const sentAt = Date.now();
 				if (!(await submitted(send))) return;
 				// Before the reset, which may forget it.
 				const result = instance.result as FormResult<Form>;
 				if (reset) element.reset();
-				await finish(dialog(), result, finished, sentAt);
+				await finish(dialog(), result, { ...finished, ondone }, sentAt);
 			})}
 			class="flex flex-col gap-6"
 		>

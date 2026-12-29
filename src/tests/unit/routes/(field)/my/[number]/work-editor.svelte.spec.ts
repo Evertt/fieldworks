@@ -93,7 +93,11 @@ test("with modules off, apply only the work and keep both texts through dismissa
 	await expect.element(report).toHaveValue("");
 	await expect.element(publish).toBeDisabled();
 	await button("Add follow-up work").click();
-	expect(onfollowup).toHaveBeenCalledExactlyOnceWith({ description: follow, unitId: undefined });
+	expect(onfollowup).toHaveBeenCalledExactlyOnceWith({
+		description: follow,
+		unitId: undefined,
+		request: { clientKey: expect.any(String), oncreated: expect.any(Function) },
+	});
 	await expect.element(button("Your explanation")).toBeVisible();
 	await button("Discard suggestion").click();
 	await expect.element(button("Your explanation")).not.toBeInTheDocument();
@@ -156,11 +160,49 @@ test("only the current explanation contributes to optional forms and each future
 	await expect.element(report).toHaveValue(applied);
 	await expect.element(ready).toBeVisible();
 	await button("Add follow-up work").last().click();
-	expect(onfollowup).toHaveBeenCalledExactlyOnceWith({ description: second, unitId: 17 });
+	expect(onfollowup).toHaveBeenCalledExactlyOnceWith({
+		description: second,
+		unitId: 17,
+		request: { clientKey: expect.any(String), oncreated: expect.any(Function) },
+	});
+	// Cancelling or receiving a refusal sends no acknowledgement. A retry stays available.
+	const retry = button("Add follow-up work");
+	expect(retry.elements()).toHaveLength(2);
+	await retry.last().click();
+	const { oncreated, clientKey } = onfollowup.mock.calls[1][0].request;
+	expect(onfollowup.mock.calls[0][0].request.clientKey).toBe(clientKey);
+	oncreated("ORD-17");
+	await expect.element(page.getByText("Order created · ORD-17")).toBeVisible();
+	expect(retry.elements()).toHaveLength(1);
+	await expect.element(report).toHaveValue(applied);
+	await expect.element(ready).toBeVisible();
+	await retry.click();
+	expect(onfollowup.mock.calls[2][0].description).toBe(follow);
+	propose.mockResolvedValue({
+		...proposal,
+		findings: [{ ...proposal.findings[0], unitId: "17" }],
+		parts: [
+			{ action: "used", candidateIds: ["4"], quantity: 2, unit: null, evidence: "two rollers" },
+		],
+		followUp: [
+			{ unitId: "17", text: second, evidence: second },
+			{ unitId: "18", text: follow, evidence: follow },
+		],
+	});
 	await input.fill("Corrected");
 	await expect.element(ready).not.toBeInTheDocument();
 	await suggest.click();
 	await expect.element(ready).toBeVisible();
+	// A late answer from the old explanation must not consume the new one's task.
+	onfollowup.mock.calls[2][0].request.oncreated("ORD-18");
+	await expect.element(page.getByText("Order created · ORD-17")).toBeVisible();
+	await expect.element(page.getByText(/ORD-18/)).not.toBeInTheDocument();
+	expect(retry.elements()).toHaveLength(1);
+	await retry.click();
+	expect(onfollowup.mock.calls[3][0].unitId).toBe(18);
+	expect(onfollowup.mock.calls[3][0].request.clientKey).not.toBe(
+		onfollowup.mock.calls[2][0].request.clientKey,
+	);
 	await component.rerender({ assistance: { engineerId: 7 } });
 	await expect.element(ready).not.toBeInTheDocument();
 	await expect.element(report).toHaveValue(applied);
