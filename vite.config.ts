@@ -160,6 +160,27 @@ const mobileOptions = () => ({
 	version: { pollInterval: 0 },
 });
 
+// Kit calls loadEnv with an empty prefix. Vite's Node client reports even
+// the runner ID and the task's absolute PATH as inputs. Use the explicit
+// environment below for this check, alongside the project's .env files.
+const appCheckCache = {
+	env: ["CI", "TZ", "NODE_OPTIONS", "NODE_ENV", "ADAPTER", "MOBILE_BACKEND", "PUBLIC_*", "VITE_*"],
+	input: [
+		"src/**",
+		"scripts/**",
+		"cloudflare/**/*.ts",
+		"messages/**/*.json",
+		"project.inlang/settings.json",
+		"*.ts",
+		"*.json",
+		"pnpm-*.yaml",
+		"patches/**",
+		".env*",
+		".svelte-kit/types/**",
+		"!**/.DS_Store",
+	],
+};
+
 export default defineConfig({
 	define: {
 		__WIKI_COMMIT__: JSON.stringify(wikiCommit),
@@ -200,36 +221,12 @@ export default defineConfig({
 				},
 			},
 			"check:app": {
-				// Kit calls loadEnv with an empty prefix. Vite's Node client reports even
-				// the runner ID and the task's absolute PATH as inputs. Use the explicit
-				// environment below for this check, alongside the project's .env files.
 				command: "env -u VP_RUN_NODE_CLIENT_PATH svelte-check",
-				cache: {
-					env: [
-						"CI",
-						"TZ",
-						"NODE_OPTIONS",
-						"NODE_ENV",
-						"ADAPTER",
-						"MOBILE_BACKEND",
-						"PUBLIC_*",
-						"VITE_*",
-					],
-					input: [
-						"src/**",
-						"scripts/**",
-						"cloudflare/**/*.ts",
-						"messages/**/*.json",
-						"project.inlang/settings.json",
-						"*.ts",
-						"*.json",
-						"pnpm-*.yaml",
-						"patches/**",
-						".env*",
-						".svelte-kit/types/**",
-						"!**/.DS_Store",
-					],
-				},
+				cache: appCheckCache,
+			},
+			"check:app:tsrs": {
+				command: "env -u VP_RUN_NODE_CLIENT_PATH svelte-check --tsgo-experimental-api",
+				cache: appCheckCache,
 			},
 			"compile-messages": {
 				command: [

@@ -178,6 +178,13 @@ quotation, an invoice, a purchase order or a signed work order is told it didn't
 
 ## Testing
 
+`pnpm run check` uses `svelte-check` with the Rust compiler `tsrs` for the app.
+To use CI's standard TypeScript checker locally, run `pnpm run check:standard`.
+Both commands generate the app, check formatting and lint, and check the Worker
+with TypeScript. The two app checks have separate cache
+entries. See the [compiler comparison](docs/reviews/2026-12-29-typescript.md) for timings
+and how to compare diagnostics after an upgrade.
+
 ```sh
 pnpm test:fast     # core workflows on a seeded database, no browser or production build
 pnpm test:unit     # all unit, server and browser component tests, once

@@ -1,0 +1,57 @@
+diff --git a/dist/src/ts6.js b/dist/src/ts6.js
+--- a/dist/src/ts6.js
++++ b/dist/src/ts6.js
+@@ -24552,5 +24552,5 @@
+ 	    }
+ 	    getAllSvelteFiles() {
+-	        return Array.from(this.files.keys()).filter(utils_3.isSvelteFilePath);
++	        return Array.from(this.files.values(), file => file.filePath).filter(utils_3.isSvelteFilePath);
+ 	    }
+ 	    mapAndFilterDiagnostics(project, diagnostics) {
+@@ -24595,5 +24595,5 @@
+ 	                        message: flattenDiagnosticMessage(diag),
+ 	                        severity: (0, utils_3.mapSeverity)(diag.category),
+-	                        source: diag.fileName?.endsWith('js') ? 'js' : 'ts',
++	                        source: diag.source,
+ 	                        tags: getDiagnosticTag(diag),
+ 	                        code: diag.code
+@@ -24868,5 +24868,5 @@
+ 	                message: flattenDiagnosticMessage(diag),
+ 	                code: diag.code,
+-	                source: diag.fileName?.endsWith('js') ? 'js' : 'ts',
++	                source: diag.source,
+ 	                tags: getDiagnosticTag(diag)
+ 	            });
+@@ -25662,5 +25662,4 @@
+ 	        }
+ 	        let allTsDiagnostics = Array.from(project.program.getConfigFileParsingDiagnostics());
+-	        const configFileParsingDiagnosticsLength = allTsDiagnostics?.length ?? 0;
+ 	        allTsDiagnostics = allTsDiagnostics.concat(project.program.getSyntacticDiagnostics());
+ 	        const contentMapperDiagnostic = allTsDiagnostics.find((v) => v.code === 18068);
+@@ -25671,17 +25670,13 @@
+ 	            ]);
+ 	        }
+-	        if (allTsDiagnostics.length == configFileParsingDiagnosticsLength) {
+-	            if ('getProgramDiagnostics' in project.program &&
+-	                'getGlobalDiagnostics' in project.program) {
+-	                const programOrGlobal = project.program
+-	                    .getProgramDiagnostics()
+-	                    .concat(project.program.getGlobalDiagnostics());
+-	                allTsDiagnostics = allTsDiagnostics.concat(this.tsGoDiagnosticsProvider.deduplicateDiagnostics(programOrGlobal));
+-	                allTsDiagnostics = allTsDiagnostics.concat(this.tsGoDiagnosticsProvider.checkInputFiles(project));
+-	            }
+-	            if (allTsDiagnostics.length == configFileParsingDiagnosticsLength) {
+-	                allTsDiagnostics = allTsDiagnostics.concat(project.program.getSemanticDiagnostics());
+-	            }
+-	        }
++	        // Match the language service: syntax errors in one file don't suppress type errors in others.
++	        const program = project.program;
++	        const global = program.getProgramDiagnostics().concat(program.getGlobalDiagnostics());
++	        allTsDiagnostics = allTsDiagnostics.concat(
++	            this.tsGoDiagnosticsProvider.deduplicateDiagnostics(global),
++	            this.tsGoDiagnosticsProvider.checkInputFiles(project),
++	            program.getSemanticDiagnostics(),
++	            program.getSuggestionDiagnostics()
++	        );
+ 	        const result = this.tsGoDiagnosticsProvider.mapAndFilterDiagnostics(project, allTsDiagnostics);
+ 	        const map = new Map();
