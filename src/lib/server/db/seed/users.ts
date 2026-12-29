@@ -57,7 +57,10 @@ async function linkDemoEngineer(tx: Transaction, userId: string, organizationId:
 		.where(and(eq(engineer.organizationId, organizationId), eq(engineer.active, true)))
 		.orderBy(asc(engineer.id))
 		.limit(1);
-	await tx.update(engineer).set({ userId }).where(eq(engineer.id, first.id));
+	await tx
+		.update(engineer)
+		.set({ userId })
+		.where(and(eq(engineer.id, first.id), eq(engineer.organizationId, organizationId)));
 
 	const planned = await tx
 		.select({

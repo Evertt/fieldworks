@@ -6,7 +6,7 @@
  */
 import * as v from "valibot";
 
-import { hiddenInt, id, optionalId, text } from "#lib/schema.ts";
+import { hiddenInt, id, idList, optionalId, text } from "#lib/schema.ts";
 
 import { COMPONENT_NAME_MAX } from "../model.ts";
 
@@ -23,6 +23,9 @@ export const componentSchema = v.object({
 	),
 	materialId: v.optional(optionalId(), ""),
 	checkpointIds: v.optional(v.pipe(v.array(id()), v.maxLength(200)), []),
+	/** The component's own article and points that the dialog showed (`replaceShown()`). */
+	shownMaterialIds: v.optional(idList(), ""),
+	shownCheckpointIds: v.optional(idList(), ""),
 });
 
 /** A component that's removed. */

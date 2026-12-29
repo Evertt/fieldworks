@@ -58,7 +58,8 @@ attention, and how soon?
   percentage.
 - **Components.** On a unit's page the office adds components: a name, the **article** in the parts
   shop it is (a material), and the checklist points that check it. A rejected point of a component
-  suggests its article first.
+  suggests its article first. An article or point that couldn't be shown, because its module is off or
+  didn't answer, stays as it was when you save.
 - **Settings.** A manager sets the two thresholds (critical from, by default 5, and attention
   from, by default 4, both between 2 and 6) and whether
   critical units are **planned by themselves**. With that on, each critical unit without an open

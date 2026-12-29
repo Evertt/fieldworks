@@ -3,26 +3,40 @@ import { createClient } from "@libsql/client";
 import type { Logger } from "drizzle-orm";
 
 import { countQuery } from "#lib/server/logs/counts.ts";
+import { logLine } from "#lib/server/logs/log.ts";
 
+import { tenantTableNames } from "./columns.ts";
 import { type DurableStorage, drizzleDurable } from "./durable.ts";
 import * as moduleSchema from "./modules.gen.ts";
 import { checkParameters } from "./parameters.ts";
 import * as schema from "./schema.ts";
 import { drizzleQueued } from "./serialize.ts";
+import { tenantCheck } from "./tenant-check.ts";
 
 /**
- * Holds every statement to the parameter limit of Cloudflare's SQLite (see `parameters.ts`), and
- * counts it for the request's timing line (`TIMING_LOGS`, `#lib/server/logs/timing.ts`).
+ * Refuses a statement that names no tenant in development, the specs and the e2e tests' build (as
+ * `crashSwitches`, `#lib/errors/crash-switch.ts`, tells them), and logs it anywhere else.
  */
-const parameterCheck: Logger = {
+const checkTenant = tenantCheck({
+	tables: tenantTableNames,
+	refuse: import.meta.env.DEV || import.meta.env.VITE_TEST_SWITCHES === "1",
+	report: (tables, query) => logLine({ type: "no-tenant", tables, query }),
+});
+
+/**
+ * Holds every statement to the parameter limit of Cloudflare's SQLite (see `parameters.ts`) and, on
+ * a tenant's table, to a tenant (see `tenant-check.ts`), and counts it for the request's timing line (`TIMING_LOGS`, `#lib/server/logs/timing.ts`).
+ */
+const statementCheck: Logger = {
 	logQuery: (query, params) => {
 		checkParameters(query, params.length);
+		checkTenant(query);
 		countQuery();
 	},
 };
 
 // The modules' tables (and their relations) are in the schema too, so `db.query.<table>` knows them.
-const config = { schema: { ...schema, ...moduleSchema }, logger: parameterCheck };
+const config = { schema: { ...schema, ...moduleSchema }, logger: statementCheck };
 
 /** The libsql database (a file, or Turso), made when first used: never on Cloudflare. */
 let libsql: ReturnType<typeof drizzleQueued<typeof config.schema>> | undefined;

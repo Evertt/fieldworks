@@ -84,7 +84,7 @@ export const getUnitComponents = query(v.string(), async (serialNumber) => {
 			...row,
 			article: row.materialId === null ? null : (linked.get(row.materialId) ?? null),
 			// Those of its points that are still a template's; all it has while checklists is off,
-			// which offers none (and saving leaves them as they are, `changeComponent()`).
+			// which offers none. The dialog shows, and so replaces, only those offered.
 			checkpointIds: (points.get(row.id) ?? []).filter((id) => !hasChecklists || pointIds.has(id)),
 		})),
 		checkpoints: offered.flat(),
@@ -123,9 +123,11 @@ export const findArticles = query(v.pipe(v.string(), v.maxLength(100)), async (s
  */
 export const saveComponent = form(
 	componentSchema,
-	async ({ serialNumber, id, version, ...input }) => {
-		const fields = { ...input, materialId: input.materialId ?? null };
-		await (id === null ? addComponent(serialNumber, fields) : changeComponent(id, fields, version));
+	async ({ serialNumber, id, version, shownMaterialIds, shownCheckpointIds, ...input }) => {
+		const shown = { materialIds: shownMaterialIds, checkpointIds: shownCheckpointIds };
+		await (id === null
+			? addComponent(serialNumber, input)
+			: changeComponent(id, input, shown, version));
 	},
 );
 

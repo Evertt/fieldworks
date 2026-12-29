@@ -7,18 +7,22 @@
  *   "server"`) or one a browser reported (`reportClientError`, `side: "client"`).
  * - `type: "timing"`: how long a request, and the database's transactions in it, took
  *   (`#lib/server/timing.ts`), with `TIMING_LOGS=1`.
+ * - `type: "no-tenant"`: a statement that names no tenant on a table of the tenants'
+ *   (`#lib/server/db/tenant-check.ts`): its text, without its values.
  */
 import { version } from "$app/env";
 import type { RequestEvent } from "@sveltejs/kit";
 
 /**
  * Writes `line` as one JSON line, with the app's version unless it has one (a browser's report says
- * which version it ran): errors to `console.error`, the rest to `console.log`.
+ * which version it ran): the timings to `console.log`, the rest, which is wrong, to `console.error`.
  */
-export function logLine(line: { type: "error" | "timing" } & Record<string, unknown>) {
+export function logLine(
+	line: { type: "error" | "timing" | "no-tenant" } & Record<string, unknown>,
+) {
 	const text = JSON.stringify({ version, ...line });
-	if (line.type === "error") console.error(text);
-	else console.log(text);
+	if (line.type === "timing") console.log(text);
+	else console.error(text);
 }
 
 /**

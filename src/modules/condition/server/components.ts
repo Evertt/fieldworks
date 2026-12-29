@@ -19,6 +19,7 @@ import { db, type Transaction, type Runner } from "#lib/server/db/index.ts";
 import { inList, insertRows } from "#lib/server/db/parameters.ts";
 import { equipment } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
+import { replaceShown } from "#lib/server/forms.ts";
 import { type NumberTarget, nextNumber } from "#lib/server/numbering.ts";
 import { deleteAndLog, nextPosition, reorder, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -42,6 +43,12 @@ export interface ComponentInput {
 	name: string;
 	materialId: number | null;
 	checkpointIds: number[];
+}
+
+/** Which of a component's own its dialog showed: only those may it take off (`replaceShown()`). */
+interface ShownOfComponent {
+	materialIds: readonly number[];
+	checkpointIds: readonly number[];
 }
 
 /** The tenant's articles with `ids`, by id (none while it hasn't materials). */
@@ -109,38 +116,35 @@ async function componentOf(tx: Transaction, id: number) {
 }
 
 /**
- * The input as it's saved: its article one of the tenant's (a 400 otherwise), and its points the
- * unit's (its template's, or ones it `kept`; a 400 otherwise). A new component (`fresh`) without
- * points gets its article's shop points, those the unit can be checked by. While the tenant hasn't
- * checklists, which offers the points, the form has none to give: the component keeps the ones it
- * has (a new one none), so switching checklists off for a while loses none of them.
+ * The input as it's saved: its article one of the tenant's, and its points the unit's (its
+ * template's); a 400 otherwise, but for what the component `had`, which it may keep also when
+ * materials or checklists is off or can't answer. A new component (`had` nothing) without points gets
+ * its article's shop points, those the unit can be checked by.
  */
 async function checked(
 	equipmentId: number,
 	input: ComponentInput,
-	{ fresh, kept = [] }: { fresh: boolean; kept?: readonly number[] },
+	had?: { materialId: number | null; checkpointIds: readonly number[] },
 ) {
+	const { materialId } = input;
 	const article =
-		input.materialId === null
-			? null
-			: (await articlesById([input.materialId])).get(input.materialId);
-	if (article === undefined) throw new Refused(m.condition_component_article_not_found());
-	if (!currentTenant().modules.includes("checklists")) {
-		return { article, checkpointIds: [...kept].sort((a, b) => a - b) };
+		materialId === null ? null : ((await articlesById([materialId])).get(materialId) ?? null);
+	if (materialId !== null && !article && materialId !== had?.materialId) {
+		throw new Refused(m.condition_component_article_not_found());
 	}
-	const offered = (await collect(checkpoints, { equipmentId, ids: [...kept] })).flat();
-	const allowed = new Set(offered.map((point) => point.id));
+	const offered = (await collect(checkpoints, { equipmentId, ids: [] })).flat();
+	const allowed = new Set([...offered.map((point) => point.id), ...(had?.checkpointIds ?? [])]);
 	let checkpointIds = [...new Set(input.checkpointIds)];
 	if (checkpointIds.some((id) => !allowed.has(id))) {
 		throw new Refused(m.condition_component_checkpoint_not_found());
 	}
-	if (fresh && !checkpointIds.length && article) {
+	if (!had && !checkpointIds.length && article) {
 		const shop = (await collect(articleCheckpoints, { materialIds: [article.id] })).flat();
 		checkpointIds = shop
 			.flatMap((each) => each.templateItemIds)
 			.filter((id, i, all) => allowed.has(id) && all.indexOf(id) === i);
 	}
-	return { article, checkpointIds: checkpointIds.sort((a, b) => a - b) };
+	return { materialId, article, checkpointIds: checkpointIds.sort((a, b) => a - b) };
 }
 
 /** What's logged of a component: its name, its article's SKU and how many points check it. For a swap the counts alone would hide the edit, so compare the point lists. */
@@ -183,7 +187,7 @@ export function addComponent(serialNumber: string, input: ComponentInput) {
 		if (count >= COMPONENTS_MAX) {
 			throw new Refused(m.condition_components_max({ max: COMPONENTS_MAX }));
 		}
-		const { article, checkpointIds } = await checked(unit.id, input, { fresh: true });
+		const { materialId, article, checkpointIds } = await checked(unit.id, input);
 		const number = await nextNumber(tx, componentNumbers);
 		const [made] = await tx
 			.insert(component)
@@ -192,7 +196,7 @@ export function addComponent(serialNumber: string, input: ComponentInput) {
 				equipmentId: unit.id,
 				number,
 				name: input.name,
-				materialId: article?.id ?? null,
+				materialId,
 				position: await nextPosition(tx, component, ofUnit),
 			})
 			.returning({ id: component.id });
@@ -211,18 +215,36 @@ export function addComponent(serialNumber: string, input: ComponentInput) {
 	});
 }
 
-/** Changes the tenant's component `id`: its name, article and points (with checklists on). */
-export function changeComponent(id: number, input: ComponentInput, version?: number) {
+/** Changes the tenant's component `id`: its name, and of its article and points what was `shown`. */
+export function changeComponent(
+	id: number,
+	input: ComponentInput,
+	shown: ShownOfComponent,
+	version?: number,
+) {
 	return db.transaction(async (tx) => {
 		const found = await componentOf(tx, id);
-		const { article, checkpointIds } = await checked(found.unit.id, input, {
-			fresh: false,
-			kept: found.checkpointIds,
+		// A component has one article: the chosen one, else its own if that wasn't shown.
+		const [articleId = null] = replaceShown(found.materialId === null ? [] : [found.materialId], {
+			shown: shown.materialIds,
+			chosen: input.materialId === null ? [] : [input.materialId],
 		});
+		const { materialId, article, checkpointIds } = await checked(
+			found.unit.id,
+			{
+				name: input.name,
+				materialId: articleId,
+				checkpointIds: replaceShown(found.checkpointIds, {
+					shown: shown.checkpointIds,
+					chosen: input.checkpointIds,
+				}),
+			},
+			found,
+		);
 		await refuseIfChanged(tx, { type: "component", id }, version ?? 0);
 		await tx
 			.update(component)
-			.set({ name: input.name, materialId: article?.id ?? null })
+			.set({ name: input.name, materialId })
 			.where(idInTenant(component, id));
 		await setCheckpoints(tx, id, checkpointIds);
 		const compareIds = found.checkpointIds.length === checkpointIds.length;

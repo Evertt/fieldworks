@@ -11,6 +11,7 @@ import { editVersion, refuseIfChanged, outdated } from "#lib/server/activity/ver
 import { currentTenant, idInTenant, inTenant, sameTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
+import { replaceShown } from "#lib/server/forms.ts";
 import {
 	deleteAndLog,
 	defineRemoval,
@@ -161,7 +162,7 @@ type ProductInput = v.InferOutput<typeof productSchema>;
 /**
  * Puts one of the tenant's materials in the shop as `input` says, changes its product, or (not
  * `inShop`) takes it out; logged by the material's SKU. Its checklist points are those of the ids
- * the checklists module knows. A 404 for another tenant's material or category.
+ * the checklists module knows, and its own that the dialog didn't show. A 404 for another tenant's material or category.
  */
 export async function saveProduct(input: ProductInput) {
 	// Only points the checklists module knows, as the shop can't check them itself.
@@ -203,22 +204,35 @@ export async function saveProduct(input: ProductInput) {
 			creditEligible: input.creditEligible,
 			onRequest: input.onRequest,
 		};
+		const had = existing
+			? (
+					await tx
+						.select({ point: shopProductCheckpoint.templateItemId })
+						.from(shopProductCheckpoint)
+						.where(
+							and(
+								inTenant(shopProductCheckpoint),
+								eq(shopProductCheckpoint.productId, existing.id),
+							),
+						)
+						.orderBy(shopProductCheckpoint.templateItemId)
+				).map((link) => link.point)
+			: [];
+		const checkpointIds = replaceShown(had, {
+			shown: input.shownCheckpointIds,
+			chosen: input.checkpointIds,
+		})
+			.filter((id) => known.has(id) || had.includes(id))
+			.sort((a, b) => a - b);
 		let productId: number;
 		if (existing) {
-			const links = await tx
-				.select({ point: shopProductCheckpoint.templateItemId })
-				.from(shopProductCheckpoint)
-				.where(
-					and(inTenant(shopProductCheckpoint), eq(shopProductCheckpoint.productId, existing.id)),
-				)
-				.orderBy(shopProductCheckpoint.templateItemId);
 			productId = await saveAndLog(tx, shopProduct, {
 				version: input.version,
 				type: "shop_product",
 				label: found.sku,
-				before: { ...existing, checkpointIds: links.map((link) => link.point) },
+				before: { ...existing, checkpointIds: had },
 				values: fields,
-				after: { ...fields, checkpointIds: [...known.keys()].sort((a, b) => a - b) },
+				after: { ...fields, checkpointIds },
 			});
 		} else {
 			const [added] = await tx
@@ -240,7 +254,7 @@ export async function saveProduct(input: ProductInput) {
 		await insertRows(
 			tx,
 			shopProductCheckpoint,
-			[...known.keys()].map((templateItemId: number) => ({
+			checkpointIds.map((templateItemId) => ({
 				organizationId: currentTenant().organizationId,
 				productId,
 				templateItemId,
