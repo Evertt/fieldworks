@@ -20,7 +20,9 @@ Search orders by customer reference or PO number. Choose a work site or use the 
 
 The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.
 
-**Order labour** shows the hours entered on the order. Travel alone leaves them intact. Your first recorded work replaces those hours. Check the old and new crew totals on the button before saving. The return journey starts with the same time and distance as the trip there. Clear both if you're driving straight to the next job.
+**Order labour** shows the hours entered on the order. Travel alone leaves them intact. Your first recorded work replaces those hours. Check the old and new crew totals on the button before saving. Leave **Return trip** off when driving to the next customer. Turn it on to enter a different journey home or choose **Same trip back** to copy both figures. Check the travel total before saving. Switching the return off removes both figures from the total.
+
+If you usually drive straight back on single-job days, you can remember that choice under **Return trip** on this device for your account and organization. A later stop, an unclear plan or another entry prevents an automatic return. Turn off the preference in the same place to change future suggestions.
 
 If your company counts kilometres once per vehicle and you shared a van, choose **Rode with** beside your colleague's name. It appears when one colleague has recorded the outbound drive. It copies their minutes there and sets your outbound distance to zero. Enter the return separately. If your company counts each person's kilometres, enter your own distance.
 

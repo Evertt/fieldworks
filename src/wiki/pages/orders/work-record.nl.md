@@ -16,7 +16,9 @@ Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebrui
 
 Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.
 
-**Arbeid op de opdracht** toont de ingevulde uren. Registreer je alleen reistijd, dan blijven die uren staan. De eerste registratie van gewerkte uren vervangt de ingevulde uren. Controleer het oude en nieuwe teamtotaal op de knop voordat je opslaat. De terugreis neemt de tijd en afstand van de heenreis over. Maak beide velden leeg als je meteen doorrijdt naar de volgende klus.
+**Arbeid op de opdracht** toont de ingevulde uren. Registreer je alleen reistijd, dan blijven die uren staan. De eerste registratie van gewerkte uren vervangt de ingevulde uren. Controleer het oude en nieuwe teamtotaal op de knop voordat je opslaat. Laat **Terugrit** uit als je doorrijdt naar de volgende klant. Zet de terugrit aan om de tijd en afstand apart in te vullen of kies **Zelfde rit terug** om beide over te nemen. Controleer het reistotaal voordat je opslaat. Zet je de terugrit uit, dan tellen beide waarden niet meer mee.
+
+Rijd je op dagen met één klus meestal meteen terug? Onder **Terugrit** kun je die keuze op dit apparaat onthouden voor je account en organisatie. Bij een volgende stop, onduidelijke planning of extra tijdregistratie telt de app de terugrit niet automatisch mee. Zet de voorkeur op dezelfde plek uit om toekomstige voorstellen te wijzigen.
 
 Telt je bedrijf kilometers per voertuig en reed je mee? Kies **Meegereden met** bij de naam van je collega. Die optie verschijnt als één collega de heenreis heeft geregistreerd. Je neemt de minuten van de heenreis over en je afstand wordt nul. Vul de terugrit apart in. Telt je bedrijf kilometers per persoon, vul dan je eigen afstand in.
 

@@ -236,18 +236,20 @@ describe("the engineer portal", () => {
 		await endMissing.waitFor({ state: "hidden" });
 		expect(await dialog.getByLabel("End").getAttribute("aria-invalid")).not.toBe("true");
 		await dialog.getByLabel("Travel there (minutes)").fill("20");
-		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("20");
 		await dialog.getByLabel("Distance there (km)").fill("14");
-		expect(await dialog.getByLabel("Distance back (km)").inputValue()).toBe("14");
-		await dialog.getByLabel("Travel there (minutes)").fill("");
+		const toggle = dialog.getByRole("switch", { name: "Return trip" });
+		expect(await toggle.isChecked()).toBe(false);
+		expect(await dialog.getByLabel("Travel back (minutes)").count()).toBe(0);
+		await toggle.click();
 		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("");
-		await dialog.getByLabel("Travel there (minutes)").fill("20");
+		await dialog.getByRole("button", { name: "Same trip back" }).click();
+		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("20");
 		await dialog.getByLabel("Travel back (minutes)").fill("");
-		await dialog.getByLabel("Distance back (km)").fill("");
 		await dialog.getByLabel("Travel there (minutes)").fill("25");
 		await dialog.getByLabel("Distance there (km)").fill("18");
-		expect(await dialog.getByLabel("Distance back (km)").inputValue()).toBe("");
+		expect(await dialog.getByLabel("Distance back (km)").inputValue()).toBe("18");
 		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("");
+		await toggle.click();
 		expect(await dialog.locator("[data-time-preview]").innerText()).toContain("2 hrs 45 mins");
 		await dialog.getByRole("button", { name: "Replace 41 hrs 30 mins with 2 hrs 45 mins" }).click();
 		await app.toast("Time saved");
@@ -506,7 +508,7 @@ describe("what a field engineer can't do", () => {
 		expect([await snapshot(planned.id), await snapshot(own.id)]).toEqual(before);
 	});
 
-	test("accepting the suggested return saves both legs of a round trip", async () => {
+	test("choosing the same return saves both legs of a round trip", async () => {
 		const { page } = app;
 		const [own] = await rows<Order>(
 			`select id, number from "order" where engineer_id = ? and status = 'in_progress' limit 1`,
@@ -519,6 +521,8 @@ describe("what a field engineer can't do", () => {
 		await dialog.getByLabel("End").fill("");
 		await dialog.getByLabel("Travel there (minutes)").fill("20");
 		await dialog.getByLabel("Distance there (km)").fill("14");
+		await dialog.getByRole("switch", { name: "Return trip" }).click();
+		await dialog.getByRole("button", { name: "Same trip back" }).click();
 		await dialog.getByRole("button", { name: "Save" }).click();
 		await app.toast("Time saved");
 		expect(

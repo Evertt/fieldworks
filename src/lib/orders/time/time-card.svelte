@@ -22,9 +22,12 @@
 	import { formatDate, formatMinutes } from "#lib/i18n/index.ts";
 
 	import type { TimeEntry } from "../server/work-record.ts";
+	import { suggestReturn, type ReturnTrip, type TravelDay } from "./return.ts";
 	import TimeTable from "./time-table.svelte";
 	import { deleteOrderTime, saveOrderTime } from "./time.remote.ts";
 	import {
+		hasEntryOn,
+		travelLine,
 		labourBasis,
 		minutesBetween,
 		previewLabour,
@@ -38,6 +41,8 @@
 		order,
 		entries,
 		visit = { departedAt: null, startedAt: null, completedAt: null },
+		travelDay,
+		owner,
 		canAdd,
 		engineers,
 		size = "default",
@@ -45,6 +50,8 @@
 		order: { id: number; engineerId: number | null; laborHours: number };
 		entries: readonly TimeEntry[];
 		visit?: Visit;
+		travelDay?: TravelDay | null;
+		owner?: string | null;
 		canAdd: boolean;
 		/** For the office: who may have worked. */
 		engineers?: readonly { id: number; name: string }[];
@@ -65,7 +72,6 @@
 	const latest = $derived(labourBasis(order.laborHours, entries));
 	let basis = $state.raw<ReturnType<typeof labourBasis>>();
 	let previous = $state.raw<TimeEntry>();
-	// Undefined follows the outward journey. An explicit blank is a decision to drive on.
 	let outward = $state<number | null>(null);
 	let distance = $state<number | null>(null);
 	const ride = $derived(
@@ -73,8 +79,53 @@
 			? sharedRide(entries, fields.day.value() ?? start.day.toString())
 			: undefined,
 	);
-	let back = $state<number | null>();
-	let distanceBack = $state<number | null>();
+	const id = $props.id();
+	const preference = $derived(owner && !engineers ? `usual-round-trip:${owner}` : null);
+	let usual = $state(false);
+	let decision = $state.raw<ReturnTrip>();
+	const itinerary = $derived(
+		!engineers &&
+			start &&
+			!start.id &&
+			travelDay &&
+			travelDay.day.toString() === (fields.day.value() ?? start.day.toString())
+			? travelDay
+			: null,
+	);
+	const later = $derived(!!itinerary && hasEntryOn(itinerary.day, entries));
+	const trip = $derived(
+		suggestReturn({
+			decision,
+			laterEntry: later,
+			travelDay: itinerary,
+			usualRoundTrip: usual,
+		}),
+	);
+	const back = $derived(trip.copy && trip.minutes === undefined ? outward : trip.minutes);
+	const distanceBack = $derived(
+		trip.copy && trip.distance === undefined ? distance : trip.distance,
+	);
+	const copying = $derived(
+		trip.copy && (trip.minutes === undefined || trip.distance === undefined),
+	);
+	const travel = $derived(
+		travelLine(
+			(outward ?? 0) + (trip.on ? (back ?? 0) : 0),
+			(distance ?? 0) + (trip.on ? (distanceBack ?? 0) : 0),
+		),
+	);
+
+	function remember(value: boolean) {
+		if (!preference) return;
+		decision =
+			value && trip.minutes === undefined && trip.distance === undefined
+				? { on: true, copy: true }
+				: trip;
+		usual = value;
+		if (value) localStorage.setItem(preference, "yes");
+		else localStorage.removeItem(preference);
+	}
+
 	const proposed = $derived.by(() => {
 		if (!start || !basis) return;
 		const from = fields.workStart.value() ?? start.workStart;
@@ -104,16 +155,15 @@
 		if (!ride) return;
 		outward = ride.travelToMinutes;
 		distance = 0;
-		back ??= null;
-		distanceBack ??= null;
+		if (!decision) decision = { on: false, copy: false };
 	}
 
 	function add() {
 		basis = latest;
 		previous = undefined;
 		distance = null;
-		back = undefined;
-		distanceBack = undefined;
+		decision = undefined;
+		usual = !!preference && localStorage.getItem(preference) === "yes";
 		start = {
 			engineerId: order.engineerId,
 			...suggestEntry(visit, entries, Temporal.Now.instant(), getTimeZone()),
@@ -127,8 +177,12 @@
 		previous = entry;
 		distance = entry.distanceTo || null;
 		outward = entry.travelToMinutes || null;
-		back = entry.travelBackMinutes || null;
-		distanceBack = entry.distanceBack || null;
+		decision = {
+			on: !!(entry.travelBackMinutes || entry.distanceBack),
+			copy: false,
+			minutes: entry.travelBackMinutes || null,
+			distance: entry.distanceBack || null,
+		};
 		start = entry;
 		shown.open = true;
 	}
@@ -266,9 +320,6 @@
 						})}
 					</Button>
 				{/if}
-				{#if !start.id}
-					<Field.FieldDescription>{m.orders_time_return_hint()}</Field.FieldDescription>
-				{/if}
 				<Field.FieldGroup class="grid grid-cols-2 gap-4">
 					<NumberField
 						field={fields.travelToMinutes}
@@ -278,27 +329,71 @@
 						min={0}
 					/>
 					<NumberField
-						field={fields.travelBackMinutes}
-						label={m.orders_time_travel_back()}
-						value={back === undefined ? outward : back}
-						onvalue={(value) => (back = value ?? null)}
-						min={0}
-					/>
-					<NumberField
 						field={fields.distanceTo}
 						label={m.orders_time_distance_to()}
 						value={distance}
 						onvalue={(value) => (distance = value ?? null)}
 						min={0}
 					/>
-					<NumberField
-						field={fields.distanceBack}
-						label={m.orders_time_distance_back()}
-						value={distanceBack === undefined ? orEmpty(fields.distanceTo.value()) : distanceBack}
-						onvalue={(value) => (distanceBack = value ?? null)}
-						min={0}
-					/>
 				</Field.FieldGroup>
+				<Field.Field orientation="horizontal" class="min-h-11">
+					<Field.FieldContent>
+						<Field.FieldLabel for="{id}-return">{m.orders_time_return()}</Field.FieldLabel>
+						{#if !trip.on}
+							<Field.FieldDescription>
+								{itinerary?.nextCustomer
+									? m.orders_time_next({ customer: itinerary.nextCustomer })
+									: m.orders_time_no_return()}
+							</Field.FieldDescription>
+						{:else if copying}
+							<Field.FieldDescription>{m.orders_time_copied()}</Field.FieldDescription>
+						{/if}
+					</Field.FieldContent>
+					<Switch
+						id="{id}-return"
+						checked={trip.on}
+						onCheckedChange={(on) => (decision = { ...trip, on })}
+					/>
+				</Field.Field>
+				{#if trip.on}
+					<Field.FieldGroup class="grid grid-cols-2 gap-4">
+						<NumberField
+							field={fields.travelBackMinutes}
+							label={m.orders_time_travel_back()}
+							value={back}
+							onvalue={(value) => (decision = { ...trip, minutes: value ?? null })}
+							min={0}
+						/>
+						<NumberField
+							field={fields.distanceBack}
+							label={m.orders_time_distance_back()}
+							value={distanceBack}
+							onvalue={(value) => (decision = { ...trip, distance: value ?? null })}
+							min={0}
+						/>
+					</Field.FieldGroup>
+					{#if (outward || distance) && (outward !== back || distance !== distanceBack)}
+						<Button
+							type="button"
+							variant="outline"
+							class="min-h-11"
+							onclick={() => (decision = { on: true, copy: true })}
+						>
+							{m.orders_time_copy()}
+						</Button>
+					{/if}
+					{#if preference && itinerary?.onlyVisit && !later}
+						<Field.Field orientation="horizontal">
+							<Checkbox id="{id}-usual" checked={usual} onCheckedChange={remember} />
+							<Field.FieldLabel for="{id}-usual">{m.orders_time_usual()}</Field.FieldLabel>
+						</Field.Field>
+					{/if}
+				{/if}
+				{#if travel}
+					<p class="text-sm font-medium tabular-nums" role="status">
+						{m.orders_time_trip_total({ travel })}
+					</p>
+				{/if}
 			</Field.Set>
 			<Field.Set>
 				<Field.Legend>{m.orders_time_extra_title()}</Field.Legend>

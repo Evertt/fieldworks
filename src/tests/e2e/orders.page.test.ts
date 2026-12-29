@@ -62,6 +62,11 @@ describe("an order's page, in North", () => {
 		await addRow(page).getByRole("button", { name: "Time", exact: true }).click();
 		const dialog = page.getByRole("dialog");
 		await dialog.waitFor();
+		const toggle = dialog.getByRole("switch", { name: "Return trip" });
+		expect(await toggle.isChecked()).toBe(false);
+		await toggle.click();
+		expect(await dialog.getByRole("checkbox", { name: /single-job/ }).count()).toBe(0);
+		expect(await dialog.getByLabel("Travel back (minutes)").inputValue()).toBe("");
 		await dialog.getByRole("button", { name: "Cancel" }).click();
 		await dialog.waitFor({ state: "hidden" });
 		await expect

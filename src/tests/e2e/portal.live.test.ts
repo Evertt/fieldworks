@@ -116,6 +116,7 @@ test("moving travel between legs keeps signatures until the total changes", asyn
 	await page.getByRole("button", { name: "Register time" }).click();
 	await dialog.getByLabel("Start").fill("");
 	await dialog.getByLabel("End").fill("");
+	await dialog.getByRole("switch", { name: "Return trip" }).click();
 	await travel("20", "20");
 	const edit = page.getByRole("button", { name: /Change the time of/ });
 	await edit.waitFor();

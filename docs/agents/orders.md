@@ -113,7 +113,10 @@ order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed 
   order is invoiced, the engineer those of the order's engineer (`fieldActions()`'s `time`, also
   once it's completed, for the way back). The customer portal reads none.
 - A new entry starts with `suggestEntry()`: from "Start job" until now or the completion, and the
-  travel from "On my way". A new return journey follows the outward time and distance until edited.
+  outward travel from that engineer's own effective, same-day "On my way" and start pair.
+  `suggestReturn()` only copies a return for an explicit choice or a personal preference on
+  a clear single-stop day. The office never uses that preference. Turning off the switch omits
+  both return fields, which default to zero. Planning hints stay out of signed facts.
 - `logHours` stays for installed apps from before this, and refuses once an order has entries.
 
 ## Colleagues

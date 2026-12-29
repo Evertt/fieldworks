@@ -185,6 +185,13 @@
 	// change there without anything changing on the order itself.
 	onAnyChange((change) => {
 		if (change.type === "engineer") void getCurrentUser().refresh();
+		// A colleague in dispatch can move the next stop without touching this order.
+		if (
+			order.status === "in_progress" &&
+			change.type === "order" &&
+			String(change.id) !== String(order.id)
+		)
+			void getMyOrder(params.number).refresh();
 	});
 
 	// Live: the office rescheduling or changing the order, its customer, or its units and sites as the
@@ -365,7 +372,15 @@
 </div>
 
 <div class={on("time")} data-part>
-	<TimeCard {order} entries={data.time} visit={data.visit} canAdd={actions.time} size="lg" />
+	<TimeCard
+		{order}
+		entries={data.time}
+		visit={data.visit}
+		travelDay={data.travelDay}
+		owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
+		canAdd={actions.time}
+		size="lg"
+	/>
 </div>
 
 <!-- (The app's row to it shows once a module has something here: `native.css`.) -->
