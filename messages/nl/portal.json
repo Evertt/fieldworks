@@ -19,6 +19,8 @@
 	"portal_equipment": "Apparaat",
 	"portal_new_installation": "Nieuwe installatie",
 	"portal_customer": "Klant",
+	"portal_previous_rejection": "Afgekeurd op {date} · {number}",
+	"portal_dispatch": "Planning",
 	"portal_earlier": "Eerder werk hier",
 	"portal_earlier_description": "Wat er eerder voor {customer} is gedaan, door jou of een collega.",
 	"portal_earlier_none": "Nog geen eerder werk",

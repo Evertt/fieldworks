@@ -33,3 +33,9 @@ export const routeEndpoints = defineCollector<
 	{ orderId: number; day: Temporal.PlainDate },
 	{ startDepotId: number | null; endDepotId: number | null } | null
 >("portal.routeEndpoints", { onError: "skip" });
+
+/** One dated rejection, linked to the engineer's Earlier work for this customer. */
+export const arrivalFinding = defineCollector<
+	{ orderId: number; unitIds: number[] },
+	{ unitId: number; number: string; completedAt: Temporal.Instant; text: string } | null
+>("portal.arrivalFinding", { onError: "skip" });

@@ -19,6 +19,7 @@ import { siteSummary } from "#lib/customers/extensions.ts";
 import { timeline } from "#lib/equipment/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
 import { findings, saving, units, workOrderParts } from "#lib/orders/extensions.ts";
+import { arrivalFinding } from "#lib/portal/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import {
 	checkpoints as componentCheckpoints,
@@ -30,6 +31,7 @@ import { checkpoints } from "#modules/parts-shop/api/extensions.ts";
 
 import { checklistAccess } from "./access.ts";
 import { saveOrderChecklists, saveUnitChecklists } from "./checklists.ts";
+import { latestRejection } from "./field-checklists.ts";
 import { rejectedMaterialPoints, rejectedFieldPoint } from "./field-points.ts";
 import { checklistFindings } from "./findings.ts";
 import { inspectionSignal } from "./inspection-sql.ts";
@@ -40,6 +42,7 @@ import { checklistTimeline } from "./timeline.ts";
 import { checklistWorkOrderParts } from "./work-order-parts.ts";
 
 export default defineServerModule("checklists", [
+	contribute(arrivalFinding, latestRejection),
 	contribute(rejectedPoints, rejectedMaterialPoints),
 	contribute(accessRules, () => checklistAccess),
 	contribute(siteSummary, checklistSiteSummary),

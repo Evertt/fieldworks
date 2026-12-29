@@ -93,6 +93,18 @@ heeft: de klus, de apparaten, de vestiging met de toegangsinstructies, en de con
 klant, met knoppen om te bellen en te mailen. Onderaan het scherm staan de tabs **Mijn werk**, de
 pagina's van de modules die de organisatie heeft (**Ritten**, **Uren**) en **Scannen**.
 
+Tik bovenaan een openstaande opdracht op de contactpersoon om te bellen of op de vestiging
+voor de route. De contactgegevens op de opdracht gaan voor die van de klant. Zijn er meerdere
+vestigingen, dan werkt de snelkoppeling alleen als er een afspreekplek is gekozen. De
+toegangsinstructies komen uit de gegevens van die vestiging. De planner kan in de notities
+bevestigen dat de onderdelen klaarliggen. Dat kun je niet afleiden uit de voorraad.
+
+Is er ruimte, tik dan op een afgekeurd checklistpunt met datum om de eerdere opdracht voor
+hetzelfde apparaat te openen. Actuele instructies gaan voor. Alleen de monteurs op de openstaande
+opdracht zien dit overzicht. Het komt niet in het klantportaal, in e-mails of op de pdf. Zonder
+verbinding kan de geïnstalleerde app tot een week lang een kopie van een eerder geopende opdracht
+tonen. Kijk eerst wanneer de app die kopie heeft opgeslagen.
+
 Bij een ingeplande opdracht tikt de monteur op **Ik ben onderweg** als hij vertrekt; de klant leest
 dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), registreert hij zijn tijd, voegt hij notities en foto's toe en rondt hij de klus
 af: de klant tekent op het scherm (of de monteur noteert waarom dat niet kan), en de monteur ook. Wie de QR-code van een apparaat of een plek
