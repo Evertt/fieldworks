@@ -161,8 +161,10 @@
 						</ConfirmDialog>
 					{:else if manage}
 						{#each ["accepted", "rejected"] as action (action)}
-							{@const form = decideLeave.for(row.id + "-" + action)}
-							{@const title = action === "accepted" ? m.workforce_approve() : m.workforce_reject()}
+							{const form = $derived(decideLeave.for(row.id + "-" + action))}
+							{const title = $derived(
+								action === "accepted" ? m.workforce_approve() : m.workforce_reject(),
+							)}
 							<FormDialog
 								{form}
 								{title}

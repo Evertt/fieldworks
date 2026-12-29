@@ -58,7 +58,7 @@
 			{#if options.length}
 				<p class="text-sm">{m.quotations_options()}</p>
 				{#each options as option, i (option.index)}
-					{@const value = amounts(option.line, offer.discount)}
+					{const value = $derived(amounts(option.line, offer.discount))}
 					<input {...fields.choices[i].index.as("hidden", String(option.index))} />
 					<label class="flex items-center gap-2 text-sm"
 						><input

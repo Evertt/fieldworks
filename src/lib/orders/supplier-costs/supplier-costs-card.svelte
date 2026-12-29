@@ -25,9 +25,9 @@
 </script>
 
 {#snippet dialog(shown: ShownRecord<SupplierCost | undefined>)}
-	{@const row = shown.record}
-	{@const form = saveSupplierCost.for(shown.key)}
-	{@const title = row ? m.orders_supplier_cost_edit() : m.orders_supplier_cost_add()}
+	{const row = $derived(shown.record)}
+	{const form = $derived(saveSupplierCost.for(shown.key))}
+	{const title = $derived(row ? m.orders_supplier_cost_edit() : m.orders_supplier_cost_add())}
 	<FormDialog
 		bind:open={shown.open}
 		{form}
@@ -68,7 +68,7 @@
 	>
 	<Card.Content class="space-y-3">
 		{#each data.costs as item (item.id)}
-			{@const shown = new ShownRecord((): SupplierCost | undefined => item)}
+			{const shown = $derived(new ShownRecord((): SupplierCost | undefined => item))}
 			<div class="flex flex-wrap items-center gap-2 text-sm">
 				<span class="mr-auto">{item.reference} · {item.supplier}</span><strong
 					>{formatCents(item.amount)}</strong

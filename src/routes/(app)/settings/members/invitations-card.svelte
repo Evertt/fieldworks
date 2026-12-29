@@ -36,8 +36,8 @@
 				</Table.Header>
 				<Table.Body>
 					{#each invitations as invitation (invitation.id)}
-						{@const resend = resendInvitation.for(invitation.id)}
-						{@const cancel = cancelInvitation.for(invitation.id)}
+						{const resend = $derived(resendInvitation.for(invitation.id))}
+						{const cancel = $derived(cancelInvitation.for(invitation.id))}
 						<Table.Row data-invitation={invitation.email}>
 							<Table.Cell class="font-medium">{invitation.email}</Table.Cell>
 							<Table.Cell>{labelOrValue("memberRole", invitation.role ?? "member")}</Table.Cell>

@@ -83,8 +83,8 @@
 	/>
 	<nav aria-label={m.energy_assets_list_label()} class="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
 		{#each shown as asset (asset.id)}
-			{@const Icon = assetIcons[asset.category]}
-			{@const power = powerOf(asset)}
+			{const Icon = $derived(assetIcons[asset.category])}
+			{const power = $derived(powerOf(asset))}
 			<a
 				href={hrefOf(asset)}
 				aria-current={asset.id === selected ? "true" : undefined}

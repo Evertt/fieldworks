@@ -48,7 +48,7 @@
 					</p>
 				</div>
 				{#each choices(company.state) as action (action)}
-					{@const title = verbs[action]()}
+					{const title = $derived(verbs[action]())}
 					<ConfirmDialog
 						form={decidePartner.for(company.id + "-" + action)}
 						hidden={{ id: String(company.id), action }}

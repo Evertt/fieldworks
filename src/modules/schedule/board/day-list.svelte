@@ -35,8 +35,8 @@
 
 <div class="flex flex-col gap-4 lg:hidden">
 	{#each days as day (day.toString())}
-		{@const orders = ordersOn(day)}
-		{@const isToday = day.equals(today)}
+		{const orders = $derived(ordersOn(day))}
+		{const isToday = $derived(day.equals(today))}
 		<section aria-label={formatLongDay(day)} class="flex flex-col gap-2">
 			<!-- Sticks to the top while its day's orders scroll by, opaque above them. -->
 			<h2
@@ -53,7 +53,7 @@
 					{names.get(item.engineerId)} · {item.label ?? m.engineers_away()}
 				</p>{/each}
 			{#each names as [id, name] (id)}
-				{@const stops = visits(cells.get(cellKey(id, day)) ?? [])}
+				{const stops = $derived(visits(cells.get(cellKey(id, day)) ?? []))}
 				{#if stops.length > 1}<div class="flex items-center justify-between gap-2">
 						<span class="text-sm">{name}</span>
 						<div><Sequence orders={stops} engineerId={id} {name} {day} /></div>

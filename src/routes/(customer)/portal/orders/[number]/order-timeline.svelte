@@ -78,8 +78,8 @@
 	<Card.Content>
 		<ol class="flex flex-col">
 			{#each steps as step, index (step.key)}
-				{@const last = index === steps.length - 1}
-				{@const said = stepLabel(step.state)}
+				{const last = $derived(index === steps.length - 1)}
+				{const said = $derived(stepLabel(step.state))}
 				<li
 					class="relative flex gap-3 pb-6 last:pb-0"
 					data-step={step.key}

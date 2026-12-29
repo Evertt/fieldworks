@@ -178,7 +178,7 @@
 				<Table.Body>
 					{#each data.upcoming as order (order.id)}
 						<!-- The first unit and how many more, e.g. "Deur 07 +14". -->
-						{@const units = unitsSummary(order.unit, order.unitCount)}
+						{const units = $derived(unitsSummary(order.unit, order.unitCount))}
 						<Table.Row>
 							<Table.Cell><OrderLink number={order.number} /></Table.Cell>
 							<Table.Cell>

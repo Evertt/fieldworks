@@ -151,8 +151,8 @@
 				{/each}
 			</Diagram>
 			{#each orderStatuses as status (status)}
-				{@const place = statusLayout[status]}
-				{@const w = nodeWidth(status)}
+				{const place = $derived(statusLayout[status])}
+				{const w = $derived(nodeWidth(status))}
 				<Button
 					variant={chosen === status ? "default" : "outline"}
 					aria-current={chosen === status ? "true" : undefined}

@@ -23,7 +23,7 @@
 </script>
 
 {#snippet step(to: number, label: string, Icon: typeof ChevronLeftIcon)}
-	{@const known = to >= yearBounds.min && to <= max}
+	{const known = $derived(to >= yearBounds.min && to <= max)}
 	<Button
 		href={known ? href?.(to) : undefined}
 		onclick={href ? undefined : () => (year = to)}

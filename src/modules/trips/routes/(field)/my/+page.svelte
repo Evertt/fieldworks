@@ -13,7 +13,7 @@
 <svelte:head><title>{m.trips_title()}</title></svelte:head>
 <h1 class="text-2xl font-semibold">{m.trips_title()}</h1>
 {#each trips as info (info.id)}
-	{@const mine = info.crew[0]}
+	{const mine = $derived(info.crew[0])}
 	<RouteCard {info} field>
 		{#if mine?.accepted}<Badge>{m.trips_assigned()}</Badge>
 		{:else if mine}

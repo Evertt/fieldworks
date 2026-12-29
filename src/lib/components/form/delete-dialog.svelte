@@ -83,8 +83,8 @@
 </script>
 
 {#if deletion.undoable && deletion.title === undefined}
-	{@const { form, undoable } = deletion}
-	{@const pending = !!form.pending || leaving}
+	{const { form, undoable } = $derived(deletion)}
+	{const pending = $derived(!!form.pending || leaving)}
 	<form
 		{...form.enhance(async ({ submit }) => {
 			const sentAt = Date.now();

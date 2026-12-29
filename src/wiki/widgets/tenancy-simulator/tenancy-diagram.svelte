@@ -65,8 +65,8 @@
 				{organization}
 			</text>
 			{#each fixtureOrders.filter((order) => order.organization === organization) as order, column (order.id)}
-				{@const state = look(order)}
-				{@const x = cell.left + column * (cell.width + cell.gap)}
+				{const state = $derived(look(order))}
+				{const x = $derived(cell.left + column * (cell.width + cell.gap))}
 				<g data-order={order.id} data-reached={state === "read" || state === "leak" || undefined}>
 					<rect
 						{x}

@@ -75,9 +75,11 @@
 								</span>
 								<span class="flex shrink-0 items-center gap-1">
 									{#if dock.locked !== null}
-										{@const state = dockState(
-											{ scpOnline: dock.scpOnline ?? true, locked: dock.locked },
-											dock.occupied,
+										{const state = $derived(
+											dockState(
+												{ scpOnline: dock.scpOnline ?? true, locked: dock.locked },
+												dock.occupied,
+											),
 										)}
 										<EnumBadge display={dockStateDisplay} value={state} data-dock-state={state} />
 									{/if}

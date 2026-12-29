@@ -26,7 +26,7 @@
 		<DropdownMenu.Group>
 			<DropdownMenu.Label>{m.auth_view_as()}</DropdownMenu.Label>
 			{#each demoRoles as role (role)}
-				{@const selected = role === current}
+				{const selected = $derived(role === current)}
 				<!-- Keep the menu open while switching, so the form stays mounted until the browser
 					leaves; the current role only closes it. -->
 				<DropdownMenu.Item onSelect={(event) => !selected && event.preventDefault()}>

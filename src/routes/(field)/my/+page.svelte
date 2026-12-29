@@ -31,9 +31,11 @@
 
 {#each days as group (group.day?.toString() ?? group.label)}
 	<!-- Only today: a job of several days is under the later ones as well. -->
-	{@const next = group.day?.equals(currentDay())
-		? group.orders.find((order) => order.id === work.next?.id)
-		: undefined}
+	{const next = $derived(
+		group.day?.equals(currentDay())
+			? group.orders.find((order) => order.id === work.next?.id)
+			: undefined,
+	)}
 	<section class="flex flex-col gap-3" aria-label={group.label}>
 		<h2 class="text-sm font-medium text-muted-foreground">
 			{group.label}

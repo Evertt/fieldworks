@@ -16,7 +16,7 @@
 </script>
 
 {#if progress}
-	{@const amounts = formatProgress(revenue, progress)}
+	{const amounts = $derived(formatProgress(revenue, progress))}
 	<div class="flex min-w-0 flex-col gap-1.5" data-progress>
 		{#if !compact}
 			<div class="text-sm font-medium">

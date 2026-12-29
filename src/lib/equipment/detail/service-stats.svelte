@@ -42,7 +42,7 @@
 			class="flex flex-wrap gap-x-3 gap-y-1 text-sm"
 		>
 			{#each stats.ordersByType as { type, count } (type)}
-				{@const display = orderTypeDisplay[type]}
+				{const display = $derived(orderTypeDisplay[type])}
 				<li class="inline-flex items-center gap-1 text-muted-foreground">
 					<display.icon class="size-3.5" />
 					{display.label}

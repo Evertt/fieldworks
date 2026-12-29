@@ -154,7 +154,7 @@
 			{#if units.length}
 				<Field.FieldGroup class="gap-0 divide-y rounded-lg border">
 					{#each units as unit (unit.id)}
-						{@const id = `${uid}-unit-${unit.id}`}
+						{const id = $derived(`${uid}-unit-${unit.id}`)}
 						<Field.Field orientation="horizontal" class="items-center px-4 py-3">
 							<span class="relative flex size-4 shrink-0">
 								<input

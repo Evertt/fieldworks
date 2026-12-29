@@ -49,7 +49,7 @@
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-6">
 			{#each groups as [supplierId, materials] (supplierId)}
-				{@const supplier = materials[0].supplier}
+				{const supplier = $derived(materials[0].supplier)}
 				<div class="flex flex-col gap-3">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<h3 class="font-medium">{supplier ?? m.purchasing_reorder_unknown()}</h3>

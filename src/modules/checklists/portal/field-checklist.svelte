@@ -126,7 +126,7 @@
 						</legend>
 					{/if}
 					{#each items as point (point.id)}
-						{@const missing = draft.tried && !isAnswered(point)}
+						{const missing = $derived(draft.tried && !isAnswered(point))}
 						<div class="flex flex-col gap-2" data-point={point.text}>
 							<p class={["text-sm", missing && "text-destructive"]} id={`point-${point.id}`}>
 								{point.text}
@@ -137,7 +137,7 @@
 								aria-labelledby={`point-${point.id}`}
 							>
 								{#each pointResults as result (result)}
-									{@const Icon = icons[result]}
+									{const Icon = $derived(icons[result])}
 									<Button
 										type="button"
 										variant="outline"

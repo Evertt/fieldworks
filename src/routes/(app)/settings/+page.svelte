@@ -171,7 +171,7 @@
 		<Card.Content>
 			<div class="flex flex-wrap gap-2">
 				{#each orderTypes as type (type)}
-					{@const hidden = typeSettings[type]?.hidden}
+					{const hidden = $derived(typeSettings[type]?.hidden)}
 					<Badge
 						variant="outline"
 						class={hidden ? "text-muted-foreground line-through" : undefined}

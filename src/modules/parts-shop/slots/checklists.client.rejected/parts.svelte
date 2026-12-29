@@ -36,9 +36,11 @@
 		</Card.Header>
 		<Card.Content class="flex flex-col divide-y">
 			{#each data.parts as part (part.id)}
-				{@const points = rejected.filter(
-					(point) =>
-						point.materialId === part.materialId || part.points.includes(point.templateItemId),
+				{const points = $derived(
+					rejected.filter(
+						(point) =>
+							point.materialId === part.materialId || part.points.includes(point.templateItemId),
+					),
 				)}
 				<article
 					class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"

@@ -32,8 +32,8 @@
 </script>
 
 {#if coverage}
-	{@const { contract, response } = coverage}
-	{@const [before, after] = coveredBy(contractLevelDisplay[contract.level].label)}
+	{const { contract, response } = $derived(coverage)}
+	{const [before, after] = $derived(coveredBy(contractLevelDisplay[contract.level].label))}
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{m.contracts_coverage_title()}</Card.Title>

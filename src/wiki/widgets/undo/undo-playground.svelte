@@ -270,7 +270,7 @@
 					{/if}
 				</div>
 				{#if toast.offer}
-					{@const { offer } = toast}
+					{const { offer } = $derived(toast)}
 					<Button size="sm" class="h-7 gap-1.5" onclick={() => undo(offer)}>
 						<UndoRing until={offer.until} {seconds} />
 						{m.common_undo()}

@@ -106,7 +106,7 @@
 				</Table.Header>
 				<Table.Body>
 					{#each tiers.rows as tier, index (tier.key)}
-						{@const fields = form.fields.tiers[index]}
+						{const fields = $derived(form.fields.tiers[index])}
 						<Table.Row data-tier={index}>
 							<Table.Cell>
 								<InputGroup.Root class="min-w-32">
@@ -214,8 +214,8 @@
 				</Table.Header>
 				<Table.Body>
 					{#each rules.categories as rule, index (rule.category)}
-						{@const fields = form.fields.categories[index]}
-						{@const name = partnerLabels.label("revenueCategory", rule.category)}
+						{const fields = $derived(form.fields.categories[index])}
+						{const name = $derived(partnerLabels.label("revenueCategory", rule.category))}
 						<Table.Row data-category={rule.category}>
 							<Table.Cell>
 								<input {...fields.category.as("hidden", rule.category)} />

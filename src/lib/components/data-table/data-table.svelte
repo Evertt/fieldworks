@@ -231,7 +231,7 @@
 		{/if}
 		<!-- While more rows come, the columns keep their widths. -->
 		{#if widths.frozen}
-			{@const frozen = widths.frozen}
+			{const frozen = $derived(widths.frozen)}
 			<colgroup>
 				{#each columns as column (column.id)}
 					<col style:width={frozen[column.id] ? `${frozen[column.id]}px` : undefined} />
@@ -243,7 +243,7 @@
 				<!-- The header cells inherit the header's background (see `opaque`) through the row. -->
 				<Table.Row class="bg-inherit hover:bg-inherit" {@attach fadeEdges}>
 					{#each headerGroup.headers.filter((header) => !header.column.getIsGrouped()) as header (header.id)}
-						{@const pin = pinned(header.column.id)}
+						{const pin = $derived(pinned(header.column.id))}
 						<table.AppHeader {header}>
 							{#snippet children(h)}
 								<Table.Head
@@ -319,7 +319,7 @@
 				     `sr-only` text, a status dot), which only a positioned ancestor clips. -->
 				<tr class="collapse *:relative *:overflow-hidden">
 					{#each columns as column (column.id)}
-						{@const hidden = row.get(column.id)}
+						{const hidden = $derived(row.get(column.id))}
 						<Table.Cell data-column-id={column.id} class={compact.cell} {@attach hidden?.attach}>
 							{#if hidden}
 								<!-- In the browser, a cell that can't show what's tried in it just doesn't count. -->
@@ -350,11 +350,11 @@
 		{#each row
 			.getVisibleCells()
 			.filter((cell) => !cell.column.getIsGrouped()) as cell (cell.column.id)}
-			{@const pin = pinned(cell.column.id)}
+			{const pin = $derived(pinned(cell.column.id))}
 			<table.AppCell {cell}>
 				{#snippet children(c)}
-					{@const clickFilter = c.column.columnDef.meta?.clickFilter}
-					{@const value = c.getValue()}
+					{const clickFilter = $derived(c.column.columnDef.meta?.clickFilter)}
+					{const value = $derived(c.getValue())}
 					<Table.Cell
 						data-column-id={c.column.id}
 						data-card={cardPlace(c.column, value)}

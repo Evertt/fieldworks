@@ -212,8 +212,8 @@
 		<Tooltip.Provider>
 			<div class="ms-auto flex flex-wrap items-center gap-2">
 				{#each buttons as state (state.action.id)}
-					{@const Icon = state.action.icon}
-					{@const reasonId = `${barId}-${state.action.id}`}
+					{const Icon = $derived(state.action.icon)}
+					{const reasonId = $derived(`${barId}-${state.action.id}`)}
 					<Tooltip.Root disabled={!state.disabled}>
 						<Tooltip.Trigger>
 							{#snippet child({ props })}
@@ -251,7 +251,7 @@
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end" class="min-w-52">
 							{#each menu as state (state.action.id)}
-								{@const Icon = state.action.icon}
+								{const Icon = $derived(state.action.icon)}
 								<DropdownMenu.Item
 									disabled={!!state.disabled}
 									variant={state.action.destructive ? "destructive" : "default"}

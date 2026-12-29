@@ -33,9 +33,9 @@
 
 <ul class="divide-y rounded-md border">
 	{#each documents as document (document.id)}
-		{@const inline = opensInline(document.contentType)}
-		{@const Icon = iconOf(document.contentType)}
-		{@const OpenIcon = inline ? ExternalLinkIcon : DownloadIcon}
+		{const inline = $derived(opensInline(document.contentType))}
+		{const Icon = $derived(iconOf(document.contentType))}
+		{const OpenIcon = $derived(inline ? ExternalLinkIcon : DownloadIcon)}
 		<li class="flex items-center gap-1 pr-1" data-document={document.id}>
 			<a
 				href={href(document.id)}

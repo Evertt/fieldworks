@@ -220,7 +220,7 @@
 />
 
 {#if current}
-	{@const view = current}
+	{const view = $derived(current)}
 	<RenameViewDialog bind:open={renaming} {view} />
 	<!-- A view is deleted by a command, not a form. -->
 	<ConfirmDialog

@@ -61,14 +61,11 @@
 	<SegmentedNav label={m.energy_period_label()} items={periodItems} class="flex *:flex-1" />
 
 	{#each data.sites as entry (entry.site.id)}
-		{@const kpis = kpisOf(entry.zones, entry.doors, entry.site, entry.previousComplete)}
-		{@const series = seriesOf(entry.zones)}
-		{@const until = readingsUntil(entry.zones)}
-		{@const measured = measuredSoFar(
-			period === "day" ? "hour" : "day",
-			entry.from,
-			until,
-			entry.site.timeZone,
+		{const kpis = $derived(kpisOf(entry.zones, entry.doors, entry.site, entry.previousComplete))}
+		{const series = $derived(seriesOf(entry.zones))}
+		{const until = $derived(readingsUntil(entry.zones))}
+		{const measured = $derived(
+			measuredSoFar(period === "day" ? "hour" : "day", entry.from, until, entry.site.timeZone),
 		)}
 		<section
 			class="flex flex-col gap-4"

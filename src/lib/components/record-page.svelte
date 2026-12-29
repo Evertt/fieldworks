@@ -171,7 +171,7 @@
 				{m.common_add_to_record()}
 			</span>
 			{#each addable as card (card.id)}
-				{@const { label, icon: Icon } = card.add!}
+				{const { label, icon: Icon } = $derived(card.add!)}
 				<form method="GET" class="contents">
 					<Button
 						type="submit"

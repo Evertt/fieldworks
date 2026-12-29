@@ -43,8 +43,8 @@
 		{#if data.categories.length}
 			<ul class="flex flex-col divide-y">
 				{#each data.categories as category (`${category.id}-${category.version}`)}
-					{@const rename = renameShopCategory.for(`${category.id}-${category.version}`)}
-					{@const remove = deleteShopCategory.for(String(category.id))}
+					{const rename = $derived(renameShopCategory.for(`${category.id}-${category.version}`))}
+					{const remove = $derived(deleteShopCategory.for(String(category.id)))}
 					<li class="flex flex-col gap-2 py-3" data-shop-category={category.name}>
 						{#if manager}
 							<div class="flex flex-wrap items-center gap-2">

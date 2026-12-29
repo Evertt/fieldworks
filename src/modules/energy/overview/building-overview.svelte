@@ -79,7 +79,7 @@
 </script>
 
 {#snippet zoneBlock(zone: ZoneFigures, span: number)}
-	{@const current = selected({ kind: "zone", code: zone.code })}
+	{const current = $derived(selected({ kind: "zone", code: zone.code }))}
 	<a
 		href={hrefOf({ kind: "zone", code: zone.code })}
 		class={[
@@ -148,7 +148,7 @@
 			<div class="grid bg-muted md:grid-cols-[1fr_12rem]">
 				<div class="flex flex-col">
 					{#each floors as { floor, zones: floorZones } (floor)}
-						{@const current = selected({ kind: "floor", floor })}
+						{const current = $derived(selected({ kind: "floor", floor }))}
 						<section
 							class={[
 								"grid grid-cols-1 gap-3 border-b border-slate-300 p-3 last:border-b-0 sm:grid-cols-6 dark:border-white/10",
