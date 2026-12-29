@@ -9,6 +9,7 @@ import {
 	email,
 	hiddenInt,
 	id,
+	idList,
 	numberIn,
 	optionalDate,
 	optionalId,
@@ -155,6 +156,14 @@ describe("email", () => {
 test("phone numbers allow the usual punctuation", () => {
 	expect(parse(phone(), "+31 (0)20-123.4567")).toEqual({ value: "+31 (0)20-123.4567" });
 	expect(parse(phone(), "call me")).toEqual({ issue: "Enter a valid phone number" });
+});
+
+test("a list of ids comes from one hidden field, empty for none", () => {
+	expect(parse(idList(), "")).toEqual({ value: [] });
+	expect(parse(idList(), "12,3,12")).toEqual({ value: [12, 3] });
+	for (const wrong of ["0", "1,", ",1", "1, 2", "x", "-1", "1.5"]) {
+		expect(v.safeParse(idList(), wrong).success, wrong).toBe(false);
+	}
 });
 
 describe("numbers in bounds", () => {

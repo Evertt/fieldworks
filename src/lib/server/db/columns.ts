@@ -81,6 +81,10 @@ const fleeting = new WeakSet<SQLiteTable>();
 /** Whether a deletion takes the table's rows for good (`fleeting`, see `tenantTable()`). */
 export const isFleeting = (table: SQLiteTable) => fleeting.has(table);
 
+const names = new Set<string>();
+/** The names of the tenants' tables in the loaded schemas, for `tenant-check.ts`. */
+export const tenantTableNames: ReadonlySet<string> = names;
+
 /**
  * A table of the tenant's: `organization_id` (see above) and, unless `options.key` says otherwise,
  * an `id`, before `columns`. `extra` is `sqliteTable()`'s: indexes, checks and keys, references to
@@ -119,6 +123,7 @@ export function tenantTable<
 			: []),
 		...(extra?.(table) ?? []),
 	]);
+	names.add(name);
 	if (options.fleeting) fleeting.add(made);
 	return made;
 }

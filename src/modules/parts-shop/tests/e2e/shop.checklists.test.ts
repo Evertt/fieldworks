@@ -1,7 +1,8 @@
 /**
  * The parts shop's link to the checklists: a rejected point whose template point a product fixes
  * suggests that product, on the office's order page with "Add to order" (a material line on the
- * order), and in the customer portal with "Order in the shop" for a partner with credit.
+ * order), and in the customer portal with "Order in the shop" for a partner with credit. And the
+ * office's product dialog takes off the points it shows, and only those.
  */
 import { describe, expect, test } from "vite-plus/test";
 
@@ -83,4 +84,59 @@ describe("a checklist's rejected point", () => {
 			await page.context().close();
 		}
 	});
+});
+
+test("a product's dialog takes off a point it shows, and keeps those of a retired template", async () => {
+	const { page } = app;
+	const [product] = await rows<{ id: number; sku: string }>(
+		`select p.id, m.sku from shop_product p join material m on m.id = p.material_id
+		 join shop_product_checkpoint c on c.product_id = p.id
+		 join checklist_template_item i on i.id = c.template_item_id
+		 where p.organization_id = ? group by p.id
+		 having count(*) >= 2 and count(distinct i.template_id) = 1 order by m.sku limit 1`,
+		[shltr.id],
+	);
+	const points = async () =>
+		(await rows(`select 1 from shop_product_checkpoint where product_id = ?`, [product.id])).length;
+	const before = await points();
+	const dialog = page.getByRole("dialog");
+	const shown = dialog
+		.locator("[data-checkpoint-template]")
+		.getByRole("checkbox", { checked: true });
+	const open = async () => {
+		await app.go("/parts-shop/products");
+		await page.locator(`[data-shop-material="${product.sku}"]`).getByRole("button").click();
+		await dialog.waitFor();
+	};
+	const save = async () => {
+		await dialog.getByRole("button", { name: "Save" }).click();
+		await app.toast(`${product.sku} saved`);
+	};
+
+	await open();
+	expect(await shown.count()).toBe(before);
+	await shown.first().uncheck();
+	await save();
+	await expect.poll(points).toBe(before - 1);
+
+	const retire = (archived: number) =>
+		rows(
+			`update checklist_template set archived = ? where id in
+			 (select i.template_id from checklist_template_item i join shop_product_checkpoint c
+			  on c.template_item_id = i.id where c.product_id = ?)`,
+			[archived, product.id],
+		);
+	await retire(1);
+	try {
+		await open();
+		expect(await shown.count()).toBe(0);
+		await dialog.getByLabel("Description").fill("Met een oud sjabloon");
+		await save();
+		await expect
+			.poll(() => rows(`select description from shop_product where id = ?`, [product.id]))
+			.toEqual([{ description: "Met een oud sjabloon" }]);
+		expect(await points()).toBe(before - 1);
+	} finally {
+		await retire(0);
+	}
 });

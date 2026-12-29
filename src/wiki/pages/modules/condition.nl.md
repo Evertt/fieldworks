@@ -57,7 +57,9 @@ hebben aandacht nodig, en hoe snel?
   4, 20–39% 5, onder 20% 6), en de historie zegt van welk percentage.
 - **Onderdelen.** Op de pagina van een apparaat voegt het kantoor onderdelen toe: een naam, het
   **artikel** in de shop dat het is (een materiaal), en de checklistpunten die het
-  controleren. Een afgekeurd punt van een onderdeel stelt eerst het artikel ervan voor.
+  controleren. Een afgekeurd punt van een onderdeel stelt eerst het artikel ervan voor. Een artikel
+  of punt dat niet getoond kon worden, omdat de module uit staat of niet antwoordde, blijft bij het
+  opslaan zoals het was.
 - **Instellingen.** Een manager stelt de twee drempels in (kritiek vanaf, standaard 5, en aandacht
   vanaf, standaard 4, allebei tussen 2 en 6) en of
   kritieke apparaten **automatisch worden ingepland**. Staat dat aan, dan krijgt elk kritiek

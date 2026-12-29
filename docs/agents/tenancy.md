@@ -76,6 +76,10 @@ helpers are in `src/lib/server/auth/session.ts`:
   rows share the outer row's tenant with `sameTenant(orderUnit, order)` instead of comparing their
   `organizationId`s: a bare `eq(table.id, id)` then stands out in review (`hand-written.spec.ts`
   refuses the spelled-out forms).
+  A statement on a tenant's table that names no tenant is refused in development and tests, and
+  logged on staging and production (`src/lib/server/db/tenant-check.ts`). One that's right without
+  (it looks up what tells the tenant, or totals every organization) goes in its list of exceptions.
+  One condition on a tenant is enough for it, so a join that forgets `sameTenant()` can still pass.
   `contract_equipment` has no `organization_id`: reach it through a tenant-checked
   contract or equipment.
 - Inserts set `organizationId` from `currentTenant()`. Codes and numbers are unique and sequential

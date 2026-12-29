@@ -95,6 +95,9 @@ test("a component has a name, an article if any, and the points that check it", 
 		name: "Torsieveerpakket",
 		materialId: null,
 		checkpointIds: [],
+		// A form that doesn't say what it showed takes nothing off.
+		shownMaterialIds: [],
+		shownCheckpointIds: [],
 	});
 	expect(parse({ id: "3", materialId: "12", checkpointIds: ["28", "31"] }).output).toMatchObject({
 		id: 3,

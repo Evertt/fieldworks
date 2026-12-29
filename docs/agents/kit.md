@@ -136,11 +136,18 @@ A hand-written toolbar, or a table without a definition, is refused (`lists.spec
   - a quantity, to two decimals: `quantity()`, with `numberIn()`'s bounds, and what one of it costs:
     `unitPrice()`; their maxima keep every amount exact (`MAX_QUANTITY`, `MAX_UNIT_PRICE`);
   - a year: `year()`;
-  - an id: `id()` (a command's: `recordId()`);
+  - an id: `id()` (a command's: `recordId()`), and several in one hidden field: `idList()`;
   - an email address: `email()`.
 
   Fields hand-built from `v.minValue()`, `v.integer()` and the like are refused
   (`schema-helpers.spec.ts`).
+
+- **A form replaces only what it loaded and let you edit.** Choices that another module offers may
+  have failed to load, be off or be retired, and then arrive as nothing chosen. Post which of the
+  record's own choices the form showed in a hidden field (`idList()`), and save
+  `replaceShown(before, { shown, chosen })` (`#lib/server/forms.ts`), which keeps the others: the
+  component's and the shop product's dialogs do. A form with whole parts of modules (the order's)
+  is refused instead when a part is missing: `ExtensionSlot`'s `shown` and `refuseOtherParts()`.
 
 - **A dialog that edits or confirms a record that stays live behind it** keeps showing the record as
   it was when it opened: `new ShownRecord(() => record)` (`#lib/components/form/shown-record.svelte.ts`),

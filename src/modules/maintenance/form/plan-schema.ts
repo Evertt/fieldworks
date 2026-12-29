@@ -1,6 +1,6 @@
 import * as v from "valibot";
 
-import { hiddenInt, date, id, text, wholeIn } from "#lib/schema.ts";
+import { hiddenInt, date, id, idList, text, wholeIn } from "#lib/schema.ts";
 
 import { intervalLimits, planOrderTypes } from "../model.ts";
 
@@ -30,10 +30,10 @@ export const planSchema = v.object({ id: id(), version: v.optional(hiddenInt()),
 export const coveredPlansSchema = v.object({
 	/** The units' ids, comma-separated (a hidden field). */
 	equipmentIds: v.pipe(
-		v.string(),
-		v.regex(/^[1-9]\d{0,14}(?:,[1-9]\d{0,14})*$/, m.common_error_generic),
+		idList(),
+		v.minLength(1, m.common_error_generic),
 		// Sorted, as the card asks for the units' plans (`getCoveredPlans`), to refresh that.
-		v.transform((ids) => [...new Set(ids.split(",").map(Number))].sort((a, b) => a - b)),
+		v.transform((ids) => ids.toSorted((a, b) => a - b)),
 		v.maxLength(500, m.common_error_generic),
 	),
 	orderType: planFields.orderType,

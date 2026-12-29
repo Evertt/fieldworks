@@ -91,6 +91,23 @@ describe("a unit's components", () => {
 		);
 	});
 
+	test("the article and a point it shows are taken off in its dialog", async () => {
+		const stored = () =>
+			rows<{ material_id: number | null; points: number }>(
+				`select material_id, (select count(*) from component_checkpoint where component_id = c.id)
+				 as points from component c where id = ?`,
+				[made.id],
+			);
+		const [before] = await stored();
+		await row(made.number).getByRole("button", { name: "Actions for Kabelset" }).click();
+		await app.page.getByRole("menuitem", { name: "Edit" }).click();
+		await dialog().getByRole("checkbox", { checked: true }).first().uncheck();
+		await dialog().getByLabel("Article").click();
+		await app.page.getByRole("option", { name: "No article" }).click();
+		await dialog().getByRole("button", { name: "Save" }).click();
+		await expect.poll(stored).toEqual([{ material_id: null, points: before.points - 1 }]);
+	});
+
 	test("its condition is recorded as a correction, and its status and its unit's follow", async () => {
 		await row(made.number).getByRole("button", { name: "Actions for Kabelset" }).click();
 		await app.page.getByRole("menuitem", { name: "Record condition" }).click();

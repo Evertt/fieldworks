@@ -42,6 +42,20 @@ export async function refuseOtherParts(tx: Transaction, id: FormSlotId, shown: r
 	throw outdated(m.common_save_modules_changed());
 }
 
+/**
+ * What a record has after a form saved its choices from a list, such as the checklist points of a
+ * component: the `chosen` ones, and those it had `before` that the form didn't show. A form may
+ * only replace what it loaded and let you edit (`refuseOtherParts()` holds the order form to it):
+ * what another module offers may have failed to load, be off, or be retired, and then reads as
+ * nothing chosen. The form sends which of the record's own it showed in a hidden field (`idList()`).
+ */
+export function replaceShown<T>(
+	before: readonly T[],
+	{ shown, chosen }: { shown: readonly T[]; chosen: readonly T[] },
+): T[] {
+	return [...new Set([...chosen, ...before.filter((each) => !shown.includes(each))])];
+}
+
 /** The list to open after deletion, with an offer when the change can be undone. */
 export function deletedTo(location: string, { undo }: Ran): UndoableDeletion {
 	return { location, undo };

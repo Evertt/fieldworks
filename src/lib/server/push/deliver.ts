@@ -73,7 +73,10 @@ async function newsFor(subscription: Subscription): Promise<PushMessage[]> {
 
 /** Sends `subscription`'s browser what's new since the last time. */
 async function tell(subscription: Subscription, newest: number) {
-	const own = eq(pushSubscription.id, subscription.id);
+	const own = and(
+		eq(pushSubscription.id, subscription.id),
+		eq(pushSubscription.organizationId, subscription.organizationId),
+	);
 	const messages = await newsFor(subscription);
 	// First, so that a failure sends nothing twice.
 	await db

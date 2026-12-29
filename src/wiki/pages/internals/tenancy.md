@@ -45,6 +45,9 @@ tenant condition, and lookups by id too, since ids are global and come from the 
 goes through `tenantJoin()`, and a subquery whose rows share the outer row's tenant through
 `sameTenant(a, b)`. A bare `eq(table.id, id)` stands out in review, and a guard spec
 (`hand-written.spec.ts`) refuses the spelled-out forms. See <SourceLink path="src/lib/server/auth/session.ts" line={234}>inTenant</SourceLink> and <SourceLink path="src/lib/server/auth/session.ts" line={251}>idInTenant</SourceLink>.
+And the database reads each statement before it runs: one on a tenant's table that names no tenant is
+refused in development and tests, and logged on staging and production, but for a short list of
+exceptions. See <SourceLink path="src/lib/server/db/tenant-check.ts">tenant-check.ts</SourceLink>.
 
 **2. The gate decides who may call, the handler reads what it admitted.** Every remote function is
 made with a [gated set](/wiki/internals/gates), and the handler reads the tenant with
@@ -54,7 +57,7 @@ made with a [gated set](/wiki/internals/gates), and the handler reads the tenant
 composite foreign key that includes the tenant: `(organization_id, customer_id)` points at
 `customer (organization_id, id)`. So even a bug that tried to attach South's customer to North's
 order would be refused by the database. Tables are declared one way, with `tenantTable()` and
-`tenantRef()`, and a spec (`tenant-tables.spec.ts`) refuses the hand-written form. See <SourceLink path="src/lib/server/db/columns.ts" line={98}>tenantTable</SourceLink>.
+`tenantRef()`, and a spec (`tenant-tables.spec.ts`) refuses the hand-written form. See <SourceLink path="src/lib/server/db/columns.ts" line={102}>tenantTable</SourceLink>.
 
 **4. Numbers are per tenant.** Order numbers, customer codes and the like are sequential within an
 organization: `nextNumber(tx, "order")` picks the next one in the same transaction that inserts the

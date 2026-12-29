@@ -393,7 +393,7 @@ Workers Paid plan and the sender's domain on Cloudflare DNS; devign.nl's DNS is 
 #### Reading the logs
 
 Workers Logs keeps what the Worker logs (`observability` in `wrangler.jsonc`, both environments),
-and indexes the fields of a line that is a JSON object. The app logs two kinds
+and indexes the fields of a line that is a JSON object. The app logs three kinds
 (`src/lib/server/logs/`), each with the app's `version`:
 
 - `type = "error"`: an error the server caught (`side = "server"`, from `handleError` in
@@ -412,6 +412,10 @@ and indexes the fields of a line that is a JSON object. The app logs two kinds
   the Durable Object until it's done) and `queries` (statements); and one per live query when its
   stream closes (`live = true`, `ms` open). A Worker's clocks only move at I/O, so `ms` there is a
   lower bound; the counts are exact.
+- `type = "no-tenant"`: a statement on a tenant's table that names no tenant, so it may reach other
+  organizations' rows (`src/lib/server/db/tenant-check.ts`; development and the tests refuse it):
+  its `tables` and its `query`, without the values. Each statement once per start of the Worker's
+  object. Fix it, or add it to the exceptions there.
 
 In the dashboard: Workers & Pages → the Worker → Observability → Events, with the query builder:
 

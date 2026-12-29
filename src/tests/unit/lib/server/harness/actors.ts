@@ -116,7 +116,10 @@ async function addAccount(actor: Actor) {
 				)
 				.orderBy(asc(engineer.id))
 				.limit(1);
-			await tx.update(engineer).set({ userId: added.id }).where(eq(engineer.id, first.id));
+			await tx
+				.update(engineer)
+				.set({ userId: added.id })
+				.where(and(eq(engineer.id, first.id), eq(engineer.organizationId, organizationId)));
 		}
 		if (actor.role === "customer") {
 			const [first] = await tx
