@@ -14,11 +14,13 @@
 		order,
 		href,
 		briefing,
+		action,
 		empty,
 	}: {
 		order: { description: string; units: Units["units"] };
 		href?: Units["href"];
 		briefing?: Snippet;
+		action?: Units["action"];
 		empty?: Snippet;
 	} = $props();
 </script>
@@ -31,7 +33,7 @@
 		<p class="wrap-anywhere whitespace-pre-line">{order.description}</p>
 		{@render briefing?.()}
 		{#if order.units.length}
-			<WorkUnits units={order.units} {href} />
+			<WorkUnits units={order.units} {href} {action} />
 		{:else}
 			{@render empty?.()}
 		{/if}

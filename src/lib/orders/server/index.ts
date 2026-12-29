@@ -32,3 +32,5 @@ export { writeFieldNote } from "./notes.ts";
 export { engineerAvailability } from "./availability.ts";
 export { proposeWorkDraft, workDraftFor } from "./propose-work-draft.ts";
 export { workDraftTextLimit } from "./work-draft.ts";
+
+export { pointsForPhotos } from "./photo-context.ts";

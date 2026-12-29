@@ -2,7 +2,7 @@
  * The photos of an order (`order_photo`): a customer's contact adds them to a breakdown they report
  * in the portal (`reportOrder()`), its engineer on site and the office on the order's page later
  * (`addPhotosLater()`). The files are in the photo store (`photoStore()`), the rows say whose they
- * are, and whoever may read the whole order sees them (the access registry's `order_photo`, a part of
+ * are, and the access registry checks each photo’s audience (the access registry's `order_photo`, a part of
  * `order`), at `/photos/<id>` (`servePhoto()`), never at a public URL. The office deletes any, the
  * one who added a photo theirs while the order is still to be done (`removeOrderPhoto()`, the same
  * rule's change).
@@ -19,10 +19,11 @@ import { formatNumber, numberFormatter } from "#lib/i18n/format.ts";
 import { visible, visibleOrNone } from "#lib/server/access/index.ts";
 import { audienceOf } from "#lib/server/access/viewer.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
+import { editVersion, refuseIfChanged } from "#lib/server/activity/version.ts";
+import { currentTenant, idInTenant, inTenant, sharedOrderPhoto } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList, insertBatches } from "#lib/server/db/parameters.ts";
-import { order, orderPhoto } from "#lib/server/db/schema.ts";
+import { order, orderPhoto, orderPhotoUnit } from "#lib/server/db/schema.ts";
 import { photoKey, photoPrefix } from "#lib/server/files/keys.ts";
 import { photoStore } from "#lib/server/files/photos.ts";
 import {
@@ -38,8 +39,10 @@ import { deleteAndLog, nextPosition, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { notEditable } from "../lifecycle.ts";
+import type { PhotoContext } from "../photo-schema.ts";
 import {
 	isPhotoType,
+	type OrderPhoto,
 	MAX_ORDER_PHOTOS,
 	MAX_PHOTO_BYTES,
 	MAX_PHOTOS,
@@ -48,6 +51,7 @@ import {
 	photoTypes,
 } from "../photos.ts";
 import { findEngineerOrder } from "./field.ts";
+import { linkPhotos, photoUnitJoin, photoValues, pointsForPhotos } from "./photo-context.ts";
 
 const megabytes = numberFormatter({ style: "unit", unit: "megabyte", maximumFractionDigits: 0 });
 
@@ -119,6 +123,7 @@ export async function addOrderPhotos(
 	tx: Transaction,
 	of: { id: number; number: string },
 	photos: readonly StoredFile[],
+	context?: PhotoContext,
 ) {
 	if (!photos.length) return;
 	const [{ has }] = await tx
@@ -132,6 +137,7 @@ export async function addOrderPhotos(
 	const first = await nextPosition(tx, orderPhoto, eq(orderPhoto.orderId, of.id));
 	const rows = photos.map((photo, i) => ({
 		...photo,
+		...(context && photoValues(context)),
 		organizationId,
 		orderId: of.id,
 		position: first + i,
@@ -146,6 +152,13 @@ export async function addOrderPhotos(
 				.returning({ id: orderPhoto.id, position: orderPhoto.position })),
 		);
 	}
+	if (context)
+		await linkPhotos(
+			tx,
+			of.id,
+			added.map((row) => row.id),
+			context,
+		);
 	for (const { id, position } of added) {
 		await recordActivity(tx, {
 			action: "created",
@@ -187,16 +200,50 @@ async function orderToAddTo(runner: Runner, id: number) {
  * (`orderToAddTo()`), then stored and recorded (`withStoredPhotos()`), checked again in the
  * transaction. Answers the order's number.
  */
-export async function addPhotosLater(orderId: number, files: readonly File[]) {
+export async function addPhotosLater(
+	orderId: number,
+	files: readonly File[],
+	context?: PhotoContext,
+) {
 	if (!files.length) throw onPhotos(m.orders_photos_none_chosen());
 	await orderToAddTo(db, orderId);
 	return withStoredPhotos(files, (photos) =>
 		db.transaction(async (tx) => {
 			const found = await orderToAddTo(tx, orderId);
-			await addOrderPhotos(tx, found, photos);
+			await addOrderPhotos(tx, found, photos, context);
 			return found.number;
 		}),
 	);
+}
+
+/** Only a photographer who can still work on the order may move their own evidence. */
+export async function assignOrderPhoto(
+	id: number,
+	orderId: number,
+	version: number,
+	context: PhotoContext,
+) {
+	const theirs = orNotFound(await visible("order_photo", "change"), m.orders_photo_not_found());
+	await db.transaction(async (tx) => {
+		const job = await orderToAddTo(tx, orderId);
+		const [row] = await tx
+			.select({ position: orderPhoto.position })
+			.from(orderPhoto)
+			.where(and(idInTenant(orderPhoto, id), eq(orderPhoto.orderId, orderId), theirs));
+		const photo = orNotFound(row, m.orders_photo_not_found());
+		await refuseIfChanged(tx, { type: "order_photo", id }, version);
+		await tx.update(orderPhoto).set(photoValues(context)).where(idInTenant(orderPhoto, id));
+		await tx
+			.delete(orderPhotoUnit)
+			.where(and(inTenant(orderPhotoUnit), eq(orderPhotoUnit.photoId, id)));
+		await linkPhotos(tx, orderId, [id], context);
+		// No caption or private checklist label in history, including after a change of audience.
+		await recordActivity(tx, {
+			action: "updated",
+			subject: { type: "order_photo", id, label: photoLabel(photo.position) },
+			parent: orderSubject(job),
+		});
+	});
 }
 
 /**
@@ -233,37 +280,57 @@ export async function removeOrderPhoto(id: number) {
 	return removed.number;
 }
 
-/**
- * A photo as the pages show it: its id, by which `/photos/<id>` serves it, and whether the viewer
- * may delete it (the access registry's change of `order_photo`).
- */
-export interface OrderPhoto {
-	id: number;
-	deletable: boolean;
-}
-
-/**
- * The photos of the orders `orderIds` that the viewer may see (those of the orders they may read),
- * by order, each in its order.
- */
-export async function photosOf(orderIds: readonly number[]): Promise<Map<number, OrderPhoto[]>> {
+/** Timelines and counts include only shared photos of these units or the order as a whole.
+ * The office and engineer galleries can ask for a separate, clearly marked internal set. */
+export async function photosOf(
+	orderIds: readonly number[],
+	options: { gallery?: boolean; unitIds?: number[]; runner?: Runner } = {},
+): Promise<Map<number, OrderPhoto[]>> {
+	const gallery = options.gallery && audienceOf() !== "customer";
+	const editing = gallery && audienceOf() === "engineer";
 	const byOrder = new Map<number, OrderPhoto[]>();
 	if (!orderIds.length) return byOrder;
 	const [seen, changed] = await Promise.all([
 		visibleOrNone("order_photo"),
 		visible("order_photo", "change"),
 	]);
-	const found = await db
+	const found = await (options.runner ?? db)
 		.select({
 			id: orderPhoto.id,
 			orderId: orderPhoto.orderId,
+			unitId: orderPhotoUnit.equipmentId,
+			caption: orderPhoto.caption,
+			phase: orderPhoto.phase,
+			shared: gallery
+				? sql<number>`case when ${sharedOrderPhoto()} then 1 else 0 end`
+				: sql<number>`1`,
+			version: editing ? editVersion("order_photo", orderPhoto.id) : sql<number>`0`,
 			deletable: changed ? sql<number>`case when ${changed} then 1 else 0 end` : sql<number>`0`,
 		})
 		.from(orderPhoto)
-		.where(and(inList(orderPhoto.orderId, orderIds), seen))
+		.leftJoin(orderPhotoUnit, photoUnitJoin)
+		.where(
+			and(inList(orderPhoto.orderId, orderIds), seen, gallery ? undefined : sharedOrderPhoto()),
+		)
 		.orderBy(asc(orderPhoto.orderId), asc(orderPhoto.position));
-	for (const { id, orderId, deletable } of found) {
-		byOrder.set(orderId, [...(byOrder.get(orderId) ?? []), { id, deletable: Boolean(deletable) }]);
+	const points =
+		gallery && !editing && found.some((p) => p.unitId)
+			? await pointsForPhotos(orderIds, options.runner)
+			: [];
+	for (const { id, orderId, deletable, unitId, phase, caption, shared, version } of found) {
+		const point = points.find((p) => p.photoIds.includes(id));
+		if (unitId && options.unitIds && !options.unitIds.includes(unitId)) continue;
+		const photo: OrderPhoto = {
+			id,
+			deletable: Boolean(deletable),
+			...(unitId && { unitId }),
+			...(caption && { caption }),
+			...(point && { point: { id: point.id, text: point.text } }),
+			...(gallery && phase && { phase }),
+			...(!shared && { internal: true }),
+			...(editing && deletable && { version }),
+		};
+		byOrder.set(orderId, [...(byOrder.get(orderId) ?? []), photo]);
 	}
 	return byOrder;
 }
@@ -302,7 +369,7 @@ export async function servePhoto(id: string): Promise<Response> {
 				await db
 					.select({ objectKey: orderPhoto.objectKey, contentType: orderPhoto.contentType })
 					.from(orderPhoto)
-					.where(idInTenant(orderPhoto, photoId))
+					.where(and(idInTenant(orderPhoto, photoId), await visibleOrNone("order_photo")))
 			)[0],
 		photoStore(),
 	);

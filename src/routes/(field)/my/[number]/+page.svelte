@@ -42,6 +42,7 @@
 	} from "#lib/orders/components.ts";
 	import {
 		fieldActions,
+		photoFacts,
 		hasEntryOn,
 		jobSpan,
 		labourBasis,
@@ -50,6 +51,7 @@
 		workerSpan,
 	} from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
+	import { providePhotoFocus } from "#lib/portal/photo-focus.ts";
 	import VisitEdit from "#lib/portal/visit-edit.svelte";
 	import {
 		provideVisitEdits,
@@ -94,6 +96,17 @@
 		m.portal_checks_remaining({ count: formatNumber(progress.outstanding.length) }),
 	);
 
+	let photoCard = $state.raw<ReturnType<typeof OrderPhotosCard>>();
+	const focus = providePhotoFocus({
+		get enabled() {
+			return !!photoOptions && actions.photo;
+		},
+		get href() {
+			return __MOBILE_BACKEND__ ? partHref("photos") : "#photos";
+		},
+		choose: (unitId, pointId) => photoCard?.choose(unitId, pointId),
+	});
+
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
 	const order = $derived(data.order);
 	const { customer } = $derived(data.order);
@@ -115,6 +128,22 @@
 	 */
 	const href = $derived(resolve("/(field)/my/[number]", { number: order.number }));
 	const minutes = $derived(timeTotals(data.time).payable);
+	const photoCount = $derived(data.photos.length + (data.internalPhotos?.length ?? 0));
+	const photoOptions = $derived(
+		data.photoPoints && me.noteOwner === data.noteOwner
+			? {
+					orderId: order.id,
+					units: order.units,
+					owner: data.noteOwner,
+					points: data.photoPoints,
+					source: (unitId: number, pointId?: number) => {
+						const serial = order.units.find((u) => u.id === unitId)?.serialNumber;
+						if (pointId) return (__MOBILE_BACKEND__ ? partHref("work") : "") + `#point-${pointId}`;
+						return serial ? resolve("/(field)/my/equipment/[serial]", { serial }) : href;
+					},
+				}
+			: undefined,
+	);
 	const parts = $derived([
 		{
 			id: "time",
@@ -131,7 +160,7 @@
 			id: "photos",
 			label: m.orders_photos(),
 			icon: CameraIcon,
-			value: data.photos.length ? formatNumber(data.photos.length) : undefined,
+			value: photoCount ? formatNumber(photoCount) : undefined,
 		},
 		{ id: "chat", label: m.orders_chat_title(), icon: MessageSquareIcon },
 		{
@@ -166,7 +195,8 @@
 		]),
 		signedRows(order.units, (unit) => [unit.id, unit.serialNumber, unit.site.id, unit.locationId]),
 	]);
-	watchSignedWork(m.portal_photos_changed, () => data.photos.map(({ id }) => id).sort());
+	const reviewedPhotos = $derived(photoFacts(data.photos));
+	watchSignedWork(m.portal_photos_changed, () => reviewedPhotos);
 	watchSignedWork(m.portal_time_changed, () => [
 		labourBasis(order.laborHours, data.time).minutes,
 		// The work order gives travel per visit, combining both legs.
@@ -307,6 +337,17 @@
 		{order}
 		href={(unit) => resolve("/(field)/my/equipment/[serial]", { serial: unit.serialNumber })}
 	>
+		{#snippet action(unit)}
+			{#if focus.enabled}
+				<Button
+					href={focus.href}
+					variant="outline"
+					size="icon-lg"
+					aria-label={m.orders_photo_for({ source: unit.serialNumber })}
+					onclick={() => focus.choose(unit.id)}><CameraIcon /></Button
+				>
+			{/if}
+		{/snippet}
 		{#snippet briefing()}
 			{#if arrival}<Arrival {arrival} number={order.number} />{/if}
 		{/snippet}
@@ -430,7 +471,19 @@
 </div>
 
 <div class={on("photos")} data-part>
-	<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" visit />
+	{#key [me.noteOwner, data.noteOwner, signing].join("/")}
+		<OrderPhotosCard
+			bind:this={photoCard}
+			orderId={order.id}
+			photos={data.photos}
+			internalPhotos={data.internalPhotos}
+			options={photoOptions}
+			units={order.units}
+			canAdd={actions.photo && me.noteOwner === data.noteOwner}
+			size="lg"
+			visit
+		/>
+	{/key}
 </div>
 <div class={on("chat")} data-part>
 	<OrderThread number={order.number} field />
@@ -482,6 +535,7 @@
 				{#key signing}
 					<CompleteForm
 						bind:this={completion}
+						reviewedPhotos={photoOptions ? reviewedPhotos : undefined}
 						reviewedWork={data.workRevision}
 						customerId={order.customerId}
 						email={customer.email}

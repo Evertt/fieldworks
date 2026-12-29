@@ -60,7 +60,12 @@
 			<ul class="flex flex-col divide-y">
 				{#each section.points as point (point.id)}
 					{const Icon = $derived(point.result ? icons[point.result] : CircleDashedIcon)}
-					<li class="flex gap-2 py-1.5 text-sm" data-point data-result={point.result ?? "open"}>
+					<li
+						id={`point-${point.id}`}
+						class="flex gap-2 py-1.5 text-sm"
+						data-point
+						data-result={point.result ?? "open"}
+					>
 						<Icon
 							class={[
 								"mt-0.5 size-4 shrink-0",

@@ -35,6 +35,9 @@ after Equipment.
   it is made. A rejected point needs a remark, saying what is wrong or which part it needs. A
   checklist is completed once every point is answered, with a general remark and advice for the
   customer.
+- **Photos.** Tap the camera beside a point to start a [photo upload](/wiki/orders/photos)
+  for that unit and point. Only the team sees this link. Choose **Internal only** to keep
+  the image off the customer’s order too.
 - **Before arriving.** The job summary can show one previous rejection for a unit on this order.
   Tap the date and order number to read the earlier work. Current site and dispatch instructions
   take priority.

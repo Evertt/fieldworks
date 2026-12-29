@@ -289,3 +289,18 @@ export const draftParts = defineCollector<
 	{ runner: Runner; words: string[]; limit: number },
 	{ id: number; name: string; sku: string; unit: string; whole: boolean }[]
 >("orders.draftParts", { onError: "fail" });
+
+/** Private checklist labels and associations, available only for an already scoped work order. */
+export interface PhotoPoint {
+	id: number;
+	unitId: number;
+	text: string;
+	photoIds: number[];
+}
+export const photoPoints = defineCollector<
+	{ orderIds: readonly number[]; runner: Runner },
+	{
+		points: PhotoPoint[];
+		link: (tx: Transaction, pointId: number, photoIds: number[]) => Promise<void>;
+	}
+>("orders.photoPoints", { onError: "fail" });

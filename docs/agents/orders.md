@@ -156,7 +156,7 @@ address it showed (`signedMailFields`), and the office's the order's version. An
 the attachment sends no customer: its recipients get the link only. An unsigned sign-off is the record's
 `unsigned`, not `signoff`, which older apps show as signed.
 
-An order can be visible through one unit. For customer-facing free text, photos, documents and
+An order can be visible through one unit. For customer-facing free text, unassigned photos, documents and
 order-wide parts, also check `wholeOrder()` from `#lib/server/auth` on that visible order. It counts
 the units’ sites and the chosen meeting site. Keep unit-specific parts within the supplied unit ids.
 `orderMailReaders()` checks each recipient before attaching a PDF. Other addresses get a portal link.
@@ -175,7 +175,12 @@ invoiced) later with `addPhotos`, and anyone may try `deletePhoto` (both in `pho
 `OrderPhotosCard`, `OrderPhotos`, `PhotoPicker` (it shrinks in the browser) and `PhotoCount`
 from `#lib/orders/components.ts`; a unit's timeline shows an order's as thumbnails (`#lib/equipment/timeline/`).
 
-- **Who:** the access registry's `order_photo` is a part of `order` for reading, restricted to contacts who see every site on it. Its change is the
+- **Who:** the access registry's `order_photo` is a part of `order` for reading, narrowed by `sharedOrderPhoto()`
+  for contacts. Unassigned photos require every site. A unit photo requires access to the site
+  saved in `order_photo_unit` and a matching unit still there. Internal photos stay separate from
+  customer output, timelines, partner selection and signature facts. `orders.photoPoints` lets
+  Checklists validate and link an optional point in the upload or reassignment transaction.
+  A photo’s change is the
   office's for all, and, through `partOf()`'s `changedBy`, the adder's own while the order is in
   `pendingOrderStatuses`. `photosOf()` answers each photo's `deletable` for the viewer. Serving is
   `/photos/<id>` (`servePhoto()`), a 404 for anyone else.

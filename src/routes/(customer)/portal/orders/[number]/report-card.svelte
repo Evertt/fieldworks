@@ -13,7 +13,11 @@
 	let {
 		order,
 	}: {
-		order: { fault: ReportFault | null; photos: readonly { id: number; deletable: boolean }[] };
+		order: {
+			units: readonly { id: number; serialNumber: string }[];
+			fault: ReportFault | null;
+			photos: readonly { id: number; deletable: boolean }[];
+		};
 	} = $props();
 </script>
 
@@ -29,7 +33,7 @@
 		</Card.Header>
 		{#if order.photos.length}
 			<Card.Content>
-				<OrderPhotos photos={order.photos} />
+				<OrderPhotos photos={order.photos} units={order.units} />
 			</Card.Content>
 		{/if}
 	</Card.Root>

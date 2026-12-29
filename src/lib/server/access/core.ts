@@ -12,7 +12,7 @@
  *   those whose pages show them, and changed by managers.
  * - `member`, `invitation`, `portal_contact` and `integration_token` are for managers.
  * - A saved view is its owner's, or shared with the office (managers change those).
- * - An order's photo is seen by whoever reads the whole order, and deleted by the office, or by whoever
+ * - An order's photo follows its own sharing scope, and deleted by the office, or by whoever
  *   added it (its engineer, the customer's contact) while the order is still to be done.
  * - A unit's document is read by whoever reads the unit, and changed by the office.
  */
@@ -31,6 +31,7 @@ import {
 	engineersOwn,
 	idInTenant,
 	inTenant,
+	sharedOrderPhoto,
 	wholeOrder,
 } from "#lib/server/auth/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -136,14 +137,14 @@ export const coreRules = {
 		},
 		{ engineer: () => sql`0` },
 	),
-	// Whoever reads the whole order sees its photos: the office, its engineer, the customer's contact. The
+	// The office and assigned engineer see all photos. Contacts see shared photos at their sites. The
 	// office deletes any of an order (it changes them all); the others, of an order they read, the
 	// ones they added while it's still to be done.
 	order_photo: partOf(
 		"order",
 		orderPhoto,
 		orderPhoto.orderId,
-		{ customer: ({ access }) => wholeOrder(access, orderPhoto.orderId) },
+		{ customer: ({ access }) => sharedOrderPhoto(access) },
 		{ engineer: ownWhilePending, customer: ownWhilePending },
 	),
 	// The office and the order's engineer read the time registered on it, not the customer. The office

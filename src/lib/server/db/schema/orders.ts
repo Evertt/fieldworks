@@ -383,8 +383,7 @@ export const orderRequest = tenantTable(
  * A photo of an order, as the customer's contact took it when reporting a breakdown in the portal
  * (shrunk in their browser first). The image is in the photo store (`photoStore()`: an R2 bucket on
  * Cloudflare, else a folder) under `objectKey`, which starts with the tenant's id; this row says
- * whose it is. It's read through its order (`order_photo` in the access registry: whoever may read
- * the order may see it), served by `/photos/<id>`, never at a public URL. Deleting the order
+ * whose it is. Customer access follows the photo’s own scope in the access registry. It is served by `/photos/<id>`, never at a public URL. Deleting the order
  * deletes the rows; the files stay in the store.
  */
 export const orderPhoto = tenantTable(
@@ -393,6 +392,12 @@ export const orderPhoto = tenantTable(
 		orderId: integer("order_id").notNull(),
 		/** Where it comes among the order's photos, from 0. */
 		position: integer("position").notNull(),
+		/** A lost unit link must never turn unit evidence into an order-wide photo. */
+		scope: text("scope", { enum: ["order", "unit", "internal"] })
+			.notNull()
+			.default("order"),
+		phase: text("phase", { enum: ["before", "after"] }),
+		caption: text("caption"),
 		objectKey: text("object_key").notNull(),
 		contentType: text("content_type").notNull(),
 		/** In bytes. */
@@ -404,8 +409,36 @@ export const orderPhoto = tenantTable(
 	(table) => [
 		index("order_photo_organization_order").on(table.organizationId, table.orderId, table.position),
 		index("order_photo_user").on(table.userId),
+		uniqueIndex("order_photo_order_id").on(table.organizationId, table.orderId, table.id),
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
 	],
+);
+
+/** The photo stays on the order if its unit leaves. Its site at assignment fixes the audience. */
+export const orderPhotoUnit = tenantTable(
+	"order_photo_unit",
+	{
+		photoId: integer("photo_id").primaryKey(),
+		orderId: integer("order_id").notNull(),
+		equipmentId: integer("equipment_id").notNull(),
+		siteId: integer("site_id").notNull(),
+	},
+	(t) => [
+		uniqueIndex("order_photo_unit_photo").on(t.organizationId, t.photoId),
+		index("order_photo_unit_source").on(t.organizationId, t.orderId, t.photoId),
+		index("order_photo_unit_unit").on(t.organizationId, t.orderId, t.equipmentId),
+		index("order_photo_unit_site").on(t.organizationId, t.siteId),
+		tenantRef(t, [t.orderId, t.photoId], orderPhoto, {
+			onDelete: "cascade",
+			to: [orderPhoto.orderId, orderPhoto.id],
+		}),
+		tenantRef(t, [t.orderId, t.equipmentId], orderUnit, {
+			onDelete: "cascade",
+			to: [orderUnit.orderId, orderUnit.equipmentId],
+		}),
+		tenantRef(t, t.siteId, customerSite, { onDelete: "cascade" }),
+	],
+	{ key: "own" },
 );
 
 /** The chosen work site, even when there are no units. An order can still cover several sites. */
