@@ -35,6 +35,10 @@ The caption goes to the customer. Choose **Internal only** for evidence that onl
 
 If a unit moves to another site, its photos stay with the order for staff. Customers can no longer open them, even on a previously signed order. A fresh PDF omits the photos and captions. This does not change copies already downloaded.
 
+If a unit has exactly one **Before** and one **After** photo at the same checklist point or both without a point, you see them side by side. Shared and internal photos stay separate. Other photos keep their capture order. To separate a pair, edit one photo and set **When** to **No label**. The files stay unchanged.
+
+For a unit with a before or after label, you can copy a suggested caption, edit it and save. Only the saved caption appears on the customer’s report. The suggestion uses the unit’s serial number and the label you chose. It reads no image data and leaves out checklist text.
+
 ## Who may delete a photo
 
 - **The office** may delete any photo of an order, at any time.

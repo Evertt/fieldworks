@@ -18,6 +18,7 @@
 	import { assignPhoto, deletePhoto } from "../photos.remote.ts";
 	import type { OrderPhoto } from "../photos.ts";
 	import PhotoFields, { type PhotoOptions } from "./photo-fields.svelte";
+	import { photoGroups } from "./photo-groups.ts";
 
 	let {
 		photos,
@@ -32,22 +33,15 @@
 	} = $props();
 
 	const groups = $derived.by(() => {
-		const entries = photos.map((photo, index) => ({
-			photo,
-			index,
-			point: photo.point ?? options?.points.find((p) => p.photoIds.includes(photo.id)),
-		}));
-		return [
-			...Map.groupBy(entries, ({ photo, point }) =>
-				[photo.internal, photo.unitId, point?.id].join("/"),
-			),
-		].map(([key, items]) => {
+		const hasUnits = photos.some((p) => p.unitId);
+		return photoGroups(photos, options?.points).map(({ key, items, pair }) => {
 			const { photo, point } = items[0];
 			const unit = units.find((u) => u.id === photo.unitId);
 			const title = [
 				photo.internal && m.orders_photo_internal(),
 				unit?.serialNumber ?? m.orders_photo_order(),
 				point?.text,
+				pair && m.orders_photo_compare(),
 			]
 				.filter(Boolean)
 				.join(" · ");
@@ -55,9 +49,10 @@
 			return {
 				key,
 				items,
+				pair,
 				title,
 				href,
-				show: !!unit || photo.internal || entries.some((e) => e.photo.unitId),
+				show: !!unit || photo.internal || hasUnits,
 			};
 		});
 	});
@@ -80,7 +75,11 @@
 				{:else}{group.title}{/if}
 			</h4>
 		{/if}
-		<ul class="grid grid-cols-3 gap-2 sm:grid-cols-5" data-order-photos>
+		<ul
+			class={["grid gap-2", group.pair ? "max-w-md grid-cols-2" : "grid-cols-3 sm:grid-cols-5"]}
+			data-order-photos
+			data-photo-pair={group.pair || undefined}
+		>
 			{#each group.items as { photo, index } (photo.id)}
 				{const src = $derived(resolve("/photos/[id]", { id: String(photo.id) }))}
 				{const number = $derived(formatNumber(index + 1))}

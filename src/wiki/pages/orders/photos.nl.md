@@ -32,6 +32,10 @@ De klant ziet het bijschrift. Kies **Alleen intern** voor foto’s die alleen he
 
 Verhuist een apparaat naar een andere locatie, dan blijven de foto’s bij de opdracht voor de monteurs en het kantoor. Klanten kunnen de foto’s niet meer openen, ook als de opdracht al is ondertekend. In een nieuwe pdf ontbreken de foto’s en bijschriften. Eerder gedownloade exemplaren blijven ongewijzigd.
 
+Heeft een apparaat precies één foto **Voor** en één foto **Na** bij hetzelfde controlepunt of allebei zonder controlepunt, dan staan ze naast elkaar. Gedeelde en interne foto’s blijven gescheiden. De overige foto’s blijven in de volgorde waarin je ze nam. Wil je twee foto’s loskoppelen, bewerk dan één foto en kies bij **Moment** voor **Geen label**. De bestanden blijven ongewijzigd.
+
+Bij een apparaat met het label voor of na kun je een voorgesteld bijschrift overnemen, aanpassen en opslaan. Alleen het opgeslagen bijschrift komt op de werkbon van de klant. Het voorstel gebruikt het serienummer en het gekozen label. De app leest geen beeldgegevens en laat de tekst van het controlepunt weg.
+
 ## Wie een foto mag verwijderen
 
 - **Het kantoor** mag elke foto van een opdracht verwijderen, altijd.
