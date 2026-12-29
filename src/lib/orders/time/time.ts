@@ -205,6 +205,14 @@ function roundedTime(moment: Temporal.Instant, timeZone: string) {
 		.toString({ smallestUnit: "minute" });
 }
 
+type VisitEntry = { day: Temporal.PlainDate; workEnd: string | null; changeable?: boolean };
+
+const entriesOn = (day: Temporal.PlainDate, entries: readonly VisitEntry[]) =>
+	entries.filter((entry) => entry.changeable !== false && entry.day.equals(day));
+
+export const hasEntryOn = (day: Temporal.PlainDate, entries: readonly VisitEntry[]) =>
+	entriesOn(day, entries).length > 0;
+
 /**
  * What a new entry starts with, so an engineer mostly has to agree: from when they started (or
  * where today's last entry ended) until they completed the job, or now; the travel there from when
@@ -212,7 +220,7 @@ function roundedTime(moment: Temporal.Instant, timeZone: string) {
  */
 export function suggestEntry(
 	visit: Visit,
-	entries: readonly { day: Temporal.PlainDate; workEnd: string | null; changeable?: boolean }[],
+	entries: readonly VisitEntry[],
 	now: Temporal.Instant,
 	timeZone: string,
 ) {
@@ -220,7 +228,7 @@ export function suggestEntry(
 	const done = visit.completedAt;
 	const until = done ?? now;
 	const day = dayIn(until);
-	const today = entries.filter((entry) => entry.changeable !== false && entry.day.equals(day));
+	const today = entriesOn(day, entries);
 	const started = visit.startedAt && dayIn(visit.startedAt).equals(day) ? visit.startedAt : null;
 	if (today.length) {
 		const last = today
@@ -240,7 +248,7 @@ export function suggestEntry(
 		workStart: roundedTime(started, timeZone),
 		workEnd: roundedTime(until, timeZone),
 		travelToMinutes: Math.max(0, travelled),
-		travelBackMinutes: Math.max(0, travelled),
+		travelBackMinutes: 0,
 	};
 }
 

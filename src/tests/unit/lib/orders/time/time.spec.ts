@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import {
+	hasEntryOn,
 	hoursOf,
 	labourBasis,
 	minutesBetween,
@@ -84,7 +85,7 @@ describe("a new entry", () => {
 			workStart: "10:05",
 			workEnd: "12:00",
 			travelToMinutes: 30,
-			travelBackMinutes: 30,
+			travelBackMinutes: 0,
 		});
 	});
 
@@ -122,23 +123,18 @@ describe("a new entry", () => {
 	});
 });
 
-test("the first entry assumes a round trip even when the next destination is unknown", () => {
-	const atlas = suggest({ departedAt: "08:00", startedAt: "08:20", completedAt: "09:50" });
-	const bosch = suggest({ departedAt: "09:50", startedAt: "10:15", completedAt: "14:15" });
-	// The form mirrors distance while typing, covered in portal.test.ts.
-	const mirrored = (entry: typeof atlas, distanceTo: number, pause = 0) => ({
-		...entry,
-		workMinutes: minutesBetween(entry.workStart, entry.workEnd) - pause,
-		extraMinutes: 0,
-		correctionMinutes: 0,
-		distanceTo,
-		distanceBack: distanceTo,
+test("a detour between visits at the same site counts only the actual outward travel", () => {
+	expect(suggest({ departedAt: "08:00", startedAt: "08:20" })).toMatchObject({
+		travelToMinutes: 20,
+		travelBackMinutes: 0,
 	});
-	const roundTrip = mirrored(atlas, 14);
-	expect(timeTotals([roundTrip])).toEqual({ payable: 90, travel: 40, distance: 28 });
-	expect(timeTotals([roundTrip, mirrored(bosch, 18, 30)])).toEqual({
-		payable: 300,
-		travel: 90,
-		distance: 64,
-	});
+});
+
+test("only my own entry on the same day suppresses another journey", () => {
+	const day = Temporal.PlainDate.from("2026-12-24");
+	const colleague = { day, workEnd: "10:00", changeable: false };
+	const mine = { day, workEnd: "11:00", changeable: true };
+	expect(hasEntryOn(day, [colleague])).toBe(false);
+	expect(hasEntryOn(day, [colleague, mine])).toBe(true);
+	expect(hasEntryOn(day.add({ days: 1 }), [mine])).toBe(false);
 });
