@@ -15,6 +15,8 @@ export const material = tenantTable(
 	"material",
 	{
 		sku: text("sku").notNull(),
+		/** A code on the packaging. Different parts may share it. */
+		supplierCode: text("supplier_code"),
 		name: text("name").notNull(),
 		unit: text("unit", { enum: materialUnits }).notNull(),
 		/** In cents. */

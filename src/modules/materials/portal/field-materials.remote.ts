@@ -58,7 +58,13 @@ export const checkFieldMaterials = forEngineers.command(id(), async (orderId) =>
 /** The materials an engineer can use on a job, by name. */
 export const getUsableMaterials = forEngineers.query(async () => {
 	return db
-		.select({ id: material.id, sku: material.sku, name: material.name, unit: material.unit })
+		.select({
+			id: material.id,
+			sku: material.sku,
+			supplierCode: material.supplierCode,
+			name: material.name,
+			unit: material.unit,
+		})
 		.from(material)
 		.where(await visibleOrNone("material"))
 		.orderBy(asc(material.name));

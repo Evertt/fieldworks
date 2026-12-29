@@ -48,6 +48,12 @@ staat in de zijbalk na Monteurs.
   ervan gekoppeld zijn. **In de bus** betekent dat je het bij je hebt. Voorstellen staan alleen
   in de zoeklijst en komen niet op de werkbon. Kies een
   onderdeel, controleer het aantal en de plek en sla op om het van de voorraad af te halen.
+- **Materiaal scannen.** Kantoor kan bij het materiaal de barcode van de leverancier invullen, ook
+  de nullen aan het begin. Monteurs kunnen die code of het artikelnummer scannen vanuit het zoekveld.
+  De beelden blijven op het toestel. Bij één resultaat kun je meteen het aantal invullen. Bij een
+  gedeelde code kies je het juiste materiaal uit de lijst. Is de code onbekend of werkt de camera
+  niet, dan kun je typen. Scan je dezelfde regel twee keer, dan blijft het aantal staan. De voorraad
+  verandert pas als je opslaat.
 - **Onderdelen buiten de catalogus.** Een onderdeel dat je niet bijhoudt, zoals een bout die onderweg
   is gekocht, komt met zijn naam op de opdracht, met een aantal en een eenheid. De monteur voegt het
   toe vanuit dezelfde zoeklijst en ziet geen prijs. Kantoor vult de prijs in op de pagina van de
