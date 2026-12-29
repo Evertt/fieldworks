@@ -179,3 +179,25 @@ test("a slow route is aborted and a later request can retry", async () => {
 	expect(unavailable).toHaveBeenCalledWith("timeout");
 	expect(await route(leg)).toMatchObject({ metres: 14123 });
 });
+
+test("ten active lookups per tenant per router, with capacity restored after failures", async () => {
+	const post = fakeRouter();
+	const wait = Promise.withResolvers<void>();
+	post.mockImplementation(async () => {
+		await wait.promise;
+		throw new Error("offline");
+	});
+	const route = roadRouter(provider);
+	const pending = Array.from({ length: 10 }, (_, index) =>
+		route({ ...leg, to: { ...to, latitude: to.latitude + index } }),
+	);
+	const duplicate = route(leg);
+	expect(await route({ ...leg, mode: "truck" })).toBeNull();
+	const other = route({ ...leg, organizationId: "south" });
+	const isolated = roadRouter(provider)(leg);
+	expect(post).toHaveBeenCalledTimes(12);
+	wait.resolve();
+	await Promise.all([...pending, duplicate, other, isolated]);
+	post.mockResolvedValueOnce(Response.json({ trip }));
+	expect(await route(leg)).toMatchObject({ metres: 14123 });
+});

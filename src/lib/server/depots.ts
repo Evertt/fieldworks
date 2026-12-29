@@ -1,7 +1,7 @@
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { editVersion } from "#lib/server/activity/version.ts";
 import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { depot } from "#lib/server/db/schema.ts";
 import { defineRemoval, nameTaken, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -16,8 +16,8 @@ const depotFields = {
 };
 
 /** Business bases shared by the office and field engineers of this organization. */
-export async function readDepots() {
-	return db
+export async function readDepots(runner: Runner = db) {
+	return runner
 		.select(depotFields)
 		.from(depot)
 		.where(await visibleOrNone("depot"))

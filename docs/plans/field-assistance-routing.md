@@ -50,8 +50,10 @@ Budget for 1,000 visits with two separate legs each, no hits or retries. That is
 - **Self-managed Valhalla.** No per-call fee or vendor quota. For a planning assumption
   of €40/month compute and storage, 1,000 visits/month cost €40 per thousand and
   10,000 cost €4 per thousand, excluding staff and bandwidth. Measure capacity and
-  price the host before enabling it. Set an ingress cap, start with two concurrent
-  requests per tenant and fail fast when busy. The local extract covers Rotterdam
+  price the host before enabling it. Set a separate ingress cap on the routing service.
+  The application allows ten concurrent lookups per tenant per router instance and fails fast
+  when busy. Node shares one instance per process. Workers create one per request, so a cancelled
+  request cannot leave the next one without capacity. The local extract covers Rotterdam
   only. Build the Netherlands and a border buffer, refresh weekly, and check these
   routes before switching graphs. Missing coverage returns unavailable.
 - **FOSSGIS hosted demo.** Planet coverage, free for occasional fair-use checks.

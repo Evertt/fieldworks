@@ -34,6 +34,9 @@ vi.mock("$app/env/private", async (importOriginal) => ({
 	DATABASE_AUTH_TOKEN: undefined,
 	ANTHROPIC_API_KEY: undefined,
 	WORK_DRAFT_TENANTS: [],
+	VALHALLA_URL: "https://routing.example.com/route",
+	VALHALLA_TENANTS: [],
+	TRAVEL_HISTORY_TENANTS: [],
 }));
 
 afterAll(() => {
