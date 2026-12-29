@@ -11,9 +11,9 @@ removal on the server, a format, a colour or a reactive utility, find its one wa
 
 ## Before committing
 
-1. Run `pnpm run check` locally. It generates the app, checks formatting and lint, runs
-   `svelte-check` with `tsrs` for the app and checks the Worker with `tsc`. CI uses standard
-   `svelte-check` with TypeScript 6. To reproduce a CI failure, run `pnpm run check:standard`.
+1. Run `pnpm run check` locally. It generates the app and runs the same checks as CI,
+   including formatting, lint, `svelte-check` with `tsrs` for the app and `tsc` for the Worker.
+   To investigate a possible `tsrs` issue, run `pnpm run check:standard` with TypeScript 6.
    After checker upgrades, use `pnpm run check:compare` to verify diagnostic parity.
 2. `pnpm knip`: drop what's unused, or say in `knip.ts` why knip can't see the use.
 3. Run `pnpm test:fast` locally, then the specs relevant to your changes

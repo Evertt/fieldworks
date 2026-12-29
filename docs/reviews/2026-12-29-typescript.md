@@ -2,8 +2,8 @@
 
 ## Checking the app through Svelte
 
-`pnpm run check` uses Rust for the app locally. CI runs standard `svelte-check` with
-TypeScript 6, available locally through `pnpm run check:standard`.
+`pnpm run check` and CI use Rust for the app. To compare with the standard
+TypeScript 6 checker, run `pnpm run check:standard`.
 Both run the same generation, lint, formatting and Worker checks.
 The app checks have separate Vite Task cache entries, so switching compilers can
 never replay a result from the other compiler.

@@ -49,7 +49,8 @@ jobs:
           restore-keys: |
             checks-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('pnpm-lock.yaml') }}-
       # The type checks outgrew Node's default heap on the runner (about 2 GB).
-      - run: vp run check:code
+      # Show which tasks ran so cached results are easy to spot when comparing timings.
+      - run: vp run --verbose check:code:tsrs
         env:
           NODE_OPTIONS: --max-old-space-size=5120
       - run: vp run knip
