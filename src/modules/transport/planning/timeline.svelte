@@ -90,8 +90,8 @@
 				>
 				<div class="relative h-8 rounded-md bg-muted/40">
 					{#each row.trips as trip (trip.id)}
-						{@const left = position(trip.startsAt)}
-						{@const width = Math.max(4, position(trip.endsAt) - left)}
+						{const left = $derived(position(trip.startsAt))}
+						{const width = $derived(Math.max(4, position(trip.endsAt) - left))}
 						<button
 							type="button"
 							class={cn(

@@ -48,10 +48,16 @@
 
 <Card.Root data-energy-chart data-consumption-chart>
 	<Card.Header>
-		<Card.Title>{title}</Card.Title>
-		{#if description}<Card.Description>{description}</Card.Description>{/if}
-		<Card.Action>
-			<ul class="flex flex-wrap justify-end gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground">
+		<Card.Title class="@max-lg/card-header:col-span-full">{title}</Card.Title>
+		{#if description}
+			<Card.Description class="@max-lg/card-header:col-span-full">{description}</Card.Description>
+		{/if}
+		<Card.Action
+			class="@max-lg/card-header:col-span-full @max-lg/card-header:row-auto @max-lg/card-header:mt-2 @max-lg/card-header:justify-self-start"
+		>
+			<ul
+				class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground @lg/card-header:justify-end"
+			>
 				<li class="inline-flex items-center gap-1">
 					<span class="size-2 bg-primary" aria-hidden="true"></span>{m.energy_chart_measured()}
 				</li>

@@ -53,10 +53,10 @@
 	<div class="grid grid-cols-7">
 		{#each weeks as week, w (week[0].toString())}
 			{#each week as day, i (day.toString())}
-				{@const orders = days.get(day.toString()) ?? []}
-				{@const { shown, more } = cellEntries(orders.length)}
-				{@const isToday = day.equals(today)}
-				{@const outside = !inMonth(day, month)}
+				{const orders = $derived(days.get(day.toString()) ?? [])}
+				{const { shown, more } = $derived(cellEntries(orders.length))}
+				{const isToday = $derived(day.equals(today))}
+				{const outside = $derived(!inMonth(day, month))}
 				<div
 					role="group"
 					aria-label={formatLongDay(day)}

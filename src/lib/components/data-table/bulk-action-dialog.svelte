@@ -76,18 +76,19 @@
 			{#if "maxLength" in action.parameter}
 				<Textarea id={fieldId} bind:value required maxlength={action.parameter.maxLength} />
 			{:else}
-				{#await choices}
-					<NativeSelect.Root id={fieldId} disabled class="w-full">
-						<NativeSelect.Option value="">{m.common_table_loading()}</NativeSelect.Option>
-					</NativeSelect.Root>
-				{:then options}
+				<svelte:boundary>
+					{#snippet pending()}
+						<NativeSelect.Root id={fieldId} disabled class="w-full">
+							<NativeSelect.Option value="">{m.common_table_loading()}</NativeSelect.Option>
+						</NativeSelect.Root>
+					{/snippet}
 					<NativeSelect.Root id={fieldId} bind:value required class="w-full">
 						<NativeSelect.Option value="" disabled>{m.common_bulk_choose()}</NativeSelect.Option>
-						{#each options as option (option.value)}
+						{#each await choices as option (option.value)}
 							<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
 						{/each}
 					</NativeSelect.Root>
-				{/await}
+				</svelte:boundary>
 			{/if}
 		</Field.Field>
 	{/if}

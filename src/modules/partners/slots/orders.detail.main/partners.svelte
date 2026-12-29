@@ -72,7 +72,7 @@
 			{/if}
 		</Card.Header>
 		{#each data.shares as row (row.id)}
-			{@const ref = { name: row.name, number: row.number }}
+			{const ref = $derived({ name: row.name, number: row.number })}
 			<Card.Content class="grid gap-3 text-sm">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<p class="font-medium">
@@ -108,7 +108,7 @@
 						<p class="text-muted-foreground">{m.partnerships_photos_help()}</p>
 						<div class="flex flex-wrap gap-3">
 							{#each data.photos as photo, i (photo.id)}
-								{@const url = resolve("/photos/[id]", { id: String(photo.id) })}
+								{const url = $derived(resolve("/photos/[id]", { id: String(photo.id) }))}
 								<div class="grid justify-items-start gap-1">
 									<a href={url} target="_blank" rel="noreferrer"
 										><img
@@ -120,9 +120,9 @@
 									{#if row.result && photo.selected}
 										<span>{m.partnerships_shared()}</span>
 									{:else}
-										{@const action = photo.selected
-											? m.partnerships_unselect()
-											: m.partnerships_share_photo()}
+										{const action = $derived(
+											photo.selected ? m.partnerships_unselect() : m.partnerships_share_photo(),
+										)}
 										<ConfirmDialog
 											form={selectPartnerPhoto.for(String(photo.id))}
 											hidden={{
@@ -144,7 +144,7 @@
 							{/each}
 						</div>
 					{/if}
-					{@const note = partnerNote.for(String(row.id))}
+					{const note = $derived(partnerNote.for(String(row.id)))}
 					<p class="text-muted-foreground">{m.partnerships_note_help()}</p>
 					{#if row.note}<p class="whitespace-pre-line">{row.note}</p>{/if}
 					<FormDialog
@@ -204,10 +204,12 @@
 					{#if row.result.signoff}<SignOff signoff={row.result.signoff} />{/if}
 					<div class="flex flex-wrap gap-2">
 						{#each Array(row.result.photos) as _, i (i)}
-							{@const url = resolve("/(app)/(modules)/partners/photos/[share]/[photo]", {
-								share: String(row.id),
-								photo: String(i),
-							})}
+							{const url = $derived(
+								resolve("/(app)/(modules)/partners/photos/[share]/[photo]", {
+									share: String(row.id),
+									photo: String(i),
+								}),
+							)}
 							<a href={url} target="_blank" rel="noreferrer"
 								><img
 									src={url}

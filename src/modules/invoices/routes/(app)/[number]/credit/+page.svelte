@@ -62,7 +62,7 @@
 					</Table.Header>
 					<Table.Body>
 						{#each lines as line, index (line.id)}
-							{@const fields = createInvoiceCredit.fields.lines[index]}
+							{const fields = $derived(createInvoiceCredit.fields.lines[index])}
 							<Table.Row data-line={line.id}>
 								<Table.Cell>
 									<input {...fields.lineId.as("hidden", String(line.id))} />

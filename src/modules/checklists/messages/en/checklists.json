@@ -347,5 +347,19 @@
 	"checklists_site_expired": "Inspection expired",
 	"checklists_site_rejected": "Rejected",
 	"checklists_site_last": "Last inspection",
-	"checklists_site_next": "Next inspection"
+	"checklists_site_next": "Next inspection",
+	"checklists_progress_reason": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} rejection needs a reason",
+				"countPlural=*": "{countText} rejections need reasons"
+			}
+		}
+	]
 }

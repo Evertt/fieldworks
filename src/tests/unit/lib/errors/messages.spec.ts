@@ -1,7 +1,16 @@
 import { error } from "@sveltejs/kit";
 import { describe, expect, test } from "vite-plus/test";
 
+import { ConnectionFailure } from "#lib/errors/classify.ts";
 import { describeError, errorMessage } from "#lib/errors/messages.ts";
+
+test("only an unsent change is safe to retry without checking", () => {
+	const message = (outcome: ConnectionFailure["outcome"]) =>
+		errorMessage(new ConnectionFailure("private transport detail", outcome), "Unknown");
+	expect(message("read")).toBe("Can't reach Fieldworks");
+	expect(message("unsent")).toContain("weren't sent");
+	expect(message("unknown")).toContain("Check the latest record online");
+});
 
 /** What `error(status, message)` throws. */
 const thrownBy = (status: number, message: string) => {

@@ -26,7 +26,7 @@
 		<Card.Title>{m.portal_job()}</Card.Title>
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
-		<p class="whitespace-pre-line">{order.description}</p>
+		<p class="wrap-anywhere whitespace-pre-line">{order.description}</p>
 		{#if order.units.length}
 			<WorkUnits units={order.units} {href} />
 		{:else}

@@ -13,7 +13,8 @@
 	}: { value?: string; label?: string; invalid?: boolean } = $props();
 
 	let canvas: HTMLCanvasElement | undefined;
-	let drawing = false;
+	// Keep the last finished strokes if iOS takes over a gesture or the pointer is lost.
+	let stroke: { id: number; x: number; y: number; before?: ImageData } | undefined;
 
 	/** Sizes the drawing surface to the element (sharp on high-density screens), which clears it. */
 	function prepare(element: HTMLCanvasElement) {
@@ -31,6 +32,7 @@
 	}
 
 	function clear() {
+		stroke = undefined;
 		if (canvas) prepare(canvas);
 		value = "";
 	}
@@ -41,30 +43,41 @@
 	}
 
 	function start(event: PointerEvent) {
+		if (!event.isPrimary || event.button !== 0 || stroke || !canvas) return;
+		// In a dialog the pad can mount before showModal gives it a size.
+		if (!canvas.width || !canvas.height) prepare(canvas);
+		if (!canvas.width || !canvas.height) return;
 		event.preventDefault();
-		canvas!.setPointerCapture(event.pointerId);
-		drawing = true;
-		const context = canvas!.getContext("2d")!;
+		canvas.setPointerCapture(event.pointerId);
 		const [x, y] = point(event);
-		context.beginPath();
-		context.moveTo(x, y);
-		// A dot for a tap.
-		context.lineTo(x + 0.1, y + 0.1);
-		context.stroke();
+		stroke = { id: event.pointerId, x, y };
 	}
 
 	function move(event: PointerEvent) {
-		if (!drawing) return;
+		if (stroke?.id !== event.pointerId) return;
 		const context = canvas!.getContext("2d")!;
 		const [x, y] = point(event);
+		if (!stroke.before) {
+			// Ignore a tap, including the small wobble of a fingertip.
+			if (Math.hypot(x - stroke.x, y - stroke.y) < 3) return;
+			stroke.before = context.getImageData(0, 0, canvas!.width, canvas!.height);
+			context.beginPath();
+			context.moveTo(stroke.x, stroke.y);
+		}
 		context.lineTo(x, y);
 		context.stroke();
 	}
 
-	function end() {
-		if (!drawing) return;
-		drawing = false;
-		value = canvas!.toDataURL("image/png");
+	function end(event: PointerEvent) {
+		if (stroke?.id !== event.pointerId) return;
+		if (stroke.before) value = canvas!.toDataURL("image/png");
+		stroke = undefined;
+	}
+
+	function cancel(event: PointerEvent) {
+		if (stroke?.id !== event.pointerId) return;
+		if (stroke.before) canvas!.getContext("2d")!.putImageData(stroke.before, 0, 0);
+		stroke = undefined;
 	}
 </script>
 
@@ -89,7 +102,8 @@
 		onpointerdown={start}
 		onpointermove={move}
 		onpointerup={end}
-		onpointercancel={end}
+		onpointercancel={cancel}
+		onlostpointercapture={cancel}
 	></canvas>
 	<p class="text-xs text-muted-foreground">{m.portal_signature_hint()}</p>
 </div>

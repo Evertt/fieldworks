@@ -2,7 +2,7 @@ import { isHttpError } from "@sveltejs/kit";
 
 import { m } from "#lib/paraglide/messages.js";
 
-import { type ErrorKind, statusOf } from "./classify.ts";
+import { ConnectionFailure, type ErrorKind, statusOf } from "./classify.ts";
 
 /** SvelteKit's own messages, which say less than ours: an unknown error's, an unmatched URL's. */
 const generic = new Set(["Internal Error", "Not Found", "Forbidden"]);
@@ -22,8 +22,17 @@ function ownMessage(error: unknown): string | undefined {
 	return typeof message === "string" && message && !generic.has(message) ? message : undefined;
 }
 
+/** Keep a disconnected form's inline guidance consistent with its submission toast. */
+export function connectionMessage(error: ConnectionFailure) {
+	if (error.outcome === "unknown") return m.common_error_unconfirmed();
+	if (error.outcome === "unsent") return m.common_error_unsent();
+	return m.common_error_unreachable();
+}
+
 /** What to tell the user about a failed call: its own message (see `ownMessage()`), else `fallback`. */
 export function errorMessage(error: unknown, fallback: string) {
+	if (error instanceof ConnectionFailure) return connectionMessage(error);
+	if (statusOf(error) === 401) return m.common_error_signed_out();
 	return ownMessage(error) ?? fallback;
 }
 
@@ -34,6 +43,8 @@ export function describeError(error: unknown, kind: ErrorKind) {
 			return { title: m.common_error_signed_out(), text: m.common_error_signed_out_description() };
 		case "offline":
 			return { title: m.common_error_offline(), text: m.common_error_offline_description() };
+		case "unreachable":
+			return { title: m.common_error_unreachable(), text: m.common_error_missing() };
 		case "updated":
 			return { title: m.common_error_updated(), text: m.common_error_updated_description() };
 		case "unknown":

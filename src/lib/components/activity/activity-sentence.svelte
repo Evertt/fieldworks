@@ -44,11 +44,11 @@
 </script>
 
 {#snippet subject(link: SubjectLink)}
-	{@const to = linkOf(link)}
+	{const to = $derived(linkOf(link))}
 	<!-- A subject without a label of its own (e.g. a module's settings) is its noun. -->
-	{@const [noun, label] = link.label ? [`${link.noun} `, link.label] : ["", link.noun]}
-	{@const target = to && !href ? link.target : null}
-	{@const page = link.page ?? link.type}
+	{const [noun, label] = $derived(link.label ? [`${link.noun} `, link.label] : ["", link.noun])}
+	{const target = $derived(to && !href ? link.target : null)}
+	{const page = $derived(link.page ?? link.type)}
 	{noun}{#if target && page === "order"}<OrderLink number={target.label} class={linkClass}
 			>{label}</OrderLink
 		>{:else if target && page === "customer"}<CustomerLink
@@ -70,7 +70,7 @@
 
 {#snippet subjectOf()}
 	{#if entry.parent}
-		{@const parent = entry.parent}
+		{const parent = $derived(entry.parent)}
 		{#each ofParent as part, i (i)}{#if "text" in part}{part.text}{:else if part.slot === "subject"}{@render subject(
 					entry.subject,
 				)}{:else}{@render subject(parent)}{/if}{/each}

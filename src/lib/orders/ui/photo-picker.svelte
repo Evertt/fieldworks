@@ -24,10 +24,16 @@
 		field,
 		label = m.orders_photos(),
 		description,
+		onchange,
+		shrinking = $bindable(false),
+		disabled = false,
 	}: {
 		field: RemoteFormField<File[]>;
 		label?: string;
 		description?: string;
+		onchange?: () => void;
+		shrinking?: boolean;
+		disabled?: boolean;
 	} = $props();
 
 	const id = $props.id();
@@ -39,15 +45,15 @@
 
 	/** The chosen photos, shrunk, each with its thumbnail's object URL. */
 	let photos = $state.raw<{ file: File; url: string }[]>([]);
-	let shrinking = $state(false);
 	let problem = $state<string | null>(null);
 
 	const full = $derived(photos.length >= MAX_PHOTOS);
 	const issues = $derived([...(problem ? [{ message: problem }] : []), ...(field.issues() ?? [])]);
 
-	function keep(next: { file: File; url: string }[]) {
+	function keep(next: { file: File; url: string }[], notify = true) {
 		photos = next;
 		field.set(next.map((photo) => photo.file));
+		if (notify) onchange?.();
 	}
 
 	/** Adds the photos just picked (the input holds only those now), shrunk, up to the limit. */
@@ -85,7 +91,7 @@
 	export function clear() {
 		for (const photo of photos) URL.revokeObjectURL(photo.url);
 		problem = null;
-		keep([]);
+		keep([], false);
 	}
 
 	onDestroy(() => {
@@ -93,7 +99,7 @@
 	});
 </script>
 
-<Field.Field data-invalid={issues.length ? true : undefined} data-photo-picker>
+<Field.Field data-invalid={issues.length ? true : undefined} inert={disabled} data-photo-picker>
 	<Field.FieldLabel for={id}>{label}</Field.FieldLabel>
 	<input
 		{...field.as("file multiple")}
@@ -134,6 +140,7 @@
 						aria-label={m.orders_photos_add()}
 						onclick={() => input?.click()}
 						data-photo-add
+						data-problem-focus
 					>
 						{#if shrinking}
 							<Spinner class="size-5" />

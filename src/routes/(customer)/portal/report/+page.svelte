@@ -16,6 +16,7 @@
 	import AppBar from "#lib/client/app-bar.svelte";
 	import FilterChips from "#lib/components/filter-chips.svelte";
 	import { footBar } from "#lib/components/foot-bar.ts";
+	import { recheck } from "#lib/components/form/recheck.svelte.ts";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
@@ -30,6 +31,7 @@
 		getPortalUnit,
 		reportBreakdown,
 	} from "../client.remote.ts";
+	import { reportSchema } from "../report-schema.ts";
 	import { portalPriority } from "../urgency.ts";
 
 	const serial = $derived(page.url.searchParams.get("unit"));
@@ -103,7 +105,8 @@
 
 {#if sitesWithUnits.length}
 	<form
-		{...reportBreakdown}
+		{@attach recheck(reportBreakdown)}
+		{...reportBreakdown.preflight(reportSchema)}
 		enctype="multipart/form-data"
 		class="flex flex-1 flex-col gap-6"
 		novalidate

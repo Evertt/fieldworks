@@ -75,8 +75,8 @@
 		>
 			<svg {width} {height} class="absolute inset-0" aria-hidden="true">
 				{#each drawn as edge (`${edge.from}-${edge.to}`)}
-					{@const shape = linkShape(edge)}
-					{@const hot = isHot(edge)}
+					{const shape = $derived(linkShape(edge))}
+					{const hot = $derived(isHot(edge))}
 					<g
 						data-from={edge.from}
 						data-to={edge.to}
@@ -96,7 +96,7 @@
 				{/each}
 			</svg>
 			{#each moduleIds as id (id)}
-				{@const place = placeOf(id)}
+				{const place = $derived(placeOf(id))}
 				<Button
 					variant={id === chosen ? "default" : "outline"}
 					aria-current={id === chosen ? "true" : undefined}

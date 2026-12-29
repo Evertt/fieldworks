@@ -16,6 +16,21 @@ Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebrui
 
 Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.
 
+**Arbeid op de opdracht** toont de ingevulde uren. Registreer je alleen reistijd, dan blijven die uren staan. De eerste registratie van gewerkte uren vervangt de ingevulde uren. Controleer het oude en nieuwe teamtotaal op de knop voordat je opslaat. De terugreis neemt de tijd en afstand van de heenreis over. Maak beide velden leeg als je meteen doorrijdt naar de volgende klus.
+
+Bij **Klus afronden** zie je ook wat je nog niet hebt opgeslagen. Kies **Opslaan en doorgaan** om die wijziging mee te nemen. Als je zonder opslaan vertrekt of de klus afrondt, kun je de wijziging kwijtraken.
+
+Let bij **Nog te doen** op de waarschuwing onder het aantal punten. Een afkeurpunt telt als beantwoord, maar je moet nog wel uitleggen wat er mis is. Tik op de installatie om meteen bij de ontbrekende uitleg te komen.
+
+Controleer de namen en teken allebei op hetzelfde scherm. Alleen tikken laat het vak leeg. Kan de klant niet tekenen, vul dan de reden in. Rond de klus af met **Klus afronden**. Wijzig je de naam bij een handtekening, dan tekent alleen die persoon opnieuw.
+
+Verandert het werk voordat je de klus afrondt, dan verdwijnen beide handtekeningen. De app meldt
+wat er is gewijzigd. Dat geldt voor de werkomschrijving, opmerkingen voor de klant, locatie,
+installaties, uren, reistotalen, foto’s, materialen, keuringsresultaten en advies. Verdeel je de
+reistijd van één bezoek anders over de heen- en terugrit en blijft het totaal gelijk, dan blijven
+beide handtekeningen staan. Dat geldt ook als je de afspraak, prioriteit, het e-mailadres of
+interne notities wijzigt.
+
 Als het werk klaar is, houdt de opdracht er een **werkverslag** van bij:
 
 - de **apparaten** waaraan gewerkt is, in de volgorde waarin dat gebeurde, elk met zijn categorie
@@ -39,6 +54,9 @@ Vier schermen tonen het, en geen twee precies hetzelfde:
   monteur staat er met zijn voornaam. Bij de apparaten staat alleen het adres van de vestigingen.
 - **De afgedrukte werkbon** toont de tijd, geen notities en niet wie de aftekening vastlegde, en noemt de
   monteur met zijn volledige naam. De apparaten staan erop zoals de klant ze ziet.
+
+Bij elke foto staat op de werkbon het nummer, wanneer de foto is toegevoegd en, indien bekend,
+wie dat deed. De foto's zelf blijven bij de opdracht.
 
 Een monteur kan ook terugkijken. **Eerder werk hier** bij zijn opdracht toont wat er eerder voor die
 klant is gedaan, door hemzelf of een collega: de notities, de apparaten, wie het deed en de gebruikte
@@ -125,8 +143,8 @@ Claude de notities en bevindingen als gegevens en schrijft het oordeel, de reden
 vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={78}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={406}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={178} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={247} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={418}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

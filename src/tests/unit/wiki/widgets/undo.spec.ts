@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import { UNDO_GRACE_SECONDS, UNDO_SECONDS } from "#lib/activity/undo.ts";
 import {
@@ -8,6 +8,7 @@ import {
 	startPlayground,
 	undoChange,
 } from "#wiki/widgets/undo/undo-playground.ts";
+import { undoSession } from "#wiki/widgets/undo/undo-session.svelte.ts";
 import { momentAt, timelineMarks, undoOutcome } from "#wiki/widgets/undo/undo-timeline.ts";
 
 /** `undoChange()` where it should go through: the order after it. */
@@ -60,6 +61,56 @@ describe("the undo playground", () => {
 	test("offers the statuses the order hasn't", () => {
 		expect(choices(startPlayground())).not.toContain("quote");
 		expect(choices(startPlayground())).toContain("scheduled");
+	});
+});
+
+describe("undo session", () => {
+	let play: ReturnType<typeof undoSession>;
+	beforeEach(() => {
+		vi.useFakeTimers();
+		play = undoSession(() => 30);
+	});
+	afterEach(() => {
+		play.dispose();
+		vi.useRealTimers();
+	});
+
+	test("expiry removes the toast and its shortcut at the deadline", () => {
+		play.change("you", "scheduled");
+		vi.advanceTimersByTime(29_999);
+		expect(play.toasts).toHaveLength(1);
+		vi.advanceTimersByTime(1);
+		expect(play.toasts).toHaveLength(0);
+		expect(play.undoNewest()).toBe(false);
+		expect(play.order.status).toBe("scheduled");
+	});
+
+	test("a sleeping tab cannot use an expired offer before its timer runs", () => {
+		play.change("you", "scheduled");
+		const offer = play.toasts[0].offer!;
+		vi.setSystemTime(offer.until);
+		expect(play.undoNewest()).toBe(false);
+		play.undo(offer);
+		expect(play.toasts).toHaveLength(0);
+		expect(play.order.status).toBe("scheduled");
+	});
+
+	test("a colleague taking the chosen status clears it and prevents a duplicate", () => {
+		play.chosen = "scheduled";
+		play.change("colleague", "scheduled");
+		expect(play.chosen).toBe("");
+		play.change("you", "scheduled");
+		expect(play.order.entries).toHaveLength(1);
+	});
+
+	test("starting over clears the choice, offers, and timers", () => {
+		play.change("you", "scheduled");
+		play.chosen = "completed";
+		play.startOver();
+		expect(play.chosen).toBe("");
+		expect(play.toasts).toEqual([]);
+		expect(play.undoNewest()).toBe(false);
+		expect(vi.getTimerCount()).toBe(0);
 	});
 });
 

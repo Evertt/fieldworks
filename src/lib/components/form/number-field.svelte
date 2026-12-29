@@ -29,7 +29,7 @@
 
 <FormField {label} issues={field.issues()} description={rest.description} class={rest.class}>
 	{#snippet children({ id })}
-		{@const attributes = {
+		{const attributes = $derived({
 			id,
 			min: rest.min,
 			max: rest.max,
@@ -37,7 +37,7 @@
 			readonly: rest.readonly,
 			class: "tabular-nums",
 			inputmode: Number.isInteger(rest.step ?? 1) ? ("numeric" as const) : ("decimal" as const),
-		}}
+		})}
 		{#if onvalue}
 			<Input
 				{...attributes}

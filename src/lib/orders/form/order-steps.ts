@@ -53,3 +53,65 @@ export function moveInTrail(
 	const before = trail.filter((step) => step < to);
 	return { replace: before.length < trail.length, trail: [...before, to] };
 }
+
+interface Field<T = string> {
+	set(value: T): void;
+}
+interface TimeField extends Field {
+	value(): string | null | undefined;
+}
+
+/** Write only the fields affected by a change. Other fields may still be untouched. */
+export function orderChanges(
+	read: () => {
+		customerId: Field;
+		siteId: Field;
+		equipmentIds: Field<string[]>;
+		contactName: Field;
+		contactPhone: Field;
+		contactEmail: Field;
+		scheduledFor: TimeField;
+		scheduledUntil: TimeField;
+		scheduledTime: TimeField;
+		untilTime: TimeField;
+	},
+) {
+	function chooseSite(id: string) {
+		const fields = read();
+		fields.siteId.set(id);
+		// Another site has its own units and contact.
+		fields.equipmentIds.set([]);
+		fields.contactName.set("");
+		fields.contactPhone.set("");
+		fields.contactEmail.set("");
+	}
+
+	function chooseCustomer(id: string) {
+		const fields = read();
+		fields.customerId.set(id);
+		chooseSite("");
+	}
+
+	function planOn(next: string) {
+		const fields = read();
+		fields.scheduledFor.set(next);
+		if (!next) {
+			fields.scheduledTime.set("");
+			fields.untilTime.set("");
+		} else if (!fields.scheduledTime.value()) {
+			fields.scheduledTime.set("08:00");
+		}
+		// A last day before the first follows it again.
+		const last = fields.scheduledUntil.value();
+		if (last && (!next || last < next)) fields.scheduledUntil.set("");
+	}
+
+	function lastOn(next: string) {
+		const fields = read();
+		fields.scheduledUntil.set(next);
+		if (next && next !== fields.scheduledFor.value() && !fields.untilTime.value())
+			fields.untilTime.set("17:00");
+	}
+
+	return { chooseCustomer, chooseSite, planOn, lastOn };
+}

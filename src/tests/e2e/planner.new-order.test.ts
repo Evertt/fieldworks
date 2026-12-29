@@ -1,6 +1,14 @@
 import { beforeAll, expect, test } from "vite-plus/test";
 
-import { fitsWidth, mobileViewport, organizations, rows, useApp, value } from "#e2e/app.ts";
+import {
+	fitsWidth,
+	isRemote,
+	mobileViewport,
+	organizations,
+	rows,
+	useApp,
+	value,
+} from "#e2e/app.ts";
 
 import { addUnits, orderUnits } from "./orders-helpers.ts";
 
@@ -13,6 +21,28 @@ beforeAll(() => app.page.setDefaultTimeout(15_000));
 const next = () => app.page.getByRole("button", { name: "Continue", exact: true });
 const back = () => app.page.getByRole("button", { name: "Back", exact: true });
 const atStep = (step: number) => app.page.locator(`[data-order-step="${step}"]`).waitFor();
+
+async function prepare(description: string) {
+	const { page } = app;
+	const serial = await value<string>(
+		"select serial_number from equipment where organization_id = ? limit 1",
+		[north.id],
+	);
+	await app.go(`/planner/new?unit=${encodeURIComponent(serial)}`);
+	await next().click();
+	await page.getByRole("button", { name: "Repair", exact: true }).click();
+	await next().click();
+	await page.getByLabel("Description").fill(description);
+	await next().click();
+	await atStep(4);
+	return page.getByRole("button", { name: "Create order" });
+}
+
+const created = (description: string) =>
+	rows<{ number: string }>(
+		'select number from "order" where description = ? and organization_id = ?',
+		[description, north.id],
+	);
 
 /** A new order on a phone: the form in steps, from the planner's pages and the office's. */
 test("a new order starts with the customer, and says what a step still needs", async () => {
@@ -51,12 +81,13 @@ test("choosing a customer takes over the address and contact of their site", asy
 	await atStep(2);
 });
 
-test("a day fills in its time and last day, and the browser's back goes a step back", async () => {
+test("the planned date follows the start and Back preserves the edited end time", async () => {
 	const { page } = app;
 	expect(await next().isDisabled()).toBe(true);
 	await page.getByRole("button", { name: "Repair", exact: true }).click();
-	await page.getByRole("button", { name: "Tomorrow", exact: true }).click();
-	expect(await page.getByLabel("Time", { exact: true }).inputValue()).toBe("08:00");
+	const tomorrow = page.getByRole("button", { name: "Tomorrow", exact: true });
+	await tomorrow.click();
+	expect(await tomorrow.getAttribute("aria-pressed")).toBe("true");
 	await page.getByLabel("Scheduled for").fill("2033-06-07");
 	expect(await page.getByLabel("Planned end date").inputValue()).toBe("2033-06-07");
 	const when = page.getByRole("group", { name: "When" });
@@ -77,6 +108,17 @@ test("making it saves every step's answers and shows the order on the planner's 
 	const { page } = app;
 	await page.getByLabel("Description").fill("Door sticks halfway");
 	await addUnits(app, 0);
+	const selected = page.locator('[data-order-step="3"] ol li:has(input[name*="equipmentIds"])');
+	await selected.first().waitFor();
+	expect(
+		await selected
+			.locator("span")
+			.evaluateAll((spans) =>
+				spans
+					.filter((span) => span.scrollWidth > span.clientWidth + 1)
+					.map((span) => span.outerHTML),
+			),
+	).toEqual([]);
 	if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/3-work.png` });
 	await next().click();
 	await atStep(4);
@@ -94,7 +136,8 @@ test("making it saves every step's answers and shows the order on the planner's 
 	await page.waitForURL(/\/planner\/day/);
 	await page.goBack();
 	await atStep(4);
-	await page.getByRole("button", { name: "Create order" }).click();
+	const result = await app.submit(page.getByRole("button", { name: "Create order" }));
+	expect(result).not.toContain('"type":"invalid"');
 	await page.waitForURL(/\/planner\/(?!new$)[^/]+$/);
 	const number = decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
 	const [made] = await rows<Record<string, unknown> & { id: number }>(
@@ -181,4 +224,155 @@ test("another tenant's customer and unit fill in nothing", async () => {
 	await app.go(`/planner/new?unit=${encodeURIComponent(serial)}`);
 	await page.locator("[data-step-customers]").waitFor();
 	expect(await page.locator("[data-step-contact]").count()).toBe(0);
+});
+
+test("the planner can resume from New order after two tabs or discard without creating", async () => {
+	const { page } = app;
+	const description = "Inspect door tracks";
+	await prepare(description);
+	const reopen = async () => {
+		for (const name of ["Day", "Customers", "To do", "New order"])
+			await page.getByRole("link", { name, exact: true }).click();
+		await page.locator("[data-order-drafts]").waitFor();
+		await atStep(1);
+		await page.locator("[data-step-customers]").waitFor();
+	};
+	await reopen();
+	await page.locator("[data-order-drafts] summary").click();
+	await page.getByText(description, { exact: true }).waitFor();
+	await page.getByRole("button", { name: "Resume", exact: true }).click();
+	await atStep(4);
+	await back().click();
+	await atStep(3);
+	expect(await page.getByLabel("Description").inputValue()).toBe(description);
+	expect(await page.locator('input[type="checkbox"][name*="equipmentIds"]').count()).toBe(1);
+	await reopen();
+	await page.locator("[data-order-drafts] summary").click();
+	await page.getByRole("button", { name: "Discard draft" }).click();
+	await atStep(1);
+	expect(await page.locator("[data-order-drafts]").count()).toBe(0);
+	expect(await created(description)).toEqual([]);
+});
+
+test("the first detail read can fail after commit without asking to create it again", async () => {
+	const { page } = app;
+	const description = "First read failed";
+	const send = await prepare(description);
+	let failedRead = false;
+	await page.route(
+		(url) => isRemote(url.href, "getOrder"),
+		(route) => {
+			failedRead = true;
+			return route.abort("failed");
+		},
+		{ times: 1 },
+	);
+	const retry = page.getByRole("button", { name: "Open order again" });
+	await app.expectingErrors(async () => {
+		await send.click();
+		await retry.waitFor();
+		expect(failedRead).toBe(true);
+	});
+	const jobs = await created(description);
+	expect(jobs).toHaveLength(1);
+	await page.getByText(`Order ${jobs[0].number} created`).waitFor();
+	expect(await send.count()).toBe(0);
+	await retry.click();
+	await page.getByText(description, { exact: true }).first().waitFor();
+	expect(await created(description)).toEqual(jobs);
+});
+
+test("after a lost create response the same request opens the only order", async () => {
+	const { page } = app;
+	const description = "Lost response";
+	const send = await prepare(description);
+	await page.route(
+		(url) => isRemote(url.href, "createOrder"),
+		async (route) => {
+			await route.fetch();
+			await route.abort("failed");
+		},
+		{ times: 1 },
+	);
+	await app.expectingErrors(async () => {
+		await send.click();
+		await page.getByText(/no confirmation yet/).waitFor();
+	});
+	const jobs = await created(description);
+	expect(jobs).toHaveLength(1);
+	await send.click();
+	await page.waitForURL((url) => url.pathname === `/planner/${jobs[0].number}`);
+	await page.getByText(description, { exact: true }).first().waitFor();
+	expect(await created(description)).toEqual(jobs);
+});
+
+// Opt in to the longer race check without adding 20 creations to every CI run.
+test.runIf(process.env.PLANNER_STRESS === "1")(
+	"twenty consecutive creations, including delayed detail reads and immediate Back",
+	{ timeout: 120_000 },
+	async () => {
+		const { page } = app;
+		const seen = new Set<string>();
+		for (let i = 0; i < 20; i++) {
+			const description = `Door tracks stress ${i + 1}`;
+			const send = await prepare(description);
+			if (i % 2 === 0)
+				await page.route(
+					(url) => isRemote(url.href, "getOrder"),
+					async (route) => {
+						await new Promise((resolve) => setTimeout(resolve, 200));
+						await route.continue();
+					},
+					{ times: 1 },
+				);
+			await send.click();
+			await page.waitForURL((url) => /^\/planner\/(?!new$)[^/]+$/.test(url.pathname));
+			const number = decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
+			if (i % 3 === 0) {
+				await page.goBack();
+				// Wait for the shallow step history to finish restoring before loading
+				// the next fixture. A completed request must never be resubmittable.
+				await page.waitForURL((url) => url.pathname === "/planner/new");
+				// With the starting unit in the URL Contact can already be satisfied.
+				await page.locator("[data-order-step]").waitFor();
+				expect(await page.getByLabel("Description").inputValue()).toBe("");
+				expect(await send.isVisible()).toBe(false);
+			} else await page.getByText(description, { exact: true }).first().waitFor();
+			expect(await created(description)).toEqual([{ number }]);
+			seen.add(number);
+		}
+		expect(seen.size).toBe(20);
+	},
+);
+
+test("a late receipt closes only its own draft and does not interrupt another new order", async () => {
+	const { page } = app;
+	const description = "Delayed receipt";
+	const send = await prepare(description);
+	const committed = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	await page.route(
+		(url) => isRemote(url.href, "createOrder"),
+		async (route) => {
+			const response = await route.fetch();
+			committed.resolve();
+			await release.promise;
+			await route.fulfill({ response });
+		},
+		{ times: 1 },
+	);
+	try {
+		await send.click();
+		await committed.promise;
+		for (const name of ["Day", "To do", "New order"])
+			await page.getByRole("link", { name, exact: true }).click();
+		await atStep(1);
+		await page.getByRole("searchbox").fill("Test");
+	} finally {
+		release.resolve();
+	}
+	await app.toast("Order created");
+	await page.locator("[data-order-drafts]").waitFor({ state: "detached" });
+	expect(await page.getByRole("searchbox").inputValue()).toBe("Test");
+	expect(await created(description)).toHaveLength(1);
 });

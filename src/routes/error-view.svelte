@@ -35,7 +35,7 @@
 	import { on } from "svelte/events";
 
 	import { loginUrl } from "#lib/auth/index.ts";
-	import { classify } from "#lib/errors/classify.ts";
+	import { classify, serverReachable } from "#lib/errors/classify.ts";
 	import { describeError } from "#lib/errors/messages.ts";
 
 	let {
@@ -55,6 +55,9 @@
 		classify(error, { online: browser ? navigator.onLine : true, updated: updated.current }),
 	);
 	const described = $derived(describeError(error, kind));
+	const disconnected = $derived(kind === "offline" || kind === "unreachable");
+	const missing = $derived(__MOBILE_BACKEND__ && disconnected);
+	const orderNumber = $derived(page.route.id === "/(field)/my/[number]" && page.params.number);
 
 	/** Whether there's a page to go back to (known once mounted). */
 	let canGoBack = $state(false);
@@ -67,7 +70,7 @@
 
 	// Once per error: the page's own error, as SvelteKit keeps it.
 	$effect(() => {
-		if (kind === "offline") return on(window, "online", () => void retry());
+		if (disconnected) return on(window, missing ? serverReachable : "online", () => void retry());
 		if (kind === "unknown" && untrack(() => autoResets.allow(page.url.pathname))) {
 			toast.info(m.common_error_reset_toast());
 			void retry();
@@ -84,7 +87,7 @@
 				<SearchXIcon />
 			{:else if kind === "session"}
 				<LogInIcon />
-			{:else if kind === "offline"}
+			{:else if disconnected}
 				<WifiOffIcon />
 			{:else if kind === "updated"}
 				<RefreshCwIcon />
@@ -93,7 +96,15 @@
 			{/if}
 		</Empty.Media>
 		<Empty.Title>{described.title}</Empty.Title>
-		<Empty.Description>{described.text}</Empty.Description>
+		<Empty.Description>
+			{#if missing}
+				{orderNumber
+					? m.common_error_missing_order({ number: orderNumber })
+					: m.common_error_missing()}
+			{:else}
+				{described.text}
+			{/if}
+		</Empty.Description>
 		{#if kind === "unknown" && page.error?.errorId}
 			<p class="text-xs text-muted-foreground">
 				{m.common_error_id()}
@@ -104,10 +115,10 @@
 	<Empty.Content class="flex-row flex-wrap justify-center gap-2">
 		{#if kind === "session"}
 			<Button href={signIn} {size}>{m.common_sign_in()}</Button>
-		{:else if kind === "unknown" || kind === "offline"}
+		{:else if kind === "unknown" || disconnected}
 			<Button onclick={retry} {size}>{m.common_try_again()}</Button>
 		{/if}
-		{#if kind !== "session"}
+		{#if kind !== "session" && !missing}
 			<Button
 				variant={kind === "updated" ? "default" : "outline"}
 				onclick={() => location.reload()}
@@ -116,9 +127,19 @@
 				{m.common_reload()}
 			</Button>
 		{/if}
-		{#if canGoBack}
-			<Button variant="outline" onclick={() => history.back()} {size}>{m.common_back()}</Button>
+		{#if missing}
+			{#if canGoBack}
+				<Button variant="outline" onclick={() => history.back()} {size}
+					>{m.common_error_saved_work()}</Button
+				>
+			{:else if page.url.pathname !== home}
+				<Button variant="outline" href={home} {size}>{m.common_error_saved_work()}</Button>
+			{/if}
+		{:else}
+			{#if canGoBack}
+				<Button variant="outline" onclick={() => history.back()} {size}>{m.common_back()}</Button>
+			{/if}
+			<Button variant="outline" href={home} {size}>{homeLabel}</Button>
 		{/if}
-		<Button variant="outline" href={home} {size}>{homeLabel}</Button>
 	</Empty.Content>
 </Empty.Root>

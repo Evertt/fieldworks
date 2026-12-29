@@ -35,8 +35,8 @@
 <nav aria-label={label}>
 	<ol class="flex items-start">
 		{#each steps as name, index (name)}
-			{@const step = index + 1}
-			{@const state = stateOf(step)}
+			{const step = $derived(index + 1)}
+			{const state = $derived(stateOf(step))}
 			<li class="relative flex min-w-0 flex-1 justify-center">
 				{#if index}
 					<!-- From the mark before it to its own. -->

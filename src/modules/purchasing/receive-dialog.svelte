@@ -21,8 +21,9 @@
 </script>
 
 {#each batches as latest, batch (batch)}
-	{@const shown = new ShownRecord(() => ({ ...purchase.order, lines: latest }))}{@const lines =
-		shown.record.lines}{@const form = receiveGoods.for(shown.key)}
+	{const shown = $derived(
+		new ShownRecord(() => ({ ...purchase.order, lines: latest })),
+	)}{const lines = $derived(shown.record.lines)}{const form = $derived(receiveGoods.for(shown.key))}
 	<FormDialog
 		bind:open={shown.open}
 		{form}
@@ -46,7 +47,7 @@
 				places={purchase.places}
 			/>
 			{#each lines as line, index (line.id)}
-				{@const fields = form.fields.lines[index]}
+				{const fields = $derived(form.fields.lines[index])}
 				<input {...fields.lineId.as("hidden", String(line.id))} />
 				<NumberField
 					field={fields.quantity}

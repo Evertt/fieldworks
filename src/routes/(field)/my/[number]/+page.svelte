@@ -14,6 +14,7 @@
 	import { toast } from "svelte-sonner";
 
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
+	import { onAnyChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import Callout from "#lib/components/callout.svelte";
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
@@ -41,11 +42,19 @@
 	import {
 		fieldActions,
 		jobSpan,
+		labourBasis,
 		plannedUntil,
 		timeTotals,
 		workerSpan,
 	} from "#lib/orders/index.ts";
 	import { order as orderParts } from "#lib/portal/extensions.ts";
+	import VisitEdit from "#lib/portal/visit-edit.svelte";
+	import {
+		provideVisitEdits,
+		signedRows,
+		watchSignedWork,
+	} from "#lib/portal/visit-edits.svelte.ts";
+	import { provideVisitProgress } from "#lib/portal/visit-progress.svelte.ts";
 
 	import { goBackTo } from "../../../../mobile/go-back.ts";
 	import ContactButtons from "../../../contact-buttons.svelte";
@@ -60,8 +69,23 @@
 	import CompleteForm from "./complete-form.svelte";
 	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
+	import VisitProgress from "./visit-progress.svelte";
 
 	let { params }: PageProps = $props();
+
+	// Set up the modules' form registry before the page's first await.
+	let partsChanged = $state(0);
+	let completion = $state.raw<ReturnType<typeof CompleteForm>>();
+	const firstEdit = provideVisitEdits(
+		() => partsChanged++,
+		(reason) => completion?.invalidate(reason),
+	);
+	const edit = $derived(firstEdit());
+	const progress = provideVisitProgress();
+	const hasOutstanding = $derived(progress.outstanding.length > 0);
+	const remaining = $derived(
+		m.portal_checks_remaining({ count: formatNumber(progress.outstanding.length) }),
+	);
 
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
 	const order = $derived(data.order);
@@ -83,7 +107,7 @@
 	/*
 	 * In the mobile app the order's page is short, and leads on to its time, photos and so on, each a
 	 * page of its own (`?part=time`, which `src/mobile/stack.ts` counts as one). They're all of this
-	 * page, so they open at once, and what was typed or signed is still there after going back.
+	 * page, so they open at once and keep edits when switching parts.
 	 */
 	const href = $derived(resolve("/(field)/my/[number]", { number: order.number }));
 	const minutes = $derived(timeTotals(data.time).payable);
@@ -123,15 +147,46 @@
 		!__MOBILE_BACKEND__ || where.includes(partTitle ? part : null) ? "contents" : "hidden";
 	/** Whose signatures the form is for: for another order, or another customer by now, it's a new one. */
 	const signing = $derived(`${order.id}/${order.customerId}`);
-	// A signature pad measures itself when it's made, so not before it shows; then it stays.
-	let opened = $state<string>();
-	$effect(() => {
-		if (part === "complete") opened = signing;
-	});
-	const completing = $derived(!__MOBILE_BACKEND__ || opened === signing);
 
-	// How often the modules' cards changed what the order may do (`changed()` of `portal.order`).
-	let partsChanged = $state(0);
+	// The order and customer key the form. Scheduling, contacts and internal notes can
+	// change independently of the work the two people are signing for.
+	watchSignedWork(m.portal_work_changed, () => [order.description, order.customerRemarks]);
+	watchSignedWork(m.portal_equipment_changed, () => [
+		signedRows(data.sites, (site) => [
+			site.id,
+			site.address,
+			site.postalCode,
+			site.city,
+			site.country,
+		]),
+		signedRows(order.units, (unit) => [unit.id, unit.serialNumber, unit.site.id, unit.locationId]),
+	]);
+	watchSignedWork(m.portal_photos_changed, () => data.photos.map(({ id }) => id).sort());
+	watchSignedWork(m.portal_time_changed, () => [
+		labourBasis(order.laborHours, data.time).minutes,
+		// The work order gives travel per visit, combining both legs.
+		signedRows(data.time, (entry) => [
+			entry.day,
+			entry.engineerId,
+			entry.workStart,
+			entry.workEnd,
+			entry.breakMinutes,
+			entry.workMinutes,
+			entry.extraMinutes,
+			entry.extraMinutes ? entry.extraDescription : null,
+			entry.extraMinutes > 0 && entry.extraUnforeseen,
+			entry.correctionMinutes,
+			entry.travelToMinutes + entry.travelBackMinutes,
+			entry.distanceTo + entry.distanceBack,
+		]),
+	]);
+
+	// The engineer feed includes their own engineer record. The signing name can
+	// change there without anything changing on the order itself. After a reconnection (`null`) it
+	// may have.
+	onAnyChange((change) => {
+		if (!change || change.type === "engineer") void getCurrentUser().refresh();
+	});
 
 	// Live: the office rescheduling or changing the order, its customer, or its units and sites as the
 	// work record found them, shows without a reload (a unit added to the order is an order change).
@@ -209,7 +264,7 @@
 			<Button
 				href={__MOBILE_BACKEND__ ? partHref("complete") : "#complete"}
 				size="lg"
-				class="h-12 w-full text-base"
+				class="h-auto min-h-12 w-full text-base whitespace-normal"
 			>
 				<CircleCheckIcon data-icon="inline-start" />
 				{m.portal_to_complete()}
@@ -311,24 +366,14 @@
 </div>
 
 <div class={on("time")} data-part>
-	<!-- Hours logged as one number, before time was registered per visit, stay readable. -->
-	<TimeCard
-		{order}
-		entries={data.time}
-		visit={data.visit}
-		canAdd={actions.time}
-		size="lg"
-		empty={order.laborHours ? loggedHours : undefined}
-	/>
-	{#snippet loggedHours()}
-		<p class="text-lg tabular-nums">{formatHours(order.laborHours)}</p>
-	{/snippet}
+	<TimeCard {order} entries={data.time} visit={data.visit} canAdd={actions.time} size="lg" />
 </div>
 
 <!-- (The app's row to it shows once a module has something here: `native.css`.) -->
-<div class={on("work")} data-part-work>
+<div class={on("work")} id="visit-work" data-part-work>
 	<ExtensionSlot
 		point={orderParts}
+		onfailure={progress.failed}
 		props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
 	/>
 </div>
@@ -338,7 +383,7 @@
 </div>
 
 <div class={on("photos")} data-part>
-	<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" />
+	<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" visit />
 </div>
 <div class={on("chat")} data-part>
 	<OrderThread number={order.number} field />
@@ -357,7 +402,7 @@
 	class={on("complete", ...(actions.work ? [] : [null]))}
 	data-part={actions.work ? "" : undefined}
 >
-	{#if actions.work && completing}
+	{#if actions.work}
 		<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
 			<Card.Header>
 				<Card.Title>{m.portal_complete_title()}</Card.Title>
@@ -369,15 +414,28 @@
 						<p>{m.portal_time_first()}</p>
 					</Callout>
 				{/if}
-				<!-- Another order, or another customer by now: what was signed and who it goes to were not for them. -->
+				{#if hasOutstanding}
+					<details
+						open={progress.outstanding.some((item) => item.state === "failed" || item.warning)}
+						data-outstanding
+					>
+						<summary class="cursor-pointer py-3 font-medium text-primary">{remaining}</summary>
+						<VisitProgress {progress} href={__MOBILE_BACKEND__ ? partHref("work") : undefined} />
+					</details>
+				{/if}
+				{#if edit}
+					<VisitEdit {edit} href={__MOBILE_BACKEND__ ? partHref(edit.part ?? "work") : undefined} />
+				{/if}
 				{#key signing}
 					<CompleteForm
+						bind:this={completion}
 						customerId={order.customerId}
 						email={customer.email}
 						orderId={order.id}
 						contactName={customer.contactName}
 						engineerName={me.name}
 						{partsChanged}
+						saving={!!edit?.pending()}
 						ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
 					/>
 				{/key}

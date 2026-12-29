@@ -62,7 +62,7 @@
 				<input {...keepAmounts.fields.id.as("hidden", String(invoice.id))} />
 				<!-- What's kept is what's shown: the server refuses if any of it changed since. -->
 				{#each changed as { id, billed, total }, i (id)}
-					{@const order = keepAmounts.fields.orders[i]}
+					{const order = $derived(keepAmounts.fields.orders[i])}
 					<input {...order.id.as("hidden", String(id))} />
 					<input {...order.billed.as("hidden", String(billed))} />
 					<input {...order.total.as("hidden", String(total))} />

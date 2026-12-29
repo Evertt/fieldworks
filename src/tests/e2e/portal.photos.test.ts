@@ -52,12 +52,30 @@ describe("photos added later", () => {
 		expect(order).toBeDefined();
 		const before = (await photosOf(order.id)).length;
 		await app.go(`/my/${order.number}`);
+		const start = app.page.getByRole("button", { name: "Start job" });
+		if (await start.count()) {
+			await start.click();
+			await app.toast("Job started");
+		}
 		const card = app.page.locator("[data-photos-card]");
+		await card.getByRole("button", { name: "Upload photos" }).click();
+		const missing = card.getByText("Choose one or more photos first.");
+		await missing.waitFor();
+		await expect
+			.poll(() =>
+				card.locator("[data-photo-add]").evaluate((button) => button === document.activeElement),
+			)
+			.toBe(true);
 		await card
 			.locator("[data-photo-picker] input[type=file]")
 			.setInputFiles({ name: "plaat.png", mimeType: "image/png", buffer: png });
 		await card.getByRole("button", { name: "Remove photo 1" }).waitFor();
-		await app.submit(card.getByRole("button", { name: "Upload photos" }));
+		await missing.waitFor({ state: "hidden" });
+		const guard = app.page.locator("[data-visit-edit]");
+		await guard.getByText(/Unsaved changes/).waitFor();
+		expect(await app.page.locator("#complete canvas").count()).toBe(2);
+		expect(await card.locator("[data-photo-picker]").getAttribute("data-invalid")).toBeNull();
+		await app.submit(guard.getByRole("button", { name: "Save and continue" }));
 		await app.toast("Photos added");
 
 		const after = await photosOf(order.id);

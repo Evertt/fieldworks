@@ -2,6 +2,16 @@
 
 Read before you add a test file, a test helper, or a component test harness.
 
+`pnpm test:fast` runs the core workflows during development. It runs the `fast` tests in
+`server-harness` on the seeded database, without a build or browser. Use it alongside the
+specs for what you change. `pnpm test:unit` runs all the Node and browser component tests.
+CI runs those and the end-to-end suite on every code push.
+
+To include a workflow in the fast run, tag an existing server harness test with
+`test("…", { tags: "fast" }, async () => { … })`. Keep the tag literal in the spec so
+`vite.config.ts` can skip loading unrelated files. Include any steps it depends on, then run
+`pnpm test:fast` on its own. The same tests still run in the full suite.
+
 `pnpm test` runs everything: unit tests (`*.spec.ts` in Node; `*.svelte.spec.ts` in the browser)
 and the end-to-end tests, which drive a production build of the app in Chromium (built with
 `NODE_ENV=production`, as deployed), one server and fresh, seeded database per test worker (see the
@@ -10,7 +20,37 @@ only in `E2E_DEV=1` runs (one dev server, the files one at a time). `pnpm test` 
 fails once more, afresh (`scripts/test.ts`; CI too): a file that fails twice is a real failure, and
 one that only passes the second time is worth a look in the log. `vp test run` runs them once.
 
-**Paraglide's messages**: every Vite instance compiles them when it starts, into a folder per
+**CI reuses generated translations**. Test jobs restore them before installation when the
+messages, compiler settings and dependencies match (`.github/actions/setup-tests`). Keep the
+cache key in sync with `compile-messages` in `vite.config.ts`, which also caches them locally.
+The unit job restores Vitest's transformed modules. Vitest fingerprints the source and
+configuration and runs every test. The check job restores Vite Task's cache for
+`vp check`, `svelte-check` and the Worker's `tsrs -p cloudflare`. Locally, `pnpm run check` generates
+the app first. CI runs `vp run --verbose check:code` after installation has generated the app.
+For uncached runs, compare the CI log timestamps
+from the `svelte-check` command to its final error and warning count. The task summary
+shows cache hits. Locally, use `pnpm exec vp run --last-details` just after a check.
+
+**Checker upgrades**. The app uses `svelte-check --tsgo-experimental-api` with `tsrs`. Keep the
+`typescript` dependency for the JavaScript API this mode uses to handle SvelteKit's generated
+types. The `svelte-check` patch preserves file paths and reports type errors alongside syntax
+errors. After upgrades, run `pnpm run check:diagnostics` to verify that a broken project
+reports all three errors, including the one in a Svelte template.
+
+**New worktrees**. `pnpm install` runs `scripts/seed-caches.ts` before generation. With the same
+lockfile, a linked worktree starts with private copies of the main checkout's Vite Task and
+Vitest module caches. Existing caches stay in place. A missing cache just makes the first run
+cold. The Vitest patch makes project paths in the cache key relative and updates the file names
+on read. A transform that embeds the other checkout's path must be compiled again. Keep this
+check when upgrading Vitest. The fast run and CI reuse the generated translations. The plugin
+still compiles them in watch mode and builds the per-message layout for production.
+
+The six end-to-end shards download the same preview from the current workflow run
+(`.github/workflows/e2e.yml`). Dates builds a separate preview at each `TEST_NOW`. Only these
+jobs set `E2E_PREBUILT=1`. Run locally with it unset so the tests build the current checkout.
+Every shard and retry still makes fresh databases, file stores and sessions.
+
+**Paraglide's messages**: Vite and `compile-messages` agree on one folder per
 layout (`scripts/paraglide.ts`): the unit and component tests, the dev server and `pnpm generate`
 write `src/lib/paraglide` (a module per language), the production builds, the e2e one included,
 `.svelte-kit/paraglide` (a module per message, as deployed). Writers of one folder agree, so they
@@ -124,6 +164,8 @@ of those files or its specs; it is not part of `pnpm test` or CI.
 - Each file runs against its own spec only (`src/lib/dates.ts` against
   `src/tests/unit/lib/dates.spec.ts`), with a fixed fast-check seed: see `src/tests/mutation/`. So
   add a file to the list once it has a Node spec at that path that doesn't need the server harness.
+- When trimming examples, `pnpm test:mutation --kill-matrix` reports which tests catch the same
+  mutations. Check the behaviour each pins before removing one.
 - A `Timeout` counts as noticed: check that it is an endless loop, not a slow run.
 - Read each survivor. Behaviour that matters gets a test. A change that can't alter any outcome is
   accepted, with the reason: `pnpm exec mutator accept <key> --reason "…"`, kept in

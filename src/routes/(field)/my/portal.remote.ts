@@ -8,12 +8,14 @@ import { and, asc, desc, isNotNull } from "drizzle-orm";
 import * as v from "valibot";
 
 import { everyLoggedType } from "#lib/activity/index.ts";
+import { getCurrentUser } from "#lib/auth/session.remote.ts";
 import { directionsTo } from "#lib/customers/index.ts";
 import { currentDay, dayOf } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
 	completeJob,
+	findEngineerOrder,
 	moveJob,
 	setHours,
 	type SignedWork,
@@ -30,7 +32,12 @@ import {
 import { visitSequence } from "#lib/portal/extensions.ts";
 import { id, laborHours, omittableText, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
-import { noteOwner, engineerOrderNotFound, tenantJoin } from "#lib/server/auth/index.ts";
+import {
+	currentEngineer,
+	noteOwner,
+	engineerOrderNotFound,
+	tenantJoin,
+} from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
@@ -176,6 +183,14 @@ export const setOut = forEngineers.form(v.object({ id: id() }), async (input) =>
 	refreshMyOrder(await moveJob(input.id, "depart"));
 });
 
+/** A server round trip after a lost completion response. A cached page would be
+ * inconclusive. This command only updates the client's views, never the job or its mail. */
+export const checkCompletion = forEngineers.command(id(), async (orderId) => {
+	const found = await findEngineerOrder(db, { id: orderId });
+	await Promise.all([getMyOrder(found.number).refresh(), getMyWork().refresh()]);
+	return found.status;
+});
+
 /** Starts a scheduled job (on the way to it or not): it's then in progress. */
 export const startWork = forEngineers.form(v.object({ id: id() }), async (input) => {
 	refreshMyOrder(await moveJob(input.id, "start"));
@@ -231,6 +246,8 @@ const completeFields = v.object({
 	/** The customer couldn't sign, for `unsignedReason`. */
 	unsigned: v.optional(v.boolean(), false),
 	unsignedReason: omittableText(300),
+	/** Older installed apps don't send the name shown above the pad. */
+	seenEngineer: v.optional(v.string()),
 	engineerSignature: signature(m.portal_engineer_signature_required),
 });
 
@@ -279,7 +296,12 @@ export const completeWork = forEngineers.form(
 			}),
 		),
 	),
-	async ({ id, signoff, ...mail }) => {
+	async ({ id, signoff, seenEngineer, ...mail }, issue) => {
+		// A rename can reach the server before the live update reaches the phone.
+		if (seenEngineer !== undefined && seenEngineer !== (await currentEngineer()).name.trim()) {
+			await getCurrentUser().refresh();
+			invalid(issue.engineerSignature(m.portal_engineer_name_changed()));
+		}
 		const { number, delivered } = await completeJob(id, signoff, mail);
 		refreshMyOrder(number);
 		return delivered;

@@ -29,9 +29,11 @@
 			<li data-phone-row={row.id}>
 				<a href={row.href} class="flex min-h-14 items-center gap-4 px-4 active:bg-muted">
 					<row.icon class="size-5.5 shrink-0 text-primary" aria-hidden="true" />
-					<span class="min-w-0 flex-1 truncate">{row.label}</span>
+					<span class="min-w-0 flex-1 py-2 wrap-anywhere">{row.label}</span>
 					{#if row.value}
-						<span class="shrink-0 text-muted-foreground tabular-nums">{row.value}</span>
+						<span class="max-w-1/2 text-right wrap-anywhere text-muted-foreground tabular-nums"
+							>{row.value}</span
+						>
 					{/if}
 					<ChevronRightIcon class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
 				</a>

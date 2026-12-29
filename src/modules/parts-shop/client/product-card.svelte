@@ -14,7 +14,8 @@
 
 	import { productStockDisplay } from "../display.ts";
 	import { shopLabels } from "../labels.ts";
-	import { isOrderable, maxQuantity, type ProductStock, type ProductUnit } from "../model.ts";
+	import { maxQuantity, type ProductStock, type ProductUnit } from "../model.ts";
+	import { canAdd } from "./cart.ts";
 
 	interface Product {
 		id: number;
@@ -42,7 +43,7 @@
 		onchange: (quantity: number) => void;
 	} = $props();
 
-	const orderable = $derived(isOrderable(product) && product.availability !== "on_request");
+	const orderable = $derived(canAdd(product));
 	const most = $derived(Math.min(maxQuantity, product.stock));
 </script>
 

@@ -70,7 +70,9 @@ Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte`, `
 - **Android's back** closes a menu or sheet that has no history entry (`data-back-closes`, `takeBack()`).
 - **Bars make room** while one scrolls down (`app-bars.svelte`, when: `bars.ts`): on Android they leave
   the screen, on iOS the tab bar shrinks to the current tab's icon (the first's on a page of none), as the systems' own do. They're back
-  on scrolling up, on a tap and on another page: `data-bars="small"` on `<html>`, drawn in `native.css`.
+  on scrolling up, on a tap and on another page. `data-bars="small"` on `<html>` shrinks the tabs in
+  `native.css`. Only a page without a Back control gets `data-compact-header` too. A detail page keeps
+  its Back and notification controls in place, usable with one tap while the tabs are small.
   On iOS the buttons of whatever has `{@attach footBar}` (`<FootAction>`, a form's buttons, the shop's
   cart) then stand in line with them, between the tab's circle and the scanner's; a page does nothing for
   it but use `<Button>`. With an error to read (`role="alert"` or `"status"`) they stay over the tabs.

@@ -10,6 +10,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 
 import { loginUrl } from "#lib/auth/index.ts";
 import { batchUrl, mayBeBatch, payloadsIn, requestOf } from "#lib/batch-query.ts";
+import { ConnectionFailure } from "#lib/errors/classify.ts";
 import { APP_OUTDATED_CODE, APP_OUTDATED_STATUS } from "#lib/mobile-app.ts";
 
 import { scriptCookies } from "./cookies.ts";
@@ -40,9 +41,6 @@ type Part = ArrayBuffer | null | { error: string };
 /** The answers that have no body, which `Response` refuses one for. */
 const bodiless = new Set([204, 205, 304]);
 
-/** The server couldn't be reached: a `TypeError`, as `fetch` throws. */
-class Unreached extends TypeError {}
-
 /** A promise for a page that's leaving: nothing should show an error meanwhile. */
 const never = () => new Promise<never>(() => {});
 
@@ -63,6 +61,10 @@ async function encoded(body: BodyInit): Promise<string> {
 export async function fetchBackend(path: string, init: RequestInit = {}): Promise<Response> {
 	const { signal } = init;
 	signal?.throwIfAborted();
+	const failure = (message: string, unsent = false) => {
+		const read = !init.method || init.method === "GET" || keyOf(path, init);
+		return new ConnectionFailure(message, read ? "read" : unsent ? "unsent" : "unknown");
+	};
 	const id = ++lastRequest;
 	const cancel = () => void invoke("backend_cancel", { id });
 	const aborted = () => signal?.reason ?? new DOMException("Aborted", "AbortError");
@@ -93,7 +95,7 @@ export async function fetchBackend(path: string, init: RequestInit = {}): Promis
 		if (part instanceof ArrayBuffer) {
 			if (open) parts.enqueue(new Uint8Array(part));
 		} else {
-			end(part ? new TypeError(part.error) : undefined);
+			end(part ? failure(part.error) : undefined);
 		}
 	});
 
@@ -130,7 +132,9 @@ export async function fetchBackend(path: string, init: RequestInit = {}): Promis
 		// As `fetch` fails: `classify()` tells an offline error by its type.
 		if (signal?.aborted) throw aborted();
 		const message = String(error);
-		throw message.startsWith("unreached: ") ? new Unreached(message) : new TypeError(message);
+		if (message.startsWith("unconnected: ")) throw failure(message, true);
+		if (message.startsWith("unreached: ")) throw failure(message);
+		throw new TypeError(message);
 	}
 }
 
@@ -159,6 +163,8 @@ function keyOf(path: string, init: RequestInit) {
 }
 
 let leaving = false;
+// Only an ordinary read can be used to check connectivity after a failed write.
+let probe: string | undefined;
 
 /** The pages going back to a page shown before, which are given the answers they had. */
 let returning = 0;
@@ -184,6 +190,7 @@ export function answerFromKept() {
  */
 async function callRemote(path: string, init: RequestInit = {}): Promise<Response> {
 	const key = keyOf(path, init);
+	if (key && (!init.method || init.method === "GET")) probe = key;
 	const recall = async () => {
 		const kept = key ? await recallAnswer(key).catch(() => null) : null;
 		return kept === null
@@ -201,20 +208,22 @@ async function callRemote(path: string, init: RequestInit = {}): Promise<Respons
 
 	const asked = askedAt();
 	let response: Response;
+	let text: string;
 	try {
 		response = await fetchBackend(path, init);
+		if (response.headers.get("content-type")?.startsWith("text/event-stream")) return response;
+		text = await response.text();
 	} catch (error) {
-		if (!(error instanceof Unreached) || !key) throw error;
-		serverUnreached(() => fetchBackend(path, init));
+		if (!(error instanceof ConnectionFailure)) throw error;
+		const read = probe ?? key;
+		serverUnreached(read ? () => fetchBackend(...requestOf(read)) : undefined);
+		if (!key) throw error;
 		const kept = await recall();
 		if (kept) return kept;
 		showMissing();
 		throw error;
 	}
 	backOnline();
-	if (response.headers.get("content-type")?.startsWith("text/event-stream")) return response;
-
-	const text = await response.text();
 	// On the web the server sends a signed-out visitor to the login page; here nothing else does.
 	const refusal = refusalOf(response.status, text);
 	if (refusal === 401 && location.pathname !== "/login") {

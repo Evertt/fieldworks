@@ -367,38 +367,34 @@ describe("prefixes", () => {
 	});
 });
 
-describe("specs", () => {
-	test("names that collide or can't be written are refused", () => {
-		const refused = (columns: TableUrlSpec["columns"]) => () =>
-			parseTableUrl(new URLSearchParams(), { columns });
-		expect(
-			refused([
-				{ id: "a", param: "x", sortable: true },
-				{ id: "x", sortable: true },
-			]),
-		).toThrow();
-		expect(refused([{ id: "q", filter: "set" }])).toThrow();
-		expect(
-			refused([
-				{ id: "a", param: "x", filter: "set" },
-				{ id: "x", filter: "numberRange" },
-			]),
-		).toThrow();
-		expect(refused([{ id: "a", param: "-a", sortable: true }])).toThrow();
-		expect(refused([{ id: "a", param: "a,b", filter: "set" }])).toThrow();
-		expect(
-			refused([
-				{ id: "a", param: "x", groupable: true },
-				{ id: "x", groupable: true },
-			]),
-		).toThrow();
-		// A filter and a sortable column can share a name.
-		expect(
-			refused([
-				{ id: "a", param: "x", filter: "set" },
-				{ id: "x", sortable: true },
-			]),
-		).not.toThrow();
+test("invalid and conflicting column names identify the offending URL parameter", () => {
+	const check =
+		(...columns: TableUrlSpec["columns"]) =>
+		() =>
+			tableUrlParams({ columns });
+	expect(check({ id: "q", filter: "set" })).toThrow('filter "q"');
+	expect(check({ id: "a", param: "-a", sortable: true })).toThrow('"-a"');
+	expect(check({ id: "a", param: "a,b", filter: "set" })).toThrow('"a,b"');
+
+	const alias = { id: "a", param: "x" };
+	expect(check({ ...alias, sortable: true }, { id: "x", sortable: true })).toThrow(
+		'sortable columns are called "x"',
+	);
+	expect(check({ ...alias, groupable: true }, { id: "x", groupable: true })).toThrow(
+		'groupable columns are called "x"',
+	);
+	expect(check({ ...alias, filter: "set" }, { id: "x", filter: "numberRange" })).toThrow(
+		'filter "x"',
+	);
+
+	// Filters and sorting have separate namespaces.
+	const columns = [
+		{ ...alias, filter: "set" },
+		{ id: "x", sortable: true },
+	] as const;
+	expect(parse("x=value&sort=-x", { columns })).toMatchObject({
+		columnFilters: [{ id: "a", value: ["value"] }],
+		sorting: [{ id: "x", desc: true }],
 	});
 });
 

@@ -46,8 +46,8 @@
 <div class="mx-auto w-full max-w-[24rem] [&>svg]:my-0">
 	<Diagram viewBox="0 0 {width} {height}" label={m.wiki_modules_diagram()}>
 		{#each requires as { from, to } (`${from}-${to}`)}
-			{@const shape = requiresShape(positions.get(from)!, positions.get(to)!)}
-			{@const broken = states[to] !== "on"}
+			{const shape = $derived(requiresShape(positions.get(from)!, positions.get(to)!))}
+			{const broken = $derived(states[to] !== "on")}
 			<g
 				data-requires={from}
 				data-to={to}

@@ -40,9 +40,9 @@
 
 	import { filterColumn } from "./filters.svelte.ts";
 	import RangeFilter from "./range-filter.svelte";
+	import { dateInput } from "./range-input.ts";
 	import {
 		type DateRange,
-		dateRangeToken,
 		datePresets,
 		isDatePreset,
 		parseDateRange,
@@ -112,13 +112,7 @@
 	let fromDay = $state("");
 	let toDay = $state("");
 	/** The range being made, as the URL's token, if it is one. */
-	const custom = $derived.by(() => {
-		const from = fromPreset || fromDay || null;
-		const to = toPreset || toDay || null;
-		if (from === null && to === null) return undefined;
-		const token = dateRangeToken({ from, to });
-		return parseDateRange(token) ? token : undefined;
-	});
+	const custom = $derived(dateInput(fromPreset || fromDay, toPreset || toDay));
 </script>
 
 {#snippet end(

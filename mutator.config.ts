@@ -6,7 +6,7 @@ import { defineConfig } from "@mizchi/mutator";
  */
 export default defineConfig({
 	runner: "vitest",
-	vitestConfig: "src/tests/mutation/vite.config.ts",
+	vitestConfig: "src/tests/mutation/vitest.config.ts",
 	include: [
 		"src/lib/components/data-table/ranges.ts",
 		"src/lib/components/data-table/url-state.ts",

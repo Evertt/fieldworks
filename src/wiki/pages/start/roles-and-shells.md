@@ -53,6 +53,12 @@ remarks). What follows from an answer is filled in: a customer's only site, its 
 a time on the chosen day, and the last day. The browser's back button, or a swipe, goes a step back. The office's own
 form is in the same steps on a phone.
 
+In the planner, **New order** opens a fresh form immediately. To finish a draft instead, open
+**Unfinished orders** and choose **Resume**. **Discard draft**
+removes it. Drafts are available while the planner stays open. Choose the photos again when you return.
+If you lose the connection while creating an order, retry with the same details. If the order has
+already been created, you get its number back. **Open order again** retries the details page.
+
 **More** leads to everything else in the office: each section of its menu, the scanner for QR codes and, for owners
 and admins, the settings. From an order or a customer there, **Everything about this order** (or
 **customer**) opens its full page in the office.
@@ -72,7 +78,7 @@ screen and closes when it's pulled down. The bars make room while you scroll dow
 slide away, on an iPhone they shrink), and are back once you scroll up. On an iPhone its bars are frosted glass, on Android they
 look like Android's own. An engineer's order is shorter there than in a browser: its main button stays
 at the foot of the screen, and its time, materials, photos, chat and notes each open as a page of
-their own. A signature that was drawn is still there after going back to the order.
+their own. Check the names, draw both signatures on the same screen and choose **Complete job**.
 
 ## The engineer portal
 

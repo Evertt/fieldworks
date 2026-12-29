@@ -20,7 +20,48 @@ index 08c3c116fbf8fe4685b45dee57f0f645b1270d81..08b5ea8e951aae57dcc6ff707fb9b4d2
  	if (!mapString) return null;
  	const sourceMap = JSON.parse(Buffer.from(mapString, "base64").toString("utf-8"));
  	// remove source map mapping added by "inlineSourceMap" to keep the original behaviour of transformRequest
-@@ -11427,6 +11430,7 @@ class Pool {
+@@ -7182,6 +7185,17 @@
+ 		const fileResult = await this.readCachedFileConcurrently(cachedFilePath);
+ 		if (!fileResult) return;
+-		const { code, meta } = fileResult;
++		let { code, meta } = fileResult;
++		// A copied cache can come from another worktree. Only relocate the two file
++		// names. Re-transform if the old root occurs anywhere else, including a map.
++		const root = this.vitest.vite.config.root;
++		if (meta.worktreeRoot && meta.worktreeRoot !== root) {
++			const old = meta.worktreeRoot + "/";
++			if (!meta.file?.startsWith(old) || !meta.id?.startsWith(old) || code.includes(old)) return;
++			if (extractSourceMap(code)?.sources?.some((source) => source?.includes(old))) return;
++			// Concurrent readers share fileResult. Leave the original metadata untouched.
++			meta = { ...meta, file: root + meta.file.slice(old.length - 1), id: root + meta.id.slice(old.length - 1) };
++			if (stringify(meta).includes(old)) return;
++		}
+ 		debugFs?.(`${y.green("[read]")} ${meta.id} is cached in ${cachedFilePath}`);
+ 		return {
+ 			id: meta.id,
+@@ -7199,6 +7213,7 @@
+ 	async saveCachedModule(cachedFilePath, fetchResult, transformResult, importedUrls = [], mappings = false) {
+ 		if ("code" in fetchResult) {
+ 			const result = {
++				worktreeRoot: this.vitest.vite.config.root,
+ 				file: fetchResult.file,
+ 				id: fetchResult.id,
+ 				url: fetchResult.url,
+@@ -7285,10 +7300,11 @@
+ 				return value;
+ 			});
+ 			// everything in the key that does not depend on the module, as one digest
+-			environmentHash = hash("sha1", (process.env.NODE_ENV ?? "") + this.version + cacheConfig, "hex");
++			environmentHash = hash("sha1", (process.env.NODE_ENV ?? "") + this.version + cacheConfig.replaceAll(config.root, "<root>"), "hex");
+ 			this.fsEnvironmentHashMap.set(environment, environmentHash);
+ 		}
+-		hashString += id + fileContent + environmentHash + coverageAffectsCache;
++		const cacheId = id.startsWith(config.root + "/") ? "<root>" + id.slice(config.root.length) : id;
++		hashString += cacheId + fileContent + environmentHash + coverageAffectsCache;
+ 		const cacheKey = hash("sha1", hashString, "hex");
+ 		let cacheRoot = this.fsCacheRoots.get(vitestConfig);
+ 		if (cacheRoot == null) {
+@@ -11427,6 +11443,7 @@ class Pool {
  	async schedule() {
  		if (this.queue.length === 0 || this.activeTasks.length >= this.maxWorkers) return;
  		const { task, resolver, method } = this.queue.shift();
@@ -28,7 +69,7 @@ index 08c3c116fbf8fe4685b45dee57f0f645b1270d81..08b5ea8e951aae57dcc6ff707fb9b4d2
  		try {
  			let isMemoryLimitReached = false;
  			const runner = this.getPoolRunner(task, method);
-@@ -11484,7 +11488,8 @@ class Pool {
+@@ -11484,7 +11501,8 @@ class Pool {
  				const id = setTimeout(() => this.logger.error(`[vitest-pool]: Timeout terminating ${task.worker} worker for test files ${formatFiles(task)}.`), this.options.teardownTimeout);
  				this.exitPromises.push(runner.stop({ force: resolver.isRejected }).then(() => clearTimeout(id)).catch((error) => this.logger.error(`[vitest-pool]: Failed to terminate ${task.worker} worker for test files ${formatFiles(task)}.`, error)));
  			}

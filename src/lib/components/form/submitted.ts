@@ -20,6 +20,7 @@
  */
 import { toast } from "svelte-sonner";
 
+import { ConnectionFailure } from "#lib/errors/classify.ts";
 import { errorMessage } from "#lib/errors/messages.ts";
 import { m } from "#lib/paraglide/messages.js";
 
@@ -42,8 +43,27 @@ export async function ran(
  * redirected), false when it refused it (its issues show at the fields). `submit` may add
  * `.updates(…)`.
  */
-export async function submitted(submit: () => Promise<boolean>): Promise<boolean> {
+export async function submitted(
+	submit: () => Promise<boolean>,
+	disconnected?: (failure: ConnectionFailure) => void,
+): Promise<boolean> {
 	let accepted = false;
-	await ran(async () => (accepted = await submit()));
+	await ran(async () => {
+		try {
+			accepted = await submit();
+		} catch (error) {
+			// A browser fetch rejection supplies no evidence that the write was
+			// unsent. Only the installed transport can establish that distinction.
+			if (disconnected && error instanceof TypeError) {
+				const failure =
+					error instanceof ConnectionFailure
+						? error
+						: new ConnectionFailure(error.message, "unknown");
+				disconnected(failure);
+				throw failure;
+			}
+			throw error;
+		}
+	});
 	return accepted;
 }

@@ -158,7 +158,7 @@
 										</span>
 									</Table.Cell>
 									{#each report.columns as column (column.id)}
-										{@const fact = unit.facts[column.id]}
+										{const fact = $derived(unit.facts[column.id])}
 										<Table.Cell
 											class={["whitespace-nowrap tabular-nums", toneClass(fact?.tone)]}
 											data-fact={column.id}

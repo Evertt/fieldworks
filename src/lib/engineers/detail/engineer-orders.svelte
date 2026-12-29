@@ -36,7 +36,7 @@
 	</Table.Header>
 	<Table.Body>
 		{#each rows as row (row.id)}
-			{@const value = date(row)}
+			{const value = $derived(date(row))}
 			<Table.Row>
 				<Table.Cell>
 					<div class="flex max-w-56 flex-col">

@@ -65,9 +65,9 @@
 	class={cn(focusRing, "bg-muted/50 hover:bg-muted/70")}
 >
 	{#if selectColumn}
-		{@const pin = pinning.pinned(selectColumn.id)}
-		{@const selectable = group.rows.filter((row) => row.getCanSelect())}
-		{@const selected = selectable.filter((row) => row.getIsSelected()).length}
+		{const pin = $derived(pinning.pinned(selectColumn.id))}
+		{const selectable = $derived(group.rows.filter((row) => row.getCanSelect()))}
+		{const selected = $derived(selectable.filter((row) => row.getIsSelected()).length)}
 		<Table.Cell
 			data-pinned={pin["data-pinned"]}
 			style={pin.style}
@@ -121,10 +121,12 @@
 			</Badge>
 			<span class="sr-only">{m.common_table_group_rows({ count: group.count })}</span>
 			{#each sums as { column, sum } (column.id)}
-				{@const text = m.common_table_group_sum({
-					label: columnLabel(column),
-					sum: column.columnDef.meta!.groupSum!(sum),
-				})}
+				{const text = $derived(
+					m.common_table_group_sum({
+						label: columnLabel(column),
+						sum: column.columnDef.meta!.groupSum!(sum),
+					}),
+				)}
 				<span class="text-sm text-muted-foreground tabular-nums">{text}</span>
 			{/each}
 			{#if group.continued}

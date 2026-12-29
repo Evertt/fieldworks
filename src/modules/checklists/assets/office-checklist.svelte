@@ -214,7 +214,7 @@
 							</legend>
 						{/if}
 						{#each items as point (point.id)}
-							{@const missing = draft.tried && !isAnswered(point)}
+							{const missing = $derived(draft.tried && !isAnswered(point))}
 							<div class="grid gap-2 py-3 md:grid-cols-[1fr_auto]" data-point={point.text}>
 								<div class="flex min-w-0 flex-col gap-2">
 									<p
@@ -247,7 +247,7 @@
 									aria-labelledby={`office-point-${point.id}`}
 								>
 									{#each pointResults as result (result)}
-										{@const Icon = icons[result]}
+										{const Icon = $derived(icons[result])}
 										<Button
 											type="button"
 											variant="outline"

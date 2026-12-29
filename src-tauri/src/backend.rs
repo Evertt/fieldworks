@@ -298,9 +298,13 @@ impl Backend {
             request = request.header(COOKIE, cookies);
         }
         let response = request.send().await.map_err(|error| {
-            // `src/mobile/transport.ts` knows this word: the server was never reached.
-            let unreached = error.is_connect() || error.is_timeout() || error.is_request();
-            format!("{}{error}", if unreached { "unreached: " } else { "" })
+            // Only a failure to connect proves a write didn't reach the server. A timeout
+            // after connecting may have lost the response to a committed change.
+            if error.is_connect() {
+                format!("unconnected: {error}")
+            } else {
+                format!("unreached: {error}")
+            }
         })?;
         self.keep_cookies(response.headers(), &own);
         Ok(response)

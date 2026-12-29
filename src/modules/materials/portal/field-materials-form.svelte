@@ -10,13 +10,14 @@
 
 	import { lineItems, withoutValue } from "#lib/components/form/line-items.svelte.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
-	import { submitted } from "#lib/components/form/submitted.ts";
 	import { label } from "#lib/i18n/index.ts";
+	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { formatQuantity } from "../display.ts";
 	import { materialLabels } from "../labels.ts";
 	import { quantityStep } from "../model.ts";
 	import {
+		checkFieldMaterials,
 		getMyPlaces,
 		getUsableMaterials,
 		saveFieldMaterials as saveMaterials,
@@ -73,18 +74,66 @@
 	);
 
 	const fields = $derived(saveMaterials.fields);
+	// Opening a search adds a blank row. It doesn't mean a part was used.
+	const chosen = $derived(lines.rows.filter((row) => row.materialId));
+	const dirty = $derived(
+		chosen.length !== saved.length ||
+			chosen.some((row, i) => {
+				const was = saved[i];
+				return (
+					row.materialId !== String(was.materialId) ||
+					row.quantity !== was.quantity ||
+					row.locationId !== String(was.locationId ?? "")
+				);
+			}),
+	);
+	const edit = visitForm({
+		label: m.materials_portal_title,
+		detail: () =>
+			chosen.length
+				? chosen
+						.map((line) => {
+							const material = materials.find((item) => String(item.id) === line.materialId);
+							const place = placesFor(line.locationId).find(
+								(item) => String(item.id) === line.locationId,
+							);
+							if (!material) return m.materials_portal_work();
+							return [
+								formatQuantity(line.quantity, material.unit),
+								material.name,
+								place?.name ?? m.materials_warehouse(),
+							].join(" · ");
+						})
+						.join("\n")
+				: m.materials_portal_none_yet(),
+		dirty: () => dirty,
+		pending: () => saveMaterials.pending,
+		canSave: () => chosen.length === lines.rows.length,
+		checkSaved: async () => {
+			await checkFieldMaterials(String(orderId));
+			// A committed save assigned ids to new lines. Keep any newer edit intact.
+			if (!dirty) lines.restart();
+		},
+		discard: () => lines.restart(),
+	});
 </script>
 
 <form
+	{@attach edit.register}
 	{...saveMaterials.enhance(async ({ submit }) => {
-		if (await submitted(submit)) toast.success(m.materials_portal_saved());
+		const sent = JSON.stringify(lines.rows);
+		if (await edit.save(submit)) {
+			// New lines now have server ids. Don't overwrite a later edit while reconciling.
+			if (sent === JSON.stringify(lines.rows)) lines.restart();
+			toast.success(m.materials_portal_saved());
+		}
 	})}
 	class="flex flex-col gap-4"
 >
 	<input {...saveMaterials.fields.id.as("hidden", String(orderId))} />
 	{#each lines.rows as line, index (line.key)}
-		{@const lineFields = fields.lines[index]}
-		{@const unit = units.get(line.materialId)}
+		{const lineFields = $derived(fields.lines[index])}
+		{const unit = $derived(units.get(line.materialId))}
 		<div class="flex flex-col gap-2 rounded-lg border p-3" data-line>
 			<input {...lineFields.id.as("hidden", line.id)} />
 			<MaterialPicker
@@ -153,24 +202,41 @@
 					<Trash2Icon />
 				</Button>
 			</div>
-			<Field.FieldError errors={lineFields.allIssues()} />
+			<Field.FieldError errors={dirty ? lineFields.allIssues() : undefined} />
 		</div>
 	{:else}
 		<p class="text-sm text-muted-foreground">{m.materials_portal_none_yet()}</p>
 	{/each}
-	<Field.FieldError errors={saveMaterials.fields.issues()} />
-	<div class="grid grid-cols-2 gap-2">
+	<Field.FieldError errors={dirty ? saveMaterials.fields.issues() : undefined} />
+	<div class="flex flex-wrap gap-2 [&>button]:grow">
 		<Button
 			type="button"
 			variant="outline"
 			size="lg"
+			class="h-auto min-h-12 whitespace-normal"
 			onclick={() => lines.add({ id: "", materialId: "", quantity: 1, locationId: "" })}
 		>
 			<PlusIcon data-icon="inline-start" />
 			{m.materials_portal_add()}
 		</Button>
-		<SubmitButton size="lg" pending={saveMaterials.pending}>
-			{m.materials_portal_save()}
-		</SubmitButton>
+		{#if edit.uncertain()}
+			<Button
+				type="button"
+				size="lg"
+				class="h-auto min-h-12 whitespace-normal"
+				disabled={edit.checking}
+				onclick={edit.checkSaved}
+			>
+				{m.common_check_saved()}
+			</Button>
+		{:else}
+			<SubmitButton
+				size="lg"
+				class="h-auto min-h-12 whitespace-normal"
+				pending={saveMaterials.pending}
+			>
+				{m.materials_portal_save()}
+			</SubmitButton>
+		{/if}
 	</div>
 </form>

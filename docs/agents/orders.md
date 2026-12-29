@@ -104,15 +104,20 @@ row per engineer's visit or day, with their times, break, travel, distances and 
 `saveOrderTime` and `deleteOrderTime` (`forAnyRole`) serve both the engineer portal and the office's
 order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed work order.
 
-- `order.laborHours`, which prices, invoices and the work check read, is the entries' payable time
-  (work, extra work and correction), added up again on each change. After completion `orders.hoursChanged` reports
-  the new total in the same transaction, without running stock or status rules. An order without entries keeps
-  the number typed in its form; with entries, the form shows it and the server keeps it.
+- `order.laborHours`, which prices, invoices and the work check read, follows recorded labour
+  (work, extra work and correction). Travel alone leaves hours entered on the order intact.
+  The first labour entry replaces entered hours only with the matching preview basis. The
+  form shows the old and new totals on its submit button. Older clients without a preview
+  cannot overwrite an entered amount. The office can still edit it when only travel exists.
+  The form sends the latest displayed `labourBasis()` key on save and the basis shown by
+  the confirmation dialog on delete. The server verifies both inside the transaction.
+  After completion `orders.hoursChanged` reports the new total in the same
+  transaction, without running stock or status rules.
 - The access registry's `order_time` is a part of `order`: the office changes any entry until the
   order is invoiced, the engineer those of the order's engineer (`fieldActions()`'s `time`, also
   once it's completed, for the way back). The customer portal reads none.
 - A new entry starts with `suggestEntry()`: from "Start job" until now or the completion, and the
-  travel from "On my way".
+  travel from "On my way". A new return journey follows the outward time and distance until edited.
 - `logHours` stays for installed apps from before this, and refuses once an order has entries.
 
 ## Colleagues
@@ -151,6 +156,9 @@ the commit; what draws is imported dynamically (it brings pdf-lib). A form that 
 address it showed (`signedMailFields`), and the office's the order's version. An installed app from before
 the attachment sends no customer: its recipients get the link only. An unsigned sign-off is the record's
 `unsigned`, not `signoff`, which older apps show as signed.
+
+The printed order includes photo upload details. The condition module contributes the score
+and customer advice recorded for that visit. Both use the viewer’s permitted data.
 
 ## Photos
 

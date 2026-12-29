@@ -49,6 +49,13 @@ monteur, foto's en opmerkingen). Wat uit een antwoord volgt, is al ingevuld: de 
 adres en de contactpersoon daarvan, een tijd op de gekozen dag, en de laatste dag. Met de terugknop
 van de browser, of door te vegen, ga je een stap terug. Het formulier van het kantoor zelf heeft op de telefoon dezelfde stappen.
 
+In de planner kun je meteen een **Nieuwe opdracht** invullen. Open **Onvoltooide opdrachten**
+en kies **Verdergaan** om een concept af te maken.
+Met **Concept verwijderen** gooi je het weg. Je kunt verder zolang de planner open blijft.
+Voeg de foto's opnieuw toe als je terugkomt. Valt de verbinding weg bij het aanmaken? Probeer het
+opnieuw met dezelfde gegevens. Als de opdracht al is aangemaakt, krijg je hetzelfde nummer terug.
+Met **Opdracht opnieuw openen** haal je de gegevens opnieuw op.
+
 **Meer** leidt naar al het andere van het kantoor: elk onderdeel van het menu, de scanner voor QR-codes
 en, voor eigenaren en beheerders, de instellingen. Bij een opdracht of klant opent **Alles van deze
 opdracht** (of **klant**) de volledige pagina op kantoor.
@@ -69,8 +76,8 @@ onderaan het scherm omhoog en sluit als je het omlaag trekt. De balken maken pla
 (op Android schuiven ze weg, op een iPhone worden ze klein), en komen terug als je omhoog scrolt. Op een iPhone zijn de balken van matglas,
 op Android zien ze eruit als die van Android zelf. Een opdracht van de monteur is er korter dan in de
 browser: de belangrijkste knop blijft onderaan het scherm staan, en de tijd, materialen, foto's,
-chat en notities openen elk als een eigen pagina. Een gezette handtekening staat er nog als je
-teruggaat naar de opdracht.
+chat en notities openen elk als een eigen pagina. Controleer de namen en teken allebei op hetzelfde scherm.
+Kies daarna **Klus afronden**.
 
 ## Het monteursportaal
 

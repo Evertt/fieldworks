@@ -407,12 +407,17 @@ describe("in a server-side table", () => {
 		expect(run).toHaveBeenCalledWith({ matching: where }, undefined);
 	});
 
-	test("unselecting a row goes back to the selected ones", async () => {
-		render(Harness, { jobs, actions: [close()], matching });
+	test("reselecting a row only restores the loaded selection, not all matches", async () => {
+		const run = vi.fn(async () => done());
+		render(Harness, { jobs, actions: [close(run)], matching });
 		await page.getByRole("checkbox", { name: "Select all loaded rows" }).click();
 		await bar().getByRole("button", { name: "Select all 40 matching" }).click();
 		await select("Pump check");
 		await expect.element(bar().getByText("2 selected")).toBeVisible();
+		await select("Pump check");
+		await expect.element(bar().getByText("3 selected")).toBeVisible();
+		await bar().getByRole("button", { name: "Close" }).click();
+		expect(run).toHaveBeenCalledWith({ ids: [1, 2, 3] }, undefined);
 	});
 
 	test("an action that can't act on all matching rows is disabled for them", async () => {

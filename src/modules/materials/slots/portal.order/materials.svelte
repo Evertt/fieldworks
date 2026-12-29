@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
+	import { signedRows, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { formatQuantity } from "../../display.ts";
 	import LooseParts from "../../loose/loose-parts.svelte";
@@ -16,6 +17,11 @@
 	let looseParts = $state<ReturnType<typeof LooseParts>>();
 
 	const data = $derived(await getFieldMaterials(number));
+	// A stock transfer or a fresh line id doesn't change what was used.
+	watchSignedWork(m.portal_materials_changed, () => [
+		signedRows(data.lines, (line) => [line.materialId, line.name, line.unit, line.quantity]),
+		signedRows(data.loose, (part) => [part.name, part.unit, part.quantity]),
+	]);
 	// The order's lines saved, here or by the office.
 	refreshOnRecordChange(
 		() => ({ type: "order", id }),

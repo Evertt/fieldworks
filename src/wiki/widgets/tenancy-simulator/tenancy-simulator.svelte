@@ -111,7 +111,7 @@
 				</Table.Header>
 				<Table.Body>
 					{#each rows as order (order.id)}
-						{@const leaked = order.organization !== tenant}
+						{const leaked = $derived(order.organization !== tenant)}
 						<Table.Row data-leak={leaked || undefined} class={leaked ? "bg-destructive/5" : ""}>
 							<Table.Cell class="font-mono">{order.id}</Table.Cell>
 							<Table.Cell class="hidden font-mono text-xs @md:table-cell">{order.number}</Table.Cell

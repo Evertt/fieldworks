@@ -73,7 +73,7 @@
 				{m.wiki_live_browser()}
 			</text>
 			{#each liveSteps as { id, box: name }, index (id)}
-				{@const state = index < current ? "done" : index === current ? "current" : "next"}
+				{const state = $derived(index < current ? "done" : index === current ? "current" : "next")}
 				{#if index > 0}
 					<path
 						d="M {left(index) - box.gap + 2} {box.top + box.height / 2} h {box.gap - 6}"

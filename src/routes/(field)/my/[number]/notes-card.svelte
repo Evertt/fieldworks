@@ -6,17 +6,37 @@
 	import { toast } from "svelte-sonner";
 
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
-	import { ran, submitted } from "#lib/components/form/submitted.ts";
+	import { ran } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import { formatNumber } from "#lib/i18n/index.ts";
 	import { NotesList } from "#lib/orders/components.ts";
+	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { enqueue } from "../../note-outbox.ts";
 	import { addNote, type getMyOrder } from "../portal.remote.ts";
 
 	type Note = Awaited<ReturnType<typeof getMyOrder>>["notes"][number];
 
+	// Kit qualifies the input's name. Take the value from the field, and only clear
+	// that exact edit once the server or the device has acknowledged it.
+	function noteDraft(form: HTMLFormElement) {
+		const value = addNote.fields.text.value();
+		return {
+			text: value?.trim(),
+			clear() {
+				if (form.isConnected && addNote.fields.text.value() === value) form.reset();
+			},
+		};
+	}
+
 	let saving = $state(false);
+	const edit = visitForm({
+		part: "notes",
+		label: () => m.portal_notes(),
+		pending: () => saving || addNote.pending,
+		dirty: () => !!addNote.fields.text.value()?.trim(),
+		discard: () => addNote.fields.text.set(""),
+	});
 	let {
 		owner,
 		number,
@@ -38,10 +58,12 @@
 
 {#snippet addForm()}
 	<form
+		{@attach edit.register}
 		{...addNote.enhance(async ({ element, submit }) => {
 			if (saving) return;
-			if (await submitted(submit)) {
-				element.reset();
+			const draft = noteDraft(element);
+			if (await edit.save(submit)) {
+				draft.clear();
 				toast.success(m.portal_note_added());
 			}
 		})}
@@ -66,11 +88,13 @@
 		{#if __MOBILE_BACKEND__ && owner}
 			<Button
 				type="button"
+				class="h-auto min-h-12 whitespace-normal"
 				disabled={saving || !!addNote.pending}
 				onclick={async (event) => {
 					const form = event.currentTarget.closest("form");
 					if (!owner || !form || saving) return;
-					const text = String(new FormData(form).get("text") ?? "").trim();
+					const draft = noteDraft(form);
+					const text = draft.text;
 					if (!text) {
 						toast.error(m.portal_note_required());
 						return;
@@ -84,7 +108,7 @@
 						enqueue({ owner, id: String(orderId), number, text }),
 						m.portal_queue_storage(),
 					);
-					if (saved && String(new FormData(form).get("text") ?? "").trim() === text) form.reset();
+					if (saved) draft.clear();
 					saving = false;
 				}}>{m.portal_queue_save()}</Button
 			>

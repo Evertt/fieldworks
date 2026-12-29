@@ -41,7 +41,7 @@ const config: KnipConfig = {
 		"scripts/my24/check-pages.ts",
 		// Mutation testing (`pnpm test:mutation`): its config, and the Vitest config that names.
 		"mutator.config.ts",
-		"src/tests/mutation/{vite.config,seed}.ts",
+		"src/tests/mutation/{vitest.config,seed}.ts",
 		// The Worker on Cloudflare (`wrangler.jsonc`'s `main`), its migrations' config (run by
 		// drizzle-kit through `scripts/db-generate.ts`) and its export script, run by hand.
 		"cloudflare/{entry,drizzle.config,export-database,upload-database}.ts",

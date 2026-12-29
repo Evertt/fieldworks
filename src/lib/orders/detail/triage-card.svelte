@@ -138,7 +138,7 @@
 	{/if}
 
 	{#if triage.slot}
-		{@const slot = triage.slot}
+		{const slot = $derived(triage.slot)}
 		<div>
 			<Button
 				variant="secondary"

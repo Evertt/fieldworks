@@ -53,6 +53,8 @@ beforeAll(async () => {
 		[organizationId("south")],
 	);
 	expect([me, theirs, southern].every(Boolean)).toBe(true);
+	// This fixture can take a first labour entry without replacing entered hours.
+	await rows('update "order" set labor_hours = 0 where id = ?', [theirs.id]);
 });
 
 test("an engineer put on another's order works on it with them", async () => {

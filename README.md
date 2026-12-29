@@ -178,12 +178,23 @@ quotation, an invoice, a purchase order or a signed work order is told it didn't
 
 ## Testing
 
+`pnpm run check` and CI generate the app, check formatting and lint, and use `tsrs`
+for type checks. The app runs through `svelte-check` and the Worker runs directly
+through `tsrs`. See [the testing guide](docs/agents/tests.md) for caching and checker upgrades.
+
 ```sh
-pnpm test          # everything, once
-pnpm test:unit     # unit and component tests, in watch mode
+pnpm test:fast     # core workflows on a seeded database, no browser or production build
+pnpm test:unit     # all unit, server and browser component tests, once
+pnpm test          # the full suite, including end-to-end tests
 pnpm test:e2e      # end-to-end tests only
 pnpm test:mutation # changes the code in small ways: which changes does no test notice?
 ```
+
+Use `pnpm test:fast` during development. It covers customers, order entry and planning, field
+work and invoicing through the server, including orders with the same number in two tenants.
+Run the specs for what you change too. CI runs the full suite on each code push. To run it
+locally, use `flock /tmp/fieldworks-tests.lock pnpm test` (macOS, `lockf -k /tmp/fieldworks-tests.lock pnpm test`).
+Use the same lock for any end-to-end run. Set `TZ=Europe/Amsterdam` if you're in another time zone.
 
 The browser tests use Playwright's own Chromium, which `pnpm install` downloads (or run
 `pnpm exec playwright install chromium`).

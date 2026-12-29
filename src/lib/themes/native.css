@@ -1012,7 +1012,9 @@
 	transition: translate var(--bar-ease);
 }
 
-[data-bars="small"]
+/* Keep the exit and actions on detail pages in place, even as the bottom tabs
+   shrink. A tap on Back should work on the first attempt at any scroll position. */
+[data-compact-header]
 	:is(
 		[data-bar-actions],
 		[data-bar-home],
@@ -1024,32 +1026,32 @@
 	scale: 0.7;
 	pointer-events: none;
 }
-[data-bars="small"][data-app="ios"] [data-phone-header] [data-bar-actions],
-[data-bars="small"][data-app="ios"] [data-phone-header] [data-back] {
+[data-compact-header][data-app="ios"] [data-phone-header] [data-bar-actions],
+[data-compact-header][data-app="ios"] [data-phone-header] [data-back] {
 	pointer-events: none;
 }
-[data-bars="small"][data-app="ios"] [data-phone-header="page"] {
+[data-compact-header][data-app="ios"] [data-phone-header="page"] {
 	translate: 0 -1.25rem;
 }
-[data-bars="small"][data-app="ios"] [data-bar-title] {
+[data-compact-header][data-app="ios"] [data-bar-title] {
 	/* In the middle of the screen, now that the buttons beside it are gone. */
 	translate: 1.375rem 0.25rem;
 	scale: 0.8;
 	pointer-events: auto;
 }
 /* With the search there are three. */
-[data-bars="small"][data-app="ios"]
+[data-compact-header][data-app="ios"]
 	[data-phone-header]:has([aria-keyshortcuts])
 	[data-bar-title][data-bar-title] {
 	translate: 2.75rem 0.25rem;
 }
-[data-bars="small"][data-app="android"] [data-phone-header] {
+[data-compact-header][data-app="android"] [data-phone-header] {
 	translate: 0 -4rem;
 }
-[data-bars="small"][data-app="android"] [data-bar-title] {
+[data-compact-header][data-app="android"] [data-bar-title] {
 	opacity: 0;
 }
-[data-bars="small"] .app-bar {
+[data-compact-header] .app-bar {
 	translate: 0 -1.75rem;
 }
 [data-app] .app-bar h1 {
@@ -1062,32 +1064,32 @@
 		scale var(--bar-ease),
 		opacity 0.15s 0.2s;
 }
-[data-bars="small"] [data-app-bar-subtitle] {
+[data-compact-header] [data-app-bar-subtitle] {
 	transition:
 		translate var(--bar-ease),
 		scale var(--bar-ease),
 		opacity 0.08s;
 }
-[data-bars="small"] .app-bar h1 {
+[data-compact-header] .app-bar h1 {
 	translate: 0 0.875rem;
 	scale: 0.75;
 }
-[data-bars="small"] .app-bar:not(:has([data-app-bar-back])) h1 {
+[data-compact-header] .app-bar:not(:has([data-app-bar-back])) h1 {
 	scale: 0.55;
 }
-[data-bars="small"] .app-bar:has([data-app-bar-subtitle]) {
+[data-compact-header] .app-bar:has([data-app-bar-subtitle]) {
 	translate: 0 -2rem;
 }
-[data-bars="small"] .app-bar:has([data-app-bar-subtitle]) h1 {
+[data-compact-header] .app-bar:has([data-app-bar-subtitle]) h1 {
 	translate: 0 1.375rem;
 }
-[data-bars="small"] .app-bar:has([data-app-bar-subtitle]):not(:has([data-app-bar-back])) {
+[data-compact-header] .app-bar:has([data-app-bar-subtitle]):not(:has([data-app-bar-back])) {
 	translate: 0 -2.625rem;
 }
-[data-bars="small"] .app-bar:has([data-app-bar-subtitle]):not(:has([data-app-bar-back])) h1 {
+[data-compact-header] .app-bar:has([data-app-bar-subtitle]):not(:has([data-app-bar-back])) h1 {
 	translate: 0 1.6875rem;
 }
-[data-bars="small"][data-app="android"] .app-bar.app-bar {
+[data-compact-header][data-app="android"] .app-bar.app-bar {
 	translate: 0 calc(var(--safe-area-top) - 100%);
 
 	& > div {
@@ -1095,10 +1097,10 @@
 	}
 }
 /* What sticks under the header moves along with it. */
-:root[data-bars="small"]:has([data-phone-header]) {
+:root[data-compact-header]:has([data-phone-header]) {
 	--app-bar-height: calc(var(--safe-area-top) + 2.25rem);
 }
-:root[data-app="android"][data-bars="small"]:has([data-phone-header]) {
+:root[data-app="android"][data-compact-header]:has([data-phone-header]) {
 	--app-bar-height: var(--safe-area-top);
 }
 [data-app] .sticky.top-\(--app-bar-height\) {

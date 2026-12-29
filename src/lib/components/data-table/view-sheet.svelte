@@ -55,7 +55,7 @@
 				<h3 id="{id}-sort" class="section-label">{m.common_table_sort_by()}</h3>
 				<div class="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto p-1" data-filter-chips>
 					{#each sortable as column (column.id)}
-						{@const sorted = column.getIsSorted()}
+						{const sorted = $derived(column.getIsSorted())}
 						<!-- Again turns it around. -->
 						<button
 							type="button"

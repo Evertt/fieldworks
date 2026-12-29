@@ -104,7 +104,7 @@
 					</Table.Header>
 					<Table.Body>
 						{#each tokens as token (token.id)}
-							{@const revoke = revokeIntegrationToken.for(String(token.id))}
+							{const revoke = $derived(revokeIntegrationToken.for(String(token.id)))}
 							<Table.Row data-token={token.name}>
 								<Table.Cell class="font-medium">{token.name}</Table.Cell>
 								<Table.Cell><code class="text-xs">{token.prefix}…</code></Table.Cell>

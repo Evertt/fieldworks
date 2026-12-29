@@ -44,6 +44,13 @@ export const getFieldMaterials = forEngineers.query(v.string(), async (number) =
 	return { orderId: found.id, canChange: fieldActions(found.status).work, lines, loose };
 });
 
+/** Refresh on the server after a lost save response. The POST cannot be served from
+ * the phone's cached GETs. No lines are submitted or stock moved. */
+export const checkFieldMaterials = forEngineers.command(id(), async (orderId) => {
+	const found = await findEngineerOrder(db, { id: orderId });
+	await Promise.all([getFieldMaterials(found.number).refresh(), getMyPlaces().refresh()]);
+});
+
 /** The materials an engineer can use on a job, by name. */
 export const getUsableMaterials = forEngineers.query(async () => {
 	return db

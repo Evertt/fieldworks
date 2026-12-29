@@ -16,6 +16,7 @@ import { accessRules } from "#lib/access/extensions.ts";
 import { siteSummary } from "#lib/customers/extensions.ts";
 import { figures, timeline } from "#lib/equipment/extensions.ts";
 import { daily, sweeps } from "#lib/jobs/extensions.ts";
+import { workOrderParts } from "#lib/orders/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import {
 	checklistCompleted,
@@ -33,7 +34,7 @@ import {
 	componentsOfUnits,
 } from "./checklist-components.ts";
 import { componentArticles } from "./components.ts";
-import { recordChecklistConditions } from "./conditions.ts";
+import { recordChecklistConditions, conditionWorkOrder } from "./conditions.ts";
 import { sweepConditionPhotos } from "./photos.ts";
 import { conditionSiteSummary } from "./site-summary.ts";
 import { conditionFigures, conditionTimeline } from "./timeline.ts";
@@ -43,6 +44,7 @@ export default defineServerModule("condition", [
 	contribute(daily, planCriticalUnits),
 	contribute(siteSummary, conditionSiteSummary),
 	contribute(checklistCompleted, recordChecklistConditions),
+	contribute(workOrderParts, conditionWorkOrder),
 	contribute(pointArticles, componentArticles),
 	contribute(unitComponents, componentsOfUnits),
 	contribute(componentScores, componentScoresOf),

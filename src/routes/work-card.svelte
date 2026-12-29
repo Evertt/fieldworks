@@ -54,7 +54,7 @@
 			>
 		</div>
 		<div class="flex flex-col gap-0.5" data-card="row">
-			<span class="truncate font-medium" data-card="name">{order.customer.name}</span>
+			<span class="font-medium wrap-anywhere" data-card="name">{order.customer.name}</span>
 			<span class="flex items-center gap-1 text-sm text-muted-foreground" data-card="place">
 				<MapPinIcon class="size-3.5 shrink-0" />
 				<span class="truncate">{order.customer.city}</span>

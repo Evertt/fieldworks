@@ -16,18 +16,21 @@
 -->
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import InfoIcon from "@lucide/svelte/icons/info";
-	import { type Snippet, tick, untrack } from "svelte";
+	import { onMount, type Snippet, tick, untrack } from "svelte";
 
 	import Callout from "#lib/components/callout.svelte";
 	import FilterChips from "#lib/components/filter-chips.svelte";
 	import { footBar } from "#lib/components/foot-bar.ts";
 	import FormField from "#lib/components/form/form-field.svelte";
+	import type { ContinueForm, FormDraft } from "#lib/components/form/form-snapshot.ts";
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import RecordForm from "#lib/components/form/record-form.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
+	import { ran } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import StepBar from "#lib/components/step-bar.svelte";
 	import { currentDay, isDay } from "#lib/dates.ts";
@@ -37,15 +40,17 @@
 	import { orderPriorities } from "#lib/models.ts";
 	import { isOneOf } from "#lib/one-of.ts";
 
-	import type { createOrder, getOrderFormOptions } from "../order.remote.ts";
+	import { type createOrder, getOrderFormOptions } from "../order.remote.ts";
 	import { getOrderTypes } from "../type-settings/type-settings.remote.ts";
 	import { offeredOrderTypes } from "../types.ts";
 	import PhotoPicker from "../ui/photo-picker.svelte";
 	import { chosenUnitIds } from "./chosen-units.ts";
 	import ContactStep from "./contact-step.svelte";
 	import { engineerOptions } from "./engineer-options.ts";
+	import { available, currentOrderDrafts, type OrderDraft } from "./order-drafts.ts";
 	import { orderFormPreflight } from "./order-schema.ts";
 	import {
+		orderChanges,
 		firstRefusedStep,
 		moveInTrail,
 		type OrderStep,
@@ -63,7 +68,7 @@
 		on,
 		parts,
 	}: {
-		form: typeof createOrder;
+		form: Omit<typeof createOrder, "for">;
 		options: Awaited<ReturnType<typeof getOrderFormOptions>>;
 		prefill?: OrderPrefill;
 		cancelHref: string;
@@ -74,7 +79,99 @@
 	} = $props();
 
 	const fields = $derived(form.fields);
+	const drafts = untrack(() =>
+		on === "planner" && options.draftOwner ? currentOrderDrafts() : undefined,
+	);
+	let offered = $state.raw<OrderDraft[]>([]);
+	const choices = $derived(offered.filter((item) => drafts?.open(item.key)));
+	let checking = $state(false);
+	let shrinking = $state(false);
+	let restore: (form: FormDraft) => void;
+	const continuation: ContinueForm = {
+		connect: (resume) => (restore = resume),
+		allow(draft) {
+			const key = draft.input?.clientKey;
+			if (typeof key !== "string" || !drafts?.open(key)) return false;
+			offered = [];
+			return true;
+		},
+		keep(draft) {
+			const key = draft.input?.clientKey;
+			if (!drafts || typeof key !== "string" || opening || !customer) return;
+			if (
+				step === 1 &&
+				!fields.customerId.value() &&
+				!fields.siteId.value() &&
+				!fields.contactName.value() &&
+				!fields.contactPhone.value() &&
+				!fields.contactEmail.value()
+			)
+				return;
+			// Materialize defaults inherited from the starting URL. Nothing from this
+			// order needs to be put into a URL when it is opened again.
+			const input = { ...draft.input, customerId, siteId, equipmentIds: chosenUnits.map(String) };
+			drafts.keep({
+				key,
+				owner: options.draftOwner,
+				step,
+				customerId,
+				siteId,
+				unitIds: chosenUnits,
+				form: { ...draft, input },
+			});
+		},
+	};
 	const types = $derived(offeredOrderTypes(await getOrderTypes()));
+	let opening = $state(false);
+	let unconfirmed = $state(false);
+	const planner = $derived(on === "planner" && !!options.draftOwner);
+
+	// A receipt arriving after the planner moved on may close its own draft,
+	// but must not navigate away from what the planner is doing now.
+	let active = true;
+	onMount(() => () => {
+		active = false;
+	});
+
+	// Part of the existing form snapshot. An interrupted create retries this operation
+	// even after navigating away. Older servers continue to use their normal redirect.
+	onMount(() => {
+		if (!drafts || fields.clientKey.value()) return;
+		fields.clientKey.set(crypto.randomUUID());
+		if (!prefill) offered = drafts.list(options.draftOwner);
+	});
+
+	async function resume(draft: OrderDraft) {
+		checking = true;
+		const refreshed = await ran(() => getOrderFormOptions().refresh());
+		await tick();
+		checking = false;
+		if (!refreshed || !drafts?.open(draft.key) || !available(draft, options)) return;
+		restore(draft.form);
+		await tick();
+		if (!choices.length) show(Math.min(draft.step, reachable));
+	}
+
+	function discard(key: string) {
+		drafts?.close(key);
+	}
+
+	async function openCreated() {
+		const number = form.result?.number;
+		if (!number || !planner) return;
+		const key = fields.clientKey.value();
+		if (key) drafts?.close(key);
+		if (!active) return;
+		opening = true;
+		unconfirmed = false;
+		const path = resolve("/(planner)/planner/[number]", { number });
+		if (drafts) drafts.created = number;
+		// All shallow wizard steps share one navigation. Replacing just its final
+		// entry makes Kit treat Back from the detail as a step within the detail:
+		// the URL says /new while the old order stays visible. Start a real
+		// navigation. The closed key above prevents restoring the submitted form.
+		await goto(path);
+	}
 
 	// --- What's answered, and what follows from it ---------------------------------------------
 	const customerId = $derived(fields.customerId.value() ?? prefill?.customerId ?? "");
@@ -109,19 +206,7 @@
 		),
 	);
 
-	function chooseSite(id: string) {
-		fields.siteId.set(id);
-		// Another site has its own units and contact.
-		fields.equipmentIds.set([]);
-		fields.contactName.set("");
-		fields.contactPhone.set("");
-		fields.contactEmail.set("");
-	}
-
-	function chooseCustomer(id: string) {
-		fields.customerId.set(id);
-		chooseSite("");
-	}
+	const { chooseSite, chooseCustomer, planOn, lastOn } = orderChanges(() => fields);
 
 	const today = currentDay();
 	const days = [
@@ -129,24 +214,6 @@
 		{ value: today.toString(), label: m.orders_steps_today() },
 		{ value: today.add({ days: 1 }).toString(), label: m.orders_steps_tomorrow() },
 	];
-
-	function planOn(next: string) {
-		fields.scheduledFor.set(next);
-		if (!next) {
-			fields.scheduledTime.set("");
-			fields.untilTime.set("");
-		} else if (!fields.scheduledTime.value()) {
-			fields.scheduledTime.set("08:00");
-		}
-		// A last day before the first follows it again.
-		const last = fields.scheduledUntil.value();
-		if (last && (!next || last < next)) fields.scheduledUntil.set("");
-	}
-
-	function lastOn(next: string) {
-		fields.scheduledUntil.set(next);
-		if (next && next !== day && !untilTime) fields.untilTime.set("17:00");
-	}
 
 	// --- The steps -----------------------------------------------------------------------------
 	const complete = $derived<Record<OrderStep, boolean>>({
@@ -199,7 +266,7 @@
 	});
 
 	function show(to: number) {
-		if (to === step) return;
+		if (to === step || form.pending || opening) return;
 		const move = moveInTrail(trail, to);
 		if ("back" in move) {
 			history.go(-move.back);
@@ -240,18 +307,59 @@
 	});
 </script>
 
+{#if choices.length && !customer && step === 1}
+	<details data-order-drafts>
+		<summary class="cursor-pointer py-3 font-medium text-primary"
+			>{m.orders_drafts_title()} · {choices.length}</summary
+		>
+		<div class="flex flex-col gap-4 pb-4">
+			<p class="text-sm text-muted-foreground">{m.orders_drafts_session()}</p>
+			{#each choices as item (item.key)}
+				<div class="flex flex-col gap-3 rounded-xl border bg-card p-4">
+					{#if available(item, options)}
+						<h3 class="font-semibold wrap-anywhere">
+							{options.customers.find((customer) => String(customer.id) === item.customerId)?.name}
+						</h3>
+						{#if typeof item.form.input?.description === "string"}
+							<p class="line-clamp-2 wrap-anywhere">{item.form.input.description}</p>
+						{/if}
+						<p class="text-sm text-muted-foreground">{texts[orderSteps[item.step - 1]].name}</p>
+						<Button type="button" disabled={checking} class="min-h-12" onclick={() => resume(item)}>
+							{m.orders_draft_resume()}
+						</Button>
+					{:else}
+						<p role="alert">{m.orders_draft_invalid()}</p>
+					{/if}
+					<Button
+						type="button"
+						disabled={checking}
+						variant="ghost"
+						onclick={() => discard(item.key)}>{m.orders_draft_discard()}</Button
+					>
+				</div>
+			{/each}
+		</div>
+	</details>
+{/if}
 <div class="flex flex-1 scroll-mt-24 flex-col" data-touch data-order-step={step} bind:this={top}>
 	<RecordForm
 		{form}
-		snapshot="order"
+		snapshot={drafts ? `order:${options.draftOwner}` : "order"}
+		continuation={drafts ? continuation : undefined}
 		submitLabel={m.orders_create()}
 		done={m.orders_created()}
+		onaccepted={openCreated}
+		onfailed={() => (unconfirmed = planner)}
 		preflight={orderFormPreflight}
 		multipart
 		steps
 		{cancelHref}
 	>
 		<input {...fields.on.as("hidden", on)} />
+		{#if planner}
+			<input {...fields.clientKey.as("hidden", fields.clientKey.value() ?? "")} />
+			<input {...fields.draftOwner.as("hidden", options.draftOwner)} />
+		{/if}
 		<input {...fields.customerId.as("hidden", customerId)} />
 		<input {...fields.siteId.as("hidden", siteId)} />
 		<input {...fields.status.as("hidden", day ? "scheduled" : "quote")} />
@@ -375,7 +483,10 @@
 				{day}
 				until={isDay(lastDay) ? lastDay : undefined}
 			/>
-			<PhotoPicker field={fields.photos} />
+			<PhotoPicker field={fields.photos} bind:shrinking />
+			{#if fields.photos.value()?.length}
+				<p class="text-sm text-muted-foreground" role="status">{m.orders_draft_photos()}</p>
+			{/if}
 			<TextField field={fields.planningRemarks} label={m.orders_planning_remarks()} multiline />
 			<TextField field={fields.customerRemarks} label={m.orders_customer_remarks()} multiline />
 			<TextField field={fields.purchaseNumber} label={m.orders_purchase_number()} />
@@ -405,6 +516,9 @@
 				]}
 				{@attach footBar}
 			>
+				{#if unconfirmed && !form.pending}
+					<p class="text-sm font-medium" role="status">{m.orders_creation_unknown()}</p>
+				{/if}
 				{#if problems}
 					<p class="text-sm font-medium text-destructive" role="status">
 						{m.common_form_problems({ count: problems })}
@@ -441,7 +555,7 @@
 					<!-- Always there, to find a refused field on another step; off, so Enter sends nothing early. -->
 					<SubmitButton
 						pending={form.pending}
-						disabled={!last}
+						disabled={!last || opening || shrinking}
 						size="lg"
 						class={["h-12 flex-1", !last && "hidden"]}
 					>

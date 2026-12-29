@@ -1,0 +1,17 @@
+name: Set up Fieldworks tests
+description: Restore the generated messages before the install runs prepare
+runs:
+  using: composite
+  steps:
+    # Match compile-messages in vite.config.ts. Only skip compilation on an exact hit.
+    - id: messages
+      uses: actions/cache@v6
+      with:
+        path: src/lib/paraglide
+        key: messages-node24-${{ hashFiles('pnpm-lock.yaml', 'vite.config.ts', 'scripts/paraglide.ts', 'scripts/generate.ts', 'project.inlang/settings.json', 'messages/**/*.json', 'src/modules/*/messages/**/*.json') }}
+    - uses: voidzero-dev/setup-vp@v1.21.2
+      env:
+        PARAGLIDE_PREBUILT: ${{ steps.messages.outputs.cache-hit }}
+      with:
+        node-version: "24"
+        cache: true

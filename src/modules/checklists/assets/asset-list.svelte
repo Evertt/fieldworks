@@ -134,7 +134,7 @@
 		{#if pages.rows.length}
 			<ul class="flex flex-col divide-y">
 				{#each pages.rows as asset (asset.id)}
-					{@const unitCurrent = selectedUnit === asset.serialNumber && !selectedComponent}
+					{const unitCurrent = $derived(selectedUnit === asset.serialNumber && !selectedComponent)}
 					<li data-asset={asset.serialNumber}>
 						<a
 							href={pageHref(page.url, {
@@ -160,8 +160,9 @@
 								aria-label={m.checklists_assets_components({ unit: unitTitle(asset) })}
 							>
 								{#each asset.components as part (part.id)}
-									{@const current =
-										selectedUnit === asset.serialNumber && selectedComponent === part.number}
+									{const current = $derived(
+										selectedUnit === asset.serialNumber && selectedComponent === part.number,
+									)}
 									<li>
 										<a
 											href={pageHref(page.url, {

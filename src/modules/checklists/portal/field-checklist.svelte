@@ -18,13 +18,16 @@
 	import { unitTitle } from "#lib/equipment/index.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDateTime, formatNumber } from "#lib/i18n/index.ts";
+	import VisitEdit from "#lib/portal/visit-edit.svelte";
+	import { pointEdits, visitDraft, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
+	import { visitSection } from "#lib/portal/visit-progress.svelte.ts";
 
 	import { fieldChecklist, fieldRejected } from "../api/extensions.ts";
 	import { checklistDraft } from "../detail/checklist-draft.svelte.ts";
 	import ChecklistPoints from "../detail/checklist-points.svelte";
 	import { completerName, pickedResultClasses } from "../display.ts";
 	import { checklistLabels } from "../labels.ts";
-	import { isAnswered, type PointResult, pointResults } from "../model.ts";
+	import { isAnswered, type PointResult, pointResults, rejections } from "../model.ts";
 	import OutcomeBadge from "../ui/outcome-badge.svelte";
 	import { answer, complete, remarkForCustomer, remarkOn } from "./field-checklists.remote.ts";
 
@@ -72,8 +75,74 @@
 		complete,
 	});
 
+	watchSignedWork(m.portal_inspection_changed, () => draft.recorded);
 	const editable = $derived(canChange && checklist.status === "draft");
+	// A remark remains on the customer’s report even if the answer changes.
+	// Keep the field mounted while replacing its last character.
+	let editingRemark = $state<number>();
+	visitDraft({
+		label: () => [unitTitle(checklist.unit), checklist.unit.serialNumber].join(" · "),
+		detail: () => draft.outstanding?.remark || draft.remarks,
+		pending: () => draft.saving > 0 || draft.completing,
+		dirty: () => editable && draft.unconfirmed,
+		get failed() {
+			return draft.failed;
+		},
+		target: () =>
+			document.getElementById(
+				draft.outstanding ? `explain-${draft.outstanding.id}` : `remarks-${checklist.id}`,
+			),
+		submit() {
+			draft.flush();
+			return true;
+		},
+		discard: () => draft.discardRemarks(),
+	});
+	const pending = pointEdits();
+	const edit = $derived(pending(draft.points.map((point) => point.id)));
 	const groups = $derived([...Map.groupBy(draft.points, (point) => point.group)]);
+
+	const progress = $derived(
+		m.checklists_progress({
+			answered: formatNumber(draft.counts.answered),
+			total: formatNumber(draft.counts.total),
+		}),
+	);
+	visitSection(() => {
+		const done = checklist.status === "completed";
+		const rejected = rejections(draft.points);
+		const missing =
+			draft.points.find((point) => point.result === "nok" && !isAnswered(point)) ??
+			draft.points.find((point) => !isAnswered(point));
+		const saving = draft.completing || draft.saving > 0;
+		const detail = done
+			? rejected
+				? m.checklists_rejected_count({ count: rejected })
+				: m.checklists_approved()
+			: saving
+				? m.checklists_saving()
+				: missing
+					? progress
+					: m.checklists_complete();
+		return {
+			id: `checklist-${checklist.id}`,
+			title: [unitTitle(checklist.unit), checklist.unit.serialNumber].join(" · "),
+			detail,
+			warning:
+				!done && draft.problems.unexplained
+					? m.checklists_progress_reason({ count: draft.problems.unexplained })
+					: undefined,
+			state: done ? "ready" : saving ? "saving" : "required",
+			focus: () =>
+				document.getElementById(
+					missing
+						? missing.result === "nok"
+							? `explain-${missing.id}`
+							: `answer-${missing.id}`
+						: `finish-${checklist.id}`,
+				),
+		};
+	});
 
 	async function completeIt() {
 		if (await draft.complete()) {
@@ -98,10 +167,7 @@
 				<OutcomeBadge {checklist} />
 			{:else}
 				<span class="text-sm font-medium tabular-nums" data-progress>
-					{m.checklists_progress({
-						answered: formatNumber(draft.counts.answered),
-						total: formatNumber(draft.counts.total),
-					})}
+					{progress}
 				</span>
 			{/if}
 		</Card.Action>
@@ -119,14 +185,14 @@
 			<ChecklistPoints results={checklist.results} remarks={checklist.remarks} grouped />
 		{:else}
 			{#each groups as [group, items] (group)}
-				<fieldset class="flex flex-col gap-4" data-group={group}>
+				<fieldset class="flex min-w-0 flex-col gap-4" data-group={group}>
 					{#if group}
 						<legend class="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
 							{group}
 						</legend>
 					{/if}
 					{#each items as point (point.id)}
-						{@const missing = draft.tried && !isAnswered(point)}
+						{const missing = $derived(draft.tried && !isAnswered(point))}
 						<div class="flex flex-col gap-2" data-point={point.text}>
 							<p class={["text-sm", missing && "text-destructive"]} id={`point-${point.id}`}>
 								{point.text}
@@ -137,11 +203,15 @@
 								aria-labelledby={`point-${point.id}`}
 							>
 								{#each pointResults as result (result)}
-									{@const Icon = icons[result]}
+									{const Icon = $derived(icons[result])}
 									<Button
+										id={result === "ok" ? `answer-${point.id}` : undefined}
 										type="button"
 										variant="outline"
-										class={["h-12 px-2 text-sm", pickedResultClasses[result]]}
+										class={[
+											"h-auto min-h-12 flex-wrap gap-1 px-1 text-sm",
+											pickedResultClasses[result],
+										]}
 										aria-pressed={point.result === result}
 										onclick={() => draft.setResult(point, result)}
 									>
@@ -150,16 +220,24 @@
 									</Button>
 								{/each}
 							</div>
-							{#if point.result === "nok"}
+							{#if point.result === "nok" || point.remark || editingRemark === point.id}
 								<Textarea
+									id={`explain-${point.id}`}
+									class="scroll-mt-[clamp(3rem,100dvh-42rem,9rem)]"
 									bind:value={() => point.remark ?? "", (value) => draft.setRemark(point, value)}
-									onblur={() => draft.flushRemark(point)}
+									onfocus={() => (editingRemark = point.id)}
+									onblur={() => {
+										editingRemark = undefined;
+										draft.flushRemark(point);
+									}}
 									rows={2}
 									maxlength={500}
 									placeholder={m.checklists_remark_placeholder()}
 									aria-label={m.checklists_remark_label({ point: point.text })}
 									aria-invalid={missing || undefined}
 								/>
+							{/if}
+							{#if point.result === "nok"}
 								{#if missing}
 									<p class="text-sm text-destructive">{m.checklists_remark_required()}</p>
 								{/if}
@@ -188,11 +266,15 @@
 				/>
 			</div>
 			<div class="flex flex-col gap-2">
+				{#if edit}
+					<VisitEdit {edit} />
+				{/if}
 				<Button
+					id={`finish-${checklist.id}`}
 					type="button"
 					size="lg"
 					class="h-12 text-base"
-					disabled={draft.completing}
+					disabled={draft.completing || !!edit?.pending()}
 					onclick={completeIt}
 				>
 					<CircleCheckIcon data-icon="inline-start" />

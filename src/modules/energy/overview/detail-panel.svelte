@@ -78,7 +78,7 @@
 			{#if installations.length}
 				<ul class="flex flex-col gap-2" data-installations>
 					{#each installations as installation (installation.id)}
-						{@const Icon = iconOf(installation.name)}
+						{const Icon = $derived(iconOf(installation.name))}
 						<li class="flex items-center gap-2 text-sm" data-installation={installation.name}>
 							<span
 								class="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-accent-foreground"

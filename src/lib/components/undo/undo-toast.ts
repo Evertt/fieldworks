@@ -39,6 +39,7 @@ import { m } from "#lib/paraglide/messages.js";
 
 import UndoButton from "./undo-button.svelte";
 import UndoDetails from "./undo-details.svelte";
+import { undoOffers, type Running } from "./undo-offers.ts";
 import UndoOpen from "./undo-open.svelte";
 
 /** The command that puts a change back by its token. */
@@ -63,79 +64,16 @@ interface ChangeOptions {
 	updates?: () => RemoteQueryUpdate[];
 }
 
-/** A change that can still be undone. */
-interface Running {
-	token: string;
-	records: number;
-	/** When its offer ends, on this computer's clock (epoch ms). */
-	until: number;
-	updates?: () => RemoteQueryUpdate[];
-	/** Whether its undo is under way. */
-	busy: boolean;
-	timer?: ReturnType<typeof setTimeout>;
-	/** Shows its toast (again). */
-	show: () => void;
-}
+const offers = undoOffers((token) => toast.dismiss(token));
 
-/** The changes that can still be undone, the newest last. */
-const running: Running[] = [];
-/** Every token this document has offered, so none comes back after it was used. */
-const offered = new Map<string, "offered" | "undone">();
-
-/**
- * Keeps `offer` until it ends, once per token: the change's own answer and the shell's question for
- * open offers can both bring it, in either order. Nothing if it ended or was used already, or if
- * nothing can undo it.
- */
-function start(
-	offer: UndoOffer | undefined,
-	{ sentAt, updates }: Pick<ChangeOptions, "sentAt" | "updates">,
-): Running | undefined {
-	if (!offer) return;
-	const until = sentAt + offer.runsFor;
-	const known = running.find((change) => change.token === offer.token);
-	if (known) {
-		// Neither can be later than the server's end, so the later one is the closer.
-		known.until = Math.max(known.until, until);
-		known.updates = updates ?? known.updates;
-		running.sort((a, b) => a.until - b.until);
-		return known;
-	}
-	if (!undo || until <= Date.now() || offered.has(offer.token)) return;
-	const { token, records } = offer;
-	const change: Running = { token, records, until, updates, busy: false, show: () => {} };
-	offered.set(token, "offered");
-	running.push(change);
-	running.sort((a, b) => a.until - b.until);
-	watch(change);
-	return change;
-}
-
-/**
- * Ends `change` when its time is up: by the clock, not svelte-sonner's timer, which waits while the
- * pointer is on the toasts. Looks each second, as a timer stands still while the computer sleeps.
- */
-function watch(change: Running) {
-	const left = change.until - Date.now();
-	if (left <= 0) end(change);
-	else change.timer = setTimeout(() => watch(change), Math.min(left, 1000));
-}
-
-/** Takes `change` off those that can be undone, with its toast. */
-function end(change: Running) {
-	clearTimeout(change.timer);
-	const i = running.indexOf(change);
-	if (i !== -1) running.splice(i, 1);
-	toast.dismiss(change.token);
+function start(offer: UndoOffer | undefined, options: Pick<ChangeOptions, "sentAt" | "updates">) {
+	return undo ? offers.start(offer, options) : undefined;
 }
 
 /** Puts `change` back, once, and says how that went. */
 async function undoChange(change: Running) {
 	const command = undo;
-	if (!command || change.busy || !running.includes(change)) return;
-	if (Date.now() >= change.until) return end(change);
-	change.busy = true;
-	toast.dismiss(change.token);
+	if (!command || !offers.begin(change)) return;
 	let result: BulkResult | undefined;
 	let refused = false;
 	await ran(async () => {
@@ -148,13 +86,11 @@ async function undoChange(change: Running) {
 	}, m.common_undo_failed());
 	if (!result && !refused) {
 		// It didn't get through (the network, a crash): it can be tried again while the offer runs.
-		change.busy = false;
-		if (running.includes(change)) change.show();
+		offers.retry(change);
 		return;
 	}
-	end(change);
+	offers.finish(change, !!result?.done);
 	if (!result) return;
-	if (result.done) offered.set(change.token, "undone");
 	const { link } = result;
 	if (result.done && !result.skipped.length && !result.missing) {
 		show({ tone: "success", title: m.common_undone(), details: [] }, undefined, { link });
@@ -239,8 +175,7 @@ function showExceptions({ skipped = [], missing = 0, final }: Partial<BulkResult
 /** Toasts that a change went through (`message`), with Undo if it offers that (`offer`). */
 export function toastChange(message: string, offer: UndoOffer | undefined, options: ChangeOptions) {
 	const change = start(offer, options);
-	if (offer && (change?.busy || offered.get(offer.token) === "undone"))
-		return showExceptions(options);
+	if (offer && (change?.busy || offers.undone(offer.token))) return showExceptions(options);
 	show({ tone: "success", title: message, details: [] }, change, options);
 }
 
@@ -260,7 +195,7 @@ export function toastBulkResult(
 	} & Pick<ChangeOptions, "sentAt" | "updates">,
 ) {
 	const change = start(result.undo, options);
-	if (result.undo && (change?.busy || offered.get(result.undo.token) === "undone"))
+	if (result.undo && (change?.busy || offers.undone(result.undo.token)))
 		return showExceptions(result);
 	show(summarizeBulkResult(result, done, label), change, result);
 }
@@ -270,9 +205,9 @@ export function toastBulkResult(
  * left, after a reload, but those this document offered already. `sentAt` is when they were asked
  * for (`Date.now()`).
  */
-export function showOpenOffers(offers: (UndoOffer & { label?: string })[], sentAt: number) {
-	for (const { label, ...offer } of offers.toReversed()) {
-		if (offered.has(offer.token)) continue;
+export function showOpenOffers(open: (UndoOffer & { label?: string })[], sentAt: number) {
+	for (const { label, ...offer } of open.toReversed()) {
+		if (offers.seen(offer.token)) continue;
 		const change = start(offer, { sentAt });
 		if (!change) continue;
 		const title =
@@ -285,7 +220,7 @@ export function showOpenOffers(offers: (UndoOffer & { label?: string })[], sentA
 
 /** Undoes the newest change that can still be undone; whether there was one. */
 export function undoNewest(): boolean {
-	const newest = running.findLast((change) => !change.busy && Date.now() < change.until);
+	const newest = offers.newest();
 	if (!newest) return false;
 	void undoChange(newest);
 	return true;

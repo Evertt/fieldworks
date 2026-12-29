@@ -60,8 +60,8 @@
 	</div>
 
 	{#each trips as trip (trip.id)}
-		{@const next = trip.stops.find((stop) =>
-			stop.kind === "unload" ? !stop.podAt : !stop.arrivedAt,
+		{const next = $derived(
+			trip.stops.find((stop) => (stop.kind === "unload" ? !stop.podAt : !stop.arrivedAt)),
 		)}
 		<Card.Root data-driver-trip={trip.number}>
 			<Card.Header>
@@ -72,7 +72,7 @@
 			<Card.Content class="flex flex-col gap-3">
 				<ol class="flex flex-col gap-3">
 					{#each trip.stops as stop (stop.id)}
-						{@const done = stop.kind === "unload" ? !!stop.podAt : !!stop.arrivedAt}
+						{const done = $derived(stop.kind === "unload" ? !!stop.podAt : !!stop.arrivedAt)}
 						<li class="flex gap-2 text-sm">
 							{#if done}
 								<CheckIcon class="mt-0.5 size-4 shrink-0 text-success" />

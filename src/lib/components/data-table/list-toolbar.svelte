@@ -163,7 +163,7 @@
 
 <table.Toolbar {searchLabel} {views} {actions}>
 	{#each shown as { id, range } (id)}
-		{@const settings = settingsOf(id)}
+		{const settings = $derived(settingsOf(id))}
 		{#if range === "dateRange"}
 			<DateRangeFilter
 				columnId={id}

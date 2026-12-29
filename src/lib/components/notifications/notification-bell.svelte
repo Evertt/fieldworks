@@ -196,7 +196,7 @@
 						</h3>
 						<ul class="flex flex-col">
 							{#each group.entries as entry (entry.id)}
-								{@const category = notificationCategories[entry.category]}
+								{const category = $derived(notificationCategories[entry.category])}
 								<li
 									class={cn(
 										// Its record's link covers the row, for a thumb.

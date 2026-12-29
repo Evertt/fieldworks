@@ -56,7 +56,7 @@
 	function allowSwipe() {
 		if (!isIos) return;
 		const overlay = document.querySelector(
-			':is([role="dialog"], [role="alertdialog"], [role="menu"])[data-state="open"]',
+			'dialog[open], :is([role="dialog"], [role="alertdialog"], [role="menu"])[data-state="open"]',
 		);
 		const can = !overlay && (entryAt(stack, index())?.depth ?? 0) > 0;
 		if (can === canSwipe) return;
@@ -68,7 +68,7 @@
 	const openOver = () =>
 		[
 			...document.querySelectorAll<HTMLElement>(
-				':is([data-slot="popover-content"], [role="menu"], [role="listbox"], [data-back-closes])[data-state="open"]',
+				'dialog[open][data-back-closes], :is([data-slot="popover-content"], [role="menu"], [role="listbox"], [data-back-closes])[data-state="open"]',
 			),
 		].at(-1);
 
@@ -83,7 +83,10 @@
 		}
 		takingBack = onBackButtonPress(() => {
 			const open = openOver();
-			if (open) open.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+			if (open instanceof HTMLDialogElement)
+				open.dispatchEvent(new Event("cancel", { cancelable: true }));
+			else if (open)
+				open.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 			else history.back();
 		});
 	}
@@ -102,7 +105,7 @@
 	/** The entry the page before had: one that takes its place has it too. */
 	let leaving: number | undefined;
 	let finishKept: (() => void) | undefined;
-	beforeNavigate(({ type, from, to, cancel }) => {
+	beforeNavigate(({ type, from, to, cancel, complete }) => {
 		// Who has signed in doesn't go back to where they did.
 		if (type === "popstate" && to?.url.pathname === "/login" && from?.url.pathname !== "/login") {
 			cancel();
@@ -110,7 +113,15 @@
 		}
 		leaving = index();
 		// The page before is there at once, as it was, and then brought up to date.
-		if (type === "popstate") finishKept ??= answerFromKept();
+		if (type === "popstate") {
+			const finish = (finishKept ??= answerFromKept());
+			// A form guarding an unfinished edit may cancel Back. No afterNavigate follows.
+			void complete.catch(() => {
+				if (finishKept !== finish) return;
+				finishKept = undefined;
+				finish();
+			});
+		}
 	});
 
 	function fadeIn() {

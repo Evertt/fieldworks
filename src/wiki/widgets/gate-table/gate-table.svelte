@@ -35,7 +35,7 @@
 
 	<ul class="mt-4 divide-y rounded-lg border" aria-label={m.wiki_gate_list({ caller: label })}>
 		{#each gates as gate (gate.name)}
-			{@const result = outcome(gate.name, caller)}
+			{const result = $derived(outcome(gate.name, caller))}
 			<li
 				data-gate={gate.name}
 				data-admitted={result.admitted}

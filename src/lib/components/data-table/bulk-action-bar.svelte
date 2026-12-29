@@ -31,13 +31,8 @@
 	import { formatNumber } from "#lib/i18n/index.ts";
 
 	import BulkActionDialog from "./bulk-action-dialog.svelte";
-	import {
-		applicability,
-		type BulkAction,
-		type BulkResult,
-		type BulkTarget,
-		MAX_BULK_RECORDS,
-	} from "./bulk-actions.ts";
+	import { applicability, type BulkAction, type BulkResult } from "./bulk-actions.ts";
+	import { bulkSelection } from "./bulk-selection.svelte.ts";
 	import { type BulkRow, getRowBulkActions } from "./row-bulk-actions.svelte.ts";
 	import { useTableContext } from "./table.svelte.ts";
 
@@ -62,22 +57,14 @@
 	const selected = $derived(table.getFilteredSelectedRowModel().rows);
 	const rows = $derived(selected.map((row) => row.original));
 
-	/** The key of the rows whose matching rows were all selected, while that's still so. */
-	let matchingKey = $state<string>();
-	const allMatching = $derived(
-		!!matching &&
-			matchingKey === matching.key &&
-			table.getIsAllPageRowsSelected() &&
-			matching.count > selected.length,
-	);
-	const canSelectMatching = $derived(
-		!!matching &&
-			!allMatching &&
-			table.getIsAllPageRowsSelected() &&
-			matching.count > selected.length &&
-			matching.count <= MAX_BULK_RECORDS,
-	);
-	const count = $derived(allMatching ? matching!.count : selected.length);
+	const scope = bulkSelection(() => ({
+		rows: selected,
+		selection: table.atoms.rowSelection.get(),
+		allLoaded: table.getIsAllPageRowsSelected(),
+		matching,
+	}));
+	const allMatching = $derived(scope.allMatching);
+	const count = $derived(scope.count);
 
 	const states = $derived(
 		actions.map((action) => ({ action, ...applicability(action, rows, allMatching) })),
@@ -85,7 +72,6 @@
 	const buttons = $derived(states.length > inline ? states.slice(0, inline - 1) : states);
 	const menu = $derived(states.length > inline ? states.slice(inline - 1) : []);
 
-	let busy = $state(false);
 	/** When the action under way was sent (`toastBulkResult()`). */
 	let sentAt = 0;
 	/**
@@ -112,7 +98,7 @@
 	);
 
 	function clear() {
-		matchingKey = undefined;
+		scope.clear();
 		table.resetRowSelection(true);
 	}
 
@@ -123,7 +109,7 @@
 
 	/** Runs `action` on the selection, or on `row` alone, asking first if it asks. */
 	function ask(action: BulkAction<TData, Where>, applies: number, row?: BulkRow) {
-		if (busy) return;
+		if (scope.busy) return;
 		if (action.confirm || action.parameter) {
 			// A new object, so the dialog starts anew (see `{#key asking}`).
 			asking = { action, count: row ? 1 : count, applies, row };
@@ -143,21 +129,10 @@
 	}
 
 	/** Runs `action` with `value` on the selection, or on `row` alone. */
-	async function perform(action: BulkAction<TData, Where>, value?: string, row?: BulkRow) {
-		const target = (
-			row
-				? { ids: [Number(row.id)] }
-				: allMatching
-					? { matching: matching!.where }
-					: { ids: selected.map((each) => Number(each.id)) }
-		) as BulkTarget<Where>;
-		busy = true;
+	function perform(action: BulkAction<TData, Where>, value?: string, row?: BulkRow) {
+		const target = scope.target(row);
 		sentAt = Date.now();
-		try {
-			return await action.run(target, value);
-		} finally {
-			busy = false;
-		}
+		return scope.run(() => action.run(target, value));
 	}
 
 	/**
@@ -200,8 +175,8 @@
 		}}
 	>
 		<span class="px-2 text-sm font-medium tabular-nums">{label}</span>
-		{#if canSelectMatching}
-			<Button variant="link" size="sm" onclick={() => (matchingKey = matching!.key)}>
+		{#if scope.canSelectMatching}
+			<Button variant="link" size="sm" onclick={scope.selectMatching}>
 				{m.common_bulk_select_all_matching({ count: formatNumber(matching!.count) })}
 			</Button>
 		{/if}
@@ -212,8 +187,8 @@
 		<Tooltip.Provider>
 			<div class="ms-auto flex flex-wrap items-center gap-2">
 				{#each buttons as state (state.action.id)}
-					{@const Icon = state.action.icon}
-					{@const reasonId = `${barId}-${state.action.id}`}
+					{const Icon = $derived(state.action.icon)}
+					{const reasonId = $derived(`${barId}-${state.action.id}`)}
 					<Tooltip.Root disabled={!state.disabled}>
 						<Tooltip.Trigger>
 							{#snippet child({ props })}
@@ -221,7 +196,7 @@
 									{...props}
 									variant={state.action.destructive ? "destructive" : "outline"}
 									size="sm"
-									aria-disabled={state.disabled || busy ? "true" : undefined}
+									aria-disabled={state.disabled || scope.busy ? "true" : undefined}
 									aria-describedby={state.disabled ? reasonId : undefined}
 									class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
 									onclick={() => start(state)}
@@ -243,7 +218,7 @@
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}
-								<Button {...props} variant="outline" size="sm" disabled={busy}>
+								<Button {...props} variant="outline" size="sm" disabled={scope.busy}>
 									{m.common_bulk_more_actions()}
 									<ChevronDownIcon data-icon="inline-end" />
 								</Button>
@@ -251,7 +226,7 @@
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end" class="min-w-52">
 							{#each menu as state (state.action.id)}
-								{@const Icon = state.action.icon}
+								{const Icon = $derived(state.action.icon)}
 								<DropdownMenu.Item
 									disabled={!!state.disabled}
 									variant={state.action.destructive ? "destructive" : "default"}

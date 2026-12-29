@@ -15,7 +15,7 @@
 </script>
 
 {#each tags as tag, i (i)}
-	{@const Icon = icons[tag.tone]}
+	{const Icon = $derived(icons[tag.tone])}
 	<Badge variant={tag.tone} title={tag.detail}>
 		<Icon data-icon="inline-start" />
 		{tag.label}

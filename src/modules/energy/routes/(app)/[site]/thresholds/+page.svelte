@@ -39,7 +39,7 @@
 
 	<ul class="flex flex-col gap-3">
 		{#each data.zones as zone (zone.id)}
-			{@const form = saveEnergyThreshold.for(`${zone.id}-${zone.version}`)}
+			{const form = $derived(saveEnergyThreshold.for(`${zone.id}-${zone.version}`))}
 			<li>
 				<Card.Root size="sm" data-threshold={zone.code}>
 					<Card.Header>

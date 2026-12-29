@@ -18,16 +18,21 @@
 	import { IsMounted, PersistedState } from "runed";
 	import { onMount } from "svelte";
 
-	import { lineAmount } from "#lib/amounts.ts";
 	import AppBar from "#lib/client/app-bar.svelte";
 	import Callout from "#lib/components/callout.svelte";
 	import FilterChips from "#lib/components/filter-chips.svelte";
 	import { footBar } from "#lib/components/foot-bar.ts";
 	import { formatCents, formatDate, formatNumber } from "#lib/i18n/index.ts";
+	import {
+		addSuggested,
+		cartDetails,
+		filterProducts,
+		withQuantity,
+	} from "#modules/parts-shop/client/cart.ts";
 	import Checkout from "#modules/parts-shop/client/checkout.svelte";
 	import { getClientShop } from "#modules/parts-shop/client/client-shop.remote.ts";
 	import ProductCard from "#modules/parts-shop/client/product-card.svelte";
-	import { isOrderable } from "#modules/parts-shop/model.ts";
+	import type { CartLine } from "#modules/parts-shop/model.ts";
 
 	// The props the route passes; this page needs none of them.
 	const _props: { params: RouteParams<"/(customer)/(modules)/parts-shop/portal"> } = $props();
@@ -39,11 +44,7 @@
 	 * session, so it's still there after going to another page, and shown once mounted: the server
 	 * renders it empty, as it can't read it.
 	 */
-	const stored = new PersistedState<{ productId: number; quantity: number }[]>(
-		"parts-shop:cart",
-		[],
-		{ storage: "session" },
-	);
+	const stored = new PersistedState<CartLine[]>("parts-shop:cart", [], { storage: "session" });
 	const mounted = new IsMounted();
 	const cart = $derived(mounted.current ? stored.current : []);
 	let search = $state("");
@@ -53,34 +54,19 @@
 	onMount(() => {
 		const toAdd = Number(page.url.searchParams.get("add"));
 		const product = shop.products.find((each) => each.id === toAdd);
-		const inCart = stored.current.some((line) => line.productId === toAdd);
-		if (product && isOrderable(product) && product.availability !== "on_request" && !inCart) {
-			setQuantity(toAdd, 1);
-		}
+		const lines = stored.current;
+		const next = addSuggested(lines, product);
+		if (next !== lines) stored.current = next;
 	});
 
 	const quantityOf = (productId: number) =>
 		cart.find((line) => line.productId === productId)?.quantity ?? 0;
 
 	function setQuantity(productId: number, quantity: number) {
-		const lines = stored.current;
-		const index = lines.findIndex((line) => line.productId === productId);
-		if (quantity <= 0) {
-			if (index >= 0) lines.splice(index, 1);
-		} else if (index >= 0) lines[index].quantity = quantity;
-		else lines.push({ productId, quantity });
+		stored.current = withQuantity(stored.current, productId, quantity);
 	}
 
-	const shown = $derived.by(() => {
-		const words = search.trim().toLowerCase();
-		return shop.products.filter(
-			(product) =>
-				(category === null || product.categoryId === category) &&
-				(!words ||
-					product.name.toLowerCase().includes(words) ||
-					product.sku.toLowerCase().includes(words)),
-		);
-	});
+	const shown = $derived(filterProducts(shop.products, category, search));
 	const byCategory = $derived(
 		shop.categories
 			.map((each) => ({
@@ -89,16 +75,7 @@
 			}))
 			.filter((each) => each.products.length),
 	);
-	const lines = $derived(
-		cart.flatMap((line) => {
-			const product = shop.products.find((each) => each.id === line.productId);
-			return product ? [{ product, quantity: line.quantity }] : [];
-		}),
-	);
-	const total = $derived(
-		lines.reduce((sum, line) => sum + lineAmount(line.quantity, line.product.price), 0),
-	);
-	const count = $derived(lines.reduce((sum, line) => sum + line.quantity, 0));
+	const { lines, total, count } = $derived(cartDetails(cart, shop.products));
 </script>
 
 <AppBar
@@ -202,6 +179,7 @@
 	<div>
 		<Checkout
 			{lines}
+			{total}
 			available={shop.available}
 			partner={shop.partner}
 			onremove={(productId) => setQuantity(productId, 0)}

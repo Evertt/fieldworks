@@ -43,8 +43,8 @@
 			</Table.Header>
 			<Table.Body>
 				{#each types as setting (setting.type)}
-					{@const Icon = typeDisplay[setting.type].icon}
-					{@const name = label("orderType", setting.type)}
+					{const Icon = $derived(typeDisplay[setting.type].icon)}
+					{const name = $derived(label("orderType", setting.type))}
 					<Table.Row data-order-type={setting.type}>
 						<Table.Cell>
 							<span class="inline-flex items-center gap-1.5 whitespace-nowrap">

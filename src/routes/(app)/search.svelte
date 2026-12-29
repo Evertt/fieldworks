@@ -105,7 +105,7 @@
 			<p class="py-6 text-center text-sm text-muted-foreground" role="status">{status}</p>
 		{/if}
 		{#each groups as group (group.subject)}
-			{@const kind = section(group.section)}
+			{const kind = $derived(section(group.section))}
 			{#if kind}
 				<Command.Group
 					heading={kind.title}
@@ -114,7 +114,7 @@
 					class={cn(search.searching && "opacity-60 transition-opacity")}
 				>
 					{#each group.hits as hit (hit.key)}
-						{@const to = href(group.subject, hit.key)!}
+						{const to = $derived(href(group.subject, hit.key)!)}
 						<Command.LinkItem href={to} value={to}>
 							<kind.icon class="text-muted-foreground" />
 							<span class="grid min-w-0">
@@ -126,7 +126,7 @@
 						</Command.LinkItem>
 					{/each}
 					{#if group.all}
-						{@const all = `${kind.href}${group.all}`}
+						{const all = $derived(`${kind.href}${group.all}`)}
 						<Command.LinkItem href={all} value={all} class="text-muted-foreground">
 							<ArrowRightIcon />
 							{m.common_search_all({ section: kind.title })}

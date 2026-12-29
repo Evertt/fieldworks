@@ -30,26 +30,46 @@ import { Refused } from "#lib/server/refused.ts";
 import { acceptFirst, notEditable } from "../lifecycle.ts";
 import {
 	hoursOf,
-	MAX_WORK_MINUTES,
+	labourBasis,
 	minutesBetween,
 	payableMinutes,
+	recordsLabour,
 	type TimeInput,
-	timeTotals,
 	type Visit,
 } from "../time/time.ts";
 import { findEngineerOrder } from "./field.ts";
 import { refusedWhole, orderHoursChanged } from "./hooks.ts";
 
-/** Whether any time is registered on the order: its hours are then the entries' sum. */
+/** Legacy engineer clients cannot edit the raw total once any time has been registered. */
 export const hasTime = async (runner: Runner, orderId: number) =>
 	!!(await runner.query.orderTime.findFirst({
 		columns: { id: true },
 		where: and(eq(orderTime.orderId, orderId), inTenant(orderTime)),
 	}));
 
+const labourEntries = (runner: Runner, orderId: number) =>
+	runner
+		.select({
+			workMinutes: orderTime.workMinutes,
+			extraMinutes: orderTime.extraMinutes,
+			correctionMinutes: orderTime.correctionMinutes,
+		})
+		.from(orderTime)
+		.where(and(eq(orderTime.orderId, orderId), inTenant(orderTime)));
+
+/** The office can reconcile entered hours while only travel has been registered. */
+export const hasLabour = async (runner: Runner, orderId: number) =>
+	(await labourEntries(runner, orderId)).some(recordsLabour);
+
 /** The order `id` whose time the viewer may change now, in `tx`: a 404, or why it can't change. */
-async function orderToTime(tx: Transaction, id: number) {
-	const columns = { id: true, number: true, status: true, engineerId: true } as const;
+async function orderToTime(tx: Transaction, id: number, expected?: string) {
+	const columns = {
+		id: true,
+		number: true,
+		status: true,
+		engineerId: true,
+		laborHours: true,
+	} as const;
 	if (audienceOf() === "engineer") await findEngineerOrder(tx, { id }, "time");
 	const theirs = await visible("order", "change");
 	const found = orNotFound(
@@ -59,7 +79,9 @@ async function orderToTime(tx: Transaction, id: number) {
 	);
 	if (isAwaitingAcceptance(found.status)) throw new Refused(acceptFirst(found.number));
 	if (!isEditableOrder(found.status)) throw new Refused(notEditable(found.number, "changed"));
-	return found;
+	const basis = labourBasis(found.laborHours, await labourEntries(tx, id));
+	if (expected !== undefined && expected !== basis.key) throw new Refused(m.orders_time_stale());
+	return { ...found, basis, previewed: expected !== undefined };
 }
 
 /** The entry `id` of the order `orderId` that the viewer may change, or a 404. */
@@ -94,11 +116,14 @@ const timeSubjects = (
 /** Sets the order's hours to what its entries add up to. */
 async function addUp(tx: Transaction, found: Awaited<ReturnType<typeof orderToTime>>) {
 	const orderId = found.id;
-	const entries = await tx
-		.select()
-		.from(orderTime)
-		.where(and(eq(orderTime.orderId, orderId), inTenant(orderTime)));
-	const hours = Math.max(0, hoursOf(timeTotals(entries).payable));
+	const entries = await labourEntries(tx, orderId);
+	// Travel alone does not replace manually entered hours. Only replace them
+	// when the client showed the same total that we checked in this transaction.
+	if (found.basis.typed) {
+		if (!entries.some(recordsLabour)) return;
+		if (!found.previewed) throw new Refused(m.orders_time_stale());
+	}
+	const hours = Math.max(0, hoursOf(labourBasis(0, entries).minutes));
 	await tx.update(order).set({ laborHours: hours }).where(idInTenant(order, orderId));
 	if (found.status === "completed")
 		await orderHoursChanged({ tx, orderId, hours }).catch(refusedWhole);
@@ -107,16 +132,7 @@ async function addUp(tx: Transaction, found: Awaited<ReturnType<typeof orderToTi
 /** How long the work took, by its times; `kept` for an entry that never had any. */
 function workMinutesOf(input: TimeInput, kept: number) {
 	const { workStart, workEnd, breakMinutes } = input;
-	if (!workStart && !workEnd) return kept;
-	if (!workStart)
-		throw new Refused({ path: ["workStart"], message: m.orders_time_start_missing() });
-	if (!workEnd) throw new Refused({ path: ["workEnd"], message: m.orders_time_end_missing() });
-	const present = minutesBetween(workStart, workEnd);
-	if (present > MAX_WORK_MINUTES)
-		throw new Refused({ path: ["workEnd"], message: m.orders_time_too_long() });
-	if (breakMinutes > present)
-		throw new Refused({ path: ["breakMinutes"], message: m.orders_time_break_too_long() });
-	return present - breakMinutes;
+	return workStart && workEnd ? minutesBetween(workStart, workEnd) - breakMinutes : kept;
 }
 
 /** Who worked, as the office chose, or the order's engineer. */
@@ -138,7 +154,7 @@ async function workerOf(
 export const saveTime = (input: TimeInput) =>
 	db.transaction(async (tx) => {
 		const { organizationId, user } = currentTenant();
-		const found = await orderToTime(tx, input.orderId);
+		const found = await orderToTime(tx, input.orderId, input.laborBasis);
 		const before = input.entryId ? await entryToChange(tx, input.entryId, found.id) : undefined;
 		if (before && input.version !== undefined)
 			await refuseIfChanged(tx, { type: "order_time", id: before.id }, input.version);
@@ -146,6 +162,7 @@ export const saveTime = (input: TimeInput) =>
 		const correctionMinutes = office ? input.correctionMinutes : (before?.correctionMinutes ?? 0);
 		const {
 			version: _version,
+			laborBasis: _basis,
 			orderId: _order,
 			entryId: _entry,
 			engineerId: chosen,
@@ -167,9 +184,6 @@ export const saveTime = (input: TimeInput) =>
 			correctionMinutes,
 			...(correctionMinutes !== (before?.correctionMinutes ?? 0) && { correctedBy: user.id }),
 		};
-		if (input.extraMinutes && !input.extraDescription) {
-			throw new Refused({ path: ["extraDescription"], message: m.orders_time_extra_missing() });
-		}
 		if (payableMinutes(values) < 0) {
 			throw new Refused({ path: ["correctionMinutes"], message: m.orders_time_below_zero() });
 		}
@@ -201,10 +215,10 @@ export const saveTime = (input: TimeInput) =>
 	});
 
 /** Deletes an entry. Answers the order's number. */
-export const removeTime = (id: number, version?: number) =>
+export const removeTime = (id: number, version?: number, laborBasis?: string) =>
 	db.transaction(async (tx) => {
 		const entry = await entryToChange(tx, id);
-		const found = await orderToTime(tx, entry.orderId);
+		const found = await orderToTime(tx, entry.orderId, laborBasis);
 		if (version !== undefined) await refuseIfChanged(tx, { type: "order_time", id }, version);
 		await deleteAndLog(orderTime, { tx, ...timeSubjects(entry, found) });
 		await addUp(tx, found);

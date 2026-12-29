@@ -66,8 +66,8 @@
 						<span class="font-medium">{each.name}</span>
 						<span class="block text-sm text-muted-foreground">{each.slug}</span>
 						{#if each.pending}
-							{@const owner = each.pending.email}
-							{@const resend = resendOwner.for(each.id)}
+							{const owner = $derived(each.pending.email)}
+							{const resend = $derived(resendOwner.for(each.id))}
 							<ConfirmDialog
 								form={resend}
 								title={m.settings_organizations_resend()}

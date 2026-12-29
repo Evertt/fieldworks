@@ -72,6 +72,7 @@ describe("changing an order's status in the list, in North", () => {
 		]);
 		await page.getByRole("option", { name: "Scheduled" }).click();
 
+		await options.first().waitFor({ state: "detached" });
 		await select(order.number, "Scheduled").waitFor();
 		await expect.poll(() => statusOf(order.id)).toBe("scheduled");
 		// Its answer, with the refreshed rows, is in.
@@ -84,12 +85,21 @@ describe("changing an order's status in the list, in North", () => {
 	test("it works with the keyboard, without moving the row's focus", async () => {
 		const { page } = app;
 		const trigger = select(order.number, "Scheduled");
+		// Leave the previous click outside the list as it opens under the pointer.
+		await page.mouse.move(0, 0);
+		const active = () =>
+			trigger.evaluate((button) => {
+				const id = button.getAttribute("aria-activedescendant");
+				return id && document.getElementById(id)?.textContent?.trim();
+			});
 		await trigger.focus();
 		await page.keyboard.press("Enter");
-		await page.getByRole("option", { name: "Scheduled" }).waitFor();
+		await expect.poll(active).toBe("Scheduled");
 		// From the current status two on, past on the way.
 		await page.keyboard.press("ArrowDown");
+		await expect.poll(active).toBe("On the way");
 		await page.keyboard.press("ArrowDown");
+		await expect.poll(active).toBe("In progress");
 		await page.keyboard.press("Enter");
 
 		await select(order.number, "In progress").waitFor();

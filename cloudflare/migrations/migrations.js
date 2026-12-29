@@ -66,6 +66,7 @@ import m0063 from './0063_add-map.sql';
 import m0064 from './0064_add-old-qr-codes.sql';
 import m0065 from './0065_keep-invoice-amounts.sql';
 import m0066 from './0066_add-push-subscriptions.sql';
+import m0067 from './0067_order-creation-receipts.sql';
 
   export default {
     journal,
@@ -136,7 +137,8 @@ m0062,
 m0063,
 m0064,
 m0065,
-m0066
+m0066,
+m0067
     }
   }
   

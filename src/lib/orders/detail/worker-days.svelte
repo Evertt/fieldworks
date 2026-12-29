@@ -38,7 +38,7 @@
 	<h3 class="text-xs text-muted-foreground">{m.orders_days_title()}</h3>
 	<ul class="flex flex-col gap-1 text-sm">
 		{#each crew as { id, name, days } (id)}
-			{@const span = workerSpan(job, days)}
+			{const span = $derived(workerSpan(job, days))}
 			<li>{name}: {days ? formatDate.range(span.from, span.until) : m.orders_days_all()}</li>
 		{/each}
 	</ul>
@@ -63,7 +63,7 @@
 		{/snippet}
 		<Field.FieldGroup>
 			{#each shown.record.crew as { id, name, days }, i (id)}
-				{@const span = workerSpan(shown.record.job, days)}
+				{const span = $derived(workerSpan(shown.record.job, days))}
 				<input {...form.fields.days[i].engineerId.as("hidden", String(id))} />
 				<div class="grid grid-cols-2 gap-4">
 					<TextField

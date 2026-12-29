@@ -39,13 +39,17 @@
 {/if}
 
 {#if recording}
-	{#await recording}
-		<p class="text-sm text-muted-foreground">{m.bugs_replay_loading()}</p>
-	{:then events}
-		<Replay {events} context={report.context} />
-	{:catch}
-		<p class="text-sm text-destructive">{m.bugs_replay_failed()}</p>
-	{/await}
+	{#key report.id}
+		<svelte:boundary>
+			<Replay events={await recording} context={report.context} />
+			{#snippet pending()}
+				<p class="text-sm text-muted-foreground">{m.bugs_replay_loading()}</p>
+			{/snippet}
+			{#snippet failed()}
+				<p class="text-sm text-destructive">{m.bugs_replay_failed()}</p>
+			{/snippet}
+		</svelte:boundary>
+	{/key}
 {/if}
 
 <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">

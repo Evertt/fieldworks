@@ -18,16 +18,14 @@
 	});
 </script>
 
-{#snippet editor(leave: boolean, latest?: Option)}{@const shown = new ShownRecord(
-		() => latest,
-	)}{@const item = shown.record}
-	{@const kind = leave ? "leave" : "project"}
-	{@const form = keepOption.for(shown.key)}
-	{@const title = item
-		? m.workforce_edit()
-		: leave
-			? m.workforce_new_type()
-			: m.workforce_new_project()}
+{#snippet editor(leave: boolean, latest?: Option)}{const shown = $derived(
+		new ShownRecord(() => latest),
+	)}{const item = $derived(shown.record)}
+	{const kind = $derived(leave ? "leave" : "project")}
+	{const form = $derived(keepOption.for(shown.key))}
+	{const title = $derived(
+		item ? m.workforce_edit() : leave ? m.workforce_new_type() : m.workforce_new_project(),
+	)}
 	<FormDialog
 		bind:open={shown.open}
 		{title}
@@ -91,7 +89,9 @@
 	<Card.Content>
 		<YearNav bind:year />
 		{#each data.workers as worker (worker.id + "-" + year)}
-			{@const shown = new ShownRecord(() => worker)}{@const form = keepContract.for(shown.key)}
+			{const shown = $derived(new ShownRecord(() => worker))}{const form = $derived(
+				keepContract.for(shown.key),
+			)}
 			<div class="flex flex-wrap items-center gap-3 border-b py-3">
 				<strong class="mr-auto">{worker.name}</strong>
 				<p class="text-sm">

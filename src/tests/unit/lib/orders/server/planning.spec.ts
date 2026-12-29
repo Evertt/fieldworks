@@ -59,7 +59,7 @@ const seconds = (day: string, time: string, timeZone = "Europe/Amsterdam") =>
 	1000;
 
 describe("planning an order", () => {
-	test("a quote that gets an engineer is scheduled then, and takes its materials; logged", async () => {
+	test("assigning a quote schedules it and takes stock", { tags: "fast" }, async () => {
 		const quote = await orderIn(northId, "quote", true);
 		const engineerId = await activeEngineer(northId);
 		expect(await consumed(quote.id)).toEqual([]);

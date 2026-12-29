@@ -5,16 +5,17 @@
  * them, which the method on one defect must give cell by cell. Correct these tables and the
  * method's numbers in `nen2767.ts` together.
  */
+import fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 
 import {
 	defectCategory,
 	defectIntensities,
 	defectScore,
+	defectSeverities,
 	type DefectSeverity,
 	elementScoreOf,
 	extentClass,
-	extentClasses,
 	extentPresets,
 	isConditionScore,
 	pointsOf,
@@ -29,44 +30,36 @@ const tables: Record<DefectSeverity, Record<"initial" | "advanced" | "final", nu
 	slight: { initial: [1, 1, 1, 1, 2], advanced: [1, 1, 1, 2, 3], final: [1, 1, 2, 3, 4] },
 };
 
-const cells = Object.entries(tables).flatMap(([severity, rows]) =>
-	defectIntensities.flatMap((intensity) =>
-		extentClasses.map((extent) => ({
-			severity: severity as DefectSeverity,
-			intensity,
-			extent,
-			score: rows[intensity][extent - 1],
-		})),
-	),
-);
-
-describe("a single defect", () => {
-	test.each(cells)(
-		"$severity, $intensity, extent class $extent is $score, at any extent in the class",
-		({ severity, intensity, extent, score }) => {
-			const bounds = { 1: [1, 1], 2: [2, 9], 3: [10, 29], 4: [30, 69], 5: [70, 100] }[extent];
-			for (const percent of [...bounds, extentPresets[extent]]) {
-				expect(defectScore({ severity, intensity, extent: percent }), `${percent}%`).toBe(score);
-			}
-		},
-	);
-
-	test("never gets better with more extent, intensity or severity", () => {
-		for (const percent of [1, 5, 20, 50, 85]) {
-			for (const intensity of defectIntensities) {
-				const slight = defectScore({ severity: "slight", intensity, extent: percent });
-				const serious = defectScore({ severity: "serious", intensity, extent: percent });
-				const severe = defectScore({ severity: "severe", intensity, extent: percent });
-				expect(serious).toBeGreaterThanOrEqual(slight);
-				expect(severe).toBeGreaterThanOrEqual(serious);
-			}
+test.each(defectSeverities)("the single-defect table for %s defects", (severity) => {
+	for (const intensity of defectIntensities) {
+		// Check the lower bound, preset and upper bound of all five classes against the norm.
+		for (const extents of [[1, 2, 10, 30, 70], Object.values(extentPresets), [1, 9, 29, 69, 100]]) {
+			const scores = extents.map((extent) => defectScore({ severity, intensity, extent }));
+			expect(scores, `${intensity} at ${extents.join(", ")}%`).toEqual(tables[severity][intensity]);
 		}
-		for (const { severity, intensity, extent, score } of cells) {
-			if (extent < 5) {
-				expect(tables[severity][intensity][extent]).toBeGreaterThanOrEqual(score);
-			}
-		}
+	}
+});
+
+test("splitting a defect or changing the order of defects preserves the points and score", () => {
+	const defect = fc.record({
+		severity: fc.constantFrom(...defectSeverities),
+		intensity: fc.constantFrom(...defectIntensities),
+		extent: fc.integer({ min: 1, max: 100 }),
 	});
+	fc.assert(
+		fc.property(
+			fc.array(defect),
+			defect,
+			fc.integer({ min: 1, max: 100 }),
+			(others, first, extra) => {
+				const split = [first, ...others, { ...first, extent: extra }];
+				const whole = { ...first, extent: Math.min(100, first.extent + extra) };
+				const combined = [...others.toReversed(), whole];
+				expect(pointsOf(split)).toBe(pointsOf(combined));
+				expect(elementScoreOf(split)).toBe(elementScoreOf(combined));
+			},
+		),
+	);
 });
 
 describe("the norm's method for an element's defects", () => {

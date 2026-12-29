@@ -62,9 +62,9 @@
 			style="--halves: repeat({lanes.length * 2}, minmax(0, 1fr))"
 		>
 			{#each steps as step, index (index)}
-				{@const columns = stepColumns(step)}
-				{@const own = step.from === step.to}
-				{@const right = step.to > step.from}
+				{const columns = $derived(stepColumns(step))}
+				{const own = $derived(step.from === step.to)}
+				{const right = $derived(step.to > step.from)}
 				<li
 					class={cn(
 						"border-l-2 pl-3 text-sm leading-snug @xl:col-(--span) @xl:border-0 @xl:pl-0 @xl:text-center @xl:text-[0.8125rem]",

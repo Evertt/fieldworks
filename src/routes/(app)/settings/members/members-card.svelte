@@ -44,7 +44,7 @@
 			</Table.Header>
 			<Table.Body>
 				{#each members as member (member.id)}
-					{@const change = changeRole.for(member.id)}
+					{const change = $derived(changeRole.for(member.id))}
 					<Table.Row data-member={member.email}>
 						<Table.Cell>
 							<div class="flex flex-col">

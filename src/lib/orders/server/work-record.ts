@@ -40,6 +40,7 @@ import {
 	equipmentCategory,
 	order,
 	orderNote,
+	orderPhoto,
 	orderSignoff,
 	orderSite,
 	user,
@@ -234,7 +235,18 @@ export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Tr
 			.where(scope.where),
 		readWorkRecord(scope, runner),
 	]);
-	return job && record ? { job, record } : undefined;
+	if (!job || !record) return undefined;
+	// Upload metadata is all we know. Never imply that it is the capture time or
+	// expose storage keys or account ids in a customer document.
+	const photos = await runner
+		.select({ id: orderPhoto.id, addedAt: orderPhoto.createdAt, addedBy: user.name })
+		.from(orderPhoto)
+		.leftJoin(user, eq(user.id, orderPhoto.userId))
+		.where(
+			and(inTenant(orderPhoto), eq(orderPhoto.orderId, job.id), await visibleOrNone("order_photo")),
+		)
+		.orderBy(asc(orderPhoto.position), asc(orderPhoto.id));
+	return { job, record, photos };
 }
 
 /** The sites of these customers as `audience` sees them, for the orders without units. */

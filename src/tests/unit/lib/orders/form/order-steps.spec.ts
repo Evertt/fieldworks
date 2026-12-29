@@ -1,7 +1,12 @@
 import { expect, test } from "vite-plus/test";
 
 import { orderFields } from "#lib/orders/form/order-schema.ts";
-import { firstRefusedStep, moveInTrail, reachableStep } from "#lib/orders/form/order-steps.ts";
+import {
+	orderChanges,
+	firstRefusedStep,
+	moveInTrail,
+	reachableStep,
+} from "#lib/orders/form/order-steps.ts";
 
 test("a refusal leads to the first step with a refused field, a module's part to the last", () => {
 	expect(firstRefusedStep([["modules", "materials", "lines", 0], ["description"]])).toBe(3);
@@ -31,4 +36,70 @@ test("going on adds an entry, and going to a step that was shown goes back to it
 	expect(moveInTrail([1], 4)).toEqual({ replace: false, trail: [1, 4] });
 	// A skipped one takes the later one's place, so back still goes to an earlier step.
 	expect(moveInTrail([1, 4], 3)).toEqual({ replace: true, trail: [1, 3] });
+});
+
+function input<T>(initial: T) {
+	let value = initial;
+	return {
+		set(next: T) {
+			value = next;
+		},
+		value: () => value,
+	};
+}
+function order() {
+	const fields = {
+		customerId: input("1"),
+		siteId: input("4"),
+		equipmentIds: input(["7"]),
+		contactName: input("Ada"),
+		contactPhone: input("123"),
+		contactEmail: input("office@example.org"),
+		scheduledFor: input(""),
+		scheduledUntil: input(""),
+		scheduledTime: input(""),
+		untilTime: input(""),
+	};
+	return { fields, ...orderChanges(() => fields) };
+}
+
+test("changing site clears the units and contact, changing customer also clears the site", () => {
+	const { fields, chooseSite, chooseCustomer } = order();
+	chooseSite("5");
+	expect(fields.siteId.value()).toBe("5");
+	expect(fields.customerId.value()).toBe("1");
+	expect(fields.equipmentIds.value()).toEqual([]);
+	expect([
+		fields.contactName.value(),
+		fields.contactPhone.value(),
+		fields.contactEmail.value(),
+	]).toEqual(["", "", ""]);
+	fields.equipmentIds.set(["8"]);
+	chooseCustomer("2");
+	expect(fields.customerId.value()).toBe("2");
+	expect(fields.siteId.value()).toBe("");
+	expect(fields.equipmentIds.value()).toEqual([]);
+});
+
+test("a new plan defaults its times, keeps edits and drops an end before its start", () => {
+	const { fields, planOn, lastOn } = order();
+	planOn("2033-06-07");
+	expect(fields.scheduledTime.value()).toBe("08:00");
+	lastOn("2033-06-07");
+	expect(fields.untilTime.value()).toBe("");
+	lastOn("2033-06-08");
+	expect(fields.untilTime.value()).toBe("17:00");
+	fields.scheduledTime.set("09:30");
+	fields.untilTime.set("16:00");
+	planOn("2033-06-09");
+	expect(fields.scheduledUntil.value()).toBe("");
+	lastOn("2033-06-10");
+	expect(fields.scheduledTime.value()).toBe("09:30");
+	expect(fields.untilTime.value()).toBe("16:00");
+	planOn("");
+	expect([
+		fields.scheduledTime.value(),
+		fields.scheduledUntil.value(),
+		fields.untilTime.value(),
+	]).toEqual(["", "", ""]);
 });

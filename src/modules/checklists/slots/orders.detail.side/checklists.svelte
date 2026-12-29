@@ -70,7 +70,7 @@
 		</Card.Header>
 		<Card.Content class="flex flex-col divide-y">
 			{#each data.checklists as checklist (checklist.id)}
-				{@const counts = progress(checklist.results)}
+				{const counts = $derived(progress(checklist.results))}
 				<article
 					class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
 					data-checklist={checklist.unit.serialNumber}

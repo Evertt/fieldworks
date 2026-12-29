@@ -32,7 +32,7 @@
 		type TableView,
 		updateView,
 	} from "./views.remote.ts";
-	import { matchingViews, viewState } from "./views.ts";
+	import { selectedView, openView } from "./views.ts";
 
 	let { sync }: { sync: TableUrlSync } = $props();
 
@@ -43,27 +43,14 @@
 	/** What a view would save now. */
 	const query = $derived(sync.viewQuery());
 	const columns = $derived(sync.columns());
-	const matching = $derived(matchingViews(data.views, sync.state(), sync.spec, columns));
-
-	/** The view the table shows: the one opened last if it still matches, else one of the user's. */
-	const active = $derived(
-		matching.find((view) => view.id === sync.viewId) ??
-			matching.find((view) => view.mine) ??
-			matching[0],
+	const { active, current } = $derived(
+		selectedView(data.views, sync.viewId, sync.state(), sync.spec, columns),
 	);
-	/** The view the actions are about: the one shown, or the one opened last, changed since. */
-	const current = $derived(active ?? data.views.find((view) => view.id === sync.viewId));
 
-	function open(view: TableView) {
-		sync.viewId = view.id;
-		// A view saved before views had columns leaves them as they are.
-		sync.show(viewState(view.query, sync.spec), view.columns ?? undefined);
-	}
-
-	/** Back to the table's defaults, forgetting the view. */
-	function clear() {
-		sync.viewId = undefined;
-		sync.show(viewState("", sync.spec), null);
+	function open(view?: TableView) {
+		const next = openView(view, sync.spec);
+		sync.viewId = next.id;
+		sync.show(next.state, next.columns);
 	}
 
 	let saving = $state(false);
@@ -150,7 +137,7 @@
 			{m.common_views_save()}
 		</DropdownMenu.Item>
 		{#if current}
-			<DropdownMenu.Item onSelect={clear}>
+			<DropdownMenu.Item onSelect={() => open()}>
 				<BookmarkXIcon />
 				{m.common_views_clear()}
 			</DropdownMenu.Item>
@@ -220,7 +207,7 @@
 />
 
 {#if current}
-	{@const view = current}
+	{const view = $derived(current)}
 	<RenameViewDialog bind:open={renaming} {view} />
 	<!-- A view is deleted by a command, not a form. -->
 	<ConfirmDialog

@@ -347,5 +347,19 @@
 	"checklists_site_expired": "Keuring verlopen",
 	"checklists_site_rejected": "Afgekeurd",
 	"checklists_site_last": "Laatste keuring",
-	"checklists_site_next": "Volgende keuring"
+	"checklists_site_next": "Volgende keuring",
+	"checklists_progress_reason": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} afkeurpunt zonder uitleg",
+				"countPlural=*": "{countText} afkeurpunten zonder uitleg"
+			}
+		}
+	]
 }

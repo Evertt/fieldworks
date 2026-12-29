@@ -526,6 +526,13 @@
       "when": 1798293919324,
       "tag": "0074_add-push-subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1798334750647,
+      "tag": "0075_order-creation-receipts",
+      "breakpoints": true
     }
   ]
 }

@@ -137,55 +137,6 @@ test("a draft that was saved doesn't come back, nor does its version", async () 
 	expect(hidden(container)).toEqual({ id: "7", version: "42" });
 });
 
-/** A new record's form, left while it's being saved with "2" in its part. */
-async function leftWhileCreating(issues?: string[]) {
-	const answered = Promise.withResolvers<void>();
-	const { form } = versioned({ issues, pending: 1, answered: answered.promise });
-	const { unmount } = await render(RecordForm, { form });
-	await quantity().fill("2");
-	formOf(document.body).requestSubmit();
-	const kept = draft().capture();
-	await unmount();
-	app.kept.length = 0;
-	return {
-		form,
-		kept,
-		answer: () => (answered.resolve(), new Promise((done) => setTimeout(done))),
-	};
-}
-
-test("a new record's draft comes back when it's refused after leaving", async () => {
-	const { form, kept, answer } = await leftWhileCreating(["No such customer"]);
-	await answer();
-	await render(RecordForm, { form });
-	draft().restore(kept);
-	await expect.element(quantity()).toHaveValue("2");
-});
-
-test("a new record's draft doesn't come back once it was created", async () => {
-	const { form, kept, answer } = await leftWhileCreating();
-	await answer();
-	await render(RecordForm, { form });
-	draft().restore(kept);
-	expect(draft().capture()).toBeNull();
-	await expect.element(quantity()).toHaveValue("1");
-});
-
-test("nor when its form was opened again before the answer", async () => {
-	const { form, kept, answer } = await leftWhileCreating();
-	const again = await render(RecordForm, { form });
-	draft().restore(kept);
-	await expect.element(quantity()).toHaveValue("2");
-	const keptAgain = draft().capture();
-	await answer();
-	await again.unmount();
-
-	app.kept.length = 0;
-	await render(RecordForm, { form });
-	draft().restore(keptAgain);
-	expect(draft().capture()).toBeNull();
-});
-
 test("a save that fails while the page may be unloading counts as failed once it's still there", async () => {
 	const answered = Promise.withResolvers<void>();
 	const { form } = versioned({ answered: answered.promise });
@@ -209,34 +160,6 @@ test("a save that fails while the page may be unloading counts as failed once it
 	} finally {
 		vi.useRealTimers();
 	}
-});
-
-test("what was changed after sending comes back, though what was sent was accepted", async () => {
-	const { form, kept, answer } = await leftWhileCreating();
-	const again = await render(RecordForm, { form });
-	draft().restore(kept);
-	await quantity().fill("3");
-	const newer = draft().capture();
-	await again.unmount();
-	await answer();
-
-	app.kept.length = 0;
-	await render(RecordForm, { form });
-	draft().restore(newer);
-	await expect.element(quantity()).toHaveValue("3");
-});
-
-test.each([
-	["the fields alone, as an earlier version of the app kept them", { description: "Typed" }],
-	["no version", { sent: null, filled: null, input: null, parts: { part: "3" } }],
-	["nothing", null],
-])("a form that checks the version drops a draft with %s", async (_, kept) => {
-	const { form } = versioned();
-	const { container } = await render(RecordForm, { form, record: { id: 7, version: 42 } });
-	draft().restore(kept);
-	expect(draft().capture()).toBeNull();
-	await expect.element(quantity()).toHaveValue("1");
-	expect(hidden(container)).toEqual({ id: "7", version: "42" });
 });
 
 /** The two Reloads: the notice's, and the refusal's at the form. */

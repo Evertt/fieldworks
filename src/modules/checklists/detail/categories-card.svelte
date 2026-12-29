@@ -55,9 +55,10 @@
 					{#if categories.length}
 						<Field.FieldGroup class="gap-0 divide-y rounded-lg border">
 							{#each categories as category (category.id)}
-								{@const id = `${uid}-category-${category.id}`}
-								{@const elsewhere =
-									category.templateId !== null && category.templateId !== templateId}
+								{const id = $derived(`${uid}-category-${category.id}`)}
+								{const elsewhere = $derived(
+									category.templateId !== null && category.templateId !== templateId,
+								)}
 								<Field.Field
 									orientation="horizontal"
 									class="items-center px-3 py-2"

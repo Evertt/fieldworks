@@ -20,12 +20,12 @@
 	import { afterNavigate } from "$app/navigation";
 	import { page, updated } from "$app/state";
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
-	import type { Snippet } from "svelte";
+	import { onDestroy, type Snippet } from "svelte";
 	import { toast } from "svelte-sonner";
 	import { on } from "svelte/events";
 
 	import { AutoResets } from "./auto-reset.ts";
-	import { classify, type ErrorKind } from "./classify.ts";
+	import { classify, type ErrorKind, serverReachable } from "./classify.ts";
 	import { describeError } from "./messages.ts";
 	import { report } from "./report.ts";
 
@@ -34,9 +34,12 @@
 		children,
 		pending,
 		failed: failedView,
+		automatic = true,
 	}: {
 		/** What the part is, for the logs and reports, e.g. `activity`, `part:<contribution id>`. */
 		name: string;
+		/** A committed action can have its own explicit retry on a subsequent read. */
+		automatic?: boolean;
 		children: Snippet;
 		/**
 		 * What shows while what's inside first awaits, as a boundary's `pending` (in this boundary:
@@ -53,6 +56,7 @@
 	let failure: { reset: () => void; path: string } | undefined;
 	/** Stops waiting for the browser to be online again. */
 	let stopWaiting: (() => void) | undefined;
+	onDestroy(() => stopWaiting?.());
 
 	const kindOf = (error: unknown) =>
 		classify(error, { online: browser ? navigator.onLine : true, updated: updated.current });
@@ -71,12 +75,12 @@
 		const path = page.url.pathname;
 		failure = { reset, path };
 		const kind = kindOf(error);
-		if (kind === "unknown" && autoResets.allow(path)) {
+		if (automatic && kind === "unknown" && autoResets.allow(path)) {
 			toast.info(m.common_error_reset_toast());
 			// Not while the boundary is still handling the error, which Svelte refuses.
 			queueMicrotask(() => retry());
-		} else if (kind === "offline") {
-			stopWaiting = on(window, "online", () => retry());
+		} else if (kind === "offline" || kind === "unreachable") {
+			stopWaiting = on(window, __MOBILE_BACKEND__ ? serverReachable : "online", () => retry());
 		}
 	}
 
@@ -89,8 +93,8 @@
 	{@render children()}
 
 	{#snippet failed(error, reset)}
-		{@const kind = kindOf(error)}
-		{@const again = () => retry(reset)}
+		{const kind = $derived(kindOf(error))}
+		{const again = $derived(() => retry(reset))}
 		{#if failedView}
 			{@render failedView({ error, kind, retry: again })}
 		{:else}

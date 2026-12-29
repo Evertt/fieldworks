@@ -13,6 +13,8 @@
 	import { orderPrefill } from "#lib/orders/index.ts";
 	import { createOrder, getOrderFormOptions } from "#lib/orders/remotes.ts";
 
+	// A previous create can still be in flight when a new page opens.
+	const instance = $props.id();
 	const options = $derived(await getOrderFormOptions());
 	const code = $derived(page.url.searchParams.get("customer"));
 	const cancelHref = $derived(
@@ -34,14 +36,16 @@
 	{m.orders_new()}
 </h1>
 
-<OrderSteps
-	form={createOrder}
-	{options}
-	prefill={orderPrefill(page.url.searchParams, options)}
-	{cancelHref}
-	on="planner"
->
-	{#snippet parts(fields)}
-		<ExtensionSlot point={formParts} props={{ order: undefined }} {fields} />
-	{/snippet}
-</OrderSteps>
+{#key options.draftOwner}
+	<OrderSteps
+		form={createOrder.for(instance)}
+		{options}
+		prefill={orderPrefill(page.url.searchParams, options)}
+		{cancelHref}
+		on="planner"
+	>
+		{#snippet parts(fields)}
+			<ExtensionSlot point={formParts} props={{ order: undefined }} {fields} />
+		{/snippet}
+	</OrderSteps>
+{/key}

@@ -62,12 +62,47 @@ export function timeTotals(entries: readonly Durations[]) {
 /** Minutes as the hours an order keeps, to the hundredth. */
 export const hoursOf = (minutes: number) => Math.round((minutes / 60) * 100) / 100;
 
+type Labour = Parameters<typeof payableMinutes>[0];
+
+/** Travel alone doesn't establish an hourly breakdown. A correction to zero still does. */
+export const recordsLabour = (entry: Labour) =>
+	entry.workMinutes !== 0 || entry.extraMinutes !== 0 || entry.correctionMinutes !== 0;
+
+/** What the price follows, and what the person reviewing the new total saw. */
+export function labourBasis(laborHours: number, entries: readonly Labour[]) {
+	const recorded = entries.some(recordsLabour);
+	const minutes = recorded
+		? entries.reduce((sum, entry) => sum + payableMinutes(entry), 0)
+		: Math.round(laborHours * 60);
+	return {
+		minutes,
+		typed: !recorded && laborHours > 0,
+		key: JSON.stringify([laborHours, recorded ? minutes : null]),
+	};
+}
+
+/** A proposed total for the whole crew, excluding the previous version of this entry. */
+export function previewLabour(
+	current: ReturnType<typeof labourBasis>,
+	before: Labour | undefined,
+	after: Labour | undefined,
+) {
+	const replacement = current.typed && !!after && recordsLabour(after);
+	const minutes =
+		(replacement ? 0 : current.minutes) -
+		(before ? payableMinutes(before) : 0) +
+		(after ? payableMinutes(after) : 0);
+	return { minutes, replacement };
+}
+
 const minutes = () => v.optional(wholeIn({ max: DAY_MINUTES, message: m.orders_time_minutes }), 0);
 const kilometres = () => v.optional(wholeIn({ max: 5000, message: m.orders_time_kilometres }), 0);
 
 /** The form's fields. The office's alone: `engineerId` and `correctionMinutes`. */
-export const timeSchema = v.object({
+const timeFields = v.object({
 	orderId: id(),
+	/** Absent from older installed clients. */
+	laborBasis: v.optional(v.string()),
 	version: v.optional(hiddenInt()),
 	/** The entry to change; a new one without it. */
 	entryId: v.optional(optionalId(), ""),
@@ -88,6 +123,54 @@ export const timeSchema = v.object({
 		0,
 	),
 });
+
+// The same dependent rules run on the phone and on the server. An entry without clocks
+// may still be travel, extra work or a duration imported without a start and end.
+export const timeSchema = v.pipe(
+	timeFields,
+	v.forward(
+		v.partialCheck(
+			[["workStart"], ["workEnd"]],
+			({ workStart, workEnd }) => !workEnd || !!workStart,
+			m.orders_time_start_missing,
+		),
+		["workStart"],
+	),
+	v.forward(
+		v.partialCheck(
+			[["workStart"], ["workEnd"]],
+			({ workStart, workEnd }) => !workStart || !!workEnd,
+			m.orders_time_end_missing,
+		),
+		["workEnd"],
+	),
+	v.forward(
+		v.partialCheck(
+			[["workStart"], ["workEnd"]],
+			({ workStart, workEnd }) =>
+				!workStart || !workEnd || minutesBetween(workStart, workEnd) <= MAX_WORK_MINUTES,
+			m.orders_time_too_long,
+		),
+		["workEnd"],
+	),
+	v.forward(
+		v.partialCheck(
+			[["workStart"], ["workEnd"], ["breakMinutes"]],
+			({ workStart, workEnd, breakMinutes }) =>
+				!workStart || !workEnd || breakMinutes <= minutesBetween(workStart, workEnd),
+			m.orders_time_break_too_long,
+		),
+		["breakMinutes"],
+	),
+	v.forward(
+		v.partialCheck(
+			[["extraMinutes"], ["extraDescription"]],
+			({ extraMinutes, extraDescription }) => !extraMinutes || !!extraDescription,
+			m.orders_time_extra_missing,
+		),
+		["extraDescription"],
+	),
+);
 
 export type TimeInput = v.InferOutput<typeof timeSchema>;
 
@@ -129,9 +212,10 @@ export function suggestEntry(
 			.map((entry) => entry.workEnd ?? "")
 			.sort()
 			.at(-1);
-		return { day, workStart: last ?? "", workEnd: "", travelToMinutes: 0 };
+		return { day, workStart: last ?? "", workEnd: "", travelToMinutes: 0, travelBackMinutes: 0 };
 	}
-	if (!started) return { day, workStart: "", workEnd: "", travelToMinutes: 0 };
+	if (!started)
+		return { day, workStart: "", workEnd: "", travelToMinutes: 0, travelBackMinutes: 0 };
 	const travelled =
 		visit.departedAt && dayIn(visit.departedAt).equals(day)
 			? Math.round(visit.departedAt.until(started).total("minutes") / 5) * 5
@@ -141,6 +225,7 @@ export function suggestEntry(
 		workStart: roundedTime(started, timeZone),
 		workEnd: roundedTime(until, timeZone),
 		travelToMinutes: Math.max(0, travelled),
+		travelBackMinutes: Math.max(0, travelled),
 	};
 }
 

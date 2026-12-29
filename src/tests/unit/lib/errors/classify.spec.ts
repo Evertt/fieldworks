@@ -1,7 +1,15 @@
 import { error } from "@sveltejs/kit";
 import { describe, expect, test } from "vite-plus/test";
 
-import { classify } from "#lib/errors/classify.ts";
+import { classify, ConnectionFailure } from "#lib/errors/classify.ts";
+
+test("the network can be up even though Fieldworks is unreachable", () => {
+	const error = new ConnectionFailure("native error", "read");
+	expect(classify(error)).toBe("unreachable");
+	expect(classify(error, { online: false })).toBe("offline");
+	expect(classify({ kind: classify(error), status: 500 })).toBe("unreachable");
+	expect(classify(new TypeError("native error"))).toBe("unknown");
+});
 
 /** What `error(status, message)` throws: SvelteKit's `HttpError`. */
 const thrownBy = (status: number, message: string) => {

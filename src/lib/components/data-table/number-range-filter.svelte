@@ -14,15 +14,8 @@
 
 	import { filterColumn } from "./filters.svelte.ts";
 	import RangeFilter from "./range-filter.svelte";
-	import {
-		euroCents,
-		isRangeInput,
-		moneyRangeToken,
-		type NumberRange,
-		numberRangeToken,
-		parseMoneyRange,
-		parseNumberRange,
-	} from "./ranges.ts";
+	import { numberInput } from "./range-input.ts";
+	import { type NumberRange, parseMoneyRange, parseNumberRange } from "./ranges.ts";
 	import { useTableContext } from "./table.svelte.ts";
 	import { noneToken } from "./url-state.ts";
 
@@ -89,27 +82,7 @@
 	let from = $state<number | null | undefined>(null);
 	let to = $state<number | null | undefined>(null);
 
-	/** An input's value as it's held: cents for money, from the digits it shows. */
-	function valueOf(value: number | null | undefined) {
-		if (value == null) return null;
-		if (!isRangeInput(value)) return undefined;
-		return money ? euroCents(value.toFixed(2)) : value;
-	}
-
-	/** The range being made, as the URL's token, if it is one; ends the wrong way round swapped. */
-	const custom = $derived.by(() => {
-		const low = valueOf(from);
-		const high = valueOf(to);
-		// Only an empty input opens an end. An invalid one cancels the whole range.
-		if (low === undefined || high === undefined || (low === null && high === null))
-			return undefined;
-		const range =
-			low !== null && high !== null && low > high
-				? { from: high, to: low }
-				: { from: low, to: high };
-		const token = money ? moneyRangeToken(range) : numberRangeToken(range);
-		return parse(token) ? token : undefined;
-	});
+	const custom = $derived(numberInput(from, to, money));
 </script>
 
 {#snippet ends()}

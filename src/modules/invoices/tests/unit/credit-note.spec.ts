@@ -43,8 +43,6 @@ const lines = [
 	line(3, 5000, { source: "contracts:1:2026-10-01" }),
 ];
 const subtotal = lines.reduce((sum, each) => sum + each.amount, 0);
-/** What's left of the invoice to credit: its subtotal less the earlier credits. */
-const leftOfInvoice = (all: CreditableLine[]) => all.reduce((sum, each) => sum + leftOf(each), 0);
 const all = (of: CreditableLine[]) =>
 	of.map((each) => ({ lineId: each.id, amount: Math.abs(leftOf(each)) }));
 
@@ -102,13 +100,6 @@ describe("crediting an invoice", () => {
 		});
 	});
 
-	test("the rest of a line credited in part is an amount, not its quantity", () => {
-		const credited = [line(1, 12_000, { quantity: 2, unitPrice: 6000, credited: -10_000 })];
-		expect(creditLines(credited, [{ lineId: 1, amount: 2000 }], 2000)).toMatchObject({
-			lines: [{ quantity: 1, unitPrice: -2000, amount: -2000 }],
-		});
-	});
-
 	test("leaves out lines it credits nothing of", () => {
 		const made = creditLines(
 			lines,
@@ -123,13 +114,21 @@ describe("crediting an invoice", () => {
 
 	const cents = fc.integer({ min: 1, max: 1_000_000 });
 
-	test("a partially credited line allows its balance and rejects one cent more", () => {
+	test("a partially credited line allows its balance as one item and rejects one cent more", () => {
+		const partial = fc
+			.tuple(fc.integer({ min: 2, max: 100 }), cents)
+			.chain(([quantity, unitPrice]) =>
+				fc
+					.integer({ min: 1, max: quantity * unitPrice - 1 })
+					.map((prior) => ({ quantity, unitPrice, prior })),
+			);
 		fc.assert(
-			fc.property(cents, cents, (prior, left) => {
+			fc.property(partial, ({ quantity, unitPrice, prior }) => {
+				const amount = quantity * unitPrice;
+				const left = amount - prior;
 				// A second line leaves room on the invoice for the extra cent.
-				const items = [line(1, prior + left, { credited: -prior }), ...lines.slice(1)];
-				const request = (amount: number) =>
-					creditLines(items, [{ lineId: 1, amount }], leftOfInvoice(items));
+				const items = [line(1, amount, { quantity, unitPrice, credited: -prior }), line(2, 1)];
+				const request = (amount: number) => creditLines(items, [{ lineId: 1, amount }], left + 1);
 				expect(request(left + 1)).toEqual({
 					problems: [{ kind: "more_than_left", lineId: 1, description: "Line 1", left }],
 				});
@@ -137,7 +136,7 @@ describe("crediting an invoice", () => {
 					lines: [{ quantity: 1, unitPrice: -left, amount: -left }],
 				});
 			}),
-			{ examples: [[10_000, 2000]] },
+			{ examples: [[{ quantity: 2, unitPrice: 6000, prior: 10_000 }]] },
 		);
 	});
 

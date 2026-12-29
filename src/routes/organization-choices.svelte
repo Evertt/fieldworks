@@ -22,8 +22,8 @@
 	<!-- (A menu's `align` lands on its element too, where HTML aligns the text by it.) -->
 	<DropdownMenu.Label class="text-start">{m.common_organizations()}</DropdownMenu.Label>
 	{#each organizations as organization (organization.id)}
-		{@const selected = organization.id === current}
-		{@const choose = switchOrganization.for(organization.id)}
+		{const selected = $derived(organization.id === current)}
+		{const choose = $derived(switchOrganization.for(organization.id))}
 		<form method={choose.method} action={choose.action}>
 			<input {...choose.fields.organizationId.as("hidden", organization.id)} />
 			<!-- Keep the menu open while switching, so the form stays mounted until the browser leaves. -->

@@ -171,7 +171,7 @@ describe("North's customers", () => {
 		).toBe(true);
 	});
 
-	test("customers made at the same moment get consecutive codes", async () => {
+	test("concurrent saves get consecutive customer codes", { tags: "fast" }, async () => {
 		const last = await value<string>(
 			`select code from customer where organization_id = ?
 			 order by cast(substr(code, 6) as integer) desc limit 1`,

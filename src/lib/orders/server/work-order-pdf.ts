@@ -8,17 +8,25 @@
  */
 import { siteAddressLine } from "#lib/customers/index.ts";
 import { unitLine, unitTitle } from "#lib/equipment/index.ts";
-import { formatDate, formatDateTime, formatHours, formatMinutes, label } from "#lib/i18n/index.ts";
+import {
+	formatDate,
+	formatDateTime,
+	formatHours,
+	formatMinutes,
+	formatNumber,
+	label,
+} from "#lib/i18n/index.ts";
 import { pdfSheet } from "#lib/server/pdf.ts";
 
 import { plannedUntil } from "../display.ts";
-import { payableMinutes, timeLines, timeTotals } from "../time/time.ts";
+import { labourBasis, payableMinutes, timeLines } from "../time/time.ts";
 import type { readWorkOrder } from "./work-order.ts";
 
 /** A work order as a PDF. */
 export async function workOrderPdf({
 	job,
 	record,
+	photos,
 	parts,
 	company,
 	organization,
@@ -134,15 +142,26 @@ export async function workOrderPdf({
 				timeLines(entry).join("\n"),
 			);
 		}
-		const totals = timeTotals(record.time);
+		const labour = labourBasis(job.laborHours, record.time);
 		sheet.ensure(14);
-		text(m.orders_time_total(), left, { bold: true });
-		text(formatMinutes(totals.payable), right, { bold: true, align: "right" });
+		text(labour.typed ? m.orders_time_entered() : m.orders_time_total(), left, { bold: true });
+		text(formatMinutes(labour.minutes), right, { bold: true, align: "right" });
 		sheet.y -= 16;
 	} else if (job.laborHours) {
 		// Entered as one number, not per visit.
 		heading(m.orders_time_title());
-		row(m.orders_time_total(), formatHours(job.laborHours));
+		row(m.orders_time_entered(), formatHours(job.laborHours));
+	}
+
+	if (photos.length) {
+		heading(m.orders_photos());
+		for (const [index, photo] of photos.entries()) {
+			row(
+				m.orders_photo_alt({ number: formatNumber(index + 1) }),
+				formatDateTime(photo.addedAt),
+				photo.addedBy,
+			);
+		}
 	}
 
 	// --- Signatures -----------------------------------------------------------------------------

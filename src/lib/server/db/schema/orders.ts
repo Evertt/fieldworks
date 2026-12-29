@@ -172,6 +172,28 @@ export const orderTypeSetting = tenantTable(
 );
 
 // --- Engineer portal ------------------------------------------------------------------------------
+/**
+ * The receipt for a phone's create request. Kept even if the order is later deleted:
+ * replaying the request must never re-create it. The number is a historical label.
+ */
+export const orderCreation = tenantTable(
+	"order_creation",
+	{
+		clientKey: text("client_key").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		fingerprint: text("fingerprint").notNull(),
+		number: text("number").notNull(),
+		createdAt: createdAt(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.organizationId, table.clientKey] }),
+		index("order_creation_user").on(table.userId),
+	],
+	{ key: "own" },
+);
+
 // What engineers record on their orders in the field (see `src/routes/(field)/my`).
 
 /** A note written on an order while working on it. */

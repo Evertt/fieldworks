@@ -75,7 +75,7 @@ beforeAll(async () => {
 });
 
 describe("an engineer's work", () => {
-	test("is their own orders, open and done", async () => {
+	test("is their own orders, open and done", { tags: "fast" }, async () => {
 		const { open, recent } = await as(erik, () => data(getMyWork));
 		const theirs = new Set(
 			(
@@ -103,6 +103,22 @@ describe("an engineer's work", () => {
 		} finally {
 			await rows(`update user set name = ? where id = ?`, [user.name, user.id]);
 		}
+	});
+
+	test("a missed engineer rename cannot attach a signature to the new name", async () => {
+		const before = await snapshot(own.id);
+		const answer = await as(erik, () =>
+			submit(completeWork, {
+				id: String(own.id),
+				signerName: "Robin Customer",
+				signature: drawn,
+				engineerSignature: drawn,
+				seenEngineer: "Previous signing name",
+			}),
+		);
+		expect(answer.status).toBe(400);
+		expect(answer.issues).toContainEqual(expect.objectContaining({ name: "engineerSignature" }));
+		expect(await snapshot(own.id)).toEqual(before);
 	});
 
 	test("is completed with the customer's and their own signature", async () => {
@@ -182,7 +198,7 @@ describe("an engineer's work", () => {
 		);
 	});
 
-	test("is signed off in their own name, whatever name the form sends", async () => {
+	test("is signed off under the engineer's own name", { tags: "fast" }, async () => {
 		const answer = await as(erik, () =>
 			submit(completeWork, {
 				id: String(own.id),

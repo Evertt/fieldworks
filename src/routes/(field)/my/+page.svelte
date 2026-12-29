@@ -31,18 +31,29 @@
 
 {#each days as group (group.day?.toString() ?? group.label)}
 	<!-- Only today: a job of several days is under the later ones as well. -->
-	{@const next = group.day?.equals(currentDay())
-		? group.orders.find((order) => order.id === work.next?.id)
-		: undefined}
+	{const next = $derived(
+		group.day?.equals(currentDay())
+			? group.orders.find((order) => order.id === work.next?.id)
+			: undefined,
+	)}
 	<section class="flex flex-col gap-3" aria-label={group.label}>
 		<h2 class="text-sm font-medium text-muted-foreground">
 			{group.label}
 			<span class="tabular-nums">· {formatNumber(group.orders.length)}</span>
 		</h2>
 		{#if work.next?.url && next}
-			<Button href={work.next.url} target="_blank" rel="noopener" variant="outline" size="lg"
-				>{m.portal_navigate_next({ name: next.customer.name })}</Button
+			<Button
+				href={work.next.url}
+				target="_blank"
+				rel="noopener"
+				variant="outline"
+				size="lg"
+				class="h-auto min-h-12 whitespace-normal"
 			>
+				<span class="text-center text-balance wrap-anywhere">
+					{m.portal_navigate_next({ name: next.customer.name })}
+				</span>
+			</Button>
 		{/if}
 		{#each group.orders as order, i (order.id)}
 			<WorkCard

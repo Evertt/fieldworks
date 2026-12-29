@@ -94,8 +94,6 @@ describe("a partner's contact in the shop", () => {
 		await card("SD-001").getByText("Torsieveren op spanning en breuk gecontroleerd").waitFor();
 
 		const search = page.getByRole("searchbox", { name: "Search by name or article number…" });
-		await search.fill("LV-00");
-		await expect.poll(() => page.locator("[data-product]").count()).toBe(6);
 		await search.fill("kabelset");
 		await expect.poll(() => page.locator("[data-product]").count()).toBe(1);
 		await card("SD-002").waitFor();

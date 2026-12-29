@@ -141,9 +141,9 @@
 		{#if rows.rows.length}
 			<ol class="flex flex-col gap-3">
 				{#each rows.rows as row, index (row.key)}
-					{@const field = fields[index]}
-					{@const own = defectOf(row)}
-					{@const percent = percentOf(row)}
+					{const field = $derived(fields[index])}
+					{const own = $derived(defectOf(row))}
+					{const percent = $derived(percentOf(row))}
 					<li class="flex flex-col gap-3 rounded-lg border p-3" data-defect={index}>
 						<div class="flex items-start gap-2">
 							<Field.Field

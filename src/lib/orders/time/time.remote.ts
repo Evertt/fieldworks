@@ -19,8 +19,8 @@ export const saveOrderTime = forAnyRole.form(timeSchema, async (input) => {
 });
 
 export const deleteOrderTime = forAnyRole.form(
-	v.object({ id: id(), version: v.optional(hiddenInt()) }),
+	v.object({ id: id(), version: v.optional(hiddenInt()), laborBasis: v.optional(v.string()) }),
 	async (input) => {
-		orderCommitted({ number: await removeTime(input.id, input.version) });
+		orderCommitted({ number: await removeTime(input.id, input.version, input.laborBasis) });
 	},
 );

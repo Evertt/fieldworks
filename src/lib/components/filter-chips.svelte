@@ -53,8 +53,8 @@
 </script>
 
 {#snippet chip(chipValue: string | null, { label: chipLabel, count, href }: Chip)}
-	{@const chosen = value === chipValue}
-	{@const look = [
+	{const chosen = $derived(value === chipValue)}
+	{const look = $derived([
 		"inline-flex shrink-0 items-center gap-1.5 border font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
 		tiles
 			? "min-h-12 justify-center rounded-lg px-2 py-1 text-center text-sm"
@@ -62,7 +62,7 @@
 		chosen
 			? "border-primary/40 bg-accent text-accent-foreground"
 			: "bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
-	]}
+	])}
 	{#if href !== undefined}
 		<a
 			{href}

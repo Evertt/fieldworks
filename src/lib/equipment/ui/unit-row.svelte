@@ -49,7 +49,7 @@
 	data-unit={unit.serialNumber}
 	data-unit-row
 	class={[
-		"flex items-center gap-3 py-3 text-sm",
+		"flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm",
 		href && "-mx-2 rounded-md px-2 transition-colors hover:bg-accent",
 	]}
 >
@@ -58,15 +58,15 @@
 			{formatNumber(number)}
 		</span>
 	{/if}
-	<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-		<span class="truncate font-medium">
+	<div class="flex min-w-0 flex-1 basis-44 flex-col gap-0.5">
+		<span class="font-medium wrap-anywhere">
 			{#if title}
 				{@render title()}
 			{:else}
 				{unitTitle(unit)}
 			{/if}
 		</span>
-		<span class="truncate text-xs text-muted-foreground" data-unit-line
+		<span class="text-xs wrap-anywhere text-muted-foreground" data-unit-line
 			>{unitLine(unit, extras)}</span
 		>
 		{@render children?.()}
