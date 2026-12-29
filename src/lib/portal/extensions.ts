@@ -8,6 +8,12 @@ import { defineCollector, defineSlot } from "#lib/extensions/define.ts";
 /** Above the engineer's list of their work ("My work"), their home page. */
 export const home = defineSlot<Record<string, never>>("portal.home");
 
+export interface FollowUpDraft {
+	description: string;
+	unitId?: number;
+	pointId?: number;
+}
+
 /**
  * Cards on an engineer's page of one of their orders, after its hours. The components load their
  * own data through their module's remote functions (made for engineers, `moduleRemote(id,
@@ -15,9 +21,12 @@ export const home = defineSlot<Record<string, never>>("portal.home");
  * (`fieldActions()`). A card calls `changed()` when it changes what the order may do, e.g. once a
  * checklist is completed, so the page's forms drop a refusal that's outdated by it.
  */
-export const order = defineSlot<{ number: string; id: number; changed: () => void }>(
-	"portal.order",
-);
+export const order = defineSlot<{
+	number: string;
+	id: number;
+	changed: () => void;
+	onfollowup?: (draft: FollowUpDraft) => void;
+}>("portal.order");
 
 /** Order of the signed-in engineer's visits, within one local day. Defaults to appointment time. */
 export const visitSequence = defineCollector<

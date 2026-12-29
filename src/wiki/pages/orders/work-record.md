@@ -16,6 +16,10 @@ covers: []
 
 From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets the work order by email. Recipients get a [PDF or a portal link](/wiki/orders/service-report) depending on the sites they can see. The office can send it again beside the signatures. Whoever sends it is told if the email didn't go out.
 
+Choose **Add follow-up work** beside a rejected checklist point to start a repair for that unit alone. Check the site and edit the description. Photos linked to that point appear first. Select any photos or parts the office should consider. These references stay internal and leave stock unchanged. **Cancel** discards the draft. Saving again after a lost response returns the same order.
+
+For a repair, the suggested minutes come from at least three completed repairs on this unit with recorded labour. With less history the field stays blank. A clear report such as “Unsafe to use” can suggest a priority. You can change or clear both values. The estimate helps the office plan the job and never counts as time worked. When the office checks the original visit, it sees the linked request, its status and the original finding.
+
 Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
 
 The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.

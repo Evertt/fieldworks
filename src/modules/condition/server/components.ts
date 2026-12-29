@@ -313,11 +313,13 @@ export function moveComponent(id: number, direction: MoveDirection) {
  */
 export async function componentArticles({
 	points,
+	runner = db,
 }: {
+	runner?: Runner;
 	points: readonly UnitPoint[];
 }): Promise<PointArticle[]> {
 	if (!points.length) return [];
-	const found = await db
+	const found = await runner
 		.select({
 			equipmentId: component.equipmentId,
 			templateItemId: componentCheckpoint.templateItemId,
@@ -351,15 +353,19 @@ export async function componentArticles({
 }
 
 /** An exact component match comes first. Keep other known links on a single-unit job. */
-export async function componentParts({ singleUnit, points }: PartQuery): Promise<PartSuggestion[]> {
-	const matched = await componentArticles({ points });
+export async function componentParts({
+	singleUnit,
+	points,
+	runner = db,
+}: PartQuery): Promise<PartSuggestion[]> {
+	const matched = await componentArticles({ points, runner });
 	const parts: PartSuggestion[] = matched.map(({ equipmentId, materialId }) => ({
 		equipmentId,
 		materialId,
 		source: "component",
 	}));
 	if (!singleUnit) return parts;
-	const rows = await db
+	const rows = await runner
 		.select({ materialId: component.materialId })
 		.from(component)
 		.where(and(inTenant(component), eq(component.equipmentId, singleUnit)))

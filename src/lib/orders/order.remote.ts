@@ -39,6 +39,7 @@ import {
 } from "./server/creation-receipt.ts";
 import { checkWindow, createOrders, setMeetingSite } from "./server/creation.ts";
 import { crewOf } from "./server/crew.ts";
+import { fitsFollowUp } from "./server/follow-up.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
 import { beginOrderChange } from "./server/lifecycle.ts";
 import { orderByNumber } from "./server/lookup.ts";
@@ -94,6 +95,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 						decidedBy: decider.name,
 						rejectionReason: orderRequest.rejectionReason,
 						fault: orderRequest.fault,
+						followUp: orderRequest.followUp,
 					})
 					.from(orderRequest)
 					.leftJoin(decider, eq(orderRequest.decidedBy, decider.id))
@@ -115,7 +117,29 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 	]);
 	const notFound = (number: string) => m.orders_not_found({ number });
 	const find = byKey(found, (one) => one.number, notFound);
-	const requestOf = new Map(requests.map(({ orderId, ...request }) => [orderId, request]));
+	// A photo can be removed or reassigned on its source after the request was made.
+	const sources = requests.flatMap(({ followUp }) =>
+		followUp?.source && followUp.photoIds.length ? [followUp.source.id] : [],
+	);
+	const [referenced, sourceUnits] = await Promise.all([
+		photosOf([...new Set(sources)], { gallery: true }),
+		unitIdsOf(sources),
+	]);
+	const requestOf = new Map(
+		requests.map(({ orderId, ...request }) => {
+			const { followUp } = request;
+			if (followUp?.source && followUp.photoIds.length) {
+				const current = referenced.get(followUp.source.id) ?? [];
+				const units = sourceUnits.get(followUp.source.id);
+				followUp.photoIds = followUp.photoIds.filter((id) =>
+					current.some(
+						(photo) => photo.id === id && fitsFollowUp(photo.unitId, followUp.unit?.id, units),
+					),
+				);
+			}
+			return [orderId, request] as const;
+		}),
+	);
 
 	return (number: string) => {
 		const one = find(number);

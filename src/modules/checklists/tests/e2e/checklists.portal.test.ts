@@ -198,6 +198,123 @@ describe("Lev's inspection order", () => {
 		expect(await copy.count()).toBe(0);
 	});
 
+	test("a rejected point opens an editable follow-up for that unit and cancel discards it", async () => {
+		const [first] = await checklistsOfOrder(job.id);
+		const [pointOnDoor] = await resultsOf(first.id);
+		const rejected = point(first.serial_number, pointOnDoor.text);
+		const trigger = rejected.getByRole("button", { name: "Add follow-up work" });
+		const component = await value<number>(
+			`insert into component(organization_id,equipment_id,number,name,material_id,position)
+			 select organization_id,?,'OC-FOLLOW','Roller',id,-1 from material where organization_id=? limit 1 returning id`,
+			[first.equipment_id, shltr.id],
+		);
+		await rows(
+			`insert into component_checkpoint(organization_id,component_id,template_item_id)
+			select organization_id,?,template_item_id from checklist_result where id=?`,
+			[component, pointOnDoor.id],
+		);
+		await rejected.getByRole("link", { name: /Add a photo for/ }).click();
+		const upload = page().locator("[data-add-photos]").first();
+		await expect
+			.poll(() => upload.locator('select[name="pointId"]').inputValue())
+			.toBe(String(pointOnDoor.id));
+		await upload.locator('input[type="file"]').setInputFiles({
+			name: "roller.png",
+			mimeType: "image/png",
+			buffer: Buffer.from(
+				"iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAEUlEQVR4nGM4EaCBFTFQTwIA5M0oATp8j7wAAAAASUVORK5CYII=",
+				"base64",
+			),
+		});
+		await upload.getByRole("button", { name: "Remove photo 1" }).waitFor();
+		await upload.getByRole("button", { name: "Upload photos" }).click();
+		await app.toast("Photos added");
+		const dialog = page().getByRole("dialog");
+		const description = dialog.getByLabel("Description");
+		const count = () =>
+			value("select count(*) from order_request where organization_id=? and via='field'", [
+				shltr.id,
+			]);
+		const before = await count();
+		await page().route(
+			(url) => isRemote(url.href, "getFollowUpOptions"),
+			(route) => route.abort("failed"),
+			{ times: 1 },
+		);
+		const retry = dialog.getByRole("button", { name: "Try again" });
+		await app.expectingErrors(async () => {
+			await trigger.click();
+			await retry.waitFor();
+		});
+		expect(await description.inputValue()).toContain("Wear on the upper roller");
+		expect(await dialog.getByLabel("Type", { exact: true }).inputValue()).toBe("repair");
+		expect(await dialog.innerText()).toContain(first.serial_number);
+		expect(await fitsWidth(page())).toBe(true);
+		await description.fill("Discard this text");
+		const manual = dialog.getByLabel("Estimate (minutes)", { exact: true });
+		await manual.fill("60");
+		await retry.click();
+		await retry.waitFor({ state: "detached" });
+		expect(await manual.inputValue()).toBe("60");
+		await manual.fill("");
+		expect(await manual.inputValue()).toBe("");
+		expect(await description.inputValue()).toBe("Discard this text");
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await dialog.waitFor({ state: "hidden" });
+		expect(await count()).toBe(before);
+		await trigger.click();
+		expect(await description.inputValue()).toContain("Wear on the upper roller");
+		await description.fill("Repair the roller after inspection");
+		const estimate = dialog.getByLabel("Estimate (minutes)", { exact: true });
+		await estimate.fill("75");
+		const priority = dialog.getByLabel("Proposed priority", { exact: true });
+		expect(await priority.inputValue()).toBe("");
+		await priority.selectOption("high");
+		const materials = dialog.getByRole("group", { name: "Parts to bring" });
+		const selectedPart = materials.getByRole("checkbox").first();
+		await selectedPart.check();
+		const selectedPhoto = dialog.locator("[data-follow-photo] input").first();
+		await selectedPhoto.check();
+		const partId = Number(await selectedPart.inputValue());
+		const photoId = Number(await selectedPhoto.inputValue());
+		const save = dialog.getByRole("button", { name: "Save", exact: true });
+		await page().route(
+			(url) => isRemote(url.href, "followUp"),
+			async (route) => {
+				await route.fetch();
+				await route.abort("failed");
+			},
+			{ times: 1 },
+		);
+		await app.expectingErrors(async () => {
+			await save.click();
+			await expect.poll(count).toBe(Number(before) + 1);
+			await expect.poll(() => save.isEnabled()).toBe(true);
+		});
+		expect(await description.inputValue()).toBe("Repair the roller after inspection");
+		expect(await estimate.inputValue()).toBe("75");
+		expect(await priority.inputValue()).toBe("high");
+		await save.click();
+		await dialog.waitFor({ state: "hidden" });
+		expect(await count()).toBe(Number(before) + 1);
+		const evidence = await value<string>(
+			`select r.follow_up from order_request r join "order" o on o.id=r.order_id
+			where o.description=? and o.organization_id=?`,
+			["Repair the roller after inspection", shltr.id],
+		);
+		expect(JSON.parse(evidence)).toMatchObject({
+			estimatedMinutes: 75,
+			photoIds: [photoId],
+			parts: [{ id: partId }],
+		});
+		expect(
+			await rows(
+				`select u.equipment_id from order_unit u join "order" o on o.id=u.order_id where o.description=? and o.organization_id=?`,
+				["Repair the roller after inspection", shltr.id],
+			),
+		).toEqual([{ equipment_id: first.equipment_id }]);
+	});
+
 	test("each answer is saved as it's given, and is still there after a reload", async () => {
 		const [first] = await checklistsOfOrder(job.id);
 		const [a, b] = await resultsOf(first.id);

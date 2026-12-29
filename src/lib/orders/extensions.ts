@@ -150,10 +150,10 @@ export const tag = defineCollector<
  * with the engineer's remark. Plain sentences, in the language they were written in. A module that
  * fails is left out: the check still runs, without its findings.
  */
-export const findings = defineCollector<{ orders: OrderFacts[] }, Map<number, string[]>>(
-	"orders.findings",
-	{ onError: "skip" },
-);
+export const findings = defineCollector<
+	{ orders: OrderFacts[]; requested?: { orderId: number; unitId?: number; pointId?: number }[] },
+	Map<number, string[]>
+>("orders.findings", { onError: "skip" });
 
 /** A part of the work order as a PDF: a heading, and lines of what was done or found. */
 export interface WorkOrderPart {
@@ -321,3 +321,15 @@ export const photoPoints = defineCollector<
 		link: (tx: Transaction, pointId: number, photoIds: number[]) => Promise<void>;
 	}
 >("orders.photoPoints", { onError: "fail" });
+
+/** Today's rejected point, as recorded on the authorized source order and unit. */
+export const followUpFinding = defineCollector<
+	{ runner: Runner; orderId: number; unitId: number; pointId: number },
+	{ text: string; remark: string | null; templateItemId: number | null } | undefined
+>("orders.followUpFinding", { onError: "fail" });
+
+/** Parts that could be brought on the next visit. No quantities or stock movements. */
+export const followUpParts = defineCollector<
+	{ runner: Runner; unitId: number; templateItemId?: number | null },
+	{ id: number; sku: string; name: string }[]
+>("orders.followUpParts", { onError: "skip" });

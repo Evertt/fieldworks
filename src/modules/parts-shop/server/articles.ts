@@ -42,10 +42,10 @@ export async function articleCheckpointsOf({
 }
 
 /** Materials that repair a point rejected on this job. No shop details or prices go to the field. */
-export async function repairParts({ points }: PartQuery): Promise<PartSuggestion[]> {
+export async function repairParts({ points, runner = db }: PartQuery): Promise<PartSuggestion[]> {
 	if (!points.length) return [];
 	const ids = [...new Set(points.map((point) => point.templateItemId))];
-	const matches = await db
+	const matches = await runner
 		.select({
 			materialId: shopProduct.materialId,
 			templateItemId: shopProductCheckpoint.templateItemId,

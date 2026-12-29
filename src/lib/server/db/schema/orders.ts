@@ -369,6 +369,16 @@ export const orderRequest = tenantTable(
 		 * before it was kept (shown as the portal's).
 		 */
 		via: text("via", { enum: reportChannels }),
+		/** Office-only evidence as submitted. Labels survive source edits. Files are never copied. */
+		followUp: text("follow_up", { mode: "json" }).$type<{
+			source?: { id: number; number: string };
+			unit?: { id: number; serial: string };
+			finding?: { id: number; text: string; remark: string | null };
+			photoIds: number[];
+			/** A planning estimate only, never payable or billable labour. */
+			estimatedMinutes?: number;
+			parts: { id: number; sku: string; name: string }[];
+		}>(),
 	},
 	(table) => [
 		index("order_request_organization_order").on(table.organizationId, table.orderId),
