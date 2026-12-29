@@ -115,6 +115,12 @@
 			<input {...fields.travelBackMinutes.as("number")} value={0} hidden />
 			<input {...fields.distanceBack.as("number")} value={0} hidden />
 		{/if}
+		{#if present && r.allocation}
+			<input {...fields.travelPolicy.as("hidden", r.allocation.travelPolicy)} />
+			{#if r.allocation.previousSiteId}
+				<input {...fields.previousSiteId.as("hidden", r.allocation.previousSiteId)} />
+			{/if}
+		{/if}
 		{#if r.declaredReturn}<input {...fields.declaredReturn.as("hidden", r.declaredReturn)} />{/if}
 		{#if r.manualTo && present}<input {...fields.manualTo.as("hidden", r.manualTo)} />{/if}
 		{#if r.manualBack}<input {...fields.manualBack.as("hidden", r.manualBack)} />{/if}
@@ -238,6 +244,7 @@
 			{/snippet}
 			{#if present}
 				{@render leg(false)}
+				{#if r.allocation?.message}<p class="font-medium">{r.allocation.message}</p>{/if}
 				{#if !r.outward && !r.distance}<Button
 						type="button"
 						variant="ghost"

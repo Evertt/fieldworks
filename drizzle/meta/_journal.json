@@ -589,6 +589,13 @@
       "when": 1798567996660,
       "tag": "0083_actual-travel",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "6",
+      "when": 1798569132189,
+      "tag": "0084_travel-allocation",
+      "breakpoints": true
     }
   ]
 }

@@ -39,6 +39,9 @@ true })`, whose contributors answer at once, without awaiting: for an owner that
   Anything that shows or adds up order totals prices them with `priceOrders()`
   (`src/lib/orders/server/pricing.ts`): labour, the costs the modules add (`orders.costs`, e.g.
   materials, with what they're made of when asked for `items`) and their adjustments.
+  For travel between customers, `orders.companyTravel` reads the Charges policy. The
+  `orders.companyLeg` collector provides the enabled Hours writer, used only inside the
+  order time transaction. The office reviews unclassified travel from older clients.
   A completed order's recalculated hours go only to `orders.hoursChanged` via
   `orderHoursChanged()`. For a status transition ask `statusChange(change)`. Undo and row
   restoration never start automations. Status changes, form saves, deletion and restoration all go through

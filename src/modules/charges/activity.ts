@@ -8,6 +8,10 @@ export const chargeSubjects = {
 		noun: m.charges_title,
 		href: () => resolve("/(app)/(modules)/charges/settings"),
 		fields: {
+			companyTravel: {
+				label: m.charges_between,
+				format: (value: unknown) => (value ? m.charges_hours_only() : m.charges_arriving()),
+			},
 			travel: { label: m.charges_travel, format: amount },
 			distance: { label: m.charges_distance, format: amount },
 			callOut: { label: m.charges_call_out, format: amount },

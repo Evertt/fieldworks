@@ -11,6 +11,7 @@ interface JourneySite {
 export interface Journey {
 	day: Temporal.PlainDate;
 	estimates?: boolean;
+	travelPolicy?: "hours" | "order";
 	sites: JourneySite[];
 	meetingId: number | null;
 	ambiguous: boolean;

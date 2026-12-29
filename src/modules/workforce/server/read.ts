@@ -180,6 +180,8 @@ export async function sheet(
 				startedAt: journey.startedAt,
 				endedAt: journey.endedAt,
 				source: journey.source,
+				companyMinutes: journey.companyMinutes,
+				companyDistance: journey.companyDistance,
 			})
 			.from(journey)
 			.leftJoin(
@@ -270,8 +272,12 @@ export async function sheet(
 						const actual =
 							actuals.find((row) => row.entryId === entry.id && row.leg === leg) ?? null;
 						const back = leg === "back";
-						const statedMinutes = back ? entry.travelBackMinutes : entry.travelToMinutes;
-						const statedDistance = back ? entry.distanceBack : entry.distanceTo;
+						const statedMinutes = back
+							? entry.travelBackMinutes
+							: (actual?.companyMinutes ?? entry.travelToMinutes);
+						const statedDistance = back
+							? entry.distanceBack
+							: (actual?.companyDistance ?? entry.distanceTo);
 						return {
 							entryId: entry.id,
 							entryVersion,
@@ -299,11 +305,15 @@ export async function sheet(
 				});
 			// A removed or reassigned entry no longer supplies an estimate. Keep confirmed measures alone.
 			const standalone = actuals
-				.filter((a) => !orders.some((o) => o.id === a.entryId) && (a.minutes || a.distance))
+				.filter(
+					(a) =>
+						!orders.some((o) => o.id === a.entryId) &&
+						((a.minutes ?? a.companyMinutes) || (a.distance ?? a.companyDistance)),
+				)
 				.map(({ entryId: _entryId, ...a }) => ({
 					...a,
-					travel: a.minutes ?? 0,
-					distance: a.distance ?? 0,
+					travel: a.minutes ?? a.companyMinutes ?? 0,
+					distance: a.distance ?? a.companyDistance ?? 0,
 				}));
 			const entries = (otherByWorker.get(worker.id) ?? []).filter((entry) =>
 				entry.day.equals(date),

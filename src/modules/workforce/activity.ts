@@ -67,7 +67,11 @@ export const workforceSubjects = {
 			source: {
 				label: m.workforce_source,
 				format: (value: unknown) =>
-					value === "skipped" ? m.workforce_skipped() : m.workforce_manual(),
+					value === "skipped"
+						? m.workforce_skipped()
+						: value === "company"
+							? m.workforce_company_travel()
+							: m.workforce_manual(),
 			},
 		},
 	},

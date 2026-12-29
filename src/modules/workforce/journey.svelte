@@ -12,7 +12,7 @@
 	import { confirmJourney, deleteJourney } from "./workforce.remote.ts";
 
 	let { leg, day, own }: { leg: Leg; day: Temporal.PlainDate; own: boolean } = $props();
-	const shown = new ShownRecord(() => ({ ...leg, day }));
+	const shown = new ShownRecord(() => ({ ...leg, day, version: leg.actual?.version }));
 	const removing = new ShownRecord(
 		() =>
 			leg.actual && {
@@ -34,6 +34,10 @@
 		formatMinutes(minutes) + " · " + formatKilometres(distance);
 	const clock = (instant?: Temporal.Instant | null) =>
 		instant?.toZonedDateTimeISO(getTimeZone()).toPlainTime().toString({ smallestUnit: "minute" });
+	const company = $derived(record.actual?.companyMinutes != null);
+	const reset = $derived(
+		removing.record?.companyMinutes != null ? m.workforce_company_reset() : m.workforce_reset(),
+	);
 	let skip = $derived(record.actual?.source === "skipped");
 </script>
 
@@ -48,7 +52,9 @@
 			{leg.actual
 				? leg.actual.source === "skipped"
 					? m.workforce_skipped()
-					: m.workforce_actual()
+					: leg.actual.source === "company"
+						? m.workforce_company_travel()
+						: m.workforce_actual()
 				: m.workforce_stated()}
 		</p>
 	</div>
@@ -57,7 +63,7 @@
 			bind:open={shown.open}
 			{form}
 			title={title(record)}
-			description={m.workforce_journey_hint({
+			description={(company ? m.workforce_company_hint : m.workforce_journey_hint)({
 				figures: figures(record.statedMinutes, record.statedDistance),
 			})}
 			done={m.workforce_saved()}
@@ -67,7 +73,7 @@
 				entryVersion: String(record.entryVersion),
 				leg: record.leg,
 				day: record.day.toString(),
-				version: String(record.actual?.version ?? 0),
+				version: shown.version,
 				id: record.actual ? String(record.actual.id) : "",
 			}}
 		>
@@ -117,7 +123,7 @@
 				</Field.FieldGroup>
 			{/key}
 		</FormDialog>
-		{#if removing.record}
+		{#if removing.record && removing.record.source !== "company"}
 			<ConfirmDialog
 				bind:open={removing.open}
 				form={deleteJourney.for(removing.key)}
@@ -126,15 +132,14 @@
 					version: removing.version,
 					entryVersion: String(removing.record.entryVersion),
 				}}
-				title={m.workforce_reset()}
+				title={reset}
 				description={m.workforce_reset_hint({
 					figures: figures(removing.record.statedMinutes, removing.record.statedDistance),
 				})}
-				confirmLabel={m.workforce_reset()}
+				confirmLabel={reset}
 				done={m.workforce_saved()}
 			>
-				{#snippet trigger(props)}<Button {...props} variant="ghost" class="min-h-11"
-						>{m.workforce_reset()}</Button
+				{#snippet trigger(props)}<Button {...props} variant="ghost" class="min-h-11">{reset}</Button
 					>{/snippet}
 			</ConfirmDialog>
 		{/if}

@@ -23,6 +23,8 @@ Kies **Reis corrigeren** bij de heenrit of terugrit. Vul de werkelijke minuten, 
 
 Heb je een terugrit opgeslagen maar ben je rechtstreeks naar de volgende klant gereden? Kies **Terugrit niet gemaakt** en sla op. In Uren worden de tijd en afstand voor deze rit nul. Met **Opdrachtgegevens gebruiken** maak je de correctie ongedaan. Ben je wel teruggereden, laat de rit dan staan. Bij oudere bezoeken zonder opgegeven terugrit kun je de cijfers handmatig corrigeren.
 
+Bij een **Bedrijfsrit** houdt een leeg veld de oorspronkelijke tijd of afstand die je tussen twee klanten hebt bevestigd. **Bedrijfsrit herstellen** zet na een correctie beide cijfers terug. De rit komt niet op de rekening van de klant.
+
 Kies voor een losse bedrijfsrit **Overig werk boeken** en vul alleen de reistijd of kilometers in. Verwijdert kantoor een bezoek, dan blijft je bevestigde rit bij die dag staan. Bij herstel van het bezoek wordt de rit weer gekoppeld en telt die één keer mee.
 
 ## Afwezigheid
