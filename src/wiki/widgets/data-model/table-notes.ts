@@ -82,6 +82,7 @@ export const tableNotes: Record<string, () => string> = {
 	order_work: m.wiki_table_order_work,
 	order_site: m.wiki_table_order_site,
 	order_time: m.wiki_table_order_time,
+	manual_distance: m.wiki_table_manual_distance,
 	order_type_setting: m.wiki_table_order_type_setting,
 	order_unit: m.wiki_table_order_unit,
 	organization: m.wiki_table_organization,

@@ -69,6 +69,7 @@ import m0066 from './0066_add-push-subscriptions.sql';
 import m0067 from './0067_order-creation-receipts.sql';
 import m0068 from './0068_work-performed.sql';
 import m0069 from './0069_travel-depots.sql';
+import m0070 from './0070_manual-distance.sql';
 
   export default {
     journal,
@@ -142,7 +143,8 @@ m0065,
 m0066,
 m0067,
 m0068,
-m0069
+m0069,
+m0070
     }
   }
   

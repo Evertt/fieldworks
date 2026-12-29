@@ -115,6 +115,9 @@ const timeFields = v.object({
 	travelBackMinutes: minutes(),
 	distanceTo: kilometres(),
 	distanceBack: kilometres(),
+	/** Versioned route keys, only when this engineer entered the kilometres by hand. */
+	manualTo: v.optional(v.string()),
+	manualBack: v.optional(v.string()),
 	extraMinutes: minutes(),
 	extraDescription: omittableText(500),
 	extraUnforeseen: v.optional(v.boolean(), false),

@@ -258,6 +258,33 @@ export const orderTime = tenantTable(
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
 		tenantRef(table, table.engineerId, engineer),
 	],
+	{ referenced: true },
+);
+
+/** One manually entered leg. The versioned business route key contains no coordinates. */
+export const manualDistance = tenantTable(
+	"manual_distance",
+	{
+		entryId: integer("entry_id").notNull(),
+		leg: text("leg", { enum: ["outbound", "back"] }).notNull(),
+		engineerId: integer("engineer_id").notNull(),
+		route: text("route").notNull(),
+		day: day("day").notNull(),
+		kilometres: integer("kilometres").notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.organizationId, table.entryId, table.leg] }),
+		index("manual_distance_route").on(
+			table.organizationId,
+			table.engineerId,
+			table.route,
+			table.day,
+		),
+		index("manual_distance_day").on(table.organizationId, table.day),
+		tenantRef(table, table.entryId, orderTime, { onDelete: "cascade" }),
+		tenantRef(table, table.engineerId, engineer, { onDelete: "cascade" }),
+	],
+	{ key: "own", fleeting: true },
 );
 
 /**

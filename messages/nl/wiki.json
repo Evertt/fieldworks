@@ -410,6 +410,7 @@
 	"wiki_table_order_work": "Het uitgevoerde werk volgens de monteurs.",
 	"wiki_table_order_signoff": "De handtekeningen van klant en monteur op een afgeronde opdracht.",
 	"wiki_table_order_site": "De vestiging die voor een opdracht is gekozen.",
+	"wiki_table_manual_distance": "Afstanden die een monteur zelf invoert voor een zakelijke rit. Na 90 dagen vervallen ze.",
 	"wiki_table_order_time": "Eén bezoek of dag van een monteur: werk, pauze, reistijd en meerwerk.",
 	"wiki_table_order_type_setting": "Een opdrachttype dat de organisatie een andere naam gaf of verborg.",
 	"wiki_table_order_unit": "Een apparaat waar een opdracht over gaat.",

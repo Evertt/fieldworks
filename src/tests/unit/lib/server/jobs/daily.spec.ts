@@ -50,6 +50,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	const schema = await import("#lib/server/db/schema.ts");
 	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
 	await client.executeMultiple(`
+		create table manual_distance (organization_id text, day text);
 		create table deletion (id integer primary key, organization_id text, kept_until integer);
 		create table undo_step (id integer primary key, deletion_id integer, organization_id text, expires_at integer, created_at integer);
 		create table organization (
@@ -81,6 +82,15 @@ beforeEach(() => {
 });
 
 describe("runDaily", () => {
+	test("sweeps manual distances at 90 days even outside the pilot", async () => {
+		await db.$client.execute(
+			"insert into manual_distance values ('north','2026-07-17'), ('south','2026-07-18')",
+		);
+		await runDaily(day("2026-10-15"));
+		const kept = await db.$client.execute("select organization_id from manual_distance");
+		expect(kept.rows.map((row) => row.organization_id)).toEqual(["south"]);
+	});
+
 	test("sweeps expired and abandoned steps in each tenant, leaving a running batch", async () => {
 		await db.$client.execute(
 			"insert into undo_step (organization_id, expires_at, created_at) values ('north',1,0), ('south',null,0), ('north',null,9999999999)",

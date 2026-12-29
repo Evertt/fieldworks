@@ -23,8 +23,8 @@ import {
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
-import { inList } from "#lib/server/db/parameters.ts";
-import { activity, engineer, order, orderTime } from "#lib/server/db/schema.ts";
+import { inList, insertRows } from "#lib/server/db/parameters.ts";
+import { activity, engineer, manualDistance, order, orderTime } from "#lib/server/db/schema.ts";
 import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
@@ -38,6 +38,7 @@ import {
 	type TimeInput,
 	type Visit,
 } from "../time/time.ts";
+import { forgetCorrectedLegs, manualLegs } from "./distance-history.ts";
 import { findEngineerOrder } from "./field.ts";
 import { refusedWhole, orderHoursChanged } from "./hooks.ts";
 
@@ -167,6 +168,8 @@ export const saveTime = (input: TimeInput) =>
 			orderId: _order,
 			entryId: _entry,
 			engineerId: chosen,
+			manualTo: _manualTo,
+			manualBack: _manualBack,
 			...fields
 		} = input;
 		// Whose it is only changes when the office says so.
@@ -193,6 +196,7 @@ export const saveTime = (input: TimeInput) =>
 			throw new Refused({ path: ["workStart"], message: m.orders_time_nothing() });
 		}
 		if (before) {
+			await forgetCorrectedLegs(tx, before, values);
 			await tx.update(orderTime).set(values).where(idInTenant(orderTime, before.id));
 			await recordActivity(tx, {
 				action: "updated",
@@ -202,10 +206,24 @@ export const saveTime = (input: TimeInput) =>
 				ignore: ["workerName", "correctedBy"],
 			});
 		} else {
+			const legs = office || !worker.engineerId ? [] : await manualLegs(tx, input);
 			const [{ id }] = await tx
 				.insert(orderTime)
 				.values({ ...values, organizationId, orderId: found.id })
 				.returning({ id: orderTime.id });
+			if (worker.engineerId && legs.length) {
+				const entry = {
+					organizationId,
+					entryId: id,
+					engineerId: worker.engineerId,
+					day: input.day,
+				};
+				await insertRows(
+					tx,
+					manualDistance,
+					legs.map((leg) => ({ ...entry, ...leg })),
+				);
+			}
 			await recordActivity(tx, {
 				action: "created",
 				...timeSubjects({ id, ...values }, found),

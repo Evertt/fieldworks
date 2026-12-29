@@ -410,6 +410,7 @@
 	"wiki_table_order_work": "The crew’s shared account of work performed.",
 	"wiki_table_order_signoff": "The customer’s and engineer’s signatures on a completed order.",
 	"wiki_table_order_site": "The site chosen for an order.",
+	"wiki_table_manual_distance": "Distances an engineer entered by hand for business journeys. They expire after 90 days.",
 	"wiki_table_order_time": "One engineer’s visit or day: work, break, travel and extra work.",
 	"wiki_table_order_type_setting": "An order type the organization renamed or hid.",
 	"wiki_table_order_unit": "A unit that an order is about.",
