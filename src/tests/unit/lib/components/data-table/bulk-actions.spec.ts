@@ -6,6 +6,7 @@ import {
 	type BulkAction,
 	summarizeBulkResult,
 } from "#lib/components/data-table/bulk-actions.ts";
+import { bulkSelection } from "#lib/components/data-table/bulk-selection.svelte.ts";
 
 interface Row {
 	number: string;
@@ -22,6 +23,52 @@ const rows: Row[] = [
 const notInvoiced: Pick<BulkAction<Row>, "skip"> = {
 	skip: (row) => (row.status === "invoiced" ? `${row.number} is invoiced` : undefined),
 };
+
+describe("selecting every match", () => {
+	const rows = [{ id: "1" }, { id: "2" }];
+	const where = { q: "pump" };
+	const matching = { key: "pump", count: 40, where };
+
+	test("a rejected action releases the bar for another action", async () => {
+		const scope = bulkSelection(() => ({ rows, selection: {}, allLoaded: false }));
+		const pending = Promise.withResolvers<void>();
+		const result = scope.run(() => pending.promise);
+		expect(scope.busy).toBe(true);
+		pending.reject(new Error("offline"));
+		await expect(result).rejects.toThrow("offline");
+		expect(scope.busy).toBe(false);
+	});
+
+	test("only an explicit request targets the query, and a row action always targets one id", () => {
+		let selection: Record<string, boolean> = { 1: true, 2: true };
+		const scope = bulkSelection(() => ({ rows, selection, allLoaded: true, matching }));
+		expect(scope.target()).toEqual({ ids: [1, 2] });
+		scope.selectMatching();
+		expect(scope.target()).toEqual({ matching: where });
+		expect(scope.count).toBe(40);
+		expect(scope.target(rows[1])).toEqual({ ids: [2] });
+		selection = { 1: true, 2: true };
+		expect(scope.target()).toEqual({ ids: [1, 2] });
+		expect(scope.canSelectMatching).toBe(true);
+		scope.selectMatching();
+		scope.clear();
+		expect(scope.count).toBe(2);
+	});
+
+	test("only offers more than the loaded rows, up to the bulk limit, for the current query", () => {
+		const selection = { 1: true, 2: true };
+		let query = matching;
+		const scope = bulkSelection(() => ({ rows, selection, allLoaded: true, matching: query }));
+		scope.selectMatching();
+		query = { ...matching, key: "valve" };
+		expect(scope.allMatching).toBe(false);
+		for (const count of [2, 501]) {
+			query = { ...matching, count };
+			expect(scope.canSelectMatching).toBe(false);
+			expect(scope.target()).toEqual({ ids: [1, 2] });
+		}
+	});
+});
 
 describe("which selected rows an action applies to", () => {
 	test("all of them, without a rule", () => {
