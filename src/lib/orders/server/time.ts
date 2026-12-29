@@ -246,8 +246,20 @@ export async function saveTimeIn(tx: Transaction, input: TimeInput) {
 			(!before.travelToMinutes && !before.distanceTo))
 	)
 		await companyLegWriter()?.checkUnlinked(tx, found.id, worker.engineerId, input.day);
+	const reassigned = before && before.engineerId !== worker.engineerId;
+	if (before?.outboundAllocation === "hours" && (reassigned || !before.day.equals(input.day))) {
+		const destination = companyLegWriter();
+		if (!destination || !before.engineerId) throw new Refused(m.orders_trip_move_unavailable());
+		await destination.move(tx, {
+			entryId: before.id,
+			engineerId: before.engineerId,
+			workerName: before.workerName,
+			day: reassigned ? null : input.day,
+		});
+	}
 	const values = {
 		...fields,
+		...(reassigned && before.outboundAllocation === "hours" && { outboundAllocation: null }),
 		...(leg && { outboundAllocation: leg.allocation }),
 		...(leg?.record && { travelToMinutes: 0, distanceTo: 0 }),
 		...(review && confirmOutbound && { outboundAllocation: "order" as const }),
@@ -279,10 +291,7 @@ export async function saveTimeIn(tx: Transaction, input: TimeInput) {
 	if (before) {
 		await forgetCorrectedLegs(tx, before, values);
 		let changedReturn = false;
-		if (
-			before.engineerId !== worker.engineerId ||
-			(!values.travelBackMinutes && !values.distanceBack)
-		) {
+		if (reassigned || (!values.travelBackMinutes && !values.distanceBack)) {
 			await tx
 				.delete(orderTimeReturn)
 				.where(and(inTenant(orderTimeReturn), eq(orderTimeReturn.entryId, before.id)));

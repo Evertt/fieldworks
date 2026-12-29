@@ -135,6 +135,16 @@ export type RecordCompanyLeg = (
 ) => Promise<void>;
 export type CompanyTravelDestination = {
 	record: RecordCompanyLeg;
+	/** A day correction follows the visit. A reassignment leaves the drive with its original driver. */
+	move: (
+		tx: Transaction,
+		visit: {
+			entryId: number;
+			engineerId: number;
+			workerName: string;
+			day: Temporal.PlainDate | null;
+		},
+	) => Promise<void>;
 	checkUnlinked: (
 		tx: Transaction,
 		orderId: number,

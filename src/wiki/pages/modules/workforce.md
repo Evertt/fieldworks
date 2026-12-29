@@ -31,7 +31,7 @@ Use **Correct travel** next to your outbound or return journey. Enter the actual
 
 If you saved a return but went straight to another customer, select **Return journey not made** and save. This sets both figures to zero in Hours. Choose **Use order figures** to undo the correction. If you did drive back, leave the return in place. Older visits without an explicit return still allow manual corrections.
 
-For a **Company travel** leg, an empty field keeps the original minutes or distance you confirmed between customers. **Restore company travel** restores both figures after a correction. The order never receives this charge.
+For a **Company travel** leg, an empty field keeps the original minutes or distance you confirmed between customers. **Restore company travel** restores both figures after a correction. The order never receives this charge. Changing the visit date moves the drive with it. If the office assigns the entry to a different engineer, the drive stays in the original driver’s Hours. Log any second drive along the same route that day as a separate journey.
 
 For a separate company journey, choose **Log other work** and fill in just travel minutes or kilometres. If the office removes a visit, your confirmed travel stays on the day. Restoring the visit links it again and counts it once.
 

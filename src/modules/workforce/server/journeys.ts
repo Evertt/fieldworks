@@ -3,7 +3,7 @@ import * as v from "valibot";
 
 import { getTimeZone } from "#lib/dates.ts";
 import { formatDate } from "#lib/i18n/index.ts";
-import type { RecordCompanyLeg } from "#lib/orders/extensions.ts";
+import type { CompanyTravelDestination, RecordCompanyLeg } from "#lib/orders/extensions.ts";
 import {
 	date,
 	hiddenInt,
@@ -51,6 +51,50 @@ export async function checkUnlinked(
 		.limit(1);
 	if (existing) throw new Refused(m.workforce_company_duplicate());
 }
+
+/** Keep the stored day and duplicate check correct even after the edited visit is deleted.
+ * A new worker never inherits the original driver's pay or assignment. */
+export const moveCompanyLeg: CompanyTravelDestination["move"] = async (
+	tx,
+	{ entryId, engineerId, workerName, day },
+) => {
+	const [existing] = await tx
+		.select({ row: journey, stamp: editVersion("workforce_journey", journey.id) })
+		.from(journey)
+		.where(
+			and(
+				inTenant(journey),
+				eq(journey.engineerId, engineerId),
+				eq(journey.entryId, entryId),
+				eq(journey.leg, "outbound"),
+			),
+		);
+	const before = existing?.row;
+	if (!before?.companyKey) throw new Refused(m.orders_trip_move_unavailable());
+	const companyKey = day
+		? before.companyKey.replace(/:[^:]+:/, `:${day.toString()}:`)
+		: before.companyKey;
+	if (day && companyKey !== before.companyKey) {
+		const conflict = await tx.query.workforceJourney.findFirst({
+			columns: { id: true },
+			where: and(
+				inTenant(journey),
+				eq(journey.engineerId, engineerId),
+				eq(journey.companyKey, companyKey),
+			),
+		});
+		if (conflict) throw new Refused(m.workforce_company_duplicate());
+	}
+	const unlink = withTenantRefs(currentTenant().organizationId, { entryId: null });
+	await saveAndLog(tx, journey, {
+		type: "workforce_journey",
+		label: workerName + " · " + formatDate(day ?? before.day),
+		before,
+		version: existing.stamp,
+		values: day ? { day, companyKey } : unlink,
+		after: day ? { day } : { entryId: null },
+	});
+};
 
 /** One outbound leg per engineer, order, day and previous stop, even before a visit is
  * recorded or after its removal. Never expose the key outside this write. */

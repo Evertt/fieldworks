@@ -124,7 +124,7 @@
 	"workforce_journey_times": "Vul beide tijden in en laat de duur leeg of vul het bijbehorende aantal minuten in.",
 	"workforce_journey_empty": "Vul reistijd, beide tijden of een afstand in.",
 	"workforce_correct_travel": "Reis corrigeren",
-	"workforce_company_duplicate": "Deze rit staat al in Uren. Laat de heenrit leeg of corrigeer de rit in Uren.",
+	"workforce_company_duplicate": "Deze rit staat al in Uren. Sla het werk op zonder heenrit. Heb je de rit twee keer gemaakt? Boek de tweede rit apart in Uren.",
 	"workforce_company_travel": "Bedrijfsrit",
 	"workforce_company_time": "Werkelijke afstand · tijd uit bedrijfsrit",
 	"workforce_company_distance": "Werkelijke tijd · afstand uit bedrijfsrit",

@@ -607,6 +607,7 @@
 	"orders_steps_needs_work_text": "De monteur leest hier wat er moet gebeuren.",
 	"orders_trip_order": "De rit vanaf de vorige klant telt mee op deze opdracht.",
 	"orders_trip_hours": "Deze heenrit telt alleen mee in Uren. Corrigeer de rit daar.",
+	"orders_trip_move_unavailable": "Schakel Uren en verlof in voordat je de dag of monteur van deze bedrijfsrit wijzigt.",
 	"orders_trip_changed": "De vorige stop of de reisregeling is gewijzigd. Open de registratie opnieuw en controleer de rit.",
 	"orders_trip_review": "Controleer deze heenrit vóór facturatie. Het vertrekpunt is onbekend.",
 	"orders_trip_confirm": "Ik heb deze heenrit gecontroleerd voor facturatie",

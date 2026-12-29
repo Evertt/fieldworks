@@ -9,7 +9,7 @@ import { engineersOwn } from "#lib/server/auth/index.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { entryAbout } from "#lib/server/notifications/rules.ts";
 
-import { recordCompanyLeg, checkUnlinked } from "./journeys.ts";
+import { recordCompanyLeg, moveCompanyLeg, checkUnlinked } from "./journeys.ts";
 import { planning } from "./read.ts";
 import {
 	workforceAbsence as away,
@@ -23,7 +23,7 @@ const ownTime = () => engineersOwn(time.engineerId);
 const ownLeave = () => engineersOwn(away.engineerId);
 export default defineServerModule("workforce", [
 	contribute(absences, planning),
-	contribute(companyLeg, () => ({ record: recordCompanyLeg, checkUnlinked })),
+	contribute(companyLeg, () => ({ record: recordCompanyLeg, move: moveCompanyLeg, checkUnlinked })),
 	contribute(accessRules, () => ({
 		workforce_option: rows(
 			option,
