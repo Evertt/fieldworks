@@ -85,6 +85,8 @@ Checklists require nothing, and work without either.
 
 <HowItWorks />
 
+In the synthetic tests, you can also choose a reason from your explanation. First reject the point yourself. Once the app confirms that answer, you can save the suggested remark for that unit. An existing remark stays as you wrote it.
+
 The manifest, `module.ts`, names the order types it works with (`orderTypes: ["inspection",
 "maintenance"]`), the sidebar position (`nav: { after: "equipment" }`) and `enhances: ["condition",
 "parts-shop"]`. The module plugs into core and into the modules it enhances at these points, all

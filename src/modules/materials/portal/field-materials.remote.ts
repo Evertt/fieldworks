@@ -94,6 +94,7 @@ export const getMyPlaces = forEngineers.query(async () => {
  * form: they take or return stock, and more than there is in stock is refused on the line.
  */
 export const saveFieldMaterials = forEngineers.form(
-	v.object({ id: id(), lines: orderLines() }),
+	// Installed apps can still send the original form.
+	v.object({ id: id(), lines: orderLines(), baseline: v.optional(v.string()) }),
 	async (input) => saveFieldLines(input),
 );

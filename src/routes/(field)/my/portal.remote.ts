@@ -60,7 +60,7 @@ import { collect } from "#lib/server/extensions.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
-import { arrivalBriefing } from "./arrival.server.ts";
+import { arrivalBriefing, shortlistFindings } from "./arrival.server.ts";
 import { groupByDay, optionalSignature, signature } from "./work.ts";
 
 /** The columns of an order in the lists. */
@@ -196,12 +196,7 @@ export const getMyWork = forEngineers.query(async () => {
 	};
 });
 
-/**
- * One of the engineer's orders, with what they need on site: its work record (its units in the
- * order they're worked on, the sites they're at, the notes and the sign-off, see
- * `readWorkRecord()`), its photos, and whom to ask at the customer. A 404 for anyone else's.
- */
-export const getMyOrder = forEngineers.query(v.string(), async (number) => {
+async function assignedVisit(number: string) {
 	const scope = await engineerWork({ number });
 	const [found, record] = await Promise.all([
 		db.query.order.findFirst({
@@ -216,6 +211,27 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		readWorkRecord(scope),
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
+	return { found, record };
+}
+
+/** Optional uncached POST. The job always opens with its ordinary briefing. */
+export const prioritizeFindings = forEngineers.command(v.string(), async (number) => {
+	const result = await shortlistFindings(async () => {
+		const { found, record } = await assignedVisit(number);
+		return arrivalBriefing(found, record);
+	});
+	if (result !== "changed") return result;
+	await getMyOrder(number).refresh();
+	return null;
+});
+
+/**
+ * One of the engineer's orders, with what they need on site: its work record (its units in the
+ * order they're worked on, the sites they're at, the notes and the sign-off, see
+ * `readWorkRecord()`), its photos, and whom to ask at the customer. A 404 for anyone else's.
+ */
+export const getMyOrder = forEngineers.query(v.string(), async (number) => {
+	const { found, record } = await assignedVisit(number);
 	const { units, sites, notes, time, signoff, unsigned } = record;
 	const [photos, visit, colleagues, ownDays, travelDay, arrival, photoPoints] = await Promise.all([
 		photosOf([found.id], { gallery: true }),
@@ -228,7 +244,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	]);
 	return {
 		noteOwner: noteOwner(),
-		arrival,
+		arrival: arrival?.briefing ?? null,
 		workPerformed: record.workPerformed,
 		workRevision: record.workRevision,
 		reportTools: (sites.length ? sites.length === 1 : await sharedReportSite(found.id))

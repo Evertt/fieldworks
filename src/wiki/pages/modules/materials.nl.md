@@ -16,6 +16,8 @@ staat in de zijbalk na Monteurs.
 
 Kies je **Maak verslag** in het monteursportaal, vink dan alleen de hoeveelheden aan die je hebt gebruikt. Een artikel op de opdracht kan nog een reservering zijn. Het voorbeeld bevat geen prijzen en verandert niets aan de voorraad of de materialen op de opdracht.
 
+Het monteursportaal controleert de opgeslagen regels opnieuw voordat de voorraad wijzigt. Heeft een collega intussen iets aangepast? Controleer je eigen wijzigingen voordat je **Mijn wijzigingen wissen en opgeslagen regels laden** kiest. Voer de wijzigingen die je wilt houden opnieuw in.
+
 ## Wat de module toevoegt
 
 - **Een catalogus.** Elk materiaal heeft een artikelnummer, een naam, een eenheid (stuks, meter,

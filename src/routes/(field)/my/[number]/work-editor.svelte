@@ -23,7 +23,7 @@
 		revision,
 	}: {
 		assistance?: { limit?: number; engineerId: number };
-		onfollowup: () => void;
+		onfollowup: (draft: { description: string; unitId?: number }) => void;
 		editable: boolean;
 		order: { id: number; customerId: number };
 		owner: string;
