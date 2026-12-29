@@ -19,6 +19,8 @@
 	"portal_equipment": "Equipment",
 	"portal_new_installation": "New installation",
 	"portal_customer": "Customer",
+	"portal_previous_rejection": "Rejected on {date} · {number}",
+	"portal_dispatch": "Dispatch",
 	"portal_earlier": "Earlier work here",
 	"portal_earlier_description": "What was done for {customer} before, by you or a colleague.",
 	"portal_earlier_none": "No earlier work",

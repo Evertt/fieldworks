@@ -430,7 +430,7 @@ export type WorkRecord<A extends Audience> = {
 	units: UnitOf<UnitsOf<A>>[];
 	/** Where the work is: the units' sites or the chosen site, with a single-site fallback. */
 	sites: SiteOf<UnitsOf<A>>[];
-} & (A extends "office" ? { siteId: number | null } : {}) &
+} & (A extends "office" | "engineer" ? { siteId: number | null } : {}) &
 	(PolicyOf<A>["report"] extends "edit" ? { workRevision: number } : {}) &
 	(PolicyOf<A>["signoff"] extends true
 		? {
@@ -530,7 +530,7 @@ export async function readWorkRecords<A extends Audience>(
 				record.signoff = signed?.signature ? signoff : null;
 				record.unsigned = signed && !signed.signature ? signoff : null;
 			}
-			if (scope.audience === "office") record.siteId = one.siteId;
+			if (scope.audience === "office" || scope.audience === "engineer") record.siteId = one.siteId;
 			if (notes) record.notes = notes.get(one.id) ?? [];
 			if (colleagues) {
 				const theirs = colleagues.get(one.id) ?? [];

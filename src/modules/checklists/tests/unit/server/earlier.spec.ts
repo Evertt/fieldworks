@@ -2,6 +2,7 @@
 import { beforeAll, expect, test } from "vite-plus/test";
 
 import { getFieldChecklists } from "#modules/checklists/portal/field-checklists.remote.ts";
+import { getMyOrder } from "#routes/(field)/my/portal.remote.ts";
 import {
 	as,
 	call,
@@ -77,6 +78,72 @@ test("only D-17 shows the newest dated finding, while every answer starts empty"
 	).toBe(true);
 });
 
+const briefing = () => as(shltr.engineer, async () => (await data(getMyOrder, job.number)).arrival);
+
+test("the meeting gate, job contact and one dated D-17 finding lead to the right earlier work", async () => {
+	const gate = await value<number>(
+		`insert into customer_site (organization_id, customer_id, name, address, city, country, access_notes)
+		 select organization_id, customer_id, 'Atlas', 'Teststraat 1', 'Ede', 'NL', 'Gate B' from "order" where id=? returning id`,
+		[job.id],
+	);
+	await rows(
+		`insert or replace into order_site(organization_id,order_id,customer_id,site_id)
+		   select organization_id,id,customer_id,? from "order" where id=?`,
+		[gate, job.id],
+	);
+	await rows(
+		`update "order" set contact_name='Jo', contact_phone='0612345678', planning_remarks=null where id=?`,
+		[job.id],
+	);
+	// This is the only rejection on a latest checklist.
+	await rows(
+		`update checklist_result set result='ok',remark=null where result='nok' and checklist_id in
+		  (select id from checklist where equipment_id in (select equipment_id from checklist where order_id=?))
+		 and not (checklist_id in (select id from checklist where equipment_id=?) and position=0)`,
+		[job.id, door],
+	);
+	const number = await value<string>(
+		`select o.number from "order" o join checklist c on c.order_id=o.id where c.id=?`,
+		[earlier],
+	);
+	expect(await briefing()).toMatchObject({
+		place: { name: "Atlas", detail: "Gate B", url: expect.stringContaining("Teststraat") },
+		contact: { name: "Jo", phone: "0612345678" },
+		finding: {
+			number,
+			serial: "D-17",
+			completedAt: Temporal.Instant.from("2024-06-07T00:00Z"),
+			text: "Wear on D-17",
+		},
+	});
+	expect((await withoutModule("shltr", "checklists", briefing))?.finding).toBeNull();
+	await rows("update customer_site set access_notes='Gate C' where id=?", [gate]);
+	await rows(`update "order" set planning_remarks='Roller ready at reception' where id=?`, [
+		job.id,
+	]);
+	expect(await briefing()).toMatchObject({
+		place: { detail: "Gate C" },
+		planning: "Roller ready at reception",
+		finding: null,
+	});
+	await rows(`update "order" set planning_remarks=null where id=?`, [job.id]);
+	expect((await briefing())?.finding?.text).toBe("Wear on D-17");
+	// A replacement template with new item IDs and a clean inspection retires the old rejection.
+	const previous = await value<number>(
+		"update checklist_result set result='ok',remark=null where checklist_id=? and position=0 returning template_item_id",
+		[earlier],
+	);
+	await rows(
+		"update checklist_result set template_item_id=900002 where checklist_id=? and position=0",
+		[earlier],
+	);
+	expect(await briefing()).toMatchObject({ finding: null });
+	await rows("update checklist_result set template_item_id=? where checklist_id=? and position=0", [
+		previous,
+		earlier,
+	]);
+});
+
 test("a later clean pass supersedes old wear, while N/A alone does not", async () => {
 	const prior = async () => {
 		const current = (await read()).checklists.find((each) => each.unit.id === door)!;
@@ -141,4 +208,7 @@ test("a draft, an unfinished order and an engineer who lost the assignment canno
 	).toMatchObject({ status: 404 });
 	await rows(`update "order" set engineer_id=null where id=?`, [job.id]);
 	expect(await as(shltr.engineer, lookup)).toMatchObject({ status: 404 });
+	expect(await as(shltr.engineer, () => call(getMyOrder, job.number))).toMatchObject({
+		status: 404,
+	});
 });

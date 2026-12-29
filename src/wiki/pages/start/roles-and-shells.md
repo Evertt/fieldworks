@@ -94,6 +94,16 @@ site and its access notes, the customer's contact with call and email buttons. T
 of the screen are **My work**, the pages of the modules the organization has (**Trips**, **Hours**)
 and **Scan**.
 
+At the top of an open job, tap the contact to call or the meeting site for directions. The order's
+contact details take precedence over the customer's. If the job covers several sites, the shortcut
+needs a meeting site. Access instructions come from that site's own notes. Dispatch can confirm
+parts are ready in the planning notes. Stock levels alone tell you nothing about collection.
+
+When there's room, tap a dated checklist rejection to open the earlier order for the same
+unit. Current instructions take priority. The crew sees this summary while assigned to the open
+job. It stays out of the customer portal, emails and PDFs. The installed app may show a copy of an
+order you opened for up to a week offline. Check when it was saved before relying on it.
+
 On a scheduled order the engineer taps **On my way** when they set out, which the customer reads
 in their portal and is told of; then they start the job (or start it at once), register their time, adds notes and photos, and completes it: the customer
 signs on the screen (or the engineer notes why they can't), and so does the engineer. Scanning a unit's or a place's QR code opens it in

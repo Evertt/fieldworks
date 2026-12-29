@@ -128,6 +128,31 @@ describe("Lev's inspection order", () => {
 		expect(await field.inputValue()).toBe(advice);
 	});
 
+	test("the dated rejection in the arrival briefing opens its earlier order", async () => {
+		const [prior] = await rows<{ id: number; number: string; serial: string }>(
+			`select r.id, o.number, e.serial_number as serial from checklist_result r
+			 join checklist c on c.id=r.checklist_id join equipment e on e.id=c.equipment_id
+			 join "order" o on o.id=c.order_id join order_unit u on u.equipment_id=e.id
+			 where u.order_id=? and c.status='completed' and o.status in ('completed','invoiced')
+			 order by c.completed_at desc, c.id desc, r.position limit 1`,
+			[job.id],
+		);
+		await rows(`update "order" set planning_remarks=null where id=?`, [job.id]);
+		await rows("update checklist_result set result='nok', remark='Loose guide rail' where id=?", [
+			prior.id,
+		]);
+		await app.go(`/my/${job.number}`);
+		const summary = page().locator("[data-arrival]");
+		const link = summary.getByRole("link", { name: /Rejected on/ });
+		expect(await link.innerText()).toContain(prior.serial);
+		expect(await link.innerText()).toContain("Loose guide rail");
+		expect(await summary.locator(":scope > *").count()).toBeLessThanOrEqual(3);
+		await link.click();
+		await page().waitForURL(`**/my/${job.number}/earlier/${prior.number}`);
+		await page().getByText("Loose guide rail", { exact: true }).waitFor();
+		expect(await fitsWidth(page())).toBe(true);
+	});
+
 	test("a previous finding links to its point and only offers text after today's rejection", async () => {
 		const [first] = await checklistsOfOrder(job.id);
 		const [a] = await resultsOf(first.id);

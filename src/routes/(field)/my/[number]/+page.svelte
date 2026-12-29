@@ -67,8 +67,9 @@
 	import FollowUp from "../follow-up.svelte";
 	import { estimateJourney, getMyJourney } from "../journey.remote.ts";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
-	import { dayLabel } from "../work.ts";
+	import { dayLabel, jobContact } from "../work.ts";
 	import type { PageProps } from "./$types";
+	import Arrival from "./arrival.svelte";
 	import CompleteForm from "./complete-form.svelte";
 	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
@@ -95,12 +96,8 @@
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
 	const order = $derived(data.order);
 	const { customer } = $derived(data.order);
-	/** Who to call about the job: the order's own contact, or the customer's. */
-	const contact = $derived({
-		name: order.contactName ?? customer.contactName,
-		phone: order.contactPhone ?? customer.phone,
-		email: order.contactEmail ?? customer.email,
-	});
+	const arrival = $derived(me.noteOwner === data.noteOwner ? data.arrival : null);
+	const contact = $derived(arrival?.contact ?? jobContact(order));
 	/** Their days of a job of several, if they aren't on it all the time. */
 	const myDays = $derived(
 		data.workerDays && order.scheduledFor
@@ -309,6 +306,9 @@
 		{order}
 		href={(unit) => resolve("/(field)/my/equipment/[serial]", { serial: unit.serialNumber })}
 	>
+		{#snippet briefing()}
+			{#if arrival}<Arrival {arrival} number={order.number} />{/if}
+		{/snippet}
 		{#snippet empty()}
 			<dl class="grid grid-cols-2 gap-4">
 				<DetailItem label={m.portal_equipment()} value={m.portal_new_installation()} />

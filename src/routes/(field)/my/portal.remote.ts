@@ -13,7 +13,7 @@ import { directionsTo } from "#lib/customers/index.ts";
 import { currentDay, dayOf, startOfDay } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
-import type { TravelDay } from "#lib/orders/index.ts";
+import { meetingSite, type TravelDay } from "#lib/orders/index.ts";
 import {
 	completeJob,
 	findEngineerOrder,
@@ -49,6 +49,7 @@ import { collect } from "#lib/server/extensions.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
+import { arrivalBriefing } from "./arrival.server.ts";
 import { groupByDay, optionalSignature, signature } from "./work.ts";
 
 /** The columns of an order in the lists. */
@@ -176,7 +177,7 @@ export const getMyWork = forEngineers.query(async () => {
 		.find((group) => group.day?.equals(today))
 		?.orders.find((job) => job.status !== "in_progress");
 	const record = next ? await readWorkRecord(await engineerWork({ id: next.id })) : null;
-	const site = record?.sites[0];
+	const site = record && meetingSite(record.sites, record.siteId);
 	return {
 		open: visits,
 		recent,
@@ -205,15 +206,17 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
 	const { units, sites, notes, time, signoff, unsigned } = record;
-	const [photos, visit, colleagues, ownDays, travelDay] = await Promise.all([
+	const [photos, visit, colleagues, ownDays, travelDay, arrival] = await Promise.all([
 		photosOf([found.id]),
 		visitOf(found),
 		alongside(found.id),
 		myDaysOn([found.id]),
 		found.status === "in_progress" ? travelToday(found.id) : null,
+		arrivalBriefing(found, record),
 	]);
 	return {
 		noteOwner: noteOwner(),
+		arrival,
 		workPerformed: record.workPerformed,
 		workRevision: record.workRevision,
 		order: { ...found, units },

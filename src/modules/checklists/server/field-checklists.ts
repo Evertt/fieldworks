@@ -1,5 +1,5 @@
 /** The engineer's checklists and the earlier findings they may see while filling them in. */
-import { and, asc, desc, eq, lte } from "drizzle-orm";
+import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
 
 import { fieldActions } from "#lib/orders/index.ts";
 import { findEngineerOrder } from "#lib/orders/server/index.ts";
@@ -11,6 +11,56 @@ import { order } from "#lib/server/db/schema.ts";
 import type { EarlierFinding } from "../model.ts";
 import { checklistRecords } from "./records.ts";
 import { checklist, checklistResult } from "./schema.ts";
+
+async function earlierScope(orderId: number, unitIds: number[]) {
+	return and(
+		inTenant(checklistResult),
+		await doneAtCustomerOf({ id: orderId }),
+		inList(checklist.equipmentId, unitIds),
+		eq(checklist.status, "completed"),
+		lte(checklist.completedAt, Temporal.Now.instant()),
+	);
+}
+
+/** Only the latest checklist of each kind per unit can supply an arrival warning.
+ * Rank whole checklists before looking for a rejection, even if the template changed. */
+export async function latestRejection({
+	orderId,
+	unitIds,
+}: {
+	orderId: number;
+	unitIds: number[];
+}) {
+	const results = db
+		.select({
+			unitId: checklist.equipmentId,
+			number: order.number,
+			completedAt: checklist.completedAt,
+			checklistId: checklist.id,
+			position: checklistResult.position,
+			text: checklistResult.text,
+			remark: checklistResult.remark,
+			result: checklistResult.result,
+			rank: sql<number>`dense_rank() over (
+				partition by ${checklist.equipmentId}, ${checklist.kind}
+				order by ${desc(checklist.completedAt)}, ${desc(checklist.id)}
+			)`.as("rank"),
+		})
+		.from(checklistResult)
+		.innerJoin(...tenantJoin(checklist, checklistResult.checklistId))
+		.innerJoin(...tenantJoin(order, checklist.orderId))
+		.where(await earlierScope(orderId, unitIds))
+		.as("results");
+	const [point] = await db
+		.select()
+		.from(results)
+		.where(and(eq(results.rank, 1), eq(results.result, "nok")))
+		.orderBy(desc(results.completedAt), desc(results.checklistId), asc(results.position))
+		.limit(1);
+	if (!point?.completedAt) return null;
+	const { unitId, number, completedAt } = point;
+	return { unitId, number, completedAt, text: point.remark || point.text };
+}
 
 /** One read for all the units, through the same scope as Earlier work. No draft or undated results. */
 async function earlierFindings(tx: Transaction, orderId: number, unitIds: number[]) {
@@ -30,15 +80,7 @@ async function earlierFindings(tx: Transaction, orderId: number, unitIds: number
 		.from(checklistResult)
 		.innerJoin(...tenantJoin(checklist, checklistResult.checklistId))
 		.innerJoin(...tenantJoin(order, checklist.orderId))
-		.where(
-			and(
-				inTenant(checklistResult),
-				await doneAtCustomerOf({ id: orderId }),
-				inList(checklist.equipmentId, unitIds),
-				eq(checklist.status, "completed"),
-				lte(checklist.completedAt, Temporal.Now.instant()),
-			),
-		)
+		.where(await earlierScope(orderId, unitIds))
 		.orderBy(desc(checklist.completedAt), desc(checklist.id), asc(checklistResult.position));
 }
 

@@ -13,10 +13,12 @@
 	let {
 		order,
 		href,
+		briefing,
 		empty,
 	}: {
 		order: { description: string; units: Units["units"] };
 		href?: Units["href"];
+		briefing?: Snippet;
 		empty?: Snippet;
 	} = $props();
 </script>
@@ -27,6 +29,7 @@
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
 		<p class="wrap-anywhere whitespace-pre-line">{order.description}</p>
+		{@render briefing?.()}
 		{#if order.units.length}
 			<WorkUnits units={order.units} {href} />
 		{:else}

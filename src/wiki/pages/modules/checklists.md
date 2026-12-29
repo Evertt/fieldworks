@@ -35,6 +35,9 @@ after Equipment.
   it is made. A rejected point needs a remark, saying what is wrong or which part it needs. A
   checklist is completed once every point is answered, with a general remark and advice for the
   customer.
+- **Before arriving.** The job summary can show one previous rejection for a unit on this order.
+  Tap the date and order number to read the earlier work. Current site and dispatch instructions
+  take priority.
 - **Previous findings.** While filling in a checklist, an engineer can see the latest dated
   rejection or remark for that same point on the unit, with its outcome. It comes from completed
   work for this customer. A later clean pass hides an old rejection. An N/A without a note
