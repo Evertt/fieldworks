@@ -616,6 +616,7 @@
 		id={followUpDraft?.unitId ?? affected?.id ?? order.id}
 		sourceOrderId={followUpDraft?.unitId || affected ? order.id : undefined}
 		pointId={followUpDraft?.pointId}
+		request={followUpDraft?.request}
 		description={followUpDraft?.description ?? m.orders_follow_from({ number: order.number })}
 		context={[
 			customer.name,

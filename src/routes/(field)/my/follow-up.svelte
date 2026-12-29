@@ -12,6 +12,7 @@
 	import { orderPriorities } from "#lib/models.ts";
 	import { offeredOrderTypes } from "#lib/orders/index.ts";
 	import { getOrderTypes } from "#lib/orders/remotes.ts";
+	import type { FollowUpDraft } from "#lib/portal/extensions.ts";
 
 	import { followUp, getFollowUpOptions } from "./follow-up.remote.ts";
 	let {
@@ -23,6 +24,7 @@
 		siteId,
 		sourceOrderId,
 		pointId,
+		request,
 		open = $bindable(false),
 	}: {
 		open?: boolean;
@@ -34,6 +36,7 @@
 		siteId?: number;
 		sourceOrderId?: number;
 		pointId?: number;
+		request?: FollowUpDraft["request"];
 	} = $props();
 	const settings = $derived(await getOrderTypes());
 	const types = $derived(offeredOrderTypes(settings));
@@ -44,6 +47,7 @@
 			customerId,
 			siteId,
 			source: { kind, id, sourceOrderId, pointId },
+			request,
 			type: types.includes("repair") ? "repair" : types[0],
 		}),
 		() => open,
@@ -93,13 +97,14 @@
 	hidden={{
 		id: String(record.source.id),
 		kind: record.source.kind,
-		clientKey: shown.key,
+		clientKey: record.request?.clientKey ?? shown.key,
 		sourceOrderId: record.source.sourceOrderId?.toString(),
 		pointId: record.source.pointId?.toString(),
 		customerId: String(record.customerId),
 		siteId: record.siteId?.toString(),
 	}}
 	done={m.orders_follow_saved()}
+	ondone={record.request?.oncreated}
 	reset
 >
 	{#snippet trigger(props)}<Button {...props} variant="outline">{m.orders_follow_up()}</Button

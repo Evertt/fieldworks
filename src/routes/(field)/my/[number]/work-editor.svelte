@@ -7,6 +7,7 @@
 	import { withoutValue } from "#lib/components/form/line-items.svelte.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
+	import type { FollowUpDraft } from "#lib/portal/extensions.ts";
 	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { checkCompletion, saveWorkPerformed } from "../portal.remote.ts";
@@ -23,7 +24,7 @@
 		revision,
 	}: {
 		assistance?: { limit?: number; engineerId: number };
-		onfollowup: (draft: { description: string; unitId?: number }) => void;
+		onfollowup: (draft: FollowUpDraft) => void;
 		editable: boolean;
 		order: { id: number; customerId: number };
 		owner: string;
