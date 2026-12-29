@@ -25,11 +25,17 @@ messages, compiler settings and dependencies match (`.github/actions/setup-tests
 cache key in sync with `compile-messages` in `vite.config.ts`, which also caches them locally.
 The unit job restores Vitest's transformed modules. Vitest fingerprints the source and
 configuration and runs every test. The check job restores Vite Task's cache for
-`vp check`, `svelte-check` and the Worker's `tsc`. Locally, `pnpm run check` generates the app
-first. CI runs `vp run --verbose check:code:tsrs` after installation has generated the app.
-Both use `tsrs` for the Svelte check. For uncached runs, compare the CI log timestamps
+`vp check`, `svelte-check` and the Worker's `tsrs -p cloudflare`. Locally, `pnpm run check` generates
+the app first. CI runs `vp run --verbose check:code` after installation has generated the app.
+For uncached runs, compare the CI log timestamps
 from the `svelte-check` command to its final error and warning count. The task summary
 shows cache hits. Locally, use `pnpm exec vp run --last-details` just after a check.
+
+**Checker upgrades**. The app uses `svelte-check --tsgo-experimental-api` with `tsrs`. Keep the
+`typescript` dependency for the JavaScript API this mode uses to handle SvelteKit's generated
+types. The `svelte-check` patch preserves file paths and reports type errors alongside syntax
+errors. After upgrades, run `pnpm run check:diagnostics` to verify that a broken project
+reports all three errors, including the one in a Svelte template.
 
 **New worktrees**. `pnpm install` runs `scripts/seed-caches.ts` before generation. With the same
 lockfile, a linked worktree starts with private copies of the main checkout's Vite Task and
