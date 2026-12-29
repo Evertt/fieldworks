@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { getSubjectActivity } from "#lib/components/activity/activity.remote.ts";
 import { currentDay, mondayOf } from "#lib/dates.ts";
 import { getAbsences } from "#lib/engineers/ui/availability.remote.ts";
-import { getOrder, getTriage, saveOrderTime } from "#lib/orders/remotes.ts";
+import { getTriage } from "#lib/orders/remotes.ts";
 import { timeLines, timeTotals } from "#lib/orders/time/time.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
 import { planning } from "#modules/workforce/server/read.ts";
@@ -26,6 +26,7 @@ import {
 	recover,
 } from "#modules/workforce/workforce.remote.ts";
 import { getMyNotifications } from "#routes/(field)/notifications.remote.ts";
+import { saveTravelDay } from "#unit/lib/orders/server/travel.test-support.ts";
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
@@ -516,37 +517,10 @@ test.each([
 ])(
 	"Atlas and Bosch count the middle drive once in Hours (split shift: $split)",
 	async ({ day, split }) => {
-		const [{ id }] = (await mine()).team;
-		const visit = async (site: string, entries: Record<string, unknown>[]) => {
-			const number = `${site}-${day}`;
-			const orderId = await value<number>(
-				`insert into "order"(organization_id,number,customer_id,engineer_id,type,status,priority,description)
-			select organization_id,?,id,?,'repair','in_progress','normal',? from customer where organization_id='org-north' limit 1 returning id`,
-				[number, id, site],
-			);
-			return as(north.member, async () => {
-				for (const entry of entries) {
-					expect(
-						await submit(saveOrderTime, { orderId: String(orderId), day, ...entry }),
-					).toMatchObject({ status: 200 });
-				}
-				return (await data(getOrder, number)).time;
-			});
-		};
-		const atlas = await visit("Atlas", [
-			{ workStart: "08:20", workEnd: "09:50", travelToMinutes: 20, distanceTo: 14 },
-		]);
-		const outward = { workStart: "10:15", travelToMinutes: 25, distanceTo: 18 };
-		const home = { workEnd: "14:15", travelBackMinutes: 15, distanceBack: 9 };
-		const bosch = await visit(
-			"Bosch",
-			split
-				? [
-						{ ...outward, workEnd: "12:00" },
-						{ workStart: "12:30", ...home },
-					]
-				: [{ ...outward, ...home, breakMinutes: 30 }],
-		);
+		const {
+			atlas: { time: atlas },
+			bosch: { time: bosch },
+		} = await saveTravelDay(day, split);
 		expect(timeTotals(atlas)).toEqual({ payable: 90, travel: 20, distance: 14 });
 		expect(timeTotals(bosch)).toEqual({ payable: 210, travel: 40, distance: 27 });
 		// The sheet and the work-order PDF use the same lines per entry.

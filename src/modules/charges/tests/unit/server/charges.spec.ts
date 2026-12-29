@@ -1,7 +1,11 @@
 import { expect, test } from "vite-plus/test";
 
 import { getOrder } from "#lib/orders/remotes.ts";
+import { serveWorkOrder } from "#lib/orders/server/index.ts";
+import { timeTotals } from "#lib/orders/time/time.ts";
 import { getCharges, saveCharges } from "#modules/charges/settings.remote.ts";
+import { completeWork } from "#routes/(field)/my/portal.remote.ts";
+import { saveTravelDay } from "#unit/lib/orders/server/travel.test-support.ts";
 import {
 	as,
 	call,
@@ -15,6 +19,8 @@ import {
 	organizationId,
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
+import { pdfTexts } from "#unit/pdf.test-support.ts";
+import { drawn } from "#unit/signature.test-support.ts";
 
 test("service rates are manager-only, isolated, zero by default and seeded for SHLTR", async () => {
 	const rates = { travel: 60.01, distance: 0.45, extra: 18, callOut: 25 };
@@ -110,3 +116,48 @@ test("the crew is charged per entered minute and kilometre, including an explici
 		{ key: "distance", amount: 630 },
 	]);
 });
+
+test.each([
+	{ day: "2026-12-21", split: false },
+	{ day: "2026-12-22", split: true },
+])(
+	"the work orders print and charge 60 minutes and 41 km (split shift: $split)",
+	async ({ day, split }) => {
+		expect(
+			await as(north.owner, () =>
+				submit(saveCharges, { travel: 60, distance: 0.45, extra: 0, callOut: 0 }),
+			),
+		).toMatchObject({ status: 303 });
+		const { atlas, bosch } = await saveTravelDay(day, split);
+		expect(timeTotals([...atlas.time, ...bosch.time])).toEqual({
+			payable: 300,
+			travel: 60,
+			distance: 41,
+		});
+		for (const [visit, minutes, km, signoff] of [
+			[atlas, 20, 14, { signerName: "Robin Customer", signature: drawn }],
+			[bosch, 40, 27, { unsigned: true, unsignedReason: "Nobody was there" }],
+		] as const) {
+			const id = String(visit.order.id);
+			expect(
+				await as(north.engineer, () =>
+					submit(completeWork, { id, engineerSignature: drawn, ...signoff }),
+				),
+			).toMatchObject({ status: 200 });
+			const pdf = await as(north.member, () => serveWorkOrder(id));
+			const travel = pdfTexts(new Uint8Array(await pdf.arrayBuffer())).filter((line) =>
+				line.startsWith("Travel:"),
+			);
+			expect(travel.toSorted()).toEqual(
+				visit === bosch && split
+					? ["Travel: 15 mins · 9 km", "Travel: 25 mins · 18 km"]
+					: [`Travel: ${minutes} mins · ${km} km`],
+			);
+			const { totals } = await as(north.member, () => data(getOrder, visit.order.number));
+			expect(totals.costs.find((c) => c.label === "Service charges")?.items).toMatchObject([
+				{ key: "travel", amount: minutes * 100 },
+				{ key: "distance", amount: km * 45 },
+			]);
+		}
+	},
+);
