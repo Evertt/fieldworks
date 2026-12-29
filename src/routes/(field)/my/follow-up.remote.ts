@@ -1,8 +1,8 @@
 import * as v from "valibot";
 
-import { orderTypes } from "#lib/models.ts";
+import { orderPriorities, orderTypes } from "#lib/models.ts";
 import { createFollowUp, followUpOptions } from "#lib/orders/server/index.ts";
-import { date, id, recordId, text, textMax, time } from "#lib/schema.ts";
+import { date, id, wholeIn, recordId, text, textMax, time } from "#lib/schema.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
 import { getMyWork } from "./portal.remote.ts";
@@ -30,6 +30,8 @@ export const followUp = forEngineers.form(
 		photoIds: v.optional(v.array(id())),
 		materialIds: v.optional(v.array(id())),
 		type: v.picklist(orderTypes),
+		estimatedMinutes: v.optional(wholeIn({ min: 1, max: 1440 })),
+		priority: v.optional(v.union([v.literal(""), v.picklist(orderPriorities)])),
 		description: v.pipe(text(m.orders_description_required), textMax(2000)),
 		day: v.optional(date()),
 		time: v.optional(time()),

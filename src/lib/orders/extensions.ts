@@ -150,10 +150,10 @@ export const tag = defineCollector<
  * with the engineer's remark. Plain sentences, in the language they were written in. A module that
  * fails is left out: the check still runs, without its findings.
  */
-export const findings = defineCollector<{ orders: OrderFacts[] }, Map<number, string[]>>(
-	"orders.findings",
-	{ onError: "skip" },
-);
+export const findings = defineCollector<
+	{ orders: OrderFacts[]; requested?: { orderId: number; unitId?: number; pointId?: number }[] },
+	Map<number, string[]>
+>("orders.findings", { onError: "skip" });
 
 /** A part of the work order as a PDF: a heading, and lines of what was done or found. */
 export interface WorkOrderPart {

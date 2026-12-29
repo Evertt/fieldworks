@@ -16,7 +16,9 @@ import { checklist, checklistResult } from "./schema.ts";
 /** The orders' rejected checklist points and checklist remarks, by order id. */
 export async function checklistFindings({
 	orders,
+	requested = [],
 }: {
+	requested?: { orderId: number; unitId?: number; pointId?: number }[];
 	orders: OrderFacts[];
 }): Promise<Map<number, string[]>> {
 	const found = new Map<number, string[]>();
@@ -31,6 +33,8 @@ export async function checklistFindings({
 		db
 			.select({
 				orderId: checklist.orderId,
+				unitId: checklist.equipmentId,
+				pointId: checklistResult.id,
 				unit: { name: equipment.name, serialNumber: equipment.serialNumber },
 				group: checklistResult.group,
 				text: checklistResult.text,
@@ -50,6 +54,7 @@ export async function checklistFindings({
 		db
 			.select({
 				orderId: checklist.orderId,
+				unitId: checklist.equipmentId,
 				unit: { name: equipment.name, serialNumber: equipment.serialNumber },
 				remarks: checklist.remarks,
 			})
@@ -59,13 +64,29 @@ export async function checklistFindings({
 			.orderBy(asc(checklist.orderId), asc(checklist.id)),
 	]);
 	for (const row of rejected) {
+		// An explanation can start a request for a unit without picking a checklist point.
+		if (
+			requested.some(
+				(item) =>
+					item.orderId === row.orderId &&
+					(item.pointId ? item.pointId === row.pointId : item.unitId === row.unitId),
+			)
+		)
+			continue;
 		const point = row.group ? `${row.group}: ${row.text}` : row.text;
 		add(
 			row.orderId,
 			`${unitName(row.unit)} · NOK · ${point}${row.remark ? ` (${row.remark})` : ""}`,
 		);
 	}
+	// General remarks can repeat an already requested point without identifying it.
 	for (const row of remarks) {
+		if (
+			requested.some(
+				(item) => item.orderId === row.orderId && (!item.unitId || item.unitId === row.unitId),
+			)
+		)
+			continue;
 		if (row.remarks?.trim()) add(row.orderId, `${unitName(row.unit)} · ${row.remarks.trim()}`);
 	}
 	return found;
