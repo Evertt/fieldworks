@@ -116,6 +116,37 @@ export interface PriceAdjustment {
 	amount: number;
 }
 
+/** Where a confirmed journey between customers counts. */
+export const companyTravel = defineCollector<Runner, boolean>("orders.companyTravel", {
+	onError: "fail",
+});
+
+/** The enabled Hours destination, writing only for the current engineer in the time transaction. */
+export type RecordCompanyLeg = (
+	tx: Transaction,
+	leg: {
+		previousSiteId: number;
+		orderId: number;
+		entryId?: number;
+		day: Temporal.PlainDate;
+		minutes: number;
+		distance: number;
+	},
+) => Promise<void>;
+export type CompanyTravelDestination = {
+	record: RecordCompanyLeg;
+	checkUnlinked: (
+		tx: Transaction,
+		orderId: number,
+		engineerId: number,
+		day: Temporal.PlainDate,
+	) => Promise<void>;
+};
+export const companyLeg = defineCollector<void, CompanyTravelDestination>("orders.companyLeg", {
+	onError: "fail",
+	now: true,
+});
+
 /**
  * What orders cost besides labour, by order id: a module's one cost per order, e.g. the materials
  * used on it. With `items`, also what each cost is made of, for a page that shows them. Asked

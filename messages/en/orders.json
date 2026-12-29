@@ -604,5 +604,11 @@
 	"orders_steps_needs_type": "Choose the type of work",
 	"orders_steps_needs_type_text": "It decides how the order is planned and handled.",
 	"orders_steps_needs_work": "Describe the work",
-	"orders_steps_needs_work_text": "The engineer reads here what to do."
+	"orders_steps_needs_work_text": "The engineer reads here what to do.",
+	"orders_trip_order": "The drive from the previous customer counts on this order.",
+	"orders_trip_hours": "This outbound drive counts only in Hours. Make any corrections there.",
+	"orders_trip_changed": "The previous stop or travel policy changed. Reopen the entry and check the drive.",
+	"orders_trip_review": "Check this outbound drive before invoicing. Its starting point is unknown.",
+	"orders_trip_confirm": "I checked this outbound drive for invoicing",
+	"orders_trip_confirm_hint": "Removing minutes or kilometres also removes them from Hours. Record any company travel there separately."
 }

@@ -101,8 +101,8 @@ beforeAll(async () => {
 		"insert into checklist(organization_id,order_id,equipment_id,template_id,name,validity_months,kind) values(?,?,?,1,'Test',12,'inspection') returning id",
 		[org, work, other],
 	);
-	await rows(
-		"insert into checklist_result(organization_id,checklist_id,text,position) values(?,?,'Test',0)",
+	const point = await value<number>(
+		"insert into checklist_result(organization_id,checklist_id,text,position) values(?,?,'Test',0) returning id",
 		[org, checklist],
 	);
 	await rows(
@@ -138,10 +138,19 @@ beforeAll(async () => {
 		line,
 		van,
 	]);
-	await rows(
-		"insert into order_photo(organization_id,order_id,position,object_key,content_type,size) values(?,?,0,?,'image/png',1)",
+	const proof = await value<number>(
+		"insert into order_photo(organization_id,order_id,position,object_key,content_type,size,scope) values(?,?,0,?,'image/png',1,'internal') returning id",
 		[org, work, photo],
 	);
+	await rows(
+		"insert into order_photo_unit(organization_id,photo_id,order_id,equipment_id,site_id) values(?,?,?,?,?)",
+		[org, proof, work, other, site],
+	);
+	await rows("insert into checklist_photo(organization_id,photo_id,point_id) values(?,?,?)", [
+		org,
+		proof,
+		point,
+	]);
 	await rows(
 		"insert into order_document(organization_id,order_id,title,object_key,content_type,size,filename) values(?,?,'Test',?,'application/pdf',1,'order.pdf')",
 		[org, work, org + "/orders/order.pdf"],
@@ -176,8 +185,17 @@ beforeAll(async () => {
 		work,
 	]);
 	await rows(
-		"insert into order_time(organization_id,order_id,engineer_id,worker_name,day,work_minutes) values(?,?,?,'A','2026-01-01',60)",
+		"insert into order_work(organization_id,order_id,text) values(?,?,'Adjusted the valve')",
+		[org, work],
+	);
+	const entry = await value<number>(
+		"insert into order_time(organization_id,order_id,engineer_id,worker_name,day,work_minutes,travel_back_minutes) values(?,?,?,'A','2026-01-01',60,15) returning id",
 		[org, work, engineer],
+	);
+	await rows("insert into order_time_return(organization_id,entry_id) values(?,?)", [org, entry]);
+	await rows(
+		"insert into workforce_journey(organization_id,engineer_id,day,entry_id,entry_organization_id,leg,minutes,source) values(?,?,'2026-01-01',?,?,'back',22,'manual')",
+		[org, engineer, entry, org],
 	);
 	const status = await value<number>(
 		"insert into progress_status(organization_id,name,tone,position,active,engineers,customers) values(?,'Test','info',99,1,1,1) returning id",

@@ -264,6 +264,7 @@ export const orderTime = tenantTable(
 		breakMinutes: integer("break_minutes").notNull().default(0),
 		/** The time on site, without the break. */
 		workMinutes: integer("work_minutes").notNull().default(0),
+		outboundAllocation: text("outbound_allocation", { enum: ["order", "hours", "review"] }),
 		travelToMinutes: integer("travel_to_minutes").notNull().default(0),
 		travelBackMinutes: integer("travel_back_minutes").notNull().default(0),
 		distanceTo: integer("distance_to").notNull().default(0),

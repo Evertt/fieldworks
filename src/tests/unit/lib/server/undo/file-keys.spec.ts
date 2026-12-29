@@ -19,6 +19,7 @@ const others = {
 	"order_photo_unit.photo_id": "an order photo linked to equipment",
 	"checklist_photo.photo_id": "an order photo linked to an inspection point",
 	"order_creation.client_key": "the retry key of a new order",
+	"workforce_journey.company_key": "the originating order, day and previous stop of company travel",
 	"time_receipt.client_key": "the retry key of an assisted time entry",
 	"order_note.client_key": "the retry key of a queued note",
 	"partner_share.selected_photos": "ids of selected photos",

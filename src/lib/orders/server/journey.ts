@@ -16,11 +16,14 @@ import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { activity, customer, customerSite, order, orderTime } from "#lib/server/db/schema.ts";
 import { readDepots } from "#lib/server/depots.ts";
+import { Refused } from "#lib/server/refused.ts";
 
 import { appointment, inSpan, memberSpan } from "../appointment.ts";
 import { meetingSite } from "../time/journey.ts";
+import type { TimeInput } from "../time/time.ts";
 import { myDaysOn } from "./crew.ts";
 import { findEngineerOrder } from "./field.ts";
+import { companyLegWriter, travelPolicy } from "./hooks.ts";
 import { visitOf } from "./time.ts";
 import { workSitesOf } from "./work-record.ts";
 
@@ -170,10 +173,49 @@ export async function journeyDetails(job: VisitOrder, day: Temporal.PlainDate) {
 	);
 	return {
 		eligible,
+		travelPolicy: eligible ? await travelPolicy(db) : undefined,
 		sites: sites.map(location),
 		meetingId: current?.chosenSiteId ?? null,
 		ambiguous: current?.ambiguous ?? false,
 		previous: previous && last ? { name: last.name, site: location(previous), likely } : null,
+	};
+}
+
+/** A review describes a previous stop, never permission to write to that stop. */
+export async function allocateOutbound(tx: Transaction, input: TimeInput) {
+	const {
+		travelPolicy: expected,
+		previousSiteId,
+		day,
+		orderId,
+		travelToMinutes: minutes,
+		distanceTo: distance,
+	} = input;
+	if (!minutes && !distance) return;
+	if (expected === "other" && !previousSiteId) return { allocation: "order" as const };
+	const policy = await travelPolicy(tx);
+	// Installed clients cannot identify a previous stop. Preserve the submitted charge
+	// and tell the office the journey still needs classification.
+	if (!expected && !previousSiteId)
+		return policy === "hours" ? { allocation: "review" as const } : undefined;
+	if (policy !== expected || !day.equals(currentDay()) || !previousSiteId)
+		throw new Refused(m.orders_trip_changed());
+	const job = await findEngineerOrder(tx, { id: orderId }, "time");
+	const { previous, pins } = await journeySites(orderId, day, true, tx);
+	if (
+		!(await onShift(tx, job, day)) ||
+		!previous ||
+		previous.id !== previousSiteId ||
+		!pins.some((pin) => pin.id === previousSiteId)
+	)
+		throw new Refused(m.orders_trip_changed());
+	if (policy === "order") return { allocation: policy };
+	const writer = companyLegWriter();
+	if (!writer) throw new Refused(m.orders_trip_changed());
+	return {
+		allocation: policy,
+		record: (entryId?: number) =>
+			writer.record(tx, { orderId, previousSiteId, entryId, day, minutes, distance }),
 	};
 }
 

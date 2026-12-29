@@ -30,6 +30,8 @@ A contact with access to only some of the sites on an order sees the units and i
 
 If you usually drive straight back on single-job days, you can remember that choice under **Return trip** on this device for your account and organization. A later stop, an unclear plan or another entry prevents an automatic return. Turn off the preference in the same place to change future suggestions.
 
+When driving directly from the previous customer, check the starting point and the message below the outbound figures. Depending on your company’s policy, the drive counts on this order or only in Hours. A drive recorded only in Hours without any other time on the order incurs no call-out fee.
+
 Choose a starting point under **Travel**. A linked trip can suggest a depot. A recent job can suggest the previous customer. You can remember a depot for the first job of the day. Home and other starting points need no private address. For work at several sites, select the meeting site.
 
 When you open **Complete job** on your phone, check the proposed end of work. On the web, choose **Review time and travel**. **Until now** updates the end. Enter any break and check each trip. If a suggested distance is missing, enter the kilometres or explicitly choose **Without km**. Use **Edit** for the full form. Only **Save time** records the proposal. You can also finish without recording time.
@@ -182,6 +184,6 @@ answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders(
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={85}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={465}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={228} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={340} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={228} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={341} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

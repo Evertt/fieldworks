@@ -138,6 +138,7 @@ const dialogs: Record<string, string[]> = {
 	"modules/schedule/form/schedule-dialog.svelte": ["scheduleOrder"],
 	"modules/workforce/absence-editor.svelte": ["manageAbsence"],
 	"modules/workforce/entry.svelte": ["manageTime", "registerTime", "deleteTime"],
+	"modules/workforce/journey.svelte": ["confirmJourney", "deleteJourney"],
 	"modules/workforce/settings.svelte": ["keepOption", "keepContract"],
 	"routes/(app)/budgets/+page.svelte": ["saveBudget"],
 	"routes/(app)/settings/depots/depot-dialog.svelte": ["setDepot"],

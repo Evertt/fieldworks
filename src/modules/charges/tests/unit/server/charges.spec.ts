@@ -3,7 +3,11 @@ import { expect, test } from "vite-plus/test";
 import { getOrder } from "#lib/orders/remotes.ts";
 import { serveWorkOrder } from "#lib/orders/server/index.ts";
 import { timeTotals } from "#lib/orders/time/time.ts";
-import { getCharges, saveCharges } from "#modules/charges/settings.remote.ts";
+import {
+	getCharges,
+	getTravelAvailability,
+	saveCharges,
+} from "#modules/charges/settings.remote.ts";
 import { completeWork } from "#routes/(field)/my/portal.remote.ts";
 import { saveTravelDay, travelProposal } from "#unit/lib/orders/server/travel.test-support.ts";
 import {
@@ -174,4 +178,25 @@ test("replaying an assisted travel-only save charges the journey once", async ()
 		{ key: "travel", amount: 2000 },
 		{ key: "distance", amount: 630 },
 	]);
+});
+
+test("a manager can opt into company travel only while Hours can record it", async () => {
+	const available = () => as(north.owner, () => data(getTravelAvailability, undefined));
+	const set = (companyTravel: "hours" | "order") =>
+		as(north.owner, () =>
+			submit(saveCharges, { travel: 60, distance: 1, extra: 0, callOut: 25, companyTravel }),
+		);
+	const read = async () =>
+		(await as(north.member, () => data(getCharges, undefined))).companyTravel;
+	expect(await available()).toBe(true);
+	expect(await read()).toBe(false);
+	await withoutModule("north", "workforce", async () => {
+		expect(await available()).toBe(false);
+		expect((await set("hours")).status).toBe(400);
+		expect(await read()).toBe(false);
+	});
+	expect((await set("hours")).status).toBe(303);
+	expect(await read()).toBe(true);
+	expect((await set("order")).status).toBe(303);
+	expect(await read()).toBe(false);
 });

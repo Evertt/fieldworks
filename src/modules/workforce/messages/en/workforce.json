@@ -111,5 +111,11 @@
 	"workforce_journey_hint": "The order keeps {figures}. Change only your hours here. A blank keeps the order value. Enter zero to count nothing, or both times for the duration.",
 	"workforce_journey_times": "Enter both times and leave the duration blank, or enter the matching number of minutes.",
 	"workforce_journey_empty": "Enter travel minutes, both times or a distance.",
-	"workforce_correct_travel": "Correct travel"
+	"workforce_correct_travel": "Correct travel",
+	"workforce_company_duplicate": "This drive is already in Hours. Leave the outbound figures blank or correct the drive in Hours.",
+	"workforce_company_travel": "Company travel",
+	"workforce_company_time": "Actual distance · time from company journey",
+	"workforce_company_distance": "Actual time · distance from company journey",
+	"workforce_company_reset": "Restore company travel",
+	"workforce_company_hint": "This drive counts only in Hours. A blank keeps the original value from {figures}. Enter zero to count nothing."
 }

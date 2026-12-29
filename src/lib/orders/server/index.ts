@@ -11,7 +11,7 @@ export { proposeJourney, estimatesEnabled } from "./estimate-journey.ts";
 export * from "./lifecycle.ts";
 export { ordersFound, orderSearch, withOrderJoins } from "./list-sql.ts";
 export * from "./lookup.ts";
-export { orderCommitted } from "./hooks.ts";
+export { orderCommitted, canStoreCompanyTravel } from "./hooks.ts";
 export * from "./operations.ts";
 export * from "./order-changes.ts";
 export * from "./photos.ts";
