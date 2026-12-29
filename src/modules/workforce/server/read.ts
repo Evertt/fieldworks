@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, getTableColumns, gte, isNull, lte, or, sql } from "drizzle-orm";
 
-import { currentDay, mondayOf } from "#lib/dates.ts";
+import { currentDay, mondayOf, dayOf, getTimeZone } from "#lib/dates.ts";
 import { absentOn } from "#lib/engineers/index.ts";
 import { formatMinutes } from "#lib/i18n/index.ts";
 import { payableMinutes } from "#lib/orders/index.ts";
@@ -80,21 +80,21 @@ export async function planning({
 		),
 	];
 }
-const options = () =>
-	db
+const options = (tx?: Transaction) =>
+	(tx ?? db)
 		.select({ ...getTableColumns(option), version: editVersion("workforce_option", option.id) })
 		.from(option)
 		.where(inTenant(option))
 		.orderBy(asc(option.name));
 type SheetViewer = Extract<Viewer, { audience: "office" | "engineer" }>;
-async function roster(viewer: SheetViewer, year: number) {
+async function roster(viewer: SheetViewer, year: number, tx?: Transaction) {
 	const [workers, terms] = await Promise.all([
-		db
+		(tx ?? db)
 			.select({ id: engineer.id, name: engineer.name, active: engineer.active })
 			.from(engineer)
 			.where(and(inTenant(engineer), await visibleOrNone("engineer", "read", viewer)))
 			.orderBy(asc(engineer.name)),
-		db
+		(tx ?? db)
 			.select({
 				...getTableColumns(contract),
 				version: editVersion("workforce_contract", contract.id),
@@ -132,6 +132,7 @@ export function month(day: Temporal.PlainDate) {
 export async function sheet(
 	viewer: SheetViewer,
 	{ start, end, year, kind }: ReturnType<typeof week | typeof month>,
+	tx?: Transaction,
 ) {
 	const first = start.with({ year, month: 1, day: 1 }),
 		last = first.with({ month: 12, day: 31 });
@@ -139,14 +140,16 @@ export async function sheet(
 	const orders = await visibleOrNone("order", "read", viewer);
 	// A planner sees that someone is away, not why, nor what it does to their balance or total.
 	const details = !!(await visible("workforce_absence", "read", viewer));
-	const planned = details ? [] : await planning({ start, end });
+	const planned = details ? [] : await planning({ start, end, tx });
 	// Correcting the visit day also moves the same worker's leg. A removed or reassigned
 	// visit cannot move the original worker's confirmed travel to somebody else's sheet.
+	// Read the preceding day for overnight overlaps, even across a week or month boundary.
+	const previous = start.subtract({ days: 1 });
 	const journeyDay = sql<string>`coalesce(${orderTime.day},${journey.day})`;
 	const [workers, choices, visits, journeys, other, records] = await Promise.all([
-		roster(viewer, year),
-		options(),
-		db
+		roster(viewer, year, tx),
+		options(tx),
+		(tx ?? db)
 			.select({
 				entry: orderTime,
 				entryVersion: editVersion("order_time", orderTime.id),
@@ -162,12 +165,12 @@ export async function sheet(
 				and(
 					inTenant(orderTime),
 					viewer.audience === "engineer" ? await engineersOwn(orderTime.engineerId) : undefined,
-					gte(orderTime.day, start),
+					gte(orderTime.day, previous),
 					lte(orderTime.day, end),
 				),
 			)
 			.orderBy(asc(orderTime.workStart)),
-		db
+		(tx ?? db)
 			.select({
 				id: journey.id,
 				version: editVersion("workforce_journey", journey.id),
@@ -195,23 +198,23 @@ export async function sheet(
 				and(
 					inTenant(journey),
 					await visibleOrNone("workforce_journey", "read", viewer),
-					gte(journeyDay, start.toString()),
+					gte(journeyDay, previous.toString()),
 					lte(journeyDay, end.toString()),
 				),
 			),
-		db
+		(tx ?? db)
 			.select({ ...getTableColumns(time), version: editVersion("workforce_time", time.id) })
 			.from(time)
 			.where(
 				and(
 					inTenant(time),
 					await visibleOrNone("workforce_time", "read", viewer),
-					gte(time.day, start),
+					gte(time.day, previous),
 					lte(time.day, end),
 				),
 			)
 			.orderBy(asc(time.start)),
-		db
+		(tx ?? db)
 			.select({
 				row: away,
 				version: editVersion("workforce_absence", away.id),
@@ -261,6 +264,33 @@ export async function sheet(
 				if (day.year === year) used += credit;
 			}
 		}
+		const overnight = new Map<string, Temporal.Instant>();
+		const carried = (end: Temporal.Instant) => {
+			const key = dayOf(end).toString();
+			const last = overnight.get(key);
+			if (!last || Temporal.Instant.compare(last, end) < 0) overnight.set(key, end);
+		};
+		const crossing = (day: Temporal.PlainDate, start: string | null, end: string | null) => {
+			if (start && end && end < start)
+				carried(
+					day
+						.add({ days: 1 })
+						.toZonedDateTime({ timeZone: getTimeZone(), plainTime: end })
+						.toInstant(),
+				);
+		};
+		for (const { entry } of visitsByWorker.get(worker.id) ?? [])
+			crossing(entry.day, entry.workStart, entry.workEnd);
+		for (const entry of otherByWorker.get(worker.id) ?? [])
+			crossing(entry.day, entry.start, entry.end);
+		for (const leg of journeysByWorker.get(worker.id) ?? [])
+			if (
+				leg.startedAt &&
+				leg.endedAt &&
+				!dayOf(leg.startedAt).equals(dayOf(leg.endedAt)) &&
+				!leg.day.equals(dayOf(leg.endedAt))
+			)
+				carried(leg.endedAt);
 		const days = Array.from({ length: start.until(end).days + 1 }, (_, i) => {
 			const date = start.add({ days: i });
 			const contracted = date.dayOfWeek > 5 ? 0 : dailyMinutes(weeklyIn(date.year));
@@ -329,6 +359,7 @@ export async function sheet(
 			const absence = leave.get(date.toString()) ?? (sick ? contracted : 0);
 			return {
 				date,
+				carryEnd: overnight.get(date.toString()) ?? null,
 				contracted,
 				orders,
 				standalone,

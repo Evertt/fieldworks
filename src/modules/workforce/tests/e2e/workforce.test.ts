@@ -131,3 +131,55 @@ test("an engineer corrects a declared return in Hours and restores the order fig
 	expect(await row.locator("[data-event-time]").count()).toBe(0);
 	expect(await value("select travel_back_minutes from order_time where id=?", [visit.id])).toBe(15);
 });
+
+test("filling a gap leaves lunch unpaid and Undo removes only the workshop minutes", async () => {
+	const { page } = app;
+	const day = "2034-05-01";
+	const engineer = await value<number>(
+		"select e.id from engineer e join user u on e.user_id=u.id where e.organization_id=? and u.email=?",
+		[organizations.north.id, users.engineer],
+	);
+	onTestFinished(async () => {
+		await fixture(
+			"delete from workforce_time where engineer_id=? and day=? and organization_id=?",
+			[engineer, day, organizations.north.id],
+		);
+	});
+	for (const [start, end, minutes] of [
+		["11:00", "12:00", 60],
+		["12:30", "13:00", 30],
+		["13:20", "14:20", 60],
+	] as const)
+		await fixture(
+			'insert into workforce_time(organization_id,engineer_id,day,start,"end",minutes,travel,distance) values(?,?,?,?,?,?,0,0)',
+			[organizations.north.id, engineer, day, start, end, minutes],
+		);
+	await app.go("/workforce/my?day=" + day);
+	const tab = page.locator(`[data-day="${day}"]`);
+	const gap = (start: string) =>
+		tab.locator(`[data-gap="${start}"]`).getByRole("button", { name: "Fill gap" });
+	const dialog = page.getByRole("dialog");
+	const log = async (start: string, label: string) => {
+		await gap(start).click();
+		expect(await dialog.getByLabel("Start", { exact: true }).inputValue()).toBe(start);
+		await dialog.getByLabel("What did you do?").selectOption({ label });
+		await app.submit(dialog.getByRole("button", { name: "Save", exact: true }));
+		await gap(start).waitFor({ state: "hidden" });
+	};
+	const initial = await tab.locator("h3 strong").innerText();
+	expect(initial).toBe("2 hrs 30 mins");
+	await log("12:00", "Break");
+	expect(await tab.locator("h3 strong").innerText()).toBe(initial);
+	await log("13:00", "Workshop");
+	await page.reload();
+	const workshop = tab.locator('[data-event="entry"]').filter({ hasText: "Workshop" });
+	await workshop.waitFor();
+	expect(await tab.locator("h3 strong").innerText()).toBe("2 hrs 50 mins");
+	expect(await fitsWidth(page)).toBe(true);
+	await workshop.getByRole("button", { name: "Undo", exact: true }).click();
+	await app.submit(
+		page.getByRole("alertdialog").getByRole("button", { name: "Undo", exact: true }),
+	);
+	await gap("13:00").waitFor();
+	expect(await tab.locator("h3 strong").innerText()).toBe(initial);
+});

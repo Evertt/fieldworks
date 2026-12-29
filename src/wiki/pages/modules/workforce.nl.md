@@ -19,6 +19,8 @@ Kantoor kan elke naam uitklappen en de week of kalendermaand downloaden als spre
 
 Per dag zie je eerst de bezoeken, ritten en taken met een begin- en eindtijd. Via het opdrachtnummer bekijk je het geboekte werk. Extra werk en correcties zitten al in het totaal van een bezoek. Onder **Zonder tijdstippen** staan boekingen met alleen een duur, betaalde afwezigheid en pauzes die al van de werktijd af zijn. Bij een rit zie je welke gegevens uit de opdracht komen en welke je hebt bevestigd.
 
+Zit er minstens 15 minuten tussen twee boekingen met tijdstippen? Kies **Tijd invullen**. Met **Pauze** markeer je tijd die al buiten de werktijd valt. **Werkplaats**, **Onderdelen ophalen** en **Anders** tellen als werk. Controleer de tijden en sla op of kies Annuleren om de tijd open te laten. Met **Ongedaan maken** verwijder je de boeking en krijg je het vorige totaal terug. Controleer eerst overlappende boekingen en ritten zonder tijdstippen.
+
 ## Je reis corrigeren
 
 Kies **Reis corrigeren** bij de heenrit of terugrit. Vul de werkelijke minuten, beide tijden of de afstand in. Laat een veld leeg om de waarde van de opdracht te houden. Vul nul in om voor dat veld niets te tellen. Je kunt je eigen ritten ook na ondertekening corrigeren. De werkbon, de kosten voor de klant en de factuur blijven gelijk.

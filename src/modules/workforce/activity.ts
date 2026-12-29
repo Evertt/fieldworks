@@ -19,6 +19,13 @@ export const absenceStates = {
 const state = (value: unknown) =>
 	absenceStates[value as keyof typeof absenceStates]?.() ?? String(value);
 
+export const gapLabels = {
+	break: m.workforce_gap_break,
+	workshop: m.workforce_gap_workshop,
+	parts: m.workforce_gap_parts,
+	other: m.workforce_gap_other,
+};
+
 export const workforceSubjects = {
 	workforce_option: {
 		noun: m.workforce_option,
@@ -45,6 +52,10 @@ export const workforceSubjects = {
 		fields: {
 			engineerId: { ref: "engineer" },
 			projectId: { label: m.workforce_project, ref: "workforce_option" },
+			gap: {
+				label: m.workforce_gap_kind,
+				format: (value: unknown) => gapLabels[value as keyof typeof gapLabels]?.() ?? String(value),
+			},
 			day: { label: m.workforce_day, format: formatStoredDay },
 			start: { label: m.workforce_start },
 			end: { label: m.workforce_end },
