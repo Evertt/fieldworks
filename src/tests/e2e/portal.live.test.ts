@@ -75,7 +75,7 @@ test("an open portal shows what the office assigns, changes and cancels, without
 	expect(await notReloaded()).toBe(true);
 });
 
-test("a live priority change preserves both signatures, a change to the work clears them", async () => {
+test("live replanning preserves both signatures, a change to the work clears them", async () => {
 	const { page } = app;
 	const job = await signingJob("LIVE-105");
 	await app.go(`/my/${job.number}`);
@@ -85,6 +85,8 @@ test("a live priority change preserves both signatures, a change to the work cle
 	try {
 		await editOrder(office, job.number, async (form) => {
 			await form.getByLabel("Priority").selectOption("urgent");
+			await form.getByLabel("Scheduled for").fill(Temporal.Now.plainDateISO().toString());
+			await form.getByLabel("Time", { exact: true }).fill("13:30");
 		});
 		await page.getByText("Urgent", { exact: true }).first().waitFor();
 		expect(await marks()).toEqual(signed);

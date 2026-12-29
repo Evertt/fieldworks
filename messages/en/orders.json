@@ -352,6 +352,7 @@
 	"orders_time_return": "Return trip",
 	"orders_time_next": "Next stop: {customer} · no return trip",
 	"orders_time_no_return": "Return trip not included",
+	"orders_time_return_empty": "Enter the return trip below to include it.",
 	"orders_time_copied": "Estimated from the trip there",
 	"orders_time_copy": "Same trip back",
 	"orders_time_usual": "On this device, include the same trip back on single-job days",

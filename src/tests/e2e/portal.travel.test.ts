@@ -49,10 +49,13 @@ test("the last stop has an independent return, restored until switched off and s
 	await dialog.getByLabel("Travel there (minutes)").fill("25");
 	await dialog.getByLabel("Distance there (km)").fill("18");
 	await toggle.click();
+	const hint = dialog.getByText("Enter the return trip below to include it.");
+	await hint.waitFor();
 	expect(await minutes.inputValue()).toBe("");
 	expect(await distance.inputValue()).toBe("");
 	await minutes.fill("15");
 	await distance.fill("9");
+	await hint.waitFor({ state: "hidden" });
 	await toggle.click();
 	await toggle.click();
 	expect(await minutes.inputValue()).toBe("15");
@@ -99,13 +102,13 @@ test("remembering a single-job return is optional and a later appointment wins",
 		[email, org],
 	);
 	const job = await signingJob("RIDE-103");
-	const now = Math.floor(Date.now() / 1000);
+	const noon = Temporal.Now.zonedDateTimeISO().withPlainTime("12:00").epochMilliseconds / 1000;
 	const schedule = (id: number, at: number) =>
 		fixture(
 			`update "order" set engineer_id=(select id from engineer where user_id='round-trip'), scheduled_for=? where id=?`,
 			[at, id],
 		);
-	await schedule(job.id, now - 1);
+	await schedule(job.id, noon);
 	await app.signIn(email);
 	await app.go(`/my/${job.number}`);
 	const { page } = app;
@@ -122,6 +125,7 @@ test("remembering a single-job return is optional and a later appointment wins",
 	await enter();
 	await toggle.click();
 	await usual.click();
+	await dialog.getByText("Total travel · 40 mins · 28 km").waitFor();
 	await cancel.click();
 	await enter();
 	expect(await toggle.isChecked()).toBe(true);
@@ -131,10 +135,13 @@ test("remembering a single-job return is optional and a later appointment wins",
 	await enter();
 	expect(await toggle.isChecked()).toBe(false);
 	await toggle.click();
+	await dialog.getByLabel("Travel back (minutes)").fill("15");
+	await dialog.getByLabel("Distance back (km)").fill("9");
 	await usual.click();
+	await dialog.getByText("Total travel · 35 mins · 23 km").waitFor();
 	await cancel.click();
 	const next = await signingJob("RIDE-104");
-	await schedule(next.id, now);
+	await schedule(next.id, noon + 3600);
 	await page.reload();
 	await enter();
 	expect(await toggle.isChecked()).toBe(false);

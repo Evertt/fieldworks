@@ -214,6 +214,26 @@ screen. Count any extra tap needed on an ambiguous trip. Replanning while signin
 both signatures intact. Deliberately saving a new travel total before completion still
 clears them. Materials and inspection work are independent of this release.
 
+#### A8 verification on 29 December 2026
+
+These are return-specific taps in the iPhone 17 simulator, excluding opening the sheet,
+typing values, dismissing the keyboard and saving. The old one-way count uses two digits
+in each field, with one focus tap and two backspaces per field.
+
+| Trip                                  | Return controls used                                  |   Taps |
+| ------------------------------------- | ----------------------------------------------------- | -----: |
+| Another stop next                     | Leave off, previously six taps to clear               |      0 |
+| Unclear destination                   | Leave off, or switch on and choose **Same trip back** | 0 or 2 |
+| Preferred round trip                  | Already on after opting in once, one tap to remove    | 0 or 1 |
+| Last stop with a different drive home | Switch on, then enter independent figures             |      1 |
+
+Two simulator saves totalled 60 minutes and 41 km. The automated Atlas and Bosch checks
+also covered 300 work minutes with both break variants, signed and unsigned PDFs, Hours
+and charges. Browser checks preserved signatures on replanning and cleared them when
+the saved travel total changed. Distances were entered manually. These checks do not
+measure field completion times or omission rates. Those still need a pilot, as does
+confirmation of the shared-van billing policy. See the [synthetic coverage count](field-assistance-coverage.md).
+
 ## 2. Distance and quick save
 
 ### B1. Give a route a real destination

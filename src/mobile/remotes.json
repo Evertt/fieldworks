@@ -343,6 +343,7 @@
 	"src/modules/materials/portal/field-materials.remote.ts#checkFieldMaterials",
 	"src/modules/materials/portal/field-materials.remote.ts#getFieldMaterials",
 	"src/modules/materials/portal/field-materials.remote.ts#getMyPlaces",
+	"src/modules/materials/portal/field-materials.remote.ts#getSuggestedMaterials",
 	"src/modules/materials/portal/field-materials.remote.ts#getUsableMaterials",
 	"src/modules/materials/portal/field-materials.remote.ts#saveFieldMaterials",
 	"src/modules/materials/settings/places.remote.ts#getPlaceSettings",

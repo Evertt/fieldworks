@@ -4,7 +4,7 @@
  * another engineer's order (or another tenant's) is a 404, also by a tampered id.
  */
 import { invalid } from "@sveltejs/kit";
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, lt, ne } from "drizzle-orm";
 import * as v from "valibot";
 
 import { everyLoggedType } from "#lib/activity/index.ts";
@@ -13,6 +13,7 @@ import { directionsTo } from "#lib/customers/index.ts";
 import { currentDay, dayOf, startOfDay } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
+import type { TravelDay } from "#lib/orders/index.ts";
 import {
 	completeJob,
 	findEngineerOrder,
@@ -26,6 +27,7 @@ import {
 	myDaysOn,
 	orderCommitted,
 	photosOf,
+	plannedIn,
 	readWorkRecord,
 	visitOf,
 } from "#lib/orders/server/index.ts";
@@ -84,7 +86,7 @@ async function withVisitDays<T extends { id: number; scheduledFor: Temporal.Inst
 }
 
 /** An assigned stop is evidence against an automatic return, never proof of a journey. */
-async function travelToday(id: number) {
+async function travelToday(id: number): Promise<TravelDay | null> {
 	const day = currentDay();
 	const mine = await visibleOrNone("order");
 	const [open, completed, timed] = await Promise.all([
@@ -101,7 +103,7 @@ async function travelToday(id: number) {
 				and(
 					mine,
 					inList(order.status, engineerWorkStatuses),
-					or(isNull(order.scheduledFor), lt(order.scheduledFor, startOfDay(day.add({ days: 1 })))),
+					plannedIn([null, { from: null, to: day.toString() }]),
 				),
 			)
 			.orderBy(asc(order.scheduledFor), asc(order.id)),

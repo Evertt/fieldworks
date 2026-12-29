@@ -352,6 +352,7 @@
 	"orders_time_return": "Terugrit",
 	"orders_time_next": "Hierna naar {customer} · geen terugrit",
 	"orders_time_no_return": "Terugrit niet meegerekend",
+	"orders_time_return_empty": "Vul de terugrit in om die mee te tellen.",
 	"orders_time_copied": "Geschat op basis van de heenreis",
 	"orders_time_copy": "Zelfde rit terug",
 	"orders_time_usual": "Op dit apparaat bij één klus per dag dezelfde terugrit meetellen",

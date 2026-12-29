@@ -320,7 +320,8 @@
 						})}
 					</Button>
 				{/if}
-				<Field.FieldGroup class="grid grid-cols-2 gap-4">
+				<!-- Leave room below the focused input for the return switch above the iOS toolbar. -->
+				<Field.FieldGroup class="grid grid-cols-2 gap-4 [&_input]:scroll-mb-48">
 					<NumberField
 						field={fields.travelToMinutes}
 						label={m.orders_time_travel_to()}
@@ -347,6 +348,8 @@
 							</Field.FieldDescription>
 						{:else if copying}
 							<Field.FieldDescription>{m.orders_time_copied()}</Field.FieldDescription>
+						{:else if !back && !distanceBack}
+							<Field.FieldDescription>{m.orders_time_return_empty()}</Field.FieldDescription>
 						{/if}
 					</Field.FieldContent>
 					<Switch
