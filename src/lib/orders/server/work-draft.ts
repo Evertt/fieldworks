@@ -1,0 +1,165 @@
+import * as v from "valibot";
+
+import { quantity } from "#lib/schema.ts";
+
+export const workDraftTextLimit = 2000;
+export const workDraftCandidateLimit = 20;
+export const workDraftLabelLimit = 160;
+export const workDraftUnitLimit = 32;
+
+const fragment = (max: number) => v.pipe(v.string(), v.maxLength(max), v.regex(/\S/));
+const id = fragment(64);
+const candidate = { id, label: fragment(workDraftLabelLimit) };
+const measure = fragment(workDraftUnitLimit);
+
+// Project onto these fields even if a caller passes a whole database row.
+const request = v.object({
+	text: fragment(workDraftTextLimit),
+	language: v.picklist(["nl", "en"]),
+	units: v.pipe(v.array(v.object(candidate)), v.maxLength(workDraftCandidateLimit)),
+	parts: v.pipe(
+		v.array(v.object({ ...candidate, unit: measure, whole: v.boolean() })),
+		v.maxLength(workDraftCandidateLimit),
+	),
+});
+
+export type WorkDraftInput = v.InferOutput<typeof request>;
+export type WorkDraftProvider = (input: WorkDraftInput, signal: AbortSignal) => Promise<string>;
+
+const evidence = fragment(workDraftTextLimit);
+const suggestions = v.pipe(
+	v.array(v.strictObject({ text: fragment(1000), evidence, unitId: v.nullable(id) })),
+	v.maxLength(20),
+);
+const part = v.strictObject({
+	evidence,
+	candidateIds: v.pipe(v.array(id), v.nonEmpty(), v.maxLength(workDraftCandidateLimit)),
+	action: v.picklist(["used", "bring"]),
+	quantity: v.nullable(quantity({ above: true })),
+	unit: v.nullable(measure),
+});
+const response = v.strictObject({
+	work: suggestions,
+	followUp: suggestions,
+	findings: suggestions,
+	parts: v.pipe(v.array(part), v.maxLength(20)),
+	times: v.pipe(v.array(evidence), v.maxLength(20)),
+});
+
+type Draft = v.InferOutput<typeof response>;
+
+// Evidence must start and finish on token boundaries in the original explanation, even
+// when a part is quoted inside an already shortened work suggestion.
+function quoted(text: string, evidence: string) {
+	const start = text.indexOf(evidence);
+	if (start < 0) return false;
+	const end = start + evidence.length;
+	return !/[\p{L}\d.,+-]$/u.test(text.slice(0, start)) && !/^[\p{L}\d]/u.test(text.slice(end));
+}
+
+const clauseBreak = /[,;.!?\n]|\b(?:maar|but|en|and)\b/i;
+const denial = /\b(no(?!\.)|not|never|geen|niet|nooit)\b|n['’]t\b/i;
+const future = /\b(next (?:time|visit)|volgende (?:keer|bezoek))\b/i;
+
+// Inspect the surrounding clause too. A quote may have left out “didn't” or “next time”.
+function contradicted(text: string, evidence: string, done: boolean) {
+	const start = text.indexOf(evidence);
+	const before = text.slice(0, start).split(clauseBreak).at(-1);
+	const after = text.slice(start + evidence.length).split(clauseBreak)[0];
+	const clause = before + evidence + (/[,;.!?]$/.test(evidence) ? "" : after);
+	return denial.test(clause) || (done && future.test(clause));
+}
+
+/** The part quote starts with the final count and includes what was counted. A catalogue
+ * unit alone never establishes whether the engineer meant pieces, boxes or metres. */
+function statedAmount(
+	{ evidence, quantity, unit }: Draft["parts"][number],
+	language: WorkDraftInput["language"],
+) {
+	if (quantity === null) return unit === null;
+	const [count, noun] = evidence.toLowerCase().split(/\s+/);
+	if (!noun || /\b(sorry|correctie|correction|boxes?|doos|dozen|packs?|pakken)\b/i.test(evidence))
+		return false;
+	const words =
+		language === "nl"
+			? ["een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien"]
+			: ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+	const numeric = /^(\d+(?:[.,]\d{1,2})?)([a-z]*)$/.exec(count);
+	const number = numeric
+		? Number(numeric[1].replace(",", "."))
+		: words.indexOf(count.replace("éé", "ee").replace(/^(a|an)$/, "one")) + 1;
+	if (number !== quantity || words.includes(noun) || /^\d/.test(noun)) return false;
+	const suffix = numeric?.[2];
+	if (suffix && suffix !== "x") return suffix === unit;
+	return unit === null || noun === unit;
+}
+
+function supported(input: WorkDraftInput, draft: Draft) {
+	const { work, followUp, findings, parts, times } = draft;
+	for (const item of [...work, ...followUp, ...findings]) {
+		if (!quoted(input.text, item.evidence)) return false;
+		if (item.unitId === null) continue;
+		const match = input.units.find((unit) => unit.id === item.unitId);
+		if (!match) return false;
+		if (input.units.some((unit) => unit.id !== match.id && unit.label === match.label))
+			item.unitId = null;
+	}
+	if (!times.every((quote) => quoted(input.text, quote))) return false;
+	if (followUp.some((next) => contradicted(input.text, next.evidence, false))) return false;
+	for (const done of work) {
+		if (contradicted(input.text, done.evidence, true)) return false;
+		if (
+			followUp.some(
+				(next) => next.evidence.includes(done.evidence) || done.evidence.includes(next.evidence),
+			)
+		)
+			return false;
+	}
+
+	for (const part of parts) {
+		const { evidence, candidateIds, action, quantity, unit } = part;
+		const source = action === "used" ? work : followUp;
+		if (!source.some((item) => quoted(item.evidence, evidence))) return false;
+		if (!quoted(input.text, evidence) || !statedAmount(part, input.language)) return false;
+		if (new Set(candidateIds).size !== candidateIds.length) return false;
+		for (const id of candidateIds) {
+			const match = input.parts.find((candidate) => candidate.id === id);
+			if (!match || (unit !== null && match.unit !== unit)) return false;
+			if (match.whole && quantity !== null && !Number.isInteger(quantity)) return false;
+			if (
+				input.parts.some((other) => other.label === match.label && !candidateIds.includes(other.id))
+			)
+				return false;
+		}
+	}
+	return true;
+}
+
+/** No provider is enabled for field content. A test can supply one for a synthetic visit.
+ * Keep the original text on every failure, without exposing errors or logging the payload. */
+export async function extractWorkDraft(input: WorkDraftInput, provider?: WorkDraftProvider) {
+	const plain = { kind: "plain", text: input.text } as const;
+	if (!provider) return plain;
+	const parsed = v.safeParse(request, input);
+	if (!parsed.success) return plain;
+
+	const controller = new AbortController();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<null>((resolve) => {
+		timer = setTimeout(() => {
+			controller.abort();
+			resolve(null);
+		}, 8000);
+	});
+	try {
+		const json = await Promise.race([provider(parsed.output, controller.signal), timeout]);
+		if (!json || json.length > 32_000) return plain;
+		const result = v.safeParse(response, JSON.parse(json));
+		if (!result.success || !supported(parsed.output, result.output)) return plain;
+		return { kind: "draft" as const, ...result.output };
+	} catch {
+		return plain;
+	} finally {
+		clearTimeout(timer);
+	}
+}
