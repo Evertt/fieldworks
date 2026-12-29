@@ -11,7 +11,13 @@ import { and, desc, eq, or, sql } from "drizzle-orm";
 
 import { accessRules } from "#lib/access/extensions.ts";
 import { spreadsheets } from "#lib/imports/extensions.ts";
-import { costs, draftParts, saving, workOrderParts } from "#lib/orders/extensions.ts";
+import {
+	costs,
+	draftParts,
+	saving,
+	serviceReportFacts,
+	workOrderParts,
+} from "#lib/orders/extensions.ts";
 import { searchSources } from "#lib/search/extensions.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
@@ -89,6 +95,13 @@ export default defineServerModule("materials", [
 	contribute(saving, saveOrderMaterials),
 	contribute(articles, materialArticles),
 	contribute(partsUsed, ({ tx, orderId }) => materialsUsed(tx, orderId)),
+	contribute(serviceReportFacts, async ({ orderId, runner }) =>
+		(await materialsUsed(runner, orderId)).map(({ name, quantity, unit }) => ({
+			kind: "material" as const,
+			name,
+			quantity: formatQuantity(quantity, unit),
+		})),
+	),
 	contribute(workOrderParts, async ({ orderId, whole, runner }) => {
 		if (!whole) return [];
 		const used = await materialsUsed(runner, orderId);

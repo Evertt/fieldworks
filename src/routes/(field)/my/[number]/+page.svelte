@@ -407,7 +407,7 @@
 					owner={data.noteOwner}
 					text={data.workPerformed}
 					revision={data.workRevision}
-					assistance={data.workDraft}
+					assistance={data.reportTools}
 					onfollowup={() => (followUpOpen = true)}
 				/>
 			{/key}

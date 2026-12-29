@@ -11,11 +11,13 @@ import {
 	getPortalSiteReport,
 } from "#routes/(customer)/portal/sites/sites.remote.ts";
 import { completeWork, getMyOrder, saveWorkPerformed } from "#routes/(field)/my/portal.remote.ts";
+import { prepareServiceReport } from "#routes/(field)/my/work-draft.remote.ts";
 import { GET as documentFile } from "#routes/documents/order/[id]/+server.ts";
 import { GET as photo } from "#routes/photos/[id]/+server.ts";
 import { GET as pdf } from "#routes/work-orders/[id]/+server.ts";
 import {
 	as,
+	call,
 	data,
 	north,
 	rows,
@@ -122,8 +124,17 @@ beforeAll(async () => {
 		`insert into order_note(organization_id, order_id, text) values('org-north',?,'Private notes')`,
 		[id],
 	);
+	await rows("update customer_site set access_notes='PRIVATE-PIN' where id=?", [first]);
+	await rows(
+		"insert into order_message(organization_id,order_id,author,field,text) values('org-north',?,'Test',1,'PRIVATE-CHAT')",
+		[id],
+	);
 	const revised = await as(north.engineer, async () => {
-		const { noteOwner, workRevision } = await data(getMyOrder, number);
+		const { noteOwner, workRevision, reportTools } = await data(getMyOrder, number);
+		expect(reportTools).toBeUndefined();
+		expect(await call(prepareServiceReport, { id, customerId, owner: noteOwner })).toMatchObject({
+			status: 400,
+		});
 		return submit(saveWorkPerformed, {
 			id: String(id),
 			customerId: String(customerId),
@@ -192,6 +203,7 @@ test("the list, order, gallery, timeline, documents and actual PDF agree about b
 				printed,
 			]) {
 				expect(output).not.toContain("Private notes");
+				expect(output).not.toMatch(/PRIVATE-PIN|PRIVATE-CHAT/);
 				if (whole) expect(output).toContain("D-18 request");
 				else expect(output).not.toContain("D-18");
 			}

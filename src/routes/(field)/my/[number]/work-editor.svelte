@@ -10,6 +10,7 @@
 	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { checkCompletion, saveWorkPerformed } from "../portal.remote.ts";
+	import ServiceReport from "./service-report.svelte";
 	import WorkExplanation from "./work-explanation.svelte";
 
 	let {
@@ -21,7 +22,7 @@
 		text,
 		revision,
 	}: {
-		assistance?: { limit: number; engineerId: number };
+		assistance?: { limit?: number; engineerId: number };
 		onfollowup: () => void;
 		editable: boolean;
 		order: { id: number; customerId: number };
@@ -81,6 +82,13 @@
 		},
 		discard,
 	});
+
+	const current = $derived(draft?.text ?? saved);
+	const disabled = $derived(!!form.pending || conflict || stale || edit.uncertain());
+	function apply(value: string) {
+		change(value);
+		report?.focus();
+	}
 </script>
 
 {#if editable}
@@ -88,18 +96,18 @@
 		<Card.Content>
 			{#if assistance}
 				{#key assistance.engineerId}
-					<WorkExplanation
-						{order}
-						{owner}
-						limit={assistance.limit}
-						current={draft?.text ?? saved}
-						disabled={!!form.pending || conflict || stale || edit.uncertain()}
-						{onfollowup}
-						onapply={(text) => {
-							change(text);
-							report?.focus();
-						}}
-					/>
+					{#if assistance.limit}
+						<WorkExplanation
+							{order}
+							{owner}
+							limit={assistance.limit}
+							{current}
+							{disabled}
+							{onfollowup}
+							onapply={apply}
+						/>
+					{/if}
+					<ServiceReport {order} {owner} {current} {disabled} onapply={apply} />
 				{/key}
 			{/if}
 			<form

@@ -6,7 +6,7 @@
 		assistance,
 		onfollowup,
 	}: {
-		assistance?: { limit: number; engineerId: number };
+		assistance?: { limit?: number; engineerId: number };
 		onfollowup: () => void;
 	} = $props();
 

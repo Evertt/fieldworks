@@ -15,6 +15,8 @@ apparaat op een inspectie- of onderhoudsopdracht een checklist: de punten die ee
 controleert, gemaakt uit een sjabloon voor de apparatuurcategorie van het apparaat. Het menu-item
 staat in de zijbalk direct na Apparatuur.
 
+Met **Maak verslag** neem je in het monteursportaal afgeronde controles per serienummer op, met afkeurpunten en advies voor de klant. Antwoorden uit een concept blijven buiten het verslag. Je kunt controles of adviezen uit de samenvatting weglaten. Alleen jij ziet de waarschuwing voor onvolledige controles of weggelaten afkeurpunten. De checklist zelf blijft op de werkbon staan. Het verslag maken vult geen punten in.
+
 ## Wat de module toevoegt
 
 - **Sjablonen.** Een manager maakt een sjabloon per norm: een naam, de norm waarnaar het keurt

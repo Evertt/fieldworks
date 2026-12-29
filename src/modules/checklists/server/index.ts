@@ -18,7 +18,13 @@ import { accessRules } from "#lib/access/extensions.ts";
 import { siteSummary } from "#lib/customers/extensions.ts";
 import { timeline } from "#lib/equipment/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
-import { findings, saving, units, workOrderParts } from "#lib/orders/extensions.ts";
+import {
+	findings,
+	saving,
+	serviceReportFacts,
+	units,
+	workOrderParts,
+} from "#lib/orders/extensions.ts";
 import { arrivalFinding } from "#lib/portal/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import {
@@ -39,7 +45,7 @@ import { checklistNotificationRules } from "./notifications.ts";
 import { shopCheckpoints, unitCheckpoints } from "./shop.ts";
 import { checklistSiteSummary } from "./site-summary.ts";
 import { checklistTimeline } from "./timeline.ts";
-import { checklistWorkOrderParts } from "./work-order-parts.ts";
+import { checklistReportFacts, checklistWorkOrderParts } from "./work-order-parts.ts";
 
 export default defineServerModule("checklists", [
 	contribute(arrivalFinding, latestRejection),
@@ -55,5 +61,6 @@ export default defineServerModule("checklists", [
 	contribute(notificationRules, checklistNotificationRules),
 	contribute(timeline, checklistTimeline),
 	contribute(findings, checklistFindings),
+	contribute(serviceReportFacts, checklistReportFacts),
 	contribute(workOrderParts, checklistWorkOrderParts),
 ]);

@@ -7,7 +7,10 @@ import { workDraftProviders } from "#lib/orders/server/propose-work-draft.ts";
 import { workDraftTextLimit, type WorkDraftProvider } from "#lib/orders/server/work-draft.ts";
 import { noteOwner } from "#lib/server/auth/index.ts";
 import { getMyOrder } from "#routes/(field)/my/portal.remote.ts";
-import { proposeWorkPerformed } from "#routes/(field)/my/work-draft.remote.ts";
+import {
+	prepareServiceReport,
+	proposeWorkPerformed,
+} from "#routes/(field)/my/work-draft.remote.ts";
 import {
 	dutchExplanation,
 	fakeWorkDraftProvider,
@@ -77,7 +80,9 @@ function enable(provider: WorkDraftProvider = fakeWorkDraftProvider) {
 	return recorded;
 }
 const offer = (who = actor) =>
-	as(who, async () => (await call(getMyOrder, "SYNTH-17")).data?.workDraft);
+	as(who, async () => (await call(getMyOrder, "SYNTH-17")).data?.reportTools);
+const report = (who = actor, overrides: Record<string, unknown> = {}) =>
+	as(who, () => call(prepareServiceReport, { id, customerId, owner: noteOwner(), ...overrides }));
 const propose = (who = actor, overrides: Record<string, unknown> = {}) =>
 	as(
 		who,
@@ -97,10 +102,16 @@ test("only this customer, account and assigned engineer on a working day can req
 	expect(
 		await signedOut(() => call(proposeWorkPerformed, { id, customerId, owner: "", text: "work" })),
 	).toMatchObject({ status: 401 });
-	for (const role of [north.customer, north.member])
+	for (const role of [north.customer, north.member]) {
 		expect(await propose(role)).toMatchObject({ status: 403 });
-	for (const person of [south.engineer, colleague])
+		expect(await report(role)).toMatchObject({ status: 403 });
+	}
+	for (const person of [south.engineer, colleague]) {
 		expect(await propose(person)).toMatchObject({ status: 404 });
+		expect(await report(person)).toMatchObject({ status: 404 });
+	}
+	for (const invalid of [{ owner: "other" }, { customerId: customerId + 1 }, { text: "PRIVATE" }])
+		expect(await report(actor, invalid)).toMatchObject({ status: 400 });
 	for (const invalid of [
 		{ owner: "other" },
 		{ customerId: customerId + 1 },
@@ -122,23 +133,82 @@ test("only this customer, account and assigned engineer on a working day can req
 	);
 	expect(await propose(colleague)).toMatchObject({ status: 404 });
 	expect(await offer(colleague)).toBeUndefined();
+	expect(await report(colleague)).toMatchObject({ status: 404 });
 	expect(provider).not.toHaveBeenCalled();
 	await rows("update order_worker_days set from_day=0 where order_id=?", [id]);
 	expect(await offer(colleague)).toMatchObject({ limit: workDraftTextLimit });
 	expect(await propose(colleague)).toMatchObject({ status: 200, data: { kind: "draft" } });
 });
 
+test("only completed inspections, customer advice and unpriced quantities can enter an outline", async () => {
+	const provider = enable();
+	const serial = await value<string>("select serial_number from equipment where id=?", [unit]);
+	const checklist = await value<number>(
+		`insert into checklist(organization_id,order_id,equipment_id,template_id,name,validity_months,kind,remarks)
+		 select organization_id,?,?,id,'Gate',12,'inspection','Replace seal next visit.' from checklist_template where organization_id=? limit 1 returning id`,
+		[id, unit, org],
+	);
+	const line = await value<number>(
+		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) values(?,?,?,2,918273) returning id",
+		[org, id, roller],
+	);
+	try {
+		await rows(
+			"insert into checklist_result(organization_id,checklist_id,text,position,result,remark) values(?,?,'Lower seal',0,'nok','Not repaired.')",
+			[org, checklist],
+		);
+		const materials = ["Looprol · 2 pcs"];
+		expect((await report()).data).toEqual({
+			problem: "Repair",
+			materials,
+			findings: [],
+			incomplete: [serial],
+			advice: [],
+		});
+		await rows("update checklist set status='completed' where id=?", [checklist]);
+		await rows("update checklist_result set result=null where checklist_id=?", [checklist]);
+		expect((await report()).data).toMatchObject({ incomplete: [serial], findings: [], advice: [] });
+		await rows("update checklist_result set result='nok' where checklist_id=?", [checklist]);
+		const snapshot = await tenantDump(org);
+		const response = await report();
+		expect(response.data).toEqual({
+			problem: "Repair",
+			materials,
+			findings: [{ text: serial + " · 1 rejected · Lower seal · Not repaired.", rejected: true }],
+			incomplete: [],
+			advice: [serial + " · Replace seal next visit."],
+		});
+		expect(await tenantDump(org)).toEqual(snapshot);
+		await withoutModule("north", "materials", async () => {
+			expect((await report()).data?.materials).toEqual([]);
+		});
+		await withoutModule("north", "checklists", async () => {
+			expect((await report()).data).toEqual({
+				problem: "Repair",
+				materials,
+				findings: [],
+				incomplete: [],
+				advice: [],
+			});
+		});
+		expect(provider).not.toHaveBeenCalled();
+	} finally {
+		await rows("delete from checklist where id=?", [checklist]);
+		await rows("delete from order_line where id=?", [line]);
+	}
+});
+
 test("a tenant and a provider must both opt in", async () => {
 	const provider = vi.fn(fakeWorkDraftProvider);
 	workDraftProviders.set(org, provider);
-	expect(await offer()).toBeUndefined();
+	expect((await offer())?.limit).toBeUndefined();
 	expect(await propose()).toMatchObject({ data: plain });
 	WORK_DRAFT_TENANTS.push(organizationId("south"));
 	expect(await propose()).toMatchObject({ data: plain });
 	WORK_DRAFT_TENANTS.push(org);
 	expect(await offer()).toMatchObject({ limit: workDraftTextLimit });
 	workDraftProviders.delete(org);
-	expect(await offer()).toBeUndefined();
+	expect((await offer())?.limit).toBeUndefined();
 	expect(await propose()).toMatchObject({ data: plain });
 	expect(provider).not.toHaveBeenCalled();
 });
@@ -211,6 +281,13 @@ test("no catalogue when Materials is off and only wording without modules", asyn
 		[org],
 	);
 	try {
+		expect((await report()).data).toEqual({
+			problem: "Repair",
+			materials: [],
+			findings: [],
+			incomplete: [],
+			advice: [],
+		});
 		const { data } = await propose();
 		expect(data).toMatchObject({
 			kind: "draft",
@@ -344,6 +421,7 @@ test("completion before or during a request rules out proposals", async () => {
 		expect(await propose()).toMatchObject({ status: 400 });
 		expect(await propose()).toMatchObject({ status: 400 });
 		expect(provider).toHaveBeenCalledOnce();
+		expect(await report()).toMatchObject({ status: 400 });
 	} finally {
 		await rows(`update "order" set status='in_progress' where id=?`, [id]);
 	}

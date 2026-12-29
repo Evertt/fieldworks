@@ -174,6 +174,11 @@ test("the office renaming the signing engineer clears only their signature", asy
 test("work performed stays a draft until acknowledged, then changes what both people sign", async () => {
 	const { page } = app;
 	const job = await signingJob("LIVE-108");
+	await fixture(
+		`insert into order_site(organization_id,order_id,customer_id,site_id)
+		select o.organization_id,o.id,o.customer_id,s.id from "order" o join customer_site s on s.customer_id=o.customer_id where o.id=? limit 1`,
+		[job.id],
+	);
 	await app.go(`/my/${job.number}`);
 	const field = page.getByLabel("Work performed", { exact: true });
 	const marks = await signBoth(page);
@@ -182,6 +187,12 @@ test("work performed stays a draft until acknowledged, then changes what both pe
 	const guard = page.locator("#complete [data-visit-edit]");
 	const first = "Adjusted the gate.";
 	const final = "Adjusted the gate and checked the rollers.";
+	await field.fill(first);
+	await page.getByRole("button", { name: "Create report" }).click();
+	await page.locator("[data-service-preview]").filter({ hasText: first }).waitFor();
+	expect(await field.inputValue()).toBe(first);
+	await page.getByRole("button", { name: "Apply", exact: true }).click();
+	await expect.poll(() => field.inputValue()).toContain("Work done\n" + first);
 	await field.fill(first);
 	await guard.getByText("Unsaved changes · Work performed").waitFor();
 	expect(await marks()).toEqual(signed);

@@ -10,12 +10,16 @@ import {
 
 import Harness from "./work-editor.test-harness.svelte";
 
-const { propose, save, issues } = vi.hoisted(() => ({
+const { propose, prepare, save, issues } = vi.hoisted(() => ({
 	propose: vi.fn(),
+	prepare: vi.fn(),
 	save: vi.fn(),
 	issues: [] as string[],
 }));
-vi.mock("#routes/(field)/my/work-draft.remote.ts", () => ({ proposeWorkPerformed: propose }));
+vi.mock("#routes/(field)/my/work-draft.remote.ts", () => ({
+	prepareServiceReport: prepare,
+	proposeWorkPerformed: propose,
+}));
 vi.mock("#routes/(field)/my/portal.remote.ts", () => ({
 	checkCompletion: vi.fn(),
 	saveWorkPerformed: {
@@ -51,6 +55,7 @@ const example = async () => ({
 beforeEach(() => {
 	save.mockReset();
 	propose.mockReset();
+	prepare.mockReset();
 	issues.length = 0;
 });
 
@@ -166,4 +171,106 @@ test("a fallback never copies the raw explanation into the shared report", async
 	await button("Discard changes").click();
 	await expect.element(input).toHaveValue("");
 	await expect.element(button("Your explanation")).not.toBeInTheDocument();
+});
+
+const evidence = {
+	problem: "Door sticks\nAt the lower edge",
+	materials: ["Rollers · 2 pcs", "Seal · 1 m"],
+	findings: [{ text: "D-17 · 1 rejected · Lower seal · Not repaired.", rejected: true }],
+	incomplete: ["D-19"],
+	advice: ["D-17 · Replace seal next visit."],
+};
+const make = button("Create report");
+test("a local outline keeps the original wording, rejection and advice, with only confirmed quantities", async () => {
+	prepare.mockResolvedValue(evidence);
+	render(Harness, { assistance: { engineerId: 7 }, onfollowup: vi.fn() });
+	await expect.element(heading).not.toBeInTheDocument();
+	await make.click();
+	expect(prepare).toHaveBeenCalledWith({ id: 17, customerId: 2, owner: "crew" });
+	await expect.element(button("Apply")).toBeDisabled();
+	await expect.element(page.getByText(/Describe what you did/)).toBeVisible();
+	const work = "Greased the rails. Did not replace the seal.";
+	await report.fill(work);
+	await make.click();
+	await page.getByRole("checkbox", { name: "Rollers · 2 pcs" }).click();
+	await expect.element(report).toHaveValue(work);
+	await button("Apply").click();
+	const approved = [
+		"Reported issue",
+		evidence.problem,
+		"",
+		"Work done",
+		work,
+		"",
+		"Materials used",
+		"Rollers · 2 pcs",
+		"",
+		"Completed checks",
+		evidence.findings[0].text,
+		"",
+		"Advice",
+		...evidence.advice,
+	].join("\n");
+	await expect.element(report).toHaveValue(approved);
+	expect(save).not.toHaveBeenCalled();
+	expect(propose).not.toHaveBeenCalled();
+	prepare.mockResolvedValue({ ...evidence, materials: ["Rollers · 3 pcs"] });
+	await expect.element(make).not.toBeInTheDocument();
+	await expect.element(report).toHaveValue(approved);
+	await report.fill("Melding\nD-17\n\nWerkzaamheden\nNiet vervangen.");
+	await expect.element(make).not.toBeInTheDocument();
+	await report.fill("Only my own changes.");
+	await expect.element(make).toBeEnabled();
+});
+
+test("a late report preview cannot replace an edit or silently truncate a long report", async () => {
+	const request = Promise.withResolvers<unknown>();
+	prepare.mockReturnValueOnce(request.promise).mockResolvedValue(evidence);
+	render(Harness, { assistance: { engineerId: 7 }, onfollowup: vi.fn() });
+	await make.click();
+	const typed = "a".repeat(995);
+	await report.fill(typed);
+	request.resolve(evidence);
+	await expect.element(make).toBeEnabled();
+	await make.click();
+	await expect.element(page.getByText(/The suggestion is too long/)).toBeVisible();
+	await expect.element(report).toHaveValue(typed);
+	await expect.element(button("Apply")).not.toBeInTheDocument();
+});
+
+test("changed quantities require a fresh selection before application", async () => {
+	prepare
+		.mockResolvedValueOnce(evidence)
+		.mockResolvedValue({ ...evidence, materials: ["Rollers · 3 pcs"] });
+	render(Harness, { assistance: { engineerId: 7 }, onfollowup: vi.fn() });
+	await report.fill("Replaced rollers.");
+	await make.click();
+	await page.getByRole("checkbox", { name: "Rollers · 2 pcs" }).click();
+	await button("Apply").click();
+	await expect.element(page.getByText(/The order changed/)).toBeVisible();
+	await expect.element(report).toHaveValue("Replaced rollers.");
+	const updated = page.getByRole("checkbox", { name: "Rollers · 3 pcs" });
+	await expect.element(updated).not.toBeChecked();
+	await updated.click();
+	await button("Apply").click();
+	await expect.element(report).toHaveValue(expect.stringContaining("Rollers · 3 pcs"));
+	await expect.element(report).not.toHaveValue(expect.stringContaining("Rollers · 2 pcs"));
+});
+
+test("incomplete and deselected checks are flagged privately, long reports can be shortened", async () => {
+	prepare.mockResolvedValue({ ...evidence, advice: ["D-17 · " + "x".repeat(1000)] });
+	render(Harness, { assistance: { engineerId: 7 }, onfollowup: vi.fn() });
+	await report.fill("Tested the door.");
+	await make.click();
+	await expect.element(page.getByText(/Incomplete checks are left out for D-19/)).toBeVisible();
+	await expect.element(button("Apply")).not.toBeInTheDocument();
+	await page.getByRole("checkbox", { name: /D-17 · x/ }).click();
+	await page.getByRole("checkbox", { name: /D-17 · 1 rejected/ }).click();
+	await expect.element(page.getByText(/You left a rejected check/)).toBeVisible();
+	await button("Apply").click();
+	await expect
+		.element(report)
+		.toHaveValue(
+			["Reported issue", evidence.problem, "", "Work done", "Tested the door."].join("\n"),
+		);
 });
