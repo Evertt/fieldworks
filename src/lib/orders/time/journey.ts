@@ -19,6 +19,8 @@ export interface Journey {
 	previous: { name: string; site: JourneySite; likely: boolean } | null;
 }
 
+export type JourneyMatch = { from: { kind: "previous" | "depot"; id: number }; siteId: number };
+
 export type Origin = "home" | "other" | "previous" | number;
 
 export interface RouteChoice {
@@ -42,25 +44,36 @@ export function resolveJourney(
 	day: TravelDay | null,
 	choice: RouteChoice,
 	usualDepot: number | null,
+	match?: JourneyMatch,
 ) {
 	const { depots, trip, previous, sites } = journey;
 	const depot = (id: number | null | undefined) => depots.find((place) => place.id === id);
 	const destination = meetingSite(sites, choice.siteId ?? journey.meetingId);
+	const point = match?.siteId === destination?.id ? match?.from : undefined;
+	const observed =
+		point?.kind === "depot"
+			? depot(point.id)?.id
+			: point && previous?.site.id === point.id
+				? "previous"
+				: undefined;
 	const start = depot(trip?.startDepotId);
 	const usual = !trip && !previous && day?.firstVisit ? depot(usualDepot) : undefined;
-	const origin = choice.origin ?? start?.id ?? (previous?.likely ? "previous" : usual?.id);
+	const origin =
+		choice.origin ?? observed ?? start?.id ?? (previous?.likely ? "previous" : usual?.id);
 	const from =
 		typeof origin === "number" ? depot(origin) : origin === "previous" ? previous?.site : undefined;
 	const source =
 		choice.origin !== undefined
 			? "manual"
-			: start
-				? "trip"
-				: previous?.likely
-					? "previous"
-					: usual
-						? "usual"
-						: null;
+			: observed !== undefined
+				? "phone"
+				: start
+					? "trip"
+					: previous?.likely
+						? "previous"
+						: usual
+							? "usual"
+							: null;
 	const end = depot(choice.returnTo === "other" ? null : (choice.returnTo ?? trip?.endDepotId));
 	const route = end ? (origin === end.id ? "same" : "base") : undefined;
 	return { origin, from, source, destination, end, route } as const;

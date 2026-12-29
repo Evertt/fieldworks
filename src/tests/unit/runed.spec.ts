@@ -14,6 +14,8 @@ const root = join(import.meta.dirname, "../../..");
 
 /** Files that clear a timer they set, with why. */
 const timers: Record<string, string> = {
+	"src/routes/(field)/my/travel-assistance.svelte.ts":
+		"the four-hour expiry of an unfinished departure, cancelled on arrival or sign-out",
 	"src/mobile/app-touch.svelte":
 		"the time the page takes to close after a pull, cleared once it's pulled again: no debounce",
 	"src/lib/components/activity/live-activity.svelte.ts":

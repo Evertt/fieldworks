@@ -269,3 +269,30 @@ export async function validatedLegKey(
 	const legs = await journeyLegs(tx, selection);
 	return legs?.[direction]?.key === key ? key : null;
 }
+
+/** Fresh matching candidates for the active engineer. A command keeps even the
+ * business pins out of the webview's offline query cache. No device position is sent. */
+export async function travelPins(job: VisitOrder, action: "depart" | "start") {
+	const day = currentDay();
+	if (!(await onShift(db, job, day))) return [];
+	const { sites, previous, pins } = await journeySites(job.id, day, action === "depart");
+	const candidates: {
+		kind: "depot" | "previous" | "site";
+		id: number;
+		latitude: number;
+		longitude: number;
+	}[] = [];
+	function add(
+		kind: "depot" | "previous" | "site",
+		{ id, latitude, longitude }: { id: number; latitude: number | null; longitude: number | null },
+	) {
+		if (latitude !== null && longitude !== null) candidates.push({ kind, id, latitude, longitude });
+	}
+	if (action === "start") {
+		for (const pin of pins) if (sites.some((site) => site.id === pin.id)) add("site", pin);
+	} else {
+		for (const depot of await readDepots()) add("depot", depot);
+		for (const pin of pins) if (previous && previous.id === pin.id) add("previous", pin);
+	}
+	return candidates;
+}

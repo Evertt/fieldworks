@@ -29,6 +29,7 @@
 		revisedReturn,
 		resolveJourney,
 		type Journey,
+		type JourneyMatch,
 		type RouteChoice,
 	} from "./journey.ts";
 	import { suggestReturn, type ReturnTrip, type TravelDay } from "./return.ts";
@@ -54,6 +55,7 @@
 		travelDay,
 		loadJourney,
 		estimateJourney,
+		match,
 		owner,
 		canAdd,
 		engineers,
@@ -65,6 +67,7 @@
 		travelDay?: TravelDay | null;
 		loadJourney?: () => { current: Journey | undefined; error: unknown };
 		estimateJourney?: EstimateJourney;
+		match?: JourneyMatch;
 		owner?: string | null;
 		canAdd: boolean;
 		/** For the office: who may have worked. */
@@ -129,7 +132,9 @@
 			? candidate
 			: null,
 	);
-	const route = $derived(journey ? resolveJourney(journey, itinerary, choice, usualDepot) : null);
+	const route = $derived(
+		journey ? resolveJourney(journey, itinerary, choice, usualDepot, match) : null,
+	);
 
 	function rememberDepot(id: number | null) {
 		if (!depotKey) return;
@@ -157,7 +162,7 @@
 
 	function choose(next: RouteChoice) {
 		if (!journey) return;
-		const updated = resolveJourney(journey, itinerary, next, usualDepot);
+		const updated = resolveJourney(journey, itinerary, next, usualDepot, match);
 		sameBack = false;
 		// A site correction keeps both legs. Only untouched figures can follow a changed route.
 		const changedEnd = next.returnTo !== choice.returnTo;
@@ -390,6 +395,7 @@
 			byRoad,
 			roadTime,
 			roadBack,
+			matched: route?.source === "phone",
 			from: origin === "previous" ? journey?.previous?.name : route?.from?.name,
 			to: route?.end?.name,
 			next: itinerary?.nextCustomer,

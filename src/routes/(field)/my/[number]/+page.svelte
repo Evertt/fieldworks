@@ -69,6 +69,8 @@
 	import FollowUp from "../follow-up.svelte";
 	import { estimateJourney, getMyJourney } from "../journey.remote.ts";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
+	import { getTravel } from "../travel-assistance.svelte.ts";
+	import TravelSetting from "../travel-setting.svelte";
 	import { dayLabel, jobContact } from "../work.ts";
 	import type { PageProps } from "./$types";
 	import Arrival from "./arrival.svelte";
@@ -80,6 +82,7 @@
 	import WorkEditor from "./work-editor.svelte";
 
 	let { params }: PageProps = $props();
+	const travel = getTravel();
 
 	// Set up the modules' form registry before the page's first await.
 	let partsChanged = $state(0);
@@ -120,6 +123,9 @@
 			: undefined,
 	);
 	const actions = $derived(fieldActions(order.status));
+	const snapshots = $derived(
+		!!data.travelAssistance && !!me.noteOwner && me.noteOwner === data.noteOwner,
+	);
 	const canReport = $derived(data.workRevision !== undefined && me.noteOwner === data.noteOwner);
 
 	/*
@@ -278,13 +284,17 @@
 		<ContactButtons phone={contact.phone} email={contact.email} text />
 	{/if}
 
+	{#if snapshots && (actions.depart || actions.start || actions.work)}<TravelSetting />{/if}
 	<FootAction>
 		<!-- A scheduled job: on the way first (the customer reads it), or started at once; one on the way is
 	started. -->
 		{#if actions.depart}
 			<form
 				{...setOut.enhance(async ({ submit }) => {
-					if (await submitted(submit)) toast.success(m.portal_on_my_way_sent());
+					const finish = travel.begin(order.id, "depart", snapshots);
+					const accepted = await submitted(submit);
+					finish?.(accepted);
+					if (accepted) toast.success(m.portal_on_my_way_sent());
 				})}
 			>
 				<input {...setOut.fields.id.as("hidden", String(order.id))} />
@@ -316,7 +326,10 @@
 		{#if actions.start}
 			<form
 				{...startWork.enhance(async ({ submit }) => {
-					if (await submitted(submit)) toast.success(m.portal_job_started());
+					const finish = travel.begin(order.id, "start", snapshots);
+					const accepted = await submitted(submit);
+					finish?.(accepted);
+					if (accepted) toast.success(m.portal_job_started());
 				})}
 			>
 				<input {...startWork.fields.id.as("hidden", String(order.id))} />
@@ -426,6 +439,7 @@
 		<TimeCard
 			bind:this={timeCard}
 			{estimateJourney}
+			match={snapshots ? travel.match(order.id, data.visit) : undefined}
 			{order}
 			entries={data.time}
 			visit={data.visit}

@@ -266,3 +266,109 @@ test("when routing fails, three manual days suggest a distance but no minutes", 
 	expect(await distance.inputValue()).toBe("18");
 	expect(await dialog.getByLabel("Travel there (minutes)").inputValue()).toBe("");
 });
+
+for (const [mode, sharing] of [
+	["off", false],
+	["denied", false],
+	["matched", false],
+	["off", true],
+	["matched", true],
+	["delayed", false],
+] as const)
+	test(
+		"location " +
+			mode +
+			" and Map sharing " +
+			sharing +
+			" never shares a travel fix or holds up either job action",
+		async () => {
+			const { page } = app;
+			page.setDefaultTimeout(7500);
+			await depot("Warehouse", 5);
+			if (sharing) {
+				await page.context().grantPermissions(["geolocation"]);
+				await page.context().setGeolocation({ latitude: 52.25, longitude: 5.2 });
+				await app.go(server.baseURL + "/my");
+				await page.getByRole("button", { name: "Share my location" }).click();
+				await page.getByText(/Location shared/).waitFor();
+				onTestFinished(async () => {
+					await app.go(server.baseURL + "/my");
+					await page.getByRole("button", { name: "Stop sharing" }).click();
+					await page.getByText("You're not sharing your location.").waitFor();
+				});
+			}
+			const job = await stop("Phone-" + mode, 5.1);
+			await fixture(
+				"update \"order\" set status='scheduled',scheduled_for=unixepoch() where id=?",
+				[job.id],
+			);
+			// These cases share a device and account. Start each with no travel choice.
+			await page.evaluate(() => {
+				for (const key of Object.keys(localStorage))
+					if (key.startsWith("travel-fill:")) localStorage.removeItem(key);
+			});
+			await page.reload();
+			const depart = page.getByRole("button", { name: "On my way" });
+			await depart.waitFor();
+			const sent: string[] = [];
+			page.on("request", (request) => {
+				sent.push(request.url(), request.postData() ?? "");
+			});
+			const positions = () => rows("select * from engineer_position order by engineer_id");
+			const before = await positions();
+			await page.evaluate((mode) => {
+				let calls = 0;
+				Object.defineProperty(navigator, "geolocation", {
+					configurable: true,
+					value: {
+						getCurrentPosition(success: PositionCallback, error: PositionErrorCallback) {
+							document.body.dataset.samples = String(++calls);
+							if (mode === "delayed") return;
+							if (mode === "denied") {
+								error({ code: 1 } as GeolocationPositionError);
+								return;
+							}
+							success({
+								coords: {
+									latitude: 52.00012345,
+									longitude: calls === 1 ? 5.00012345 : 5.10012345,
+									accuracy: 8,
+								},
+								timestamp: Date.now(),
+							} as GeolocationPosition);
+						},
+					},
+				});
+			}, mode);
+			const setting = page.getByRole("switch", { name: "Fill in travel details" });
+			await page.locator("summary").filter({ hasText: "Fill in travel details" }).click();
+			expect(await setting.isChecked()).toBe(false);
+			if (mode !== "off") await setting.click();
+			await depart.click();
+			await app.toast("The customer knows you're on the way");
+			if (mode === "denied") {
+				await page.getByText(/Location access is off/).waitFor();
+				expect(await setting.isChecked()).toBe(false);
+			}
+			await page.getByRole("button", { name: "Start job" }).click();
+			await app.toast("Job started");
+			expect(await page.locator("body").getAttribute("data-samples")).toBe(
+				mode === "off" ? null : mode === "denied" ? "1" : "2",
+			);
+			if (mode === "matched") {
+				await page.getByRole("button", { name: "Review time and travel" }).click();
+				const dialog = page.getByRole("dialog");
+				await dialog.getByText(/Matched on your phone/).waitFor();
+				await expect.poll(() => dialog.getByLabel("Distance there (km)").inputValue()).toBe("14");
+			}
+			expect(await positions()).toEqual(before);
+			const log = await rows("select * from activity where subject_type='order' and subject_id=?", [
+				String(job.id),
+			]);
+			const stored = await page.evaluate(() => [
+				JSON.stringify(localStorage),
+				JSON.stringify(sessionStorage),
+			]);
+			expect(JSON.stringify([...sent, log, ...stored])).not.toMatch(/52\.0001|5\.[01]001/);
+		},
+	);

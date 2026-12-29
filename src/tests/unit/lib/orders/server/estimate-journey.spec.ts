@@ -6,7 +6,7 @@ import * as history from "#lib/orders/server/distance-history.ts";
 import { validatedLegKey } from "#lib/orders/server/journey.ts";
 import { noteOwner } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { estimateJourney, getMyJourney } from "#routes/(field)/my/journey.remote.ts";
+import { estimateJourney, getMyJourney, travelPlaces } from "#routes/(field)/my/journey.remote.ts";
 import { contactOf, engineerIdOf } from "#unit/lib/server/access/support.ts";
 import {
 	as,
@@ -269,5 +269,39 @@ test("one failed direction keeps the independent return and a reassigned order l
 	} finally {
 		await rows('update "order" set engineer_id=? where id=?', [worker, orderId]);
 		await rows("update customer_site set latitude=52.2 where id=?", [siteId]);
+	}
+});
+
+test("private travel gets authorized business pins only, independently of Map", async () => {
+	const query = (action: "depart" | "start", who = actor, extra = {}) =>
+		as(who, () => call(travelPlaces, { owner: noteOwner(), orderId, action, ...extra }));
+	const pins = (action: "depart" | "start") =>
+		as(actor, () => data(travelPlaces, { owner: noteOwner(), orderId, action }));
+	expect(await pins("start")).toEqual([]);
+	const post = enable();
+	VALHALLA_TENANTS.push(organizationId("south"));
+	expect((await query("start", south.engineer)).status).toBe(404);
+	expect((await query("start", actor, { latitude: 52 })).status).toBe(400);
+	expect(
+		await as(actor, () => data(travelPlaces, { owner: "changed", orderId, action: "start" })),
+	).toEqual([]);
+	expect(await pins("depart")).toEqual([]);
+	await rows("update \"order\" set status='on_the_way' where id=?", [orderId]);
+	try {
+		expect(await pins("start")).toEqual([
+			{ kind: "site", id: siteId, latitude: 52.2, longitude: 5 },
+		]);
+		expect(await pins("depart")).toEqual(
+			expect.arrayContaining([
+				{ kind: "previous", id: previousSiteId, latitude: 52.1, longitude: 5 },
+				{ kind: "depot", id: depot, latitude: 52, longitude: 5 },
+			]),
+		);
+		expect(await pins("depart")).not.toContainEqual(
+			expect.objectContaining({ kind: "depot", id: southern }),
+		);
+		expect(post).not.toHaveBeenCalled();
+	} finally {
+		await rows("update \"order\" set status='in_progress' where id=?", [orderId]);
 	}
 });

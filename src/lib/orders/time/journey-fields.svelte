@@ -37,13 +37,15 @@
 					: route.from?.name,
 	);
 	const reason = $derived(
-		route.source === "trip"
-			? m.orders_route_trip()
-			: route.source === "usual"
-				? m.orders_route_usual()
-				: route.source === "previous"
-					? m.orders_route_previous()
-					: null,
+		route.source === "phone"
+			? m.portal_snapshots_match()
+			: route.source === "trip"
+				? m.orders_route_trip()
+				: route.source === "usual"
+					? m.orders_route_usual()
+					: route.source === "previous"
+						? m.orders_route_previous()
+						: null,
 	);
 	const multiple = $derived(journey.sites.length > 1);
 	const hint = $derived(

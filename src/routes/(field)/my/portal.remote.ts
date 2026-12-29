@@ -20,6 +20,7 @@ import {
 	type TravelDay,
 } from "#lib/orders/index.ts";
 import {
+	estimatesEnabled,
 	completeJob,
 	findEngineerOrder,
 	moveJob,
@@ -229,6 +230,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	return {
 		noteOwner: noteOwner(),
 		arrival,
+		travelAssistance: estimatesEnabled(),
 		workPerformed: record.workPerformed,
 		workRevision: record.workRevision,
 		reportTools: (sites.length ? sites.length === 1 : await sharedReportSite(found.id))

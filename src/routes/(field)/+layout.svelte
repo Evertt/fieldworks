@@ -16,6 +16,7 @@
 	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
 	import { watchFieldChanges } from "./my/portal.remote.ts";
+	import { provideTravel } from "./my/travel-assistance.svelte.ts";
 	import NoteOutbox from "./note-outbox.svelte";
 	import NotificationBell from "./notification-bell.svelte";
 	import TabBar from "./tab-bar.svelte";
@@ -24,12 +25,14 @@
 
 	// One feed of the changes to the engineer's orders and units for the tab, which their cards follow.
 	provideChangeFeed(watchFieldChanges);
+	const account = getCurrentUser();
+	provideTravel(() => account.current?.noteOwner);
 
 	const orderTypes = useTenantOrderTypes();
 
 	// The engineer by their name as the tenant knows them (their record's).
 	const [me, , viewAs, tenantModules] = $derived(
-		await Promise.all([getCurrentUser(), orderTypes, getViewAs(), getTenantModules()]),
+		await Promise.all([account, orderTypes, getViewAs(), getTenantModules()]),
 	);
 </script>
 

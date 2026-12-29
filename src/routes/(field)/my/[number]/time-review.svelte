@@ -194,6 +194,9 @@
 									: m.orders_quick_to()}
 							{#if !expanded}
 								· {formatMinutes(minutes ?? 0)} · {formatKilometres(distance ?? 0)}
+								{#if !back && r.matched}<span class="block text-muted-foreground"
+										>{m.portal_snapshots_match()}</span
+									>{/if}
 								{#if reason || (back ? r.roadBack : r.roadTime)}<span
 										class="block text-muted-foreground">{reason ?? m.orders_route_estimate()}</span
 									>

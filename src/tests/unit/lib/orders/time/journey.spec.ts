@@ -73,3 +73,22 @@ test("an earlier customer rules out mirroring even when a stale day plan still s
 		minutes: 19,
 	});
 });
+
+test("a matching phone pair needs current endpoints and yields to every manual correction", () => {
+	const known = { ...journey, trip, meetingId: 7 };
+	const observed = { from: { kind: "depot", id: 2 }, siteId: 7 } as const;
+	expect(resolveJourney(known, first, {}, null, observed)).toMatchObject({
+		origin: 2,
+		route: "base",
+		source: "phone",
+	});
+	expect(resolveJourney(known, first, { origin: "home" }, null, observed)).toMatchObject({
+		origin: "home",
+		source: "manual",
+	});
+	expect(resolveJourney(known, first, { siteId: 8 }, null, observed).source).toBe("trip");
+	expect(resolveJourney(journey, first, {}, null, observed).origin).toBeUndefined();
+	const prior = { from: { kind: "previous", id: 7 }, siteId: 7 } as const;
+	expect(resolveJourney(known, first, {}, null, prior).source).toBe("trip");
+	expect(resolveJourney({ ...known, previous }, first, {}, null, prior).origin).toBe("previous");
+});

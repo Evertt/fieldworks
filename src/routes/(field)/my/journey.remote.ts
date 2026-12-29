@@ -5,11 +5,13 @@ import type { Journey } from "#lib/orders/index.ts";
 import {
 	findEngineerOrder,
 	journeyDetails,
+	travelPins,
 	proposeJourney,
 	estimatesEnabled,
 } from "#lib/orders/server/index.ts";
 import { routeEndpoints } from "#lib/portal/extensions.ts";
 import { id, recordId, textMax } from "#lib/schema.ts";
+import { noteOwner } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { readDepots } from "#lib/server/depots.ts";
 import { collect } from "#lib/server/extensions.ts";
@@ -45,4 +47,24 @@ export const estimateJourney = forEngineers.command(
 		returnTo: v.optional(recordId()),
 	}),
 	proposeJourney,
+);
+
+/** Only return authorized business pins. The phone never submits a location. */
+export const travelPlaces = forEngineers.command(
+	v.strictObject({
+		owner: v.pipe(v.string(), textMax(256)),
+		orderId: recordId(),
+		action: v.picklist(["depart", "start"]),
+	}),
+	async ({ owner, orderId, action }) => {
+		if (owner !== noteOwner() || !estimatesEnabled()) return [];
+		const job = await findEngineerOrder(db, { id: orderId });
+		if (
+			action === "depart"
+				? !["scheduled", "on_the_way"].includes(job.status)
+				: !["on_the_way", "in_progress"].includes(job.status)
+		)
+			return [];
+		return travelPins(job, action);
+	},
 );
