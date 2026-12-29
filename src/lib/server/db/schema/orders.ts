@@ -442,3 +442,18 @@ export const orderMessage = tenantTable(
 		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
 	],
 );
+
+/** One shared account of the work across visits. Clearing it keeps its revision. */
+export const orderWork = tenantTable(
+	"order_work",
+	{
+		orderId: integer("order_id").primaryKey(),
+		text: text("text").notNull(),
+		revision: integer("revision").notNull(),
+	},
+	(table) => [
+		index("order_work_organization_order").on(table.organizationId, table.orderId),
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+	],
+	{ key: "own" },
+);

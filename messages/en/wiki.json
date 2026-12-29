@@ -406,6 +406,7 @@
 	"wiki_table_order_progress": "A status of the organization’s own that an order got, with a note.",
 	"wiki_table_order_purchase": "What the office paid a supplier for an order. It’s never billed.",
 	"wiki_table_order_request": "A customer’s report: who made it, and what the planner decided.",
+	"wiki_table_order_work": "The crew’s shared account of work performed and its revision.",
 	"wiki_table_order_signoff": "The customer’s and engineer’s signatures on a completed order.",
 	"wiki_table_order_site": "The site chosen for an order.",
 	"wiki_table_order_time": "One engineer’s visit or day: work, break, travel and extra work.",

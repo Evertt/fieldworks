@@ -406,6 +406,7 @@
 	"wiki_table_order_progress": "Een eigen status van de organisatie die een opdracht kreeg, met een notitie.",
 	"wiki_table_order_purchase": "Wat het kantoor een leverancier voor een opdracht betaalde. Dit komt nooit op een factuur.",
 	"wiki_table_order_request": "De melding van een klant: wie die deed, en wat de planner besliste.",
+	"wiki_table_order_work": "Het uitgevoerde werk volgens de monteurs en het versienummer van hun tekst.",
 	"wiki_table_order_signoff": "De handtekeningen van klant en monteur op een afgeronde opdracht.",
 	"wiki_table_order_site": "De vestiging die voor een opdracht is gekozen.",
 	"wiki_table_order_time": "Eén bezoek of dag van een monteur: werk, pauze, reistijd en meerwerk.",
