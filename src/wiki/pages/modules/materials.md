@@ -46,6 +46,11 @@ link between them and the orders that use them. Its sidebar entry sits after Eng
   can also see other linked components. **In your van** means you have it with you. Suggestions
   appear only in the picker and stay out of the work record. Pick a part,
   check the quantity and place, then save to take it from stock.
+- **Scan a material.** The office can enter the supplier barcode on the material, including leading
+  zeros. Engineers can scan that code or the SKU from the search box. Images stay on the device.
+  One match takes you to the quantity. For a shared code, choose from the matching materials. If the
+  code is unknown or the camera is unavailable, switch to typing. Scanning the same line twice keeps
+  its quantity. Stock changes only when you save.
 - **Parts outside the catalogue.** A part you don't keep, such as a bolt bought on the way, goes on the
   order by name, with a quantity and a unit. The engineer adds it from the same search and sees no
   price. The office adds the price on the order's page, where it can also add such a part itself. The

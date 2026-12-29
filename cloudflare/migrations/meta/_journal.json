@@ -505,6 +505,13 @@
       "when": 1798564891892,
       "tag": "0071_time-receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1798565789318,
+      "tag": "0072_material-supplier-code",
+      "breakpoints": true
     }
   ]
 }

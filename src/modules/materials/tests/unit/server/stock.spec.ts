@@ -49,7 +49,7 @@ vi.mock("#lib/server/db/index.ts", async () => {
 	const client = createClient({ url: `file:${path.join(folder, "test.db")}` });
 	await client.executeMultiple(`
 		create table material (
-			id integer primary key, organization_id text not null, sku text not null,
+			id integer primary key, organization_id text not null, sku text not null, supplier_code text,
 			name text not null, unit text not null, unit_price integer not null, stock real not null
 		);
 		create table stock_movement (
@@ -101,8 +101,8 @@ describe("moveStock", () => {
 		await db.$client.executeMultiple(`
 			delete from stock_movement;
 			delete from material;
-			insert into material values (1, 'north', 'MAT-0001', 'Copper pipe', 'm', 900, 10);
-			insert into material values (2, 'south', 'MAT-0001', 'Ball valve', 'pcs', 1800, 5);
+			insert into material values (1, 'north', 'MAT-0001', null, 'Copper pipe', 'm', 900, 10);
+			insert into material values (2, 'south', 'MAT-0001', null, 'Ball valve', 'pcs', 1800, 5);
 		`);
 	});
 
@@ -184,8 +184,8 @@ describe("moveOrderStock", () => {
 		await db.$client.executeMultiple(`
 			delete from stock_movement;
 			delete from material;
-			insert into material values (1, 'north', 'MAT-0001', 'Copper pipe', 'm', 900, 10);
-			insert into material values (3, 'north', 'MAT-0003', 'Ball valve', 'pcs', 1800, 5);
+			insert into material values (1, 'north', 'MAT-0001', null, 'Copper pipe', 'm', 900, 10);
+			insert into material values (3, 'north', 'MAT-0003', null, 'Ball valve', 'pcs', 1800, 5);
 		`);
 	});
 
