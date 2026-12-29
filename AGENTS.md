@@ -20,9 +20,9 @@ that asks nothing extra of the user.
 ## Before committing
 
 1. Run `pnpm run check` locally. It generates the app and runs the same checks as CI,
-   including formatting, lint, `svelte-check` with `tsrs` for the app and `tsc` for the Worker.
-   To investigate a possible `tsrs` issue, run `pnpm run check:standard` with TypeScript 6.
-   After checker upgrades, use `pnpm run check:compare` to verify diagnostic parity.
+   including formatting, lint and type checks with `tsrs` (via `svelte-check` for the app,
+   directly for the Worker). After checker upgrades, run `pnpm run check:diagnostics` to
+   verify that syntax, type and Svelte template errors are reported together.
 2. `pnpm knip`: drop what's unused, or say in `knip.ts` why knip can't see the use.
 3. Run `pnpm test:fast` locally, then the specs relevant to your changes
    (`pnpm exec vp test run <spec>`) and the e2e files of the sections and modules you touched

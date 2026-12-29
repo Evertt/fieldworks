@@ -221,10 +221,6 @@ export default defineConfig({
 				},
 			},
 			"check:app": {
-				command: "env -u VP_RUN_NODE_CLIENT_PATH svelte-check",
-				cache: appCheckCache,
-			},
-			"check:app:tsrs": {
 				command: "env -u VP_RUN_NODE_CLIENT_PATH svelte-check --tsgo-experimental-api",
 				cache: appCheckCache,
 			},
