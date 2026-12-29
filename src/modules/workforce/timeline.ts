@@ -99,8 +99,15 @@ type Timed = TimelineRow & { time: Interval };
 function review(day: WorkDay, timed: Timed[], untimed: TimelineRow[]) {
 	const overlaps = new Set<string>();
 	const overnight = new Set<string>();
+	const occupied = (from: Temporal.Instant, to: Temporal.Instant) =>
+		day.moved.some(
+			(leg) =>
+				Temporal.Instant.compare(leg.from, to) < 0 && Temporal.Instant.compare(from, leg.to) < 0,
+		);
 	let latest: Timed | undefined;
 	for (const row of timed) {
+		if (dayOf(row.time.from).equals(day.date) && occupied(row.time.from, row.time.to))
+			overlaps.add(row.key);
 		if (day.carryEnd && Temporal.Instant.compare(row.time.from, day.carryEnd) < 0) {
 			overnight.add(row.key);
 			overlaps.add(row.key);
@@ -113,6 +120,7 @@ function review(day: WorkDay, timed: Timed[], untimed: TimelineRow[]) {
 	}
 	const incomplete =
 		day.away ||
+		timed.some(({ time }) => !dayOf(time.from).equals(day.date)) ||
 		untimed.some(
 			({ item }) =>
 				item.kind !== "deduction" && (item.kind !== "leg" || item.leg.actual?.source !== "skipped"),
@@ -129,6 +137,7 @@ function review(day: WorkDay, timed: Timed[], untimed: TimelineRow[]) {
 			// A clock change can make elapsed minutes disagree with the editable local times.
 			if (
 				minutes >= 15 &&
+				!occupied(left.to, right.from) &&
 				minutes <= MAX_WORK_MINUTES &&
 				left.end < right.start &&
 				minutes === minutesBetween(left.end, right.start)

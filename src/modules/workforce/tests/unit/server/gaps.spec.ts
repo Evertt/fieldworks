@@ -1,14 +1,17 @@
 import { expect, test } from "vite-plus/test";
 
+import { saveOrderTime } from "#lib/orders/remotes.ts";
 import { timeline } from "#modules/workforce/timeline.ts";
 import { hoursSheet } from "#modules/workforce/week.ts";
 import {
+	confirmJourney,
 	deleteTime,
 	getWeek,
 	myWeek,
 	registerTime,
 	manageTime,
 } from "#modules/workforce/workforce.remote.ts";
+import { saveTravelDay } from "#unit/lib/orders/server/travel.test-support.ts";
 import { as, data, north, shltr, submit, rows, value } from "#unit/lib/server/harness/index.ts";
 
 const mine = async (day: string) =>
@@ -156,4 +159,122 @@ test("a deducted visit break leaves other gaps open, but newly overlapping visit
 	const trimmed = await mine(day);
 	expect(timeline(trimmed).overlaps.size).toBe(0);
 	expect(trimmed.total).toBe(165);
+});
+
+test.each(["visit", "return"])(
+	"a Sunday-night %s blocks Monday overlap without moving its minutes into the new week",
+	async (kind) => {
+		const sunday = kind === "visit" ? "2034-10-01" : "2034-10-08";
+		const monday = Temporal.PlainDate.from(sunday).add({ days: 1 }).toString();
+		const { bosch } = await saveTravelDay(sunday);
+		const clocks = { start: "23:50", end: "00:20" };
+		if (kind === "visit") {
+			expect(
+				(
+					await as(north.engineer, () =>
+						submit(saveOrderTime, {
+							orderId: String(bosch.order.id),
+							day: sunday,
+							workStart: clocks.start,
+							workEnd: clocks.end,
+						}),
+					)
+				).status,
+			).toBe(200);
+		} else {
+			const back = (await mine(sunday)).orders.find((o) => o.id === bosch.time[0].id)!.legs[1];
+			const input = {
+				entryId: String(back.entryId),
+				entryVersion: String(back.entryVersion),
+				leg: "back",
+				version: "0",
+				...clocks,
+			};
+			expect(
+				(await as(north.engineer, () => submit(confirmJourney, { ...input, day: monday }))).status,
+			).toBe(400);
+			expect(
+				(await as(north.engineer, () => submit(confirmJourney, { ...input, day: sunday }))).status,
+			).toBe(200);
+		}
+		await record(monday, "00:05", "00:10");
+		await record(monday, "00:30", "01:00");
+		const worker = (await as(north.engineer, () => data(myWeek, monday))).team[0];
+		expect(worker.total).toBe(35);
+		const events = timeline(worker.days[0]);
+		expect(events.overnight.has(events.timed[0].key)).toBe(true);
+		expect(events.gaps.size).toBe(0);
+		expect((await mine(sunday)).total).toBe(kind === "visit" ? 390 : 375);
+	},
+);
+
+test("moving a visit moves the total, while the original timed journey still blocks its interval", async () => {
+	const day = "2034-11-06";
+	const { bosch } = await saveTravelDay(day);
+	const back = (await mine(day)).orders.find((o) => o.id === bosch.time[0].id)!.legs[1];
+	const entryId = String(back.entryId);
+	const version = String(back.entryVersion);
+	expect(
+		(
+			await as(north.engineer, () =>
+				submit(confirmJourney, {
+					entryId,
+					entryVersion: version,
+					day,
+					leg: "back",
+					version: "0",
+					start: "15:00",
+					end: "16:00",
+				}),
+			)
+		).status,
+	).toBe(200);
+	expect(
+		(
+			await as(north.engineer, () =>
+				submit(saveOrderTime, {
+					entryId,
+					version,
+					orderId: String(bosch.order.id),
+					day: "2034-11-01",
+					workStart: "10:15",
+					workEnd: "14:15",
+					breakMinutes: 30,
+					travelToMinutes: 25,
+					distanceTo: 18,
+					travelBackMinutes: 15,
+					distanceBack: 9,
+				}),
+			)
+		).status,
+	).toBe(200);
+	// The morning visit has no timed departure. Confirm it so only the displaced return limits suggestions.
+	const outward = (await mine(day)).orders[0].legs[0];
+	expect(
+		(
+			await as(north.engineer, () =>
+				submit(confirmJourney, {
+					entryId: String(outward.entryId),
+					entryVersion: String(outward.entryVersion),
+					day,
+					leg: "outbound",
+					version: "0",
+					start: "08:00",
+					end: "08:20",
+				}),
+			)
+		).status,
+	).toBe(200);
+	await record(day, "14:00", "14:30");
+	await record(day, "16:30", "17:00");
+	expect(await gaps(day)).toEqual([{ start: "09:50", end: "14:00" }]);
+	expect((await add(day, "14:30", "16:30", { gap: "workshop" })).status).toBe(400);
+	await record(day, "15:30", "16:00");
+	expect(timeline(await mine(day)).overlaps.size).toBe(1);
+	expect((await mine(day)).travel).toBe(20);
+	// 210 paid minutes plus both drives in the corrected week. Only the first visit and other work remain.
+	const total = async (when: string) =>
+		(await as(north.engineer, () => data(myWeek, when))).team[0].total;
+	expect(await total("2034-11-01")).toBe(210 + 25 + 60);
+	expect(await total(day)).toBe(90 + 20 + 90);
 });
