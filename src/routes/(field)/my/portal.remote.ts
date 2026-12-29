@@ -4,13 +4,13 @@
  * another engineer's order (or another tenant's) is a 404, also by a tampered id.
  */
 import { invalid } from "@sveltejs/kit";
-import { and, asc, desc, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import * as v from "valibot";
 
 import { everyLoggedType } from "#lib/activity/index.ts";
 import { getCurrentUser } from "#lib/auth/session.remote.ts";
 import { directionsTo } from "#lib/customers/index.ts";
-import { currentDay, dayOf } from "#lib/dates.ts";
+import { currentDay, dayOf, startOfDay } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
 import {
@@ -34,13 +34,14 @@ import { id, laborHours, omittableText, text } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import {
 	currentEngineer,
+	engineersOwn,
 	noteOwner,
 	engineerOrderNotFound,
 	tenantJoin,
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
-import { customer, order } from "#lib/server/db/schema.ts";
+import { customer, order, orderTime } from "#lib/server/db/schema.ts";
 import { collect } from "#lib/server/extensions.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
@@ -61,6 +62,91 @@ const listColumns = {
 	customer: { name: customer.name, city: customer.city },
 };
 
+/** Share My work's assignment days and dispatcher's stop ordering. */
+async function withVisitDays<T extends { id: number; scheduledFor: Temporal.Instant | null }>(
+	open: T[],
+) {
+	const ids = open.map((job) => job.id);
+	const [stops, ownDays] = await Promise.all([collect(visitSequence, ids), myDaysOn(ids)]);
+	const placesOf = Map.groupBy(stops.flat(), (stop) => stop.orderId);
+	return open.map((job) => {
+		const places = (placesOf.get(job.id) ?? []).map(({ day, position }) => ({ day, position }));
+		const first = job.scheduledFor && dayOf(job.scheduledFor);
+		return {
+			...job,
+			/** The days of it that are theirs, if not all. */
+			workerDays: ownDays.get(job.id) ?? null,
+			places,
+			/** Its place on its first day: what an installed app from before `places` reads. */
+			position: places.find(({ day }) => first?.equals(day))?.position ?? null,
+		};
+	});
+}
+
+/** An assigned stop is evidence against an automatic return, never proof of a journey. */
+async function travelToday(id: number) {
+	const day = currentDay();
+	const mine = await visibleOrNone("order");
+	const [open, completed, timed] = await Promise.all([
+		db
+			.select({
+				id: order.id,
+				scheduledFor: order.scheduledFor,
+				scheduledUntil: order.scheduledUntil,
+				name: customer.name,
+			})
+			.from(order)
+			.innerJoin(...tenantJoin(customer, order.customerId))
+			.where(
+				and(
+					mine,
+					inList(order.status, engineerWorkStatuses),
+					or(isNull(order.scheduledFor), lt(order.scheduledFor, startOfDay(day.add({ days: 1 })))),
+				),
+			)
+			.orderBy(asc(order.scheduledFor), asc(order.id)),
+		db
+			.select({ id: order.id })
+			.from(order)
+			.where(
+				and(
+					mine,
+					ne(order.id, id),
+					inList(order.status, doneOrderStatuses),
+					gte(order.completedAt, startOfDay(day)),
+					lt(order.completedAt, startOfDay(day.add({ days: 1 }))),
+				),
+			)
+			.limit(1),
+		db
+			.select({ id: orderTime.id })
+			.from(orderTime)
+			.where(
+				and(
+					await visibleOrNone("order_time"),
+					await engineersOwn(orderTime.engineerId),
+					ne(orderTime.orderId, id),
+					eq(orderTime.day, day),
+				),
+			)
+			.limit(1),
+	]);
+	const groups = groupByDay(await withVisitDays(open), day);
+	const stops = groups.find((group) => group.day?.equals(day))?.orders ?? [];
+	// Unfinished, undated or recently closed work makes the day ambiguous.
+	// An office or crew completion alone doesn't prove this engineer was there.
+	const uncertain = groups.some((group) => group.day === null) || completed.length > 0;
+	const index = stops.findIndex((stop) => stop.id === id);
+	if (index < 0) return null;
+	const previousVisit = timed.length > 0;
+	return {
+		day,
+		previousVisit,
+		nextCustomer: stops[index + 1]?.name ?? null,
+		onlyVisit: stops.length === 1 && !previousVisit && !uncertain,
+	};
+}
+
 /** The engineer's open work (scheduled or under way), and what they completed recently. */
 export const getMyWork = forEngineers.query(async () => {
 	const mine = await visibleOrNone("order");
@@ -79,21 +165,7 @@ export const getMyWork = forEngineers.query(async () => {
 			.orderBy(desc(order.completedAt))
 			.limit(10),
 	]);
-	const ids = open.map((job) => job.id);
-	const [stops, ownDays] = await Promise.all([collect(visitSequence, ids), myDaysOn(ids)]);
-	const placesOf = Map.groupBy(stops.flat(), (stop) => stop.orderId);
-	const visits = open.map((job) => {
-		const places = (placesOf.get(job.id) ?? []).map(({ day, position }) => ({ day, position }));
-		const first = job.scheduledFor && dayOf(job.scheduledFor);
-		return {
-			...job,
-			/** The days of it that are theirs, if not all. */
-			workerDays: ownDays.get(job.id) ?? null,
-			places,
-			/** Its place on its first day: what an installed app from before `places` reads. */
-			position: places.find(({ day }) => first?.equals(day))?.position ?? null,
-		};
-	});
+	const visits = await withVisitDays(open);
 	const today = currentDay();
 	// Where they're at work already, they needn't be shown the way to.
 	const next = groupByDay(visits, today)
@@ -129,11 +201,12 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
 	const { units, sites, notes, time, signoff, unsigned } = record;
-	const [photos, visit, colleagues, ownDays] = await Promise.all([
+	const [photos, visit, colleagues, ownDays, travelDay] = await Promise.all([
 		photosOf([found.id]),
 		visitOf(found),
 		alongside(found.id),
 		myDaysOn([found.id]),
+		found.status === "in_progress" ? travelToday(found.id) : null,
 	]);
 	return {
 		noteOwner: noteOwner(),
@@ -147,6 +220,7 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		colleagues,
 		/** When they set out and started, to suggest the time of a new entry. */
 		visit,
+		travelDay,
 		signoff,
 		unsigned,
 		photos: photos.get(found.id) ?? [],

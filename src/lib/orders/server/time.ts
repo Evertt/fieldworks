@@ -5,9 +5,10 @@
  * of the job until it's invoiced (`fieldActions()`'s `time`); the office changes any until then.
  * Every change adds the entries up again into `order.laborHours`, which the price follows.
  */
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
+import { dayOf } from "#lib/dates.ts";
 import { formatDate } from "#lib/i18n/format.ts";
 import { isEditableOrder, isAwaitingAcceptance } from "#lib/models.ts";
 import { visible, visibleOrNone } from "#lib/server/access/index.ts";
@@ -265,10 +266,11 @@ export async function visitOf(found: {
 	id: number;
 	completedAt: Temporal.Instant | null;
 }): Promise<Visit> {
-	const rows = await db
+	const [latest, prior] = await db
 		.select({
 			action: activity.action,
-			at: sql<number>`max(${activity.createdAt})`.mapWith(activity.createdAt),
+			at: activity.createdAt,
+			actor: activity.userId,
 		})
 		.from(activity)
 		.where(
@@ -277,14 +279,22 @@ export async function visitOf(found: {
 				eq(activity.subjectType, "order"),
 				eq(activity.subjectId, String(found.id)),
 				inList(activity.action, ["departed", "work_started"]),
+				isNull(activity.undoneAt),
 			),
 		)
-		.groupBy(activity.action);
-	const at = (action: string) =>
-		(rows.find((row) => row.action === action)?.at as Temporal.Instant | undefined) ?? null;
-	return {
-		departedAt: at("departed"),
-		startedAt: at("work_started"),
-		completedAt: found.completedAt,
-	};
+		.orderBy(desc(activity.id))
+		.limit(2);
+	// A colleague's transition ends the sequence too. Filtering by actor in SQL
+	// could pair my start with a departure from a different visit.
+	const actor = currentTenant().user.id;
+	const startedAt = latest?.action === "work_started" && latest.actor === actor ? latest.at : null;
+	const departedAt =
+		startedAt &&
+		prior?.action === "departed" &&
+		prior.actor === actor &&
+		dayOf(prior.at).equals(dayOf(startedAt)) &&
+		Temporal.Instant.compare(prior.at, startedAt) <= 0
+			? prior.at
+			: null;
+	return { departedAt, startedAt, completedAt: found.completedAt };
 }
