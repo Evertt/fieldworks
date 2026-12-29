@@ -283,3 +283,9 @@ export const points = defineRecordPoints("orders", {
  * order's step isn't your module's.
  */
 export const next = defineSlot<{ number: string; id: number; status: OrderStatus }>("orders.next");
+
+/** Only catalogue matches the engineer may pick. A failure must never log the search terms. */
+export const draftParts = defineCollector<
+	{ runner: Runner; words: string[]; limit: number },
+	{ id: number; name: string; sku: string; unit: string; whole: boolean }[]
+>("orders.draftParts", { onError: "fail" });

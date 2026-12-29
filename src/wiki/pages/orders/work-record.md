@@ -103,6 +103,10 @@ verdicts.
 
 <HowItWorks />
 
+**Drafts in tests.** `proposeWorkPerformed` is an uncached POST for the assigned engineer while work is in progress. Generation is off by default. It requires the organization's ID in `WORK_DRAFT_TENANTS` and a provider registered on the server. Only automated tests register one, a local fake with invented examples. Each server process allows two concurrent requests and ten per minute per organization.
+
+The fake receives the selected text (up to 2,000 characters), the app language, and at most 20 units on the order (ID, serial number and title) and 20 matching parts the engineer may use (ID, name, SKU, unit and whether a whole quantity is required). No optional modules means just the text and language. The request ends without saving the explanation or the proposal, changing stock or adding an activity. Nothing goes to an external provider. The office check's API key cannot turn this on.
+
 **One reader.** `readWorkRecord(scope)` in `src/lib/orders/server/work-record.ts` reads it, and
 `readWorkRecords()` reads several orders in as many statements as one (the order's page and its
 hover card share it). The readers don't write their own selects of units, notes or sign-offs:

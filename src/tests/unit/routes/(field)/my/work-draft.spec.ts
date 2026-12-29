@@ -1,0 +1,329 @@
+import { WORK_DRAFT_TENANTS } from "$app/env/private";
+import { getRequestEvent } from "$app/server";
+import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
+
+import { currentDay, startOfDay } from "#lib/dates.ts";
+import { workDraftProviders } from "#lib/orders/server/propose-work-draft.ts";
+import { workDraftTextLimit, type WorkDraftProvider } from "#lib/orders/server/work-draft.ts";
+import { noteOwner } from "#lib/server/auth/index.ts";
+import { proposeWorkPerformed } from "#routes/(field)/my/work-draft.remote.ts";
+import {
+	dutchExplanation,
+	fakeWorkDraftProvider,
+} from "#unit/lib/orders/server/fake-work-draft.test-support.ts";
+import { contactOf, engineerIdOf } from "#unit/lib/server/access/support.ts";
+import {
+	as,
+	call,
+	north,
+	organizationId,
+	rows,
+	signedOut,
+	south,
+	value,
+	withoutModule,
+} from "#unit/lib/server/harness/index.ts";
+import { tenantDump } from "#unit/lib/server/undo/round-trip.test-support.ts";
+
+const org = organizationId("north");
+const actor = north.engineer;
+const colleague = { ...actor, email: "other.shift@north.harness.example" };
+const plain = { kind: "plain", text: dutchExplanation };
+let id: number, customerId: number, unit: number, roller: number, southern: number;
+
+beforeAll(async () => {
+	const contact = await contactOf(north.customer);
+	customerId = contact.customerId;
+	await rows("update portal_contact set all_sites=0 where id=?", [contact.id]);
+	const day = await as(actor, () => startOfDay(currentDay()).epochMilliseconds / 1000);
+	id = await value<number>(
+		`insert into "order"(organization_id,customer_id,number,description,planning_remarks,type,priority,status,engineer_id,scheduled_for,scheduled_until)
+		 values (?,?,'SYNTH-17','Repair','PRIVATE','repair','normal','in_progress',?,?,?) returning id`,
+		[org, customerId, await engineerIdOf(actor), day, day + 150000],
+	);
+	await rows("insert into order_note(organization_id,order_id,text) values (?,?,'INTERNAL')", [
+		org,
+		id,
+	]);
+	unit = await value<number>("select id from equipment where customer_id=? limit 1", [customerId]);
+	await rows("update equipment set name='D-17' where id=?", [unit]);
+	await rows(
+		"insert into order_unit(organization_id,order_id,customer_id,equipment_id,position) values(?,?,?,?,0)",
+		[org, id, customerId, unit],
+	);
+	const part = (tenant: string) =>
+		value<number>(
+			"insert into material(organization_id,sku,name,unit,unit_price,stock) values(?,'R-17','Looprol','pcs',500,23) returning id",
+			[tenant],
+		);
+	roller = await part(org);
+	southern = await part(organizationId("south"));
+});
+
+afterEach(() => {
+	workDraftProviders.clear();
+	WORK_DRAFT_TENANTS.length = 0;
+	vi.restoreAllMocks();
+});
+
+let now = Date.now();
+function enable(provider: WorkDraftProvider = fakeWorkDraftProvider) {
+	const recorded = vi.fn(provider);
+	vi.spyOn(Date, "now").mockReturnValue((now += 60_000));
+	WORK_DRAFT_TENANTS.push(org);
+	workDraftProviders.set(org, recorded);
+	return recorded;
+}
+const propose = (who = actor, overrides: Record<string, unknown> = {}) =>
+	as(
+		who,
+		() =>
+			call(proposeWorkPerformed, {
+				id,
+				customerId,
+				owner: noteOwner(),
+				text: dutchExplanation,
+				...overrides,
+			}),
+		{ locale: "nl" },
+	);
+
+test("only this customer, account and assigned engineer on a working day can request a proposal", async () => {
+	const provider = enable();
+	expect(
+		await signedOut(() => call(proposeWorkPerformed, { id, customerId, owner: "", text: "work" })),
+	).toMatchObject({ status: 401 });
+	for (const role of [north.customer, north.member])
+		expect(await propose(role)).toMatchObject({ status: 403 });
+	for (const person of [south.engineer, colleague])
+		expect(await propose(person)).toMatchObject({ status: 404 });
+	for (const invalid of [
+		{ owner: "other" },
+		{ customerId: customerId + 1 },
+		{ parts: [southern] },
+		{ text: " " },
+		{ text: " ".repeat(workDraftTextLimit) + "x" },
+	]) {
+		expect(await propose(actor, invalid)).toMatchObject({ status: 400 });
+	}
+	const other = await engineerIdOf(colleague);
+	await rows("insert into order_colleague(organization_id,order_id,engineer_id) values(?,?,?)", [
+		org,
+		id,
+		other,
+	]);
+	await rows(
+		"insert into order_worker_days(organization_id,order_id,engineer_id,from_day,until_day) values(?,?,?,1,1)",
+		[org, id, other],
+	);
+	expect(await propose(colleague)).toMatchObject({ status: 404 });
+	expect(provider).not.toHaveBeenCalled();
+	await rows("update order_worker_days set from_day=0 where order_id=?", [id]);
+	expect(await propose(colleague)).toMatchObject({ status: 200, data: { kind: "draft" } });
+});
+
+test("a tenant and a provider must both opt in", async () => {
+	const provider = vi.fn(fakeWorkDraftProvider);
+	workDraftProviders.set(org, provider);
+	expect(await propose()).toMatchObject({ data: plain });
+	WORK_DRAFT_TENANTS.push(organizationId("south"));
+	expect(await propose()).toMatchObject({ data: plain });
+	WORK_DRAFT_TENANTS.push(org);
+	workDraftProviders.delete(org);
+	expect(await propose()).toMatchObject({ data: plain });
+	expect(provider).not.toHaveBeenCalled();
+});
+
+test("each POST sends only bounded, permitted choices and leaves the entire order, activity and stock untouched", async () => {
+	const provider = enable(async (input, signal) => {
+		const { request } = getRequestEvent();
+		expect(request.method).toBe("POST");
+		expect(request.url).not.toContain("?");
+		return fakeWorkDraftProvider(input, signal);
+	});
+	const snapshot = async () => ({
+		tenant: await tenantDump(org),
+		activity: await rows("select * from activity order by id"),
+	});
+	const before = await snapshot();
+	for (let i = 0; i < 2; i++) {
+		expect(await propose()).toMatchObject({
+			status: 200,
+			refreshed: [],
+			data: {
+				kind: "draft",
+				work: [{ unitId: String(unit), text: "Twee looprollen vervangen en rails gesmeerd." }],
+				parts: [{ action: "used", quantity: 2, candidateIds: [String(roller)] }],
+			},
+		});
+	}
+	expect(provider).toHaveBeenCalledTimes(2);
+	const [sent] = provider.mock.calls[0];
+	expect(sent).toEqual({
+		text: dutchExplanation,
+		language: "nl",
+		units: [{ id: String(unit), label: expect.stringContaining("D-17") }],
+		parts: expect.arrayContaining([
+			{ id: String(roller), label: "Looprol (R-17)", unit: "pcs", whole: true },
+		]),
+	});
+	expect(sent.parts.some((item) => item.id === String(southern))).toBe(false);
+	expect(await snapshot()).toEqual(before);
+});
+
+test("no catalogue when Materials is off and only wording without modules", async () => {
+	const provider = enable();
+	await withoutModule("north", "materials", async () => {
+		expect(await propose()).toMatchObject({ data: { kind: "draft", parts: [] } });
+		expect(provider.mock.calls[0][0].parts).toEqual([]);
+	});
+	const modules = await rows<{ module_id: string }>(
+		"delete from organization_module where organization_id=? returning module_id",
+		[org],
+	);
+	try {
+		const { data } = await propose();
+		expect(data).toMatchObject({
+			kind: "draft",
+			work: [{ unitId: null }],
+			followUp: [{ unitId: null }],
+			findings: [],
+			parts: [],
+			times: [],
+		});
+		expect(provider.mock.calls[1][0]).toMatchObject({ parts: [], units: [] });
+	} finally {
+		for (const row of modules)
+			await rows("insert into organization_module(organization_id,module_id) values(?,?)", [
+				org,
+				row.module_id,
+			]);
+	}
+});
+
+test("the absence of matches is not the absence of modules", async () => {
+	const provider = enable();
+	await rows("delete from order_unit where order_id=?", [id]);
+	try {
+		const answer = await withoutModule("north", "materials", () => propose());
+		expect(provider.mock.calls[0][0]).toMatchObject({ units: [], parts: [] });
+		expect(answer.data).toMatchObject({
+			kind: "draft",
+			findings: [{ unitId: null }],
+			times: [expect.any(String)],
+		});
+	} finally {
+		await rows(
+			"insert into order_unit(organization_id,order_id,customer_id,equipment_id,position) values(?,?,?,?,0)",
+			[org, id, customerId, unit],
+		);
+	}
+});
+
+test("differentiates identical titles and still finds a late SKU beside a broad term", async () => {
+	const provider = enable();
+	const second = await value<number>(
+		`insert into equipment(organization_id,customer_id,site_id,category_id,name,serial_number,model,manufacturer,status,installed_at,warranty_until,qr_token)
+		 select organization_id,customer_id,site_id,category_id,name,'SYN-2',model,manufacturer,status,installed_at,warranty_until,'SYN-2' from equipment where id=? returning id`,
+		[unit],
+	);
+	await rows(
+		"insert into order_unit(organization_id,order_id,customer_id,equipment_id,position) values(?,?,?,?,1)",
+		[org, id, customerId, second],
+	);
+	try {
+		expect(await propose()).toMatchObject({ data: { kind: "draft", work: [{ unitId: null }] } });
+		const units = provider.mock.calls[0][0].units;
+		expect(units[0].label).not.toBe(units[1].label);
+		await rows(
+			`with recursive parts(n) as (values(1) union all select n+1 from parts where n < 20)
+			insert into material(organization_id,sku,name,unit,unit_price,stock) select ?, 'SYN-'||n,'Broadword','pcs',500,23 from parts`,
+			[org],
+		);
+		await propose(actor, { text: "Broadword" });
+		expect(provider.mock.calls[1][0].parts).toHaveLength(20);
+		await rows(
+			"insert into material(organization_id,sku,name,unit,unit_price,stock) values(?,'X2','Broadword','pcs',500,23)",
+			[org],
+		);
+		const words = Array.from({ length: 110 }, (_, i) => `test${i}`).join(" ");
+		await propose(actor, { text: `${words} broadword r-17 x2` });
+		expect(provider.mock.calls[2][0].parts.map((item) => item.label)).toEqual([
+			"Looprol (R-17)",
+			"Broadword (X2)",
+		]);
+	} finally {
+		await rows("delete from order_unit where equipment_id=?", [second]);
+	}
+});
+
+test("a failed lookup returns only the original explanation", async () => {
+	const provider = enable();
+	await rows("alter table material rename to unavailable_material");
+	try {
+		expect(await propose()).toMatchObject({ status: 200, data: plain });
+		expect(provider).not.toHaveBeenCalled();
+	} finally {
+		await rows("alter table unavailable_material rename to material");
+	}
+});
+
+test("a provider cannot offer South's part or leak its failure", async () => {
+	const provider = enable(async (input, signal) => {
+		const json = JSON.parse(await fakeWorkDraftProvider(input, signal));
+		json.parts[0].candidateIds = [String(southern)];
+		return JSON.stringify(json);
+	});
+	expect(await propose()).toMatchObject({ data: plain });
+	provider.mockRejectedValueOnce(new Error(dutchExplanation));
+	expect(await propose()).toMatchObject({ data: plain });
+});
+
+test("limiting parallel requests and disabling the tenant leave only the original text", async () => {
+	const wait = Promise.withResolvers<void>();
+	const started = Promise.withResolvers<void>();
+	let count = 0;
+	enable(async (input, signal) => {
+		if (++count === 2) started.resolve();
+		await wait.promise;
+		return fakeWorkDraftProvider(input, signal);
+	});
+	const pair = Promise.all([propose(), propose()]);
+	await started.promise;
+	expect(await propose()).toMatchObject({ data: plain });
+	expect(count).toBe(2);
+	workDraftProviders.delete(org);
+	wait.resolve();
+	expect(await pair).toMatchObject([{ data: plain }, { data: plain }]);
+});
+
+test("ten calls in a rolling minute, including failures, then plain text until capacity returns", async () => {
+	const provider = enable(async () => "bad reply");
+	for (let i = 0; i < 11; i++) expect(await propose()).toMatchObject({ data: plain });
+	expect(provider).toHaveBeenCalledTimes(10);
+	vi.mocked(Date.now).mockReturnValue(now + 60000);
+	await propose(actor, { text: "x".repeat(workDraftTextLimit) });
+	expect(provider).toHaveBeenCalledTimes(11);
+});
+
+test("completion before or during a request rules out proposals", async () => {
+	const provider = enable(async (input, signal) => {
+		await rows(`update "order" set status='completed' where id=?`, [id]);
+		return fakeWorkDraftProvider(input, signal);
+	});
+	try {
+		expect(await propose()).toMatchObject({ status: 400 });
+		expect(await propose()).toMatchObject({ status: 400 });
+		expect(provider).toHaveBeenCalledOnce();
+	} finally {
+		await rows(`update "order" set status='in_progress' where id=?`, [id]);
+	}
+});
+
+test("an order taken off the engineer while waiting is no longer readable", async () => {
+	enable(async (input, signal) => {
+		await rows('update "order" set engineer_id=null where id=?', [id]);
+		return fakeWorkDraftProvider(input, signal);
+	});
+	expect(await propose()).toMatchObject({ status: 404 });
+});

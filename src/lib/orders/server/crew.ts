@@ -85,8 +85,8 @@ export async function crewOf(orderIds: readonly number[], runner: Runner = db) {
 }
 
 /** The signed-in engineer's days on each of the orders where those aren't all of its days. */
-export async function myDaysOn(orderIds: readonly number[]) {
-	const own = await db
+export async function myDaysOn(orderIds: readonly number[], runner: Runner = db) {
+	const own = await runner
 		.select({
 			orderId: orderWorkerDays.orderId,
 			fromDay: orderWorkerDays.fromDay,

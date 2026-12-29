@@ -26,3 +26,5 @@ export * from "./follow-up.ts";
 export { writeFieldNote } from "./notes.ts";
 
 export { engineerAvailability } from "./availability.ts";
+export { proposeWorkDraft } from "./propose-work-draft.ts";
+export { workDraftTextLimit } from "./work-draft.ts";

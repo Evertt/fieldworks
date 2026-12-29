@@ -107,6 +107,7 @@ export function logServerError(
 			"acceptInvitation",
 			"getInvitation",
 			"createAccount",
+			"proposeWorkPerformed",
 		].includes(fields.remote ?? "");
 	logLine({
 		type: "error",
@@ -114,7 +115,7 @@ export function logServerError(
 		errorId,
 		status,
 		message: sensitive
-			? "Account request failed"
+			? "Private request failed"
 			: error instanceof Error
 				? error.message
 				: String(error),
