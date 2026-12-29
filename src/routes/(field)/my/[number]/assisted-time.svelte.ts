@@ -57,11 +57,11 @@ export function assistedTime(proposal: Proposal) {
 		function identify({ formData }: FormDataEvent) {
 			const review = attempt?.timeReview ?? proposal.review();
 			if (!review) return;
-			formData.set("timeReview", review);
+			formData.set(form.fields.timeReview.as("hidden", review).name, review);
 			const values = JSON.stringify([...formData]);
 			if (last?.values !== values)
 				last = { values, clientKey: crypto.randomUUID(), timeReview: review };
-			formData.set("clientKey", last.clientKey);
+			formData.set(form.fields.clientKey.as("hidden", last.clientKey).name, last.clientKey);
 		}
 		element.addEventListener("formdata", identify);
 		return () => {
