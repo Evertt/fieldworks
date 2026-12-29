@@ -42,7 +42,7 @@
 	} from "#lib/orders/components.ts";
 	import {
 		fieldActions,
-		hasEntryOn,
+		timeLines,
 		jobSpan,
 		labourBasis,
 		plannedUntil,
@@ -73,6 +73,7 @@
 	import CompleteForm from "./complete-form.svelte";
 	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
+	import TimeReview from "./time-review.svelte";
 	import VisitProgress from "./visit-progress.svelte";
 	import WorkEditor from "./work-editor.svelte";
 
@@ -457,15 +458,34 @@
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-6">
 				<WorkPerformed text={data.workPerformed} />
-				{#if !data.time.length && !order.laborHours}
-					<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
-						<p>{m.portal_time_first()}</p>
-					</Callout>
-				{/if}
-				{#if actions.time && !hasEntryOn(currentDay(), data.time)}
-					<Button type="button" variant="outline" class="min-h-11" onclick={() => timeCard?.add()}>
-						<ClockIcon />{m.orders_route_review()}
-					</Button>
+				{#if actions.time && timeCard}
+					{const mine = $derived(
+						data.time.filter((entry) => entry.changeable && entry.day.equals(currentDay())),
+					)}
+					{#if mine.length}
+						<div class="space-y-1 text-sm tabular-nums">
+							<p class="font-medium">
+								{m.orders_time_title()} · {formatMinutes(timeTotals(mine).payable)}
+							</p>
+							{#each mine as entry (entry.id)}
+								<p class="text-muted-foreground">{timeLines(entry).join(" · ")}</p>
+							{/each}
+						</div>
+					{/if}
+					{#if !data.visit.startedAt && !data.time.length && !order.laborHours}
+						<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
+							<p>{m.portal_time_first()}</p>
+						</Callout>
+					{/if}
+					{#key [signing, me.noteOwner, data.noteOwner].join("/")}
+						<TimeReview
+							card={timeCard}
+							orderId={order.id}
+							existing={!!mine.length}
+							canReview={!!data.visit.timeReview && me.noteOwner === data.noteOwner}
+							active={part === "complete"}
+						/>
+					{/key}
 				{/if}
 				{#if hasOutstanding}
 					<details

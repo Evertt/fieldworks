@@ -33,7 +33,7 @@
 	let failed = $state(false);
 	let proposal = $state.raw<Proposal>();
 	const paragraph = $derived(proposal?.work.map((item) => item.text.trim()).join(" ") ?? "");
-	let version = 0;
+	let requestId = 0;
 
 	// Offer review at completion without making a private explanation a required save.
 	visitDraft({
@@ -54,7 +54,7 @@
 	});
 
 	function dismiss() {
-		version++;
+		requestId++;
 		unapplied = false;
 		pending = false;
 		proposal = undefined;
@@ -65,14 +65,14 @@
 		if (pending || !text.trim()) return;
 		pending = true;
 		failed = false;
-		const sent = version;
+		const sent = requestId;
 		const { id, customerId } = order;
 		await ran(async () => {
 			const result = await proposeWorkPerformed({ id, customerId, owner, text });
-			if (version !== sent || result.kind !== "draft") return;
+			if (requestId !== sent || result.kind !== "draft") return;
 			if (result.work.length || result.followUp.length || result.times.length) proposal = result;
 		});
-		if (version !== sent) return;
+		if (requestId !== sent) return;
 		pending = false;
 		failed = !proposal;
 	}
