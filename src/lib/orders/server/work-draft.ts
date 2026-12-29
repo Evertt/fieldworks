@@ -57,15 +57,20 @@ function quoted(text: string, evidence: string) {
 	return !/[\p{L}\d.,+-]$/u.test(text.slice(0, start)) && !/^[\p{L}\d]/u.test(text.slice(end));
 }
 
-const clauseBreak = /[,;.!?\n]|\b(?:maar|but|en|and)\b/i;
-const denial = /\b(no(?!\.)|not|never|geen|niet|nooit)\b|n['’]t\b/i;
+const correction = /\b(sorry|nee|correctie|correction)\b/i;
+const denial = /\b(no(?!\.)|not|cannot|never|geen|niet|nooit)\b|n['’]t\b/i;
 const future = /\b(next (?:time|visit)|volgende (?:keer|bezoek))\b/i;
 
 // Inspect the surrounding clause too. A quote may have left out “didn't” or “next time”.
 function contradicted(text: string, evidence: string, done: boolean) {
 	const start = text.indexOf(evidence);
-	const before = text.slice(0, start).split(clauseBreak).at(-1);
-	const after = text.slice(start + evidence.length).split(clauseBreak)[0];
+	// “Next time, replace X and Y” qualifies both actions, but a later clause
+	// (“replaced X, Y next time”) need not qualify an earlier one.
+	const before = text
+		.slice(0, start)
+		.split(/[;.!?\n]|\b(?:maar|but)\b/i)
+		.at(-1);
+	const after = text.slice(start + evidence.length).split(/[,;.!?\n]|\b(?:maar|but|en|and)\b/i)[0];
 	const clause = before + evidence + (/[,;.!?]$/.test(evidence) ? "" : after);
 	return denial.test(clause) || (done && future.test(clause));
 }
@@ -74,12 +79,17 @@ function contradicted(text: string, evidence: string, done: boolean) {
  * unit alone never establishes whether the engineer meant pieces, boxes or metres. */
 function statedAmount(
 	{ evidence, quantity, unit }: Draft["parts"][number],
-	language: WorkDraftInput["language"],
+	{ language, text }: WorkDraftInput,
 ) {
 	if (quantity === null) return unit === null;
-	const [count, noun] = evidence.toLowerCase().split(/\s+/);
-	if (!noun || /\b(sorry|correctie|correction|boxes?|doos|dozen|packs?|pakken)\b/i.test(evidence))
+	const mentions = text.split(evidence).slice(1);
+	if (
+		correction.test(evidence) ||
+		mentions.some((rest) => correction.test(rest.split(/[;.!?\n]/)[0]))
+	)
 		return false;
+	const [count, noun] = evidence.toLowerCase().split(/\s+/);
+	if (!noun || /\b(box(?:es)?|doos|dozen|packs?|pakken)\b/i.test(evidence)) return false;
 	const words =
 		language === "nl"
 			? ["een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien"]
@@ -105,6 +115,10 @@ function supported(input: WorkDraftInput, draft: Draft) {
 			item.unitId = null;
 	}
 	if (!times.every((quote) => quoted(input.text, quote))) return false;
+	for (const { evidence, text } of findings) {
+		if (contradicted(input.text, evidence, false) && !(denial.test(evidence) && denial.test(text)))
+			return false;
+	}
 	if (followUp.some((next) => contradicted(input.text, next.evidence, false))) return false;
 	for (const done of work) {
 		if (contradicted(input.text, done.evidence, true)) return false;
@@ -120,7 +134,7 @@ function supported(input: WorkDraftInput, draft: Draft) {
 		const { evidence, candidateIds, action, quantity, unit } = part;
 		const source = action === "used" ? work : followUp;
 		if (!source.some((item) => quoted(item.evidence, evidence))) return false;
-		if (!quoted(input.text, evidence) || !statedAmount(part, input.language)) return false;
+		if (!quoted(input.text, evidence) || !statedAmount(part, input)) return false;
 		if (new Set(candidateIds).size !== candidateIds.length) return false;
 		for (const id of candidateIds) {
 			const match = input.parts.find((candidate) => candidate.id === id);
