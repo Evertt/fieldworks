@@ -336,6 +336,9 @@
 		transparent calc(var(--safe-area-top) + 0.25rem)
 	);
 }
+[data-app="ios"][data-keyboard] [data-phone-header="page"] {
+	top: var(--view-top, 0px);
+}
 /* Under a page's name nothing may show through. */
 [data-app="ios"] [data-phone-header="page"] {
 	background: linear-gradient(
