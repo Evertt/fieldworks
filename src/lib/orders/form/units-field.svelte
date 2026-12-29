@@ -19,7 +19,7 @@
 	import { formatNumber } from "#lib/i18n/index.ts";
 	import { cn } from "#lib/utils.ts";
 
-	import { chosenUnitIds } from "./chosen-units.ts";
+	import { chosenUnitIds, toggleUnits, moveUnit } from "./chosen-units.ts";
 
 	interface Unit {
 		id: number;
@@ -57,26 +57,22 @@
 	const issues = $derived(field.issues() as RemoteFormIssue[] | undefined);
 
 	const choose = (ids: number[]) => field.set([...new Set(ids)].map(String));
-
-	function toggle(unitId: number) {
+	const toggle = (id: number) => choose(toggleUnits(chosen, [id]));
+	const toggleSite = (units: readonly Unit[]) =>
 		choose(
-			chosen.includes(unitId) ? chosen.filter((other) => other !== unitId) : [...chosen, unitId],
+			toggleUnits(
+				chosen,
+				units.map((unit) => unit.id),
+			),
 		);
-	}
-
-	/** Adds a site's units that aren't chosen yet, after the chosen ones, or takes them all off. */
-	function toggleSite(siteUnits: readonly Unit[]) {
-		const ids = siteUnits.map((unit) => unit.id);
-		const all = ids.every((unitId) => chosen.includes(unitId));
-		choose(all ? chosen.filter((unitId) => !ids.includes(unitId)) : [...chosen, ...ids]);
-	}
-
-	function move(index: number, by: -1 | 1) {
-		const next = listed.map((unit) => unit.id);
-		const [unit] = next.splice(index, 1);
-		next.splice(index + by, 0, unit);
-		choose(next);
-	}
+	const move = (index: number, by: -1 | 1) =>
+		choose(
+			moveUnit(
+				listed.map((unit) => unit.id),
+				index,
+				by,
+			),
+		);
 </script>
 
 <Field.Field data-invalid={issues?.length ? true : undefined} class="md:col-span-2">

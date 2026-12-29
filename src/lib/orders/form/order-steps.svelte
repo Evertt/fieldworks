@@ -50,6 +50,7 @@
 	import { available, currentOrderDrafts, type OrderDraft } from "./order-drafts.ts";
 	import { orderFormPreflight } from "./order-schema.ts";
 	import {
+		orderChanges,
 		firstRefusedStep,
 		moveInTrail,
 		type OrderStep,
@@ -205,19 +206,7 @@
 		),
 	);
 
-	function chooseSite(id: string) {
-		fields.siteId.set(id);
-		// Another site has its own units and contact.
-		fields.equipmentIds.set([]);
-		fields.contactName.set("");
-		fields.contactPhone.set("");
-		fields.contactEmail.set("");
-	}
-
-	function chooseCustomer(id: string) {
-		fields.customerId.set(id);
-		chooseSite("");
-	}
+	const { chooseSite, chooseCustomer, planOn, lastOn } = orderChanges(() => fields);
 
 	const today = currentDay();
 	const days = [
@@ -225,24 +214,6 @@
 		{ value: today.toString(), label: m.orders_steps_today() },
 		{ value: today.add({ days: 1 }).toString(), label: m.orders_steps_tomorrow() },
 	];
-
-	function planOn(next: string) {
-		fields.scheduledFor.set(next);
-		if (!next) {
-			fields.scheduledTime.set("");
-			fields.untilTime.set("");
-		} else if (!fields.scheduledTime.value()) {
-			fields.scheduledTime.set("08:00");
-		}
-		// A last day before the first follows it again.
-		const last = fields.scheduledUntil.value();
-		if (last && (!next || last < next)) fields.scheduledUntil.set("");
-	}
-
-	function lastOn(next: string) {
-		fields.scheduledUntil.set(next);
-		if (next && next !== day && !untilTime) fields.untilTime.set("17:00");
-	}
 
 	// --- The steps -----------------------------------------------------------------------------
 	const complete = $derived<Record<OrderStep, boolean>>({

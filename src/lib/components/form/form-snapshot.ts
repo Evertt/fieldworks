@@ -26,7 +26,8 @@
 import { browser } from "$app/env";
 import { snapshot } from "$app/navigation";
 import { createContext, onMount } from "svelte";
-import * as v from "valibot";
+
+import { draftHistory, type Draft } from "./draft-history.ts";
 
 /** What the snapshot needs of a remote form (SvelteKit's `RemoteForm`). */
 interface SnapshotForm {
@@ -37,19 +38,7 @@ interface SnapshotForm {
 	};
 }
 
-const filledSchema = v.object({ id: v.number(), version: v.number() });
-/** The record a form was filled from, and its version then. */
-export type Filled = v.InferOutput<typeof filledSchema>;
-
-/** A draft as it's stored; an earlier version of the app may have stored something else. */
-const draftSchema = v.object({
-	/** The submission that sent exactly this, if any. */
-	sent: v.nullable(v.string()),
-	filled: v.nullable(filledSchema),
-	input: v.nullable(v.record(v.string(), v.unknown())),
-	parts: v.record(v.string(), v.unknown()),
-});
-type Draft = v.InferOutput<typeof draftSchema>;
+type Filled = NonNullable<Draft["filled"]>;
 
 /** Reopen the very same form and part snapshots from another entry in this shell. */
 export interface ContinueForm {
@@ -70,9 +59,7 @@ const [getAddPart, setAddPart] = createContext<(part: Part) => () => void>();
 
 /** The submissions that weren't refused, stored where the drafts are, as those outlive a reload. */
 const storageKey = "sent-drafts";
-const submissions = new Set<string>(browser ? readSubmissions() : []);
-/** Those of them this page still awaits the answer to. */
-const awaited = new Set<string>();
+const drafts = draftHistory(browser ? readSubmissions() : [], storeSubmissions);
 /**
  * Whether the page may be unloading, which breaks off its requests: they fail, though the server may
  * have accepted them. An acceptance or a refusal (which has issues) is still the server's answer.
@@ -92,9 +79,9 @@ function readSubmissions(): string[] {
 	}
 }
 
-function storeSubmissions() {
+function storeSubmissions(ids: string[]) {
 	try {
-		sessionStorage.setItem(storageKey, JSON.stringify([...submissions]));
+		sessionStorage.setItem(storageKey, JSON.stringify(ids));
 	} catch {
 		// No storage: then the drafts don't outlive a reload either.
 	}
@@ -135,8 +122,7 @@ export function formSnapshot(
 	filled: { current: Filled | undefined },
 	continuation?: ContinueForm,
 ): () => (accepted: boolean) => void {
-	/** The last submission of this draft, and what it sent. */
-	let sent: { id: string; content: string } | undefined;
+	const visit = drafts.open();
 	const parts = new Map<string, Part>();
 	/** What came back for a part that isn't there (yet): one that has to load, or failed to. */
 	const waiting = new Map<string, unknown>();
@@ -173,11 +159,12 @@ export function formSnapshot(
 	let left = false;
 	function restore(stored: Draft | null) {
 		// What was typed without its version could overwrite what changed since.
-		if (!v.is(draftSchema, stored) || stored.filled?.id !== filled.current?.id) return;
-		const { sent: submission, ...draft } = stored;
-		if (submission && submissions.has(submission) && !awaited.has(submission)) return;
-		if (continuation && !continuation.allow(stored)) return;
-		sent = submission ? { id: submission, content: JSON.stringify(draft) } : undefined;
+		const draft = visit.restore(
+			stored,
+			filled.current?.id,
+			continuation && ((draft) => continuation.allow(draft)),
+		);
+		if (!draft) return;
 		filled.current = draft.filled ?? undefined;
 		if (draft.input) form().fields.set(draft.input as never);
 		for (const [part, value] of Object.entries(draft.parts)) {
@@ -192,7 +179,7 @@ export function formSnapshot(
 			left = true;
 			const draft = typed();
 			if (!draft) return null;
-			const stored = { ...draft, sent: sent?.content === JSON.stringify(draft) ? sent.id : null };
+			const stored = visit.capture(draft);
 			continuation?.keep(stored);
 			return stored;
 		},
@@ -202,24 +189,12 @@ export function formSnapshot(
 	});
 
 	return () => {
-		const submission = crypto.randomUUID();
 		const { fields } = form();
-		sent = { id: submission, content: JSON.stringify(typed()) };
-		submissions.add(submission);
-		awaited.add(submission);
-		storeSubmissions();
+		const answer = visit.submit(typed());
 		return (accepted) => {
-			if (accepted) {
-				awaited.delete(submission);
-				return;
-			}
-			const refused = () => {
-				awaited.delete(submission);
-				submissions.delete(submission);
-				storeSubmissions();
-			};
-			if (unloading && !fields.allIssues()?.length) setTimeout(refused, unloadTime);
-			else refused();
+			if (!accepted && unloading && !fields.allIssues()?.length)
+				setTimeout(() => answer(false), unloadTime);
+			else answer(accepted);
 		};
 	};
 }
