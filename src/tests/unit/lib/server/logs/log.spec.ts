@@ -69,3 +69,21 @@ test("private page paths and causes never disclose a link", () => {
 		event.url = original;
 	}
 });
+
+test("a draft failure cannot put the explanation or candidate search terms in the log", () => {
+	const write = vi.spyOn(console, "error").mockImplementation(() => {});
+	logServerError(
+		{
+			...event,
+			isRemoteRequest: true,
+			request: new Request("http://x/_app/remote/hash/proposeWorkPerformed", { method: "POST" }),
+		} as unknown as RequestEvent,
+		{
+			errorId: "e1",
+			status: 500,
+			error: new Error("private explanation", { cause: new Error("private search terms") }),
+		},
+	);
+	expect(write).toHaveBeenCalledOnce();
+	expect(write.mock.calls[0][0]).not.toContain("private");
+});

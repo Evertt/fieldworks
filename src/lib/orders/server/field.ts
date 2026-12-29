@@ -37,7 +37,15 @@ export async function findEngineerOrder(
 	const theirs = await visible("order", "change");
 	if (!theirs) engineerOrderNotFound(ref);
 	const found = await runner.query.order.findFirst({
-		columns: { id: true, number: true, status: true, laborHours: true, customerId: true },
+		columns: {
+			id: true,
+			number: true,
+			status: true,
+			laborHours: true,
+			customerId: true,
+			scheduledFor: true,
+			scheduledUntil: true,
+		},
 		where: and(orderNamed(ref), theirs),
 	});
 	if (!found) engineerOrderNotFound(ref);

@@ -92,6 +92,15 @@ export const variables = defineEnvVars({
 			"Optional. `1` logs a `timing` line per request (its time, transactions and statements) and per live query when it closes, as JSON (`src/lib/server/logs/timing.ts`). On in staging (`wrangler.jsonc`), off unless set.",
 		schema: (value) => value === "1",
 	},
+	WORK_DRAFT_TENANTS: {
+		description:
+			"Optional. Comma-separated organization IDs allowed to test work drafts with synthetic data. Off by default. A provider must also be registered. No live provider is available.",
+		schema: (value) =>
+			(value ?? "")
+				.split(",")
+				.map((id) => id.trim())
+				.filter(Boolean),
+	},
 	ANTHROPIC_API_KEY: {
 		description:
 			"Optional. The Claude API key of the dispatch assistant, which judges a reported breakdown's urgency and writes its reason and the engineer's briefing (`src/lib/orders/server/triage.ts`). Without it, keyword rules judge the urgency alone.",

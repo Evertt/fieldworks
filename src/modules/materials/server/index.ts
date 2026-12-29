@@ -7,20 +7,23 @@
  * articles of the units' components (`condition.articles`). Its records' access rules are `access.ts`'s
  * (`access.rules`).
  */
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 
 import { accessRules } from "#lib/access/extensions.ts";
 import { spreadsheets } from "#lib/imports/extensions.ts";
-import { costs, saving, workOrderParts } from "#lib/orders/extensions.ts";
+import { costs, draftParts, saving, workOrderParts } from "#lib/orders/extensions.ts";
 import { searchSources } from "#lib/search/extensions.ts";
+import { visibleOrNone } from "#lib/server/access/index.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import type { Runner } from "#lib/server/db/index.ts";
+import { inList } from "#lib/server/db/parameters.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { restoring } from "#lib/undo/extensions.ts";
 import { articles } from "#modules/condition/api/extensions.ts";
 import { partsUsed } from "#modules/partners/api/extensions.ts";
 
 import { formatQuantity } from "../display.ts";
+import { quantityStep } from "../model.ts";
 import { materialAccess } from "./access.ts";
 import { materialArticles } from "./articles.ts";
 import { materialCosts } from "./costs.ts";
@@ -58,6 +61,29 @@ export default defineServerModule("materials", [
 	contribute(searchSources, () => [materialSearch()]),
 	contribute(spreadsheets, async () => materialSheet),
 	contribute(accessRules, () => materialAccess),
+	contribute(draftParts, async ({ runner, words, limit }) => {
+		if (!words.length) return [];
+		// Match a spoken plural against common singular labels (rollers, looprollen, motoren).
+		const roots = words
+			.filter((word) => word.length >= 4)
+			.flatMap((word) => [
+				word.replace(/([a-z])\1en$/i, "$1").replace(/(?:en|s)$/i, ""),
+				word.replace(/([aeou])([a-z])en$/i, "$1$1$2"),
+			])
+			.filter((root) => root.length >= 3);
+		const named = sql`exists (select 1 from json_each(${JSON.stringify([...new Set(roots)])}) as term where instr(lower(${material.name}), term.value) > 0)`;
+		const bySku = inList(sql`lower(${material.sku})`, words);
+		const items = await runner
+			.select({ id: material.id, name: material.name, sku: material.sku, unit: material.unit })
+			.from(material)
+			.where(and(await visibleOrNone("material"), or(bySku, named)))
+			.orderBy(desc(bySku), material.id)
+			.limit(limit + 1);
+		// A broad word can swamp the shortlist. Keep only the exact SKUs in that case.
+		const kept =
+			items.length > limit ? items.filter((item) => words.includes(item.sku.toLowerCase())) : items;
+		return kept.map((item) => ({ ...item, whole: quantityStep(item.unit) === 1 }));
+	}),
 	contribute(restoring, refuseTakenName),
 	contribute(costs, materialCosts),
 	contribute(saving, saveOrderMaterials),

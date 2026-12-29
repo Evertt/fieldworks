@@ -33,6 +33,7 @@ vi.mock("$app/env/private", async (importOriginal) => ({
 	DATABASE_URL: copy.url,
 	DATABASE_AUTH_TOKEN: undefined,
 	ANTHROPIC_API_KEY: undefined,
+	WORK_DRAFT_TENANTS: [],
 }));
 
 afterAll(() => {

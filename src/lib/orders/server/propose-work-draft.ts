@@ -1,0 +1,134 @@
+import { WORK_DRAFT_TENANTS } from "$app/env/private";
+import { isHttpError } from "@sveltejs/kit";
+
+import { currentDay } from "#lib/dates.ts";
+import { unitTitle } from "#lib/equipment/index.ts";
+import { getLocale } from "#lib/paraglide/runtime.js";
+import { visibleOrNone } from "#lib/server/access/index.ts";
+import { currentTenant, engineerOrderNotFound, noteOwner } from "#lib/server/auth/index.ts";
+import { db, type Runner } from "#lib/server/db/index.ts";
+import { collect } from "#lib/server/extensions.ts";
+import { Refused } from "#lib/server/refused.ts";
+
+import { inSpan, memberSpan } from "../appointment.ts";
+import { draftParts } from "../extensions.ts";
+import { myDaysOn } from "./crew.ts";
+import { findEngineerOrder } from "./field.ts";
+import { listedUnitsOf } from "./units.ts";
+import {
+	extractWorkDraft,
+	workDraftCandidateLimit,
+	workDraftLabelLimit,
+	type WorkDraftProvider,
+} from "./work-draft.ts";
+
+/** A tenant must also opt in through WORK_DRAFT_TENANTS. Until the C9 review, only synthetic
+ * tests register providers. An API key has no effect here. */
+export const workDraftProviders = new Map<string, WorkDraftProvider>();
+
+/** One process on Node, one object on Cloudflare. No request content or answers kept. */
+const usage = new Map<string, { active: number; starts: number[] }>();
+function reserve(organizationId: string) {
+	const now = Date.now();
+	const budget = usage.get(organizationId) ?? { active: 0, starts: [] };
+	budget.starts = budget.starts.filter((at) => now - at < 60_000);
+	if (budget.active >= 2 || budget.starts.length >= 10) return;
+	budget.starts.push(now);
+	budget.active++;
+	usage.set(organizationId, budget);
+	return () => {
+		budget.active--;
+	};
+}
+
+interface Explanation {
+	id: number;
+	customerId: number;
+	owner: string;
+	text: string;
+}
+
+async function currentVisit(runner: Runner, { id, customerId, owner }: Explanation) {
+	const job = await findEngineerOrder(runner, { id }, "work");
+	if (owner !== noteOwner() || customerId !== job.customerId)
+		throw new Refused(m.common_save_changed());
+	const days = (await myDaysOn([id], runner)).get(id);
+	if (days) {
+		const span = memberSpan(job, { days });
+		if (!span || !inSpan(span, currentDay())) engineerOrderNotFound({ id });
+	}
+}
+
+async function candidates(runner: Runner, { id, text }: Explanation) {
+	if (!currentTenant().modules.length) return { units: [], parts: [] };
+	const listed =
+		(await listedUnitsOf([id], { tx: runner, where: await visibleOrNone("equipment") })).get(id) ??
+		[];
+	const words = [...new Set(text.toLowerCase().match(/[\p{L}\p{N}-]+/gu))].filter(
+		(word) => word.length <= 48 && (word.length >= 4 || /\d/.test(word)),
+	);
+	const matches = (
+		await collect(draftParts, { runner, words, limit: workDraftCandidateLimit })
+	).flat();
+	// Never make a match look unique by silently dropping the other candidates.
+	const units =
+		listed.length > workDraftCandidateLimit
+			? []
+			: listed.map((unit) => ({
+					id: String(unit.id),
+					label: [unit.serialNumber, unitTitle(unit)]
+						.filter(Boolean)
+						.join(" · ")
+						.slice(0, workDraftLabelLimit),
+				}));
+	const parts =
+		matches.length > workDraftCandidateLimit
+			? []
+			: matches.map((part) => ({
+					id: String(part.id),
+					label: `${part.name} (${part.sku})`.slice(0, workDraftLabelLimit),
+					unit: part.unit,
+					whole: part.whole,
+				}));
+	return { units, parts };
+}
+
+/** Read the assignment and its candidates together. The provider runs outside that transaction. */
+export async function proposeWorkDraft(input: Explanation) {
+	const { organizationId, modules } = currentTenant();
+	const selected = () =>
+		WORK_DRAFT_TENANTS.includes(organizationId) && workDraftProviders.get(organizationId);
+	const provider = selected();
+	const plain = { kind: "plain", text: input.text } as const;
+	if (!provider) {
+		await currentVisit(db, input);
+		return plain;
+	}
+	let release: (() => void) | undefined;
+	try {
+		const choices = await db.transaction(async (tx) => {
+			await currentVisit(tx, input);
+			release = reserve(organizationId);
+			// Only optional candidate reads can fail soft. The assignment check above must refuse.
+			if (!release) return;
+			try {
+				return await candidates(tx, input);
+			} catch (error) {
+				if (isHttpError(error) || error instanceof Refused) throw error;
+				return;
+			}
+		});
+		if (!choices || selected() !== provider) return plain;
+		const result = await extractWorkDraft(
+			{ text: input.text, language: getLocale(), ...choices },
+			provider,
+		);
+		await currentVisit(db, input);
+		if (selected() !== provider) return plain;
+		if (result.kind === "draft" && !modules.length)
+			return { ...result, findings: [], parts: [], times: [] };
+		return result;
+	} finally {
+		release?.();
+	}
+}

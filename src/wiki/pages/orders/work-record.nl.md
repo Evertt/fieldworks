@@ -103,6 +103,10 @@ met hun oordeel.
 
 <HowItWorks />
 
+**Concepten in tests.** Met `proposeWorkPerformed` kan een toegewezen monteur tijdens het werk een concept opvragen. De app bewaart het antwoord op dit POST-verzoek niet in de cache. De functie staat standaard uit. De organisatie moet in `WORK_DRAFT_TENANTS` staan en de server moet een dienst voor concepten hebben. Alleen automatische tests gebruiken zo’n dienst. Elk serverproces laat per organisatie twee verzoeken tegelijk toe en tien per minuut.
+
+De lokale testversie werkt met verzonnen voorbeelden. Die krijgt de gekozen tekst (maximaal 2.000 tekens), de taal van de app en maximaal 20 apparaten van de opdracht (ID, serienummer en naam) en 20 bijpassende materialen die de monteur mag gebruiken (ID, naam, artikelnummer, eenheid en of het aantal een geheel getal moet zijn). Zonder optionele modules krijgt die alleen de tekst en de taal. De app bewaart de uitleg en het concept niet, wijzigt de voorraad niet en voegt niets toe aan het logboek. Er gaat niets naar een externe dienst. De API-sleutel voor de werkboncontrole op kantoor zet deze functie niet aan.
+
 **Eén lezer.** `readWorkRecord(scope)` in `src/lib/orders/server/work-record.ts` leest het, en
 `readWorkRecords()` leest meerdere opdrachten in evenveel statements als één (de opdrachtpagina en
 zijn hovercard delen die). Wie het verslag gebruikt, schrijft geen eigen selects van apparaten,
