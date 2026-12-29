@@ -6,6 +6,8 @@ export { deleteOldDistances } from "./distance-history.ts";
 export * from "./earlier.ts";
 export * from "./field.ts";
 export { orderDocuments } from "./documents.ts";
+export { journeyDetails } from "./journey.ts";
+export { proposeJourney, estimatesEnabled } from "./estimate-journey.ts";
 export * from "./lifecycle.ts";
 export { ordersFound, orderSearch, withOrderJoins } from "./list-sql.ts";
 export * from "./lookup.ts";

@@ -122,6 +122,8 @@ async function lookup(target: Provider, body: string): Promise<Estimate | Failur
  */
 export function roadRouter(provider: Provider | null, unavailable?: (reason: Failure) => void) {
 	const target = endpoint(provider);
+	// A Worker may cancel the request before finally. Never share its slots with another request.
+	const active = new Map<string, number>();
 	const pending = new Map<string, Promise<Estimate | null>>();
 	const cache = new Map<string, { expires: number; estimate: Estimate }>();
 	return async (leg: Leg): Promise<Estimate | null> => {
@@ -129,10 +131,22 @@ export function roadRouter(provider: Provider | null, unavailable?: (reason: Fai
 		if (!target || !organizationId || !valid(from) || !valid(to)) return null;
 		const body = routeBody(leg);
 		const send = async () => {
-			const result = await lookup(target, body);
-			if (typeof result !== "string") return result;
-			unavailable?.(result);
-			return null;
+			const running = active.get(organizationId) ?? 0;
+			if (running >= 10) {
+				unavailable?.("quota");
+				return null;
+			}
+			active.set(organizationId, running + 1);
+			try {
+				const result = await lookup(target, body);
+				if (typeof result !== "string") return result;
+				unavailable?.(result);
+				return null;
+			} finally {
+				const left = active.get(organizationId)! - 1;
+				if (left) active.set(organizationId, left);
+				else active.delete(organizationId);
+			}
 		};
 		if (from.business !== true || to.business !== true) return send();
 

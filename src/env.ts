@@ -1,5 +1,11 @@
 import { defineEnvVars } from "@sveltejs/kit/env";
 
+const tenantIds = (value: string | undefined) =>
+	(value ?? "")
+		.split(",")
+		.map((id) => id.trim())
+		.filter(Boolean);
+
 export const variables = defineEnvVars({
 	DATABASE_URL: {
 		description:
@@ -95,11 +101,21 @@ export const variables = defineEnvVars({
 	WORK_DRAFT_TENANTS: {
 		description:
 			"Optional. Comma-separated organization IDs allowed to test work drafts with synthetic data. Off by default. A provider must also be registered. No live provider is available.",
-		schema: (value) =>
-			(value ?? "")
-				.split(",")
-				.map((id) => id.trim())
-				.filter(Boolean),
+		schema: tenantIds,
+	},
+	VALHALLA_URL: {
+		description:
+			"Optional. Full route URL for a private Valhalla instance. Only approved business pins for organizations in VALHALLA_TENANTS are sent.",
+		schema: (value) => value || undefined,
+	},
+	VALHALLA_TENANTS: {
+		description: "Optional. Organization IDs allowed to request road estimates, comma-separated.",
+		schema: tenantIds,
+	},
+	TRAVEL_HISTORY_TENANTS: {
+		description:
+			"Optional. Organization IDs allowed to collect and suggest manual business distances for 90 days, comma-separated.",
+		schema: tenantIds,
 	},
 	ANTHROPIC_API_KEY: {
 		description:
