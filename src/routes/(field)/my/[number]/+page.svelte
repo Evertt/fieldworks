@@ -64,6 +64,7 @@
 	import PhoneHeading from "../../../phone-heading.svelte";
 	import PhoneRows from "../../../phone-rows.svelte";
 	import FollowUp from "../follow-up.svelte";
+	import { getMyJourney } from "../journey.remote.ts";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";
 	import type { PageProps } from "./$types";
@@ -381,6 +382,7 @@
 		entries={data.time}
 		visit={data.visit}
 		travelDay={data.travelDay}
+		loadJourney={() => getMyJourney(String(order.id))}
 		owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
 		canAdd={actions.time}
 		size="lg"

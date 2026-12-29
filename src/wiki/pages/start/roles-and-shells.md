@@ -35,6 +35,11 @@ organization. It starts at `/`, the dashboard, and has the whole company in it:
 - **Settings**, for owners and admins only: members, invitations, order types, equipment
   categories, which modules are on, and [Recently deleted](/wiki/across/undo).
 
+Under **Settings → Depots**, an owner or admin can add an office or workshop that engineers
+can choose as a starting point or destination. Enter a name, the address and the coordinates
+of the entrance. Check the pin on the map and confirm it when saving. The office and engineers
+can see these depots. The billing address stays separate.
+
 The [search](/wiki/across/search) at the top of every page finds any of it. The menu under your name, at the foot of
 the sidebar, has your account and the language, theme and mode.
 

@@ -400,6 +400,12 @@ export const coreSubjectTypes = {
 			maintenance: { label: m.customers_budget_extra, format: money },
 		},
 	},
+	depot: {
+		restorable: true,
+		icon: Building2Icon,
+		noun: m.activity_subject_depot,
+		href: () => resolve("/(app)/settings"),
+	},
 	company: { noun: m.settings_company_title, href: () => resolve("/(app)/settings") },
 	/** An optional module (`#lib/modules/manifests.ts`), by its id; shown by its name. */
 	module: {

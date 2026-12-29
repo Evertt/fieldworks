@@ -5,6 +5,7 @@ export { orderPrefill } from "./form/prefill.ts";
 export { currentOrderDrafts, provideOrderDrafts } from "./form/order-drafts.ts";
 export { mayAddPhotos } from "./photos.ts";
 export * from "./list/orders-list.ts";
+export { meetingSite, type Journey } from "./time/journey.ts";
 export type { TravelDay } from "./time/return.ts";
 export * from "./time/time.ts";
 export * from "./types.ts";

@@ -139,6 +139,7 @@ const dialogs: Record<string, string[]> = {
 	"modules/workforce/entry.svelte": ["manageTime", "registerTime", "deleteTime"],
 	"modules/workforce/settings.svelte": ["keepOption", "keepContract"],
 	"routes/(app)/budgets/+page.svelte": ["saveBudget"],
+	"routes/(app)/settings/depots/depot-dialog.svelte": ["setDepot"],
 	"routes/(planner)/planner/plan-dialog.svelte": ["planFromPhone"],
 };
 test("each edit dialog holds the version and uses a fresh form on every opening", () => {

@@ -95,7 +95,7 @@ never sees the other's files.
 - <SourceLink path="src/lib/server/files/stored.ts" line={90}><code>withStoredFiles()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={276}><code>sweepOrderPhotos()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/photos.ts" line={297}><code>servePhoto()</code></SourceLink>
-- <SourceLink path="src/lib/server/access/core.ts" line={141}><code>order_photo</code></SourceLink>
+- <SourceLink path="src/lib/server/access/core.ts" line={142}><code>order_photo</code></SourceLink>
 - <SourceLink path="src/lib/orders/photos.remote.ts" line={21}><code>addPhotos</code></SourceLink>
   and <SourceLink path="src/lib/orders/photos.remote.ts" line={29}><code>deletePhoto</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={344} symbol="orderPhoto"><code>order_photo</code></SourceLink>

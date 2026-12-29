@@ -9,13 +9,24 @@
 	import { label } from "#lib/i18n/index.ts";
 	import Create from "#modules/trips/create.svelte";
 	import RouteCard from "#modules/trips/route-card.svelte";
-	import { acceptOffer, closeTrip, getTripChoices, getTrips } from "#modules/trips/trips.remote.ts";
+	import {
+		acceptOffer,
+		closeTrip,
+		getTripChoices,
+		getTripDepots,
+		getTrips,
+	} from "#modules/trips/trips.remote.ts";
 	const _props: { params: RouteParams<"/(app)/(modules)/trips"> } = $props();
 	const before = $derived(beforeIn(page.url));
 	const [board, orders] = $derived(await Promise.all([getTrips({ before }), getTripChoices()]));
 	refreshOnActivity(
-		() => Promise.all([getTrips({ before }).refresh(), getTripChoices().refresh()]),
-		{ types: ["order", "trip", "trip_offer", "engineer"] },
+		() =>
+			Promise.all([
+				getTrips({ before }).refresh(),
+				getTripChoices().refresh(),
+				getTripDepots().refresh(),
+			]),
+		{ types: ["order", "trip", "trip_offer", "engineer", "depot"] },
 	);
 </script>
 

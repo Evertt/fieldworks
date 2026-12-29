@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"activity_subject_depot": "standplaats",
 	"activity_title": "Activiteit",
 	"activity_description": "Wie wat heeft gewijzigd in de organisatie, nieuwste eerst.",
 	"activity_log": "Activiteitenlog",

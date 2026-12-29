@@ -146,6 +146,7 @@ async function travelToday(id: number): Promise<TravelDay | null> {
 		day,
 		previousVisit,
 		nextCustomer: stops[index + 1]?.name ?? null,
+		firstVisit: index === 0 && !previousVisit && !uncertain,
 		onlyVisit: stops.length === 1 && !previousVisit && !uncertain,
 	};
 }

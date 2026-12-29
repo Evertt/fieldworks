@@ -26,6 +26,7 @@ import { db } from "#lib/server/db/index.ts";
 import { inList, notInList } from "#lib/server/db/parameters.ts";
 import { customer, engineer, order } from "#lib/server/db/schema.ts";
 
+import { linkedDepots } from "./depots.ts";
 import { availability, itinerary, stateOf, type Trip, windowOf } from "./itinerary.ts";
 import { trip, tripOffer, tripStop } from "./schema.ts";
 
@@ -138,7 +139,9 @@ const tripsWhere = (which: SQL | undefined, limit = -1) =>
 /** The trips as the boards show them, with their crew and stops: of an engineer (`field`), theirs. */
 async function present(rows: Trip[], field: boolean) {
 	const ids = rows.map((row) => row.id);
-	const visits = Map.groupBy(await itinerary(db, ids), (s) => s.tripId);
+	const [stops, links] = await Promise.all([itinerary(db, ids), linkedDepots(ids)]);
+	const visits = Map.groupBy(stops, (s) => s.tripId);
+	const depots = Map.groupBy(links, (l) => l.tripId);
 	const counts = Map.groupBy(
 		await db
 			.select({ tripId: tripOffer.tripId })
@@ -187,6 +190,7 @@ async function present(rows: Trip[], field: boolean) {
 		field,
 	);
 	return trips.map(({ row, state, crew, count, jobs, show }) => {
+		const bases = depots.get(row.id);
 		const stops = show
 			? jobs.flatMap((j) => {
 					const place = places.get(j.id);
@@ -208,8 +212,14 @@ async function present(rows: Trip[], field: boolean) {
 			stopCount: row.stopCount,
 			window: availability(row, jobs),
 			...windowOf(row, jobs),
-			startPlace: row.startPlace ?? stops.find((s) => s.position === 1)?.place,
-			endPlace: row.endPlace ?? stops.find((s) => s.position === row.stopCount)?.place,
+			startPlace:
+				bases?.find((l) => l.side === "start")?.name ??
+				row.startPlace ??
+				stops.find((s) => s.position === 1)?.place,
+			endPlace:
+				bases?.find((l) => l.side === "end")?.name ??
+				row.endPlace ??
+				stops.find((s) => s.position === row.stopCount)?.place,
 		};
 	});
 }

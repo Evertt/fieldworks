@@ -22,6 +22,8 @@ Een klantcontact dat maar een deel van de vestigingen van de opdracht mag zien, 
 
 Rijd je op dagen met één klus meestal meteen terug? Onder **Terugrit** kun je die keuze op dit apparaat onthouden voor je account en organisatie. Bij een volgende stop, onduidelijke planning of extra tijdregistratie telt de app de terugrit niet automatisch mee. Zet de voorkeur op dezelfde plek uit om toekomstige voorstellen te wijzigen.
 
+Kies bij **Reizen** je vertrekpunt. Een gekoppelde rit kan een standplaats voorstellen. Begint en eindigt de rit daar? Controleer dan de overgenomen terugrit. Na een klus kan de app de vorige klant voorstellen. Voor de eerste klus van de dag kun je een vaste standplaats onthouden. Voor thuis of een ander vertrekpunt hoef je geen privéadres in te vullen. Kies bij meerdere locaties waar je afspreekt. Vul de kilometers zelf in.
+
 Telt je bedrijf kilometers per voertuig en reed je mee? Kies **Meegereden met** bij de naam van je collega. Die optie verschijnt als één collega de heenreis heeft geregistreerd. Je neemt de minuten van de heenreis over en je afstand wordt nul. Vul de terugrit apart in. Telt je bedrijf kilometers per persoon, vul dan je eigen afstand in.
 
 Beschrijf bij **Uitgevoerd werk** kort wat je hebt gedaan. Dit veld is niet verplicht. Alle monteurs op de opdracht werken aan één tekst, ook als de klus meerdere dagen duurt. Kies **Uitgevoerd werk opslaan** en controleer de tekst boven de handtekeningen. Verandert de opgeslagen tekst, dan tekenen jullie opnieuw. Heeft een collega intussen iets gewijzigd, vergelijk dan beide teksten. Kies **Verder met mijn tekst** om de wijzigingen te combineren voordat je opslaat. Met **Opgeslagen tekst gebruiken** laat je je eigen wijzigingen vervallen.
@@ -154,7 +156,7 @@ vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()`
 via `createOrders()`, dat het vastlegt in het logboek.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={84}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={449}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={458}><code>readWorkRecord()</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

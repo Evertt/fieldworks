@@ -11,6 +11,7 @@
 	import { modulePages, modules as moduleRegistry } from "#lib/modules/manifests.ts";
 	import { getOrderTypes } from "#lib/orders/remotes.ts";
 
+	import DepotsCard from "./depots/depots-card.svelte";
 	import ModuleCard from "./module-card.svelte";
 	import { getOrganizationSettings } from "./settings.remote.ts";
 
@@ -119,6 +120,7 @@
 				</Table.Root>
 			</Card.Content>
 		</Card.Root>
+		<DepotsCard />
 	{/if}
 
 	<Card.Root data-testid="equipment-categories-summary">

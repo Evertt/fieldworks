@@ -1,11 +1,15 @@
 import { expect, test } from "vite-plus/test";
 
 import { approveProposals } from "#lib/orders/assistant/assistant.remote.ts";
+import { setColleagues } from "#lib/orders/server/index.ts";
 import { suggestSlot } from "#lib/orders/server/triage.ts";
+import { routeEndpoints } from "#lib/portal/extensions.ts";
+import { collect } from "#lib/server/extensions.ts";
 import {
 	acceptOffer,
 	closeTrip,
 	createTrip,
+	getTripDepots,
 	getTrips,
 	myTrips,
 	offerHelp,
@@ -24,6 +28,7 @@ import {
 	submit,
 	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
+import { day } from "#unit/temporal-support.ts";
 
 const mine = () => as(north.engineer, () => data(myTrips));
 const office = () => as(north.member, () => data(getTrips, {}));
@@ -97,6 +102,15 @@ test("office, engineer, tenant and module gates also apply to forged stop and of
 	);
 });
 
+const base = (name: string, org = "org-north") =>
+	value<number>(
+		"insert into depot(organization_id,name,address,latitude,longitude) values(?,?,'Test street 1',52,5) returning id",
+		[org, name],
+	);
+const endpoints = (orderId: number, date: string) =>
+	as(north.engineer, () => collect(routeEndpoints, { orderId, day: day(date) }));
+const noLegs = { startDepotId: null, endDepotId: null };
+
 test("crew acceptance plans unassigned stops, retains the lead on others and never grants independent order access", async () => {
 	const me = await worker();
 	const lead = await value<number>(
@@ -105,7 +119,8 @@ test("crew acceptance plans unassigned stops, retains the lead on others and nev
 	);
 	const first = await job("TRIP-2", "2033-06-08 09:00");
 	const last = await job("TRIP-3", "2033-06-08 10:00", lead);
-	const { trip, id } = await apply("Two stops", [first, last]);
+	const depot = await base("Garage");
+	const { trip, id } = await apply("Two stops", [first, last], { endDepotId: String(depot) });
 	expect(
 		(await bells()).entries.some(
 			(e) => e.subject.type === "trip" && e.subject.label === trip.description,
@@ -131,8 +146,149 @@ test("crew acceptance plans unassigned stops, retains the lead on others and nev
 			last,
 		]),
 	).toBe(2);
-	await rows("delete from order_colleague where engineer_id=? and order_id=?", [me, last]);
+	expect(await endpoints(last, "2033-06-08")).toEqual([{ ...noLegs, endDepotId: depot }]);
+	await as(north.member, () => setColleagues(last, []));
+	expect(await endpoints(last, "2033-06-08")).toEqual([null]);
 	expect((await read()).stops.map((s) => s.number)).toEqual(["TRIP-2"]);
+});
+
+test("only an assigned crew member on the corresponding stop gets that end of the trip", async () => {
+	const start = await base("Workshop");
+	const end = await base("Office");
+	const foreign = await base("Foreign", "org-south");
+	const date = "2034-06-08";
+	const first = await job("TRIP-FIRST", date + " 08:00");
+	const middle = await job("TRIP-MIDDLE", date + " 11:00");
+	const last = await job("TRIP-LAST", date + " 14:00", await worker());
+	expect(await as(north.member, () => data(getTripDepots))).not.toContainEqual({
+		id: foreign,
+		name: "Foreign",
+	});
+	expect((await as(north.customer, () => call(getTripDepots))).status).toBe(403);
+	expect(await make("Outside base", [first], { endDepotId: String(foreign) })).toHaveProperty(
+		"issues",
+	);
+	expect(await value("select count(*) from trip where description='Outside base'")).toBe(0);
+	const { trip, id } = await apply("Linked", [first, middle, last], {
+		startDepotId: String(start),
+		endDepotId: String(end),
+	});
+	expect(await endpoints(last, date)).toEqual([null]);
+	expect(await as(north.member, () => submit(acceptOffer, id))).toMatchObject({ status: 200 });
+	expect(await endpoints(first, date)).toEqual([{ ...noLegs, startDepotId: start }]);
+	expect(await endpoints(middle, date)).toEqual([noLegs]);
+	expect(await endpoints(last, date)).toEqual([{ ...noLegs, endDepotId: end }]);
+	expect(await endpoints(last, "2034-06-09")).toEqual([null]);
+	expect(
+		await as(shltr.engineer, () => collect(routeEndpoints, { orderId: first, day: day(date) })),
+	).toEqual([null]);
+	for (const module of ["trips", "schedule"] as const) {
+		expect(await withoutModule("north", module, () => endpoints(first, date))).toEqual([]);
+	}
+	await rows("update depot set name='New office' where id=?", [end]);
+	expect((await mine()).find((t) => t.id === trip.id)).toMatchObject({
+		startPlace: "Workshop",
+		endPlace: "New office",
+	});
+	await rows('update "order" set engineer_id=null where id in (?,?)', [first, last]);
+	expect(await endpoints(first, date)).toEqual([null]);
+	expect(await endpoints(last, date)).toEqual([null]);
+	expect(await endpoints(middle, date)).toEqual([noLegs]);
+});
+
+test("one stop can link both legs to one base, but a typed name and an arrival time never link it", async () => {
+	const depot = await base("Loods");
+	const date = "2034-06-10";
+	const one = await job("TRIP-ROUND", date + " 08:00");
+	const linked = await apply("Round trip", [one], {
+		startDepotId: String(depot),
+		endDepotId: String(depot),
+	});
+	expect(await as(north.member, () => submit(acceptOffer, linked.id))).toMatchObject({
+		status: 200,
+	});
+	expect(await endpoints(one, date)).toEqual([{ startDepotId: depot, endDepotId: depot }]);
+	const other = await job("TRIP-FREE", date + " 14:00");
+	const typed = await apply("Free text", [other], {
+		startPlace: "Loods",
+		endPlace: "Loods",
+		endDay: date,
+		endTime: "19:00",
+	});
+	expect(await as(north.member, () => submit(acceptOffer, typed.id))).toMatchObject({
+		status: 200,
+	});
+	expect(await endpoints(other, date)).toEqual([noLegs]);
+	expect((await mine()).find((t) => t.id === typed.trip.id)).toMatchObject({
+		startPlace: "Loods",
+		endPlace: "Loods",
+	});
+	await rows("delete from depot where id=?", [depot]);
+	expect(await endpoints(one, date)).toEqual([noLegs]);
+	expect((await mine()).find((t) => t.id === linked.trip.id)).toMatchObject({
+		startPlace: "Loods",
+		endPlace: "Loods",
+	});
+});
+
+test("a long stop uses the actual first and last day, never a worker's shorter shift", async () => {
+	const depot = await base("Long stay");
+	const me = await worker();
+	const one = await job("TRIP-LONG", "2034-06-12 08:00");
+	await rows('update "order" set scheduled_until=scheduled_for+172800 where id=?', [one]);
+	const { id } = await apply("Long visit", [one], {
+		startDepotId: String(depot),
+		endDepotId: String(depot),
+	});
+	expect(await as(north.member, () => submit(acceptOffer, id))).toMatchObject({ status: 200 });
+	expect(await endpoints(one, "2034-06-12")).toEqual([{ ...noLegs, startDepotId: depot }]);
+	expect(await endpoints(one, "2034-06-14")).toEqual([{ ...noLegs, endDepotId: depot }]);
+	await rows(
+		"insert into order_worker_days(organization_id,order_id,engineer_id,from_day,until_day) values('org-north',?,?,1,1)",
+		[one, me],
+	);
+	expect(await endpoints(one, "2034-06-12")).toEqual([null]);
+	expect(await endpoints(one, "2034-06-13")).toEqual([noLegs]);
+	expect(await endpoints(one, "2034-06-14")).toEqual([null]);
+});
+
+test("a closed sign-up keeps its crew, but an invalid trip cannot supply or mask a depot", async () => {
+	const depot = await base("Main yard");
+	const date = "2034-06-18";
+	const first = await job("TRIP-YARD", date + " 08:00");
+	const middle = await job("TRIP-DETOUR", date + " 11:00");
+	const last = await job("TRIP-RETURN", date + " 14:00");
+	const { id, trip } = await apply("Workday", [first, middle, last], {
+		startDepotId: String(depot),
+	});
+	expect(await as(north.member, () => submit(acceptOffer, id))).toMatchObject({ status: 200 });
+	await as(north.member, () => submit(closeTrip, ref(trip.id)));
+	expect(await endpoints(first, date)).toEqual([{ ...noLegs, startDepotId: depot }]);
+	await rows('update "order" set scheduled_for=null where id=?', [middle]);
+	expect(await endpoints(first, date)).toEqual([null]);
+	// An older imported acceptance may still refer to the same order.
+	await make("Replacement", [first], { endDepotId: String(depot) });
+	await rows(
+		"insert into trip_offer(organization_id,trip_id,engineer_id,accepted) select organization_id,id,?,1 from trip where description='Replacement'",
+		[await worker()],
+	);
+	expect(await endpoints(first, date)).toEqual([{ ...noLegs, endDepotId: depot }]);
+});
+
+test("explicit depot legs outside the visit day are left out", async () => {
+	const depot = await base("Night yard");
+	const date = "2034-06-21";
+	const one = await job("TRIP-NIGHT", date + " 08:00");
+	const { id } = await apply("Overnight", [one], {
+		startDepotId: String(depot),
+		startDay: "2034-06-20",
+		startTime: "18:00",
+		endDepotId: String(depot),
+		endDay: "2034-06-22",
+		endTime: "09:00",
+	});
+	expect(await as(north.member, () => submit(acceptOffer, id))).toMatchObject({ status: 200 });
+	expect(await endpoints(one, date)).toEqual([noLegs]);
 });
 
 test("a later absence, overlapping colleague booking or missing stop prevents the entire assignment", async () => {

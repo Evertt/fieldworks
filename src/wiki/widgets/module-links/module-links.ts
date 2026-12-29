@@ -127,6 +127,7 @@ export const hookNames: Record<string, () => string> = {
 	searchSources: m.wiki_hook_search,
 	restoring: m.wiki_hook_undo,
 	visitSequence: m.wiki_hook_visits,
+	routeEndpoints: m.wiki_hook_route_endpoints,
 	sweeps: m.wiki_hook_sweeps,
 	absences: m.wiki_hook_absences,
 	simulationRun: m.wiki_hook_simulation,

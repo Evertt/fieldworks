@@ -7,7 +7,7 @@
 	import { myTrips, offerHelp, withdrawOffer } from "#modules/trips/trips.remote.ts";
 	const _props: { params: RouteParams<"/(field)/(modules)/trips/my"> } = $props();
 	const trips = $derived(await myTrips());
-	refreshOnActivity(() => myTrips().refresh(), { types: ["order", "trip", "trip_offer"] });
+	refreshOnActivity(() => myTrips().refresh(), { types: ["order", "trip", "trip_offer", "depot"] });
 </script>
 
 <svelte:head><title>{m.trips_title()}</title></svelte:head>

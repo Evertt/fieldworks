@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"activity_subject_depot": "depot",
 	"activity_title": "Activity",
 	"activity_description": "Who changed what in the organization, newest first.",
 	"activity_log": "Activity log",

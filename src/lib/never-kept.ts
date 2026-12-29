@@ -9,6 +9,8 @@ const names = new Set([
 	"getOpenOffers",
 	/** Stock and failed checks may have changed since the picker last opened. */
 	"getSuggestedMaterials",
+	/** A changed assignment or depot must not be used on a later trip. */
+	"getMyJourney",
 	/** One answer for each few letters typed would pile up. */
 	"findRecords",
 	/** Where engineers last were: they're told it's gone after a day, and when they stop. */

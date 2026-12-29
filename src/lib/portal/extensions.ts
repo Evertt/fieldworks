@@ -24,3 +24,12 @@ export const visitSequence = defineCollector<
 	number[],
 	{ orderId: number; day: Temporal.PlainDate; position: number }[]
 >("portal.visitSequence", { onError: "fail" });
+
+/**
+ * The signed-in engineer's assigned trip on this day. Null means no assignment.
+ * An assigned middle stop has neither depot, even if the trip has both.
+ */
+export const routeEndpoints = defineCollector<
+	{ orderId: number; day: Temporal.PlainDate },
+	{ startDepotId: number | null; endDepotId: number | null } | null
+>("portal.routeEndpoints", { onError: "skip" });

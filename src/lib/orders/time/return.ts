@@ -3,6 +3,7 @@ export interface TravelDay {
 	day: Temporal.PlainDate;
 	/** Only a reliable next stop is named. A missing name alone cannot establish a single visit. */
 	nextCustomer: string | null;
+	firstVisit?: boolean;
 	onlyVisit: boolean;
 	previousVisit: boolean;
 }

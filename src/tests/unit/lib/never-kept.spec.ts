@@ -14,6 +14,7 @@ const list = (pageSize: number) => ({ q: "", filters: {}, sort: [], pageIndex: 0
 test("where engineers are, and a spreadsheet's rows, are never kept", () => {
 	expect(isNeverKept(url("getPositions", null))).toBe(true);
 	expect(isNeverKept(url("getSuggestedMaterials", 42))).toBe(true);
+	expect(isNeverKept(url("getMyJourney", 42))).toBe(true);
 	expect(isNeverKept(`https://app.example${url("getOrders", list(SHEET_PAGE))}`)).toBe(true);
 	expect(isNeverKept(url("getOrders", list(50)))).toBe(false);
 	// The number elsewhere in the query says nothing.

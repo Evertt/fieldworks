@@ -32,6 +32,11 @@ organisatie beheren. Hij begint op `/`, het dashboard, en het hele bedrijf zit e
 - **Instellingen**, alleen voor eigenaren en beheerders: leden, uitnodigingen, opdrachttypes,
   apparatuurcategorieën, welke modules aan staan en [Onlangs verwijderd](/wiki/across/undo).
 
+Bij **Instellingen → Standplaatsen** kan een eigenaar of beheerder een kantoor of werkplaats
+toevoegen waar monteurs hun rit kunnen beginnen of eindigen. Vul een naam, het adres en de
+coördinaten van de ingang in. Controleer de speld op de kaart en bevestig de plek bij het opslaan.
+Het kantoor en de monteurs kunnen deze standplaatsen zien. Het factuuradres staat hier los van.
+
 Het [zoekvak](/wiki/across/search) boven aan elke pagina vindt dat allemaal. In het menu onder je naam, onder aan de
 zijbalk, staan je account en de taal, het thema en de modus.
 

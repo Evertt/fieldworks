@@ -68,6 +68,7 @@ import m0065 from './0065_keep-invoice-amounts.sql';
 import m0066 from './0066_add-push-subscriptions.sql';
 import m0067 from './0067_order-creation-receipts.sql';
 import m0068 from './0068_work-performed.sql';
+import m0069 from './0069_travel-depots.sql';
 
   export default {
     journal,
@@ -140,7 +141,8 @@ m0064,
 m0065,
 m0066,
 m0067,
-m0068
+m0068,
+m0069
     }
   }
   

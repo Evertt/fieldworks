@@ -22,6 +22,14 @@
 	import { formatDate, formatMinutes } from "#lib/i18n/index.ts";
 
 	import type { TimeEntry } from "../server/work-record.ts";
+	import JourneyFields from "./journey-fields.svelte";
+	import {
+		canUseUsual,
+		revisedReturn,
+		resolveJourney,
+		type Journey,
+		type RouteChoice,
+	} from "./journey.ts";
 	import { suggestReturn, type ReturnTrip, type TravelDay } from "./return.ts";
 	import TimeTable from "./time-table.svelte";
 	import { deleteOrderTime, saveOrderTime } from "./time.remote.ts";
@@ -42,6 +50,7 @@
 		entries,
 		visit = { departedAt: null, startedAt: null, completedAt: null },
 		travelDay,
+		loadJourney,
 		owner,
 		canAdd,
 		engineers,
@@ -51,6 +60,7 @@
 		entries: readonly TimeEntry[];
 		visit?: Visit;
 		travelDay?: TravelDay | null;
+		loadJourney?: () => { current: Journey | undefined; error: unknown };
 		owner?: string | null;
 		canAdd: boolean;
 		/** For the office: who may have worked. */
@@ -93,14 +103,54 @@
 			: null,
 	);
 	const later = $derived(!!itinerary && hasEntryOn(itinerary.day, entries));
-	const trip = $derived(
-		suggestReturn({
-			decision,
+	const depotKey = $derived(owner && !engineers ? `usual-depot:${owner}` : null);
+	let usualDepot = $state<number | null>(null);
+	let choice = $state.raw<RouteChoice>({});
+	const request = $derived(
+		shown.open && depotKey && start && !start.id && !hasEntryOn(start.day, entries)
+			? loadJourney?.()
+			: null,
+	);
+	const candidate = $derived(request?.current);
+	const journey = $derived(
+		candidate && candidate.day.toString() === (fields.day.value() ?? start?.day.toString())
+			? candidate
+			: null,
+	);
+	const route = $derived(journey ? resolveJourney(journey, itinerary, choice, usualDepot) : null);
+
+	function rememberDepot(id: number | null) {
+		if (!depotKey) return;
+		usualDepot = id;
+		if (id) localStorage.setItem(depotKey, String(id));
+		else localStorage.removeItem(depotKey);
+	}
+
+	function proposal(next: RouteChoice, leg: "same" | "base" | undefined) {
+		return suggestReturn({
 			laterEntry: later,
 			travelDay: itinerary,
-			usualRoundTrip: usual,
-		}),
-	);
+			route: leg,
+			usualRoundTrip:
+				usual && (!loadJourney || !!journey || !!request?.error) && canUseUsual(journey, next),
+		});
+	}
+
+	const trip = $derived(decision ?? proposal(choice, route?.route));
+
+	function choose(next: RouteChoice) {
+		if (!journey) return;
+		const updated = resolveJourney(journey, itinerary, next, usualDepot);
+		// A site correction keeps both legs. Only untouched figures can follow a changed route.
+		const changedEnd = next.returnTo !== choice.returnTo;
+		if (changedEnd || updated.origin !== route?.origin) {
+			const suggested = proposal(next, updated.route);
+			if (decision || (changedEnd && trip.on)) {
+				decision = revisedReturn(trip, updated, next, suggested);
+			}
+		}
+		choice = next;
+	}
 	const back = $derived(trip.copy && trip.minutes === undefined ? outward : trip.minutes);
 	const distanceBack = $derived(
 		trip.copy && trip.distance === undefined ? distance : trip.distance,
@@ -163,6 +213,8 @@
 		previous = undefined;
 		distance = null;
 		decision = undefined;
+		choice = {};
+		usualDepot = depotKey ? Number(localStorage.getItem(depotKey)) || null : null;
 		usual = !!preference && localStorage.getItem(preference) === "yes";
 		start = {
 			engineerId: order.engineerId,
@@ -305,8 +357,22 @@
 					value={start.workEnd}
 				/>
 			</Field.FieldGroup>
-			<Field.Set>
+			<!-- Chromium can collapse size containers inside a fieldset when the return
+				description changes. These travel fields have fixed column layouts. -->
+			<Field.Set class="[&_[data-slot=field-group]]:[container-type:normal]">
 				<Field.Legend>{m.orders_time_travel()}</Field.Legend>
+				{#if journey && route}
+					<JourneyFields
+						{journey}
+						{route}
+						{choice}
+						{choose}
+						{usualDepot}
+						{rememberDepot}
+						first={!!itinerary?.firstVisit}
+						returning={trip.on}
+					/>
+				{/if}
 				{#if ride && distance === null}
 					<Button
 						type="button"
@@ -340,6 +406,9 @@
 				<Field.Field orientation="horizontal" class="min-h-11">
 					<Field.FieldContent>
 						<Field.FieldLabel for="{id}-return">{m.orders_time_return()}</Field.FieldLabel>
+						{#if trip.on && route?.end}<Field.FieldDescription
+								>{m.orders_route_back_to({ name: route.end.name })}</Field.FieldDescription
+							>{/if}
 						{#if !trip.on}
 							<Field.FieldDescription>
 								{itinerary?.nextCustomer
@@ -385,7 +454,7 @@
 							{m.orders_time_copy()}
 						</Button>
 					{/if}
-					{#if preference && itinerary?.onlyVisit && !later}
+					{#if preference && itinerary?.onlyVisit && !later && canUseUsual(journey, choice)}
 						<Field.Field orientation="horizontal">
 							<Checkbox id="{id}-usual" checked={usual} onCheckedChange={remember} />
 							<Field.FieldLabel for="{id}-usual">{m.orders_time_usual()}</Field.FieldLabel>

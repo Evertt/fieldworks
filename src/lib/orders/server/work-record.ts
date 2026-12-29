@@ -344,7 +344,16 @@ export async function workSitesOf(ids: readonly number[], tx?: Transaction) {
 		jobs.map((job) => {
 			const own = units.get(job.id) ?? [];
 			const sites = sitesOf(own, byCustomer.get(job.customerId) ?? [], job.siteId, "dispatch");
-			return [job.id, { sites, units: own, meeting: sites[0] }] as const;
+			return [
+				job.id,
+				{
+					sites,
+					units: own,
+					meeting: sites[0],
+					chosenSiteId: job.siteId,
+					ambiguous: !sites.length && (byCustomer.get(job.customerId)?.length ?? 0) > 1,
+				},
+			] as const;
 		}),
 	);
 }
