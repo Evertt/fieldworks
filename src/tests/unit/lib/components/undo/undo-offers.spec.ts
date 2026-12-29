@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
 import { undoOffers } from "#lib/components/undo/undo-offers.ts";
@@ -68,4 +69,37 @@ test("a failed request can retry only before expiry, and a refusal is final", ()
 	offers.retry(newest);
 	expect(newest.show).toHaveBeenCalledOnce();
 	expect(offers.newest()).toBeUndefined();
+});
+
+test("a retry after a duplicate answer is possible only for the time left on the original offer", () => {
+	const age = fc.integer({ min: 0, max: offer.runsFor - 1 });
+	const delay = fc.integer({ min: 0, max: offer.runsFor });
+	fc.assert(
+		fc.property(age, delay, (elapsed, wait) => {
+			vi.clearAllTimers();
+			vi.setSystemTime(0);
+			const offers = undoOffers(() => {});
+			const change = offers.start(offer, { sentAt: -elapsed })!;
+			expect(offers.begin(change)).toBe(true);
+			const left = offer.runsFor - elapsed;
+			// The shell reports the same deadline while the first request is in flight.
+			offers.start({ ...offer, runsFor: left }, sent);
+			expect(offers.newest()).toBeUndefined();
+			vi.advanceTimersByTime(wait);
+			offers.retry(change);
+			const live = wait < left;
+			expect(offers.newest()).toBe(live ? change : undefined);
+			expect(offers.begin(change)).toBe(live);
+			if (live) offers.finish(change, true);
+			expect(offers.undone(offer.token)).toBe(live);
+			expect(offers.start(offer, { sentAt: Date.now() })).toBeUndefined();
+		}),
+		{
+			examples: [
+				[0, 29999],
+				[1000, 29000],
+				[29999, 2],
+			],
+		},
+	);
 });

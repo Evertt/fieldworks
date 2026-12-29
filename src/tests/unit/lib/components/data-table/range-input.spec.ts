@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 
 import { changeRanges, dateInput, numberInput } from "#lib/components/data-table/range-input.ts";
@@ -21,14 +22,33 @@ describe("building a range in the Filter menu", () => {
 		expect(dateInput("", "")).toBeUndefined();
 		expect(dateInput("2026-02-31", "")).toBeUndefined();
 	});
-	test("adds custom ranges once, toggles individual values, and frees a slot on removal", () => {
-		const full = Array.from({ length: 10 }, (_, i) => String(i + 1));
-		expect(changeRanges(full, "50..", "add")).toEqual(full);
-		const less = changeRanges(full, "10", "toggle");
-		expect(changeRanges(less, "1", "add")).toEqual(less);
-		expect(changeRanges(less, "50..", "add")).toEqual([...less, "50.."]);
-		const both = changeRanges(["none"], "next-7-days", "toggle");
-		expect(both).toEqual(["none", "next-7-days"]);
-		expect(changeRanges(both, "none", "toggle")).toEqual(["next-7-days"]);
+	test("adding or toggling ranges keeps up to ten distinct choices in order", () => {
+		const token = fc.integer({ min: 1, max: 14 }).map((value) => value + "..");
+		const edit = fc.tuple(token, fc.constantFrom("toggle", "add"));
+		const full = Array.from({ length: 10 }, (_, i): [string, "add"] => [i + 1 + "..", "add"]);
+		fc.assert(
+			fc.property(fc.array(edit, { minLength: 1, maxLength: 30 }), (edits) => {
+				let selected: readonly string[] = [];
+				const expected = new Set<string>();
+				for (const [token, action] of edits) {
+					selected = changeRanges(selected, token, action);
+					if (action === "toggle" && expected.has(token)) expected.delete(token);
+					else if (expected.size < 10) expected.add(token);
+					expect(selected).toEqual([...expected]);
+				}
+			}),
+			{
+				examples: [
+					[[...full, ["11..", "add"], ["10..", "toggle"], ["1..", "add"], ["11..", "add"]]],
+					[
+						[
+							["none", "toggle"],
+							["next-7-days", "toggle"],
+							["none", "toggle"],
+						],
+					],
+				],
+			},
+		);
 	});
 });

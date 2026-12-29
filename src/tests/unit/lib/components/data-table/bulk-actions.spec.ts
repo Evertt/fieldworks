@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 
 import {
@@ -40,19 +41,52 @@ describe("selecting every match", () => {
 	});
 
 	test("only an explicit request targets the query, and a row action always targets one id", () => {
-		let selection: Record<string, boolean> = { 1: true, 2: true };
+		const selection = { 1: true, 2: true };
 		const scope = bulkSelection(() => ({ rows, selection, allLoaded: true, matching }));
 		expect(scope.target()).toEqual({ ids: [1, 2] });
 		scope.selectMatching();
 		expect(scope.target()).toEqual({ matching: where });
 		expect(scope.count).toBe(40);
 		expect(scope.target(rows[1])).toEqual({ ids: [2] });
-		selection = { 1: true, 2: true };
-		expect(scope.target()).toEqual({ ids: [1, 2] });
-		expect(scope.canSelectMatching).toBe(true);
-		scope.selectMatching();
 		scope.clear();
 		expect(scope.count).toBe(2);
+	});
+
+	test("only an explicit new request can widen the target after a row or query changes", () => {
+		const edit = fc.constantFrom("1", "2", "all", "clear", "filter");
+		fc.assert(
+			fc.property(fc.array(edit, { minLength: 1, maxLength: 25 }), (edits) => {
+				let selected: Record<string, boolean> = { 1: true, 2: true };
+				let query = matching;
+				const current = () => rows.filter((row) => selected[row.id]);
+				const scope = bulkSelection(() => ({
+					rows: current(),
+					selection: selected,
+					allLoaded: current().length === rows.length,
+					matching: query,
+				}));
+				scope.selectMatching();
+				let all = true;
+				for (const edit of edits) {
+					if (edit === "all") {
+						scope.selectMatching();
+						all = current().length === rows.length;
+					} else {
+						all = false;
+						if (edit === "clear") scope.clear();
+						else if (edit === "filter") {
+							const q = query.key + "s";
+							query = { ...matching, key: q, where: { q } };
+						} else selected = { ...selected, [edit]: !selected[edit] };
+					}
+					const ids = current().map((row) => Number(row.id));
+					expect(scope.target()).toEqual(all ? { matching: query.where } : { ids });
+					expect(scope.count).toBe(all ? query.count : ids.length);
+					expect(scope.canSelectMatching).toBe(!all && ids.length === rows.length);
+				}
+			}),
+			{ examples: [[["1", "1", "all", "filter", "all", "clear"]], [["2", "all", "2"]]] },
+		);
 	});
 
 	test("only offers more than the loaded rows, up to the bulk limit, for the current query", () => {

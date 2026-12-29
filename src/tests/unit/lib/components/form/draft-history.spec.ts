@@ -1,48 +1,52 @@
+import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 
 import { draftHistory } from "#lib/components/form/draft-history.ts";
 
 const typed = { filled: null, input: null, parts: { part: "2" } };
 
-test.each([true, false])(
-	"a draft left during a save comes back only after refusal (accepted %s)",
-	(accepted) => {
-		let ids: string[] = [];
-		const history = draftHistory([], (sent) => (ids = sent));
-		const form = history.open();
-		const answer = form.submit(typed);
-		const kept = form.capture(typed);
-		expect(kept.sent).toBeTruthy();
-		expect(history.open().restore(kept)).toEqual(typed);
-		// A fresh page cannot know whether the server created the record.
-		expect(
-			draftHistory(ids, () => {})
-				.open()
-				.restore(kept),
-		).toBeUndefined();
-		answer(accepted);
-		const expected = accepted ? undefined : typed;
-		expect(history.open().restore(kept)).toEqual(expected);
-		expect(
-			draftHistory(ids, () => {})
-				.open()
-				.restore(kept),
-		).toEqual(expected);
-	},
-);
-
-test("reopening during a save keeps the submission until its answer, without losing later edits", () => {
-	const history = draftHistory([], () => {});
-	const form = history.open();
-	const answer = form.submit(typed);
-	const again = history.open();
-	const restored = again.restore(form.capture(typed))!;
-	const same = again.capture(restored);
-	const changed = { ...typed, parts: { part: "3" } };
-	const newer = again.capture(changed);
-	answer(true);
-	expect(history.open().restore(same)).toBeUndefined();
-	expect(history.open().restore(newer)).toEqual(changed);
+test("only the exact draft accepted by the server stays gone on return or reload", () => {
+	const edit = fc.record({
+		description: fc.constantFrom<string>("Repair", "Inspect"),
+		quantity: fc.integer({ min: 1, max: 4 }),
+	});
+	const original = { description: "Repair", quantity: 2 };
+	const content = ({ description, quantity }: typeof original) => ({
+		filled: null,
+		input: { description },
+		parts: { part: String(quantity) },
+	});
+	fc.assert(
+		fc.property(fc.boolean(), fc.array(edit, { maxLength: 8 }), (accepted, edits) => {
+			let ids: string[] = [];
+			const history = draftHistory([], (sent) => (ids = sent));
+			const reload = () => draftHistory(ids, () => {}).open();
+			const form = history.open();
+			const answer = form.submit(content(original));
+			const kept = form.capture(content(original));
+			// Only the same page can still get the answer to an in-flight create.
+			expect(reload().restore(kept)).toBeUndefined();
+			const again = history.open();
+			const restored = again.restore(kept)!;
+			expect(restored).toEqual(content(original));
+			let latest = again.capture(restored);
+			for (const edit of edits) latest = again.capture(content(edit));
+			answer(accepted);
+			const last = edits.at(-1) ?? original;
+			const same = last.description === original.description && last.quantity === original.quantity;
+			const expected = accepted && same ? undefined : content(last);
+			expect(history.open().restore(latest)).toEqual(expected);
+			expect(reload().restore(latest)).toEqual(expected);
+		}),
+		{
+			examples: [
+				[true, []],
+				[false, []],
+				[true, [{ ...original, quantity: 3 }]],
+				[true, [{ ...original, description: "Inspect" }, original]],
+			],
+		},
+	);
 });
 
 test("an older version belongs with its draft, only on the same record", () => {

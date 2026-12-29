@@ -1,6 +1,8 @@
+import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 
 import { addSuggested, cartDetails, filterProducts, withQuantity } from "../../../client/cart.ts";
+import { cartTotal, maxQuantity, type CartLine } from "../../../model.ts";
 
 const spring = {
 	id: 1,
@@ -8,6 +10,7 @@ const spring = {
 	sku: "SD-001",
 	name: "Spring",
 	price: 125,
+	stock: 99,
 	creditEligible: true,
 	onRequest: false,
 	availability: "low" as const,
@@ -55,4 +58,49 @@ test("a category narrows a search by part of an article number or name", () => {
 	expect(filterProducts(products, 1, "LV-00")).toEqual([]);
 	expect(filterProducts(products, 1, "RING")).toEqual([spring]);
 	expect(filterProducts(products, null, " ")).toEqual(products);
+});
+
+test("edits and checklist links keep one line per product and agree with the checkout total", () => {
+	const products = [spring, cable];
+	const edit = fc.tuple(
+		fc.integer({ min: 1, max: 2 }),
+		fc.oneof(
+			fc.constant("link" as const),
+			fc.constant(0),
+			fc.integer({ min: 1, max: maxQuantity }),
+		),
+	);
+	const readd: [number, number | "link"][] = [
+		[1, maxQuantity],
+		[1, "link"],
+		[2, 1],
+		[1, 0],
+		[1, "link"],
+	];
+	fc.assert(
+		fc.property(fc.array(edit, { minLength: 1, maxLength: 25 }), (edits) => {
+			let cart: CartLine[] = [];
+			const quantities = new Map<number, number>();
+			for (const [id, value] of edits) {
+				if (value === "link") {
+					cart = addSuggested(
+						cart,
+						products.find((product) => product.id === id),
+					);
+					if (!quantities.has(id)) quantities.set(id, 1);
+				} else {
+					cart = withQuantity(cart, id, value);
+					if (value === 0) quantities.delete(id);
+					else quantities.set(id, value);
+				}
+			}
+			expect(cart).toEqual(
+				[...quantities].map(([productId, quantity]) => ({ productId, quantity })),
+			);
+			const { count, total } = cartDetails(cart, products);
+			expect(count).toBe([...quantities.values()].reduce((sum, n) => sum + n, 0));
+			expect(total).toBe(cartTotal(cart, products));
+		}),
+		{ examples: [[readd]] },
+	);
 });
