@@ -410,6 +410,7 @@
 	"orders_route_default": "Voorstel gebruiken",
 	"orders_route_remember": "Op dit apparaat onthouden als vaste standplaats",
 	"orders_route_destination": "Werklocatie",
+	"orders_route_keep_end": "Huidige bestemming behouden",
 	"orders_route_end": "Terug naar",
 	"orders_route_back_to": "Terug naar {name}",
 	"orders_time_usual": "Op dit apparaat bij één klus per dag dezelfde terugrit meetellen",

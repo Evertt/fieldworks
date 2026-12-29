@@ -15,7 +15,15 @@ Kies voor scholing of werk in de werkplaats **Overig werk boeken**. Vul minuten 
 en eindtijd in. Geef de reistijd apart op. Bij het wijzigen van de tijden blijft de geïmporteerde correctie behouden. Vul je in plaats daarvan minuten in, dan vervang je het gecorrigeerde totaal. Je kunt je eigen boekingen wijzigen of verwijderen.
 
 De week begint op maandag. Werk, reistijd en betaalde afwezigheid tellen mee voor je contracturen.
-Kantoor kan elke naam uitklappen en de week of kalendermaand downloaden als CSV. Beheerders kunnen ander werk, verlof en ziekte boeken en corrigeren. Bij het opslaan is verlof goedgekeurd. Het bestand vermeldt de duur in minuten.
+Kantoor kan elke naam uitklappen en de week of kalendermaand downloaden als spreadsheet. Beheerders kunnen ander werk, verlof en ziekte boeken en corrigeren. Bij het opslaan is verlof goedgekeurd. Het bestand vermeldt de duur in minuten.
+
+## Je reis corrigeren
+
+Kies **Reis corrigeren** bij de heenrit of terugrit. Vul de werkelijke minuten, beide tijden of de afstand in. Laat een veld leeg om de waarde van de opdracht te houden. Vul nul in om voor dat veld niets te tellen. Je kunt je eigen ritten ook na ondertekening corrigeren. De werkbon, de kosten voor de klant en de factuur blijven gelijk.
+
+Heb je een terugrit opgeslagen maar ben je rechtstreeks naar de volgende klant gereden? Kies **Terugrit niet gemaakt** en sla op. In Uren worden de tijd en afstand voor deze rit nul. Met **Opdrachtgegevens gebruiken** maak je de correctie ongedaan. Ben je wel teruggereden, laat de rit dan staan. Bij oudere bezoeken zonder opgegeven terugrit kun je de cijfers handmatig corrigeren.
+
+Kies voor een losse bedrijfsrit **Overig werk boeken** en vul alleen de reistijd of kilometers in. Verwijdert kantoor een bezoek, dan blijft je bevestigde rit bij die dag staan. Bij herstel van het bezoek wordt de rit weer gekoppeld en telt die één keer mee.
 
 ## Afwezigheid
 

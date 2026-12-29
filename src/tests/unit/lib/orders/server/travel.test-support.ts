@@ -7,7 +7,7 @@ import { getMyOrder, saveAssistedTime } from "#routes/(field)/my/portal.remote.t
 import { as, data, north, submit, value } from "#unit/lib/server/harness/index.ts";
 
 /** The two visits in docs/plans/field-assistance.md, saved through the engineer's form. */
-export async function saveTravelDay(day: string, split = false) {
+export async function saveTravelDay(day: string, split = false, declaredReturn?: string) {
 	const id = await value<number>(
 		`select e.id from engineer e join user u on u.id=e.user_id where e.organization_id='org-north' and u.email=?`,
 		[north.engineer.email],
@@ -32,7 +32,7 @@ export async function saveTravelDay(day: string, split = false) {
 		{ workStart: "08:20", workEnd: "09:50", travelToMinutes: 20, distanceTo: 14 },
 	]);
 	const outward = { workStart: "10:15", travelToMinutes: 25, distanceTo: 18 };
-	const home = { workEnd: "14:15", travelBackMinutes: 15, distanceBack: 9 };
+	const home = { declaredReturn, workEnd: "14:15", travelBackMinutes: 15, distanceBack: 9 };
 	const bosch = await visit(
 		"Bosch",
 		split

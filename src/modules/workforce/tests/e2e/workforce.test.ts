@@ -1,6 +1,14 @@
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 
-import { fitsWidth, mobileViewport, useApp, users, value, organizations } from "#e2e/app.ts";
+import {
+	fixture,
+	fitsWidth,
+	mobileViewport,
+	useApp,
+	users,
+	value,
+	organizations,
+} from "#e2e/app.ts";
 const app = useApp({ user: users.engineer, viewport: mobileViewport });
 test("an engineer logs time on the phone and sees the office decision", async () => {
 	const { page } = app;
@@ -67,4 +75,51 @@ test("an engineer logs time on the phone and sees the office decision", async ()
 	await app.go("/workforce/my?day=2027-06-08");
 	await row.getByText("Cover arranged").waitFor();
 	expect(await fitsWidth(page)).toBe(true);
+});
+
+test("an engineer corrects a declared return in Hours and restores the order figures", async () => {
+	const { page } = app;
+	const day = "2033-06-06";
+	const [job] = await fixture<{ id: number }>(
+		`insert into "order"(organization_id,customer_id,number,description,type,priority,status,engineer_id)
+		select e.organization_id,c.id,'HOURS-302','Bosch','repair','normal','completed',e.id
+		from engineer e join user u on e.user_id=u.id join customer c on c.organization_id=e.organization_id
+		where e.organization_id=? and u.email=? limit 1 returning id`,
+		[organizations.north.id, users.engineer],
+	);
+	onTestFinished(async () => {
+		await fixture('delete from "order" where id=?', [job.id]);
+	});
+	const [visit] = await fixture<{ id: number }>(
+		`insert into order_time(organization_id,order_id,engineer_id,worker_name,day,travel_to_minutes,distance_to,travel_back_minutes,distance_back)
+		select organization_id,id,engineer_id,'Erik',?,25,18,15,9 from "order" where id=? returning id`,
+		[day, job.id],
+	);
+	await fixture("insert into order_time_return(organization_id,entry_id) values(?,?)", [
+		organizations.north.id,
+		visit.id,
+	]);
+	await app.go("/workforce/my?day=" + day);
+	const leg = page.locator(`[data-entry="${visit.id}"][data-journey="back"]`);
+	const edit = leg.getByRole("button", { name: "Correct travel" });
+	const dialog = page.getByRole("dialog");
+	const save = () => app.submit(dialog.getByRole("button", { name: "Save", exact: true }));
+	await edit.click();
+	await dialog.getByLabel("Travel (minutes)").fill("22");
+	await dialog.getByLabel("Distance (km)").fill("11");
+	await save();
+	await leg.getByText(/22 mins.*11 km/).waitFor();
+	await edit.click();
+	await dialog.getByRole("checkbox", { name: "Return journey not made" }).click();
+	await save();
+	await leg.getByText("Return journey not made").waitFor();
+	await page.reload();
+	await leg.getByText("Return journey not made").waitFor();
+	expect(await fitsWidth(page)).toBe(true);
+	await leg.getByRole("button", { name: "Use order figures" }).click();
+	await app.submit(
+		page.getByRole("alertdialog").getByRole("button", { name: "Use order figures" }),
+	);
+	await leg.getByText(/15 mins.*9 km/).waitFor();
+	expect(await value("select travel_back_minutes from order_time where id=?", [visit.id])).toBe(15);
 });
