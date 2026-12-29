@@ -134,10 +134,34 @@ test("customer with access notes, portal access and the modules' site and custom
 			"insert into annual_budget(organization_id,customer_id,year,amount) values(?,?,2026,10000)",
 			[org, id],
 		);
+		await addFormerSitePhoto(site);
 		await addDock(site);
 		await addEnergy(site);
 		await checkRemoval(org, customer, id, () => submit(deleteCustomer, { id: String(id) }));
 	}));
+
+// A unit has moved on. Its photo still remembers the site where it was taken.
+async function addFormerSitePhoto(site: number) {
+	const [item] = await rows<{ order_id: number; equipment_id: number; point: number }>(
+		`select c.order_id,c.equipment_id,r.id point from checklist c
+ join checklist_result r on r.checklist_id=c.id and r.organization_id=c.organization_id
+ where c.organization_id=? limit 1`,
+		[org],
+	);
+	const photo = await value<number>(
+		"insert into order_photo(organization_id,order_id,position,object_key,content_type,size,scope) values(?,?,98765,?,'image/png',1,'internal') returning id",
+		[org, item.order_id, org + "/orders/previous.png"],
+	);
+	await rows(
+		"insert into order_photo_unit(organization_id,photo_id,order_id,equipment_id,site_id) values(?,?,?,?,?)",
+		[org, photo, item.order_id, item.equipment_id, site],
+	);
+	await rows("insert into checklist_photo(organization_id,photo_id,point_id) values(?,?,?)", [
+		org,
+		photo,
+		item.point,
+	]);
+}
 
 async function addDock(site: number) {
 	const location = await value<number>(
