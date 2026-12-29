@@ -60,7 +60,7 @@
 		data-none={!inRow.some(isCurrent) || undefined}
 	>
 		{#each tabs as tab (tab.id)}
-			{@const current = isCurrent(tab)}
+			{const current = $derived(isCurrent(tab))}
 			<li
 				class="flex min-w-0"
 				style:--i={inRow.indexOf(tab)}

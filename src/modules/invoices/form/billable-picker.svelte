@@ -58,7 +58,7 @@
 	{#if billable.orders.length || billable.items.length}
 		<Field.FieldGroup class="gap-0 divide-y rounded-lg border">
 			{#each billable.orders as order (order.id)}
-				{@const id = `${uid}-order-${order.id}`}
+				{const id = $derived(`${uid}-order-${order.id}`)}
 				<Field.Field orientation="horizontal" class="items-start px-4 py-3">
 					{@render checkbox(
 						id,
@@ -90,7 +90,7 @@
 				</Field.Field>
 			{/each}
 			{#each billable.items as item (item.reference)}
-				{@const id = `${uid}-item-${item.reference}`}
+				{const id = $derived(`${uid}-item-${item.reference}`)}
 				<Field.Field orientation="horizontal" class="items-start px-4 py-3">
 					{@render checkbox(id, items.as("checkbox", item.reference, checked && !only))}
 					<Field.FieldContent>

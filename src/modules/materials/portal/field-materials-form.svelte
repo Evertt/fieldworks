@@ -132,8 +132,8 @@
 >
 	<input {...saveMaterials.fields.id.as("hidden", String(orderId))} />
 	{#each lines.rows as line, index (line.key)}
-		{@const lineFields = fields.lines[index]}
-		{@const unit = units.get(line.materialId)}
+		{const lineFields = $derived(fields.lines[index])}
+		{const unit = $derived(units.get(line.materialId))}
 		<div class="flex flex-col gap-2 rounded-lg border p-3" data-line>
 			<input {...lineFields.id.as("hidden", line.id)} />
 			<MaterialPicker

@@ -41,7 +41,7 @@ const config: KnipConfig = {
 		"scripts/my24/check-pages.ts",
 		// Mutation testing (`pnpm test:mutation`): its config, and the Vitest config that names.
 		"mutator.config.ts",
-		"src/tests/mutation/{vite.config,seed}.ts",
+		"src/tests/mutation/{vitest.config,seed}.ts",
 		// The Worker on Cloudflare (`wrangler.jsonc`'s `main`), its migrations' config (run by
 		// drizzle-kit through `scripts/db-generate.ts`) and its export script, run by hand.
 		"cloudflare/{entry,drizzle.config,export-database,upload-database}.ts",
@@ -55,7 +55,8 @@ const config: KnipConfig = {
 	// compiler, and says so when no project pattern mentions the extension. There are no Vue files.)
 	project: ["src/**/*.{ts,svelte,css,vue}", "scripts/**/*.ts", "cloudflare/*.ts", "*.ts"],
 	// `cloudflare:workers` is the Workers runtime's own module, not a package.
-	ignoreDependencies: ["cloudflare"],
+	// svelte-check's experimental TypeScript API discovers tsrs by package name at runtime.
+	ignoreDependencies: ["cloudflare", "tsrs"],
 	// The worker SvelteKit's adapter writes, which exists only after `pnpm build:cloudflare` (not in
 	// CI); typed by `cloudflare/kit-worker.d.ts`.
 	ignoreUnresolved: ["#kit-worker"],

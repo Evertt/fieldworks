@@ -157,7 +157,7 @@
 					{#if box.rows.length}
 						<ul class="font-mono text-[0.6875rem]">
 							{#each box.rows as row (row.name)}
-								{@const to = row.to}
+								{const to = $derived(row.to)}
 								<li class="flex h-5 items-center justify-between gap-2 px-2.5">
 									<span class={cn("shrink-0", row.key && "font-bold")}>{row.name}</span>
 									{#if to}

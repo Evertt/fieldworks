@@ -24,12 +24,6 @@ describe("amounts", () => {
 		expect(Object.is(roundCents(-0.4), 0)).toBe(true);
 	});
 
-	test("a line is its quantity times its unit price", () => {
-		expect(lineAmount(3, 1999)).toBe(5997);
-		expect(lineAmount(1.5, 333)).toBe(500);
-		expect(lineAmount(2, -1250)).toBe(-2500);
-	});
-
 	test("VAT is the subtotal times the rate, rounded once", () => {
 		expect(vatOf(10_000, 21)).toBe(2100);
 		expect(vatOf(1050, 21)).toBe(221); // 220.5
@@ -61,6 +55,8 @@ describe("amounts", () => {
 			fc.property(lines, fc.constantFrom(0, 9, 21), (items, rate) => {
 				const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
 				const totals = invoiceTotals(items, rate);
+				expect(totals.subtotal).toBe(subtotal);
+				expect(totals.total).toBe(subtotal + totals.vat);
 				expect(totals).toEqual(invoiceTotals(items.toReversed(), rate));
 				expect(totals).toEqual(invoiceTotals([{ amount: subtotal }], rate));
 			}),
@@ -68,7 +64,7 @@ describe("amounts", () => {
 	});
 
 	test("a credit reverses every cent of the line and its VAT, including half cents", () => {
-		const quantity = fc.integer({ min: 1, max: 200 }).map((halves) => halves / 2);
+		const quantity = fc.integer({ min: 1, max: 10_000 }).map((hundredths) => hundredths / 100);
 		fc.assert(
 			fc.property(
 				quantity,
@@ -83,6 +79,7 @@ describe("amounts", () => {
 			),
 			{
 				examples: [
+					[0.29, 50, 9],
 					[1.5, 333, 21],
 					[1, 1050, 21],
 				],
@@ -162,23 +159,32 @@ describe("lines", () => {
 		expect(lines.reduce((sum, line) => sum + line.amount, 0)).toBe(12_000);
 	});
 
-	test("an order without costs is its labour", () => {
-		const lines = orderLines(
-			order,
-			{ costs: [], labor: 200, adjustments: [], total: 200 },
-			"Labour",
+	test("the invoice lines add up to the order price, including fees and discounts", () => {
+		const cents = fc.integer({ min: 0, max: 1_000_000 });
+		const changes = fc.array(fc.integer({ min: -1_000_000, max: 1_000_000 }));
+		fc.assert(
+			fc.property(fc.array(cents), cents, changes, (amounts, labor, fees) => {
+				const costs = amounts.map((amount) => ({ amount }));
+				const adjustments = fees.map((amount) => ({ label: "Adjustment", amount }));
+				const total = Math.max(
+					0,
+					[...amounts, ...fees].reduce((sum, amount) => sum + amount, labor),
+				);
+				const description = costs.length ? detail : "Labour";
+				const lines = orderLines(order, { costs, labor, adjustments, total }, description);
+				expect(lines).toHaveLength(1 + fees.length);
+				expect(lines[0].detail).toBe(description);
+				expect(lines.reduce((sum, line) => sum + line.amount, 0)).toBe(total);
+				expect(lines.map((line) => line.unitPrice)).toEqual(lines.map((line) => line.amount));
+			}),
+			{
+				examples: [
+					[[], 200, []],
+					[[100, 50], 200, []],
+					[[], 100, [-300, 50]],
+				],
+			},
 		);
-		expect(lines).toEqual([expect.objectContaining({ amount: 200, detail: "Labour" })]);
-	});
-
-	test("without adjustments, an order is one line", () => {
-		const lines = orderLines(
-			order,
-			{ costs: [{ amount: 100 }], labor: 200, adjustments: [], total: 300 },
-			detail,
-		);
-		expect(lines).toHaveLength(1);
-		expect(lines[0]).toMatchObject({ amount: 300, detail: "Materials and labour" });
 	});
 
 	test("adjustments that take off more than the order costs stop at zero, like its total", () => {

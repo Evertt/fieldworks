@@ -139,7 +139,7 @@
 
 	<ol class="grid gap-4 md:grid-cols-3">
 		{#each [{ icon: TargetIcon, title: m.orders_assistant_step_scan(), text: m.orders_assistant_step_scan_text() }, { icon: SparklesIcon, title: m.orders_assistant_step_check(), text: m.orders_assistant_step_check_text() }, { icon: CheckCheckIcon, title: m.orders_assistant_step_approve(), text: m.orders_assistant_step_approve_text() }] as step, index (step.title)}
-			{@const Icon = step.icon}
+			{const Icon = $derived(step.icon)}
 			<li class="rounded-xl border bg-card p-5">
 				<div class="flex items-center gap-3">
 					<span class="grid size-9 place-items-center rounded-md bg-primary/10 text-primary">

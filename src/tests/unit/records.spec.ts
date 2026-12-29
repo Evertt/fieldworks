@@ -149,9 +149,10 @@ test("each edit dialog holds the version and uses a fresh form on every opening"
 			source.includes("shown.version") ||
 			(/hidden=\{\{[^}]*\bversion:/.test(source) && source.includes("<FormDialog"))
 		) {
-			const held = [...source.matchAll(/(?:const |@const )(\w+) = new ShownRecord\(/g)].map(
-				([, name]) => name,
-			);
+			// Template declarations wrap the constructor in $derived, sometimes across lines.
+			const held = [
+				...source.matchAll(/\bconst\s+(\w+)\s*=\s*(?:\$derived\(\s*)?new ShownRecord\(/g),
+			].map(([, name]) => name);
 			expect(held.length, file).toBeGreaterThan(0);
 			for (const name of held) expect(source, file).toContain(name + ".version");
 			found[file] = [...source.matchAll(/(\w+)\??\.for\((\w+)\.key\)/g)]

@@ -23,8 +23,8 @@
 
 <ul class="grid grid-cols-3 gap-2 sm:grid-cols-5" data-order-photos>
 	{#each photos as photo, index (photo.id)}
-		{@const src = resolve("/photos/[id]", { id: String(photo.id) })}
-		{@const number = formatNumber(index + 1)}
+		{const src = $derived(resolve("/photos/[id]", { id: String(photo.id) }))}
+		{const number = $derived(formatNumber(index + 1))}
 		<li class="relative">
 			<a
 				href={src}

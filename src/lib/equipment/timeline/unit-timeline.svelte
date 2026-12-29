@@ -190,7 +190,7 @@
 			</h3>
 			<ol class="flex flex-col">
 				{#each ofDay as entry (entry.id)}
-					{@const Icon = icons[entry.icon]}
+					{const Icon = $derived(icons[entry.icon])}
 					<li
 						class="group relative grid grid-cols-[3rem_2rem_1fr] gap-x-3 pb-4 last:pb-0"
 						data-timeline-entry={entry.kind}

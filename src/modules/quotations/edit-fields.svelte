@@ -87,7 +87,7 @@
 		/>
 	</div>
 	{#each lines.rows as line, i (line.key)}
-		{@const f = fields.lines[i]}
+		{const f = $derived(fields.lines[i])}
 		<fieldset class="flex flex-col gap-3 rounded-lg border p-3">
 			<legend class="px-1 text-sm font-medium"
 				>{m.quotations_line({ n: formatNumber(i + 1) })}</legend

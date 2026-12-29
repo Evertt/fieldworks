@@ -93,8 +93,8 @@
 	{@render children()}
 
 	{#snippet failed(error, reset)}
-		{@const kind = kindOf(error)}
-		{@const again = () => retry(reset)}
+		{const kind = $derived(kindOf(error))}
+		{const again = $derived(() => retry(reset))}
 		{#if failedView}
 			{@render failedView({ error, kind, retry: again })}
 		{:else}

@@ -6,26 +6,12 @@
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
 
-import { paraglideOptions, paraglideOutdirs } from "./paraglide.ts";
-
 const run = (command: string, args: string[]) => execFileSync(command, args, { stdio: "inherit" });
 
 run("node", ["scripts/modules.ts"]);
 // svelte-check's cache.
 rmSync(".svelte-kit/.svelte-check", { recursive: true, force: true });
 run("svelte-kit", ["sync"]);
-// The messages, as the dev server and the tests have them (scripts/paraglide.ts): with the same
-// options, so neither rewrites what the other wrote.
-run("paraglide-js", [
-	"compile",
-	"--project",
-	paraglideOptions.project,
-	"--outdir",
-	paraglideOutdirs["locale-modules"],
-	"--strategy",
-	...paraglideOptions.strategy,
-	"--emit-ts-declarations",
-	"--output-structure",
-	"locale-modules",
-	"--silent",
-]);
+// CI can restore these files before install (.github/actions/setup-tests). Otherwise Vite
+// Task caches them separately from sync, which reads and writes its own inputs.
+if (process.env.PARAGLIDE_PREBUILT !== "true") run("vpr", ["compile-messages"]);

@@ -60,7 +60,7 @@
 <!-- No box of its own, so it takes no room in the page's layout while there's nothing to say. -->
 <div role="status" aria-live="polite" class="contents">
 	{#if change}
-		{@const deleted = change.action === "deleted"}
+		{const deleted = $derived(change.action === "deleted")}
 		<Card.Root size="sm" data-changed-elsewhere={change.action}>
 			<Card.Content class="flex flex-row items-center gap-3">
 				<HistoryIcon class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

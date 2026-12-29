@@ -55,7 +55,7 @@
 					<Sidebar.GroupContent>
 						<Sidebar.Menu>
 							{#each group.items as item (item.id)}
-								{@const current = isCurrent(item)}
+								{const current = $derived(isCurrent(item))}
 								<Sidebar.MenuItem>
 									<Sidebar.MenuButton isActive={current} tooltipContent={item.title}>
 										{#snippet child({ props })}

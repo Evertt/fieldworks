@@ -194,7 +194,7 @@
 </section>
 
 {#snippet chart()}
-	{@const max = Math.max(0.01, ...series.current, ...series.previous)}
+	{const max = $derived(Math.max(0.01, ...series.current, ...series.previous))}
 	<div class="flex flex-col gap-2">
 		<div class="flex gap-4 text-xs text-muted-foreground">
 			<span class="flex items-center gap-1"

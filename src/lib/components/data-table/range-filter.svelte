@@ -104,7 +104,7 @@
 			<Command.List>
 				<Command.Group>
 					{#each options as option (option.token)}
-						{@const chosen = tokens.includes(option.token)}
+						{const chosen = $derived(tokens.includes(option.token))}
 						<Command.Item
 							value={option.token}
 							disabled={full && !chosen}

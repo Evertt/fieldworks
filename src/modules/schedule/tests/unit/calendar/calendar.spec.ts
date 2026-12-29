@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { afterEach, describe, expect, test } from "vite-plus/test";
 
 import { overwriteGetTimeZone, runtimeTimeZone } from "#lib/dates.ts";
@@ -90,43 +91,28 @@ describe("periods", () => {
 });
 
 describe("a month's calendar", () => {
-	const days = (weeks: Temporal.PlainDate[][]) => weeks.flat().map(String);
-
-	test("has six weeks, Monday first, from the Monday on or before the 1st", () => {
-		// August 2026 starts on a Saturday.
-		const weeks = monthWeeks(day("2026-08-17"));
-		expect(weeks).toHaveLength(6);
-		expect(weeks.every((week) => week.length === 7)).toBe(true);
-		expect(weeks.every((week) => week[0].dayOfWeek === 1)).toBe(true);
-		expect(String(weeks[0][0])).toBe("2026-07-27");
-		expect(String(weeks[5][6])).toBe("2026-09-06");
-		expect(monthSpan(day("2026-08-01"))).toEqual({
-			from: day("2026-07-27"),
-			until: day("2026-09-06"),
-		});
-	});
-
-	test("starts on the 1st when that's a Monday, and has six weeks even for a short February", () => {
-		// February 2027 starts on a Monday and has four weeks of its own.
-		expect(monthSpan(day("2027-02-10"))).toEqual({
-			from: day("2027-02-01"),
-			until: day("2027-03-14"),
-		});
-		// November 2026 starts on a Sunday: the first row is almost all October.
-		expect(monthSpan(day("2026-11-01"))).toEqual({
-			from: day("2026-10-26"),
-			until: day("2026-12-06"),
-		});
-	});
-
-	test("its days follow each other through the clock changes", () => {
-		for (const month of ["2026-03-01", "2026-10-01"]) {
-			const all = monthWeeks(day(month)).flat();
-			expect(new Set(days([all])).size).toBe(42);
-			for (let i = 1; i < all.length; i++) {
-				expect(all[i - 1].add({ days: 1 })).toEqual(all[i]);
-			}
-		}
+	test("shows six consecutive Monday-first weeks, with the 1st in the first week", () => {
+		const date = fc
+			.integer({ min: -3650, max: 3650 })
+			.map((days) => today.add({ days }).toString());
+		fc.assert(
+			fc.property(date, (iso) => {
+				const month = day(iso);
+				const weeks = monthWeeks(month);
+				expect(weeks.map((week) => week.length)).toEqual([7, 7, 7, 7, 7, 7]);
+				expect(weeks[0][0].dayOfWeek).toBe(1);
+				expect(weeks[0].map(String)).toContain(month.with({ day: 1 }).toString());
+				const { from, until } = monthSpan(month);
+				expect(weeks.flat().map(String)).toEqual(
+					Array.from({ length: 42 }, (_, days) => from.add({ days }).toString()),
+				);
+				expect(until.equals(weeks[5][6])).toBe(true);
+			}),
+			// A Sunday start, a four-week February, a leap day and both clock changes.
+			{
+				examples: [["2026-11-01"], ["2027-02-10"], ["2028-02-29"], ["2026-03-01"], ["2026-10-01"]],
+			},
+		);
 	});
 
 	test("knows its own days from the ones around it", () => {

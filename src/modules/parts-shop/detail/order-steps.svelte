@@ -28,7 +28,7 @@
 {#if steps.length}
 	<div class="flex flex-wrap items-center gap-2" data-shop-steps>
 		{#each forward as step (step)}
-			{@const form = formFor(step)}
+			{const form = $derived(formFor(step))}
 			<form
 				{...form.enhance(async ({ submit }) => {
 					const next = statusAfter(status, step);

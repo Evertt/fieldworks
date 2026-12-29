@@ -63,7 +63,7 @@
 		<TextField field={fields.reference} label={m.purchasing_reference()} value={order?.reference} />
 	</div>
 	{#each lines.rows as line, index (line.key)}
-		{@const f = fields.lines[index]}
+		{const f = $derived(fields.lines[index])}
 		<fieldset class="flex flex-col gap-3 rounded-lg border p-3">
 			<legend class="px-1 text-sm font-medium">
 				{m.purchasing_line_n({ n: formatNumber(index + 1) })}

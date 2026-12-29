@@ -97,7 +97,7 @@
 				<DropdownMenu.Separator />
 				<DropdownMenu.Group>
 					{#each rowActions as action (action.id)}
-						{@const Icon = action.icon}
+						{const Icon = $derived(action.icon)}
 						<DropdownMenu.Item
 							variant={action.destructive ? "destructive" : "default"}
 							onclick={() => runOnRow(action)}

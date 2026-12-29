@@ -51,7 +51,7 @@
 >
 	<Field.FieldGroup>
 		{#each locales as locale (locale)}
-			{@const standard = standardLabel("orderType", setting.type, locale)}
+			{const standard = $derived(standardLabel("orderType", setting.type, locale))}
 			<TextField
 				field={fields.names[locale]}
 				label={languageNames[locale]}

@@ -1,66 +1,40 @@
 import { afterEach, describe, expect, test } from "vite-plus/test";
 
-import { memberRoles } from "#lib/auth/index.ts";
+import { labels as coreLabels } from "#lib/i18n/labels.gen.ts";
 import {
 	defineLabels,
 	hasLabel,
 	label,
-	type LabelKind,
 	labelOptions,
 	labelled,
 	labelOrValue,
 	withLabels,
 } from "#lib/i18n/labels.ts";
-import {
-	customerSegments,
-	engineerSpecialties,
-	equipmentStatuses,
-	orderPriorities,
-	orderStatuses,
-	orderTypes,
-} from "#lib/models.ts";
 import { m } from "#lib/paraglide/messages.js";
-import { getLocale, type Locale, overwriteGetLocale } from "#lib/paraglide/runtime.js";
+import { getLocale, type Locale, locales, overwriteGetLocale } from "#lib/paraglide/runtime.js";
 
 const englishByDefault = getLocale;
 const inLanguage = (locale: Locale) => overwriteGetLocale(() => locale);
 
 afterEach(() => overwriteGetLocale(englishByDefault));
 
-/** Every kind of label with all the values it must cover. */
-const kinds: [LabelKind, readonly string[]][] = [
-	["orderStatus", orderStatuses],
-	["orderPriority", orderPriorities],
-	["orderType", orderTypes],
-	["customerSegment", customerSegments],
-	["engineerSpecialty", engineerSpecialties],
+// Every generated map is checked against its enum by TypeScript. Check what users see for
+// all of them here, including new modules and new kinds.
+const moduleLabels = import.meta.glob<Record<string, Record<string, () => string>>>(
+	"/src/modules/*/labels.gen.ts",
+	{ eager: true, import: "labels" },
+);
 
-	["equipmentStatus", equipmentStatuses],
-	["memberRole", memberRoles],
-	["memberRoleDescription", memberRoles],
-];
-
-/** What the tests need of a set of labels: the core's, or one made by `defineLabels()`. */
-interface LabelSet {
-	hasLabel(kind: string, value: string): boolean;
-	label(kind: string, value: string): string;
-}
-
-/** Every kind has a distinct, non-empty label for each of its values, in both languages. */
-function testKinds(set: LabelSet, kinds: readonly (readonly [string, readonly string[]])[]) {
-	describe.each(kinds)("%s", (kind, values) => {
-		test.each<Locale>(["en", "nl"])("has a distinct label for every value in %s", (locale) => {
-			inLanguage(locale);
-			const labels = values.map((value) =>
-				set.hasLabel(kind, value) ? set.label(kind, value) : "",
-			);
-			expect(labels.every((text) => text.trim() !== "")).toBe(true);
-			expect(new Set(labels).size).toBe(labels.length);
-		});
-	});
-}
-
-testKinds({ hasLabel, label }, kinds);
+test.each(locales)("each kind's labels are distinct and non-empty in %s", (locale) => {
+	inLanguage(locale);
+	for (const [source, kinds] of Object.entries({ core: coreLabels, ...moduleLabels })) {
+		for (const [kind, messages] of Object.entries(kinds)) {
+			const texts = Object.values(messages).map((message) => message().trim());
+			expect(texts, `${source} ${kind}`).not.toContain("");
+			expect(texts, `${source} ${kind}`).toEqual([...new Set(texts)]);
+		}
+	}
+});
 
 describe("defineLabels", () => {
 	const colours = defineLabels({ colour: { red: () => "Red", blue: () => "Blue" } });

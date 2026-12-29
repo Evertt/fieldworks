@@ -118,9 +118,12 @@ const nodeSpecs = globSync(serverSpecs.include, { exclude: serverSpecs.exclude }
  * (`src/tests/unit/lib/server/harness/`, see docs/agents/tests.md). Each file gets a database of
  * its own, so they don't share modules either. Found from the source, like the isolated ones.
  */
-const harnessServerSpecs = nodeSpecs
-	.filter(({ code }) => code.includes("#unit/lib/server/harness/"))
-	.map(({ file }) => file);
+const harnessSpecs = nodeSpecs.filter(({ code }) => code.includes("#unit/lib/server/harness/"));
+const harnessServerSpecs = harnessSpecs.map(({ file }) => file);
+
+// Vitest applies tags after loading each file and its database. For `pnpm test:fast`, load only
+// files that can contain the tag. Keep all harness files out of the other projects either way.
+const fastSpecs = harnessSpecs.filter(({ code }) => /\bfast\b/.test(code)).map(({ file }) => file);
 
 /**
  * The other Node specs that need modules of their own: those that replace a module with
@@ -157,6 +160,27 @@ const mobileOptions = () => ({
 	version: { pollInterval: 0 },
 });
 
+// Kit calls loadEnv with an empty prefix. Vite's Node client reports even
+// the runner ID and the task's absolute PATH as inputs. Use the explicit
+// environment below for this check, alongside the project's .env files.
+const appCheckCache = {
+	env: ["CI", "TZ", "NODE_OPTIONS", "NODE_ENV", "ADAPTER", "MOBILE_BACKEND", "PUBLIC_*", "VITE_*"],
+	input: [
+		"src/**",
+		"scripts/**",
+		"cloudflare/**/*.ts",
+		"messages/**/*.json",
+		"project.inlang/settings.json",
+		"*.ts",
+		"*.json",
+		"pnpm-*.yaml",
+		"patches/**",
+		".env*",
+		".svelte-kit/types/**",
+		"!**/.DS_Store",
+	],
+};
+
 export default defineConfig({
 	define: {
 		__WIKI_COMMIT__: JSON.stringify(wikiCommit),
@@ -166,6 +190,64 @@ export default defineConfig({
 		cache: {
 			scripts: true,
 			tasks: true,
+		},
+		tasks: {
+			// A directory scan sees different local tools and build products in every
+			// worktree. Fingerprint the files the checks use, including generated types.
+			"check:style": {
+				command: "vp check",
+				cache: {
+					input: [
+						"**/*",
+						"!**/node_modules/**",
+						"!.git/**",
+						"!.claude/**",
+						"!.agents/**",
+						"!.github/**",
+						"!.opencode/**",
+						"!**/.DS_Store",
+						"!.codegraph/**",
+						"!.vscode/mcp.json",
+						"!src-tauri/{target,gen}/**",
+						"!{build,build-mobile,.wrangler,.photos,.trial,.mutator,.bug-reports}/**",
+						"!*.db*",
+						"!.dev.vars",
+						"!.svelte-kit/**",
+						".svelte-kit/types/**",
+						// Only settings.json is tracked. Inlang writes its own metadata.
+						"!project.inlang/{cache,.lix}/**",
+						"!project.inlang/{.gitignore,.meta.json,README.md}",
+					],
+				},
+			},
+			"check:app": {
+				command: "env -u VP_RUN_NODE_CLIENT_PATH svelte-check",
+				cache: appCheckCache,
+			},
+			"check:app:tsrs": {
+				command: "env -u VP_RUN_NODE_CLIENT_PATH svelte-check --tsgo-experimental-api",
+				cache: appCheckCache,
+			},
+			"compile-messages": {
+				command: [
+					"paraglide-js compile",
+					`--project ${paraglideOptions.project}`,
+					`--outdir ${paraglideOutdirs["locale-modules"]}`,
+					`--strategy ${paraglideOptions.strategy.join(" ")}`,
+					"--emit-ts-declarations --output-structure locale-modules --silent",
+				].join(" "),
+				// Paraglide reads its existing output to avoid rewriting unchanged files.
+				// Cache the complete directory, including files it didn't write this time.
+				cache: {
+					input: [
+						"pnpm-lock.yaml",
+						"project.inlang/settings.json",
+						"messages/**/*.json",
+						"src/modules/*/messages/**/*.json",
+					],
+					output: [`${paraglideOutdirs["locale-modules"]}/**`],
+				},
+			},
 		},
 	},
 	staged: {
@@ -291,17 +373,22 @@ export default defineConfig({
 		// ~2,900 modules for 6, or back, broke what was reading it (a dev server, the tests, another
 		// build). `paraglideOutput` points `#lib/paraglide/…` at the folder. See scripts/paraglide.ts.
 		paraglideOutput(import.meta.dirname),
-		paraglideVitePlugin({
-			...paraglideOptions,
-			strategy: [...paraglideOptions.strategy],
-			outputStructure: paraglideOutputStructure(),
-			outdir: paraglideOutdirs[paraglideOutputStructure()],
-			// The type check reads the dev layout's (`pnpm generate` writes them too).
-			emitTsDeclarations: paraglideOutputStructure() === "locale-modules",
-		}),
+		// In the fast run Vite Task already checked the same inputs. Paraglide's own
+		// plugin cache contains absolute paths and always misses in a fresh worktree.
+		process.env.PARAGLIDE_PREBUILT === "true" && paraglideOutputStructure() === "locale-modules"
+			? undefined
+			: paraglideVitePlugin({
+					...paraglideOptions,
+					strategy: [...paraglideOptions.strategy],
+					outputStructure: paraglideOutputStructure(),
+					outdir: paraglideOutdirs[paraglideOutputStructure()],
+					// The type check reads the dev layout's (`pnpm generate` writes them too).
+					emitTsDeclarations: paraglideOutputStructure() === "locale-modules",
+				}),
 	]),
 	test: {
 		expect: { requireAssertions: true },
+		tags: [{ name: "fast", description: "Core workflows on the seeded database" }],
 		// Keeps the transformed modules on disk between runs. Vitest 5.0.1 overflowed the stack reading
 		// back the messages (`patches/vitest@5.0.1.patch`; docs/agents/tests.md).
 		fsModuleCache: true,
@@ -385,7 +472,7 @@ export default defineConfig({
 				test: {
 					name: "server-harness",
 					...serverSpecs,
-					include: harnessServerSpecs,
+					include: process.argv.includes("--tagsFilter=fast") ? fastSpecs : harnessServerSpecs,
 					// The seeded demo database, made once per run, and a copy of it for each file.
 					globalSetup: ["src/tests/unit/lib/server/harness/global-setup.ts"],
 					setupFiles: [...serverSpecs.setupFiles, "./src/tests/unit/lib/server/harness/setup.ts"],

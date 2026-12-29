@@ -31,11 +31,13 @@
 			<Card.Title>{m.invoices_column_invoice()}</Card.Title>
 			<Card.Description>
 				{#if data.invoice}
-					{@const { number, issuedOn } = data.invoice}
-					{@const parts = messageParts((slot) =>
-						issuedOn
-							? m.invoices_invoiced_on({ invoice: slot("invoice"), date: formatDate(issuedOn) })
-							: m.invoices_on_draft({ invoice: slot("invoice") }),
+					{const { number, issuedOn } = $derived(data.invoice)}
+					{const parts = $derived(
+						messageParts((slot) =>
+							issuedOn
+								? m.invoices_invoiced_on({ invoice: slot("invoice"), date: formatDate(issuedOn) })
+								: m.invoices_on_draft({ invoice: slot("invoice") }),
+						),
 					)}
 					{#each parts as part, i (i)}{#if "text" in part}{part.text}{:else}<InvoiceLink
 								{number}

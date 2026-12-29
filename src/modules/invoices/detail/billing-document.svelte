@@ -111,7 +111,7 @@
 						{#if editable}
 							<Table.Cell class="text-right">
 								{#if removable.has(line.id)}
-									{@const remove = removeOf(line)}
+									{const remove = $derived(removeOf(line))}
 									<form {...remove}>
 										<input {...remove.fields.kind.as("hidden", doc.kind)} />
 										<input {...remove.fields.id.as("hidden", String(line.id))} />

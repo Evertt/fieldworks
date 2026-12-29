@@ -129,7 +129,9 @@
 				</thead>
 				<tbody>
 					{#each data.units as unit, index (unit.id)}
-						{@const unitChecklist = data.checklists.find((each) => each.unit.id === unit.id)}
+						{const unitChecklist = $derived(
+							data.checklists.find((each) => each.unit.id === unit.id),
+						)}
 						<tr class="border-b align-top">
 							<td class="py-1 pr-2 tabular-nums">{formatNumber(index + 1)}</td>
 							<td class="py-1 pr-2">

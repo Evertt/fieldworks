@@ -158,7 +158,7 @@
 						{#each sites as [siteId, siteUnits] (siteId)}
 							<Command.Group heading={siteUnits[0].site.name}>
 								{#if siteUnits.length > 1}
-									{@const all = siteUnits.every((unit) => chosen.includes(unit.id))}
+									{const all = $derived(siteUnits.every((unit) => chosen.includes(unit.id)))}
 									<Command.Item
 										value="site-{siteId}"
 										keywords={[siteUnits[0].site.name]}

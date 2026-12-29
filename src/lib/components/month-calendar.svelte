@@ -60,7 +60,7 @@
 			<span class="text-xs text-muted-foreground">{formatWeekday(each)}</span>
 		{/each}
 		{#each days as each (each.toString())}
-			{@const count = counts.get(each.toString()) ?? 0}
+			{const count = $derived(counts.get(each.toString()) ?? 0)}
 			<a
 				href={href(each)}
 				class={[

@@ -69,8 +69,8 @@
 	>
 		<div class="sticky start-0 top-0 z-30 border-e border-b bg-card p-2"></div>
 		{#each days as day, i (day.toString())}
-			{@const isToday = day.equals(today)}
-			{@const count = ordersOn(day).length}
+			{const isToday = $derived(day.equals(today))}
+			{const count = $derived(ordersOn(day).length)}
 			<div
 				data-day={day.toString()}
 				class={cn(
@@ -114,9 +114,9 @@
 				</span>
 			</div>
 			{#each days as day, i (day.toString())}
-				{@const key = cellKey(row.id, day)}
-				{@const orders = cells.get(key) ?? []}
-				{@const level = load(orders.length)}{@const stops = visits(orders)}
+				{const key = $derived(cellKey(row.id, day))}
+				{const orders = $derived(cells.get(key) ?? [])}
+				{const level = $derived(load(orders.length))}{const stops = $derived(visits(orders))}
 				<div
 					role="group"
 					aria-label={m.schedule_cell({ name: row.name, day: formatLongDay(day) })}
@@ -159,8 +159,9 @@
 					{/if}
 					{#each orders as order (order.id)}
 						<!-- In a colleague's row it names its engineer, whose card is the one to drag. -->
-						{@const lead =
-							typeof row.id === "number" && order.engineerId !== row.id ? order.engineerId : null}
+						{const lead = $derived(
+							typeof row.id === "number" && order.engineerId !== row.id ? order.engineerId : null,
+						)}
 						<OrderCard
 							position={stops.length > 1 && typeof row.id === "number"
 								? stops.indexOf(order) + 1

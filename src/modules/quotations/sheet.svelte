@@ -62,7 +62,7 @@
 		</div>
 		<div class="divide-y border-y">
 			{#each offer.lines as line, i (i)}
-				{@const included = !line.optional || offer.selected.includes(i)}
+				{const included = $derived(!line.optional || offer.selected.includes(i))}
 				<div class="flex break-inside-avoid justify-between gap-3 py-3">
 					<div class="min-w-0">
 						<p class="text-xs text-muted-foreground">

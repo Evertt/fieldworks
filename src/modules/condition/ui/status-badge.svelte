@@ -18,9 +18,11 @@
 <span class="inline-flex items-center gap-1.5" data-status={status}>
 	<EnumBadge display={unitStatusDisplay} value={status} />
 	{#if marked}
-		{@const text = m.condition_underlying({
-			status: unitStatusDisplay[marked].label,
-		})}
+		{const text = $derived(
+			m.condition_underlying({
+				status: unitStatusDisplay[marked].label,
+			}),
+		)}
 		<span
 			class={[
 				"size-2 shrink-0 rounded-full",

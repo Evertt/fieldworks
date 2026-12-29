@@ -191,9 +191,11 @@
 		{#if data.photos.length}
 			<ul class="flex flex-wrap gap-2" aria-label={m.condition_photos()}>
 				{#each data.photos as photo, index (photo.id)}
-					{@const src = resolve("/(field)/(modules)/condition/photos/[id]", {
-						id: String(photo.id),
-					})}
+					{const src = $derived(
+						resolve("/(field)/(modules)/condition/photos/[id]", {
+							id: String(photo.id),
+						}),
+					)}
 					<li class="relative">
 						<img
 							{src}

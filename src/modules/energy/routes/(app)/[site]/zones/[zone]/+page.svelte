@@ -68,7 +68,9 @@
 				<Card.Title class="text-2xl tabular-nums">{formatKwh(zone.kwh)}</Card.Title>
 			</Card.Header>
 			<Card.Content class="text-xs">
-				{@const change = data.previousComplete ? changePercent(zone.kwh, zone.previousKwh) : null}
+				{const change = $derived(
+					data.previousComplete ? changePercent(zone.kwh, zone.previousKwh) : null,
+				)}
 				<span class={changeClass(change)}>{formatChange(change)}</span>
 				<span class="text-muted-foreground">{m.energy_compared_yesterday()}</span>
 			</Card.Content>

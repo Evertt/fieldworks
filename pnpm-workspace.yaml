@@ -28,6 +28,9 @@ patchedDependencies:
   # in that update: switching the schedule to the month threw. Now it's left alone, as `{#if}` does;
   # see docs/upstream-bugs/README.md (21).
   svelte@5.63.0: patches/svelte@5.63.0.patch
+  # In the experimental compiler API, report semantic errors alongside syntax errors
+  # and keep the original paths on case-insensitive filesystems. See the TypeScript trial.
+  svelte-check@4.8.2: patches/svelte-check@4.8.2.patch
   # Reading a module back from `fsModuleCache`, Vitest took its inline source map out with the
   # regular expression `base64,(.+)`, which overflowed the stack on Paraglide's messages (an 8 MB
   # map): "Maximum call stack size exceeded" for the server-shared specs on the first run after a

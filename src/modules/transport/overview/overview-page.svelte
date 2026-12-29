@@ -157,7 +157,7 @@
 				</Card.Header>
 				<Card.Content class="flex flex-col gap-3">
 					{#each overview.zones as zone (zone.zone)}
-						{@const share = zone.total ? zone.taken / zone.total : 0}
+						{const share = $derived(zone.total ? zone.taken / zone.total : 0)}
 						<div class="flex flex-col gap-1">
 							<div class="flex justify-between text-sm">
 								<span>{m.transport_zone({ zone: zone.zone })}</span>

@@ -39,7 +39,9 @@
 	</div>
 	{#each shown.text().split("\n\n") as paragraph, index (index)}
 		<p class="leading-relaxed">
-			{#each termParts(paragraph) as part, at (at)}{#if part.term}{@const next = part.term}<Button
+			{#each termParts(paragraph) as part, at (at)}{#if part.term}{const next = $derived(
+						part.term,
+					)}<Button
 						variant="link"
 						class="inline h-auto p-0 text-left text-sm font-normal whitespace-normal text-foreground underline decoration-dotted underline-offset-3 hover:decoration-solid"
 						onclick={() => trail.push(next)}>{part.text}</Button

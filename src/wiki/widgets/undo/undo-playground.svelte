@@ -254,6 +254,7 @@
 	<!-- The toasts, where the app shows them: newest at the bottom. -->
 	<ol class="mt-4 flex min-h-12 flex-col gap-2" aria-live="polite" data-playground-toasts>
 		{#each toasts as toast (toast.key)}
+			{const offer = $derived(toast.offer)}
 			<li
 				class="flex items-center gap-2 rounded-lg border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-sm"
 				data-tone={toast.tone}
@@ -269,8 +270,7 @@
 						<p class="text-muted-foreground">{toast.detail}</p>
 					{/if}
 				</div>
-				{#if toast.offer}
-					{@const { offer } = toast}
+				{#if offer}
 					<Button size="sm" class="h-7 gap-1.5" onclick={() => undo(offer)}>
 						<UndoRing until={offer.until} {seconds} />
 						{m.common_undo()}

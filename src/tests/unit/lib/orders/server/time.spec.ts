@@ -99,9 +99,13 @@ test("travel preserves entered labour, only an up-to-date preview can replace it
 });
 
 describe("an engineer", () => {
-	test("registers time on their job, which the order's hours then follow", async () => {
+	test("logs time that updates the order's hours", { tags: "fast" }, async () => {
+		const laborBasis = labourBasis(await hours(own), []).key;
 		const answer = await as(erik, () =>
-			submit(saveOrderTime, input(own, { extraMinutes: 30, extraDescription: "New seal" })),
+			submit(
+				saveOrderTime,
+				input(own, { laborBasis, extraMinutes: 30, extraDescription: "New seal" }),
+			),
 		);
 		expect(answer).toMatchObject({ status: 200 });
 		const { time, visit } = await as(erik, () => data(getMyOrder, own.number));

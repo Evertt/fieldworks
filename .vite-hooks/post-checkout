@@ -7,7 +7,7 @@ for dir in rebase-merge rebase-apply; do
 	[ -d "$(git rev-parse --git-path "$dir")" ] && exit 0
 done
 
-if git diff --quiet "$1" "$2" -- pnpm-lock.yaml; then
+if [ "$1" != "0000000000000000000000000000000000000000" ] && git diff --quiet "$1" "$2" -- pnpm-lock.yaml; then
 	pnpm run --silent generate
 else
 	pnpm install # also runs `generate` through the prepare script

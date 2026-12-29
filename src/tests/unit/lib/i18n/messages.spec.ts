@@ -6,7 +6,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
-import { describe, expect, test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 
 import { baseLocale, locales } from "#lib/paraglide/runtime.js";
 
@@ -38,16 +38,23 @@ const files: MessageFile[] = patterns.map((pattern) => {
 });
 const folders = [...new Set(files.map((file) => file.folder))];
 
-const messages = (locale: string, { folder, section }: MessageFile): Record<string, Message> => {
+/** Read each file once. Comparing these maps checks the keys and each message's inputs together. */
+function messageInputs(locale: string, { folder, section }: MessageFile) {
 	const { $schema, ...rest } = read(`${folder}/${locale}/${section}.json`);
-	expect($schema).toBe("https://inlang.com/schema/inlang-message-format");
-	return rest;
-};
+	expect($schema, locale).toBe("https://inlang.com/schema/inlang-message-format");
+	const inputs: Record<string, string[]> = {};
+	for (const [key, message] of Object.entries(rest as Record<string, Message>)) {
+		const texts = typeof message === "string" ? [message] : Object.values(message[0].match);
+		expect(texts.length > 0 && texts.every((text) => text.trim() !== ""), `${locale}/${key}`).toBe(
+			true,
+		);
+		inputs[key] = variables(texts, typeof message === "string" ? [] : message[0].declarations);
+	}
+	return inputs;
+}
 
 /** The variables a message takes: its `{placeholders}` and declared inputs, minus its locals. */
-function variables(message: Message) {
-	const texts = typeof message === "string" ? [message] : Object.values(message[0].match);
-	const declarations = typeof message === "string" ? [] : (message[0].declarations ?? []);
+function variables(texts: string[], declarations: string[] = []) {
 	const locals = new Set(declarations.flatMap((d) => /^local (\w+)/.exec(d)?.[1] ?? []));
 	const inputs = declarations.flatMap((d) => /^input (\w+)/.exec(d)?.[1] ?? []);
 	const placeholders = texts.flatMap((text) => [...text.matchAll(/\{(\w+)\}/g)].map(([, n]) => n));
@@ -97,33 +104,11 @@ test("the settings list the message files of the modules on disk, after the core
 	expect(patterns).toEqual([...core, ...expected]);
 });
 
-describe.each(files)("$folder/*/$section.json", (file) => {
-	const { section } = file;
-	const base = messages(baseLocale, file);
-
-	test(`keys start with "${section}_" and are identifiers`, () => {
-		const pattern = new RegExp(`^${section}_[a-z0-9_]+$`);
-		expect(Object.keys(base).filter((key) => !pattern.test(key))).toEqual([]);
-	});
-
-	test.each(locales.filter((locale) => locale !== baseLocale))(
-		"%s has the same keys, each with the same variables",
-		(locale) => {
-			const translated = messages(locale, file);
-			expect(Object.keys(translated).toSorted()).toEqual(Object.keys(base).toSorted());
-			for (const [key, message] of Object.entries(base)) {
-				expect(variables(translated[key]), key).toEqual(variables(message));
-			}
-		},
-	);
-
-	test.each(locales)("%s has no empty messages", (locale) => {
-		for (const [key, message] of Object.entries(messages(locale, file))) {
-			const texts = typeof message === "string" ? [message] : Object.values(message[0].match);
-			expect(
-				texts.every((text) => text.trim() !== ""),
-				key,
-			).toBe(true);
-		}
-	});
+test.each(files)("$folder/*/$section.json has matching, non-empty messages", (file) => {
+	const base = messageInputs(baseLocale, file);
+	const pattern = new RegExp(`^${file.section}_[a-z0-9_]+$`);
+	expect(Object.keys(base).filter((key) => !pattern.test(key))).toEqual([]);
+	for (const locale of locales) {
+		if (locale !== baseLocale) expect(messageInputs(locale, file), locale).toStrictEqual(base);
+	}
 });

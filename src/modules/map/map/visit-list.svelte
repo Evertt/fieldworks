@@ -59,7 +59,7 @@
 			</h2>
 			<ul class="divide-y rounded-lg border">
 				{#each group.visits as visit (visit.id)}
-					{@const placed = isPlaced(visit.site)}
+					{const placed = $derived(isPlaced(visit.site))}
 					<li
 						class={cn("flex flex-col gap-1 p-3 text-sm", chosen(visit) && "bg-accent")}
 						aria-current={chosen(visit) || undefined}

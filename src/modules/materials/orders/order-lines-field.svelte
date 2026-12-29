@@ -111,7 +111,7 @@
 				</Table.Header>
 				<Table.Body>
 					{#each lines.rows as line, index (line.key)}
-						{@const lineFields = field[index]}
+						{const lineFields = $derived(field[index])}
 						<Table.Row>
 							<Table.Cell>
 								<input {...lineFields.id.as("hidden", line.id)} />
@@ -152,8 +152,8 @@
 							{/if}
 							<Table.Cell>
 								<InputGroup.Root class="min-w-28">
-									{@const unit = materialsById.get(line.materialId)?.unit}
-									{@const step = quantityStep(unit ?? "m")}
+									{const unit = $derived(materialsById.get(line.materialId)?.unit)}
+									{const step = $derived(quantityStep(unit ?? "m"))}
 									<InputGroup.Input
 										aria-label={m.materials_order_line_quantity()}
 										min={step}

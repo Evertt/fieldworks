@@ -23,7 +23,7 @@
 	let picked = $state.raw<TableFilter>();
 	const count = $derived(filters.active.length);
 	/** The filter one came back from, whose row has the focus again. */
-	let last: string | undefined;
+	let last = $state<string>();
 
 	/** All of them off, also those the list starts with (its Reset puts it back as it starts). */
 	function clearAll() {
