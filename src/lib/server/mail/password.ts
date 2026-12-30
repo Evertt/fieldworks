@@ -1,3 +1,5 @@
+import { brand } from "#lib/brand.ts";
+
 import { escapeHtml } from "./html.ts";
 import type { Mail } from "./send.ts";
 
@@ -12,7 +14,7 @@ export const passwordMail = ({
 	url: string;
 }): Mail => ({
 	to,
-	subject: m.auth_reset_mail_subject(),
+	subject: m.auth_reset_mail_subject({ app: brand.name }),
 	text: [m.auth_reset_mail_intro({ name }), "", url, "", m.auth_reset_mail_ignore()].join("\n"),
 	html: [
 		`<p>${escapeHtml(m.auth_reset_mail_intro({ name }))}</p>`,

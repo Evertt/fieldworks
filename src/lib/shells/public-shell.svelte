@@ -1,11 +1,12 @@
 <!--
 	@component
 	The frame of the pages outside the app shell (signing in, accepting an invitation): the
-	Fieldworks name above a narrow column, with the language, theme and mode switchers in the corner.
+	app's name above a narrow column, with the language, theme and mode switchers in the corner.
 -->
 <script lang="ts">
-	import FactoryIcon from "@lucide/svelte/icons/factory";
 	import type { Snippet } from "svelte";
+
+	import { brand } from "#lib/brand.ts";
 
 	import AppearanceSwitchers from "./appearance-switchers.svelte";
 	import BrandMark from "./brand-mark.svelte";
@@ -22,8 +23,8 @@
 
 	<div class="flex w-full max-w-sm flex-col gap-6">
 		<div class="flex items-center gap-2 self-center font-medium">
-			<BrandMark icon={FactoryIcon} />
-			Fieldworks
+			<BrandMark />
+			{brand.name}
 		</div>
 
 		{@render children()}

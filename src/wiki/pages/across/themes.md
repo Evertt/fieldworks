@@ -58,9 +58,9 @@ good news whether the page is a blueprint or a sorbet.
 
 <HowItWorks />
 
-A theme is one file in `src/lib/themes/`, registered in <SourceLink path="src/lib/themes/index.ts" line={14} symbol="themes">index.ts</SourceLink>. The gallery above and
-the switchers are built from that list (`themeNames`), so a registered theme appears in both. A
-wiki guard spec also fails until a page's `covers` names the new theme.
+A theme is one file in `src/lib/themes/`, registered in <SourceLink path="src/lib/themes/built-in.ts" line={18} symbol="builtInThemes">built-in.ts</SourceLink>. The gallery above is
+built from that list. The switchers offer the themes that the brand's `brand.json` names
+(`themeNames`), so a new theme goes in there too. A wiki guard spec also fails until a page's `covers` names the new theme.
 
 A file has two kinds of styling:
 

@@ -6,6 +6,7 @@
  */
 import { type PDFFont, type PDFImage, PDFDocument, rgb, StandardFonts } from "pdf-lib";
 
+import { brand } from "#lib/brand.ts";
 import { companyLines, type Letterhead } from "#lib/company/index.ts";
 
 import { dispositionHeader } from "./files/disposition.ts";
@@ -49,7 +50,7 @@ export async function pdfSheet({ title, author, continued }: SheetOptions) {
 	const pdf = await PDFDocument.create();
 	pdf.setTitle(title);
 	pdf.setAuthor(author);
-	pdf.setCreator("Fieldworks");
+	pdf.setCreator(brand.name);
 	const regular = await pdf.embedFont(StandardFonts.Helvetica);
 	const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
 	const fontOf = (options: TextOptions): PDFFont => (options.bold ? bold : regular);

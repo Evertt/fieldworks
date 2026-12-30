@@ -230,7 +230,7 @@ customer's contact.
 - <SourceLink path="src/lib/auth/shells.ts" line={31}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={171}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={177}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">the cards above</SourceLink>
 - <SourceLink path="src/lib/shells/phone-shell.svelte">the shared phone layout</SourceLink>
 - <SourceLink path="src/lib/shells/phone-frame.svelte">the phone frame</SourceLink> and

@@ -28,6 +28,7 @@
 		"build:cloudflare": "ADAPTER=cloudflare vp build",
 		"dev:cloudflare": "ADAPTER=cloudflare vp build && wrangler dev",
 		"deploy:cloudflare": "ADAPTER=cloudflare vp build && wrangler deploy",
+		"deploy:brand": "node scripts/deploy-brand.ts",
 		"build:mobile": "NODE_ENV=production ADAPTER=mobile vp build",
 		"mobile:android": "node scripts/mobile-android.ts",
 		"mobile:ios": "node scripts/mobile-ios.ts",

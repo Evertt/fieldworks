@@ -36,6 +36,13 @@ test("the button shows the current theme", async () => {
 	await expect.element(page.getByRole("button", { name: "Theme" })).toHaveTextContent("Harbor");
 });
 
+test("an installed app shows its default for a theme only its newer server knows", async () => {
+	remote.theme = "aurora" as ThemeName;
+	render(ThemeSwitcher);
+
+	await expect.element(page.getByRole("button", { name: "Theme" })).toHaveTextContent("Lagoon");
+});
+
 test("the menu lists every theme and marks the current one", async () => {
 	render(ThemeSwitcher);
 
@@ -54,7 +61,7 @@ test("each theme's swatch is drawn in that theme", async () => {
 	await page.getByRole("button", { name: "Theme" }).click();
 
 	const swatch = page.getByRole("menuitemradio", { name: "Brutalist" }).element();
-	expect(swatch.querySelector("[data-theme]")?.getAttribute("data-theme")).toBe("brutalist");
+	expect(swatch.querySelector('[data-theme="neutral"] > [data-theme="brutalist"]')).not.toBeNull();
 });
 
 test("picking a theme saves it", async () => {

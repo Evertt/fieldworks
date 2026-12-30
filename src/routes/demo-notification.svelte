@@ -8,6 +8,8 @@
 	import { goto } from "$app/navigation";
 	import { listen } from "@tauri-apps/api/event";
 
+	import { brand } from "#lib/brand.ts";
+
 	/** Where the last one leads. The menu is gone by the time it's tapped, so not in the component. */
 	let page: string | undefined;
 	let listening: Promise<unknown> | undefined;
@@ -47,7 +49,7 @@
 			await followTaps();
 			if (await invoke<boolean>("show_demo_notification", { title, body, seconds })) {
 				toast.info(m.auth_demo_notification_coming({ count: formatNumber(seconds) }));
-			} else toast.error(m.auth_demo_notification_refused());
+			} else toast.error(m.auth_demo_notification_refused({ app: brand.name }));
 		});
 </script>
 

@@ -25,7 +25,7 @@ pub fn run() {
     builder
         .plugin(links::init())
         .setup(|app| {
-            let vault = vault::Vault::new(app.path().app_data_dir()?)?;
+            let vault = vault::Vault::new(app.path().app_data_dir()?, &app.config().identifier)?;
             app.manage(std::sync::Arc::new(backend::Backend::new(vault)?));
             preview::clear(app.handle());
             bounce::enable(app.handle())?;

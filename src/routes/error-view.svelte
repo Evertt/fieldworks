@@ -15,6 +15,7 @@
 	page).
 -->
 <script lang="ts" module>
+	import { brand } from "#lib/brand.ts";
 	import { AutoResets } from "#lib/errors/auto-reset.ts";
 
 	/** The automatic retries of every error page together: each error makes a new one. */
@@ -106,8 +107,8 @@
 		<Empty.Description>
 			{#if missing}
 				{orderNumber
-					? m.common_error_missing_order({ number: orderNumber })
-					: m.common_error_missing()}
+					? m.common_error_missing_order({ app: brand.name, number: orderNumber })
+					: m.common_error_missing({ app: brand.name })}
 			{:else}
 				{described.text}
 			{/if}

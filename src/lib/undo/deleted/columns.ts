@@ -1,6 +1,7 @@
 import { renderComponent } from "@tanstack/svelte-table";
 
 import { subjectTypeLabel } from "#lib/activity/index.ts";
+import { brand } from "#lib/brand.ts";
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
 import RowActions from "#lib/components/data-table/row-actions.svelte";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
@@ -10,6 +11,7 @@ import { deletedList, kinds, subjects } from "./deleted-list.ts";
 import type { deletedRows } from "./server/deleted.ts";
 
 export type DeletedRow = Awaited<ReturnType<typeof deletedRows>>["rows"][number];
+const systemUser = () => m.activity_system_user({ app: brand.name });
 const column = createAppColumnHelper<DeletedRow>();
 
 export function columns(types: readonly string[]) {
@@ -39,8 +41,8 @@ export function columns(types: readonly string[]) {
 		}),
 		by: column.accessor("by", {
 			enableGlobalFilter: false,
-			cell: ({ getValue }) => (getValue() === null ? "—" : getValue() || m.activity_system_user()),
-			meta: { label: m.settings_deleted_by, none: m.activity_system_user },
+			cell: ({ getValue }) => (getValue() === null ? "—" : getValue() || systemUser()),
+			meta: { label: m.settings_deleted_by, none: systemUser },
 		}),
 		deletedOn: column.accessor("deletedOn", {
 			enableGlobalFilter: false,

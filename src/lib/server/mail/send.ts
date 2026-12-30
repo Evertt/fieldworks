@@ -4,6 +4,8 @@ import type { Socket } from "node:net";
 import { MAIL_FROM, MAIL_OUTBOX, MAIL_REDIRECT_TO, SMTP_URL } from "$app/env/private";
 import type { Transporter } from "nodemailer";
 
+import { brand } from "#lib/brand.ts";
+
 export interface Mail {
 	to: string;
 	subject: string;
@@ -49,7 +51,7 @@ async function socketByName(
  */
 export async function sendMail(mail: Mail, { requireTransport = false } = {}): Promise<boolean> {
 	const { attachments = [], ...content } = mail;
-	const message = { from: MAIL_FROM, ...content };
+	const message = { from: MAIL_FROM ?? `${brand.name} <${brand.mailFrom}>`, ...content };
 	if (MAIL_REDIRECT_TO) {
 		message.to = MAIL_REDIRECT_TO;
 		message.subject = `[${mail.to}] ${mail.subject}`;

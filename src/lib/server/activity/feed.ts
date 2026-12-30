@@ -19,6 +19,7 @@ import {
 	subjectTypes,
 } from "#lib/activity/index.ts";
 import { isManager } from "#lib/auth/roles.ts";
+import { brand } from "#lib/brand.ts";
 import { isOneOf } from "#lib/one-of.ts";
 import { currentTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -238,7 +239,7 @@ export async function present(rows: Row[]): Promise<ActivityEntry[]> {
 			id: row.id,
 			at: row.createdAt,
 			// The system's changes (the daily jobs) have no user's name.
-			user: row.userName || m.activity_system_user(),
+			user: row.userName || m.activity_system_user({ app: brand.name }),
 			action: row.action,
 			subject,
 			parent,
