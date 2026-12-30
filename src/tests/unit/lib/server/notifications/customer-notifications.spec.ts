@@ -16,9 +16,9 @@ import {
 	getPortalNotifications,
 	getPortalUnreadNotifications,
 	markPortalNotificationsSeen,
-} from "#routes/(customer)/notifications.remote.ts";
-import { reportBreakdown } from "#routes/(customer)/portal/client.remote.ts";
-import { setOut } from "#routes/(field)/my/portal.remote.ts";
+} from "#routes/(mobile)/(customer)/notifications.remote.ts";
+import { reportBreakdown } from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+import { setOut } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,

@@ -9,6 +9,6 @@ import { moduleRemote } from "#lib/server/remote-functions.ts";
 export const { query, form, command } = moduleRemote("maintenance");
 /**
  * For the customer portal: a customer's contact reads when their customer's units were last
- * maintained, at the sites they see (`client/client-maintenance.remote.ts`).
+ * maintained, at the sites they see (`customer/client-maintenance.remote.ts`).
  */
 export const forCustomers = moduleRemote("maintenance", "customer");

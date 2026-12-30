@@ -164,7 +164,7 @@
 		if (!active) return;
 		opening = true;
 		unconfirmed = false;
-		const path = resolve("/(planner)/planner/[number]", { number });
+		const path = resolve("/(mobile)/(planner)/planner/[number]", { number });
 		if (drafts) drafts.created = number;
 		// All shallow wizard steps share one navigation. Replacing just its final
 		// entry makes Kit treat Back from the detail as a step within the detail:

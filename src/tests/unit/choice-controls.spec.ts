@@ -17,7 +17,7 @@ const root = join(import.meta.dirname, "../../..");
 
 /** Toggle buttons that are no choice row, with why. */
 const allowed: Record<string, string> = {
-	"src/modules/checklists/portal/field-checklist.svelte":
+	"src/modules/checklists/engineer/field-checklist.svelte":
 		"a point's result in the checklist's form, each with its icon and colour",
 	"src/modules/checklists/assets/office-checklist.svelte":
 		"a point's result in the checklist's form, each with its icon and colour",

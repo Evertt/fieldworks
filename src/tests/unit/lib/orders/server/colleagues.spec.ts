@@ -6,7 +6,7 @@
 import { beforeAll, expect, test } from "vite-plus/test";
 
 import { getOrder, saveOrderTime, setOrderColleagues } from "#lib/orders/remotes.ts";
-import { addNote, getMyOrder, getMyWork } from "#routes/(field)/my/portal.remote.ts";
+import { addNote, getMyOrder, getMyWork } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
 import {
 	as,
 	call,

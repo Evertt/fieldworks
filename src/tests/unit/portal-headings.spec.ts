@@ -17,10 +17,10 @@ const root = join(import.meta.dirname, "../../..");
 
 /** The pages of both portals (the modules' customer pages by their source, not the generated route). */
 const pageGlobs = [
-	"src/routes/(customer)/portal/**/+page.svelte",
-	"src/routes/(customer)/+error.svelte",
-	"src/modules/*/routes/(customer)/**/+page.svelte",
-	"src/routes/(field)/my/**/+page.svelte",
+	"src/routes/(mobile)/(customer)/portal/**/+page.svelte",
+	"src/routes/(mobile)/(customer)/+error.svelte",
+	"src/modules/*/routes/(mobile)/(customer)/**/+page.svelte",
+	"src/routes/(mobile)/(engineer)/my/**/+page.svelte",
 	// Not the engineer portal's error page: it has no app bar, and `ErrorView`'s title is no heading.
 ];
 
@@ -113,7 +113,7 @@ describe("the portals' pages", () => {
 
 describe("headingsOf", () => {
 	const components: Record<string, string> = {
-		"src/lib/client/app-bar.svelte": `<header><h1>{title}</h1></header>`,
+		"src/lib/shells/app-bar.svelte": `<header><h1>{title}</h1></header>`,
 		"src/lib/components/page-banner.svelte": `<script>let { heading = "h1" } = $props();</script>`,
 		"src/lib/components/card.svelte": `<div><h2>{title}</h2></div>`,
 		"src/lib/customers/sites/site-report.svelte": `<h1>Report</h1>`,
@@ -122,13 +122,13 @@ describe("headingsOf", () => {
 	const at = (path: string) => components[path] ?? "";
 	const page = (body: string) =>
 		`<script>
-	import AppBar from "#lib/client/app-bar.svelte";
+	import AppBar from "#lib/shells/app-bar.svelte";
 	import PageBanner from "#lib/components/page-banner.svelte";
 	import Card from "#lib/components/card.svelte";
 	import { SiteReport } from "#lib/customers/components.ts";
 </script>
 ${body}`;
-	const path = "src/routes/(customer)/portal/x/+page.svelte";
+	const path = "src/routes/(mobile)/(customer)/portal/x/+page.svelte";
 	const count = (body: string) => headingsOf(path, page(body), at);
 
 	test("counts the app bar, the page's own and a component's that titles itself", () => {

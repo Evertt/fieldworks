@@ -218,13 +218,13 @@ describe("the core's gated sets refuse whoever they aren't for", () => {
 	});
 
 	test("forEngineers: anyone not linked to an engineer", async () => {
-		const { getMyWork } = await import("#routes/(field)/my/portal.remote.ts");
+		const { getMyWork } = await import("#routes/(mobile)/(engineer)/my/portal.remote.ts");
 		expect(await as(north.owner, () => call(getMyWork))).toBe(403);
 		expect(await as(north.customer, () => call(getMyWork))).toBe(403);
 	});
 
 	test("forCustomers: anyone who's no customer's contact", async () => {
-		const { getPortalHome } = await import("#routes/(customer)/portal/client.remote.ts");
+		const { getPortalHome } = await import("#routes/(mobile)/(customer)/portal/client.remote.ts");
 		expect(await as(north.owner, () => call(getPortalHome))).toBe(403);
 		expect(await as(north.engineer, () => call(getPortalHome))).toBe(403);
 	});

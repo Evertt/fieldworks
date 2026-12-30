@@ -14,9 +14,10 @@
 <Search
 	compact
 	href={(subject, key) => {
-		if (subject === "order") return resolve("/(planner)/planner/[number]", { number: key });
+		if (subject === "order")
+			return resolve("/(mobile)/(planner)/planner/[number]", { number: key });
 		if (subject === "customer")
-			return resolve("/(planner)/planner/customers/[code]", { code: key });
+			return resolve("/(mobile)/(planner)/planner/customers/[code]", { code: key });
 		return subjectHref(subject, { id: key, label: key });
 	}}
 />

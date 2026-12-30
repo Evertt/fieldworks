@@ -14,7 +14,7 @@ export default defineModule({
 	// Its figures are the partners' paid invoices.
 	requires: ["invoices"],
 	// A partner's own bonus, wallet and choice, in the customer portal.
-	portal: {
+	customer: {
 		label: m.partners_portal_label,
 		icon: AwardIcon,
 	},

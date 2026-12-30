@@ -47,6 +47,6 @@ async function linkTo({ type, page = type, target }: SubjectLink, audience: stri
 	if (page !== "order" || !(await mayRead({ type: page, id: target.id }))) return null;
 	const number = target.label;
 	return audience === "engineer"
-		? resolve("/(field)/my/[number]", { number })
-		: resolve("/(customer)/portal/orders/[number]", { number });
+		? resolve("/(mobile)/(engineer)/my/[number]", { number })
+		: resolve("/(mobile)/(customer)/portal/orders/[number]", { number });
 }

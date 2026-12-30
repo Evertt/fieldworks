@@ -21,8 +21,16 @@ import { generatedServerModules } from "#lib/server/modules/hooks.gen.ts";
 import { operations } from "#lib/server/undo/operations.ts";
 import { restoreDeletion } from "#lib/server/undo/restore.ts";
 import { undo } from "#routes/(app)/undo.remote.ts";
-import { getPortalOrder, getPortalOrders } from "#routes/(customer)/portal/client.remote.ts";
-import { addNote, getMyOrder, getMyWork, startWork } from "#routes/(field)/my/portal.remote.ts";
+import {
+	getPortalOrder,
+	getPortalOrders,
+} from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+import {
+	addNote,
+	getMyOrder,
+	getMyWork,
+	startWork,
+} from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
 import {
 	as,
 	call,

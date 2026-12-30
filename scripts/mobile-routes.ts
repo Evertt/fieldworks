@@ -16,16 +16,7 @@ import { APP_API } from "../src/lib/mobile-app.ts";
  * and the office's. Those are linked one by one: the app starts at `/` itself, so the dashboard, which
  * is there on the web, is at `/dashboard` (`dashboardHref` in `src/routes/office/office-nav.ts`).
  */
-const bundled = [
-	"+layout.svelte",
-	"+error.svelte",
-	"login",
-	"password",
-	"account",
-	"(field)",
-	"(customer)",
-	"(planner)",
-];
+const bundled = ["+layout.svelte", "+error.svelte", "login", "password", "account", "(mobile)"];
 
 /** Writes the folder anew and answers its path, relative to `root`. */
 export function linkMobileRoutes(root: string) {

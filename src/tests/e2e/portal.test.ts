@@ -292,7 +292,7 @@ describe("the engineer portal", () => {
 		expect(await field.inputValue()).toBe("");
 	});
 
-	// That it needs the engineer's own signature too is `routes/(field)/my/portal.spec.ts`'s.
+	// That it needs the engineer's own signature too is `routes/(mobile)/(engineer)/my/portal.spec.ts`'s.
 	test("completing with both drawn signatures stores the sign-off", async () => {
 		const { page } = app;
 		await page.getByLabel("Signed by").fill("Robin Customer");
@@ -451,7 +451,7 @@ describe("what a field engineer can't do", () => {
 			expect((await app.go(`/my/${others.number}`))?.status()).toBe(404);
 		});
 
-		// The other forms, and South's orders, are `routes/(field)/my/portal.spec.ts`'s.
+		// The other forms, and South's orders, are `routes/(mobile)/(engineer)/my/portal.spec.ts`'s.
 		test("by the id in the note form of their own order", async () => {
 			const { page } = app;
 			const { own, others: victim } = await orders();

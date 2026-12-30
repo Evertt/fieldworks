@@ -18,9 +18,12 @@ export interface Shell {
 	owns(routeId: string | null): boolean;
 }
 
-/** Whether `routeId` is in the route group `group`, e.g. `(field)`, a module's pages there too. */
-const inGroup = (routeId: string | null, group: string) =>
-	routeId?.startsWith(`/${group}/`) ?? false;
+/** Portal pages and module routes share this prefix. The planner uses office permissions. */
+export function portalOf(routeId: string | null | undefined) {
+	if (routeId?.startsWith("/(mobile)/(engineer)/")) return "engineer";
+	if (routeId?.startsWith("/(mobile)/(customer)/")) return "customer";
+	return undefined;
+}
 
 /** The QR codes' links (`/q/<token>`), which lead an engineer or a customer's contact into theirs. */
 const qrCode = (routeId: string | null) => routeId === "/q/[token]";
@@ -28,16 +31,16 @@ const qrCode = (routeId: string | null) => routeId === "/q/[token]";
 export const shells = {
 	// Everything but the customer portal: an office member may open the engineer portal too (to see
 	// what an engineer sees), and a path no route has is a 404 for them.
-	office: { name: "office", home: "/", owns: (routeId) => !inGroup(routeId, "(customer)") },
+	office: { name: "office", home: "/", owns: (routeId) => portalOf(routeId) !== "customer" },
 	engineer: {
 		name: "engineer",
 		home: "/my",
-		owns: (routeId) => inGroup(routeId, "(field)") || qrCode(routeId),
+		owns: (routeId) => portalOf(routeId) === "engineer" || qrCode(routeId),
 	},
 	customer: {
 		name: "customer",
 		home: "/portal",
-		owns: (routeId) => inGroup(routeId, "(customer)") || qrCode(routeId),
+		owns: (routeId) => portalOf(routeId) === "customer" || qrCode(routeId),
 	},
 } as const satisfies Record<ShellName, Shell>;
 

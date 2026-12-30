@@ -8,8 +8,8 @@
  */
 import { describe, expect, test } from "vite-plus/test";
 
-import { getClientUnitCondition } from "#modules/condition/client/client-condition.remote.ts";
 import { getUnitCondition } from "#modules/condition/condition.remote.ts";
+import { getClientUnitCondition } from "#modules/condition/customer/client-condition.remote.ts";
 import {
 	as,
 	call,

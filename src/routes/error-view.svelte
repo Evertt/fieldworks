@@ -57,7 +57,9 @@
 	const described = $derived(describeError(error, kind));
 	const disconnected = $derived(kind === "offline" || kind === "unreachable");
 	const missing = $derived(__MOBILE_BACKEND__ && disconnected);
-	const orderNumber = $derived(page.route.id === "/(field)/my/[number]" && page.params.number);
+	const orderNumber = $derived(
+		page.route.id === "/(mobile)/(engineer)/my/[number]" && page.params.number,
+	);
 
 	/** Whether there's a page to go back to (known once mounted). */
 	let canGoBack = $state(false);

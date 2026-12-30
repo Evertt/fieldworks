@@ -28,7 +28,7 @@
 		foot,
 		children,
 	}: {
-		/** The layout's route group, e.g. `/(field)`. */
+		/** The layout's route group, e.g. `/(mobile)/(engineer)`. */
 		group: string;
 		/** Under the phone on a desk's screen: whose pages these are. */
 		caption: string;

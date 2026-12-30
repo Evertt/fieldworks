@@ -61,17 +61,17 @@ interface ModuleParts {
 	 */
 	create?: { label: () => string };
 	/**
-	 * The entry of its page in the customer portal (`routes/(customer)/portal/+page.svelte`, e.g. the
+	 * The entry of its page in the customer portal (`routes/(mobile)/(customer)/portal/+page.svelte`, e.g. the
 	 * partner programme's bonus), which a module with that page has and one without hasn't: in the
 	 * portal's navigation for the tenants that have it, after the portal's own. Its label is a message
 	 * function, read when shown.
 	 */
-	portal?: { label: () => string; icon: Component };
+	customer?: { label: () => string; icon: Component };
 	/**
-	 * The tab of its page in the engineer portal (`routes/(field)/my/+page.svelte`, e.g. an engineer's
-	 * hours), as `portal` is for the customer portal's. A tab is narrow, so its label is a word.
+	 * The tab of its page in the engineer portal (`routes/(mobile)/(engineer)/my/+page.svelte`, e.g. an engineer's
+	 * hours), as `customer` is for the customer portal's. A tab is narrow, so its label is a word.
 	 */
-	field?: { label: () => string; icon: Component };
+	engineer?: { label: () => string; icon: Component };
 	/**
 	 * The order types the module makes orders of or works with (e.g. maintenance plans'), which a
 	 * tenant can't hide from the order form while the module is on (`requiredOrderTypes()` in
@@ -122,15 +122,15 @@ type PagesOf<Kind extends string> = {
  * (`routes/(app)/+page.svelte`, the sidebar's entry), the one that makes a record
  * (`routes/(app)/new/`, with `create` for its name in the office's search), its settings (`routes/(app)/settings/`, which
  * the organization's settings link to while it's on; every member reads it, managers change it),
- * its page in the customer portal (`routes/(customer)/portal/`, with `portal` for its entry) and its
- * page in the engineer portal (`routes/(field)/my/`, with `field` for its tab).
+ * its page in the customer portal (`routes/(mobile)/(customer)/portal/`, with `customer` for its entry) and its
+ * page in the engineer portal (`routes/(mobile)/(engineer)/my/`, with `engineer` for its tab).
  */
 export interface ModulePages {
 	home?: PagesOf<"home">;
 	create?: PagesOf<"create">;
 	settings?: PagesOf<"settings">;
-	portal?: PagesOf<"portal">;
-	field?: PagesOf<"field">;
+	customer?: PagesOf<"customer">;
+	engineer?: PagesOf<"engineer">;
 }
 
 /** Each module's pages (see `ModulePages`), by its id. */

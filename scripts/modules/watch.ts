@@ -3,7 +3,7 @@ import { relative } from "node:path";
 
 import type { Plugin } from "vite-plus";
 
-import { contributionFolders } from "./extensions.ts";
+import { contributionFolders, shellPoints } from "./extensions.ts";
 import { generateModules } from "./generate.ts";
 
 /** The folders of a module's whose files all are inputs: its routes, skeletons, messages, contributions. */
@@ -28,7 +28,7 @@ const labelFiles = /^src\/(?:lib|modules)\/(?!.*\/tests\/).*(?<!\.gen)\.ts$/;
  * arrays with `@labels` (`read` gives a file's text).
  */
 export function rerunsOn(event: string, path: string, read: (path: string) => string = () => "") {
-	if (pointFiles.test(path)) return true;
+	if (pointFiles.test(path) || shellPoints.some(({ file }) => file === path)) return true;
 	if (labelFiles.test(path) && read(path).includes("@labels")) return true;
 	if (!inputs.test(path)) return false;
 	if (event !== "change") return true;

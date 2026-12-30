@@ -73,7 +73,7 @@ credit it brought in, so SQL can add up what is available on a given day.
 
 It plugs in at `orders.saving` (the classification is saved with the order from the order form, as
 `modules.partnerProgramme`: a hyphenated id's key is in camel case) and `jobs.daily` (expiring
-credit), and the customer portal entry is the manifest's `portal`. It declares the
+credit), and the customer portal entry is the manifest's `customer`. It declares the
 `partner-programme.client.wallet` slot, which the parts shop fills with a link to the shop.
 
 - <SourceLink path="src/modules/partner-programme/module.ts">module.ts</SourceLink>: the manifest, and <SourceLink path="src/modules/partner-programme">the module's folder</SourceLink>.

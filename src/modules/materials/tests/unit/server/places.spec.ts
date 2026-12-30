@@ -5,12 +5,12 @@
 import { expect, test } from "vite-plus/test";
 
 import { countStock, relocateStock } from "#modules/materials/detail/stock.remote.ts";
-import { getMaterial } from "#modules/materials/material.remote.ts";
 import {
 	getFieldMaterials,
 	getMyPlaces,
 	saveFieldMaterials,
-} from "#modules/materials/portal/field-materials.remote.ts";
+} from "#modules/materials/engineer/field-materials.remote.ts";
+import { getMaterial } from "#modules/materials/material.remote.ts";
 import { getPlaceSettings, storePlace } from "#modules/materials/settings/places.remote.ts";
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {

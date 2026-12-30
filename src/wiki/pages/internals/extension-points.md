@@ -76,6 +76,9 @@ declared.
 other modules to use (`invoices.billableItems`). A record's slots, list columns and bulk actions
 are one call, `defineRecordPoints("orders", { … })`.
 
+The customer and engineer portals declare theirs in `src/lib/shells/customer/extensions.ts` and
+`src/lib/shells/engineer/extensions.ts`. Their slot IDs still start with `client.` and `portal.`.
+
 **Server-side points** go through a kernel. A module contributes in its `server/index.ts`:
 
 ```ts

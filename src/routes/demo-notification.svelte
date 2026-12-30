@@ -42,8 +42,8 @@
 			}
 			const { title, body, number, forEngineer } = about;
 			page = forEngineer
-				? resolve("/(field)/my/[number]", { number })
-				: resolve("/(planner)/planner/[number]", { number });
+				? resolve("/(mobile)/(engineer)/my/[number]", { number })
+				: resolve("/(mobile)/(planner)/planner/[number]", { number });
 			await followTaps();
 			if (await invoke<boolean>("show_demo_notification", { title, body, seconds })) {
 				toast.info(m.auth_demo_notification_coming({ count: formatNumber(seconds) }));

@@ -24,7 +24,7 @@ import {
 	reportSick,
 	recover,
 } from "#modules/workforce/workforce.remote.ts";
-import { getMyNotifications } from "#routes/(field)/notifications.remote.ts";
+import { getMyNotifications } from "#routes/(mobile)/(engineer)/notifications.remote.ts";
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,

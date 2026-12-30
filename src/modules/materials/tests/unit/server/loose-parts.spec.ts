@@ -6,6 +6,7 @@
 import { beforeAll, expect, test } from "vite-plus/test";
 
 import { getOrder } from "#lib/orders/order.remote.ts";
+import { getFieldMaterials } from "#modules/materials/engineer/field-materials.remote.ts";
 import {
 	deleteFieldPart,
 	deleteOfficePart,
@@ -13,7 +14,6 @@ import {
 	saveFieldPart,
 	saveOfficePart,
 } from "#modules/materials/loose/loose-parts.remote.ts";
-import { getFieldMaterials } from "#modules/materials/portal/field-materials.remote.ts";
 import {
 	as,
 	call,

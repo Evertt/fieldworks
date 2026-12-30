@@ -95,7 +95,7 @@ describe("a shell's chrome", () => {
 			offenders(app(), /from "[^"]*\/phone-frame\.svelte"/, [
 				"src/routes/phone-shell.svelte",
 				// Its pages have an app bar each, and print.
-				"src/routes/(customer)/+layout.svelte",
+				"src/routes/(mobile)/(customer)/+layout.svelte",
 			]),
 		).toEqual([]);
 	});

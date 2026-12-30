@@ -8,7 +8,7 @@
  */
 import { afterAll, beforeAll, expect, test, vi } from "vite-plus/test";
 
-import { getClientEnergy } from "#modules/energy/client/client-energy.remote.ts";
+import { getClientEnergy } from "#modules/energy/customer/client-energy.remote.ts";
 import { getEnergySites } from "#modules/energy/energy.remote.ts";
 import type { Period } from "#modules/energy/model.ts";
 import {

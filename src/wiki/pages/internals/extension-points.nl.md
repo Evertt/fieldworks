@@ -73,6 +73,9 @@ wordt gedeclareerd.
 een module declareert zijn eigen voor andere modules (`invoices.billableItems`). De slots,
 lijstkolommen en bulkacties van een record zijn één aanroep, `defineRecordPoints("orders", { … })`.
 
+Het klantportaal en het monteursportaal declareren hun punten in `src/lib/shells/customer/extensions.ts`
+en `src/lib/shells/engineer/extensions.ts`. De slot-ID’s beginnen nog steeds met `client.` en `portal.`.
+
 **Punten op de server** gaan via een kernel (het deel dat de modules aanroept). Een module draagt
 bij in zijn `server/index.ts`:
 

@@ -1,7 +1,7 @@
 <!--
 	@component
 	The checklists module's card on an order's page in the customer portal (`client.order`,
-	`#lib/client/extensions.ts`): each of the customer's units' completed checklist with its outcome,
+	`#lib/shells/customer/extensions.ts`): each of the customer's units' completed checklist with its outcome,
 	who completed it, its points and the remark for the customer; and, once the order is done, its
 	work order to print. Nothing for an order without completed checklists.
 -->
@@ -15,7 +15,7 @@
 	import { isDoneOrder } from "#lib/models.ts";
 
 	import { clientRejected } from "../../api/extensions.ts";
-	import { getClientOrderChecklists } from "../../client/client-checklists.remote.ts";
+	import { getClientOrderChecklists } from "../../customer/client-checklists.remote.ts";
 	import ChecklistPoints from "../../detail/checklist-points.svelte";
 	import { completerName } from "../../display.ts";
 	import { checklistLabels } from "../../labels.ts";
@@ -53,7 +53,7 @@
 					<Button
 						variant="outline"
 						size="sm"
-						href={resolve("/(customer)/(modules)/checklists/portal/work-orders/[number]", {
+						href={resolve("/(mobile)/(customer)/(modules)/checklists/portal/work-orders/[number]", {
 							number,
 						})}
 					>

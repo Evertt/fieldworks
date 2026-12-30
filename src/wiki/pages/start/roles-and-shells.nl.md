@@ -183,11 +183,11 @@ zijn leden beginnen, en waar de guard ze naartoe terugstuurt vanaf een pagina di
 een module in dezelfde route group meetellen). De guard is de controle die bij elke pagina
 meekijkt; een route group is een map met de routes van één omgeving.
 
-| Shell      | `home`    | Eigen routes                                                                   |
-| ---------- | --------- | ------------------------------------------------------------------------------ |
-| `office`   | `/`       | elke route behalve het klantportaal (een kantoormedewerker mag `/my` bekijken) |
-| `engineer` | `/my`     | de route group `(field)`, en de links van de QR-codes, `/q/[token]`            |
-| `customer` | `/portal` | de route group `(customer)`, en de links van de QR-codes                       |
+| Shell      | `home`    | Eigen routes                                                                    |
+| ---------- | --------- | ------------------------------------------------------------------------------- |
+| `office`   | `/`       | elke route behalve het klantportaal (een kantoormedewerker mag `/my` bekijken)  |
+| `engineer` | `/my`     | de route group `(mobile)/(engineer)`, en de links van de QR-codes, `/q/[token]` |
+| `customer` | `/portal` | de route group `(mobile)/(customer)`, en de links van de QR-codes               |
 
 **Welke shell een lid krijgt**, bepaalt `shellOf(roles)`, op basis van zijn rollen in de huidige
 organisatie: een lid met als enige teamrol `engineer` krijgt het monteursportaal, een lid met als
@@ -221,7 +221,7 @@ de app.
 De demoaccounts volgen dezelfde verdeling: Jan is medewerker (op kantoor), Lev monteur, Marieke
 klantcontact.
 
-- <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> en <code>shellOf()</code></SourceLink>
+- <SourceLink path="src/lib/auth/shells.ts" line={31}><code>shells</code> en <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">de rollen</SourceLink>, met <code>isFieldEngineer()</code> en
   <code>isCustomerContact()</code>
 - <SourceLink path="src/hooks.server.ts" line={171}><code>handleGuard</code></SourceLink>

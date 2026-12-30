@@ -21,12 +21,14 @@
 </script>
 
 <PhoneHeader
-	home={resolve("/(planner)/planner")}
+	home={resolve("/(mobile)/(planner)/planner")}
 	icon={CalendarIcon}
-	above={{ href: resolve("/(planner)/planner/more"), label: m.common_back() }}
+	above={{ href: resolve("/(mobile)/(planner)/planner/more"), label: m.common_back() }}
 	{me}
 	{viewAs}
-	other={me.engineer ? { label: m.portal_title(), href: resolve("/(field)/my") } : undefined}
+	other={me.engineer
+		? { label: m.portal_title(), href: resolve("/(mobile)/(engineer)/my") }
+		: undefined}
 	{bar}
 >
 	{#snippet actions()}

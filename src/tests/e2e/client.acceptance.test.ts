@@ -154,7 +154,7 @@ describe("accepting and rejecting", () => {
 	});
 
 	// What the portal shows of a planned order (the engineer by first name) is
-	// `routes/(customer)/portal/portal.spec.ts`'s; how statuses read, `client-status.spec.ts`'s.
+	// `routes/(mobile)/(customer)/portal/portal.spec.ts`'s; how statuses read, `client-status.spec.ts`'s.
 	test("the customer sees the outcome in their portal", async () => {
 		const rejected = (await reports()).find(
 			(each) => each.customer === "Riedel B.V." && each.status === "cancelled",

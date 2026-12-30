@@ -25,10 +25,10 @@ import {
 	getFieldPointDefect,
 	removeFieldPointPhoto,
 	saveFieldPointDefectForm,
-} from "#modules/condition/portal/field-condition.remote.ts";
+} from "#modules/condition/engineer/field-condition.remote.ts";
 import { recordChecklistConditions } from "#modules/condition/server/conditions.ts";
-import { GET } from "#routes/(field)/(modules)/condition/photos/[id]/+server.ts";
-import { startWork } from "#routes/(field)/my/portal.remote.ts";
+import { GET } from "#routes/(mobile)/(engineer)/(modules)/condition/photos/[id]/+server.ts";
+import { startWork } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,
@@ -132,7 +132,7 @@ async function photo(actor: Actor | null, id: string) {
 		try {
 			const response = await GET({
 				params: { id },
-				route: { id: "/(field)/(modules)/condition/photos/[id]" },
+				route: { id: "/(mobile)/(engineer)/(modules)/condition/photos/[id]" },
 			} as never);
 			return { status: response.status, type: response.headers.get("content-type") };
 		} catch (error) {

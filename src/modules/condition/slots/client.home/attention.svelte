@@ -1,7 +1,7 @@
 <!--
 	@component
 	The condition module's card on the customer portal's home (`client.home`,
-	`#lib/client/extensions.ts`): the customer's units that are critical or need attention, worst
+	`#lib/shells/customer/extensions.ts`): the customer's units that are critical or need attention, worst
 	first, each with its advice, linking to the unit, and its components with their condition and
 	advice, as rows of a phone app's list. Nothing while none does.
 -->
@@ -11,7 +11,7 @@
 	import { unitTitle } from "#lib/equipment/index.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
 
-	import { getClientAttention } from "../../client/client-condition.remote.ts";
+	import { getClientAttention } from "../../customer/client-condition.remote.ts";
 	import ScoreBadge from "../../ui/score-badge.svelte";
 	import StatusBadge from "../../ui/status-badge.svelte";
 
@@ -33,7 +33,9 @@
 				{#each data.units as unit (unit.id)}
 					<li class="flex flex-col">
 						<a
-							href={resolve("/(customer)/portal/equipment/[serial]", { serial: unit.serialNumber })}
+							href={resolve("/(mobile)/(customer)/portal/equipment/[serial]", {
+								serial: unit.serialNumber,
+							})}
 							class="flex min-h-14 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent"
 							data-unit={unit.serialNumber}
 						>

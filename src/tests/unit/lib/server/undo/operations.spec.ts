@@ -48,7 +48,7 @@ test("each activity reader has a decision about reversed changes", () => {
 		"routes/notifications/[id]/+server.ts": "the page of a record, whatever happened to it since",
 		"modules/condition/server/history.ts": "omit reversed completions",
 		"modules/docks/board/board.remote.ts": "only door alerts and escalations, never undoable",
-		"routes/(customer)/portal/client.remote.ts":
+		"routes/(mobile)/(customer)/portal/client.remote.ts":
 			"only field departures feed the portal timeline, never undoable",
 		"lib/server/activity/version.ts": "omit both for the newest effective version",
 		"lib/server/undo/run.ts": "count every entry made by apply",

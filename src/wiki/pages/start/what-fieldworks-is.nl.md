@@ -71,11 +71,11 @@ De code is ingedeeld naar wie er eigenaar van is:
   module; een module voegt iets toe aan de kern via extension points (plekken waar de kern ruimte
   laat voor modules).
 - De drie **shells** zijn route groups (mappen met de routes van één omgeving): `(app)` voor
-  het kantoor, `(field)/my` voor de monteurs en `(customer)/portal` voor klanten. In
+  het kantoor, `(mobile)/(engineer)/my` voor de monteurs en `(mobile)/(customer)/portal` voor klanten. In
   `src/lib/auth/shells.ts` staat waar elke shell begint en welke pagina's erbij horen.
 - Organisaties zijn eigenaar van alle bedrijfsgegevens. Elke query op een tenant-tabel is beperkt
   tot de ingelogde organisatie, en elke wijziging komt in het activiteitenlog.
 
 <DocsPointer doc="docs/agents/structure.md" section="Where files go" />
 
-Bron: <SourceLink path="src/lib/auth/shells.ts" line={28} symbol="shells">de shells</SourceLink>, <SourceLink path="src/lib/modules/manifests.ts">de modulemanifesten</SourceLink>.
+Bron: <SourceLink path="src/lib/auth/shells.ts" line={31} symbol="shells">de shells</SourceLink>, <SourceLink path="src/lib/modules/manifests.ts">de modulemanifesten</SourceLink>.

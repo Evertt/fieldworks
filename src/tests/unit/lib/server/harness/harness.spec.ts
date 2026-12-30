@@ -28,8 +28,8 @@ import {
 import { forMembers } from "#lib/server/remote-functions.ts";
 import { getTheme, setTheme } from "#lib/themes/theme.remote.ts";
 import { watchShell } from "#routes/(app)/shell.remote.ts";
-import { getPortalHome } from "#routes/(customer)/portal/client.remote.ts";
-import { getMyWork } from "#routes/(field)/my/portal.remote.ts";
+import { getPortalHome } from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+import { getMyWork } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
 import {
 	as,
 	asSystem,

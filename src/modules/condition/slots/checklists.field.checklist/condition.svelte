@@ -11,12 +11,16 @@
 	import { toast } from "svelte-sonner";
 
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
-	import { signedRows, visitForm, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
+	import {
+		signedRows,
+		visitForm,
+		watchSignedWork,
+	} from "#lib/shells/engineer/visit-edits.svelte.ts";
 
 	import {
 		adviseFieldConditionForm,
 		getFieldCondition,
-	} from "../../portal/field-condition.remote.ts";
+	} from "../../engineer/field-condition.remote.ts";
 	import ScoreBadge from "../../ui/score-badge.svelte";
 
 	let {

@@ -14,8 +14,8 @@
 
 	import TabBar, { at, type Tab, under } from "#lib/shells/tab-bar.svelte";
 
-	const home = resolve("/(planner)/planner");
-	const more = resolve("/(planner)/planner/more");
+	const home = resolve("/(mobile)/(planner)/planner");
+	const more = resolve("/(mobile)/(planner)/planner/more");
 
 	// An order's page is reached from any tab, and marks none.
 	const tabs = $derived<Tab[]>([
@@ -29,19 +29,19 @@
 		{
 			id: "day",
 			label: m.portal_planner_day(),
-			href: resolve("/(planner)/planner/day"),
+			href: resolve("/(mobile)/(planner)/planner/day"),
 			icon: CalendarIcon,
 		},
 		{
 			id: "orders",
 			label: m.orders_title(),
-			href: resolve("/(planner)/planner/search"),
+			href: resolve("/(mobile)/(planner)/planner/search"),
 			icon: ClipboardListIcon,
 		},
 		{
 			id: "customers",
 			label: m.customers_title(),
-			href: resolve("/(planner)/planner/customers"),
+			href: resolve("/(mobile)/(planner)/planner/customers"),
 			icon: BuildingIcon,
 		},
 		{

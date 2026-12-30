@@ -67,7 +67,7 @@
 					{#if data.credit > 0 && part.orderable && part.availability !== "on_request"}
 						<Button
 							class="w-full"
-							href="{resolve('/(customer)/(modules)/parts-shop/portal')}?add={part.id}"
+							href="{resolve('/(mobile)/(customer)/(modules)/parts-shop/portal')}?add={part.id}"
 							data-order-in-shop
 						>
 							<ShoppingCartIcon data-icon="inline-start" />

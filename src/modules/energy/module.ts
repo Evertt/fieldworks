@@ -16,7 +16,7 @@ export default defineModule({
 	// The orders an alert is made into: a repair of its door's unit, else a survey (`server/alerts.ts`).
 	orderTypes: ["repair", "survey"],
 	// The customer's own sites' energy, read-only, in the customer portal.
-	portal: {
+	customer: {
 		label: m.energy_portal_label,
 		icon: ZapIcon,
 	},

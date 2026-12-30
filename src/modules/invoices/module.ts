@@ -10,7 +10,7 @@ export default defineModule({
 	description: m.invoices_module_description,
 	icon: ReceiptTextIcon,
 	create: { label: m.invoices_new },
-	portal: { label: m.invoices_title, icon: ReceiptTextIcon },
+	customer: { label: m.invoices_title, icon: ReceiptTextIcon },
 	subjects: invoicesSubjects,
 	actions: invoicesActions,
 	orderStatuses: ["invoiced"],

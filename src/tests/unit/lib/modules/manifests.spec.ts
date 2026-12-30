@@ -67,8 +67,8 @@ test.each(modules)(
 			);
 		}
 		const manifest: AppModule = modules.find((module) => module.id === id)!;
-		expect(Boolean(manifest.portal)).toBe(Boolean(modulePages[id].portal));
-		expect(Boolean(manifest.field)).toBe(Boolean(modulePages[id].field));
+		expect(Boolean(manifest.customer)).toBe(Boolean(modulePages[id].customer));
+		expect(Boolean(manifest.engineer)).toBe(Boolean(modulePages[id].engineer));
 	},
 );
 

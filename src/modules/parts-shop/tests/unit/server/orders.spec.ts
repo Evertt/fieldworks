@@ -15,7 +15,7 @@ import {
 	getClientShopOrder,
 	getClientShopOrders,
 	placeClientShopOrder,
-} from "#modules/parts-shop/client/client-shop.remote.ts";
+} from "#modules/parts-shop/customer/client-shop.remote.ts";
 import {
 	getShopOrder,
 	getShopOrderCounts,

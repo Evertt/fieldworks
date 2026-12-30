@@ -15,7 +15,7 @@ import { moduleIds } from "#lib/modules/ids.ts";
 import { operations } from "#lib/server/undo/operations.ts";
 import { restoreDeletion } from "#lib/server/undo/restore.ts";
 import { undo } from "#routes/(app)/undo.remote.ts";
-import { getPortalUnit } from "#routes/(customer)/portal/client.remote.ts";
+import { getPortalUnit } from "#routes/(mobile)/(customer)/portal/client.remote.ts";
 import {
 	as,
 	call,

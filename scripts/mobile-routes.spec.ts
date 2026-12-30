@@ -26,11 +26,11 @@ test("links the portals, the office, signing in and the app's own routes, and no
 			"account",
 			"login",
 			"password",
-			"(field)",
+			"(mobile)/(engineer)",
 			"(app)/(dashboard)",
 			"(app)/orders",
-			"(customer)",
-			"(planner)",
+			"(mobile)/(customer)",
+			"(mobile)/(planner)",
 			"(ops)",
 		]) {
 			mkdirSync(join(root, "src/routes", folder), { recursive: true });
@@ -46,9 +46,7 @@ test("links the portals, the office, signing in and the app's own routes, and no
 		expect(readdirSync(target).sort()).toEqual(
 			[
 				"(app)",
-				"(customer)",
-				"(field)",
-				"(planner)",
+				"(mobile)",
 				"+error.svelte",
 				"+layout.svelte",
 				"account",
@@ -57,6 +55,11 @@ test("links the portals, the office, signing in and the app's own routes, and no
 				"q",
 			].sort(),
 		);
+		expect(readdirSync(join(target, "(mobile)")).sort()).toEqual([
+			"(customer)",
+			"(engineer)",
+			"(planner)",
+		]);
 		// The app starts at `/` itself, where the web has the dashboard.
 		expect(readdirSync(join(target, "(app)")).sort()).toEqual(["dashboard", "orders"]);
 		expect(existsSync(join(target, "(app)/dashboard"))).toBe(true);

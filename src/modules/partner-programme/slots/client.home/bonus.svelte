@@ -12,9 +12,9 @@
 
 	import Callout from "#lib/components/callout.svelte";
 
-	import { getClientPartner } from "../../client/client-partner.remote.ts";
-	import ClientStatus from "../../client/client-status.svelte";
-	import ClientWallet from "../../client/client-wallet.svelte";
+	import { getClientPartner } from "../../customer/client-partner.remote.ts";
+	import ClientStatus from "../../customer/client-status.svelte";
+	import ClientWallet from "../../customer/client-wallet.svelte";
 
 	const data = $derived(await getClientPartner());
 </script>
@@ -37,7 +37,7 @@
 					<Button
 						variant="outline"
 						class="w-full"
-						href={resolve("/(customer)/(modules)/partner-programme/portal")}
+						href={resolve("/(mobile)/(customer)/(modules)/partner-programme/portal")}
 					>
 						{m.partners_client_view_programme()}
 						<ArrowRightIcon data-icon="inline-end" />

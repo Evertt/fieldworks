@@ -6,7 +6,7 @@ import { date, recordId, wholeIn } from "#lib/schema.ts";
 import { live, readAt } from "#lib/server/live.ts";
 
 import { placeFields } from "./place.ts";
-import { command, field, query } from "./remote-functions.ts";
+import { command, forEngineers, query } from "./remote-functions.ts";
 import { visitsOn } from "./server/day.ts";
 import { chooseSharing, keepPosition, ownSharing, positions } from "./server/positions.ts";
 
@@ -42,10 +42,10 @@ export const placeSite = command(
 );
 
 /** Whether the signed-in engineer shares where they are. */
-export const getSharing = field.query(ownSharing);
+export const getSharing = forEngineers.query(ownSharing);
 
 /** The signed-in engineer starts sharing where they are, or stops (`null`). */
-export const setSharing = field.command(v.nullable(v.object(placeFields)), async (place) => {
+export const setSharing = forEngineers.command(v.nullable(v.object(placeFields)), async (place) => {
 	await chooseSharing(place);
 	await getSharing().refresh();
 });
@@ -54,7 +54,7 @@ export const setSharing = field.command(v.nullable(v.object(placeFields)), async
  * Where the signed-in engineer is, as they open their work: kept only while they share it. Tells a
  * page that didn't know yet that they stopped.
  */
-export const sendPosition = field.command(v.object(placeFields), async (place) => {
+export const sendPosition = forEngineers.command(v.object(placeFields), async (place) => {
 	await keepPosition(place);
 	await getSharing().refresh();
 });

@@ -176,11 +176,11 @@ members start, and where the guard sends them back to from a page that isn't the
 `owns(routeId)` (which pages are theirs, by SvelteKit's route id, so a module's pages in the same
 route group count).
 
-| Shell      | `home`    | Owns                                                                     |
-| ---------- | --------- | ------------------------------------------------------------------------ |
-| `office`   | `/`       | every route but the customer portal (an office member may look at `/my`) |
-| `engineer` | `/my`     | the `(field)` route group, and the QR codes' links `/q/[token]`          |
-| `customer` | `/portal` | the `(customer)` route group, and the QR codes' links                    |
+| Shell      | `home`    | Owns                                                                        |
+| ---------- | --------- | --------------------------------------------------------------------------- |
+| `office`   | `/`       | every route but the customer portal (an office member may look at `/my`)    |
+| `engineer` | `/my`     | the `(mobile)/(engineer)` route group, and the QR codes' links `/q/[token]` |
+| `customer` | `/portal` | the `(mobile)/(customer)` route group, and the QR codes' links              |
 
 **Which shell a member gets** is `shellOf(roles)`, from their roles in the current organization:
 a member whose only team role is `engineer` gets the engineer portal, one whose only role is
@@ -208,7 +208,7 @@ package where there's none, and opens only the app's own `/q/<token>` links.
 The demo accounts are the same split: Jan is a member (office), Lev is an engineer, Marieke a
 customer's contact.
 
-- <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> and <code>shellOf()</code></SourceLink>
+- <SourceLink path="src/lib/auth/shells.ts" line={31}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and
   <code>isCustomerContact()</code>
 - <SourceLink path="src/hooks.server.ts" line={171}><code>handleGuard</code></SourceLink>

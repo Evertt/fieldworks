@@ -13,7 +13,7 @@
 
 {#if available > 0}
 	<Button
-		href={resolve("/(customer)/(modules)/parts-shop/portal")}
+		href={resolve("/(mobile)/(customer)/(modules)/parts-shop/portal")}
 		class="w-full"
 		data-spend-credit
 	>

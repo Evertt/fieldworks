@@ -1,7 +1,7 @@
 <!--
 	@component
 	The checklists module's card on a unit's page in the customer portal (`client.unit`,
-	`#lib/client/extensions.ts`): its completed checklists, newest first, each linking to its order.
+	`#lib/shells/customer/extensions.ts`): its completed checklists, newest first, each linking to its order.
 	Its inspection status and validity are its fact in the unit's card (`client.unit.facts`).
 	Nothing before the first is completed.
 -->
@@ -10,7 +10,7 @@
 
 	import { formatDate } from "#lib/i18n/index.ts";
 
-	import { getClientUnitInspection } from "../../client/client-checklists.remote.ts";
+	import { getClientUnitInspection } from "../../customer/client-checklists.remote.ts";
 	import { checklistLabels } from "../../labels.ts";
 	import OutcomeBadge from "../../ui/outcome-badge.svelte";
 
@@ -31,7 +31,7 @@
 				{#each completed as checklist (checklist.id)}
 					<li>
 						<a
-							href={resolve("/(customer)/portal/orders/[number]", {
+							href={resolve("/(mobile)/(customer)/portal/orders/[number]", {
 								number: checklist.order.number,
 							})}
 							class="flex min-h-14 items-center justify-between gap-2 px-3 py-2.5 text-[0.9375rem] hover:bg-muted/50"

@@ -1,4 +1,4 @@
-// Customers' contacts who sign in to the customer portal (`src/routes/(customer)/portal`), and the
+// Customers' contacts who sign in to the customer portal (`src/routes/(mobile)/(customer)/portal`), and the
 // orders they report there (`order_request`, see `#lib/server/auth/customer.ts`).
 import { foreignKey, index, integer, primaryKey, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 

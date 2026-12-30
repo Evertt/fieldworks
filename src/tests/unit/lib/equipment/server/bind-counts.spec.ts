@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 
 import { engineerUnits, readLocation, readUnits } from "#lib/equipment/server/index.ts";
 import { db } from "#lib/server/db/index.ts";
-import { getMyLocation, getMyUnit } from "#routes/(field)/my/places.remote.ts";
+import { getMyLocation, getMyUnit } from "#routes/(mobile)/(engineer)/my/places.remote.ts";
 import { as, data, north, organizationId, rows } from "#unit/lib/server/harness/index.ts";
 
 /** The most one statement may bind in these specs: well under `maxParameters`, 100. */
