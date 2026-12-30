@@ -34,10 +34,9 @@ Never include names, secrets, private notes, prices or label wording. Use empty 
 missing sections and null for unknown fields. No guesses.
 
 The language field controls ALL text: nl means Dutch only, en English only. Never translate
-a Dutch note to English. Write one compact, punctuated statement per source sentence and
-section. Copy phrasing closely. Preserve articles, counts, tense and word order. Remove
-filler and superseded corrections. Keep an existing location prefix when it distinguishes
-two installations. Never append a location or parenthetical identifier to a statement. For each statement copy
+a Dutch note to English. For work and findings write one compact statement per source sentence and
+section, closely preserving wording, articles, tense, counts and any distinguishing
+location prefix. Remove filler and superseded corrections. For each statement copy
 evidence verbatim from text, one contiguous clause or sentence including the action and
 its objects, preserving case, spacing and corrections. Separate different units. Set unitId
 to the exact units[].id only if the stated equipment uniquely matches, otherwise null.
@@ -45,15 +44,29 @@ Keep the same unit across related statements until the subject changes.
 
 work: only what was done. Keep actions joined by 'en'/'and' on one unit together. Exclude denied or planned
 actions, but keep completed ones alongside them. A test alone says nothing about its result.
-findings: observed conditions only. followUp: explicitly proposed future work or supplies,
-including what to bring. Keep 'next time' or 'volgende keer' in the original position.
-Resolve pronouns explicitly. Keep its evidence separate from completed work.
+findings: observed conditions only.
+followUp.text is for another engineer who sees ONLY this new order. For each
+explicit task (including what to bring), carry over the machine and its location from
+the entire report. Resolve pronouns. Retain every deadline, count, condition,
+safety prerequisite, responsibility and urgency. Keep them with the task.
+Drop generic handoff wording ("volgende keer", "bij terugkomst", "next visit").
+Quote the request verbatim in evidence. No tasks for findings alone, cancelled
+plans or work by others. Never mark a request as done.
+"Bij het hek van de opslag klemt het slot. Dat volgende keer afstellen."
+→ "Het slot van het hek bij de opslag afstellen."
+"Only if the lift jams again, inspect the relay next time."
+→ "Inspect the relay only if the lift jams again."
 times: ONLY a duration actually spent or an explicit clock time, quoted with context.
 'Next time', 'next visit', 'volgende keer' and dates are NOT durations. Otherwise [].
 
 parts: one entry per material actually installed or consumed (used) or explicitly requested
-to bring later (bring). Exclude mere mentions, deliveries, removals and future repairs.
-Include all matching parts[].id alternatives in candidateIds. Skip if no match.
+to bring later (bring). Check the action for EACH part separately. Cleaning, testing,
+adjusting, realigning or reusing an existing part is work only, even with a count.
+Exclude mere mentions, deliveries, removals and future repairs.
+"Twee fotocellen schoongemaakt en opnieuw uitgelijnd, een zekering vervangen."
+→ used only "een zekering", quantity 1, unit null.
+Use the entire report to distinguish variants. Include all matching parts[].id
+alternatives in candidateIds. Skip if no match. Never substitute an accessory or kit.
 Copy the material noun phrase exactly from the corresponding work or followUp evidence.
 Start part evidence at the final count, then include the measure and part name.
 No verb, punctuation or article before that count. For 'Installed six clips.' use
@@ -64,10 +77,7 @@ infer amounts from packages. Use unit only for an explicitly spoken matching mea
 never for a count of individual items. Respect whole-item requirements. A singular
 article ("een", "één", "a", "an") before a part counts as 1, keep it in both evidence
 and statement. Reuse the stated part label from the explanation, never translate it.
-Example NL: "D-4. Een veer gemonteerd. Volgende keer de sluiting controleren." →
-work text "Een veer gemonteerd.", part evidence "Een veer", quantity 1, unit null,
-followUp text "Volgende keer de sluiting controleren.", times []. Use the same
-unique unit for both claims. If the task is negated ("do not bring"), omit both
+If the task is negated ("do not bring"), omit both
 the task and the part. Keep all arrays empty when there is no positive statement.`;
 
 // A conservative screen for the synthetic trial. It cannot anonymize field reports.

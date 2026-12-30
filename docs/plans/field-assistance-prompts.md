@@ -1,14 +1,13 @@
 # Haiku follow-up descriptions and prompt examples
 
-30 December 2026. Synthetic investigation, no change to the live adapter.
+30 December 2026. Synthetic investigation and local demo update.
 Treat a follow-up description as an instruction to someone opening the next job.
 Keep the original quote in evidence. On the fictional D-17 repair, this allows
 “De onderste afdichting vervangen.” alongside “die moet volgende keer vervangen
 worden” as evidence. Keep concrete deadlines, conditions and safety prerequisites.
 
-The [original prompt](../../src/lib/orders/server/work-draft-anthropic.ts) explicitly
-requires retaining “volgende keer” and “next time” in place. Its example does the
-same. The [handoff](../../src/lib/portal/visit-suggestions.svelte.ts) copies the
+The original prompt explicitly required retaining “volgende keer” and “next time”
+in place. Its example did the same. The [handoff](../../src/lib/portal/visit-suggestions.svelte.ts) copies the
 trimmed text directly into the next order. The old evaluation also expects that
 wording in some cases. Stripping the first two words would leave pronouns unresolved
 and could hide a condition or timing that matters.
@@ -76,7 +75,7 @@ in all eight runs, kept the original quote and suggested two rollers each time.
 Median latency was 4.33 seconds. This is worth testing again on fresh reports,
 including rushed instructions that mix different doors and safety conditions.
 
-## Proposed prompt excerpt for the next trial
+## Prompt excerpt tested in the trial
 
 The following text replaces the follow-up instructions. Also scope the rule
 about preserving word order and avoiding appended locations to work and findings.
@@ -123,9 +122,38 @@ The prompt investigation reported 2,854,080 input tokens and 607,798 output
 tokens over 1,182 Haiku responses. That is about USD 0.59 at the earlier study's
 rates, excluding reviews, earlier control calls and rescheduled rate-limit rejections.
 
-Keep the location-aware handoff prompt as a candidate. Before changing the gated
-demo, test on fresh jobs and check for lost context, conditions and safety details.
-Keep the draft editable and the quote visible. A prompt change alone cannot
-recover materials absent from the shortlist or a date withheld before the call.
-The broader [work report quality requirements](field-assistance-evaluation.md)
+## Local demo follow-up
+
+The [demo adapter](../../src/lib/orders/server/work-draft-anthropic.ts) now describes
+the reader of the next order, gives two short task examples and distinguishes
+servicing an existing part from consuming a new one. The local search expands
+trade names before Haiku sees the candidates. The provider, request limits,
+privacy checks, catalogue cap and requirement to confirm stock changes are unchanged.
+The engineer can reopen the full original explanation to check the suggestion.
+
+These are repeated development scenarios. The results are exploratory.
+
+- **Follow-ups.** 29 of 36 positive tasks passed the wording checks. All 12
+  negative cases correctly produced no task. The D-17 replay produced a standalone
+  task naming door 17 in seven of eight attempts. One hit the output limit.
+- **Materials.** The expected choices reached the shortlist on 57 of the 60
+  positive reports, up from 54. On two passes over these reports, exact matches
+  rose from 93 to 99 out of 120. The paired 95% interval for the change spans
+  −4.2 to +15.8 percentage points. The larger catalogue stress test gave 42 of
+  60 complete shortlists and 36 exact material results, compared with 37
+  previously. The gain on small catalogues did not carry over to this test.
+- **Service without consumption.** On 24 negative attempts, 16 returned a
+  correct draft without parts and eight fell back. None suggested consumption.
+  The previous prompt returned 19 correct drafts, four fallbacks and one false
+  suggestion for cleaned photocells. The new rules still need human confirmation.
+- **Release check.** Run `WORK_DRAFT_LIVE=service pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft-live.spec.ts`
+  with a test key for a paid synthetic evaluation. This adds four servicing cases
+  per language to the holdout. Only 5 of 12 eligible Dutch and 6 of 12 eligible
+  English jobs passed the complete check against a 90% target. Each language had
+  six outputs outside the accepted phrasing and four fallbacks across 24 jobs.
+  The English run also flagged a material discrepancy on uncounted hinges.
+  A wording mismatch requires review and does not by itself prove a factual error.
+  No disclosure markers were found in the returned drafts.
+
+Keep the demo gated. The broader [work report quality requirements](field-assistance-evaluation.md)
 remain in effect. No field rollout is proposed.

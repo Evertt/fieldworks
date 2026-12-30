@@ -94,9 +94,8 @@ async function candidates(runner: Runner, { id, text }: Explanation) {
 	const listed =
 		(await listedUnitsOf([id], { tx: runner, where: await visibleOrNone("equipment") })).get(id) ??
 		[];
-	const words = [...new Set(text.toLowerCase().match(/[\p{L}\p{N}-]+/gu))].filter(
-		(word) => word.length <= 48 && (word.length >= 4 || /\d/.test(word)),
-	);
+	// Keep word order for catalogue phrases such as “wire rope”.
+	const words = text.toLowerCase().match(/[\p{L}\p{N}-]+/gu) ?? [];
 	const matches = (
 		await collect(draftParts, { runner, words, limit: workDraftCandidateLimit })
 	).flat();

@@ -1,4 +1,9 @@
 <script lang="ts">
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
+	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+	import ClockIcon from "@lucide/svelte/icons/clock";
+	import SparklesIcon from "@lucide/svelte/icons/sparkles";
+	import XIcon from "@lucide/svelte/icons/x";
 	import { onDestroy } from "svelte";
 	import { SvelteMap } from "svelte/reactivity";
 
@@ -34,6 +39,7 @@
 	let text = $state("");
 	let unapplied = $state(false);
 	let pending = $state(false);
+	let applied = $state(false);
 	let failed = $state(false);
 	let proposal = $state.raw<Proposal>();
 	// Keep the receipt if correcting the explanation yields the same task in a new position.
@@ -71,6 +77,8 @@
 	});
 
 	function dismiss() {
+		open = true;
+		applied = false;
 		requestId++;
 		unapplied = false;
 		pending = false;
@@ -110,10 +118,11 @@
 				result.work.length ||
 				result.followUp.length ||
 				result.times.length ||
-				result.findings.length ||
+				result.findings.some((item) => item.unitId !== null) ||
 				result.parts.length
 			) {
 				proposal = result;
+				open = false;
 				suggestions.offer(result);
 			}
 		});
@@ -123,109 +132,147 @@
 	}
 </script>
 
-<!-- Outside the report form and omitted from bug recordings. Closing keeps the original wording. -->
-<details bind:open class="mb-3 border-b" data-private>
-	<summary class="cursor-pointer py-3 font-medium text-primary">{m.portal_explain()}</summary>
-	<div class="flex flex-col gap-3 pb-3 wrap-anywhere">
-		<FormField
-			label={m.portal_explain_input()}
-			issues={undefined}
-			description={m.portal_explain_hint()}
-		>
-			{#snippet children({ id })}
-				<Textarea
-					bind:ref={input}
-					{id}
-					autocomplete="off"
-					maxlength={limit}
-					rows={3}
-					bind:value={
-						() => text,
-						(value) => {
-							dismiss();
-							text = value;
-							unapplied = !!value.trim();
-						}
+<!-- The original remains editable, but the engineer reads each suggestion only once. -->
+<div class="mb-3 border-b wrap-anywhere" data-private>
+	<div class="relative">
+		<details bind:open class="group">
+			<summary
+				{@attach (summary) => {
+					if (
+						proposal &&
+						(document.activeElement === document.body ||
+							summary.closest("details")?.contains(document.activeElement))
+					) {
+						summary.focus({ preventScroll: true });
 					}
-				/>
-			{/snippet}
-		</FormField>
-		{#each requests as [key, request] (key)}
-			{#if request.number && !followUpKeys.includes(key)}
-				<p role="status" class="text-sm">
-					<strong>{m.orders_follow_saved()} · {request.number}</strong> · {request.description}
-				</p>
-			{/if}
-		{/each}
-		{#if proposal}
-			{#if paragraph}
-				<section class="flex flex-col gap-2">
-					<h3 class="font-medium">{m.portal_explain_proposed()}</h3>
-					<p class="whitespace-pre-wrap">{paragraph}</p>
-					<p class="text-sm text-muted-foreground">
-						{proposal.work.map((item) => "“" + item.evidence + "”").join(" ")}
-					</p>
-					{#if paragraph.length > 1000}
-						<p role="status" class="text-sm">{m.portal_explain_long()}</p>
-					{:else}
-						<Button
-							type="button"
-							class="h-auto min-h-12 whitespace-normal"
-							disabled={disabled || paragraph === current}
-							onclick={() => {
-								onapply(paragraph);
-								unapplied = false;
-							}}>{current ? m.portal_explain_replace() : m.portal_explain_apply()}</Button
-						>
+				}}
+				class={[
+					"flex min-h-12 cursor-pointer list-none items-center gap-2 font-medium text-primary [&::-webkit-details-marker]:hidden",
+					proposal && "pr-12",
+				]}
+			>
+				<SparklesIcon class="size-4 shrink-0" />
+				{proposal ? m.portal_explain_edit() : m.portal_explain()}
+				<ChevronDownIcon class="size-4 shrink-0 group-open:rotate-180" />
+			</summary>
+			<div class="flex flex-col gap-2 pb-3">
+				<FormField
+					label={m.portal_explain_input()}
+					issues={undefined}
+					description={m.portal_explain_hint()}
+					class="[&>label]:sr-only"
+				>
+					{#snippet children({ id })}
+						<Textarea
+							bind:ref={input}
+							{id}
+							autocomplete="off"
+							maxlength={limit}
+							rows={3}
+							bind:value={
+								() => text,
+								(value) => {
+									dismiss();
+									text = value;
+									unapplied = !!value.trim();
+								}
+							}
+						/>
+					{/snippet}
+				</FormField>
+				{#if !proposal}
+					{#if failed}
+						<p role="status" class="text-sm">{m.portal_explain_failed()}</p>
 					{/if}
-				</section>
-			{/if}
-			{#if proposal.followUp.length}
-				<section class="flex flex-col gap-2">
-					<h3 class="font-medium">{m.portal_explain_next()}</h3>
-					{#each proposal.followUp as item, i (i)}
-						<p>{item.text}</p>
-						<p class="text-sm text-muted-foreground">“{item.evidence}”</p>
-						{const key = $derived(followUpKeys[i])}
-						{const number = $derived(requests.get(key)?.number)}
-						{#if number}
-							<p role="status" class="text-sm font-medium">
-								{m.orders_follow_saved()} · {number}
-							</p>
-						{:else}
-							<Button
-								type="button"
-								class="h-auto min-h-12 whitespace-normal"
-								variant="outline"
-								onclick={() => requestFollowUp(i, key)}>{m.orders_follow_up()}</Button
-							>
-						{/if}
-					{/each}
-				</section>
-			{/if}
-			{#if proposal.times.length}
-				<p class="text-sm">{proposal.times.join(" ")} {m.portal_explain_time()}</p>
-			{/if}
+					<Button
+						type="button"
+						class="h-auto min-h-12 whitespace-normal"
+						disabled={!text.trim() || pending}
+						onclick={suggest}
+					>
+						{#if pending}<Spinner data-icon="inline-start" />{/if}
+						{m.portal_explain_suggest()}
+					</Button>
+				{/if}
+			</div>
+		</details>
+		{#if proposal}
 			<Button
 				type="button"
 				variant="ghost"
-				class="h-auto min-h-12 whitespace-normal"
-				onclick={dismiss}>{m.portal_explain_dismiss()}</Button
+				size="icon-lg"
+				class="absolute top-0 right-0 size-12"
+				aria-label={m.portal_explain_dismiss()}
+				onclick={dismiss}><XIcon /></Button
 			>
-		{:else}
-			{#if failed}
-				<p role="status" class="text-sm">{m.portal_explain_failed()}</p>
-			{/if}
-			<Button
-				type="button"
-				class="h-auto min-h-12 whitespace-normal"
-				variant="outline"
-				disabled={!text.trim() || pending}
-				onclick={suggest}
-			>
-				{#if pending}<Spinner data-icon="inline-start" />{/if}
-				{m.portal_explain_suggest()}
-			</Button>
 		{/if}
 	</div>
-</details>
+	<div role="status" class="text-sm text-muted-foreground">
+		{#if proposal}
+			<span class="sr-only">{m.portal_explain_ready()}</span>
+			{#if !paragraph && !proposal.followUp.length}
+				{#if suggestions.used.length}
+					<p class="pb-3">{m.portal_explain_parts()}</p>
+				{/if}
+				{#if proposal.findings.some((item) => item.unitId !== null)}
+					<p class="pb-3">{m.portal_explain_findings()}</p>
+				{/if}
+			{/if}
+		{/if}
+	</div>
+	{#each requests as [key, request] (key)}
+		{#if request.number && !followUpKeys.includes(key)}
+			<p role="status" class="pb-3 text-sm">
+				<strong>{m.orders_follow_saved()} · {request.number}</strong> · {request.description}
+			</p>
+		{/if}
+	{/each}
+	{#if proposal}
+		{#if paragraph && (!applied || !current) && paragraph !== current}
+			<section class="flex flex-col gap-2 pb-3">
+				<h3 class="text-sm font-medium text-muted-foreground">{m.portal_explain_proposed()}</h3>
+				<p class="whitespace-pre-wrap">{paragraph}</p>
+				{#if paragraph.length > 1000}
+					<p role="status" class="text-sm">{m.portal_explain_long()}</p>
+				{:else}
+					<Button
+						type="button"
+						class="h-auto min-h-12 whitespace-normal"
+						{disabled}
+						onclick={() => {
+							onapply(paragraph);
+							applied = true;
+							unapplied = false;
+						}}>{current ? m.portal_explain_replace() : m.portal_explain_apply()}</Button
+					>
+				{/if}
+			</section>
+		{/if}
+		{#each proposal.followUp as item, i (i)}
+			{const key = $derived(followUpKeys[i])}
+			{const number = $derived(requests.get(key)?.number)}
+			{#if number}
+				<p role="status" class="pb-3 text-sm">
+					<strong>{m.orders_follow_saved()} · {number}</strong> · {item.text}
+				</p>
+			{:else}
+				<button
+					type="button"
+					class="flex min-h-12 w-full items-center gap-3 border-t py-3 text-left"
+					onclick={() => requestFollowUp(i, key)}
+				>
+					<span class="min-w-0 grow">
+						<span class="block text-sm font-medium text-primary">{m.orders_follow_up()}</span>
+						<span class="block">{item.text}</span>
+					</span>
+					<ChevronRightIcon class="size-5 shrink-0 text-primary" />
+				</button>
+			{/if}
+		{/each}
+		{#if proposal.times.length}
+			<p class="flex items-start gap-2 pb-3 text-sm text-muted-foreground">
+				<ClockIcon class="mt-0.5 size-4 shrink-0" />{m.portal_explain_time()}
+			</p>
+		{/if}
+	{/if}
+</div>

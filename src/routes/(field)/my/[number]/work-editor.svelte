@@ -86,32 +86,34 @@
 
 	const current = $derived(draft?.text ?? saved);
 	const disabled = $derived(!!form.pending || conflict || stale || edit.uncertain());
-	function apply(value: string) {
+	async function apply(value: string) {
 		change(value);
-		report?.focus();
+		// After the preview collapses, show the result without opening the phone keyboard.
+		await tick();
+		report?.form?.focus({ preventScroll: true });
+		report?.scrollIntoView({ block: "center" });
 	}
 </script>
 
 {#if editable}
 	<Card.Root>
 		<Card.Content>
-			{#if assistance}
+			{#if assistance?.limit}
 				{#key assistance.engineerId}
-					{#if assistance.limit}
-						<WorkExplanation
-							{order}
-							{owner}
-							limit={assistance.limit}
-							{current}
-							{disabled}
-							{onfollowup}
-							onapply={apply}
-						/>
-					{/if}
-					<ServiceReport {order} {owner} {current} {disabled} onapply={apply} />
+					<WorkExplanation
+						{order}
+						{owner}
+						limit={assistance.limit}
+						{current}
+						{disabled}
+						{onfollowup}
+						onapply={apply}
+					/>
 				{/key}
 			{/if}
 			<form
+				tabindex="-1"
+				aria-label={m.portal_summary_work()}
 				{@attach edit.register}
 				{...form.enhance(async (instance) => {
 					if (!dirty || conflict || stale || form.pending > 1) return;
@@ -195,6 +197,11 @@
 					</SubmitButton>
 				{/if}
 			</form>
+			{#if assistance && (!assistance.limit || current.trim())}
+				{#key assistance.engineerId}
+					<ServiceReport {order} {owner} {current} {disabled} onapply={apply} />
+				{/key}
+			{/if}
 		</Card.Content>
 	</Card.Root>
 {:else if dirty && draft?.text.trim()}

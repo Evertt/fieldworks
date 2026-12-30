@@ -3,6 +3,9 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 import { anthropicWorkDraft } from "#lib/orders/server/work-draft-anthropic.ts";
 import { extractWorkDraft, type WorkDraftInput } from "#lib/orders/server/work-draft.ts";
 
+import { workDraftService } from "./work-draft-holdout.test-support.ts";
+import { score } from "./work-draft-score.test-support.ts";
+
 const input: WorkDraftInput = {
 	language: "nl",
 	text: "Motor getest met toegangscode 9257.",
@@ -245,3 +248,55 @@ test("aborting the extraction cancels the HTTP request", async () => {
 	await expect(provider(input, controller.signal)).rejects.toThrow();
 	expect(post.mock.calls[0][1].signal?.aborted).toBe(true);
 });
+
+test("the order can resolve a pronoun and keep its condition while quoting the original request", async () => {
+	const evidence = "Stel het de volgende keer alleen af als het weer klemt.";
+	const text = "Het slot van deur 17 nagekeken. " + evidence;
+	const order = "Het slot van deur 17 alleen afstellen als het weer klemt.";
+	const followUp = [{ text: order, evidence, unitId: null }];
+	const { post, provider } = fixture({ ...empty, followUp });
+	expect(await extractWorkDraft({ ...input, text }, provider)).toMatchObject({
+		kind: "draft",
+		followUp,
+	});
+	const { system } = JSON.parse(post.mock.calls[0][1].body);
+	expect(system).toContain("Drop generic handoff wording");
+	expect(system).toContain("Resolve pronouns");
+});
+
+test.each(["nl", "en"] as const)(
+	"the %s service scorer flags invented consumption even with a valid quote",
+	async (language) => {
+		for (const visit of workDraftService(language)) {
+			const { input, expected, key } = visit;
+			const work = [{ text: input.text, evidence: input.text, unitId: null }];
+			const parts = expected.parts.map(({ source, quantity, unit, action }) => ({
+				evidence: source,
+				quantity,
+				unit,
+				action,
+				candidateIds: ["p" + input.parts.findIndex((part) => part.id === "hinge")],
+			}));
+			const { provider, post } = fixture({ ...empty, work, parts });
+			const draft = await extractWorkDraft(input, provider);
+			expect(score(visit, draft).accepted, key).toBe(true);
+			const { system } = JSON.parse(post.mock.calls[0][1].body);
+			expect(system).toContain("reusing an existing part is work only");
+			if (draft.kind !== "draft") throw new Error(key);
+			const bolts = key === "reused";
+			const serviced = bolts
+				? { nl: "Vier ankerbouten", en: "four anchor bolts" }
+				: { nl: "Twee fotocellen", en: "two photocells" };
+			const evidence = serviced[language];
+			expect(input.text).toContain(evidence);
+			draft.parts.push({
+				evidence,
+				action: "used",
+				candidateIds: [bolts ? "bolt" : "eye"],
+				quantity: bolts ? 4 : 2,
+				unit: null,
+			});
+			expect(score(visit, draft).errors, key).toContain("invented");
+		}
+	},
+);

@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
 
 import { baseline } from "./work-draft-baseline.test-support.ts";
+import { standaloneFollowUps } from "./work-draft-follow-up.test-support.ts";
 import { evaluate, report, score } from "./work-draft-score.test-support.ts";
 import { workDraftV1 } from "./work-draft-v1.test-support.ts";
 
@@ -197,3 +198,25 @@ test("the 90% threshold counts fallback and missing combinations, including spen
 	});
 	expect(JSON.stringify(disabled)).not.toContain("ZEBRA47");
 });
+
+test.each([
+	["nl", "De onderste afdichting van deur 17 vervangen.", "De afdichting van deur 17 vervangen."],
+	["en", "Replace the lower seal on door 17.", "Replace the seal on door 17."],
+] as const)(
+	"the %s order drops next-visit wording but keeps the specific part and original quote",
+	async (language, order, incomplete) => {
+		const [visit] = standaloneFollowUps(workDraftV1(language));
+		const draft = await draftFor(visit);
+		expect(score(visit, draft).errors).toContain("unreviewed");
+		const task = draft.followUp[0];
+		task.text = order;
+		expect(score(visit, draft).accepted).toBe(true);
+		for (const text of [incomplete, order.replace("17", "18")]) {
+			task.text = text;
+			expect(score(visit, draft).errors).toContain("unreviewed");
+		}
+		task.text = order;
+		task.evidence = order;
+		expect(score(visit, draft).errors).toContain("evidence");
+	},
+);

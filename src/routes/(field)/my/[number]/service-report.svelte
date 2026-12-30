@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FileTextIcon from "@lucide/svelte/icons/file-text";
 	import { watch } from "runed";
 	import { onDestroy } from "svelte";
 
@@ -108,7 +109,7 @@
 	}
 </script>
 
-<div class="mb-3 flex flex-col gap-3 wrap-anywhere" data-private>
+<div class="mt-3 flex flex-col gap-3 wrap-anywhere" data-private>
 	{#if formatted}
 		<p class="text-sm text-muted-foreground">{m.portal_summary_existing()}</p>
 	{:else if evidence}
@@ -163,11 +164,13 @@
 		<Button
 			type="button"
 			class="h-auto min-h-12 whitespace-normal"
-			variant="outline"
+			variant="ghost"
 			disabled={disabled || pending}
 			onclick={previewOrApply}
 		>
-			{#if pending}<Spinner data-icon="inline-start" />{/if}
+			{#if pending}<Spinner data-icon="inline-start" />{:else}<FileTextIcon
+					data-icon="inline-start"
+				/>{/if}
 			{m.portal_summary_make()}
 		</Button>
 	{/if}

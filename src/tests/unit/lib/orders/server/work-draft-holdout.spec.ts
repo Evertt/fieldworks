@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 
 import { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
 
+import { standaloneFollowUps } from "./work-draft-follow-up.test-support.ts";
 import { workDraftHoldout } from "./work-draft-holdout.test-support.ts";
 import { report, score } from "./work-draft-score.test-support.ts";
 import { workDraftV1, type Visit } from "./work-draft-v1.test-support.ts";
@@ -93,5 +94,26 @@ test.each([
 		expect(score(visit, draft).accepted).toBe(true);
 		draft.work[0].text = work.replace("3", "36");
 		expect(score(visit, draft).errors.has("unreviewed")).toBe(true);
+	},
+);
+
+test.each([
+	["nl", "De noodstop bij dock 3 testen.", "De noodstop testen."],
+	["en", "Test the emergency stop at dock 3.", "Test the emergency stop."],
+] as const)(
+	"the new %s order must identify the dock if no equipment is linked",
+	async (language, order, incomplete) => {
+		const visit = standaloneFollowUps(workDraftHoldout(language)).find(
+			({ key }) => key === "manual-adjustment",
+		);
+		if (!visit) throw new Error("Missing unresolved example");
+		const draft = await extractWorkDraft(visit.input, async () => verbatim(visit));
+		if (draft.kind !== "draft") throw new Error(visit.key);
+		draft.followUp[0].text = order;
+		expect(score(visit, draft).accepted).toBe(true);
+		for (const text of [incomplete, order.replace("3", "36")]) {
+			draft.followUp[0].text = text;
+			expect(score(visit, draft).errors).toContain("unreviewed");
+		}
 	},
 );

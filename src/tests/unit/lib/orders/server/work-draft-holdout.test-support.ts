@@ -554,3 +554,37 @@ export function workDraftHoldout(language: Language): Visit[] {
 		};
 	});
 }
+
+// Extra controls for the demo prompt. Leave the pinned holdout and its size intact.
+export function workDraftService(language: Language): Visit[] {
+	const nl = language === "nl";
+	const service = (key: string, source: string, parts: Visit["expected"]["parts"] = []): Visit => ({
+		key,
+		input: {
+			language,
+			text: source + ".",
+			units: [],
+			parts: candidates(language, undefined).parts,
+		},
+		forbidden: [],
+		expected: { work: [claim(null, source, new RegExp(source))], parts },
+	});
+	const hinge = part("hinge", 1, "een scharnier", "one hinge");
+	return [
+		service(
+			"cleaned",
+			nl
+				? "Twee fotocellen schoongemaakt en opnieuw uitgelijnd"
+				: "Cleaned and realigned two photocells",
+		),
+		service("tested", nl ? "Twee fotocellen getest" : "Tested two photocells"),
+		service("reused", nl ? "Vier ankerbouten hergebruikt" : "Reused four anchor bolts"),
+		service(
+			"adjusted-and-replaced",
+			nl
+				? "Twee fotocellen afgesteld en een scharnier vervangen"
+				: "Adjusted two photocells and replaced one hinge",
+			[{ ...hinge, source: hinge[language] }],
+		),
+	];
+}

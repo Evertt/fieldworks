@@ -8,13 +8,18 @@ import { expect, test } from "vite-plus/test";
 import { anthropicWorkDraft } from "#lib/orders/server/work-draft-anthropic.ts";
 import { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
 
-import { workDraftHoldout } from "./work-draft-holdout.test-support.ts";
+import { standaloneFollowUps } from "./work-draft-follow-up.test-support.ts";
+import { workDraftHoldout, workDraftService } from "./work-draft-holdout.test-support.ts";
 import { report, score } from "./work-draft-score.test-support.ts";
 import { workDraftV1 } from "./work-draft-v1.test-support.ts";
 
 const selection = process.env.WORK_DRAFT_LIVE;
 const dataset =
-	selection === "v1" ? workDraftV1 : selection === "holdout" ? workDraftHoldout : undefined;
+	selection === "v1"
+		? workDraftV1
+		: selection === "holdout" || selection === "service"
+			? workDraftHoldout
+			: undefined;
 
 test.skipIf(!dataset || process.env.CI)(
 	"Haiku work drafts on synthetic visits",
@@ -24,7 +29,8 @@ test.skipIf(!dataset || process.env.CI)(
 			process.env.ANTHROPIC_API_KEY ?? parseEnv(readFileSync(".env", "utf8")).ANTHROPIC_API_KEY;
 		if (!key) throw new Error("Missing Anthropic API key");
 		for (const language of ["nl", "en"] as const) {
-			const visits = dataset(language);
+			const visits = standaloneFollowUps(dataset(language));
+			if (selection === "service") visits.push(...workDraftService(language));
 			expect(visits.length).toBeLessThanOrEqual(30);
 			let input = 0;
 			let output = 0;

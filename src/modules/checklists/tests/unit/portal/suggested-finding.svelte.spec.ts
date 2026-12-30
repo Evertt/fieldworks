@@ -29,6 +29,7 @@ test("the engineer rejects the point and confirms the matching finding before it
 	await expect.element(reason).not.toBeInTheDocument();
 	saved.resolve();
 	await expect.element(reason).toBeVisible();
+	await expect.element(page.getByText(/the seal is worn/i)).not.toBeInTheDocument();
 	await expect.element(page.getByText(/Loose bolt|Unsure/)).not.toBeInTheDocument();
 	expect(remarkOn).not.toHaveBeenCalled();
 	await reason.click();

@@ -87,12 +87,17 @@ test("with modules off, apply only the work and keep both texts through dismissa
 		owner: "crew",
 		text: dutchExplanation,
 	});
+	await expect.element(input).not.toBeInTheDocument();
+	await expect.element(page.getByText("View explanation")).toHaveFocus();
+	await page.getByText("View explanation").click();
 	expect(input.element().closest("[data-private]")).not.toBeNull();
+	await expect.element(input).toHaveValue(dutchExplanation);
+	await page.getByText("View explanation").click();
 	await expect.element(page.getByText(applied, { exact: true })).toBeVisible();
 	await expect.element(page.getByText(follow, { exact: true })).toBeVisible();
 	await expect.element(report).toHaveValue("");
 	await expect.element(publish).toBeDisabled();
-	await button("Add follow-up work").click();
+	await page.getByRole("button", { name: /Add follow-up work/ }).click();
 	expect(onfollowup).toHaveBeenCalledExactlyOnceWith({
 		description: follow,
 		unitId: undefined,
@@ -108,12 +113,15 @@ test("with modules off, apply only the work and keep both texts through dismissa
 	await suggest.click();
 	await button("Apply").click();
 	await expect.element(report).toHaveValue(applied);
-	await expect.element(report).toHaveFocus();
+	await expect.element(page.getByRole("form", { name: "Work done" })).toHaveFocus();
+	await expect.element(button("Apply")).not.toBeInTheDocument();
+	await expect.element(page.getByText("For the work order")).not.toBeInTheDocument();
 	expect(save).not.toHaveBeenCalled();
 	const corrected = "D-17. " + applied;
 	await report.fill(corrected);
 	await publish.click();
 	await expect.element(report).toHaveValue(corrected);
+	await page.getByText("View explanation").click();
 	await expect.element(input).toHaveValue(dutchExplanation);
 	issues.length = 0;
 	await publish.click();
@@ -137,6 +145,7 @@ test("a manual edit during generation wins until explicitly replaced, time is on
 	request.resolve(await example());
 	await expect.element(page.getByText(/No extra time has been added/)).toBeVisible();
 	await expect.element(report).toHaveValue("My own report");
+	await expect.element(report).toHaveFocus();
 	await button("Replace report text").click();
 	await expect.element(report).toHaveValue(applied);
 	expect(save).not.toHaveBeenCalled();
@@ -159,14 +168,17 @@ test("only the current explanation contributes to optional forms and each future
 	await button("Apply").click();
 	await expect.element(report).toHaveValue(applied);
 	await expect.element(ready).toBeVisible();
-	await button("Add follow-up work").last().click();
+	await page
+		.getByRole("button", { name: /Add follow-up work/ })
+		.last()
+		.click();
 	expect(onfollowup).toHaveBeenCalledExactlyOnceWith({
 		description: second,
 		unitId: 17,
 		request: { clientKey: expect.any(String), oncreated: expect.any(Function) },
 	});
 	// Cancelling or receiving a refusal sends no acknowledgement. A retry stays available.
-	const retry = button("Add follow-up work");
+	const retry = page.getByRole("button", { name: /Add follow-up work/ });
 	expect(retry.elements()).toHaveLength(2);
 	await retry.last().click();
 	const { oncreated, clientKey } = onfollowup.mock.calls[1][0].request;
@@ -189,6 +201,7 @@ test("only the current explanation contributes to optional forms and each future
 			{ unitId: "18", text: follow, evidence: follow },
 		],
 	});
+	await page.getByText("View explanation").click();
 	await input.fill("Corrected");
 	await expect.element(ready).not.toBeInTheDocument();
 	await suggest.click();
@@ -227,6 +240,7 @@ test("distinct part choices can share evidence even without proposed report word
 	});
 	const { component } = await start();
 	await expect.element(page.getByText("2 material suggestions")).toBeVisible();
+	await expect.element(page.getByText("Review the suggested parts under Materials.")).toBeVisible();
 	await expect.element(button("Apply")).not.toBeInTheDocument();
 	await button("Discard suggestion").click();
 	await expect.element(page.getByText("0 material suggestions")).toBeVisible();

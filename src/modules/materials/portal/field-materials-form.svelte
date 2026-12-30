@@ -70,6 +70,18 @@
 	);
 
 	const suggestions = visitSuggestions();
+	const choices = $derived(
+		suggestions.used
+			.map((part) => ({
+				part,
+				options: materials.filter(
+					(material) =>
+						part.candidateIds.includes(String(material.id)) &&
+						(part.unit === null || part.unit === material.unit),
+				),
+			}))
+			.filter(({ options }) => options.length),
+	);
 	let active = true;
 	onDestroy(() => {
 		active = false;
@@ -102,6 +114,8 @@
 				);
 			}),
 	);
+	// A suggestion still waiting for a choice is not a change the engineer can save.
+	const awaitingChoice = $derived(!dirty && choices.length > 0);
 	let refused = $state(false);
 	function restart() {
 		refused = false;
@@ -179,7 +193,7 @@
 <form
 	{@attach edit.register}
 	{...saveMaterials.enhance(async ({ submit }) => {
-		if (conflict || saveMaterials.pending > 1 || edit.uncertain()) return;
+		if (awaitingChoice || conflict || saveMaterials.pending > 1 || edit.uncertain()) return;
 		sent = $state.snapshot(lines.rows);
 		if (await edit.save(submit)) {
 			await tick();
@@ -206,10 +220,10 @@
 			}}>{m.materials_portal_reload()}</Button
 		>
 	{:else if !saveMaterials.pending && !edit.uncertain()}
-		{#each suggestions.used as part (part)}
+		{#each choices as { part, options } (part)}
 			<SuggestedMaterial
 				{part}
-				{materials}
+				{options}
 				rows={chosen}
 				{defaultPlace}
 				place={(id) =>
@@ -302,7 +316,9 @@
 			<Field.FieldError errors={dirty ? lineFields.allIssues() : undefined} />
 		</div>
 	{:else}
-		<p class="text-sm text-muted-foreground">{m.materials_portal_none_yet()}</p>
+		{#if !choices.length}
+			<p class="text-sm text-muted-foreground">{m.materials_portal_none_yet()}</p>
+		{/if}
 	{/each}
 	<Field.FieldError errors={dirty ? saveMaterials.fields.issues() : undefined} />
 	<div class="flex flex-wrap gap-2 [&>button]:grow">
@@ -326,7 +342,7 @@
 			>
 				{m.common_check_saved()}
 			</Button>
-		{:else}
+		{:else if !awaitingChoice}
 			<SubmitButton
 				size="lg"
 				class="h-auto min-h-12 whitespace-normal"

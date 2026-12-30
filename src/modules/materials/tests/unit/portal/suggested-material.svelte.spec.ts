@@ -51,6 +51,10 @@ beforeEach(() => {
 test("repeating an explanation defaults to keeping the saved amount, then one explicit addition preserves the line and location", async () => {
 	render(Harness, { lines: [saved] });
 	await expect.element(page.getByText("Current total 2 pcs · Van")).toBeVisible();
+	const quantity = page.getByRole("spinbutton", { name: "Quantity" }).element() as HTMLInputElement;
+	quantity.form!.requestSubmit();
+	expect(submit).not.toHaveBeenCalled();
+	await expect.element(page.getByText(/two rollers/)).not.toBeInTheDocument();
 	await expect.element(page.getByText("next visit")).not.toBeInTheDocument();
 	await button("Leave unchanged").first().click();
 	await button("Repeat").click();
@@ -77,8 +81,10 @@ test("a choice is local to the ambiguous line and adding the chosen material use
 	render(Harness, { lines: [], materialIds: ["4", "5"] });
 	const picker = page.getByRole("combobox", { name: "Choose a material" }).first();
 	await expect.element(picker).toBeVisible();
+	await expect.element(save).not.toBeInTheDocument();
 	await expect.element(button("Use 2 pcs from Van")).not.toBeInTheDocument();
 	await picker.selectOptions("4");
+	await expect.element(save).not.toBeInTheDocument();
 	await button("Use 2 pcs from Van").first().click();
 	expect(submit).not.toHaveBeenCalled();
 	await save.click();
@@ -104,6 +110,8 @@ test("live changes refresh a clean form, but a second worker's addition blocks r
 	await expect.element(pending).not.toBeInTheDocument();
 	expect(reload).toHaveBeenCalledWith("12");
 	await expect.element(button("Set total to 2 pcs")).toBeVisible();
+	await expect.element(save).not.toBeInTheDocument();
+	await button("Leave unchanged").first().click();
 	await save.click();
 	expect(Object.fromEntries(submit.mock.calls[0][0])).toMatchObject({
 		baseline: "[[23,4,3,8],[24,5,1,8]]",

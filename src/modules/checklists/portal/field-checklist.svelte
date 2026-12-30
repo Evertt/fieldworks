@@ -339,7 +339,6 @@
 									{#each suggestions.findings(checklist.unit.id) as finding, i (i)}
 										{#if finding.text.length <= textLimits.remark}
 											<section data-private class="flex flex-col gap-1">
-												<p class="text-sm text-muted-foreground">“{finding.evidence}”</p>
 												<Button
 													type="button"
 													variant="outline"
