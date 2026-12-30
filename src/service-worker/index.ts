@@ -589,7 +589,7 @@ self.addEventListener("message", (event) => {
 	}
 });
 
-/** A push message's notification, as the server writes it (`sendPush()`, `#lib/server/push/send.ts`). */
+/** A push message's notification, as the server writes it (`sendToBrowser()`, `#lib/server/push/browser.ts`). */
 interface PushedNotification {
 	title: string;
 	body: string;
