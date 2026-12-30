@@ -1,6 +1,6 @@
 <!--
 	@component
-	The dialog in which an entry of the time card is registered or changed (`timeEntry()`). With
+	The dialog in which an entry of the time card is registered or changed (`TimeEntryDraft`). With
 	`engineers` (the office) it also asks who worked, and takes a correction.
 -->
 <script lang="ts">
@@ -117,8 +117,8 @@
 						route={selection.route}
 						choice={travel.choice}
 						choose={travel.choose}
-						usualDepot={travel.usualDepot.id}
-						rememberDepot={travel.usualDepot.remember}
+						usualDepot={travel.usualDepot}
+						rememberDepot={travel.rememberDepot}
 						first={!!travel.itinerary?.firstVisit}
 						returning={trip.on}
 					/>
@@ -243,12 +243,12 @@
 							{m.orders_time_copy()}
 						</Button>
 					{/if}
-					{#if travel.usualReturn.offered}
+					{#if travel.offersUsualReturn}
 						<Field.Field orientation="horizontal">
 							<Checkbox
 								id="{id}-usual"
-								checked={travel.usualReturn.on}
-								onCheckedChange={travel.usualReturn.remember}
+								checked={travel.usualReturn}
+								onCheckedChange={travel.rememberReturn}
 							/>
 							<Field.FieldLabel for="{id}-usual">{m.orders_time_usual()}</Field.FieldLabel>
 						</Field.Field>

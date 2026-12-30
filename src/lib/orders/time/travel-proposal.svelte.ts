@@ -50,406 +50,389 @@ interface Opened {
  * engineer's usual return suggest, until they type or choose something else. The dialog and the
  * review before completion both show it.
  */
-export function travelProposal(source: TravelSource, entry: Opened) {
-	const start = $derived(entry.start());
-	const day = $derived(entry.day());
-	const isNew = $derived(!!start && !start.id);
+export class TravelProposal {
+	// Set before any derived value is read, which TypeScript cannot tell.
+	#source!: TravelSource;
+	#entry!: Opened;
+
+	constructor(source: TravelSource, entry: Opened) {
+		this.#source = source;
+		this.#entry = entry;
+	}
+
+	#start = $derived(this.#entry.start());
+	#day = $derived(this.#entry.day());
+	#isNew = $derived(!!this.#start && !this.#start.id);
 	/** Only an engineer's own new entry gets suggestions. */
-	const suggesting = $derived(isNew && !source.office());
+	#suggesting = $derived(this.#isNew && !this.#source.office());
 
 	// Undefined accepts a proposal. Null is a deliberate blank.
-	let typedMinutes = $state<number | null>();
-	let typedDistance = $state<number | null>();
-	let decision = $state.raw<ReturnTrip>();
-	let sameBack = $state(false);
-	let choice = $state.raw<RouteChoice>({});
+	#typedMinutes = $state<number | null>();
+	#typedDistance = $state<number | null>();
+	#decision = $state.raw<ReturnTrip>();
+	#sameBack = $state(false);
+	/** The start, meeting point and end the engineer chose themselves. */
+	choice = $state.raw<RouteChoice>({});
 
 	// What this engineer keeps on the device.
-	const own = $derived(source.office() ? null : source.owner());
-	const usualKey = $derived(own ? `usual-round-trip:${own}` : null);
-	const depotKey = $derived(own ? `usual-depot:${own}` : null);
-	let usual = $state(false);
-	let usualDepot = $state<number | null>(null);
+	#own = $derived(this.#source.office() ? null : this.#source.owner());
+	#usualKey = $derived(this.#own ? `usual-round-trip:${this.#own}` : null);
+	#depotKey = $derived(this.#own ? `usual-depot:${this.#own}` : null);
+	usualDepot = $state<number | null>(null);
+	/** Whether they usually go back the way they came. */
+	usualReturn = $state(false);
 
-	const itinerary = $derived.by(() => {
-		const travelDay = source.travelDay();
-		return suggesting && travelDay && travelDay.day.toString() === day ? travelDay : null;
+	itinerary = $derived.by(() => {
+		const travelDay = this.#source.travelDay();
+		return this.#suggesting && travelDay && travelDay.day.toString() === this.#day
+			? travelDay
+			: null;
 	});
-	const later = $derived(!!itinerary && hasEntryOn(itinerary.day, source.entries()));
+	#later = $derived(!!this.itinerary && hasEntryOn(this.itinerary.day, this.#source.entries()));
 
-	const request = $derived(
-		(entry.open() || entry.reviewing()) &&
-			depotKey &&
-			start &&
-			!start.id &&
-			!hasEntryOn(start.day, source.entries())
-			? source.loadJourney()?.()
+	#request = $derived.by(() => {
+		const asked = this.#entry.open() || this.#entry.reviewing();
+		if (!asked || !this.#depotKey || !this.#start || !this.#isNew) return;
+		if (hasEntryOn(this.#start.day, this.#source.entries())) return;
+		return this.#source.loadJourney()?.();
+	});
+	journey = $derived.by(() => {
+		const candidate = this.#request?.current;
+		return candidate && candidate.day.toString() === this.#day ? candidate : null;
+	});
+	/** Whether the journey still has to arrive, or couldn't. */
+	unresolved = $derived(!this.journey && !!this.#source.loadJourney());
+	route = $derived(
+		this.journey
+			? resolveJourney(
+					this.journey,
+					this.itinerary,
+					this.choice,
+					this.usualDepot,
+					this.#source.match(),
+				)
 			: null,
 	);
-	const journey = $derived.by(() => {
-		const candidate = request?.current;
-		return candidate && candidate.day.toString() === day ? candidate : null;
-	});
-	const route = $derived(
-		journey ? resolveJourney(journey, itinerary, choice, usualDepot, source.match()) : null,
-	);
-	const origin = $derived(route?.origin);
-
-	function suggestedReturn(next: RouteChoice, leg: "same" | "base" | undefined) {
-		return suggestReturn({
-			laterEntry: later,
-			travelDay: itinerary,
-			route: leg,
-			usualRoundTrip:
-				usual &&
-				(!source.loadJourney() || !!journey || !!request?.error) &&
-				canUseUsual(journey, next),
-		});
-	}
+	#origin = $derived(this.route?.origin);
 
 	// A colleague already registered a vehicle. Let the engineer choose their own
 	// route or ride along before proposing a second vehicle's travel.
-	const ride = $derived(suggesting && day ? sharedRide(source.entries(), day) : undefined);
-	const shared = $derived(!!ride && !choice.origin && !choice.returnTo);
-	const trip = $derived(
-		decision ?? (shared ? { on: false, copy: false } : suggestedReturn(choice, route?.route)),
+	#colleague = $derived(
+		this.#suggesting && this.#day ? sharedRide(this.#source.entries(), this.#day) : undefined,
+	);
+	#shared = $derived(!!this.#colleague && !this.choice.origin && !this.choice.returnTo);
+	/** The offer to ride along, in words. */
+	ride = $derived(
+		this.#colleague && this.#typedDistance == null
+			? m.orders_time_ride({
+					worker: this.#colleague.worker,
+					time: formatMinutes(this.#colleague.travelToMinutes),
+				})
+			: undefined,
+	);
+
+	/** Whether there is a way back, and what was typed of it. */
+	trip = $derived(
+		this.#decision ??
+			(this.#shared
+				? { on: false, copy: false }
+				: this.#suggestedReturn(this.choice, this.route?.route)),
 	);
 
 	// The estimates, for as far as both ends of a leg are known.
-	const destination = $derived.by(() => {
-		const owner = source.owner();
-		return !shared &&
-			journey?.estimates &&
-			owner &&
-			route?.destination &&
-			(!journey.ambiguous || choice.siteId)
-			? { orderId: source.orderId(), owner, day: journey.day, siteId: route.destination.id }
-			: undefined;
+	#destination = $derived.by(() => {
+		const owner = this.#source.owner();
+		if (this.#shared || !owner || !this.journey?.estimates || !this.route?.destination) return;
+		if (this.journey.ambiguous && !this.choice.siteId) return;
+		return {
+			orderId: this.#source.orderId(),
+			owner,
+			day: this.journey.day,
+			siteId: this.route.destination.id,
+		};
 	});
-	const toBase = $derived(
-		route?.end?.id ??
-			(trip.copy && typeof origin === "number" && !choice.returnTo ? origin : undefined),
+	#toBase = $derived(
+		this.route?.end?.id ??
+			(this.trip.copy && typeof this.#origin === "number" && !this.choice.returnTo
+				? this.#origin
+				: undefined),
 	);
-	const there = legEstimate(
+	#there = legEstimate(
 		"outbound",
-		entry.opening,
+		() => this.#entry.opening(),
 		() => {
-			if (!destination || !route?.from) return;
-			if (origin === "previous") return { ...destination, origin, previousSiteId: route.from.id };
-			if (typeof origin === "number") return { ...destination, origin };
+			const origin = this.#origin;
+			if (!this.#destination || !this.route?.from) return;
+			if (origin === "previous")
+				return { ...this.#destination, origin, previousSiteId: this.route.from.id };
+			if (typeof origin === "number") return { ...this.#destination, origin };
 		},
-		source.estimateJourney,
+		() => this.#source.estimateJourney(),
 	);
-	const home = legEstimate(
+	#home = legEstimate(
 		"back",
-		entry.opening,
-		() => (destination && trip.on && toBase ? { ...destination, returnTo: toBase } : undefined),
-		source.estimateJourney,
+		() => this.#entry.opening(),
+		() =>
+			this.#destination && this.trip.on && this.#toBase
+				? { ...this.#destination, returnTo: this.#toBase }
+				: undefined,
+		() => this.#source.estimateJourney(),
 	);
 
-	// There: as typed, by the clock of setting out and starting, or estimated.
-	const clock = $derived(
-		isNew && day === start?.day.toString() ? start?.travelToMinutes : undefined,
+	/** Minutes from setting out to starting, by the buttons they pressed. */
+	#clock = $derived(
+		this.#isNew && this.#day === this.#start?.day.toString()
+			? this.#start?.travelToMinutes
+			: undefined,
 	);
-	const outward = $derived(
-		typedMinutes !== undefined ? typedMinutes : clock || there.minutes || null,
-	);
-	const distance = $derived(typedDistance !== undefined ? typedDistance : (there.distance ?? null));
+	/** Whether the engineer set out before they started. */
+	departed = $derived(!!this.#clock);
 
-	// Back: as typed, estimated, or the same as there.
-	const estimatedBack = $derived(sameBack ? undefined : home.minutes);
-	const estimatedDistance = $derived(sameBack ? undefined : home.distance);
-	const back = $derived(
-		trip.minutes !== undefined
-			? trip.minutes
-			: (estimatedBack ?? (trip.copy && outward ? outward : null)),
-	);
-	const distanceBack = $derived(
-		trip.distance !== undefined
-			? trip.distance
-			: (estimatedDistance ?? (trip.copy && distance ? distance : null)),
-	);
-	const copying = $derived(
-		trip.copy &&
-			((trip.minutes === undefined && !estimatedBack && !!outward) ||
-				(trip.distance === undefined && estimatedDistance === undefined && !!distance)),
+	/** The way there: as typed, by the clock, or estimated. */
+	outbound = $derived.by(() => {
+		const typed = this.#typedDistance;
+		const minutes =
+			this.#typedMinutes !== undefined
+				? this.#typedMinutes
+				: this.#clock || this.#there.minutes || null;
+		const distance = typed !== undefined ? typed : (this.#there.distance ?? null);
+		// History can supply kilometres alone. A blank time on a suggested leg isn't a chosen zero.
+		const suggested =
+			this.#suggesting &&
+			(this.departed ||
+				!!this.#there.source ||
+				(!!this.route?.from &&
+					(this.choice.origin !== undefined || minutes !== null || distance !== null)));
+		const estimated = this.#typedMinutes === undefined && !this.departed && !!this.#there.minutes;
+		return {
+			name: this.#origin === "previous" ? this.journey?.previous?.name : this.route?.from?.name,
+			minutes,
+			distance,
+			minutesMissing: suggested && minutes === null,
+			distanceMissing: suggested && distance === null,
+			minutesHint: minutesHint(suggested && minutes === null, estimated),
+			distanceHint: this.#distanceHint(this.#there, typed, false),
+			/** Whether its time is an estimate. */
+			estimated,
+			byRoad: estimated || (typed === undefined && this.#there.source === "road"),
+			distanceTyped: typed !== undefined,
+			/** The server's key for the leg whose distance was typed. */
+			manualKey: typed && typed > 0 ? this.#there.manualKey : undefined,
+			setMinutes: this.#setMinutes,
+			setDistance: this.#setDistance,
+		};
+	});
+
+	/** The way back, which counts while `trip.on`: as typed, estimated, or the same as there. */
+	back = $derived.by(() => {
+		const { on, copy, minutes: typedMinutes, distance: typed } = this.trip;
+		const there = this.outbound;
+		const road = this.#sameBack ? undefined : this.#home;
+		const minutes =
+			typedMinutes !== undefined
+				? typedMinutes
+				: (road?.minutes ?? (copy && there.minutes ? there.minutes : null));
+		const distance =
+			typed !== undefined
+				? typed
+				: (road?.distance ?? (copy && there.distance ? there.distance : null));
+		const suggested =
+			this.#suggesting &&
+			on &&
+			(!!this.route?.end ||
+				road?.distance !== undefined ||
+				(copy && (!!there.minutes || !!there.distance)));
+		const estimated = on && typedMinutes === undefined && !!road?.minutes;
+		return {
+			name: this.route?.end?.name,
+			minutes,
+			distance,
+			minutesMissing: suggested && minutes === null,
+			distanceMissing: suggested && distance === null,
+			minutesHint: minutesHint(suggested && minutes === null, estimated),
+			distanceHint: this.#distanceHint(road, typed, copy && there.distance !== null),
+			estimated,
+			byRoad: estimated || (on && typed === undefined && road?.source === "road"),
+			distanceTyped: typed !== undefined,
+			manualKey: on && typed && typed > 0 ? this.#home.manualKey : undefined,
+			setMinutes: this.#setBackMinutes,
+			setDistance: this.#setBackDistance,
+		};
+	});
+	/** Whether the way back shows the figures of the way there. */
+	copying = $derived.by(() => {
+		const { copy, minutes, distance } = this.trip;
+		const road = this.#sameBack ? undefined : this.#home;
+		return (
+			copy &&
+			((minutes === undefined && !road?.minutes && !!this.outbound.minutes) ||
+				(distance === undefined && road?.distance === undefined && !!this.outbound.distance))
+		);
+	});
+
+	/** Whether anything shown needs the map's credit. */
+	byRoad = $derived(this.outbound.byRoad || this.back.byRoad);
+	/** Both legs' time and distance, in words. */
+	line = $derived(
+		travelLine(
+			(this.outbound.minutes ?? 0) + (this.trip.on ? (this.back.minutes ?? 0) : 0),
+			(this.outbound.distance ?? 0) + (this.trip.on ? (this.back.distance ?? 0) : 0),
+		),
 	);
 
 	/** Whose travel it is: the order's, or the engineer's hours after a previous customer. */
-	const allocation = $derived.by(() => {
-		if (start?.id || !journey?.travelPolicy || !origin || (!outward && !distance)) return;
-		if (origin === "previous" && journey.previous) {
-			const travelPolicy = journey.travelPolicy;
-			return {
-				travelPolicy,
-				previousSiteId: String(journey.previous.site.id),
-				message: travelPolicy === "hours" ? m.orders_trip_hours() : m.orders_trip_order(),
-			};
-		}
-		return { travelPolicy: "other" as const };
+	allocation = $derived.by(() => {
+		const { journey, outbound } = this;
+		if (!journey?.travelPolicy || !this.#origin) return;
+		if (!outbound.minutes && !outbound.distance) return;
+		if (this.#origin !== "previous" || !journey.previous) return { travelPolicy: "other" as const };
+		const { travelPolicy } = journey;
+		return {
+			travelPolicy,
+			previousSiteId: String(journey.previous.site.id),
+			message: travelPolicy === "hours" ? m.orders_trip_hours() : m.orders_trip_order(),
+		};
 	});
-
-	const roadTime = $derived(typedMinutes === undefined && !clock && !!there.minutes);
-	const roadBack = $derived(trip.on && trip.minutes === undefined && !!estimatedBack);
-	const byRoad = $derived(
-		roadTime ||
-			roadBack ||
-			(typedDistance === undefined && there.source === "road") ||
-			(trip.on && !sameBack && trip.distance === undefined && home.source === "road"),
+	/** Where the way back ends, told only for a new entry of one's own. */
+	declaredReturn = $derived(
+		this.trip.on && this.#suggesting && (this.back.minutes || this.back.distance)
+			? String(this.#toBase ?? "other")
+			: undefined,
 	);
-	function distanceHint(leg: typeof there, entered: number | null | undefined, copied: boolean) {
-		if (entered !== undefined)
-			return entered === null && journey?.estimates ? m.orders_route_unknown() : undefined;
-		if (leg === home && sameBack) return;
+	/** The depots to choose from while an own entry with a way back is changed. */
+	editingDepots = $derived(
+		this.#entry.open() && this.#start?.id && !this.#source.office() && this.trip.on
+			? this.#source.loadJourney()?.().current?.depots
+			: undefined,
+	);
+	/** Whether to ask if they usually go back the way they came. */
+	offersUsualReturn = $derived(
+		!!this.#usualKey &&
+			!!this.itinerary?.onlyVisit &&
+			!this.#later &&
+			canUseUsual(this.journey, this.choice),
+	);
+
+	/** Starts over for a new entry. */
+	begin() {
+		this.#sameBack = false;
+		this.#typedMinutes = undefined;
+		this.#typedDistance = undefined;
+		this.#decision = undefined;
+		this.choice = {};
+		this.usualDepot = this.#depotKey ? Number(localStorage.getItem(this.#depotKey)) || null : null;
+		this.usualReturn = !!this.#usualKey && localStorage.getItem(this.#usualKey) === "yes";
+	}
+
+	/** Shows the travel an entry has. */
+	show(saved: TimeEntry) {
+		this.#sameBack = false;
+		this.#typedMinutes = saved.travelToMinutes || null;
+		this.#typedDistance = saved.distanceTo || null;
+		this.#decision = {
+			on: !!(saved.travelBackMinutes || saved.distanceBack),
+			copy: false,
+			minutes: saved.travelBackMinutes || null,
+			distance: saved.distanceBack || null,
+		};
+	}
+
+	// Handlers, passed on as they are.
+
+	#setMinutes = (value: number | null | undefined) => {
+		this.#typedMinutes = value ?? null;
+	};
+	#setDistance = (value: number | null | undefined) => {
+		this.#typedDistance = value ?? null;
+		this.#there.typed();
+	};
+	#setBackMinutes = (value: number | null | undefined) => {
+		this.#decision = { ...this.trip, minutes: value ?? null };
+	};
+	#setBackDistance = (value: number | null | undefined) => {
+		this.#decision = { ...this.trip, distance: value ?? null };
+		this.#home.typed();
+	};
+
+	choose = (next: RouteChoice) => {
+		if (!this.journey) return;
+		const updated = resolveJourney(
+			this.journey,
+			this.itinerary,
+			next,
+			this.usualDepot,
+			this.#source.match(),
+		);
+		this.#sameBack = false;
+		// A site correction keeps both legs. Only untouched figures can follow a changed route.
+		const changedEnd = next.returnTo !== this.choice.returnTo;
+		const changedRoute = changedEnd || updated.origin !== this.#origin;
+		if (changedRoute && (this.#decision || (changedEnd && this.trip.on))) {
+			const suggested = this.#suggestedReturn(next, updated.route);
+			this.#decision = revisedReturn(this.trip, updated, next, suggested);
+		}
+		this.choice = next;
+	};
+	setReturn = (on: boolean) => {
+		this.#decision = { ...this.trip, on };
+	};
+	copyBack = () => {
+		this.#decision = { on: true, copy: true };
+		this.#sameBack = true;
+		this.#home.forget();
+	};
+	rideTogether = () => {
+		if (!this.#colleague) return;
+		this.#typedMinutes = this.#colleague.travelToMinutes;
+		this.#typedDistance = 0;
+		if (this.trip.minutes === undefined && this.trip.distance === undefined)
+			this.#decision = { on: false, copy: false };
+	};
+	rememberDepot = (id: number | null) => {
+		if (!this.#depotKey) return;
+		this.usualDepot = id;
+		if (id) localStorage.setItem(this.#depotKey, String(id));
+		else localStorage.removeItem(this.#depotKey);
+	};
+	rememberReturn = (value: boolean) => {
+		if (!this.#usualKey) return;
+		this.#decision =
+			value && this.trip.minutes === undefined && this.trip.distance === undefined
+				? { on: true, copy: true }
+				: this.trip;
+		this.usualReturn = value;
+		if (value) localStorage.setItem(this.#usualKey, "yes");
+		else localStorage.removeItem(this.#usualKey);
+	};
+
+	#suggestedReturn(choice: RouteChoice, leg: "same" | "base" | undefined) {
+		const known = !this.#source.loadJourney() || !!this.journey || !!this.#request?.error;
+		return suggestReturn({
+			laterEntry: this.#later,
+			travelDay: this.itinerary,
+			route: leg,
+			usualRoundTrip: this.usualReturn && known && canUseUsual(this.journey, choice),
+		});
+	}
+
+	/** Where a leg's kilometres come from. `leg` is missing while the way back copies the other. */
+	#distanceHint(
+		leg: ReturnType<typeof legEstimate> | undefined,
+		typed: number | null | undefined,
+		copied: boolean,
+	) {
+		if (typed !== undefined)
+			return typed === null && this.journey?.estimates ? m.orders_route_unknown() : undefined;
+		if (!leg) return;
 		if (leg.distance === 0) return m.orders_route_short();
 		if (leg.source === "history") return m.orders_route_history();
 		if (leg.source === "road") return m.orders_route_estimate();
 		if (leg.pending) return m.orders_route_loading();
-		if (!copied && journey?.estimates) return m.orders_route_unknown();
+		if (!copied && this.journey?.estimates) return m.orders_route_unknown();
 	}
+}
 
-	// History can supply kilometres alone. A blank time on a suggested leg isn't a chosen zero.
-	const suggestedTo = $derived(
-		suggesting &&
-			(!!clock ||
-				!!there.source ||
-				(!!route?.from && (choice.origin !== undefined || outward !== null || distance !== null))),
-	);
-	const suggestedBack = $derived(
-		suggesting &&
-			trip.on &&
-			(!!route?.end || estimatedDistance !== undefined || (trip.copy && (!!outward || !!distance))),
-	);
-	function minutesHint(missing: boolean, estimated: boolean) {
-		if (missing) return m.orders_quick_missing_minutes();
-		if (estimated) return m.orders_route_estimate();
-	}
-
-	return {
-		/** The way there. */
-		outbound: {
-			get name() {
-				return origin === "previous" ? journey?.previous?.name : route?.from?.name;
-			},
-			get minutes() {
-				return outward;
-			},
-			get distance() {
-				return distance;
-			},
-			get minutesMissing() {
-				return suggestedTo && outward === null;
-			},
-			get distanceMissing() {
-				return suggestedTo && distance === null;
-			},
-			get minutesHint() {
-				return minutesHint(suggestedTo && outward === null, roadTime);
-			},
-			get distanceHint() {
-				return distanceHint(there, typedDistance, false);
-			},
-			/** Whether its time is an estimate. */
-			get estimated() {
-				return roadTime;
-			},
-			get distanceTyped() {
-				return typedDistance !== undefined;
-			},
-			/** The server's key for the leg whose distance was typed. */
-			get manualKey() {
-				return typedDistance && typedDistance > 0 ? there.manualKey : undefined;
-			},
-			setMinutes(value: number | null | undefined) {
-				typedMinutes = value ?? null;
-			},
-			setDistance(value: number | null | undefined) {
-				typedDistance = value ?? null;
-				there.typed();
-			},
-		},
-		/** The way back, which counts while `trip.on`. */
-		back: {
-			get name() {
-				return route?.end?.name;
-			},
-			get minutes() {
-				return back;
-			},
-			get distance() {
-				return distanceBack;
-			},
-			get minutesMissing() {
-				return suggestedBack && back === null;
-			},
-			get distanceMissing() {
-				return suggestedBack && distanceBack === null;
-			},
-			get minutesHint() {
-				return minutesHint(suggestedBack && back === null, roadBack);
-			},
-			get distanceHint() {
-				return distanceHint(home, trip.distance, trip.copy && distance !== null);
-			},
-			get estimated() {
-				return roadBack;
-			},
-			get distanceTyped() {
-				return trip.distance !== undefined;
-			},
-			get manualKey() {
-				return trip.on && trip.distance && trip.distance > 0 ? home.manualKey : undefined;
-			},
-			setMinutes(value: number | null | undefined) {
-				decision = { ...trip, minutes: value ?? null };
-			},
-			setDistance(value: number | null | undefined) {
-				decision = { ...trip, distance: value ?? null };
-				home.typed();
-			},
-		},
-		get trip() {
-			return trip;
-		},
-		get journey() {
-			return journey;
-		},
-		/** Whether the journey still has to arrive, or couldn't. */
-		get unresolved() {
-			return !journey && !!source.loadJourney();
-		},
-		get route() {
-			return route;
-		},
-		get itinerary() {
-			return itinerary;
-		},
-		get choice() {
-			return choice;
-		},
-		get allocation() {
-			return allocation;
-		},
-		/** Whether the engineer set out before they started. */
-		get departed() {
-			return !!clock;
-		},
-		/** Whether the way back shows the figures of the way there. */
-		get copying() {
-			return copying;
-		},
-		/** Whether anything shown needs the map's credit. */
-		get byRoad() {
-			return byRoad;
-		},
-		/** Both legs' time and distance, in words. */
-		get line() {
-			return travelLine(
-				(outward ?? 0) + (trip.on ? (back ?? 0) : 0),
-				(distance ?? 0) + (trip.on ? (distanceBack ?? 0) : 0),
-			);
-		},
-		/** Where the way back ends, told only for a new entry of one's own. */
-		get declaredReturn() {
-			return trip.on && suggesting && (back || distanceBack)
-				? String(toBase ?? "other")
-				: undefined;
-		},
-		/** The depots to choose from while an own entry with a way back is changed. */
-		get editingDepots() {
-			return entry.open() && start?.id && !source.office() && trip.on
-				? source.loadJourney()?.().current?.depots
-				: undefined;
-		},
-		choose(next: RouteChoice) {
-			if (!journey) return;
-			const updated = resolveJourney(journey, itinerary, next, usualDepot, source.match());
-			sameBack = false;
-			// A site correction keeps both legs. Only untouched figures can follow a changed route.
-			const changedEnd = next.returnTo !== choice.returnTo;
-			if (changedEnd || updated.origin !== route?.origin) {
-				const suggested = suggestedReturn(next, updated.route);
-				if (decision || (changedEnd && trip.on)) {
-					decision = revisedReturn(trip, updated, next, suggested);
-				}
-			}
-			choice = next;
-		},
-		setReturn(on: boolean) {
-			decision = { ...trip, on };
-		},
-		copyBack() {
-			decision = { on: true, copy: true };
-			sameBack = true;
-			home.forget();
-		},
-
-		/** A colleague's vehicle to ride along in, with what the button says. */
-		get ride() {
-			return ride && typedDistance == null
-				? m.orders_time_ride({ worker: ride.worker, time: formatMinutes(ride.travelToMinutes) })
-				: undefined;
-		},
-		rideTogether() {
-			if (!ride) return;
-			typedMinutes = ride.travelToMinutes;
-			typedDistance = 0;
-			if (trip.minutes === undefined && trip.distance === undefined)
-				decision = { on: false, copy: false };
-		},
-
-		usualDepot: {
-			get id() {
-				return usualDepot;
-			},
-			remember(id: number | null) {
-				if (!depotKey) return;
-				usualDepot = id;
-				if (id) localStorage.setItem(depotKey, String(id));
-				else localStorage.removeItem(depotKey);
-			},
-		},
-		/** Going back the way they came, as this engineer's habit. */
-		usualReturn: {
-			get offered() {
-				return !!usualKey && !!itinerary?.onlyVisit && !later && canUseUsual(journey, choice);
-			},
-			get on() {
-				return usual;
-			},
-			remember(value: boolean) {
-				if (!usualKey) return;
-				decision =
-					value && trip.minutes === undefined && trip.distance === undefined
-						? { on: true, copy: true }
-						: trip;
-				usual = value;
-				if (value) localStorage.setItem(usualKey, "yes");
-				else localStorage.removeItem(usualKey);
-			},
-		},
-
-		/** Starts over for a new entry. */
-		begin() {
-			sameBack = false;
-			typedMinutes = undefined;
-			typedDistance = undefined;
-			decision = undefined;
-			choice = {};
-			usualDepot = depotKey ? Number(localStorage.getItem(depotKey)) || null : null;
-			usual = !!usualKey && localStorage.getItem(usualKey) === "yes";
-		},
-		/** Shows the travel an entry has. */
-		show(saved: TimeEntry) {
-			sameBack = false;
-			typedDistance = saved.distanceTo || null;
-			typedMinutes = saved.travelToMinutes || null;
-			decision = {
-				on: !!(saved.travelBackMinutes || saved.distanceBack),
-				copy: false,
-				minutes: saved.travelBackMinutes || null,
-				distance: saved.distanceBack || null,
-			};
-		},
-	};
+function minutesHint(missing: boolean, estimated: boolean) {
+	if (missing) return m.orders_quick_missing_minutes();
+	if (estimated) return m.orders_route_estimate();
 }

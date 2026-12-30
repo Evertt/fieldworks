@@ -160,11 +160,11 @@ test("each edit dialog holds the version and uses a fresh form on every opening"
 		) {
 			// Template declarations wrap the constructor in $derived, sometimes across lines.
 			const held = [
-				...source.matchAll(/\bconst\s+(\w+)\s*=\s*(?:\$derived\(\s*)?new ShownRecord\(/g),
+				...source.matchAll(/(?:\bconst\s+|^\t)(\w+)\s*=\s*(?:\$derived\(\s*)?new ShownRecord\(/gm),
 			].map(([, name]) => name);
 			expect(held.length, file).toBeGreaterThan(0);
 			for (const name of held) expect(source, file).toContain(name + ".version");
-			found[file] = [...source.matchAll(/(\w+)\??\.for\((\w+)\.key\)/g)]
+			found[file] = [...source.matchAll(/(\w+)\??\.for\((?:this\.)?(\w+)\.key\)/g)]
 				.filter(([, , name]) => held.includes(name))
 				.map(([, name]) => name);
 		}

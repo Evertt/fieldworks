@@ -2,7 +2,7 @@
 	@component
 	The time registered on an order, on its page in the office and in the engineer portal, with a
 	dialog to register more (`canAdd`) or change an entry the viewer may change. A new entry starts
-	with what's known of the visit (`suggestEntry()`) and its travel (`travelProposal()`), so the
+	with what's known of the visit (`suggestEntry()`) and its travel (`TravelProposal`), so the
 	engineer mostly has to agree. With `engineers` (the office) it also asks who worked, and takes a
 	correction.
 -->
@@ -19,7 +19,7 @@
 	import type { Journey, JourneyMatch } from "./journey.ts";
 	import type { TravelDay } from "./return.ts";
 	import TimeDialog from "./time-dialog.svelte";
-	import { timeEntry } from "./time-entry.svelte.ts";
+	import { TimeEntryDraft } from "./time-entry.svelte.ts";
 	import TimeTable from "./time-table.svelte";
 	import { deleteOrderTime } from "./time.remote.ts";
 	import { type labourBasis, previewLabour, type Visit } from "./time.ts";
@@ -53,7 +53,7 @@
 	} = $props();
 
 	/** The entry in the dialog, or in the engineer's review before they complete the job. */
-	export const entry = timeEntry({
+	export const entry = new TimeEntryDraft({
 		order: () => order,
 		orderId: () => order.id,
 		entries: () => entries,
