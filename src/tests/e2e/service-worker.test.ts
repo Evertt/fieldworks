@@ -3,7 +3,7 @@
  * answer the server refuses by now goes away, from the page and from what the worker keeps. What
  * counts as a refusal is `src/tests/unit/service-worker/answers.spec.ts`'s.
  */
-import { afterAll, expect, test } from "vite-plus/test";
+import { afterAll, expect, onTestFailed, test } from "vite-plus/test";
 
 import { organizations, quiet, rows, useApp, users } from "./app.ts";
 
@@ -43,6 +43,12 @@ const kept = (query: string, age?: number) =>
 test("a page seen before isn't shown any longer once the server refuses it", async () => {
 	const { page } = app;
 	const members = page.locator("tr[data-member]");
+	// Below the test's own limit, so a step that never comes is named.
+	page.setDefaultTimeout(8_000);
+	onTestFailed(async () => {
+		const shown = await page.locator("body").innerText();
+		console.error(`At ${page.url()}, which shows:\n${shown}`);
+	});
 	await app.go("/settings");
 	await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 	await page.getByRole("link", { name: "Manage members" }).click();

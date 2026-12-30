@@ -71,6 +71,23 @@ describe("the exceptions", () => {
 			"equipment",
 		]);
 	});
+
+	it("lets a statement ask for no row at all, but not a part of one", () => {
+		for (const query of [
+			'select "id" from "customer" where 0',
+			'select "id" from "customer" where 0 order by "customer"."name"',
+		]) {
+			expect(tablesWithoutTenant(query, tables)).toEqual([]);
+		}
+		for (const query of [
+			'select "id" from "customer" where 0 or "id" = ?',
+			'select "id" from "customer" where "id" not in (select "id" from "customer" where 0)',
+			'select "id" from "customer" union select "id" from "customer" where 0',
+			'delete from "customer" where 0',
+		]) {
+			expect(tablesWithoutTenant(query, tables)).toEqual(["customer"]);
+		}
+	});
 });
 
 describe("the check", () => {

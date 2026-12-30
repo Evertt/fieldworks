@@ -34,6 +34,9 @@ const exceptions: readonly Exception[] = [
 	{ statement: /from json_each\(\?\) as parent cross join/ },
 	// Totals of each organization, for customer service (`/ops`) and the jobs that go through all.
 	{ statement: /group by (?:"\w+"\.)?"organization_id"/ },
+	// Finds no row at all: what `visibleOrNone()` asks for a viewer who reads none of the type. Only
+	// as the whole condition of the whole statement, not in a subquery or one part of a union.
+	{ statement: /^select (?:(?!\bunion\b)[^])* where 0(?: order by [^()]*)?$/i },
 ];
 
 const texts = /'(?:[^']|'')*'/g;
