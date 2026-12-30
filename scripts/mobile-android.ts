@@ -44,9 +44,21 @@ const run = (command: string, args: string[]) =>
 const icons = nativeIcons(root, brand);
 ensureProject(project, config, () => run("pnpm", ["tauri", "android", "init", "--config", config]));
 // The project starts with Tauri's icon.
-cpSync(join(icons, "android"), join(project, "app/src/main/res"), {
-	recursive: true,
-});
+const resources = join(project, "app/src/main/res");
+cpSync(join(icons, "android"), resources, { recursive: true });
+// Android shows the middle two thirds of an icon, so the whole drawing goes there. Behind it, for when
+// the launcher shifts the two, is the drawing again.
+writeFileSync(
+	join(resources, "mipmap-anydpi-v26/ic_launcher.xml"),
+	`<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <foreground>
+    <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.67%" />
+  </foreground>
+  <background android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+`,
+);
 
 // The camera reads a unit's code, an engineer may show the office where they are, and the session
 // never goes into a backup or onto another phone.
