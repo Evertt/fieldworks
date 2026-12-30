@@ -5,6 +5,7 @@
 	import { masonry, masonryGrid } from "#lib/components/masonry.ts";
 	import PageHeader from "#lib/components/page-header.svelte";
 	import { getEquipmentCategories } from "#lib/equipment/remotes.ts";
+	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 	import { label, labelOrValue } from "#lib/i18n/index.ts";
 	import { orderTypes } from "#lib/models.ts";
 	import type { ModuleId } from "#lib/modules/ids.ts";
@@ -120,7 +121,10 @@
 				</Table.Root>
 			</Card.Content>
 		</Card.Root>
-		<DepotsCard />
+		<!-- Only managers may read them: refused to someone who was one until now, the rest stays. -->
+		<ErrorBoundary name="depots">
+			<DepotsCard />
+		</ErrorBoundary>
 	{/if}
 
 	<Card.Root data-testid="equipment-categories-summary">
