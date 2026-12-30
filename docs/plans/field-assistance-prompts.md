@@ -157,3 +157,5 @@ These are repeated development scenarios. The results are exploratory.
 
 Keep the demo gated. The broader [work report quality requirements](field-assistance-evaluation.md)
 remain in effect. No field rollout is proposed.
+
+The [output limit experiment](field-assistance-output-limits.md) separates wording mismatches, intentional withholding, token limits and timeouts, including twelve longer dictations.
