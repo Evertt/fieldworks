@@ -36,7 +36,12 @@ export const creditNoteColumns = withListColumns(creditNotesList, {
 			}),
 		// By the customer's code, e.g. `?customer=CUST-0001`.
 		getGroupingValue: (row) => row.customer.code,
-		meta: { sheet: [customerCode], card: "plain", label: m.invoices_column_customer },
+		meta: {
+			sheet: [customerCode],
+			card: "plain",
+			label: m.invoices_column_customer,
+			alsoSearch: (row: CreditNoteRow) => row.customer.code,
+		},
 	}),
 	// The invoice it credits, or none for a standalone one.
 	invoice: column.accessor((row) => row.invoice ?? "", {
