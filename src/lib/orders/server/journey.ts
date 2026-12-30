@@ -212,13 +212,12 @@ export async function allocateOutbound(tx: Transaction, input: TimeInput) {
 	};
 }
 
-export interface JourneySelection {
-	orderId: number;
-	siteId: number;
-	origin?: number | "previous";
-	previousSiteId?: number;
-	returnTo?: number;
-}
+/** One leg: to the meeting site from a depot or the previous stop, or from the site back to a depot. */
+export type JourneySelection = { orderId: number; siteId: number } & (
+	| { fromDepot: number }
+	| { previousSiteId: number }
+	| { toDepot: number }
+);
 
 interface BusinessPoint {
 	kind: "site" | "depot";
@@ -229,7 +228,7 @@ interface BusinessPoint {
 }
 
 /** A directional version of a pair of business places. Never store their pins or addresses. */
-async function leg(from?: BusinessPoint, to?: BusinessPoint) {
+async function between(from?: BusinessPoint, to?: BusinessPoint) {
 	if (!from || !to || (from.kind === to.kind && from.id === to.id)) return null;
 	if (
 		from.latitude !== null &&
@@ -243,19 +242,19 @@ async function leg(from?: BusinessPoint, to?: BusinessPoint) {
 	return { from, to, key: `${from.kind}:${from.id}:${to.kind}:${to.id}:${version}` };
 }
 
-/** Re-read the selections in the transaction that checked the engineer's assignment. */
-export async function journeyLegs(
-	tx: Transaction,
-	{ orderId, siteId, origin, previousSiteId, returnTo }: JourneySelection,
-) {
+/** Re-reads the selected leg in the transaction that checked the engineer's assignment: undefined
+ * if they don't work on the order today, null if there's no such leg. */
+export async function journeyLeg(tx: Transaction, selection: JourneySelection) {
+	const { orderId, siteId } = selection;
+	const afterVisit = "previousSiteId" in selection;
 	const day = currentDay();
 	const job = await findEngineerOrder(tx, { id: orderId }, "time");
-	if (!(await engineerWorksOn(job, day, tx))) return null;
+	if (!(await engineerWorksOn(job, day, tx))) return;
 	const [{ sites, previous, pins }, bases] = await Promise.all([
-		journeySites(orderId, day, origin === "previous", tx),
-		typeof origin === "number" || returnTo ? readDepots(tx) : [],
+		journeySites(orderId, day, afterVisit, tx),
+		afterVisit ? [] : readDepots(tx),
 	]);
-	const depot = (id?: number): BusinessPoint | undefined => {
+	const depot = (id: number): BusinessPoint | undefined => {
 		const row = bases.find((place) => place.id === id);
 		if (row)
 			return {
@@ -273,13 +272,10 @@ export async function journeyLegs(
 		return { kind: "site", ...pin, address: JSON.stringify([address, postalCode, city, country]) };
 	};
 	const meeting = site(sites.find((place) => place.id === siteId));
-	const start =
-		origin === "previous"
-			? previous && previous.id === previousSiteId
-				? site(previous)
-				: undefined
-			: depot(origin);
-	return { outbound: await leg(start, meeting), back: await leg(meeting, depot(returnTo)) };
+	if ("toDepot" in selection) return between(meeting, depot(selection.toDepot));
+	if ("fromDepot" in selection) return between(depot(selection.fromDepot), meeting);
+	if (!previous || previous.id !== selection.previousSiteId) return null;
+	return between(site(previous), meeting);
 }
 
 /** Called after orderToTime authorizes this engineer. A stale selection costs only the sample. */
@@ -292,17 +288,15 @@ export async function validatedLegKey(
 	const match = /^(site|depot):(\d{1,16}):(site|depot):(\d{1,16}):[\w-]{43}$/.exec(key);
 	if (!match) return null;
 	const [, kind, from, , to] = match;
+	const outbound = { orderId, siteId: Number(to) };
 	const selection: JourneySelection =
 		direction === "back"
-			? { orderId, siteId: Number(from), returnTo: Number(to) }
-			: {
-					orderId,
-					siteId: Number(to),
-					origin: kind === "depot" ? Number(from) : "previous",
-					previousSiteId: Number(from),
-				};
-	const legs = await journeyLegs(tx, selection);
-	return legs?.[direction]?.key === key ? key : null;
+			? { orderId, siteId: Number(from), toDepot: Number(to) }
+			: kind === "depot"
+				? { ...outbound, fromDepot: Number(from) }
+				: { ...outbound, previousSiteId: Number(from) };
+	const leg = await journeyLeg(tx, selection);
+	return leg?.key === key ? key : null;
 }
 
 /** Fresh matching candidates for the active engineer. A command keeps even the

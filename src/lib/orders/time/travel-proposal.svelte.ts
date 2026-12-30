@@ -158,23 +158,21 @@ export class TravelProposal {
 				: undefined),
 	);
 	#there = legEstimate(
-		"outbound",
 		() => this.#entry.opening(),
 		() => {
 			const origin = this.#origin;
 			if (!this.#destination || !this.route?.from) return;
 			if (origin === "previous")
-				return { ...this.#destination, origin, previousSiteId: this.route.from.id };
-			if (typeof origin === "number") return { ...this.#destination, origin };
+				return { ...this.#destination, previousSiteId: this.route.from.id };
+			if (typeof origin === "number") return { ...this.#destination, fromDepot: origin };
 		},
 		() => this.#source.estimateJourney(),
 	);
 	#home = legEstimate(
-		"back",
 		() => this.#entry.opening(),
 		() =>
 			this.#destination && this.trip.on && this.#toBase
-				? { ...this.#destination, returnTo: this.#toBase }
+				? { ...this.#destination, toDepot: this.#toBase }
 				: undefined,
 		() => this.#source.estimateJourney(),
 	);

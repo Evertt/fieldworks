@@ -35,17 +35,19 @@ export const getMyJourney = forEngineers.query(id(), async (orderId): Promise<Jo
 	};
 });
 
-/** A POST keeps the selection out of URLs and the phone's query cache. */
+const visit = {
+	owner: v.pipe(v.string(), textMax(256)),
+	orderId: recordId(),
+	day: v.instance(Temporal.PlainDate),
+	siteId: recordId(),
+};
+/** One leg. A POST keeps the selection out of URLs and the phone's query cache. */
 export const estimateJourney = forEngineers.command(
-	v.strictObject({
-		owner: v.pipe(v.string(), textMax(256)),
-		orderId: recordId(),
-		day: v.instance(Temporal.PlainDate),
-		siteId: recordId(),
-		origin: v.optional(v.union([recordId(), v.literal("previous")])),
-		previousSiteId: v.optional(recordId()),
-		returnTo: v.optional(recordId()),
-	}),
+	v.union([
+		v.strictObject({ ...visit, fromDepot: recordId() }),
+		v.strictObject({ ...visit, previousSiteId: recordId() }),
+		v.strictObject({ ...visit, toDepot: recordId() }),
+	]),
 	proposeJourney,
 );
 

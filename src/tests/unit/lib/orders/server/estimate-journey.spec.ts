@@ -83,13 +83,11 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-const request = (fields: Record<string, unknown> = {}) => ({
-	orderId,
-	day: currentDay(),
-	siteId,
-	owner: noteOwner(),
-	...fields,
-});
+/** Also what the schema refuses. */
+const request = (fields: Record<string, unknown> = {}) =>
+	({ orderId, day: currentDay(), siteId, owner: noteOwner(), ...fields }) as Parameters<
+		typeof estimateJourney
+	>[0];
 const estimate = (fields: Record<string, unknown> = {}) =>
 	as(actor, () => data(estimateJourney, request(fields)));
 const journey = () => as(actor, () => data(getMyJourney, String(orderId)));
@@ -111,12 +109,12 @@ function enable() {
 	return post;
 }
 
-const blank = { outbound: null, back: null, outboundKey: null, backKey: null };
+const blank = { estimate: null, key: null };
 
 test("a private origin can still have a depot return, but no arbitrary site, pin, operator or shift is accepted", async () => {
 	const post = enable();
 	const propose = (who = actor, overrides: Record<string, unknown> = {}) =>
-		as(who, () => call(estimateJourney, request({ origin: depot, ...overrides })));
+		as(who, () => call(estimateJourney, request({ fromDepot: depot, ...overrides })));
 	for (const person of [north.customer, north.member])
 		expect(await propose(person)).toMatchObject({ status: 403 });
 	for (const person of [south.engineer, colleague])
@@ -125,7 +123,9 @@ test("a private origin can still have a depot return, but no arbitrary site, pin
 		{ owner: "another" },
 		{ day: (await journey()).day.subtract({ days: 1 }) },
 		{ latitude: 51 },
-		{ origin: "home" },
+		{ fromDepot: "home" },
+		{ fromDepot: depot, previousSiteId },
+		{ toDepot: depot },
 	])
 		expect(await propose(actor, input)).toMatchObject({ status: 400 });
 	const other = await engineerIdOf(colleague);
@@ -141,16 +141,16 @@ test("a private origin can still have a depot return, but no arbitrary site, pin
 	expect(await propose(colleague)).toMatchObject({ status: 404 });
 	expect((await as(colleague, () => data(getMyJourney, String(orderId)))).estimates).toBe(false);
 	for (const fields of [
-		{ origin: southern, returnTo: southern },
-		{ origin: depot, siteId: previousSiteId },
-		{ origin: "previous" },
-		{ origin: "previous", previousSiteId: siteId },
+		{ fromDepot: southern },
+		{ toDepot: southern },
+		{ fromDepot: depot, siteId: previousSiteId },
+		{ previousSiteId: siteId },
 	])
 		expect(await estimate(fields)).toEqual(blank);
 	expect(post).not.toHaveBeenCalled();
-	expect(await estimate({ returnTo: depot })).toEqual({
+	expect(await estimate({ toDepot: depot })).toEqual({
 		...blank,
-		back: { metres: 9000, seconds: 540, source: "road" },
+		estimate: { metres: 9000, seconds: 540, source: "road" },
 	});
 });
 
@@ -159,20 +159,14 @@ test("road estimates run separately in each direction and change no stored facts
 	const fallback = vi.spyOn(history, "historicalDistance").mockResolvedValue(17);
 	TRAVEL_HISTORY_TENANTS.push(org);
 	const before = await tenantDump(org);
-	const round = await estimate({
-		orderId: prior,
-		siteId: previousSiteId,
-		origin: depot,
-		returnTo: depot,
-	});
-	expect(round.outbound).toEqual({ metres: 14000, seconds: 840, source: "road" });
-	expect(round.back).toEqual({ metres: 16000, seconds: 960, source: "road" });
-	expect(round.backKey).not.toEqual(round.outboundKey);
-	const drive = await withoutModule("north", "map", () =>
-		estimate({ origin: "previous", previousSiteId }),
-	);
-	expect(drive.outbound).toEqual({ metres: 18000, seconds: 1080, source: "road" });
-	expect(drive.back).toBeNull();
+	const visit = { orderId: prior, siteId: previousSiteId };
+	const there = await estimate({ ...visit, fromDepot: depot });
+	const back = await estimate({ ...visit, toDepot: depot });
+	expect(there.estimate).toEqual({ metres: 14000, seconds: 840, source: "road" });
+	expect(back.estimate).toEqual({ metres: 16000, seconds: 960, source: "road" });
+	expect(back.key).not.toEqual(there.key);
+	const drive = await withoutModule("north", "map", () => estimate({ previousSiteId }));
+	expect(drive.estimate).toEqual({ metres: 18000, seconds: 1080, source: "road" });
 	expect(fallback).not.toHaveBeenCalled();
 	expect(JSON.stringify(drive)).not.toContain("52.1");
 	expect(JSON.parse(post.mock.calls.at(-1)![1].body).locations).toEqual([
@@ -185,25 +179,25 @@ test("road estimates run separately in each direction and change no stored facts
 test("history needs separate consent, works without routing, and rejects stale evidence and the wrong leg", async () => {
 	const fallback = vi.spyOn(history, "historicalDistance").mockResolvedValue(18);
 	expect((await journey()).estimates).toBe(false);
-	expect(await estimate({ origin: depot })).toEqual(blank);
+	expect(await estimate({ fromDepot: depot })).toEqual(blank);
 	expect(fallback).not.toHaveBeenCalled();
 	TRAVEL_HISTORY_TENANTS.push(org);
 	expect((await journey()).estimates).toBe(true);
-	const result = await estimate({ origin: "previous", previousSiteId });
-	expect(result.outbound).toEqual({ metres: 18000, seconds: null, source: "history" });
-	const key = result.outboundKey!;
+	const result = await estimate({ previousSiteId });
+	expect(result.estimate).toEqual({ metres: 18000, seconds: null, source: "history" });
+	const key = result.key!;
 	expect(fallback).toHaveBeenCalledWith(key);
 	expect(await validate(key)).toBe(key);
 	expect(await validate(key, "back")).toBeNull();
 	expect(await validate("broken")).toBeNull();
-	const back = (await estimate({ returnTo: depot })).backKey!;
+	const back = (await estimate({ toDepot: depot })).key!;
 	expect(await validate(back, "back")).toBe(back);
 	await rows("update depot set address='Other address' where id=?", [depot]);
 	expect(await validate(back, "back")).toBeNull();
 	await rows("update customer_site set longitude=5.1 where id=?", [previousSiteId]);
 	try {
 		expect(await validate(key)).toBeNull();
-		expect((await estimate({ origin: "previous", previousSiteId })).outboundKey).not.toBe(key);
+		expect((await estimate({ previousSiteId })).key).not.toBe(key);
 	} finally {
 		await rows("update customer_site set longitude=5 where id=?", [previousSiteId]);
 	}
@@ -215,10 +209,10 @@ test("a coincident pin creates no journey, a missing pin still allows independen
 	const fallback = vi.spyOn(history, "historicalDistance").mockResolvedValue(15);
 	try {
 		await rows("update customer_site set latitude=52 where id=?", [siteId]);
-		expect(await estimate({ origin: depot })).toEqual(blank);
+		expect(await estimate({ fromDepot: depot })).toEqual(blank);
 		expect(fallback).not.toHaveBeenCalled();
 		await rows("update customer_site set latitude=null,longitude=null where id=?", [siteId]);
-		expect((await estimate({ origin: depot })).outbound).toEqual({
+		expect((await estimate({ fromDepot: depot })).estimate).toEqual({
 			metres: 15000,
 			seconds: null,
 			source: "history",
@@ -235,7 +229,7 @@ test("an unavailable road falls through to history, a pin moved while waiting di
 	vi.spyOn(history, "historicalDistance").mockResolvedValue(21);
 	const logged = vi.spyOn(console, "error").mockReturnValue();
 	post.mockRejectedValueOnce(new Error("offline"));
-	expect((await estimate({ origin: depot })).outbound).toEqual({
+	expect((await estimate({ fromDepot: depot })).estimate).toEqual({
 		metres: 21000,
 		seconds: null,
 		source: "history",
@@ -248,7 +242,7 @@ test("an unavailable road falls through to history, a pin moved while waiting di
 		});
 	});
 	try {
-		expect(await estimate({ origin: depot })).toEqual(blank);
+		expect(await estimate({ fromDepot: depot })).toEqual(blank);
 	} finally {
 		await rows("update customer_site set latitude=52.2 where id=?", [siteId]);
 	}
@@ -258,18 +252,20 @@ test("one failed direction keeps the independent return and a reassigned order l
 	const post = enable();
 	await rows("update customer_site set latitude=52.4 where id=?", [siteId]);
 	const worker = await engineerIdOf(actor);
+	vi.spyOn(console, "error").mockReturnValue();
 	try {
 		post.mockRejectedValueOnce(new Error("offline"));
-		const round = await estimate({ origin: depot, returnTo: depot });
-		expect(round.outbound).toBeNull();
-		expect(round.back?.metres).toBe(9000);
+		expect((await estimate({ fromDepot: depot })).estimate).toBeNull();
+		expect((await estimate({ toDepot: depot })).estimate?.metres).toBe(9000);
 		post.mockImplementationOnce(async () => {
 			await rows('update "order" set engineer_id=null where id=?', [orderId]);
 			return Response.json({
 				trip: { status: 0, units: "kilometers", summary: { length: 14, time: 600 } },
 			});
 		});
-		expect(await as(actor, () => call(estimateJourney, request({ origin: depot })))).toMatchObject({
+		expect(
+			await as(actor, () => call(estimateJourney, request({ fromDepot: depot }))),
+		).toMatchObject({
 			status: 404,
 		});
 	} finally {

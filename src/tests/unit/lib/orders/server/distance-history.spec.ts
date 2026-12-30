@@ -27,16 +27,15 @@ let orderId: string;
 let depot: number, siteId: number;
 let outbound: string, back: string;
 
-const estimate = (previousSiteId?: number) =>
+type Leg = { fromDepot: number } | { previousSiteId: number } | { toDepot: number };
+const estimate = (leg: Leg = { fromDepot: depot }) =>
 	as(actor, () =>
 		data(estimateJourney, {
 			orderId: Number(orderId),
 			owner: noteOwner(),
 			day: currentDay(),
 			siteId,
-			origin: previousSiteId ? "previous" : depot,
-			previousSiteId,
-			returnTo: depot,
+			...leg,
 		}),
 	);
 
@@ -66,9 +65,8 @@ beforeAll(async () => {
 beforeEach(async () => {
 	TRAVEL_HISTORY_TENANTS.push(org, organizationId("south"));
 	advance(0);
-	const keys = await estimate();
-	outbound = keys.outboundKey!;
-	back = keys.backKey!;
+	outbound = (await estimate()).key!;
+	back = (await estimate({ toDepot: depot })).key!;
 });
 
 afterEach(async () => {
@@ -108,9 +106,9 @@ test("independent drives on this engineer's accessible orders, in one tenant and
 	await save(trip(2, 18));
 	expect(await history()).toBe(18);
 	expect(await history(back)).toBeNull();
-	expect((await estimate()).outbound).toEqual({ metres: 18_000, seconds: null, source: "history" });
+	expect((await estimate()).estimate).toEqual({ metres: 18_000, seconds: null, source: "history" });
 	await rows("update depot set latitude=53 where id=?", [depot]);
-	expect((await estimate()).outbound).toBeNull();
+	expect((await estimate()).estimate).toBeNull();
 	await save(trip(3, 18));
 	expect(await count()).toBe(4);
 	await rows("update depot set latitude=52 where id=?", [depot]);
@@ -146,10 +144,10 @@ test("losing the previous stop before saving drops its key but keeps the entered
 		values(?,?,?,'Driver',?,'08:00','09:00',60)`,
 		[org, prior, worker, first.toString()],
 	);
-	const { outboundKey } = await estimate(previous);
-	expect(outboundKey).toBeTruthy();
+	const { key } = await estimate({ previousSiteId: previous });
+	expect(key).toBeTruthy();
 	await rows("delete from order_time where order_id=?", [prior]);
-	await save(trip(0, 18, { manualTo: outboundKey }));
+	await save(trip(0, 18, { manualTo: key }));
 	expect(await count()).toBe(0);
 	expect(await value("select distance_to from order_time where order_id=?", [orderId])).toBe(18);
 });

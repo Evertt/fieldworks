@@ -1,14 +1,8 @@
 import { resource } from "runed";
 
-interface RouteInput {
-	owner: string;
-	orderId: number;
-	day: Temporal.PlainDate;
-	siteId: number;
-	origin?: number | "previous";
-	previousSiteId?: number;
-	returnTo?: number;
-}
+import type { JourneySelection } from "../server/journey.ts";
+
+type LegInput = JourneySelection & { owner: string; day: Temporal.PlainDate };
 
 interface Estimate {
 	metres: number;
@@ -16,20 +10,16 @@ interface Estimate {
 	source: "road" | "history";
 }
 
-export type EstimateJourney = (input: RouteInput) => PromiseLike<{
-	outbound: Estimate | null;
-	back: Estimate | null;
-	outboundKey: string | null;
-	backKey: string | null;
-}>;
+export type EstimateJourney = (
+	input: LegInput,
+) => PromiseLike<{ estimate: Estimate | null; key: string | null }>;
 
 /** Each leg can arrive, fail or be changed without disturbing the other one.
  * The local request key includes the dialog opening. Only the server-issued key
  * for the leg actually typed into can accompany a manual distance on save. */
 export function legEstimate(
-	side: "outbound" | "back",
 	opening: () => string,
-	request: () => RouteInput | undefined,
+	request: () => LegInput | undefined,
 	estimate: () => EstimateJourney | undefined,
 ) {
 	const input = $derived(request());
@@ -41,11 +31,7 @@ export function legEstimate(
 			if (!key || !input || !lookup) return;
 			const answer = await Promise.resolve(lookup(input)).catch(() => null);
 			signal.throwIfAborted();
-			return {
-				key,
-				estimate: answer?.[side],
-				businessKey: side === "outbound" ? answer?.outboundKey : answer?.backKey,
-			};
+			return { key, estimate: answer?.estimate, businessKey: answer?.key };
 		},
 	);
 	const current = $derived(result.current?.key === key ? result.current : undefined);

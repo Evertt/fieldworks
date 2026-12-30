@@ -167,17 +167,18 @@ test.each(modes)("Atlas and Bosch with %s keep the same confirmed figures", asyn
 			expect(route.origin).toBe(first ? depot : "previous");
 			if (route.origin !== "previous" && typeof route.origin !== "number")
 				throw new Error("Missing business origin");
-			const result = await data(estimateJourney, {
-				orderId,
-				owner,
-				day,
-				siteId: route.destination!.id,
-				origin: route.origin,
-				previousSiteId: first ? undefined : route.from?.id,
-				returnTo: first ? undefined : depot,
+			const visit = { orderId, owner, day, siteId: route.destination!.id };
+			const { estimate: there } = await data(estimateJourney, {
+				...visit,
+				...(route.origin === "previous"
+					? { previousSiteId: route.from!.id }
+					: { fromDepot: route.origin }),
 			});
-			if (!first) expect(!!result.back).toBe(routed);
-			if (!result.outbound) manual.push(orderId);
+			const back = first
+				? null
+				: (await data(estimateJourney, { ...visit, toDepot: depot })).estimate;
+			if (!first) expect(!!back).toBe(routed);
+			if (!there) manual.push(orderId);
 			expect(
 				await submit(saveAssistedTime, {
 					orderId: id,
@@ -189,9 +190,9 @@ test.each(modes)("Atlas and Bosch with %s keep the same confirmed figures", asyn
 					workEnd: interval.workEnd,
 					breakMinutes: first ? 0 : 30,
 					travelToMinutes: interval.travelToMinutes,
-					distanceTo: result.outbound ? result.outbound.metres / 1000 : first ? 14 : 18,
-					travelBackMinutes: first ? 0 : result.back?.seconds ? result.back.seconds / 60 : 15,
-					distanceBack: first ? 0 : result.back ? result.back.metres / 1000 : 9,
+					distanceTo: there ? there.metres / 1000 : first ? 14 : 18,
+					travelBackMinutes: first ? 0 : back?.seconds ? back.seconds / 60 : 15,
+					distanceBack: first ? 0 : back ? back.metres / 1000 : 9,
 				}),
 			).toMatchObject({ status: 200 });
 			expect(

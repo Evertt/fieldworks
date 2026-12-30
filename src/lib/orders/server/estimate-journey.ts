@@ -7,14 +7,14 @@ import { Refused } from "#lib/server/refused.ts";
 import { roadRouter } from "#lib/server/road-route.ts";
 
 import { historicalDistance } from "./distance-history.ts";
-import { journeyLegs, type JourneySelection } from "./journey.ts";
+import { journeyLeg, type JourneySelection } from "./journey.ts";
 
 const routing = () => VALHALLA_URL && VALHALLA_TENANTS.includes(currentTenant().organizationId);
 const history = () => TRAVEL_HISTORY_TENANTS.includes(currentTenant().organizationId);
 export const estimatesEnabled = () => !!routing() || history();
 
 type Router = ReturnType<typeof roadRouter>;
-type Leg = NonNullable<Awaited<ReturnType<typeof journeyLegs>>>["outbound"];
+type Leg = NonNullable<Awaited<ReturnType<typeof journeyLeg>>>;
 let shared: Router | undefined;
 
 /** The engineer simply gets no estimate, so only the log tells that the router is down. */
@@ -32,10 +32,9 @@ function router() {
 	return (shared ??= roadRouter(provider, logFailure));
 }
 
-async function route(leg: Leg, lookup?: Router) {
-	if (!leg || !lookup) return null;
-	const { from, to } = leg;
+async function route({ from, to }: Leg, lookup?: Router) {
 	if (
+		!lookup ||
 		from.latitude === null ||
 		from.longitude === null ||
 		to.latitude === null ||
@@ -51,7 +50,6 @@ async function route(leg: Leg, lookup?: Router) {
 }
 
 async function proposal(leg: Leg, road: Awaited<ReturnType<Router>>) {
-	if (!leg) return null;
 	if (road && routing())
 		return { metres: road.metres, seconds: road.seconds, source: "road" as const };
 	const km = history() ? await historicalDistance(leg.key) : null;
@@ -66,20 +64,15 @@ export async function proposeJourney(
 		db.transaction(async (tx) => {
 			if (input.owner !== noteOwner() || !input.day.equals(currentDay()))
 				throw new Refused(m.common_save_changed());
-			const legs = await journeyLegs(tx, input);
-			if (!legs) engineerOrderNotFound({ id: input.orderId });
-			return legs;
+			const leg = await journeyLeg(tx, input);
+			if (leg === undefined) engineerOrderNotFound({ id: input.orderId });
+			return leg;
 		});
-	const { outbound, back } = await resolve();
+	const none = { estimate: null, key: null };
+	const leg = await resolve();
+	if (!leg) return none;
 	const lookup = router();
-	const [outward, returning] = await Promise.all([route(outbound, lookup), route(back, lookup)]);
-	const fresh = lookup ? await resolve() : { outbound, back };
-	const first = fresh.outbound?.key === outbound?.key ? outbound : null;
-	const last = fresh.back?.key === back?.key ? back : null;
-	return {
-		outbound: await proposal(first, outward),
-		back: await proposal(last, returning),
-		outboundKey: history() ? (first?.key ?? null) : null,
-		backKey: history() ? (last?.key ?? null) : null,
-	};
+	const road = await route(leg, lookup);
+	if (lookup && (await resolve())?.key !== leg.key) return none;
+	return { estimate: await proposal(leg, road), key: history() ? leg.key : null };
 }
