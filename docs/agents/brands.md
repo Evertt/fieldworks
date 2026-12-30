@@ -9,7 +9,8 @@ Without `BRAND` it's Fieldworks. Every brand has its own server and database, so
 is in the database.
 
 - **A brand is a folder**, `brands/<id>/`: `brand.json`, `icon.svg` (the app's icon), `mark.svg` (the
-  logo in the pages) and, if it offers the theme `brand`, `theme.json` with its colours.
+  logo in the pages) and, if it offers the theme `brand`, `theme.json` with its colours. An optional
+  `Info.ios.plist` has what only its iOS app says of itself (`docs/agents/mobile.md`, "TestFlight").
   `scripts/brand.ts` checks all of it, and says what's wrong per file and field.
 - **Drawings** have a square `viewBox`. A full-colour mark fills the square as an image. It can
   keep its gradients, ids, styles and clip paths. Only a `currentColor` mark goes inline in the

@@ -30,7 +30,10 @@ function tauriConfig(root: string, brand: BrandDefinition) {
 	const windows = base.app.windows.map((window) => ({ ...window, title: name }));
 	// A window's own icon, which no phone shows, but it goes into the program.
 	const icon = [join(iconsOf(root, brand), "32x32.png")];
-	return JSON.stringify({ productName: name, identifier, app: { windows }, bundle: { icon } });
+	// What only this brand's app says of itself, such as the answer to Apple's encryption question.
+	const infoPlist = join(brand.folder, "Info.ios.plist");
+	const iOS = existsSync(infoPlist) ? { infoPlist } : {};
+	return JSON.stringify({ productName: name, identifier, app: { windows }, bundle: { icon, iOS } });
 }
 
 /** The brand and server to build for, from the command's options; says so, as neither shows later. */

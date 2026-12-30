@@ -142,6 +142,9 @@ with a certificate Apple keeps: `APPLE_API_KEY` (the key's id), `APPLE_API_ISSUE
 `APPLE_API_KEY_PATH` (`~/.appstoreconnect/private_keys/AuthKey_<id>.p8`, where `altool` looks too).
 Never put a key in this repository. The build number is the time in UTC, as Apple refuses one it has
 seen. Pass `--server` for a test server, or testers work on the brand's own.
+App Store Connect asks for each build which encryption it uses. `ITSAppUsesNonExemptEncryption` in the
+brand's `Info.ios.plist` answers it. It's a legal statement of whoever publishes the app, so another
+brand starts without one. Fieldworks' (`false`) holds as long as the app only uses HTTPS and isn't offered in France.
 
 **Android** (`scripts/mobile-android.ts`): the same app, from a project the script makes in
 `src-tauri/gen/android` (not in git), with the brand's icon, the camera's and location's permissions and no backup of the

@@ -21,6 +21,12 @@ test("gives Tauri the brand's name and identifier, and keeps the rest of the win
 	]);
 });
 
+test("a brand's own Info.ios.plist goes along, and never another brand's", () => {
+	const iOS = (brand: string) => JSON.parse(build({ brand }).config).bundle.iOS;
+	expect(iOS("fieldworks")).toEqual({ infoPlist: join(root, "brands/fieldworks/Info.ios.plist") });
+	expect(iOS("acme")).toEqual({});
+});
+
 test("builds for the brand's own server, or the one asked for", () => {
 	expect(build({ brand: "acme" }).env).toMatchObject({
 		BRAND: "acme",
