@@ -189,97 +189,41 @@ async function declareReturn(
 	return true;
 }
 
+type Order = Awaited<ReturnType<typeof orderToTime>>;
+type Entry = Awaited<ReturnType<typeof entryToChange>>;
+type Worker = Pick<Entry, "engineerId" | "workerName">;
+
+/** What a write is about: the submitted fields, the order, the entry before and whose time it is. */
+interface Change {
+	input: TimeInput;
+	found: Order;
+	before?: Entry;
+	worker: Worker;
+	/** The office may say who worked, correct the total and confirm travel. */
+	office: boolean;
+}
+
 /** Registers time on an order, or changes an entry (`entryId`). Answers the order's number. */
 export const saveTime = (input: TimeInput) => db.transaction((tx) => saveTimeIn(tx, input));
 
 /** Both the manual form and the engineer's reviewed proposal write the same entry. */
 export async function saveTimeIn(tx: Transaction, input: TimeInput) {
-	const { organizationId, user } = currentTenant();
 	const found = await orderToTime(tx, input.orderId, input.laborBasis);
 	const before = input.entryId ? await entryToChange(tx, input.entryId, found.id) : undefined;
 	if (before && input.version !== undefined)
 		await refuseIfChanged(tx, { type: "order_time", id: before.id }, input.version);
 	const office = audienceOf() === "office";
-	const correctionMinutes = office ? input.correctionMinutes : (before?.correctionMinutes ?? 0);
-	const {
-		version: _version,
-		laborBasis: _basis,
-		orderId: _order,
-		entryId: _entry,
-		engineerId: chosen,
-		manualTo: _manualTo,
-		manualBack: _manualBack,
-		declaredReturn,
-		confirmOutbound,
-		previousSiteId,
-		travelPolicy,
-		...fields
-	} = input;
-	// Whose it is only changes when the office says so.
-	const worker =
-		before && (!office || !chosen || chosen === before.engineerId)
-			? { engineerId: before.engineerId, workerName: before.workerName }
-			: office
-				? await workerOf(tx, chosen ?? found.engineerId)
-				: await asWorker();
-	if ((office || before) && (travelPolicy || previousSiteId))
-		throw new Refused(m.orders_trip_changed());
-	if (before?.outboundAllocation === "hours" && (fields.travelToMinutes || fields.distanceTo))
-		throw new Refused(m.orders_trip_hours());
-	const review = office && before?.outboundAllocation === "review";
-	if (
-		review &&
-		!confirmOutbound &&
-		(before.travelToMinutes !== fields.travelToMinutes || before.distanceTo !== fields.distanceTo)
-	)
-		throw new Refused({ path: ["confirmOutbound"], message: m.orders_trip_confirm() });
-	const added =
-		!before || (!before.outboundAllocation && !before.travelToMinutes && !before.distanceTo);
-	const leg = !office && added ? await allocateOutbound(tx, input) : undefined;
-	if (
-		!leg?.record &&
-		worker.engineerId &&
-		(fields.travelToMinutes || fields.distanceTo) &&
-		(!before ||
-			!before.day.equals(input.day) ||
-			before.engineerId !== worker.engineerId ||
-			(!before.travelToMinutes && !before.distanceTo))
-	)
-		await companyLegWriter()?.checkUnlinked(tx, found.id, worker.engineerId, input.day);
-	const reassigned = before && before.engineerId !== worker.engineerId;
-	if (before?.outboundAllocation === "hours" && (reassigned || !before.day.equals(input.day))) {
-		const destination = companyLegWriter();
-		if (!destination || !before.engineerId) throw new Refused(m.orders_trip_move_unavailable());
-		await destination.move(tx, {
-			entryId: before.id,
-			engineerId: before.engineerId,
-			workerName: before.workerName,
-			day: reassigned ? null : input.day,
-		});
-	}
-	const values = {
-		...fields,
-		...(reassigned && before.outboundAllocation === "hours" && { outboundAllocation: null }),
-		...(leg && { outboundAllocation: leg.allocation }),
-		...(leg?.record && { travelToMinutes: 0, distanceTo: 0 }),
-		...(review && confirmOutbound && { outboundAllocation: "order" as const }),
-		...worker,
-		// Only time taken over from elsewhere has a duration without times.
-		workMinutes: workMinutesOf(input, before && !before.workStart ? before.workMinutes : 0),
-		extraUnforeseen: input.extraMinutes > 0 && input.extraUnforeseen,
-		correctionMinutes,
-		...(correctionMinutes !== (before?.correctionMinutes ?? 0) && { correctedBy: user.id }),
-	};
-	if (payableMinutes(values) < 0) {
+	const worker = await whoseTime(tx, { input, found, before, office });
+	const change: Change = { input, found, before, worker, office };
+
+	checkTravelChange(change);
+	const leg = await outboundLeg(tx, change);
+	if (before) await moveCompanyLeg(tx, before, change);
+
+	const values = entryValues(change, leg);
+	if (payableMinutes(values) < 0)
 		throw new Refused({ path: ["correctionMinutes"], message: m.orders_time_below_zero() });
-	}
-	const travel = values.travelToMinutes + values.travelBackMinutes;
-	if (
-		!values.workMinutes &&
-		!values.extraMinutes &&
-		!travel &&
-		!(leg?.record && values.distanceBack)
-	) {
+	if (isEmpty(values) && !(leg?.record && values.distanceBack)) {
 		// A standalone internal drive must not create even an empty order entry:
 		// service charges count a call-out once per order with time.
 		if (leg?.record) {
@@ -288,58 +232,169 @@ export async function saveTimeIn(tx: Transaction, input: TimeInput) {
 		}
 		throw new Refused({ path: ["workStart"], message: m.orders_time_nothing() });
 	}
-	if (before) {
-		await forgetCorrectedLegs(tx, before, values);
-		let changedReturn = false;
-		if (reassigned || (!values.travelBackMinutes && !values.distanceBack)) {
-			await tx
-				.delete(orderTimeReturn)
-				.where(and(inTenant(orderTimeReturn), eq(orderTimeReturn.entryId, before.id)));
-		} else if (!office) {
-			changedReturn = await declareReturn(tx, before.id, declaredReturn);
-		}
-		await tx.update(orderTime).set(values).where(idInTenant(orderTime, before.id));
-		const subjects = timeSubjects({ ...before, ...values }, found);
-		const logged = await recordActivity(tx, {
-			action: "updated",
-			...subjects,
-			before,
-			after: values,
-			ignore: ["workerName", "correctedBy"],
-		});
-		if (changedReturn && !logged) await recordActivity(tx, { action: "updated", ...subjects });
-	} else {
-		const legs =
-			office || !worker.engineerId
-				? []
-				: await manualLegs(tx, leg?.record ? { ...input, manualTo: undefined } : input);
-		const [{ id }] = await tx
-			.insert(orderTime)
-			.values({ ...values, organizationId, orderId: found.id })
-			.returning({ id: orderTime.id });
-		await leg?.record?.(id);
-		if (!office && (values.travelBackMinutes || values.distanceBack))
-			await declareReturn(tx, id, declaredReturn);
-		if (worker.engineerId && legs.length) {
-			const entry = {
-				organizationId,
-				entryId: id,
-				engineerId: worker.engineerId,
-				day: input.day,
-			};
-			await insertRows(
-				tx,
-				manualDistance,
-				legs.map((leg) => ({ ...entry, ...leg })),
-			);
-		}
-		await recordActivity(tx, {
-			action: "created",
-			...timeSubjects({ id, ...values }, found),
-		});
-	}
+
+	if (before) await updateEntry(tx, before, values, change);
+	else await addEntry(tx, values, change, leg);
 	await addUp(tx, found);
 	return found.number;
+}
+
+/** Whose time it is only changes when the office says so. */
+async function whoseTime(
+	tx: Transaction,
+	{ input: { engineerId: chosen }, found, before, office }: Omit<Change, "worker">,
+): Promise<Worker> {
+	if (before && (!office || !chosen || chosen === before.engineerId))
+		return { engineerId: before.engineerId, workerName: before.workerName };
+	return office ? workerOf(tx, chosen ?? found.engineerId) : asWorker();
+}
+
+const reassigned = ({ before, worker }: Change) =>
+	!!before && before.engineerId !== worker.engineerId;
+
+/** Travel the office still has to classify (`allocateOutbound()`). */
+const inReview = ({ before, office }: Change) => office && before?.outboundAllocation === "review";
+
+/** Refuses a change of travel that was allocated already, or needs the office's confirmation. */
+function checkTravelChange(change: Change) {
+	const { input, before, office } = change;
+	if ((office || before) && (input.travelPolicy || input.previousSiteId))
+		throw new Refused(m.orders_trip_changed());
+	if (before?.outboundAllocation === "hours" && (input.travelToMinutes || input.distanceTo))
+		throw new Refused(m.orders_trip_hours());
+	if (
+		before &&
+		inReview(change) &&
+		!input.confirmOutbound &&
+		(before.travelToMinutes !== input.travelToMinutes || before.distanceTo !== input.distanceTo)
+	)
+		throw new Refused({ path: ["confirmOutbound"], message: m.orders_trip_confirm() });
+}
+
+/** Where an engineer's newly entered way there counts. Refuses one that Hours has already. */
+async function outboundLeg(tx: Transaction, { input, found, before, worker, office }: Change) {
+	const travelled = !!before && (!!before.travelToMinutes || !!before.distanceTo);
+	const added = !travelled && !before?.outboundAllocation;
+	const leg = !office && added ? await allocateOutbound(tx, input) : undefined;
+	if (
+		!leg?.record &&
+		worker.engineerId &&
+		(input.travelToMinutes || input.distanceTo) &&
+		(!travelled || !before.day.equals(input.day) || before.engineerId !== worker.engineerId)
+	)
+		await companyLegWriter()?.checkUnlinked(tx, found.id, worker.engineerId, input.day);
+	return leg;
+}
+
+/** Travel in Hours follows its visit to another day, but stays with the driver, not a new worker. */
+async function moveCompanyLeg(tx: Transaction, before: Entry, change: Change) {
+	const { day } = change.input;
+	if (before.outboundAllocation !== "hours") return;
+	if (!reassigned(change) && before.day.equals(day)) return;
+	const destination = companyLegWriter();
+	if (!destination || !before.engineerId) throw new Refused(m.orders_trip_move_unavailable());
+	await destination.move(tx, {
+		entryId: before.id,
+		engineerId: before.engineerId,
+		workerName: before.workerName,
+		day: reassigned(change) ? null : day,
+	});
+}
+
+type Leg = Awaited<ReturnType<typeof outboundLeg>>;
+
+/** Where the way there counts from now on, or nothing if that stays as it was. */
+function allocationOf(change: Change, leg: Leg) {
+	if (inReview(change) && change.input.confirmOutbound) return "order" as const;
+	if (leg) return leg.allocation;
+	if (reassigned(change) && change.before?.outboundAllocation === "hours") return null;
+}
+
+/** The row's own columns, without what the form sends to check or allocate it. */
+function entryValues(change: Change, leg: Leg) {
+	const { input, before, worker, office } = change;
+	const correctionMinutes = office ? input.correctionMinutes : (before?.correctionMinutes ?? 0);
+	const outboundAllocation = allocationOf(change, leg);
+	return {
+		day: input.day,
+		workStart: input.workStart,
+		workEnd: input.workEnd,
+		breakMinutes: input.breakMinutes,
+		// Only time taken over from elsewhere has a duration without times.
+		workMinutes: workMinutesOf(input, before && !before.workStart ? before.workMinutes : 0),
+		// Hours has the drive itself.
+		travelToMinutes: leg?.record ? 0 : input.travelToMinutes,
+		distanceTo: leg?.record ? 0 : input.distanceTo,
+		travelBackMinutes: input.travelBackMinutes,
+		distanceBack: input.distanceBack,
+		extraMinutes: input.extraMinutes,
+		extraDescription: input.extraDescription,
+		extraUnforeseen: input.extraMinutes > 0 && input.extraUnforeseen,
+		correctionMinutes,
+		...(correctionMinutes !== (before?.correctionMinutes ?? 0) && {
+			correctedBy: currentTenant().user.id,
+		}),
+		...(outboundAllocation !== undefined && { outboundAllocation }),
+		...worker,
+	};
+}
+type Values = ReturnType<typeof entryValues>;
+
+const isEmpty = (values: Values) =>
+	!values.workMinutes &&
+	!values.extraMinutes &&
+	!values.travelToMinutes &&
+	!values.travelBackMinutes;
+
+async function updateEntry(tx: Transaction, before: Entry, values: Values, change: Change) {
+	await forgetCorrectedLegs(tx, before, values);
+	let changedReturn = false;
+	if (reassigned(change) || (!values.travelBackMinutes && !values.distanceBack)) {
+		await tx
+			.delete(orderTimeReturn)
+			.where(and(inTenant(orderTimeReturn), eq(orderTimeReturn.entryId, before.id)));
+	} else if (!change.office) {
+		changedReturn = await declareReturn(tx, before.id, change.input.declaredReturn);
+	}
+	await tx.update(orderTime).set(values).where(idInTenant(orderTime, before.id));
+	const subjects = timeSubjects({ ...before, ...values }, change.found);
+	const logged = await recordActivity(tx, {
+		action: "updated",
+		...subjects,
+		before,
+		after: values,
+		ignore: ["workerName", "correctedBy"],
+	});
+	if (changedReturn && !logged) await recordActivity(tx, { action: "updated", ...subjects });
+}
+
+async function addEntry(
+	tx: Transaction,
+	values: Values,
+	{ input, found, worker: { engineerId }, office }: Change,
+	leg: Leg,
+) {
+	const { organizationId } = currentTenant();
+	const typed =
+		office || !engineerId
+			? []
+			: await manualLegs(tx, leg?.record ? { ...input, manualTo: undefined } : input);
+	const [{ id }] = await tx
+		.insert(orderTime)
+		.values({ ...values, organizationId, orderId: found.id })
+		.returning({ id: orderTime.id });
+	await leg?.record?.(id);
+	if (!office && (values.travelBackMinutes || values.distanceBack))
+		await declareReturn(tx, id, input.declaredReturn);
+	if (engineerId && typed.length) {
+		const entry = { organizationId, entryId: id, engineerId, day: input.day };
+		await insertRows(
+			tx,
+			manualDistance,
+			typed.map((distance) => ({ ...entry, ...distance })),
+		);
+	}
+	await recordActivity(tx, { action: "created", ...timeSubjects({ id, ...values }, found) });
 }
 
 /** Deletes an entry. Answers the order's number. */
