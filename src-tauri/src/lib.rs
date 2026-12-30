@@ -1,9 +1,9 @@
 mod backend;
 mod bounce;
-mod demo;
 mod label;
 mod links;
 mod location;
+mod notifications;
 mod preview;
 mod swipe;
 mod vault;
@@ -29,6 +29,7 @@ pub fn run() {
             app.manage(std::sync::Arc::new(backend::Backend::new(vault)?));
             preview::clear(app.handle());
             bounce::enable(app.handle())?;
+            notifications::init(app.handle());
             Ok(())
         })
         .register_asynchronous_uri_scheme_protocol("backend", backend::serve_file)
@@ -36,7 +37,11 @@ pub fn run() {
             backend::backend_fetch,
             backend::backend_cancel,
             backend::backend_cancel_all,
-            demo::show_demo_notification,
+            notifications::notification_permission,
+            notifications::ask_for_notifications,
+            notifications::push_address,
+            notifications::opened_notification,
+            notifications::show_demo_notification,
             preview::preview_file,
             label::read_label,
             location::location_permission,

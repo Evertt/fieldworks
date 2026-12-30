@@ -12,6 +12,7 @@
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import PushCard from "#lib/notifications/push-card.svelte";
+	import { keepPush } from "#lib/notifications/push.ts";
 	import PublicShell from "#lib/shells/public-shell.svelte";
 
 	import { changePassword, getAccount, renameAccount } from "./account.remote.ts";
@@ -52,7 +53,7 @@
 			</form>
 		</Card.Content>
 	</Card.Root>
-	{#if !__MOBILE_BACKEND__}<PushCard />{/if}
+	<PushCard />
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{m.auth_password_change()}</Card.Title>
@@ -63,6 +64,8 @@
 				{...changePassword.enhance(async ({ element, submit }) => {
 					if (!(await submitted(submit))) return;
 					element.reset();
+					// Their session is a new one, and the old one took this device's push messages with it.
+					void keepPush();
 					toast.success(m.auth_password_changed());
 				})}
 				novalidate

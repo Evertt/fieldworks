@@ -11,8 +11,9 @@ import {
 } from "#lib/notifications/push.remote.ts";
 import { createOrders } from "#lib/orders/server/index.ts";
 import { db } from "#lib/server/db/index.ts";
+import type { PushAddress } from "#lib/server/push/browser.ts";
 import { sendNews } from "#lib/server/push/deliver.ts";
-import type { PushAddress, PushMessage } from "#lib/server/push/send.ts";
+import type { PushMessage } from "#lib/server/push/message.ts";
 import { GET } from "#routes/notifications/[id]/+server.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
@@ -193,6 +194,15 @@ describe("which phones", () => {
 		expect(await subscribed()).toEqual([]);
 	});
 
+	test("one whose session ran out is told nothing", async () => {
+		const session = await turnOn(north.engineer, "erik");
+		await rows("update session set expires_at = ? where id = ?", [Date.now() - 1000, session]);
+		await assign();
+		await news();
+		await rows("delete from session where id = ?", [session]);
+		expect(sent).toEqual([]);
+	});
+
 	test("one is whoever's turned it on last, and only they turn it off", async () => {
 		await turnOn(north.engineer, "shared");
 		await turnOn(south.owner, "shared");
@@ -216,13 +226,32 @@ describe("which phones", () => {
 		const answer = await as(north.owner, () => call(subscribeToPush, { endpoint, keys }));
 		expect(answer).toMatchObject({ status: 400 });
 	});
+
+	test("the iPhone app's, which has no keys, is told the same as a browser", async () => {
+		await turnOn(north.engineer, "erik");
+		const app = `https://api.push.apple.com/3/device/${"0a".repeat(32)}`;
+		const turnOnApp = (keysToo?: typeof keys) =>
+			as(north.engineer, () => call(subscribeToPush, { endpoint: app, keys: keysToo }));
+		expect(await turnOnApp(keys)).toMatchObject({ status: 400 });
+		expect(await turnOnApp()).toMatchObject({ status: 200 });
+		const withoutKeys = await as(north.engineer, () =>
+			call(subscribeToPush, { endpoint: phone("erik") }),
+		);
+		expect(withoutKeys).toMatchObject({ status: 400 });
+
+		await assign();
+		await news();
+		expect(sent.map(({ to }) => to).toSorted()).toEqual([app, phone("erik")]);
+		expect(sent[0].message).toEqual(sent[1].message);
+	});
 });
 
 describe("where a message leads", () => {
-	const opened = (actor: Actor, id: string) =>
+	const opened = (actor: Actor, id: string, headers: Record<string, string> = {}) =>
 		as(actor, async () => {
-			const get = GET as (event: { params: { id: string }; url: URL }) => Promise<Response>;
-			return await get({ params: { id }, url: new URL("http://localhost/") }).catch(
+			const get = GET as (event: object) => Promise<Response>;
+			const request = new Request("http://localhost/", { headers });
+			return await get({ params: { id }, url: new URL(request.url), request }).catch(
 				(thrown: { location: string }) => thrown.location,
 			);
 		});
@@ -234,6 +263,8 @@ describe("where a message leads", () => {
 		);
 		expect(await opened(north.engineer, id)).toBe(`/my/${order.number}`);
 		expect(await opened(north.owner, id)).toBe(`/orders/${order.number}`);
+		// The app opens an order on the planner's pages.
+		expect(await opened(north.owner, id, { "x-app-api": "2" })).toBe(`/planner/${order.number}`);
 		expect(await opened(south.owner, id)).toBe("/");
 		expect(await opened(north.owner, "nonsense")).toBe("/");
 		await rows('update "order" set engineer_id = null where number = ?', [order.number]);

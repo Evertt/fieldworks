@@ -271,6 +271,7 @@ export const pushSubscription = tenantTable(
 		sessionId: text("session_id")
 			.notNull()
 			.references(() => session.id, { onDelete: "cascade" }),
+		/** Of a browser's push service, or of Apple's for the iPhone app, which has no keys (empty). */
 		endpoint: text("endpoint").notNull(),
 		p256dh: text("p256dh").notNull(),
 		auth: text("auth").notNull(),

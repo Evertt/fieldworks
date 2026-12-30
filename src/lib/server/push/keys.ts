@@ -7,6 +7,7 @@
 import { PUSH_KEYS } from "$app/env/private";
 
 import { fromBase64Url, toBase64Url } from "./base64url.ts";
+import { signToken } from "./token.ts";
 
 const [publicKey, privateKey] = PUSH_KEYS?.split(".") ?? [];
 
@@ -36,19 +37,12 @@ async function sign(audience: string, subject: string) {
 		false,
 		["sign"],
 	);
-	const part = (value: object) => toBase64Url(new TextEncoder().encode(JSON.stringify(value)));
 	const claims = {
 		aud: audience,
 		exp: Math.floor(Date.now() / 1000) + VALID_FOR,
 		sub: subject,
 	};
-	const unsigned = `${part({ typ: "JWT", alg: "ES256" })}.${part(claims)}`;
-	const signature = await crypto.subtle.sign(
-		{ name: "ECDSA", hash: "SHA-256" },
-		key,
-		new TextEncoder().encode(unsigned),
-	);
-	return `${unsigned}.${toBase64Url(new Uint8Array(signature))}`;
+	return signToken(key, { typ: "JWT" }, claims);
 }
 
 /**

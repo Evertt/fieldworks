@@ -1,5 +1,5 @@
 /**
- * Turning push messages (`#lib/server/push/`) on and off in the browser someone is in, for
+ * Turning push messages (`#lib/server/push/`) on and off in the browser or app someone is in, for
  * themselves: whatever their role, in the organization they're working in.
  */
 import { getRequestEvent } from "$app/server";
@@ -11,10 +11,12 @@ import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { currentUser } from "#lib/server/auth/index.ts";
 import {
+	isAppAddress,
 	isPushEndpoint,
 	ownSubscription,
 	pushPublicKey,
 	sendPush,
+	sendsToApps,
 	subscribe,
 	unsubscribe,
 } from "#lib/server/push/index.ts";
@@ -24,15 +26,23 @@ const endpoint = v.pipe(v.string(), v.maxLength(2000), v.check(isPushEndpoint));
 /** Bytes as base64url, `length` characters of it. */
 const key = (length: number) => v.pipe(v.string(), v.length(length), v.regex(/^[\w-]+$/));
 
-/** The key a browser subscribes with (null: this server sends no push), and who's asking. */
+/**
+ * The key a browser subscribes with (null: this server sends browsers no push), whether it sends the
+ * mobile app any, and who's asking.
+ */
 export const getPushSettings = forAnyRole.query(() => ({
 	publicKey: pushPublicKey,
+	apps: sendsToApps,
 	userId: currentUser().id,
 }));
 
 export const subscribeToPush = forAnyRole.command(
-	v.object({ endpoint, keys: v.object({ p256dh: key(87), auth: key(22) }) }),
-	async ({ endpoint, keys }) => {
+	v.pipe(
+		v.object({ endpoint, keys: v.optional(v.object({ p256dh: key(87), auth: key(22) })) }),
+		// Apple gets an app's messages as they are; a browser's are encrypted for it.
+		v.check(({ endpoint, keys }) => !!keys !== isAppAddress(endpoint)),
+	),
+	async ({ endpoint, keys = { p256dh: "", auth: "" } }) => {
 		await subscribe({ endpoint, ...keys }, getRequestEvent().locals.session!.id, getLocale());
 	},
 );
@@ -41,7 +51,7 @@ export const unsubscribeFromPush = forAnyRole.command(endpoint, async (address) 
 	await unsubscribe(address);
 });
 
-/** Sends the browser at `endpoint` a message, to see that they arrive. */
+/** Sends the browser or app at `endpoint` a message, to see that they arrive. */
 export const testPush = forAnyRole.command(endpoint, async (address) => {
 	const subscription = await ownSubscription(address);
 	const send = () =>

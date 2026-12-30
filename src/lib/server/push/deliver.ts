@@ -5,10 +5,10 @@
  * browser was told of, so a message is about nothing the bell wouldn't show them. What they have seen
  * in the bell already isn't sent.
  *
- * Another way to reach a phone (Apple's or Google's own push, for the installed app) is another kind
- * of address with its own `sendPush()`: what to tell whom stays the same.
+ * An address is a browser's (`browser.ts`) or the iPhone app's (`apple.ts`), and `sendPush()` knows how
+ * to reach each. Android's app would be a third kind: what to tell whom stays the same.
  */
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, lt } from "drizzle-orm";
 
 import { actionSentence } from "#lib/activity/index.ts";
 import { brand } from "#lib/brand.ts";
@@ -18,12 +18,14 @@ import { m } from "#lib/paraglide/messages.js";
 import type { ActivityEntry, SubjectLink } from "#lib/server/activity/index.ts";
 import { onAnyChange } from "#lib/server/changes.ts";
 import { db } from "#lib/server/db/index.ts";
-import { pushSubscription } from "#lib/server/db/schema.ts";
+import { pushSubscription, session } from "#lib/server/db/schema.ts";
 import { inLocale } from "#lib/server/locale.ts";
 import { notificationsFor, presentNotifications } from "#lib/server/notifications/index.ts";
 
+import { sendsToApps } from "./apple.ts";
 import { pushPublicKey } from "./keys.ts";
-import { type PushMessage, sendPush } from "./send.ts";
+import type { PushMessage } from "./message.ts";
+import { sendPush } from "./send.ts";
 import { asSubscriber } from "./subscriber.ts";
 import { newestActivity } from "./subscriptions.ts";
 
@@ -93,12 +95,19 @@ async function tell(subscription: Subscription, newest: number) {
 	}
 }
 
-/** Tells every browser of the organization that has push on what's new for its user. */
+/** Tells every browser of the organization that has push on, and whose user is still signed in there, what's new. */
 export async function sendNews(organizationId: string) {
 	const subscriptions = await db
-		.select()
+		.select(getTableColumns(pushSubscription))
 		.from(pushSubscription)
-		.where(eq(pushSubscription.organizationId, organizationId));
+		.innerJoin(session, eq(session.id, pushSubscription.sessionId))
+		.where(
+			and(
+				eq(pushSubscription.organizationId, organizationId),
+				// One that ran out stays in the table for a while.
+				gt(session.expiresAt, new Date()),
+			),
+		);
 	if (!subscriptions.length) return;
 	const newest = await newestActivity(organizationId);
 	for (const result of await Promise.allSettled(
@@ -138,10 +147,10 @@ async function tellSoon(organizationId: string) {
 /**
  * From now on, sends push messages after each change, besides the request that made it: whoever made
  * the change doesn't wait for them (on Cloudflare `waitUntil()` keeps the object there until they're
- * out). Does nothing without `PUSH_KEYS`.
+ * out). Does nothing without `PUSH_KEYS` or `APPLE_PUSH_KEY`.
  */
 export function sendPushOnChange() {
-	if (!pushPublicKey) return;
+	if (!pushPublicKey && !sendsToApps) return;
 	onAnyChange((organizationId) => {
 		const task = tellSoon(organizationId);
 		globalThis.durableRequests?.getStore()?.waitUntil?.(task);

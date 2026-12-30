@@ -46,7 +46,8 @@ open updates the dot by itself ([live updates](/wiki/across/live-updates)).
 them on under Your account, in the menu with your name, on each device where you want them. On an iPhone or iPad, first
 add Fieldworks to the Home Screen from Safari (Share, then Add to Home Screen) and turn them on in
 the app that opens from there. A tap on a notification opens what it is about. Signing out ends them on that
-device. The installed Fieldworks app can't have them yet.
+device. In the installed iPhone app you turn them on in the same
+place, without that first step. The Android app can't have them yet.
 
 <TryIt as="planner" />
 
@@ -74,7 +75,7 @@ entries too, because nothing was stored when they happened.
 5. **A device that turned it on** (`push_subscription`) gets a push message. After each change the
    server asks the same rules as that user, for what came in after the last entry it told that device, and
    leaves out what they saw in the bell. It encrypts the message for that one browser and hands it to the
-   browser's push service. See <SourceLink path="src/lib/server/push/deliver.ts" symbol="sendPushOnChange">deliver.ts</SourceLink>.
+   browser's push service. One for the iPhone app goes to Apple's, which can read it. See <SourceLink path="src/lib/server/push/deliver.ts" symbol="sendPushOnChange">deliver.ts</SourceLink>.
 
 A rule needs only the entry to decide. When it needs more than an entry says, the fix is to add
 that to the entry (`changes`), not to store a record of its own. Rules write their constants in

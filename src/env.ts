@@ -48,6 +48,11 @@ export const variables = defineEnvVars({
 			"Optional. The key pair that signs push messages (`node scripts/push-keys.ts` makes one; keep it, as another pair ends every subscription). Without it, nobody can turn on notifications on their phone or computer.",
 		schema: (value) => value || undefined,
 	},
+	APPLE_PUSH_KEY: {
+		description:
+			"Optional. The key of the brand's Apple team that sends push messages to its iPhone app (`node scripts/apple-push-key.ts` makes the value of the file Apple gives). Without it, nobody can turn on notifications in the app.",
+		schema: (value) => value || undefined,
+	},
 	OPS_TOKEN: {
 		description:
 			"Optional. The operations token a cron sends (`Authorization: Bearer <token>`) to start the daily jobs at `/_ops/daily` and the simulations' tick at `/_ops/tick` (on Cloudflare the Cron Trigger, `cloudflare/entry.ts`); on Cloudflare it also guards `/_ops/import`. Without it, nothing can start them.",

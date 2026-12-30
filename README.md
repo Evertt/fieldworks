@@ -243,6 +243,7 @@ Environment variables (see `.env.example` and `src/env.ts`). On Cloudflare `wran
 | `SMTP_URL`             | no            | Sends mail, e.g. `smtp://user:password@smtp.example.com:587`; otherwise it's logged                |
 | `MAIL_FROM`            | no            | The sender, e.g. `Fieldworks <noreply@example.com>`                                                |
 | `PUSH_KEYS`            | no            | Signs push notifications (`node scripts/push-keys.ts`); without it nobody can turn them on         |
+| `APPLE_PUSH_KEY`       | no            | The same for the brand's iPhone app, from a key of its Apple team (docs/agents/mobile.md)          |
 | `OPS_TOKEN`            | on Cloudflare | Also starts the daily jobs; on Cloudflare it also guards `/_ops/import`                            |
 | `DEMO_SIGN_IN`         | no            | `true` for the login page's demo buttons (see "Demo login"); never in production                   |
 | `REFUSE_DEMO_PASSWORD` | no            | `true` refuses the demo users' published password on the login page (staging)                      |
@@ -388,6 +389,8 @@ pnpm exec wrangler r2 bucket create "$id-photos" --config "$config"
 pnpm exec wrangler secret put BETTER_AUTH_SECRET --config "$config"
 pnpm exec wrangler secret put OPS_TOKEN --config "$config"
 node scripts/push-keys.ts | pnpm exec wrangler secret put PUSH_KEYS --config "$config"
+# With an iPhone app: its push notifications, from the brand's own Apple team (docs/agents/mobile.md)
+node scripts/apple-push-key.ts AuthKey_….p8 --team <id> | pnpm exec wrangler secret put APPLE_PUSH_KEY --config "$config"
 pnpm exec wrangler secret put SMTP_URL --config "$config"
 ```
 

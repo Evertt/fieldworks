@@ -130,8 +130,8 @@ fn is_file(path: &str) -> bool {
     })
 }
 
-/// Where the page's request goes, if it may send it: a remote function's, a plain form's or a QR
-/// code's. Judged by the URL as it's sent, and only if `path` was written that way: parsing drops
+/// Where the page's request goes, if it may send it: a remote function's, a plain form's, a QR
+/// code's or a notification's. Judged by the URL as it's sent, and only if `path` was written that way: parsing drops
 /// tabs and resolves `..`, in all their spellings.
 fn target(method: &Method, path: &str) -> Option<Url> {
     let url = Url::parse(&format!("{BACKEND}{path}")).ok()?;
@@ -153,7 +153,9 @@ fn target(method: &Method, path: &str) -> Option<Url> {
                 .is_some_and(|query| query.starts_with("/remote="))
     };
     let allowed = match *method {
-        Method::GET => remote || pathname.starts_with("/q/"),
+        Method::GET => {
+            remote || pathname.starts_with("/q/") || pathname.starts_with("/notifications/")
+        }
         Method::POST => remote || form(),
         _ => false,
     };
@@ -512,7 +514,11 @@ mod tests {
 
     #[test]
     fn sends_only_what_the_pages_need() {
-        for path in ["/_app/remote/abc/getMyOrder?payload=x", "/q/token"] {
+        for path in [
+            "/_app/remote/abc/getMyOrder?payload=x",
+            "/q/token",
+            "/notifications/7",
+        ] {
             assert!(target(&Method::GET, path).is_some(), "{path}");
         }
         for path in ["/_app/remote/abc/login", "/login?/remote=abc%2FsignOut"] {

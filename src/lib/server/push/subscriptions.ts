@@ -1,4 +1,7 @@
-/** Which browsers get push messages: only those someone turned them on in, for themselves. */
+/**
+ * Which browsers and apps get push messages: only those someone turned them on in, for themselves.
+ * What's said here of a browser goes for the app on a phone too.
+ */
 import { and, eq, max } from "drizzle-orm";
 
 import type { Locale } from "#lib/paraglide/runtime.js";
@@ -6,7 +9,7 @@ import { currentTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner } from "#lib/server/db/index.ts";
 import { activity, pushSubscription } from "#lib/server/db/schema.ts";
 
-import type { PushAddress } from "./send.ts";
+import type { PushAddress } from "./browser.ts";
 
 /** The newest entry of the organization's log: what's there already isn't news. */
 export async function newestActivity(organizationId: string, runner: Runner = db) {
