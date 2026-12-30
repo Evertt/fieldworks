@@ -40,7 +40,7 @@ after Equipment.
 - **Photos.** Tap the camera beside a point to start a [photo upload](/wiki/orders/photos)
   for that unit and point. Only the team sees this link. Choose **Internal only** to keep
   the image off the customer’s order too.
-- **Before arriving.** The job summary can show one previous rejection for a unit on this order.
+- **Before arriving.** The job summary can show the newest rejections for units on this order.
   Tap the date and order number to read the earlier work. Current site and dispatch instructions
   take priority.
 - **Previous findings.** While filling in a checklist, an engineer can see the latest dated

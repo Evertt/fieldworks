@@ -38,7 +38,7 @@ Met **Maak verslag** neem je in het monteursportaal afgeronde controles per seri
 - **Foto’s.** Tik op de camera naast een punt om een [foto te uploaden](/wiki/orders/photos)
   voor dat apparaat en controlepunt. Alleen je team ziet die koppeling. Kies **Alleen intern**
   om ook de foto zelf buiten de opdracht van de klant te houden.
-- **Voor aankomst.** Het overzicht van de klus kan één eerdere afkeur tonen voor een apparaat op
+- **Voor aankomst.** Het overzicht van de klus kan de nieuwste afgekeurde punten tonen van apparaten op
   deze opdracht. Tik op de datum en het opdrachtnummer om het eerdere werk te bekijken. Actuele
   instructies van de vestiging en de planning gaan voor.
 - **Eerdere bevindingen.** Tijdens het invullen ziet de monteur de laatste afkeur of opmerking

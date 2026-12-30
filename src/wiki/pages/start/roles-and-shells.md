@@ -99,12 +99,10 @@ contact details take precedence over the customer's. If the job covers several s
 needs a meeting site. Access instructions come from that site's own notes. Dispatch can confirm
 parts are ready in the planning notes. Stock levels alone tell you nothing about collection.
 
-When there's room, tap a dated checklist rejection to open the earlier order for the same
-unit. Current instructions take priority. The crew sees this summary while assigned to the open
+When there's room, the newest checklist rejections are listed too, up to three lines in all. Tap one
+to open the earlier order for the same unit. Current instructions take priority. The crew sees this summary while assigned to the open
 job. It stays out of the customer portal, emails and PDFs. The installed app may show a copy of an
 order you opened for up to a week offline. Check when it was saved before relying on it.
-
-In synthetic tests, **Prioritize earlier findings** appears when more rejections compete for the remaining space. The test service chooses among numbered findings. The app supplies their original text, dates, serial numbers and links. Choose **Show original briefing** to return to the first suggestions. If the selection takes too long, the briefing stays in view. If the evidence changes during selection, the app requests a fresh copy.
 
 On a scheduled order the engineer taps **On my way** when they set out, which the customer reads
 in their portal and is told of; then they start the job (or start it at once), register their time, adds notes and photos, and completes it: the customer

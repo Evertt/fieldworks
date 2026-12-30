@@ -783,6 +783,9 @@ and after an accepted caption.
 
 ### C8. Use the assistant for the exceptions in a briefing
 
+**Dropped, 30 December 2026.** It only helps on orders with many findings and costs a tap. The
+newest findings now fill the lines that B5 leaves free, without a model.
+
 **Needs** — B5, C2, C9. Where several authorized findings compete for the three briefing lines,
 let the assistant compress them with links to their sources. Keep contact details, warnings,
 site identity, quantities and access instructions deterministic. Reuse the dispatch

@@ -40,7 +40,7 @@ export const workDraftProviders = new Map<string, WorkDraftProvider>();
 
 /** One process on Node, one object on Cloudflare. No request content or answers kept. */
 const usage = new Map<string, { active: number; starts: number[] }>();
-export function reserveDraftRequest(organizationId: string) {
+function reserveDraftRequest(organizationId: string) {
 	const now = Date.now();
 	const budget = usage.get(organizationId) ?? { active: 0, starts: [] };
 	budget.starts = budget.starts.filter((at) => now - at < 60_000);

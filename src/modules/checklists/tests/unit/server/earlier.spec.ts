@@ -109,14 +109,16 @@ test("the meeting gate, job contact and one dated D-17 finding lead to the right
 	expect(await briefing()).toMatchObject({
 		place: { name: "Atlas", detail: "Gate B", url: expect.stringContaining("Teststraat") },
 		contact: { name: "Jo", phone: "0612345678" },
-		finding: {
-			number,
-			serial: "D-17",
-			completedAt: Temporal.Instant.from("2024-06-07T00:00Z"),
-			text: "Wear on D-17",
-		},
+		findings: [
+			{
+				number,
+				serial: "D-17",
+				completedAt: Temporal.Instant.from("2024-06-07T00:00Z"),
+				text: "Wear on D-17",
+			},
+		],
 	});
-	expect((await withoutModule("shltr", "checklists", briefing))?.finding).toBeNull();
+	expect((await withoutModule("shltr", "checklists", briefing))?.findings).toEqual([]);
 	await rows("update customer_site set access_notes='Gate C' where id=?", [gate]);
 	await rows(`update "order" set planning_remarks='Roller ready at reception' where id=?`, [
 		job.id,
@@ -124,10 +126,10 @@ test("the meeting gate, job contact and one dated D-17 finding lead to the right
 	expect(await briefing()).toMatchObject({
 		place: { detail: "Gate C" },
 		planning: "Roller ready at reception",
-		finding: null,
+		findings: [],
 	});
 	await rows(`update "order" set planning_remarks=null where id=?`, [job.id]);
-	expect((await briefing())?.finding?.text).toBe("Wear on D-17");
+	expect((await briefing())?.findings).toMatchObject([{ text: "Wear on D-17" }]);
 	// A replacement template with new item IDs and a clean inspection retires the old rejection.
 	const previous = await value<number>(
 		"update checklist_result set result='ok',remark=null where checklist_id=? and position=0 returning template_item_id",
@@ -137,7 +139,7 @@ test("the meeting gate, job contact and one dated D-17 finding lead to the right
 		"update checklist_result set template_item_id=900002 where checklist_id=? and position=0",
 		[earlier],
 	);
-	expect(await briefing()).toMatchObject({ finding: null });
+	expect(await briefing()).toMatchObject({ findings: [] });
 	await rows("update checklist_result set template_item_id=? where checklist_id=? and position=0", [
 		previous,
 		earlier,

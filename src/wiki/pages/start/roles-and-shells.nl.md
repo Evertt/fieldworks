@@ -99,13 +99,11 @@ vestigingen, dan werkt de snelkoppeling alleen als er een afspreekplek is gekoze
 toegangsinstructies komen uit de gegevens van die vestiging. De planner kan in de notities
 bevestigen dat de onderdelen klaarliggen. Dat kun je niet afleiden uit de voorraad.
 
-Is er ruimte, tik dan op een afgekeurd checklistpunt met datum om de eerdere opdracht voor
-hetzelfde apparaat te openen. Actuele instructies gaan voor. Alleen de monteurs op de openstaande
+Is er ruimte, dan staan de nieuwste afgekeurde checklistpunten er ook bij, samen hooguit drie regels.
+Tik erop om de eerdere opdracht voor hetzelfde apparaat te openen. Actuele instructies gaan voor. Alleen de monteurs op de openstaande
 opdracht zien dit overzicht. Het komt niet in het klantportaal, in e-mails of op de pdf. Zonder
 verbinding kan de geïnstalleerde app tot een week lang een kopie van een eerder geopende opdracht
 tonen. Kijk eerst wanneer de app die kopie heeft opgeslagen.
-
-In tests met verzonnen voorbeelden verschijnt **Belangrijkste bevindingen tonen** als er meer afkeurpunten zijn dan er ruimte is. De testdienst kiest uit genummerde bevindingen. De app toont de oorspronkelijke tekst, datum, het serienummer en de link. Met **Oorspronkelijk overzicht tonen** ga je terug naar het eerste overzicht. Duurt het te lang, dan blijft het overzicht staan. Veranderen de gegevens tijdens de selectie, dan haalt de app het overzicht opnieuw op.
 
 Bij een ingeplande opdracht tikt de monteur op **Ik ben onderweg** als hij vertrekt; de klant leest
 dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), registreert hij zijn tijd, voegt hij notities en foto's toe en rondt hij de klus

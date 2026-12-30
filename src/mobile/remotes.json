@@ -510,7 +510,6 @@
 	"src/routes/(mobile)/(engineer)/my/engineer.remote.ts#getMyOrder",
 	"src/routes/(mobile)/(engineer)/my/engineer.remote.ts#getMyWork",
 	"src/routes/(mobile)/(engineer)/my/engineer.remote.ts#logHours",
-	"src/routes/(mobile)/(engineer)/my/engineer.remote.ts#prioritizeFindings",
 	"src/routes/(mobile)/(engineer)/my/engineer.remote.ts#saveAssistedTime",
 	"src/routes/(mobile)/(engineer)/my/engineer.remote.ts#saveWorkPerformed",
 	"src/routes/(mobile)/(engineer)/my/engineer.remote.ts#sendQueuedNote",

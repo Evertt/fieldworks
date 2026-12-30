@@ -84,7 +84,7 @@ test("an order without a meeting point never sends the crew to a guessed gate", 
 		place: { name: "Atlas", detail: "Private gate", url: expect.stringContaining("Teststraat") },
 		contact: { name: order.customer.contactName, phone: order.customer.phone },
 		planning: "Private dispatch",
-		finding: null,
+		findings: [],
 	});
 	expect(await next()).toEqual({ id, url: arrival?.place?.url });
 	await rows("insert into order_colleague(organization_id,order_id,engineer_id) values(?,?,?)", [
