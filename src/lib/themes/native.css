@@ -427,19 +427,13 @@
 	position: fixed;
 	inset: 0 0 auto;
 	pointer-events: none;
-	background: linear-gradient(
-		var(--background) calc(var(--safe-area-top) * 0.6),
-		transparent calc(var(--safe-area-top) + 0.25rem)
-	);
-}
-/* Under a page's name nothing may show through. */
-[data-app="ios"] [data-phone-header="page"] {
+	/* Under a page's name nothing may show through. */
 	background: linear-gradient(
 		var(--background) calc(var(--safe-area-top) + 2.25rem),
 		transparent calc(var(--safe-area-top) + 3.5rem)
 	);
 }
-[data-app="ios"] :is(.phone-shell, main):has(> [data-phone-header]) {
+[data-app="ios"] main:has(> [data-phone-header]) {
 	padding-top: calc(var(--safe-area-top) + 3.5rem);
 }
 [data-app="ios"] [data-phone-header] > div {
@@ -458,9 +452,6 @@
 	height: 2.75rem;
 	margin-left: auto;
 }
-[data-app="ios"] [data-bar-home] {
-	display: none;
-}
 [data-app="ios"] [data-bar-title] {
 	text-align: center;
 }
@@ -470,9 +461,6 @@
 [data-app="android"] [data-phone-header] > div {
 	min-height: 4rem;
 	padding-inline: 0.5rem;
-}
-[data-app="android"] [data-bar-home] {
-	padding-left: 0.5rem;
 }
 [data-app="android"] [data-bar-title] {
 	font-size: 1.25rem;
@@ -557,7 +545,7 @@
 	font-size: 1.25rem;
 	line-height: 1.625rem;
 }
-[data-app] .app-bar:not(:has([data-app-bar-back])) h1 {
+[data-app] .app-bar:not(:has([data-back])) h1 {
 	font-size: 1.75rem;
 	line-height: 2.25rem;
 }
@@ -1093,7 +1081,6 @@
 [data-app]
 	:is(
 		[data-bar-actions],
-		[data-bar-home],
 		[data-back],
 		[data-bar-title],
 		.app-bar > div > *,
@@ -1111,14 +1098,7 @@
 
 /* Keep the exit and actions on detail pages in place, even as the bottom tabs
    shrink. A tap on Back should work on the first attempt at any scroll position. */
-[data-compact-header]
-	:is(
-		[data-bar-actions],
-		[data-bar-home],
-		[data-phone-header] [data-back],
-		.app-bar > div > :not(:has(h1)),
-		[data-app-bar-subtitle]
-	) {
+[data-compact-header] :is(.app-bar > div > :not(:has(h1)), [data-app-bar-subtitle]) {
 	opacity: 0;
 	scale: 0.7;
 	pointer-events: none;

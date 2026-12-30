@@ -11,11 +11,10 @@
 	A page places it first in its markup; the shell's column gives the room around it.
 -->
 <script lang="ts">
-	import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
-	import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
 	import type { Snippet } from "svelte";
 
 	import { shellBar } from "./app-bar.ts";
+	import BarBack from "./bar-back.svelte";
 
 	let {
 		title,
@@ -50,18 +49,7 @@
 >
 	<div class="flex min-h-14 items-center gap-1 px-2">
 		{#if back}
-			<Button
-				variant="ghost"
-				size="icon"
-				class="rounded-full"
-				href={back.href}
-				aria-label={back.label}
-				data-app-bar-back
-				data-back="before"
-			>
-				<ChevronLeftIcon class="size-6 in-data-[app=android]:hidden" />
-				<ArrowLeftIcon class="size-6 not-in-data-[app=android]:hidden" />
-			</Button>
+			<BarBack {...back} />
 		{:else}
 			<span class="w-2 shrink-0"></span>
 		{/if}

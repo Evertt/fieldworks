@@ -1,5 +1,5 @@
 /**
- * The office under the planner's More tab uses `routes/phone-header.svelte`. Its pages give the
+ * The office under the planner's More tab uses `(app)/mobile-header.svelte`. Its pages give the
  * header a title and an optional Back destination through `<PageHeader>`, `<ToolbarBand>` or
  * `<PageBanner>`. The three phone shells use their own page's `<AppBar>`.
  */

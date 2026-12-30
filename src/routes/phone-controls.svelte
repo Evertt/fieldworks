@@ -3,7 +3,7 @@
 	The controls at the end of the header of what's made for a phone, the same in each: the recording
 	of a problem while there is one, the shell's own (`children`: the search, the bell), and the menu
 	(`header-menu.svelte`). For the phone shells' app bars (`<PhoneShell controls>`) and the office's
-	header in the mobile app (`phone-header.svelte`).
+	header in the mobile app (`(app)/mobile-header.svelte`).
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from "svelte";

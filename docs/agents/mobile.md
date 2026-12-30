@@ -49,9 +49,9 @@ Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte`, `
   `src/lib/shells/`. The full-screen QR scanner has its own heading and Close button. Other pages start with `<AppBar>`, a direct child of `main`, for its title,
   optional subtitle, Back link and actions. The role layout provides the shared controls and keeps
   their subscriptions alive as pages change. All three use `<TabBar>` with their own tabs.
-  Under More the office keeps the planner's tabs and uses `(app)/mobile-header.svelte` with
-  `<PhoneHeader>`. Office pages give it a title through `titlePhoneBar()`
-  (`#lib/components/phone-bar.svelte.ts`). Both headers mark Back with `data-back="before"`.
+  Under More the office keeps the planner's tabs and has a header of its own
+  (`(app)/mobile-header.svelte`), as its pages have their own heading. They give it a title through `titlePhoneBar()`
+  (`#lib/components/phone-bar.svelte.ts`). Both headers go back with `<BarBack>`.
   The installed app returns to the previous page in that tab, including a scanner or a page where
   a notification was opened. On direct entry it follows the link's `href`, as a browser does.
   Use `<PrintButton>` for printable sheets. The browser hides the bars in print and the installed

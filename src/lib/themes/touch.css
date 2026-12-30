@@ -151,9 +151,6 @@
 [data-app]:has([data-app-bar]) {
 	--pull-top: calc(var(--app-bar-height) + 0.375rem);
 }
-[data-app="ios"]:has([data-phone-header="tab"]) {
-	--pull-top: calc(var(--safe-area-top) + 0.5rem);
-}
 /* (Its parts rather than itself: what's fixed in something that's moved, moves with it.) */
 [data-pulled] main > :not([data-app-bar], [data-phone-header], [data-tab-bar]) {
 	translate: 0 var(--pull);
