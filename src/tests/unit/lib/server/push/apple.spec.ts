@@ -1,6 +1,6 @@
 /** A push message on its way to the iPhone app: signed for Apple, over HTTP/2, to a made-up Apple. */
 import { createPublicKey, verify } from "node:crypto";
-import { createServer, type IncomingHttpHeaders } from "node:http2";
+import { constants, createServer, type IncomingHttpHeaders } from "node:http2";
 import type { AddressInfo } from "node:net";
 
 import { APPLE_PUSH_KEY } from "$app/env/private";
@@ -39,7 +39,9 @@ const message: PushMessage = {
 
 const received: { headers: IncomingHttpHeaders; body: string }[] = [];
 let answer = { status: 200, body: "" };
+let cancels = false;
 const server = createServer((request, response) => {
+	if (cancels) return response.stream.close(constants.NGHTTP2_CANCEL);
 	let body = "";
 	request.setEncoding("utf8");
 	request.on("data", (part: string) => (body += part));
@@ -56,6 +58,7 @@ beforeAll(async () => {
 afterAll(() => server.close());
 beforeEach(() => {
 	received.length = 0;
+	cancels = false;
 	answer = { status: 200, body: "" };
 });
 
@@ -113,6 +116,11 @@ test.each([
 ])("says the phone is gone at a %i %s", async (status, reason) => {
 	answer = { status, body: JSON.stringify({ reason }) };
 	expect(await sendToApp(endpoint, message)).toBe("gone");
+});
+
+test("throws when Apple cancels, rather than wait for ever", async () => {
+	cancels = true;
+	await expect(sendToApp(endpoint, message)).rejects.toThrow("Apple's push service");
 });
 
 test("throws at any other refusal, with Apple's reason and without the address", async () => {

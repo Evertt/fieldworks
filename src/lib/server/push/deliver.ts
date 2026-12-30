@@ -8,7 +8,7 @@
  * An address is a browser's (`browser.ts`) or the iPhone app's (`apple.ts`), and `sendPush()` knows how
  * to reach each. Android's app would be a third kind: what to tell whom stays the same.
  */
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, lt } from "drizzle-orm";
 
 import { actionSentence } from "#lib/activity/index.ts";
 import { brand } from "#lib/brand.ts";
@@ -18,7 +18,7 @@ import { m } from "#lib/paraglide/messages.js";
 import type { ActivityEntry, SubjectLink } from "#lib/server/activity/index.ts";
 import { onAnyChange } from "#lib/server/changes.ts";
 import { db } from "#lib/server/db/index.ts";
-import { pushSubscription } from "#lib/server/db/schema.ts";
+import { pushSubscription, session } from "#lib/server/db/schema.ts";
 import { inLocale } from "#lib/server/locale.ts";
 import { notificationsFor, presentNotifications } from "#lib/server/notifications/index.ts";
 
@@ -95,12 +95,19 @@ async function tell(subscription: Subscription, newest: number) {
 	}
 }
 
-/** Tells every browser of the organization that has push on what's new for its user. */
+/** Tells every browser of the organization that has push on, and whose user is still signed in there, what's new. */
 export async function sendNews(organizationId: string) {
 	const subscriptions = await db
-		.select()
+		.select(getTableColumns(pushSubscription))
 		.from(pushSubscription)
-		.where(eq(pushSubscription.organizationId, organizationId));
+		.innerJoin(session, eq(session.id, pushSubscription.sessionId))
+		.where(
+			and(
+				eq(pushSubscription.organizationId, organizationId),
+				// One that ran out stays in the table for a while.
+				gt(session.expiresAt, new Date()),
+			),
+		);
 	if (!subscriptions.length) return;
 	const newest = await newestActivity(organizationId);
 	for (const result of await Promise.allSettled(

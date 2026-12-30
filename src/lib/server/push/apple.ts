@@ -79,7 +79,11 @@ async function postFromNode(endpoint: string, headers: Record<string, string>, b
 		request.on("data", (part: string) => (text += part));
 		request.once("end", () => resolve({ status, text }));
 		request.once("error", reject);
-		request.once("close", () => session.destroy());
+		request.once("close", () => {
+			session.destroy();
+			// (Nothing happens if it was answered.) A stream that's cancelled ends without an error.
+			reject(new Error("Apple's push service closed the connection"));
+		});
 		request.end(body);
 	});
 }

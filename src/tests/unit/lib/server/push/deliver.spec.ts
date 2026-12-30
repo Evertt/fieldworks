@@ -194,6 +194,15 @@ describe("which phones", () => {
 		expect(await subscribed()).toEqual([]);
 	});
 
+	test("one whose session ran out is told nothing", async () => {
+		const session = await turnOn(north.engineer, "erik");
+		await rows("update session set expires_at = ? where id = ?", [Date.now() - 1000, session]);
+		await assign();
+		await news();
+		await rows("delete from session where id = ?", [session]);
+		expect(sent).toEqual([]);
+	});
+
 	test("one is whoever's turned it on last, and only they turn it off", async () => {
 		await turnOn(north.engineer, "shared");
 		await turnOn(south.owner, "shared");

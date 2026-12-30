@@ -33,13 +33,17 @@
 		document.documentElement.dataset.hydrated = "";
 		dismissSplash();
 		keepTimeZone();
-		void keepPush();
+		renewPush();
 		if (tookNewVersion()) toast.info(m.common_new_version_loaded());
 	});
 
+	// Not where nobody is signed in: the mobile app leads whoever asks for anything then to `/login`.
+	const renewPush = () => {
+		if (!["/login", "/password"].includes(page.url.pathname)) void keepPush();
+	};
 	// Signing in loads no page afresh, and the session before took the push messages with it.
 	afterNavigate(({ from }) => {
-		if (from?.url.pathname === "/login") void keepPush();
+		if (from?.url.pathname === "/login") renewPush();
 	});
 
 	// Once SvelteKit has noticed a new deployment (`updated`), the next navigation loads the page
