@@ -28,7 +28,7 @@ import { Refused } from "#lib/server/refused.ts";
 
 import { appointment } from "../appointment.ts";
 import type { OrderFormParts } from "../extensions.ts";
-import { can, orderTransitions, type TransitionRule } from "../lifecycle.ts";
+import { can, orderTransitions, type OrderVerb, type TransitionRule } from "../lifecycle.ts";
 import { moveWindow } from "./creation.ts";
 import { refusedWhole, saveOrderParts } from "./hooks.ts";
 import { assigneeProblem } from "./order-changes.ts";
@@ -109,11 +109,11 @@ async function writeDecision(
 	found: Order,
 	values: Pick<Order, "status"> &
 		Partial<Pick<Order, "completedAt" | "engineerId" | "scheduledFor" | "scheduledUntil">>,
-	kind: "decision" | "undo",
+	made: { kind: "decision"; verb: OrderVerb } | { kind: "undo" },
 ) {
 	await tx.update(order).set(values).where(idInTenant(order, found.id));
 	if (
-		kind === "decision" ||
+		made.kind === "decision" ||
 		found.status !== values.status ||
 		replanned(found.scheduledFor, values.scheduledFor ?? null) ||
 		(found.scheduledFor && values.scheduledFor === null)
@@ -121,7 +121,7 @@ async function writeDecision(
 		await saveOrderParts({
 			tx,
 			order: found,
-			kind,
+			...made,
 			before: { status: found.status },
 			status: values.status,
 		}).catch(refusedWhole);
@@ -152,7 +152,7 @@ export async function restoreDecision(
 			scheduledUntil: to.scheduledUntil ? Temporal.Instant.from(to.scheduledUntil) : null,
 			scheduledFor: to.scheduledFor === null ? null : Temporal.Instant.from(to.scheduledFor),
 		},
-		"undo",
+		{ kind: "undo" },
 	);
 }
 
@@ -197,7 +197,7 @@ export async function transitionOrder(
 	if (transition.verb === "accept") await decide(tx, found.id, null);
 	if (transition.verb === "reject") await decide(tx, found.id, transition.reason);
 	if (transition.verb === "complete") await signOff(tx, found.id, transition.signoff, at);
-	await writeDecision(tx, found, values, "decision");
+	await writeDecision(tx, found, values, { kind: "decision", verb: transition.verb });
 	await recordActivity(tx, {
 		action: rule.action,
 		subject: orderSubject(found),
@@ -356,6 +356,7 @@ async function moveInvoiced(tx: Transaction, transition: InvoicingTransition) {
 			tx,
 			order: moved,
 			kind: "decision",
+			verb: transition.verb,
 			before: { status: moved.status },
 			status,
 		}).catch((thrown: unknown) => {

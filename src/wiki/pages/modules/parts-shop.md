@@ -22,7 +22,8 @@ Its sidebar entry sits after Materials.
 
 - **Shop products.** A product is a material, offered in the shop: you give it a category and a
   description, say whether it is **payable with parts credit**, or **on request** (shown, but with
-  the price on request and not to order in the shop), and which checklist points it fixes. Its price
+  the price on request and not to order in the shop), and which checklist points it fixes. Points that
+  couldn't be shown (Checklists is off, or their template is retired) stay when you save. Its price
   and stock are the material's. Only owners and admins change the shop's categories. A category with
   products can't be deleted; deleting an empty one asks first, and can be
   [undone](/wiki/across/undo) within 30 seconds.

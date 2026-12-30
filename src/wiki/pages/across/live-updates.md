@@ -53,18 +53,22 @@ stream is the fix, and a guard spec (`live-by-subject.spec.ts`) keeps it that wa
    `liveFeed(types, feedFor())`. `feedFor()` keeps the changes to records the viewer may read
    (asking the [access registry](/wiki/internals/permissions)) and decides what their audience
    hears: the office who made the change and the action; the others only whether the record was
-   updated or is gone, without the name. See <SourceLink path="src/lib/server/live.ts" line={96}>liveFeed</SourceLink> and <SourceLink path="src/lib/server/live.ts" line={151}>feedFor</SourceLink>.
+   updated or is gone, without the name. See <SourceLink path="src/lib/server/live.ts" line={96}>liveFeed</SourceLink> and <SourceLink path="src/lib/server/live.ts" line={153}>feedFor</SourceLink>.
 3. **The answer repeats the last ten seconds** (`FEED_WINDOW`), because a client that reads only the
    latest answer would otherwise miss changes that came in quick succession. It tells them apart by
    when they were made, so no two changes of an organization get the same time. An order's messages are a stream of their own (`actionPolicy()`), so an
    update and a message made together both arrive, and customers never hear of the message.
 4. **The layout hands them to the page.** `provideChangeFeed()` in each shell's layout. A component
    follows its record with `refreshOnRecordChange(() => ({ type, id }), () => getX(key).refresh())`,
-   and a list or bell that isn't keyed by one id with `refreshOnActivity(refresh, { types })`. See <SourceLink path="src/lib/components/activity/change-feed.svelte.ts" line={26}>provideChangeFeed</SourceLink>
+   and a list or bell that isn't keyed by one id with `refreshOnActivity(refresh, { types })`. See <SourceLink path="src/lib/components/activity/change-feed.svelte.ts" line={36}>provideChangeFeed</SourceLink>
    and <SourceLink path="src/lib/components/activity/live-activity.svelte.ts" line={24}>refreshOnActivity</SourceLink>.
 5. **Catching up.** A page that was loaded before the stream started, or while it reconnected, asks
    `getRecordChangedAt` when its record last changed. An unreadable record answers 0 and not an
    error, so asking tells nothing about whether an id exists.
+6. **Ending with the permission.** The server checks who may listen when a stream opens. When someone's
+   role, membership, engineer account or modules change, `endStreams()` ends their streams. The browser
+   asks again. If it's refused, or the user switched organization, the page loads again; with another role
+   it refreshes what it shows, and what's refused says so. A stream lives about half an hour.
 
 The only live queries outside a shell's feed are those for a whole type on a module's own page
 (`watchSchedule`, `watchEnergy`, `watchDocks`).

@@ -2,8 +2,8 @@
 	@component
 	Adds a component to a unit, or changes one: its name, its article (one of the tenant's materials,
 	with the materials module on, found by SKU or name) and the points of the unit's checklist that check it,
-	grouped (with the checklists module on; without, it sends none and the server keeps the
-	component's). Choosing an article checks the points its shop product fixes.
+	grouped (with the checklists module on). It also sends which of the component's own article and
+	points it showed: the server keeps the others. Choosing an article checks the points its shop product fixes.
 -->
 <script lang="ts">
 	import FormDialog from "#lib/components/form/form-dialog.svelte";
@@ -77,6 +77,10 @@
 		version: shown.version,
 		serialNumber: unit.serialNumber,
 		id: editing ? String(editing.id) : "",
+		shownMaterialIds: hasArticles && editing?.article ? String(editing.article.id) : "",
+		shownCheckpointIds: hasCheckpoints
+			? (editing?.checkpointIds.filter((id) => offered.has(id)).join(",") ?? "")
+			: "",
 	}}
 	reset={!editing}
 	done={m.condition_component_saved_toast()}

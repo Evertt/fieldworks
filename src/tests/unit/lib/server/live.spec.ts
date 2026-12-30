@@ -172,7 +172,13 @@ describe("liveFeed(types, present)", () => {
 		vi.useFakeTimers({ now: 3_000_000, toFake: ["Date"] });
 		announceChange("org-feed", "order", { id: "1" });
 		const answers = liveFeed(["order"], all);
-		expect((await answers.next()).value).toEqual({ since: 3_000_000, now: 3_000_000, changes: [] });
+		expect((await answers.next()).value).toEqual({
+			organizationId: "org-feed",
+			access: JSON.stringify([["owner"], []]),
+			since: 3_000_000,
+			now: 3_000_000,
+			changes: [],
+		});
 
 		vi.setSystemTime(3_000_010);
 		const pending = answers.next();
@@ -236,7 +242,7 @@ describe("liveFeed(types, present)", () => {
 			const order = { type: "order", id: "1" } as const;
 			tab.subscribe(order, (change) => heard.order.push(change!.action));
 			tab.subscribe({ ...order, stream: "thread" }, (change) => heard.thread.push(change!.action));
-			tab.subscribeAll((change) => heard.all.push(`${change.type} ${change.action}`));
+			tab.subscribeAll((change) => heard.all.push(`${change!.type} ${change!.action}`));
 			const receive = async (pending = answers.next()) => {
 				const { value } = await pending;
 				if (value) tab.receive(value);

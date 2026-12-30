@@ -32,8 +32,12 @@ verb's scope (the tenant's; for the engineer's verbs, their own), checks the row
 asks the modules through `saveOrderParts()` for each order and logs one entry.
 The modules get an `OrderMutation` with a `kind` of `create`, `edit`, `decision`, `undo`, `delete`
 or `restore`. Only form saves carry `form`. Only edits include the previous customer.
-`statusChange()` gives the move only when the status changes. Checklists check completion once,
-so issuing or voiding an invoice leaves them alone. Refusals are thrown: a
+`statusChange()` gives the move only when the status changes, `becomesDone(move)` whether it finishes
+the work (issuing and voiding an invoice don't: checklists and the customer's mail leave them alone),
+and a `decision` names its `verb`, for what the statuses don't tell: voiding makes an order completed
+again without setting off the automations of "Completed". A module that reads the order as a whole,
+the other modules' parts too, takes its turn at `orders.saved`, after every module's `orders.saving`:
+partners takes a finished job's parts there, once. Refusals are thrown: a
 404, or `invalid()` with the row's message, a module's (an `OrderRefused`'s message, after the
 order's number for invoicing's, which moves several), or, for the planner, the engineer's problem
 at the field `engineerId`. A command turns them into a 400 itself, as the
@@ -319,7 +323,7 @@ commit, with a transport required. The module's `rules.spec.ts` guards these pat
 The orders list has the last one as a column and a filter
 (`columns/orders.list.columns.ts`, on `currentStatus()` in `server/progress.ts`).
 
-A `restoring` change (Undo) sets off none. A new way to change an order's status needs nothing, as
+Undo and voiding an invoice set off none. A new way to change an order's status needs nothing, as
 long as it goes through `saveOrderParts()`.
 
 ## Office and field conversation

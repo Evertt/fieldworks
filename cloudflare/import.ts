@@ -10,7 +10,7 @@
  * With `?append` the tables keep their rows and get the export's: how a database too large for one
  * request comes in parts (`upload-database.ts`).
  *
- * Apart from `entry.ts`, which needs Cloudflare's runtime, so a spec runs it in Node.
+ * Apart from `entry.ts`, which needs Cloudflare's runtime, so the specs run it in Node.
  */
 import type { Bucket } from "../src/lib/server/db/durable.ts";
 
@@ -18,6 +18,11 @@ import type { Bucket } from "../src/lib/server/db/durable.ts";
 export interface ExportedTable {
 	columns: string[];
 	rows: (string | number | null)[][];
+	/**
+	 * The highest id the table ever gave, for one that counts on from it (`autoincrement`): that row
+	 * may be deleted, and its id must not be given again (the activity log knows records by id).
+	 */
+	lastId?: number;
 }
 
 /** A file of an export: its key in the store, its type, and its bytes in base64. */
@@ -37,7 +42,7 @@ export interface DatabaseExport {
 interface Importing {
 	token: string | undefined;
 	photos: Bucket;
-	/** Replaces the tables' data, or adds to it (`AppDatabase.import()`), answering what it did. */
+	/** Replaces the tables' data, or adds to it (the object's `importTables()`), answering what it did. */
 	importTables: (tables: DatabaseExport["tables"], append: boolean) => Promise<object>;
 }
 
@@ -97,4 +102,79 @@ export async function answerImport(
 	} catch (error) {
 		return new Response(error instanceof Error ? error.message : String(error), { status: 500 });
 	}
+}
+
+/** The part of the Durable Object's storage the import uses. */
+export interface ImportStorage {
+	sql: {
+		readonly databaseSize: number;
+		exec(
+			query: string,
+			...values: (string | number | null)[]
+		): {
+			toArray(): Record<string, unknown>[];
+			readonly rowsRead: number;
+			readonly rowsWritten: number;
+		};
+	};
+	transactionSync<T>(work: () => T): T;
+}
+
+/** The tables an import may fill: the schema's, by name. */
+const tableName = /^[a-z_]+$/;
+
+/**
+ * Replaces the data of the tables in `data` with its rows, in one transaction: inserted in its
+ * order and deleted in the reverse, so an export's parents come first (as `export-database.ts`
+ * writes them; another order makes SQLite rescan the child tables for every parent row,
+ * Cloudflare's rows read). With `append`, the rows there stay. A table goes on counting its ids from
+ * the source's highest (`lastId`). Answers the rows per table, the database's size, and the rows the
+ * import read and wrote.
+ */
+export function importTables(
+	storage: ImportStorage,
+	data: Record<string, ExportedTable>,
+	append = false,
+) {
+	const { sql } = storage;
+	const known = new Set(
+		sql
+			.exec("select name from sqlite_master where type = 'table'")
+			.toArray()
+			.map((row) => row.name),
+	);
+	const unknown = Object.keys(data).filter((table) => !tableName.test(table) || !known.has(table));
+	if (unknown.length) throw new Error(`Not tables of the database: ${unknown.join(", ")}`);
+
+	const counts: Record<string, number> = {};
+	const usage = { rowsRead: 0, rowsWritten: 0 };
+	const run = (query: string, ...values: (string | number | null)[]) => {
+		const cursor = sql.exec(query, ...values);
+		usage.rowsRead += cursor.rowsRead;
+		usage.rowsWritten += cursor.rowsWritten;
+	};
+	storage.transactionSync(() => {
+		// The rows reference each other (a cycle's, too): check the keys when the transaction commits.
+		run("pragma defer_foreign_keys = on");
+		if (!append) {
+			for (const table of Object.keys(data).reverse()) run(`delete from "${table}"`);
+		}
+		for (const [table, { columns, rows, lastId }] of Object.entries(data)) {
+			const names = columns.map((column) => `"${column.replaceAll('"', '""')}"`).join(", ");
+			const marks = columns.map(() => "?").join(", ");
+			for (const row of rows) run(`insert into "${table}" (${names}) values (${marks})`, ...row);
+			counts[table] = rows.length;
+			if (lastId === undefined) continue;
+			// SQLite counts on from the highest id it saw here, so tell it of the source's. Never down:
+			// the object may have given higher ones itself.
+			run("update sqlite_sequence set seq = max(seq, ?) where name = ?", lastId, table);
+			run(
+				"insert into sqlite_sequence (name, seq) select ?, ? where not exists (select 1 from sqlite_sequence where name = ?)",
+				table,
+				lastId,
+				table,
+			);
+		}
+	});
+	return { counts, bytes: sql.databaseSize, ...usage };
 }

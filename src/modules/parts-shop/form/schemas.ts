@@ -5,7 +5,7 @@
  */
 import * as v from "valibot";
 
-import { hiddenInt, id, optionalId, text } from "#lib/schema.ts";
+import { hiddenInt, id, idList, optionalId, text } from "#lib/schema.ts";
 
 import { maxQuantity, productUnits, shopOrderSteps } from "../model.ts";
 
@@ -41,6 +41,8 @@ export const productSchema = v.pipe(
 		creditEligible: v.optional(v.boolean(), false),
 		onRequest: v.optional(v.boolean(), false),
 		checkpointIds: v.optional(v.array(id()), []),
+		/** The product's own points that the dialog showed (`replaceShown()`). */
+		shownCheckpointIds: v.optional(idList(), ""),
 	}),
 	v.forward(
 		v.check(({ inShop, categoryId }) => !inShop || categoryId !== null, m.shop_category_required),

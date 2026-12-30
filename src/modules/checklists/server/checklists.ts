@@ -12,7 +12,7 @@
 import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
 
 import { unitTitle } from "#lib/equipment/index.ts";
-import { isDoneOrder } from "#lib/models.ts";
+import { becomesDone } from "#lib/models.ts";
 import { type OrderMutation, type OrderUnitsSaving, statusChange } from "#lib/orders/extensions.ts";
 import { idInTenant, inTenant, tenantJoin, sameTenant } from "#lib/server/auth/index.ts";
 import type { Transaction } from "#lib/server/db/index.ts";
@@ -295,12 +295,8 @@ export async function saveOrderChecklists(change: OrderMutation): Promise<Proble
 	}
 	// Only becoming done needs its checklists completed: moving between completed and invoiced (an
 	// invoice issued or voided) isn't completing it, e.g. one completed while the module was off.
-	const move = statusChange(change);
-	if (
-		!isDoneOrder(change.status) ||
-		(change.kind !== "create" && (!move || isDoneOrder(move.from)))
-	)
-		return undefined;
+	const move = change.kind === "create" ? { from: null, to: change.status } : statusChange(change);
+	if (!move || !becomesDone(move)) return undefined;
 	const open = await tx
 		.select({
 			name: equipment.name,

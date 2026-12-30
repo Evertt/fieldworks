@@ -51,6 +51,14 @@ export const optionalId = (message: Message = m.validation_choose_one) =>
 		id(message),
 	]);
 
+/** Records' ids in one hidden field, comma-separated: `ids.join(",")`, empty for none. */
+export const idList = () =>
+	v.pipe(
+		v.string(),
+		v.regex(/^(?:[1-9]\d{0,14}(?:,[1-9]\d{0,14})*)?$/, m.common_error_generic),
+		v.transform((ids) => (ids ? [...new Set(ids.split(",").map(Number))] : [])),
+	);
+
 /**
  * A record's id as a command or query takes it, a JSON number (a form's ids are strings: `id()`).
  * Its refusals are a 400, not a message to show: the page sends ids it was given.

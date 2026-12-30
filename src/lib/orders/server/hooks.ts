@@ -20,6 +20,7 @@ import {
 	type OrderMutation,
 	type OrderTag,
 	type OrderUnitsSaving,
+	saved,
 	saving,
 	tag,
 	units,
@@ -73,11 +74,12 @@ export function refusedWhole(thrown: unknown): never {
  * stock that follows the order's status. Every change to an order's status, its form and its
  * deletion goes through here. Throws a `Refused` with the problems of a module that can't, on the
  * order form's fields (a part's are under `modules.<its id>`), which rolls the transaction back; a
- * change without the form refuses them for the whole change (`refusedWhole()`).
+ * change without the form refuses them for the whole change (`refusedWhole()`). Once all of them
+ * have saved, those that read the whole order get their turn (`orders.saved`).
  */
 export async function saveOrderParts(change: OrderMutation, enabled?: readonly string[]) {
-	const problems = await save(saving, change, enabled);
-	Refused.check(problems);
+	Refused.check(await save(saving, change, enabled));
+	Refused.check(await save(saved, change, enabled));
 }
 
 /**

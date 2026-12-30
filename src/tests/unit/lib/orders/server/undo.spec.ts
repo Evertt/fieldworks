@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, test, vi } from "vite-plus/test";
 import { getSubjectActivity } from "#lib/components/activity/activity.remote.ts";
 import { manualOrderStatuses, type ManualOrderStatus } from "#lib/models.ts";
 import { moduleIds } from "#lib/modules/ids.ts";
-import { saving, units } from "#lib/orders/extensions.ts";
+import { saved, saving, units } from "#lib/orders/extensions.ts";
 import {
 	bulkAssignOrders,
 	bulkDeleteOrders,
@@ -143,8 +143,8 @@ test("the fixture covers every contributor to saving orders and their units", ()
 		"invoices",
 		"materials",
 		"partner-programme",
-		"partners",
 	]);
+	expect(contributors(saved)).toEqual(["partners"]);
 	expect(contributors(units)).toEqual(["checklists"]);
 });
 

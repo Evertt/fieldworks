@@ -9,6 +9,13 @@ import type { ChangeType } from "./subjects.ts";
 
 /** One of `liveFeed()`'s answers. */
 export interface FeedAnswer<T> {
+	/**
+	 * The organization whose changes these are: the user's current one, when the stream opened. A tab
+	 * that asks again may get another's (they were removed from the one it shows, or switched).
+	 */
+	organizationId: string;
+	/** The user's roles and the modules that were on when the stream opened, to compare as it is. */
+	access: string;
 	/** When this stream started watching (epoch ms, the server's clock): it has every change since. */
 	since: number;
 	/**

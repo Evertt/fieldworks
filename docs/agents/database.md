@@ -79,7 +79,9 @@ would then have. Copy the sequence aside before the drop (`__old_<table>_sequenc
 rename set the table's row to the greater of it and its `max(id)`; the three rebuilds (`0010`–`0012`,
 `cloudflare/migrations/0002`–`0004`) are the example, and `migrations.spec.ts` checks that a new row
 gets an id above a deleted one's. (Those rebuilds got this after they were committed, before they
-were released anywhere: a released migration is never edited.)
+were released anywhere: a released migration is never edited.) A copy of the database keeps it too:
+the export and the upload to Cloudflare send each table's highest id (`lastId`), and the import sets
+it. A new way to copy rows into another database must do the same.
 
 **Bound parameters**: a statement binds at most 100 values (`#lib/server/db/parameters.ts`): it's
 Cloudflare's limit, and `db` enforces it everywhere (a statement over it throws, in tests too). So

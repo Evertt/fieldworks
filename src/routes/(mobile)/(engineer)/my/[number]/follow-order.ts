@@ -23,7 +23,8 @@ export function followOrder(
 	let revoked = false;
 	refreshOnRecordChange(() => ({ type: "order", id: order().id }), refresh);
 	onAnyChange((change) => {
-		if (!revoked && others().includes(`${change.type}/${change.id}`)) refresh();
+		// After a reconnection (`null`) one of them may have changed.
+		if (!revoked && (!change || others().includes(`${change.type}/${change.id}`))) refresh();
 	});
 	onRecordChange(
 		() => ({ type: "order", id: order().id }),

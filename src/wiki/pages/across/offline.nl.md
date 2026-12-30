@@ -57,10 +57,13 @@ van zijn payloads, bewaard onder een eigen URL.
 - **Stale-while-revalidate** (eerst het oude antwoord, dan controleren). Een bewaard antwoord dat
   jonger is dan 15 seconden (`freshFor`), wordt gegeven zoals het is. Een ouder antwoord wordt
   meteen gegeven terwijl de worker de server opnieuw vraagt; verschilt het nieuwe antwoord, dan
-  bewaart hij het en meldt het aan het tabblad (`swr:updated`), dat alleen die query bijwerkt. Zie <SourceLink path="src/service-worker/index.ts" line={337}>answerQuery</SourceLink>.
+  bewaart hij het en meldt het aan het tabblad (`swr:updated`), dat alleen die query bijwerkt. Zie <SourceLink path="src/service-worker/index.ts" line={317}>answerQuery</SourceLink>.
 - **Na een wijziging.** Elk ander request (een command, een formulier, inloggen) markeert alles wat
   ervoor is bewaard als verouderd, zodat die queries eerst naar het netwerk gaan. Het verouderde
   bewaarde antwoord wordt alleen gebruikt als de server niet bereikbaar is.
+- **Geweigerd.** Geeft de server een antwoord niet meer (je rol is veranderd, de opdracht is weg), dan
+  verwijdert de worker wat hij bewaarde en meldt hij het aan het tabblad, dat dan de weigering toont.
+  Een server die een fout geeft of niet bereikbaar is, weigert niets: het bewaarde antwoord blijft.
 - **Afgebakend.** De kantoorapp vertelt de worker van wie deze gegevens zijn (`swr:scope`:
   gebruiker, organisatie, taal, tijdzone en versie van de app), en elke scope heeft een eigen
   cache. Afmelden of van organisatie wisselen verwijdert die. Zonder scope wordt niets bewaard. Zie <SourceLink path="src/routes/(app)/swr-worker.ts" line={57}>connectSwrWorker</SourceLink>.

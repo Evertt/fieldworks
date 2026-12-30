@@ -55,10 +55,13 @@ payloads, kept under a URL of its own.
 
 - **Stale-while-revalidate.** A cached answer under 15 seconds old (`freshFor`) is served as it is.
   An older one is served at once while the worker asks the server again; if the new answer differs,
-  it stores it and tells the tab (`swr:updated`), which refreshes just that query. See <SourceLink path="src/service-worker/index.ts" line={337}>answerQuery</SourceLink>.
+  it stores it and tells the tab (`swr:updated`), which refreshes just that query. See <SourceLink path="src/service-worker/index.ts" line={317}>answerQuery</SourceLink>.
 - **After a change.** Any other request (a command, a form, a sign-in) marks everything stored
   before it as outdated, so those queries go to the network first. The outdated cached answer is
   used only when the server can't be reached.
+- **Refused.** When the server no longer gives an answer (your role changed, the record is gone), the
+  worker deletes the one it kept and tells the tab, which then shows the refusal. A server that fails
+  or can't be reached refuses nothing: the kept answer stays.
 - **Scoped.** The office shell tells the worker whose data this is (`swr:scope`: user,
   organization, language, time zone and app version), and each scope has a cache of its own.
   Signing out or switching organization deletes it. Without a scope, nothing is cached. See <SourceLink path="src/routes/(app)/swr-worker.ts" line={57}>connectSwrWorker</SourceLink>.

@@ -2,7 +2,8 @@
 	@component
 	A material's place in the shop, in a dialog: whether it's in the shop, its category, its
 	description for customers, how it's sold, whether it's popular, payable with Parts Credit or only
-	on request, and the checklist points it fixes (grouped by template). Saving with "In the shop"
+	on request, and the checklist points it fixes (grouped by template). It also sends which of the
+	product's own points it showed: the server keeps the others (a retired template's, say). Saving with "In the shop"
 	off takes it out of the shop.
 -->
 <script lang="ts">
@@ -59,13 +60,18 @@
 		productUnits.map((unit) => ({ value: unit, label: shopLabels.label("productUnit", unit) })),
 	);
 	const byTemplate = $derived([...Map.groupBy(checkpoints, (point) => point.template)]);
+	const offered = $derived(new Set(checkpoints.map((point) => point.id)));
 </script>
 
 <FormDialog
 	{form}
 	title={m.shop_product_title({ sku: material.sku, name: material.name })}
 	description={m.shop_product_description()}
-	hidden={{ version: shown.version, materialId: String(material.materialId) }}
+	hidden={{
+		version: shown.version,
+		materialId: String(material.materialId),
+		shownCheckpointIds: product?.checkpointIds.filter((id) => offered.has(id)).join(",") ?? "",
+	}}
 	done={m.shop_product_saved({ sku: material.sku })}
 	class="sm:max-w-lg"
 	bind:open

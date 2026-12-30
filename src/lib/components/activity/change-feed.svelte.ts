@@ -5,6 +5,7 @@
  * `onRecordChange()` / `refreshOnRecordChange()` subscribe a component to a record for as long as
  * it's mounted (`onAnyChange()` to all of them). See `change-feed.ts` for why one feed.
  */
+import { refreshAll } from "$app/navigation";
 import { createContext, untrack } from "svelte";
 
 import {
@@ -22,8 +23,22 @@ const [getChangeFeed, setChangeFeed] = createContext<ChangeFeed>();
 /**
  * Opens the tab's feed for the component's children (a shell): `watch`, the shell's live query of
  * the changes its user may hear of.
+ *
+ * The server ends the stream when the user's access changes (`#lib/server/streams.ts`), and it
+ * asks again. When it's refused then, or answered for another organization, this shell and what it
+ * shows are no longer the user's: the tab loads its page again, and the server sends them where they
+ * belong. Not when the first request is refused: the page just loaded says so itself.
+ *
+ * With other roles or modules in the same organization the shell may stay, but not all it shows:
+ * everything on the page is asked for again, and what's refused says so. Not loaded again, which
+ * would lose what's typed in a form.
  */
-export function provideChangeFeed(watch: () => { readonly current: TenantChanges | undefined }) {
+export function provideChangeFeed(
+	watch: () => {
+		readonly current: TenantChanges | undefined;
+		readonly error: App.Error | undefined;
+	},
+) {
 	const feed = setChangeFeed(
 		new ChangeFeed(async (subject) => {
 			// Asked afresh: a cached answer would be from an earlier visit.
@@ -34,9 +49,20 @@ export function provideChangeFeed(watch: () => { readonly current: TenantChanges
 	);
 	// Made once, so its key and its stream stay as long as the shell.
 	const changes = watch();
+	let organizationId: string | undefined;
+	let access: string | undefined;
 	$effect(() => {
 		const answer = changes.current;
-		if (answer) untrack(() => feed.receive(answer));
+		if (!answer) return;
+		organizationId ??= answer.organizationId;
+		const refused = [401, 403, 404].includes(changes.error?.status ?? 0);
+		if (refused || answer.organizationId !== organizationId) return location.reload();
+		const changed = access !== undefined && answer.access !== access;
+		access = answer.access;
+		untrack(() => {
+			feed.receive(answer);
+			if (changed) void refreshAll();
+		});
 	});
 }
 
@@ -82,10 +108,11 @@ export function refreshOnRecordChange(
 
 /**
  * Calls `listener` on each change the tab's feed tells (to any record), while the component is
- * mounted: a page that shows the whole log (`refreshOnActivity()`). Call it while a component
- * initializes, inside a shell with a feed. `listener` runs untracked.
+ * mounted: a page that shows the whole log (`refreshOnActivity()`). With `null` once the feed
+ * reconnected, for what it may have missed. Call it while a component initializes, inside a shell
+ * with a feed. `listener` runs untracked.
  */
-export function onAnyChange(listener: (change: TenantChange) => void) {
+export function onAnyChange(listener: (change: TenantChange | null) => void) {
 	const feed = getChangeFeed();
 	$effect(() => untrack(() => feed.subscribeAll((change) => untrack(() => listener(change)))));
 }

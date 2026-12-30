@@ -193,6 +193,7 @@ describe("a unit's components, in SHLTR's office", () => {
 					name: second.name,
 					materialId: String(article),
 					checkpointIds: [String(point)],
+					shownCheckpointIds: String(cables),
 				}),
 			);
 		const other = shop.find((point) => point !== cables)!;
@@ -205,6 +206,7 @@ describe("a unit's components, in SHLTR's office", () => {
 		const cables = await pointOf("Staaldraadkabels vrij van rafels en corrosie");
 		const article = await materialOf("SD-002");
 		const version = await versionOf(jan, "component", made.id);
+		const shown = await checkpointsOf(made.id);
 		const answer = await as(jan, () =>
 			submit(saveComponent, {
 				version,
@@ -213,6 +215,7 @@ describe("a unit's components, in SHLTR's office", () => {
 				name: "Staaldraadkabels links",
 				materialId: String(article),
 				checkpointIds: [String(cables)],
+				shownCheckpointIds: shown.join(","),
 			}),
 		);
 		expect(answer.status).toBe(200);

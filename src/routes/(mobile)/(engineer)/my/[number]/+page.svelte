@@ -115,13 +115,15 @@
 	watchSignedVisit(() => data);
 
 	// The engineer feed includes their own engineer record. The signing name can
-	// change there without anything changing on the order itself.
+	// change there without anything changing on the order itself. After a reconnection (`null`) it
+	// may have.
 	onAnyChange((change) => {
-		if (change.type === "engineer") void getCurrentUser().refresh();
-		// A colleague in dispatch can move the next stop without touching this order.
+		if (!change || change.type === "engineer") void getCurrentUser().refresh();
+		// A colleague in dispatch can move the next stop without touching this order. After a
+		// reconnection `followOrder()` below reads it again.
 		if (
 			order.status === "in_progress" &&
-			change.type === "order" &&
+			change?.type === "order" &&
 			String(change.id) !== String(order.id)
 		)
 			void getMyOrder(params.number).refresh();

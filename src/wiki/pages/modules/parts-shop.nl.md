@@ -20,7 +20,8 @@ Materialen.
 - **Shopartikelen.** Een artikel is een materiaal dat in de shop wordt aangeboden: je geeft het een
   categorie en een omschrijving, en zegt of het **te betalen is met Parts Credit**, of **op
   aanvraag** is (te zien, maar met de prijs op aanvraag en niet te bestellen in de shop), en welke
-  checklistpunten het oplost. De prijs en de voorraad zijn die van het materiaal. Alleen eigenaren
+  checklistpunten het oplost. Punten die niet getoond konden worden (Werkbonnen staat uit, of hun
+  sjabloon is buiten gebruik) blijven staan als je opslaat. De prijs en de voorraad zijn die van het materiaal. Alleen eigenaren
   en beheerders wijzigen de categorieën van de shop. Een categorie met artikelen kun je niet
   verwijderen. Bij een lege vraagt de app eerst of je het zeker weet, en je kunt het binnen 30
   seconden [ongedaan maken](/wiki/across/undo).

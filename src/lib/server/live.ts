@@ -97,7 +97,8 @@ export function liveFeed<T extends FeedChange>(
 	types: readonly ChangeType[],
 	present: (changes: Change[]) => T[] | Promise<T[]>,
 ): AsyncGenerator<FeedAnswer<T>, void> {
-	const { organizationId } = currentTenant();
+	const { organizationId, roles, modules } = currentTenant();
+	const access = JSON.stringify([[...roles].sort(), [...modules].sort()]);
 	const since = startTime(organizationId);
 	let now = since;
 	/** The changes in the window and when they were told, by record and stream, oldest first. */
@@ -116,7 +117,8 @@ export function liveFeed<T extends FeedChange>(
 			if (earlier.told >= told - FEED_WINDOW) break;
 			recent.delete(key);
 		}
-		return { since, now, changes: [...recent.values()].map(({ change }) => change) };
+		const changes = [...recent.values()].map(({ change }) => change);
+		return { organizationId, access, since, now, changes };
 	});
 }
 

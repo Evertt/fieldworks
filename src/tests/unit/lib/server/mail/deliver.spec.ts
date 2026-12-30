@@ -1,10 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, test, vi } from "vite-plus/test";
 
 import { db } from "#lib/server/db/index.ts";
 import { customer } from "#lib/server/db/schema.ts";
 import { deliverMail, mailAfterCommit } from "#lib/server/mail/index.ts";
-import { value } from "#unit/lib/server/harness/index.ts";
+import { organizationId, value } from "#unit/lib/server/harness/index.ts";
 
 const send = vi.hoisted(() => vi.fn());
 vi.mock("#lib/server/mail/send.ts", () => ({ sendMail: send }));
@@ -58,9 +58,11 @@ test("nothing goes out if the transaction rolls back", async () => {
 });
 
 test("a mail made after the commit reads the saved change, and one that can't be made isn't sent", async () => {
-	const id = await value<number>("select min(id) from customer");
+	const north = organizationId("north");
+	const id = await value<number>("select min(id) from customer where organization_id = ?", [north]);
+	const renamed = and(eq(customer.id, id), eq(customer.organizationId, north));
 	const delivered = await db.transaction(async (tx) => {
-		await tx.update(customer).set({ name: "Renamed" }).where(eq(customer.id, id));
+		await tx.update(customer).set({ name: "Renamed" }).where(renamed);
 		return mailAfterCommit(async () => [
 			{ ...mail, subject: await value<string>("select name from customer where id = ?", [id]) },
 		]);

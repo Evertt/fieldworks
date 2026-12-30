@@ -207,9 +207,17 @@ describe("roles and removal", () => {
 		await chooseRole(robin.email, robin.name, "owner");
 		await app.toast(`${robin.name}'s role changed`);
 		expect(await roleOf(north.id, robin.email)).toBe("owner");
+
+		// The members they have open are no longer theirs to see once they're demoted.
+		const theirs = robinsPage!.locator("tr[data-member]");
+		await robinsPage!.goto(`${baseURL}/settings/members`);
+		await theirs.first().waitFor();
+		await quiet(robinsPage!);
 		await chooseRole(robin.email, robin.name, "member");
 		await app.toast(`${robin.name}'s role changed`);
 		expect(await roleOf(north.id, robin.email)).toBe("member");
+		await robinsPage!.getByText("You don't have permission").first().waitFor();
+		expect(await theirs.count()).toBe(0);
 	});
 
 	test("an owner removes a member, who then can't work in the organization", async () => {
@@ -222,8 +230,8 @@ describe("roles and removal", () => {
 		await memberRow(robin.email).waitFor({ state: "detached" });
 		expect(await roleOf(north.id, robin.email)).toBeUndefined();
 
-		// Robin has no other organization, so the app tells them they're not a member.
-		await robinsPage!.reload();
+		// The page Robin has open hears nothing more, and says so by itself. They have no other
+		// organization, so the app tells them they're not a member.
 		await robinsPage!.getByText("You're not a member of any organization").waitFor();
 	});
 

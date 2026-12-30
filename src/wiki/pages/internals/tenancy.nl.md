@@ -45,6 +45,9 @@ client: `inTenant(table)`, `idInTenant(table, id)`, `idsInTenant(table, ids)`. E
 tenant-tabel gaat via `tenantJoin()`, en een subquery waarvan de rijen de tenant van de buitenste
 rij delen via `sameTenant(a, b)`. Een kale `eq(table.id, id)` valt op in een review, en een guard
 spec (een test die de broncode leest), `hand-written.spec.ts`, weigert de uitgeschreven varianten. Zie <SourceLink path="src/lib/server/auth/session.ts" line={234}>inTenant</SourceLink> en <SourceLink path="src/lib/server/auth/session.ts" line={251}>idInTenant</SourceLink>.
+En de database leest elk statement voordat het draait: noemt een statement op een tenant-tabel geen
+tenant, dan wordt het bij het ontwikkelen en in tests geweigerd, en op staging en productie gelogd,
+op een korte lijst uitzonderingen na. Zie <SourceLink path="src/lib/server/db/tenant-check.ts">tenant-check.ts</SourceLink>.
 
 **2. De gate beslist wie mag aanroepen, de handler leest wat hij toeliet.** Elke remote function
 wordt gemaakt met een [gated set](/wiki/internals/gates) (functies achter een poortwachter, de gate),
@@ -56,7 +59,7 @@ een samengestelde foreign key waar de tenant in zit: `(organization_id, customer
 `customer (organization_id, id)`. Dus zelfs een bug die de klant van South aan een opdracht van
 North probeerde te hangen, zou door de database geweigerd worden. Tabellen worden op één manier
 gedeclareerd, met `tenantTable()` en `tenantRef()`, en een spec (`tenant-tables.spec.ts`) weigert
-de handgeschreven variant. Zie <SourceLink path="src/lib/server/db/columns.ts" line={98}>tenantTable</SourceLink>.
+de handgeschreven variant. Zie <SourceLink path="src/lib/server/db/columns.ts" line={102}>tenantTable</SourceLink>.
 
 **4. Nummers zijn per tenant.** Opdrachtnummers, klantcodes en dergelijke lopen op binnen een
 organisatie: `nextNumber(tx, "order")` kiest het volgende in dezelfde transactie die het record

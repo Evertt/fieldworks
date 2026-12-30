@@ -13,8 +13,10 @@ import { currentTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { member, organizationModule, user } from "#lib/server/db/schema.ts";
+import { afterCommit } from "#lib/server/db/serialize.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { forManagers, forMembers } from "#lib/server/remote-functions.ts";
+import { endStreams } from "#lib/server/streams.ts";
 
 export const getOrganizationSettings = forMembers.query(async () => {
 	// The team is the managers' to see (the `member` rule): none for the other members.
@@ -94,6 +96,8 @@ export const setModules = forManagers.form(
 				...added.map((id) => ({ id, action: "module_enabled" as const })),
 				...removed.map((id) => ({ id, action: "module_disabled" as const })),
 			];
+			// The tabs that are open know the modules there were: they ask again, with these.
+			if (changes.length) afterCommit(() => endStreams({ organizationId }));
 			for (const { id, action } of changes) {
 				await recordActivity(tx, {
 					action,

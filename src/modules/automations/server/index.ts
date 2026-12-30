@@ -35,7 +35,9 @@ export default defineServerModule("automations", [
 		await queue(tx, id, { trigger: "order", status: made.status, key: once() });
 	}),
 	contribute(saving, async (change) => {
+		// Undo and voiding an invoice put an order back in a status it had: nothing was done to it.
 		if (change.kind === "undo") return;
+		if (change.kind === "decision" && change.verb === "uninvoice") return;
 		const move = statusChange(change);
 		if (move)
 			await queue(change.tx, change.order.id, { trigger: "order", status: move.to, key: once() });

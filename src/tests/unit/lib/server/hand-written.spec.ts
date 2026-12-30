@@ -368,7 +368,7 @@ it("resolves dispatch addresses through workSitesOf", () => {
 
 it("dispatches order saves and hours through their own transactional hooks", () => {
 	expect(
-		offenders(/\bsave\(\s*(?:saving|hoursChanged)\b/, ["src/lib/orders/server/hooks.ts"]),
+		offenders(/\bsave\(\s*(?:saving|saved|hoursChanged)\b/, ["src/lib/orders/server/hooks.ts"]),
 	).toEqual([]);
 	expect(code("src/lib/orders/server/time.ts")).not.toMatch(/\bsaveOrderParts\b/);
 	expect(offenders(/\b(?:OrderSaving|previousCustomerId)\b/)).toEqual([]);

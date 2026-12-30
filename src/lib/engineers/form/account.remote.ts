@@ -9,8 +9,10 @@ import { currentTenant, idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { engineer, member, user } from "#lib/server/db/schema.ts";
+import { afterCommit } from "#lib/server/db/serialize.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { forManagers, forMembers } from "#lib/server/remote-functions.ts";
+import { endStreams } from "#lib/server/streams.ts";
 
 /**
  * The user account an engineer signs in to the engineer portal with, and (for owners and admins)
@@ -73,6 +75,10 @@ export const linkEngineerAccount = forManagers.form(
 		}
 		await db.transaction(async (tx) => {
 			await tx.update(engineer).set({ userId }).where(idInTenant(engineer, found.id));
+			// The engineer portal is no longer the one's, and is the other's.
+			afterCommit(() => {
+				for (const id of [found.userId, userId]) if (id) endStreams({ organizationId, userId: id });
+			});
 			// The accounts by name (user ids mean nothing to a reader).
 			const names = await accountNames(tx, [found.userId, userId]);
 			await recordActivity(tx, {
