@@ -21,27 +21,20 @@
 	import { type Snippet, tick, untrack } from "svelte";
 
 	import Callout from "#lib/components/callout.svelte";
-	import { footBar } from "#lib/components/foot-bar.ts";
-	import NumberField from "#lib/components/form/number-field.svelte";
 	import RecordForm from "#lib/components/form/record-form.svelte";
-	import SelectField from "#lib/components/form/select-field.svelte";
-	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import StepBar from "#lib/components/step-bar.svelte";
-	import { isDay } from "#lib/dates.ts";
-	import { AvailabilityWarning } from "#lib/engineers/components.ts";
 	import type { FormPartsFields } from "#lib/extensions/form-parts.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
 
 	import type { createOrder, getOrderFormOptions } from "../order.remote.ts";
 	import { getOrderTypes } from "../type-settings/type-settings.remote.ts";
 	import { offeredOrderTypes } from "../types.ts";
-	import PhotoPicker from "../ui/photo-picker.svelte";
-	import { chosenUnitIds } from "./chosen-units.ts";
 	import ContactStep from "./contact-step.svelte";
 	import { continueDrafts } from "./draft-continuation.svelte.ts";
 	import DraftList from "./draft-list.svelte";
-	import { engineerOptions } from "./engineer-options.ts";
+	import ExtraStep from "./extra-step.svelte";
+	import { orderAnswers } from "./order-answers.ts";
 	import { currentOrderDrafts } from "./order-drafts.ts";
 	import { orderFormPreflight } from "./order-schema.ts";
 	import {
@@ -55,6 +48,7 @@
 	} from "./order-steps.ts";
 	import PlanningStep from "./planning-step.svelte";
 	import type { OrderPrefill } from "./prefill.ts";
+	import StepActions from "./step-actions.svelte";
 	import { stepHistory } from "./step-history.svelte.ts";
 	import UnitsField from "./units-field.svelte";
 
@@ -77,59 +71,24 @@
 	} = $props();
 
 	const fields = $derived(form.fields);
+	/** Read from the shell's context before the first await. */
 	const shellDrafts = untrack(() =>
 		on === "planner" && options.draftOwner ? currentOrderDrafts() : undefined,
 	);
-	let shrinking = $state(false);
 	const types = $derived(offeredOrderTypes(await getOrderTypes()));
-	let opening = $state(false);
-	let unconfirmed = $state(false);
-	const planner = $derived(on === "planner" && !!options.draftOwner);
-
-	const drafts = continueDrafts(shellDrafts, {
-		options: () => options,
-		key: () => fields.clientKey,
-		prefilled: () => !!prefill,
-		progress() {
-			if (opening || !customer) return;
-			// Only the customer that the page was opened with: nothing was done yet.
-			const untouched = [
-				fields.customerId,
-				fields.siteId,
-				fields.contactName,
-				fields.contactPhone,
-				fields.contactEmail,
-			].every((field) => !field.value());
-			if (step === 1 && untouched) return;
-			return { step, customerId, siteId, unitIds: chosenUnits };
-		},
-		showStep: (left) => steps.show(Math.min(left, reachable)),
-	});
-
-	async function openCreated() {
-		const number = form.result?.number;
-		if (!number || !planner) return;
-		if (!drafts.finish()) return;
-		opening = true;
-		unconfirmed = false;
-		const path = resolve("/(mobile)/(planner)/planner/[number]", { number });
-		if (shellDrafts) shellDrafts.created = number;
-		// All shallow wizard steps share one navigation. Replacing just its final
-		// entry makes Kit treat Back from the detail as a step within the detail:
-		// the URL says /new while the old order stays visible. Start a real
-		// navigation. The closed key above prevents restoring the submitted form.
-		await goto(path);
-	}
 
 	// --- What's answered, and what follows from it ---------------------------------------------
-	const customerId = $derived(fields.customerId.value() ?? prefill?.customerId ?? "");
-	const customer = $derived(options.customers.find((each) => String(each.id) === customerId));
-	const sites = $derived(options.sites.filter((each) => String(each.customerId) === customerId));
-	const siteId = $derived(
-		(fields.siteId.value() ?? prefill?.siteId) || (sites.length === 1 ? String(sites[0].id) : ""),
+	const { customerId, customer, sites, siteId, site, units, unitIds, engineers } = $derived(
+		orderAnswers(
+			{
+				customerId: fields.customerId.value(),
+				siteId: fields.siteId.value(),
+				unitIds: fields.equipmentIds.value() as string[] | undefined,
+			},
+			options,
+			prefill,
+		),
 	);
-	const site = $derived(sites.find((each) => String(each.id) === siteId));
-
 	const type = $derived(fields.type.value() ?? (types.length === 1 ? types[0] : undefined));
 	const priority = $derived(fields.priority.value() ?? "normal");
 	const day = $derived(fields.scheduledFor.value() ?? "");
@@ -137,24 +96,10 @@
 	/** Its last day: the first, until another is chosen. */
 	const lastDay = $derived(fields.scheduledUntil.value() || day);
 
-	/** The units to choose from: those of the site, which is where the work is. */
-	const units = $derived(
-		options.equipments.filter((unit) =>
-			site ? unit.site.id === site.id : String(unit.customerId) === customerId,
-		),
-	);
-	const initialUnits = $derived(prefill?.unitIds ?? []);
-	const chosenUnits = $derived(
-		chosenUnitIds(fields.equipmentIds.value() as string[] | undefined, initialUnits),
-	);
-	const engineers = $derived(
-		engineerOptions(
-			options.engineers.filter((engineer) => engineer.active),
-			chosenUnits.map((id) => units.find((unit) => unit.id === id)?.specialty ?? null),
-		),
-	);
-
 	const { chooseSite, chooseCustomer, planOn, lastOn } = orderChanges(() => fields);
+
+	/** Whether the order is made and its page is being opened. */
+	let opening = $state(false);
 
 	// --- The steps -----------------------------------------------------------------------------
 	const missing = $derived(
@@ -172,7 +117,6 @@
 		busy: () => form.pending > 0 || opening,
 	});
 	const step = $derived(steps.current);
-	const last = $derived(step === orderSteps.length);
 
 	const texts: Record<OrderStep, { name: string; title: string; intro: string }> = {
 		contact: {
@@ -210,6 +154,47 @@
 	/** What the shown step still needs before the next one. */
 	const needed = $derived(missing[orderSteps[step - 1]]);
 	const needs = $derived(needed && missingTexts[needed]);
+
+	// --- Leaving it unfinished, and sending it ---------------------------------------------------
+	const planner = $derived(on === "planner" && !!options.draftOwner);
+	const drafts = continueDrafts(shellDrafts, {
+		options: () => options,
+		key: () => fields.clientKey,
+		prefilled: () => !!prefill,
+		progress() {
+			if (opening || !customer) return;
+			// Only the customer that the page was opened with: nothing was done yet.
+			const untouched = [
+				fields.customerId,
+				fields.siteId,
+				fields.contactName,
+				fields.contactPhone,
+				fields.contactEmail,
+			].every((field) => !field.value());
+			if (step === 1 && untouched) return;
+			return { step, customerId, siteId, unitIds };
+		},
+		showStep: (left) => steps.show(Math.min(left, reachable)),
+	});
+
+	let shrinking = $state(false);
+	/** Whether it was sent without hearing if it was made. */
+	let unconfirmed = $state(false);
+
+	async function openCreated() {
+		const number = form.result?.number;
+		if (!number || !planner) return;
+		if (!drafts.finish()) return;
+		opening = true;
+		unconfirmed = false;
+		const path = resolve("/(mobile)/(planner)/planner/[number]", { number });
+		if (shellDrafts) shellDrafts.created = number;
+		// All shallow wizard steps share one navigation. Replacing just its final
+		// entry makes Kit treat Back from the detail as a step within the detail:
+		// the URL says /new while the old order stays visible. Start a real
+		// navigation. The closed key above prevents restoring the submitted form.
+		await goto(path);
+	}
 
 	// A refusal shows the first step with something to correct, whose field `SubmitButton` then finds.
 	let sending = false;
@@ -318,38 +303,13 @@
 			<UnitsField
 				field={fields.equipmentIds}
 				{units}
-				initial={initialUnits}
+				initial={prefill?.unitIds}
 				disabled={!customerId}
 			/>
 		</div>
 
-		<div class={["flex flex-col gap-6", !last && "hidden"]}>
-			<SelectField
-				field={fields.engineerId}
-				label={m.orders_field_engineer()}
-				placeholder={m.common_unassigned()}
-				options={engineers}
-			/>
-			<AvailabilityWarning
-				engineerId={fields.engineerId.value() ?? ""}
-				{day}
-				until={isDay(lastDay) ? lastDay : undefined}
-			/>
-			<PhotoPicker field={fields.photos} bind:shrinking />
-			{#if fields.photos.value()?.length}
-				<p class="text-sm text-muted-foreground" role="status">{m.orders_draft_photos()}</p>
-			{/if}
-			<TextField field={fields.planningRemarks} label={m.orders_planning_remarks()} multiline />
-			<TextField field={fields.customerRemarks} label={m.orders_customer_remarks()} multiline />
-			<TextField field={fields.purchaseNumber} label={m.orders_purchase_number()} />
-			<NumberField
-				field={fields.laborHours}
-				label={m.orders_field_labor()}
-				value={0}
-				min={0}
-				step={0.25}
-			/>
-			{@render parts?.(fields.modules)}
+		<div class={["flex flex-col gap-6", step !== orderSteps.length && "hidden"]}>
+			<ExtraStep {fields} {engineers} {day} {lastDay} bind:shrinking {parts} />
 		</div>
 
 		{#if needs}
@@ -358,63 +318,19 @@
 			</Callout>
 		{/if}
 
+		<!-- Its margin is over the shell's space under a page, so a short step has it at the foot too. -->
 		{#snippet actions({ problems })}
-			<!-- At the foot, over the tab bar, in reach while the step scrolls. -->
-			<div
-				class={[
-					"sticky bottom-(--tab-bar-height) z-10 -mx-4 mt-auto flex flex-col gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur",
-					// Over the shell's space under a page, so a short step has it at the foot too.
-					on === "planner" ? "-mb-8" : "-mb-4",
-				]}
-				{@attach footBar}
-			>
-				{#if unconfirmed && !form.pending}
-					<p class="text-sm font-medium" role="status">{m.orders_creation_unknown()}</p>
-				{/if}
-				{#if problems}
-					<p class="text-sm font-medium text-destructive" role="status">
-						{m.common_form_problems({ count: problems })}
-					</p>
-				{/if}
-				<div class="flex gap-3">
-					{#if step === 1}
-						<!-- `data-back`: the app goes back to the page before, so a swipe doesn't reopen the form. -->
-						<Button variant="outline" size="lg" class="h-12" href={cancelHref} data-back>
-							{m.common_cancel()}
-						</Button>
-					{:else}
-						<Button
-							type="button"
-							variant="outline"
-							size="lg"
-							class="h-12"
-							onclick={() => steps.show(step - 1)}
-						>
-							{m.orders_steps_back()}
-						</Button>
-					{/if}
-					{#if !last}
-						<Button
-							type="button"
-							size="lg"
-							class="h-12 flex-1"
-							disabled={!!needs}
-							onclick={() => steps.show(step + 1)}
-						>
-							{m.orders_steps_next()}
-						</Button>
-					{/if}
-					<!-- Always there, to find a refused field on another step; off, so Enter sends nothing early. -->
-					<SubmitButton
-						pending={form.pending}
-						disabled={!last || opening || shrinking}
-						size="lg"
-						class={["h-12 flex-1", !last && "hidden"]}
-					>
-						{m.orders_create()}
-					</SubmitButton>
-				</div>
-			</div>
+			<StepActions
+				{step}
+				onstep={steps.show}
+				{cancelHref}
+				incomplete={!!needs}
+				blocked={opening || shrinking}
+				pending={!!form.pending}
+				{unconfirmed}
+				{problems}
+				class={on === "planner" ? "-mb-8" : "-mb-4"}
+			/>
 		{/snippet}
 	</RecordForm>
 </div>
