@@ -8,11 +8,14 @@
 <script lang="ts">
 	import type { Component } from "svelte";
 
+	import { brand } from "#lib/brand.ts";
+
 	let {
 		icon: Icon,
 		sidebar = false,
 	}: {
-		icon: Component<{ class?: string }>;
+		/** Without an icon, show the app's mark. */
+		icon?: Component<{ class?: string }>;
 		/** Whether it's in a sidebar, coloured as the sidebar's primary. */
 		sidebar?: boolean;
 	} = $props();
@@ -21,10 +24,21 @@
 <span
 	class={[
 		"flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg",
-		sidebar
-			? "bg-sidebar-primary text-sidebar-primary-foreground"
-			: "bg-primary text-primary-foreground",
+		(Icon || brand.mark.tiled) &&
+			(sidebar
+				? "bg-sidebar-primary text-sidebar-primary-foreground"
+				: "bg-primary text-primary-foreground"),
 	]}
 >
-	<Icon class="size-4" />
+	{#if Icon}
+		<Icon class="size-4" />
+	{:else}
+		<!-- Only shapes and plain colours, checked by scripts/brand.ts. -->
+		<span
+			aria-hidden="true"
+			class={["[&>svg]:size-full", brand.mark.tiled ? "size-4" : "size-full"]}
+		>
+			{@html brand.mark.svg}
+		</span>
+	{/if}
 </span>

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { brand, hasWiki } from "#lib/brand.ts";
 import { builtInThemes } from "#lib/themes/built-in.ts";
 
+import { brandAssets, renderIcons } from "./brand-icons.ts";
 import { chosenBrand, publicBrand, readBrand } from "./brand.ts";
 
 const repository = join(import.meta.dirname, "..");
@@ -73,6 +74,8 @@ test.each([
 	["name", "   ", "expected some text"],
 	["name", `${"A".repeat(29)}!`, "expected letters and digits"],
 	["mailFrom", "Acme", "expected an email address"],
+	["themeColor", "red", "expected a colour like"],
+	["themeColor", "#12345678", "expected a colour like"],
 	["themes", [], "at least one theme"],
 	["themes", ["brand", "neutral", "brand"], "each theme once"],
 	["themes", ["brand", "lagune"], 'themes.1 is "lagune", expected one of neutral'],
@@ -135,6 +138,63 @@ test.each([
 	writeFileSync(file("mark.svg"), svg);
 	if (square) expect(acme().id).toBe("acme");
 	else expect(acme).toThrow("expected a square drawing");
+});
+
+test.each([
+	"<script>alert(1)</script>",
+	'<path onload="alert(1)"/>',
+	'<use href="https://example.com/image"/>',
+	'<path fill="url(https://example.com/image)"/>',
+	'<path fill="u&#114;l(#a)"/>',
+	'<path id="splash"/>',
+	'<path style="fill:red"/>',
+	"<foreignObject/>",
+])("refuses %s in either drawing", (content) => {
+	for (const image of ["mark.svg", "icon.svg"]) {
+		writeFileSync(file(image), `<svg viewBox="0 0 64 64">${content}</svg>`);
+		expect(acme).toThrow(`${image}: expected only SVG shapes`);
+	}
+});
+
+test("only a currentColor mark gets the theme's tile", () => {
+	expect(publicBrand(readBrand(root, "fieldworks")).mark.tiled).toBe(true);
+	expect(publicBrand(acme()).mark).toEqual({
+		svg: readFileSync(file("mark.svg"), "utf8").trim(),
+		tiled: false,
+	});
+});
+
+test("the web assets follow the drawing, even when it changes in the same folder", () => {
+	cpSync(join(repository, "static"), join(root, "static"), { recursive: true });
+	const generate = () => join(root, brandAssets(root, acme()));
+	const assets = generate();
+	const read = (name: string) => readFileSync(join(assets, name));
+	expect(read("robots.txt")).toEqual(readFileSync(join(repository, "static/robots.txt")));
+	expect(read("favicon.svg")).toEqual(readFileSync(file("icon.svg")));
+	expect(JSON.parse(read("manifest.webmanifest").toString())).toMatchObject({
+		name: "Acme Service",
+		short_name: "Acme Service",
+		theme_color: "#b3261e",
+		background_color: "#ffffff",
+		icons: [
+			{ src: "/icon-192.png", purpose: "any" },
+			{ src: "/icon-512.png", purpose: "any" },
+			{ src: "/icon-512.png", purpose: "maskable" },
+		],
+	});
+	for (const size of [180, 192, 512]) {
+		const png = read(size === 180 ? "apple-touch-icon.png" : `icon-${size}.png`);
+		// The first two words of the PNG's IHDR are width and height.
+		expect(png.toString("ascii", 1, 4)).toBe("PNG");
+		expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+	}
+	const other = join(root, "brands/fieldworks/icon.svg");
+	renderIcons(other, join(root, "expected"), [192]);
+	const expected = readFileSync(join(root, "expected/192x192.png"));
+	expect(read("icon-192.png").equals(expected)).toBe(false);
+	cpSync(other, file("icon.svg"));
+	generate();
+	expect(read("icon-192.png")).toEqual(expected);
 });
 
 test("a broken folder of another brand doesn't stop this one", () => {

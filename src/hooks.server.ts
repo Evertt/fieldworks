@@ -21,7 +21,7 @@ import { escapeHtml } from "#lib/server/mail/html.ts";
 import { handleMobileApp } from "#lib/server/mobile-app.ts";
 import { sendPushOnChange } from "#lib/server/push/index.ts";
 import { handleTimeZone } from "#lib/server/time-zone.ts";
-import { deferStylesheets } from "#lib/splash.ts";
+import { deferStylesheets, splashMark } from "#lib/splash.ts";
 import { MODE_COOKIE, parseMode, parseTheme, THEME_COOKIE } from "#lib/themes/index.ts";
 
 // The order types read as the request's tenant named them, wherever the server shows one.
@@ -54,7 +54,7 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 					deferStylesheets(html)
 						.replace("%paraglide.lang%", locale)
 						.replace("%paraglide.dir%", getTextDirection(locale))
-						// The splash screen's text for screen readers (`app.html`), before any script runs.
+						.replace("%splash.mark%", splashMark)
 						.replace("%splash.name%", escapeHtml(brand.name))
 						.replace(
 							"%splash.label%",

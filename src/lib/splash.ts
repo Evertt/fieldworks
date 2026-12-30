@@ -1,3 +1,8 @@
+import { brand } from "#lib/brand.ts";
+
+/** The same checked drawing on the server and in the mobile app's first frame. */
+export const splashMark = `<div class="splash-logo${brand.mark.tiled ? " tiled" : ""}">${brand.mark.svg}</div>`;
+
 /**
  * Ends the splash screen of a full page load (`app.html`) once the app is interactive: the root
  * layout calls this when it mounts, right after it sets `data-hydrated`, which fades the splash out

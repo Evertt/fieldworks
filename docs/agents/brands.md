@@ -11,6 +11,14 @@ is in the database.
 - **A brand is a folder**, `brands/<id>/`: `brand.json`, `icon.svg` (the app's icon), `mark.svg` (the
   logo in the pages) and, if it offers the theme `brand`, `theme.json` with its colours.
   `scripts/brand.ts` checks all of it, and says what's wrong per file and field.
+- **Drawings** use a square `viewBox`, groups and simple shapes with presentation attributes.
+  Export without ids, styles, scripts or references. A `currentColor` mark goes inside the theme's
+  tile. A mark with its own colours fills the square. Use `<BrandMark />` for the app, and pass an
+  icon for a tenant or another shell.
+- **Web icons** come from the opaque `icon.svg`, also served as `/favicon.svg`. Set `themeColor`
+  in `brand.json` to a six-digit hex colour for the installed site's browser bar. The manifest has
+  one colour even when the app offers several themes. `scripts/brand-icons.ts` adds it and the
+  icons to a copy of `static/` in `.svelte-kit/brand-assets/<id>/` before SvelteKit starts.
 - **Real brands aren't in git**: this repository is public. Git ignores every folder in `brands/` but
   `fieldworks` and the made-up `acme`. Never name a real one in code, a commit or a pull request.
   `git worktreeinclude apply` copies them into a worktree; edit the main checkout's.
