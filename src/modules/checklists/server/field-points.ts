@@ -3,10 +3,11 @@
  * condition module, which keeps a rejected point's defect by its id (`checklists.field.rejected`)
  * and asks this first whether the point is the engineer's to change.
  */
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import { fieldActions } from "#lib/orders/index.ts";
-import { engineerOrders, idInTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { engineerOrders, idInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { db, type Runner } from "#lib/server/db/index.ts";
 import { order } from "#lib/server/db/schema.ts";
 import type { FieldPoint, FieldPointQuery } from "#modules/condition/api/extensions.ts";
 
@@ -47,4 +48,54 @@ export async function rejectedFieldPoint({
 		result: found.result,
 		canChange: found.status === "draft" && fieldActions(found.orderStatus).work,
 	};
+}
+
+/** Only the unit and the failed point, including answers saved on a draft. */
+export async function rejectedMaterialPoints({ orderId }: { orderId: number }) {
+	const rows = await db
+		.select({ equipmentId: checklist.equipmentId, templateItemId: checklistResult.templateItemId })
+		.from(checklistResult)
+		.innerJoin(...tenantJoin(checklist, checklistResult.checklistId))
+		.where(
+			and(
+				inTenant(checklistResult),
+				eq(checklist.orderId, orderId),
+				eq(checklistResult.result, "nok"),
+			),
+		)
+		.orderBy(asc(checklist.id), asc(checklistResult.position));
+	return rows.flatMap(({ equipmentId, templateItemId }) =>
+		templateItemId === null ? [] : [{ equipmentId, templateItemId }],
+	);
+}
+
+/** Follow-up can originate from a draft or a completed checklist. */
+export async function findingForFollowUp({
+	runner,
+	orderId,
+	unitId,
+	pointId,
+}: {
+	runner: Runner;
+	orderId: number;
+	unitId: number;
+	pointId: number;
+}) {
+	const [finding] = await runner
+		.select({
+			text: checklistResult.text,
+			remark: checklistResult.remark,
+			templateItemId: checklistResult.templateItemId,
+		})
+		.from(checklistResult)
+		.innerJoin(...tenantJoin(checklist, checklistResult.checklistId))
+		.where(
+			and(
+				idInTenant(checklistResult, pointId),
+				eq(checklist.orderId, orderId),
+				eq(checklist.equipmentId, unitId),
+				eq(checklistResult.result, "nok"),
+			),
+		);
+	return finding;
 }

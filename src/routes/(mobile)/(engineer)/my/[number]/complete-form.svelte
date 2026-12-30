@@ -24,6 +24,8 @@
 	import { checkCompletion, completeWork } from "../engineer.remote.ts";
 
 	let {
+		reviewedPhotos,
+		reviewedWork,
 		customerId,
 		email,
 		orderId,
@@ -33,6 +35,8 @@
 		saving,
 		ondone,
 	}: {
+		reviewedPhotos?: string;
+		reviewedWork: number;
 		customerId: number;
 		email: string;
 		orderId: number;
@@ -119,7 +123,12 @@
 		sentAt = partsChanged;
 		disconnected = undefined;
 		if (!(await submitted(instance.submit, (error) => (disconnected = error)))) {
-			if (uncertain()) await reconcile();
+			if (
+				uncertain() ||
+				fields.reviewedWork.issues()?.length ||
+				fields.reviewedPhotos.issues()?.length
+			)
+				await reconcile();
 			return;
 		}
 		if (instance.result === false) toast.warning(m.portal_job_completed_no_mail());
@@ -129,6 +138,12 @@
 	class="flex flex-col gap-6"
 >
 	<input {...fields.id.as("hidden", String(orderId))} />
+	{#if reviewedPhotos !== undefined}<input
+			{...fields.reviewedPhotos.as("hidden", reviewedPhotos)}
+		/>{/if}
+	{#if reviewedWork !== undefined}
+		<input {...fields.reviewedWork.as("hidden", String(reviewedWork))} />
+	{/if}
 	<!-- Compare only. The name stored with the signature comes from the server. -->
 	<input {...fields.seenEngineer.as("hidden", engineer)} />
 	<fieldset class="flex flex-col gap-4" data-signature="engineer">
@@ -181,6 +196,9 @@
 		{/if}
 	</fieldset>
 	<Field.FieldError errors={refusal} />
+	<Field.FieldError errors={fields.reviewedWork.issues()} /><Field.FieldError
+		errors={fields.reviewedPhotos.issues()}
+	/>
 	<fieldset class="flex flex-col gap-3">
 		<legend class="mb-2 font-semibold">{m.orders_mail_copy()}</legend><Field.FieldGroup>
 			{#if email}

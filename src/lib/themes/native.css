@@ -433,6 +433,9 @@
 		transparent calc(var(--safe-area-top) + 3.5rem)
 	);
 }
+[data-app="ios"][data-keyboard] [data-phone-header] {
+	top: var(--view-top, 0px);
+}
 [data-app="ios"] main:has(> [data-phone-header]) {
 	padding-top: calc(var(--safe-area-top) + 3.5rem);
 }

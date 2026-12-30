@@ -1,65 +1,79 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
-	import ClockIcon from "@lucide/svelte/icons/clock";
 
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
 	import { onAnyChange } from "#lib/components/activity/change-feed.svelte.ts";
-	import Callout from "#lib/components/callout.svelte";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
-	import { formatDate, formatNumber, formatTime } from "#lib/i18n/index.ts";
+	import { formatDate, formatTime } from "#lib/i18n/index.ts";
 	import { isDoneOrder } from "#lib/models.ts";
 	import {
 		OrderBadges,
 		OrderDocuments,
 		OrderPhotosCard,
 		OrderThread,
-		SignOff,
 		TimeCard,
 		WorkOrderLink,
+		WorkPerformed,
 	} from "#lib/orders/components.ts";
 	import { fieldActions, jobSpan, plannedUntil, workerSpan } from "#lib/orders/index.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
-	import { order as orderParts } from "#lib/shells/engineer/extensions.ts";
-	import VisitEdit from "#lib/shells/engineer/visit-edit.svelte";
+	import { type FollowUpDraft, order as orderParts } from "#lib/shells/engineer/extensions.ts";
+	import { providePhotoFocus } from "#lib/shells/engineer/photo-focus.ts";
 	import { provideVisitEdits } from "#lib/shells/engineer/visit-edits.svelte.ts";
 	import { provideVisitProgress } from "#lib/shells/engineer/visit-progress.svelte.ts";
 	import PhoneRows from "#lib/shells/phone-rows.svelte";
 
 	import { goBackTo } from "../../../../../mobile/go-back.ts";
 	import { getMyOrder } from "../engineer.remote.ts";
-	import FollowUp from "../follow-up.svelte";
+	import { estimateJourney, getMyJourney } from "../journey.remote.ts";
+	import { getTravel } from "../travel-assistance.svelte.ts";
 	import { dayLabel } from "../work.ts";
 	import type { PageProps } from "./$types";
-	import CompleteForm from "./complete-form.svelte";
 	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
+	import VisitCompletion from "./visit/completion.svelte";
+	import VisitFollowUp from "./visit/follow-up.svelte";
 	import { visitNavigation } from "./visit/navigation.ts";
 	import VisitOverview from "./visit/overview.svelte";
-	import VisitProgress from "./visit/progress.svelte";
 	import VisitSection from "./visit/section.svelte";
 	import { watchSignedVisit } from "./visit/signed-facts.ts";
+	import WorkEditor from "./work-editor.svelte";
 
 	let { params }: PageProps = $props();
+	const travel = getTravel();
 
 	// Set up the modules' form registry before the page's first await.
 	let partsChanged = $state(0);
-	let completion = $state.raw<ReturnType<typeof CompleteForm>>();
+	let timeCard = $state.raw<ReturnType<typeof TimeCard>>();
+	let followUp = $state.raw<ReturnType<typeof VisitFollowUp>>();
+	const openFollowUp = (draft?: FollowUpDraft) => followUp?.open(draft);
+	let completion = $state.raw<ReturnType<typeof VisitCompletion>>();
 	const firstEdit = provideVisitEdits(
 		() => partsChanged++,
 		(reason) => completion?.invalidate(reason),
 	);
 	const edit = $derived(firstEdit());
 	const progress = provideVisitProgress();
-	const hasOutstanding = $derived(progress.outstanding.length > 0);
-	const remaining = $derived(
-		m.portal_checks_remaining({ count: formatNumber(progress.outstanding.length) }),
-	);
+
+	let photoCard = $state.raw<ReturnType<typeof OrderPhotosCard>>();
+	const focus = providePhotoFocus({
+		get enabled() {
+			return !!photoOptions && actions.photo;
+		},
+		get href() {
+			return __MOBILE_BACKEND__ ? partHref("photos") : "#photos";
+		},
+		choose: (unitId, pointId) => photoCard?.choose(unitId, pointId),
+	});
 
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
 	const order = $derived(data.order);
 	const { customer } = $derived(data.order);
+	/** The engineer, or null while the data is another account's: it offers them nothing then. */
+	const owner = $derived(me.noteOwner === data.noteOwner ? me.noteOwner : null);
+	const arrival = $derived(owner ? data.arrival : null);
 	/** Their days of a job of several, if they aren't on it all the time. */
 	const myDays = $derived(
 		data.workerDays && order.scheduledFor
@@ -67,14 +81,36 @@
 			: undefined,
 	);
 	const actions = $derived(fieldActions(order.status));
+	const snapshots = $derived(!!data.travelAssistance && !!owner);
+	const canReport = $derived(data.workRevision !== undefined && !!owner);
 
 	const href = $derived(resolve("/(mobile)/(engineer)/my/[number]", { number: order.number }));
 	const { current, partTitle, rows, partHref, completeHref } = $derived(
 		visitNavigation(data, href, __MOBILE_BACKEND__ ? page.url.searchParams : null),
 	);
 
+	const photoOptions = $derived(
+		data.photoPoints && owner
+			? {
+					orderId: order.id,
+					units: order.units,
+					owner: data.noteOwner,
+					points: data.photoPoints,
+					source: (unitId: number, pointId?: number) => {
+						const serial = order.units.find((u) => u.id === unitId)?.serialNumber;
+						if (pointId) return (__MOBILE_BACKEND__ ? partHref("work") : "") + `#point-${pointId}`;
+						return serial
+							? resolve("/(mobile)/(engineer)/my/equipment/[serial]", { serial })
+							: href;
+					},
+				}
+			: undefined,
+	);
+
 	/** Whose signatures the form is for: for another order, or another customer by now, it's a new one. */
 	const signing = $derived(`${order.id}/${order.customerId}`);
+	/** The same for what a form or proposal holds of an account too. */
+	const identity = $derived([signing, me.noteOwner, data.noteOwner].join("/"));
 
 	watchSignedVisit(() => data);
 
@@ -83,6 +119,14 @@
 	// may have.
 	onAnyChange((change) => {
 		if (!change || change.type === "engineer") void getCurrentUser().refresh();
+		// A colleague in dispatch can move the next stop without touching this order. After a
+		// reconnection `followOrder()` below reads it again.
+		if (
+			order.status === "in_progress" &&
+			change?.type === "order" &&
+			String(change.id) !== String(order.id)
+		)
+			void getMyOrder(params.number).refresh();
 	});
 
 	// Live: the office rescheduling or changing the order, its customer, or its units and sites as the
@@ -128,22 +172,61 @@
 {/if}
 
 <VisitSection {current} view="overview">
-	<VisitOverview {data} {actions} {completeHref} />
+	<VisitOverview {data} {arrival} {snapshots} {actions} {completeHref} />
 	{#if __MOBILE_BACKEND__}
 		<PhoneRows label={m.portal_job()} {rows} />
 	{/if}
 </VisitSection>
 
 <VisitSection {current} view="time">
-	<TimeCard {order} entries={data.time} visit={data.visit} canAdd={actions.time} size="lg" />
+	{#key identity}
+		<TimeCard
+			bind:this={timeCard}
+			{estimateJourney}
+			match={snapshots ? travel.match(order.id, data.visit) : undefined}
+			{order}
+			entries={data.time}
+			visit={data.visit}
+			travelDay={data.travelDay}
+			loadJourney={() => getMyJourney(String(order.id))}
+			{owner}
+			canAdd={actions.time}
+			size="lg"
+		/>
+	{/key}
 </VisitSection>
 
-<!-- (The app's row to it shows once a module has something here: `native.css`.) -->
 <VisitSection {current} view="work">
+	<div class="contents">
+		{#if canReport}
+			{#key [signing, data.noteOwner].join("/")}
+				<WorkEditor
+					editable={actions.work}
+					{order}
+					owner={data.noteOwner}
+					text={data.workPerformed}
+					revision={data.workRevision}
+					assistance={data.reportTools}
+					onfollowup={openFollowUp}
+				/>
+			{/key}
+		{/if}
+	</div>
+	<div class="contents">
+		{#if (!actions.work || !canReport) && data.workPerformed}
+			<Card.Root><Card.Content><WorkPerformed text={data.workPerformed} /></Card.Content></Card.Root
+			>
+		{/if}
+	</div>
 	<ExtensionSlot
 		point={orderParts}
 		onfailure={progress.failed}
-		props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
+		props={{
+			number: order.number,
+			id: order.id,
+			changed: () => partsChanged++,
+			onfollowup: openFollowUp,
+		}}
 	/>
 </VisitSection>
 
@@ -152,14 +235,26 @@
 </VisitSection>
 
 <VisitSection {current} view="photos">
-	<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" visit />
+	{#key identity}
+		<OrderPhotosCard
+			bind:this={photoCard}
+			orderId={order.id}
+			photos={data.photos}
+			internalPhotos={data.internalPhotos}
+			options={photoOptions}
+			units={order.units}
+			canAdd={actions.photo && !!owner}
+			size="lg"
+			visit
+		/>
+	{/key}
 </VisitSection>
 <VisitSection {current} view="chat">
 	<OrderThread number={order.number} field />
 </VisitSection>
 <VisitSection {current} view="notes">
 	<NotesCard
-		owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
+		{owner}
 		number={order.number}
 		orderId={order.id}
 		notes={data.notes}
@@ -168,60 +263,27 @@
 </VisitSection>
 
 <VisitSection {current} view="complete" alsoOnOverview={!actions.work}>
-	{#if actions.work}
-		<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
-			<Card.Header>
-				<Card.Title>{m.portal_complete_title()}</Card.Title>
-				<Card.Description>{m.portal_complete_description()}</Card.Description>
-			</Card.Header>
-			<Card.Content class="flex flex-col gap-6">
-				{#if !data.time.length && !order.laborHours}
-					<Callout tone="warning" icon={ClockIcon} title={m.portal_time_first_title()}>
-						<p>{m.portal_time_first()}</p>
-					</Callout>
-				{/if}
-				{#if hasOutstanding}
-					<details
-						open={progress.outstanding.some((item) => item.state === "failed" || item.warning)}
-						data-outstanding
-					>
-						<summary class="cursor-pointer py-3 font-medium text-primary">{remaining}</summary>
-						<VisitProgress {progress} href={__MOBILE_BACKEND__ ? partHref("work") : undefined} />
-					</details>
-				{/if}
-				{#if edit}
-					<VisitEdit {edit} href={__MOBILE_BACKEND__ ? partHref(edit.part ?? "work") : undefined} />
-				{/if}
-				{#key signing}
-					<CompleteForm
-						bind:this={completion}
-						customerId={order.customerId}
-						email={customer.email}
-						orderId={order.id}
-						contactName={customer.contactName}
-						engineerName={me.name}
-						{partsChanged}
-						saving={!!edit?.pending()}
-						ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
-					/>
-				{/key}
-			</Card.Content>
-		</Card.Root>
-	{:else if data.signoff ?? data.unsigned}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>{m.portal_signed_off()}</Card.Title>
-			</Card.Header>
-			<Card.Content>
-				<SignOff signoff={(data.signoff ?? data.unsigned)!} />
-			</Card.Content>
-		</Card.Root>
-	{/if}
+	<VisitCompletion
+		bind:this={completion}
+		{data}
+		{actions}
+		{owner}
+		engineerName={me.name}
+		{signing}
+		{identity}
+		timeEntry={timeCard?.entry}
+		active={current === "complete"}
+		{progress}
+		{edit}
+		{partsChanged}
+		partHref={__MOBILE_BACKEND__ ? partHref : undefined}
+		ondone={__MOBILE_BACKEND__ ? () => goBackTo(href) : undefined}
+	/>
 </VisitSection>
 <VisitSection {current} view="overview">
 	{#if isDoneOrder(order.status)}
 		<WorkOrderLink orderId={order.id} size="lg" />
 	{/if}
 
-	<FollowUp kind="order" id={order.id} context={customer.name} />
+	<VisitFollowUp bind:this={followUp} {data} />
 </VisitSection>

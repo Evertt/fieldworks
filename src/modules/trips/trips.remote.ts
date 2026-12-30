@@ -1,6 +1,7 @@
 import * as v from "valibot";
 
 import { id, recordId } from "#lib/schema.ts";
+import { readDepots } from "#lib/server/depots.ts";
 
 import { query, forEngineers, form } from "./remote-functions.ts";
 import { board, choices, ownBoard } from "./server/read.ts";
@@ -11,6 +12,9 @@ export const getTrips = query(v.object({ before: v.optional(recordId()) }), asyn
 );
 /** The appointments a new trip can stop at. */
 export const getTripChoices = query(choices);
+export const getTripDepots = query(async () =>
+	(await readDepots()).map(({ id, name }) => ({ id, name })),
+);
 export const myTrips = forEngineers.query(ownBoard);
 export const createTrip = form(tripSchema, async (input) => create(input));
 const ref = v.object({ id: id() });

@@ -116,20 +116,30 @@ export async function versionsOf<Id extends number | string>(
 	return versions;
 }
 
-/**
- * The single-statement form of versionsOf for an already access-scoped select. The outer
- * column must stay qualified even when Drizzle simplifies a single-table selection.
- */
+/** Qualify the outer column even when Drizzle simplifies a single-table selection. */
+function newestFor(column: SQLiteColumn, scope: SQL | undefined, id: SQLiteColumn) {
+	const key = sql`${sql.identifier(getTableName(column.table))}.${sql.identifier(column.name)}`;
+	return sql<number>`coalesce((select max(${activity.id}) from ${activity} where ${and(inTenant(activity), scope, sql`${id} = cast(${key} as text)`)}), 0)`;
+}
+
+/** On an access-scoped order, just the crew’s report. A note or another job change never advances it. */
+export const workReportRevision = (column: SQLiteColumn) =>
+	newestFor(
+		column,
+		and(eq(activity.subjectType, "order"), eq(activity.action, "work_reported")),
+		activity.subjectId,
+	);
+
+/** The single-statement form of versionsOf for an already access-scoped select. */
 export function editVersion(
 	type: Exclude<Versioned, "order_type" | "company">,
 	column: SQLiteColumn,
 ) {
-	const key = sql`${sql.identifier(getTableName(column.table))}.${sql.identifier(column.name)}`;
-	const newest = (scope: SQL | undefined, id: SQLiteColumn) =>
-		sql`coalesce((select max(${activity.id}) from ${activity} where ${and(inTenant(activity), scope, sql`${id} = cast(${key} as text)`)}), 0)`;
-	const own = newest(countsItself(type), activity.subjectId);
+	const own = newestFor(column, countsItself(type), activity.subjectId);
 	const parts = countsAsPart(type);
-	return parts ? sql<number>`max(${own},${newest(parts, activity.parentId)})` : sql<number>`${own}`;
+	return parts
+		? sql<number>`max(${own},${newestFor(column, parts, activity.parentId)})`
+		: sql<number>`${own}`;
 }
 
 /** A refusal that only loading the latest version gets past: the form shows it with a Reload. */

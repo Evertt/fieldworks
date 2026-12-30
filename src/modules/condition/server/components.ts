@@ -24,6 +24,7 @@ import { type NumberTarget, nextNumber } from "#lib/server/numbering.ts";
 import { deleteAndLog, nextPosition, reorder, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 import type { PointArticle, UnitPoint } from "#modules/checklists/api/extensions.ts";
+import type { PartQuery, PartSuggestion } from "#modules/materials/api/extensions.ts";
 
 import { componentLabel } from "../activity.ts";
 import { type Article, articleCheckpoints, articles, checkpoints } from "../api/extensions.ts";
@@ -334,11 +335,13 @@ export function moveComponent(id: number, direction: MoveDirection) {
  */
 export async function componentArticles({
 	points,
+	runner = db,
 }: {
+	runner?: Runner;
 	points: readonly UnitPoint[];
 }): Promise<PointArticle[]> {
 	if (!points.length) return [];
-	const found = await db
+	const found = await runner
 		.select({
 			equipmentId: component.equipmentId,
 			templateItemId: componentCheckpoint.templateItemId,
@@ -369,4 +372,28 @@ export async function componentArticles({
 		);
 		return match?.materialId ? [{ ...point, materialId: match.materialId }] : [];
 	});
+}
+
+/** An exact component match comes first. Keep other known links on a single-unit job. */
+export async function componentParts({
+	singleUnit,
+	points,
+	runner = db,
+}: PartQuery): Promise<PartSuggestion[]> {
+	const matched = await componentArticles({ points, runner });
+	const parts: PartSuggestion[] = matched.map(({ equipmentId, materialId }) => ({
+		equipmentId,
+		materialId,
+		source: "component",
+	}));
+	if (!singleUnit) return parts;
+	const rows = await runner
+		.select({ materialId: component.materialId })
+		.from(component)
+		.where(and(inTenant(component), eq(component.equipmentId, singleUnit)))
+		.orderBy(asc(component.position), asc(component.id));
+	for (const { materialId } of rows) {
+		if (materialId) parts.push({ equipmentId: singleUnit, materialId, source: "unit" });
+	}
+	return parts;
 }

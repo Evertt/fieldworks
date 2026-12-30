@@ -17,8 +17,17 @@ import {
 } from "#lib/models.ts";
 
 import { user } from "../auth.schema.ts";
-import { createdAt, day, moment, tenantRef, tenantTable } from "../columns.ts";
+import {
+	createdAt,
+	day,
+	moment,
+	optionalTenantColumns,
+	optionalTenantRef,
+	tenantRef,
+	tenantTable,
+} from "../columns.ts";
 import { customer, customerSite } from "./customers.ts";
+import { depot } from "./depots.ts";
 import { engineer } from "./engineers.ts";
 import { equipment } from "./equipment.ts";
 
@@ -194,6 +203,25 @@ export const orderCreation = tenantTable(
 	{ key: "own" },
 );
 
+/** A historical receipt survives removal of the time entry, so a replay cannot recreate it.
+ * The visit and submitted values are fingerprints only. */
+export const timeReceipt = tenantTable(
+	"time_receipt",
+	{
+		clientKey: text("client_key").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		visit: text("visit").notNull(),
+		fingerprint: text("fingerprint").notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.organizationId, table.clientKey] }),
+		index("time_receipt_user").on(table.userId),
+	],
+	{ key: "own" },
+);
+
 // What engineers record on their orders in the field (see `src/routes/(mobile)/(engineer)/my`).
 
 /** A note written on an order while working on it. */
@@ -236,6 +264,7 @@ export const orderTime = tenantTable(
 		breakMinutes: integer("break_minutes").notNull().default(0),
 		/** The time on site, without the break. */
 		workMinutes: integer("work_minutes").notNull().default(0),
+		outboundAllocation: text("outbound_allocation", { enum: ["order", "hours", "review"] }),
 		travelToMinutes: integer("travel_to_minutes").notNull().default(0),
 		travelBackMinutes: integer("travel_back_minutes").notNull().default(0),
 		distanceTo: integer("distance_to").notNull().default(0),
@@ -258,6 +287,49 @@ export const orderTime = tenantTable(
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
 		tenantRef(table, table.engineerId, engineer),
 	],
+	{ referenced: true },
+);
+
+/** A declared drive back, even when the engineer selected no business base.
+ * No declaration is inferred from the four numeric fields on an older entry. */
+export const orderTimeReturn = tenantTable(
+	"order_time_return",
+	{
+		entryId: integer("entry_id").primaryKey(),
+		...optionalTenantColumns("depot"),
+	},
+	(t) => [
+		tenantRef(t, t.entryId, orderTime, { onDelete: "cascade" }),
+		index("order_time_return_entry").on(t.organizationId, t.entryId),
+		...optionalTenantRef(t, "depot", depot),
+	],
+	{ key: "own" },
+);
+
+/** One manually entered leg. The versioned business route key contains no coordinates. */
+export const manualDistance = tenantTable(
+	"manual_distance",
+	{
+		entryId: integer("entry_id").notNull(),
+		leg: text("leg", { enum: ["outbound", "back"] }).notNull(),
+		engineerId: integer("engineer_id").notNull(),
+		route: text("route").notNull(),
+		day: day("day").notNull(),
+		kilometres: integer("kilometres").notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.organizationId, table.entryId, table.leg] }),
+		index("manual_distance_route").on(
+			table.organizationId,
+			table.engineerId,
+			table.route,
+			table.day,
+		),
+		index("manual_distance_day").on(table.organizationId, table.day),
+		tenantRef(table, table.entryId, orderTime, { onDelete: "cascade" }),
+		tenantRef(table, table.engineerId, engineer, { onDelete: "cascade" }),
+	],
+	{ key: "own", fleeting: true },
 );
 
 /**
@@ -323,6 +395,16 @@ export const orderRequest = tenantTable(
 		 * before it was kept (shown as the portal's).
 		 */
 		via: text("via", { enum: reportChannels }),
+		/** Office-only evidence as submitted. Labels survive source edits. Files are never copied. */
+		followUp: text("follow_up", { mode: "json" }).$type<{
+			source?: { id: number; number: string };
+			unit?: { id: number; serial: string };
+			finding?: { id: number; text: string; remark: string | null };
+			photoIds: number[];
+			/** A planning estimate only, never payable or billable labour. */
+			estimatedMinutes?: number;
+			parts: { id: number; sku: string; name: string }[];
+		}>(),
 	},
 	(table) => [
 		index("order_request_organization_order").on(table.organizationId, table.orderId),
@@ -337,8 +419,7 @@ export const orderRequest = tenantTable(
  * A photo of an order, as the customer's contact took it when reporting a breakdown in the portal
  * (shrunk in their browser first). The image is in the photo store (`photoStore()`: an R2 bucket on
  * Cloudflare, else a folder) under `objectKey`, which starts with the tenant's id; this row says
- * whose it is. It's read through its order (`order_photo` in the access registry: whoever may read
- * the order may see it), served by `/photos/<id>`, never at a public URL. Deleting the order
+ * whose it is. Customer access follows the photo’s own scope in the access registry. It is served by `/photos/<id>`, never at a public URL. Deleting the order
  * deletes the rows; the files stay in the store.
  */
 export const orderPhoto = tenantTable(
@@ -347,6 +428,12 @@ export const orderPhoto = tenantTable(
 		orderId: integer("order_id").notNull(),
 		/** Where it comes among the order's photos, from 0. */
 		position: integer("position").notNull(),
+		/** A lost unit link must never turn unit evidence into an order-wide photo. */
+		scope: text("scope", { enum: ["order", "unit", "internal"] })
+			.notNull()
+			.default("order"),
+		phase: text("phase", { enum: ["before", "after"] }),
+		caption: text("caption"),
 		objectKey: text("object_key").notNull(),
 		contentType: text("content_type").notNull(),
 		/** In bytes. */
@@ -358,8 +445,36 @@ export const orderPhoto = tenantTable(
 	(table) => [
 		index("order_photo_organization_order").on(table.organizationId, table.orderId, table.position),
 		index("order_photo_user").on(table.userId),
+		uniqueIndex("order_photo_order_id").on(table.organizationId, table.orderId, table.id),
 		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
 	],
+);
+
+/** The photo stays on the order if its unit leaves. Its site at assignment fixes the audience. */
+export const orderPhotoUnit = tenantTable(
+	"order_photo_unit",
+	{
+		photoId: integer("photo_id").primaryKey(),
+		orderId: integer("order_id").notNull(),
+		equipmentId: integer("equipment_id").notNull(),
+		siteId: integer("site_id").notNull(),
+	},
+	(t) => [
+		uniqueIndex("order_photo_unit_photo").on(t.organizationId, t.photoId),
+		index("order_photo_unit_source").on(t.organizationId, t.orderId, t.photoId),
+		index("order_photo_unit_unit").on(t.organizationId, t.orderId, t.equipmentId),
+		index("order_photo_unit_site").on(t.organizationId, t.siteId),
+		tenantRef(t, [t.orderId, t.photoId], orderPhoto, {
+			onDelete: "cascade",
+			to: [orderPhoto.orderId, orderPhoto.id],
+		}),
+		tenantRef(t, [t.orderId, t.equipmentId], orderUnit, {
+			onDelete: "cascade",
+			to: [orderUnit.orderId, orderUnit.equipmentId],
+		}),
+		tenantRef(t, t.siteId, customerSite, { onDelete: "cascade" }),
+	],
+	{ key: "own" },
 );
 
 /** The chosen work site, even when there are no units. An order can still cover several sites. */
@@ -441,4 +556,49 @@ export const orderMessage = tenantTable(
 		index("order_message_order").on(t.organizationId, t.orderId),
 		tenantRef(t, t.orderId, order, { onDelete: "cascade" }),
 	],
+);
+
+/** One shared account of the work across visits. Clearing it keeps its revision. */
+export const orderWork = tenantTable(
+	"order_work",
+	{
+		orderId: integer("order_id").primaryKey(),
+		text: text("text").notNull(),
+	},
+	(table) => [
+		index("order_work_organization_order").on(table.organizationId, table.orderId),
+		tenantRef(table, table.orderId, order, { onDelete: "cascade" }),
+	],
+	{ key: "own" },
+);
+
+/** Aggregate counts of draft requests and outcomes. No link to a visit or engineer. */
+export const workDraftPilotUsage = tenantTable(
+	"work_draft_pilot_usage",
+	{
+		requests: integer("requests").notNull().default(0),
+		metered: integer("metered").notNull().default(0),
+		inputTokens: integer("input_tokens").notNull().default(0),
+		outputTokens: integer("output_tokens").notNull().default(0),
+		offered: integer("offered").notNull().default(0),
+		withheld: integer("withheld").notNull().default(0),
+		limited: integer("limited").notNull().default(0),
+		failed: integer("failed").notNull().default(0),
+		discarded: integer("discarded").notNull().default(0),
+	},
+	undefined,
+	{ key: "tenant" },
+);
+
+/** Counts at each elapsed second preserve medians without recording individual events. */
+export const workDraftPilotEvent = tenantTable(
+	"work_draft_pilot_event",
+	{
+		event: text("event", { enum: ["dismissed", "applied", "saved"] }).notNull(),
+		mode: text("mode", { enum: ["manual", "assisted", "edited", "fallback"] }).notNull(),
+		seconds: integer("seconds").notNull(),
+		total: integer("total").notNull().default(1),
+	},
+	(t) => [primaryKey({ columns: [t.organizationId, t.event, t.mode, t.seconds] })],
+	{ key: "own" },
 );

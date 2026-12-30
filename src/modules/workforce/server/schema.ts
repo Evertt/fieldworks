@@ -1,7 +1,14 @@
 import { index, integer, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
-import { day, tenantRef, tenantTable } from "#lib/server/db/columns.ts";
-import { engineer } from "#lib/server/db/schema.ts";
+import {
+	day,
+	moment,
+	optionalTenantColumns,
+	optionalTenantRef,
+	tenantRef,
+	tenantTable,
+} from "#lib/server/db/columns.ts";
+import { engineer, orderTime } from "#lib/server/db/schema.ts";
 
 export const workforceOption = tenantTable(
 	"workforce_option",
@@ -35,6 +42,7 @@ export const workforceTime = tenantTable(
 	{
 		engineerId: integer("engineer_id").notNull(),
 		projectId: integer("project_id"),
+		gap: text("gap", { enum: ["break", "workshop", "parts", "other"] }),
 		day: day("day").notNull(),
 		start: text("start"),
 		end: text("end"),
@@ -70,5 +78,40 @@ export const workforceAbsence = tenantTable(
 		tenantRef(t, t.typeId, workforceOption),
 		index("workforce_absence_worker").on(t.organizationId, t.engineerId, t.start),
 		index("workforce_absence_type").on(t.organizationId, t.typeId),
+	],
+);
+
+/** The confirmed journey stays with this engineer, even if the visit is reassigned. Removing the visit
+ * clears only its link. The normal deletion snapshot restores that link on Undo. */
+export const workforceJourney = tenantTable(
+	"workforce_journey",
+	{
+		engineerId: integer("engineer_id").notNull(),
+		day: day("day").notNull(),
+		...optionalTenantColumns("entry"),
+		leg: text("leg", { enum: ["outbound", "back"] }).notNull(),
+		minutes: integer("minutes"),
+		distance: integer("distance"),
+		startedAt: moment("started_at"),
+		endedAt: moment("ended_at"),
+		/** The accepted company leg survives a later correction and its reset. Its order and previous
+		 * stop are kept without a reference, so they outlive both. */
+		companyOrderId: integer("company_order_id"),
+		companySiteId: integer("company_site_id"),
+		companyMinutes: integer("company_minutes"),
+		companyDistance: integer("company_distance"),
+		source: text("source", { enum: ["manual", "skipped", "company"] }).notNull(),
+	},
+	(t) => [
+		tenantRef(t, t.engineerId, engineer),
+		...optionalTenantRef(t, "entry", orderTime),
+		uniqueIndex("workforce_journey_company").on(
+			t.organizationId,
+			t.engineerId,
+			t.day,
+			t.companyOrderId,
+			t.companySiteId,
+		),
+		uniqueIndex("workforce_journey_leg").on(t.organizationId, t.engineerId, t.entryId, t.leg),
 	],
 );

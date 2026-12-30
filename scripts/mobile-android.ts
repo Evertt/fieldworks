@@ -59,6 +59,11 @@ writeFileSync(
 </adaptive-icon>
 `,
 );
+// Its package is its own (`location.rs`), whatever the brand's identifier.
+cpSync(
+	join(tauri, "src/LocationPermission.kt"),
+	join(project, "app/src/main/java/nl/devign/fieldworks/LocationPermission.kt"),
+);
 
 // The camera reads a unit's code, an engineer may show the office where they are, and the session
 // never goes into a backup or onto another phone.

@@ -142,6 +142,15 @@ export type ChecklistStatus = (typeof checklistStatuses)[number];
 export const pointResults = ["ok", "nok", "na"] as const;
 export type PointResult = (typeof pointResults)[number];
 
+/** A dated observation on a completed checklist. It says nothing about today's answer. */
+export interface EarlierFinding {
+	id: number;
+	completedAt: Temporal.Instant;
+	text: string;
+	result: PointResult;
+	remark: string | null;
+}
+
 /** The kind of checklist each unit of an order of `type` gets; none for other types. */
 export const checklistKind = (type: OrderType) => (isOneOf(checklistKinds, type) ? type : null);
 

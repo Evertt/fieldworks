@@ -72,6 +72,10 @@ core and for each module.
   holds the end-to-end tests, their helpers (`app.ts`, `<section>-helpers.ts`) and the global setup.
   `src/tests/clock/` is the test clock of both (`TEST_NOW`, see "Testing at another date"), imported
   as `#clock/clock.ts`.
+- `src/tests/evaluation/` measures how well the assistant drafts a visit report: the datasets, the
+  scorers with their own specs, and the paid live runs. CI and `pnpm test` leave it out. Run
+  `pnpm test:evaluation` (seconds, no network unless `WORK_DRAFT_LIVE` is set) after a change to
+  `src/lib/orders/server/work-draft/`: it also checks that the extractor accepts every reference answer.
 - A module's: `src/modules/<id>/tests/unit/` mirrors the module's own folders
   (`server/billing.ts` is tested by `tests/unit/server/billing.spec.ts`), and
   `src/modules/<id>/tests/e2e/` holds its end-to-end tests. Nothing in a module's `tests/` is the

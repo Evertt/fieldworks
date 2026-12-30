@@ -12,3 +12,6 @@ ORIGIN=http://localhost:8787
 # MAIL_FROM (wrangler.jsonc's vars set it; this overrides it). Without SMTP_URL, mail is logged.
 # SMTP_URL=smtp://user:password@smtp.example.com:587
 # MAIL_FROM=Fieldworks <noreply@example.com>
+# Optional full field workflow with equipment and material shortlists. The dedicated key and a comma-separated slug list are both required.
+# WORK_REPORT_PILOT_API_KEY=
+# WORK_REPORT_PILOT_SLUGS=

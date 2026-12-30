@@ -1,22 +1,19 @@
-import { and, asc, desc, eq, getTableColumns, gte, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, gte, isNull, lte, or, sql } from "drizzle-orm";
 
-import { currentDay, mondayOf } from "#lib/dates.ts";
-import { absentOn } from "#lib/engineers/index.ts";
+import { mondayOf } from "#lib/dates.ts";
 import { formatMinutes } from "#lib/i18n/index.ts";
-import { payableMinutes } from "#lib/orders/index.ts";
-import { visible, visibleOrNone } from "#lib/server/access/index.ts";
+import { visibleOrNone } from "#lib/server/access/index.ts";
 import { viewerAs, type Viewer } from "#lib/server/access/viewer.ts";
 import { editVersion } from "#lib/server/activity/version.ts";
-import { engineersOwn, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { inTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
-import { engineer, order, orderTime } from "#lib/server/db/schema.ts";
+import { engineer } from "#lib/server/db/schema.ts";
 
-import { dailyMinutes, defaults, leaveDays } from "../leave.ts";
+import { defaults } from "../leave.ts";
 import { compare, absence, covers } from "../model.ts";
 import {
 	workforceAbsence as away,
 	workforceContract as contract,
-	workforceTime as time,
 	workforceOption as option,
 } from "./schema.ts";
 
@@ -78,21 +75,21 @@ export async function planning({
 		),
 	];
 }
-const options = () =>
-	db
+export const options = (tx?: Transaction) =>
+	(tx ?? db)
 		.select({ ...getTableColumns(option), version: editVersion("workforce_option", option.id) })
 		.from(option)
 		.where(inTenant(option))
 		.orderBy(asc(option.name));
-type SheetViewer = Extract<Viewer, { audience: "office" | "engineer" }>;
-async function roster(viewer: SheetViewer, year: number) {
+export type SheetViewer = Extract<Viewer, { audience: "office" | "engineer" }>;
+export async function roster(viewer: SheetViewer, year: number, tx?: Transaction) {
 	const [workers, terms] = await Promise.all([
-		db
+		(tx ?? db)
 			.select({ id: engineer.id, name: engineer.name, active: engineer.active })
 			.from(engineer)
 			.where(and(inTenant(engineer), await visibleOrNone("engineer", "read", viewer)))
 			.orderBy(asc(engineer.name)),
-		db
+		(tx ?? db)
 			.select({
 				...getTableColumns(contract),
 				version: editVersion("workforce_contract", contract.id),
@@ -127,144 +124,4 @@ export function month(day: Temporal.PlainDate) {
 		kind: "month" as const,
 	};
 }
-export async function sheet(
-	viewer: SheetViewer,
-	{ start, end, year, kind }: ReturnType<typeof week | typeof month>,
-) {
-	const first = start.with({ year, month: 1, day: 1 }),
-		last = first.with({ month: 12, day: 31 });
-	// Historical visits remain the worker's. Only a currently readable order contributes a number.
-	const orders = await visibleOrNone("order", "read", viewer);
-	// A planner sees that someone is away, not why, nor what it does to their balance or total.
-	const details = !!(await visible("workforce_absence", "read", viewer));
-	const planned = details ? [] : await planning({ start, end });
-	const [workers, choices, visits, other, records] = await Promise.all([
-		roster(viewer, year),
-		options(),
-		db
-			.select({
-				entry: orderTime,
-				number: sql<string | null>`case when ${orders} then ${order.number} end`,
-			})
-			.from(orderTime)
-			.innerJoin(...tenantJoin(order, orderTime.orderId))
-			.where(
-				and(
-					inTenant(orderTime),
-					viewer.audience === "engineer" ? await engineersOwn(orderTime.engineerId) : undefined,
-					gte(orderTime.day, start),
-					lte(orderTime.day, end),
-				),
-			)
-			.orderBy(asc(orderTime.workStart)),
-		db
-			.select({ ...getTableColumns(time), version: editVersion("workforce_time", time.id) })
-			.from(time)
-			.where(
-				and(
-					inTenant(time),
-					await visibleOrNone("workforce_time", "read", viewer),
-					gte(time.day, start),
-					lte(time.day, end),
-				),
-			)
-			.orderBy(asc(time.start)),
-		db
-			.select({
-				row: away,
-				version: editVersion("workforce_absence", away.id),
-				name: engineer.name,
-				type: option.name,
-			})
-			.from(away)
-			.innerJoin(...tenantJoin(engineer, away.engineerId))
-			.leftJoin(...tenantJoin(option, away.typeId))
-			.where(
-				and(
-					inTenant(away),
-					await visibleOrNone("workforce_absence", "read", viewer),
-					or(
-						eq(away.state, "pending"),
-						isNull(away.end),
-						and(
-							lte(away.start, compare(end, last) > 0 ? end : last),
-							gte(away.end, compare(start, first) < 0 ? start : first),
-						),
-					),
-				),
-			)
-			.orderBy(desc(away.id)),
-	]);
-	const today = currentDay();
-	const absences = records.map(({ row, version, ...labels }) => ({
-		...labels,
-		row: absence({ ...row, version }),
-	}));
-	const approvedByWorker = Map.groupBy(
-		absences.map((a) => a.row).filter((row) => row.state === "approved"),
-		(row) => row.engineerId,
-	);
-	const visitsByWorker = Map.groupBy(visits, (visit) => visit.entry.engineerId);
-	const otherByWorker = Map.groupBy(other, (entry) => entry.engineerId);
-	const team = workers.map(({ weeklyIn, worker }) => {
-		const approved = approvedByWorker.get(worker.id) ?? [];
-		const leave = new Map<string, number>();
-		let used = 0;
-		for (const row of approved) {
-			if (row.kind !== "leave") continue;
-			for (const { day, minutes } of leaveDays(row, weeklyIn)) {
-				const credit = row.paid ? minutes : 0;
-				leave.set(day.toString(), credit);
-				if (day.year === year) used += credit;
-			}
-		}
-		const days = Array.from({ length: start.until(end).days + 1 }, (_, i) => {
-			const date = start.add({ days: i });
-			const contracted = date.dayOfWeek > 5 ? 0 : dailyMinutes(weeklyIn(date.year));
-			const orders = (visitsByWorker.get(worker.id) ?? [])
-				.filter(({ entry }) => entry.day.equals(date))
-				.map(({ entry, number }) => ({
-					id: entry.id,
-					number,
-					minutes: payableMinutes(entry),
-					travel: entry.travelToMinutes + entry.travelBackMinutes,
-					distance: entry.distanceTo + entry.distanceBack,
-				}));
-			const entries = (otherByWorker.get(worker.id) ?? []).filter((entry) =>
-				entry.day.equals(date),
-			);
-			const items = [...orders, ...entries];
-			const work = items.reduce((n, e) => n + e.minutes, 0);
-			const travel = items.reduce((n, e) => n + e.travel, 0);
-			const distance = items.reduce((n, e) => n + e.distance, 0);
-			const sick =
-				compare(date, today) <= 0 && approved.some((a) => a.kind === "sickness" && covers(a, date));
-			const absence = leave.get(date.toString()) ?? (sick ? contracted : 0);
-			return {
-				date,
-				contracted,
-				orders,
-				entries,
-				work,
-				travel,
-				distance,
-				absence,
-				/** Away, for a viewer who may not read the absence itself. */
-				away: absentOn(planned, date).some((a) => a.engineerId === worker.id),
-				total: work + travel + absence,
-			};
-		});
-		const total = days.reduce((n, d) => n + d.total, 0);
-		const target = days.reduce((n, d) => n + d.contracted, 0);
-		return {
-			...worker,
-			weekly: kind === "month" ? worker.weekly : target,
-			target,
-			days,
-			used,
-			total,
-			difference: total - target,
-		};
-	});
-	return { team, start, year, options: choices, absences, details };
-}
+export type Period = ReturnType<typeof week | typeof month>;

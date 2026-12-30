@@ -1,4 +1,5 @@
-import { collect, emit, save } from "#lib/server/extensions.ts";
+import type { Runner } from "#lib/server/db/index.ts";
+import { collect, collectNow, emit, save } from "#lib/server/extensions.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 /**
@@ -8,6 +9,8 @@ import { Refused } from "#lib/server/refused.ts";
  */
 import {
 	committed,
+	companyTravel,
+	companyLeg,
 	created,
 	type OrderChange,
 	type OrderInTransaction,
@@ -22,6 +25,19 @@ import {
 	tag,
 	units,
 } from "../extensions.ts";
+
+export const companyLegWriter = () => {
+	const writers = collectNow(companyLeg, undefined);
+	return writers.length === 1 ? writers[0] : undefined;
+};
+
+export const canStoreCompanyTravel = () => !!companyLegWriter();
+
+export async function travelPolicy(runner: Runner) {
+	return (await collect(companyTravel, runner)).some(Boolean) && canStoreCompanyTravel()
+		? ("hours" as const)
+		: ("order" as const);
+}
 
 /** The modules' badges for each order, in the same order as `orders`. */
 export async function tagOrders(

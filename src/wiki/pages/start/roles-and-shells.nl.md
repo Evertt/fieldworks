@@ -32,6 +32,11 @@ organisatie beheren. Hij begint op `/`, het dashboard, en het hele bedrijf zit e
 - **Instellingen**, alleen voor eigenaren en beheerders: leden, uitnodigingen, opdrachttypes,
   apparatuurcategorieën, welke modules aan staan en [Onlangs verwijderd](/wiki/across/undo).
 
+Bij **Instellingen → Standplaatsen** kan een eigenaar of beheerder een kantoor of werkplaats
+toevoegen waar monteurs hun rit kunnen beginnen of eindigen. Vul een naam, het adres en de
+coördinaten van de ingang in. Controleer de speld op de kaart en bevestig de plek bij het opslaan.
+Het kantoor en de monteurs kunnen deze standplaatsen zien. Het factuuradres staat hier los van.
+
 Het [zoekvak](/wiki/across/search) boven aan elke pagina vindt dat allemaal. In het menu onder je naam, onder aan de
 zijbalk, staan je account en de taal, het thema en de modus.
 
@@ -87,6 +92,18 @@ Het begint op `/my`: de opdrachten die voor de monteur zijn ingepland, per dag, 
 heeft: de klus, de apparaten, de vestiging met de toegangsinstructies, en de contactpersoon van de
 klant, met knoppen om te bellen en te mailen. Onderaan het scherm staan de tabs **Mijn werk**, de
 pagina's van de modules die de organisatie heeft (**Ritten**, **Uren**) en **Scannen**.
+
+Tik bovenaan een openstaande opdracht op de contactpersoon om te bellen of op de vestiging
+voor de route. De contactgegevens op de opdracht gaan voor die van de klant. Zijn er meerdere
+vestigingen, dan werkt de snelkoppeling alleen als er een afspreekplek is gekozen. De
+toegangsinstructies komen uit de gegevens van die vestiging. De planner kan in de notities
+bevestigen dat de onderdelen klaarliggen. Dat kun je niet afleiden uit de voorraad.
+
+Is er ruimte, dan staan de nieuwste afgekeurde checklistpunten er ook bij, samen hooguit drie regels.
+Tik erop om de eerdere opdracht voor hetzelfde apparaat te openen. Actuele instructies gaan voor. Alleen de monteurs op de openstaande
+opdracht zien dit overzicht. Het komt niet in het klantportaal, in e-mails of op de pdf. Zonder
+verbinding kan de geïnstalleerde app tot een week lang een kopie van een eerder geopende opdracht
+tonen. Kijk eerst wanneer de app die kopie heeft opgeslagen.
 
 Bij een ingeplande opdracht tikt de monteur op **Ik ben onderweg** als hij vertrekt; de klant leest
 dat in zijn portaal en krijgt het te horen. Daarna start hij de klus (of meteen), registreert hij zijn tijd, voegt hij notities en foto's toe en rondt hij de klus

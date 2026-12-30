@@ -3,7 +3,7 @@ import * as v from "valibot";
 
 import { fieldActions } from "#lib/orders/index.ts";
 import { findEngineerOrder } from "#lib/orders/server/index.ts";
-import { id } from "#lib/schema.ts";
+import { id, recordId } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -15,6 +15,10 @@ import { ofLine } from "../server/lines.ts";
 import { loosePartsOn } from "../server/loose-parts.ts";
 import { stockByPlace, theirPlaces } from "../server/places.ts";
 import { lineLocation, material, orderLine, stockLocation } from "../server/schema.ts";
+import { fieldSuggestions } from "../server/suggestions.ts";
+
+/** Asked when the picker opens, so a newly rejected point counts immediately. */
+export const getSuggestedMaterials = forEngineers.query(recordId(), fieldSuggestions);
 
 /**
  * The materials used on one of the engineer's orders (by its number), the parts that aren't in the
@@ -54,7 +58,13 @@ export const checkFieldMaterials = forEngineers.command(id(), async (orderId) =>
 /** The materials an engineer can use on a job, by name. */
 export const getUsableMaterials = forEngineers.query(async () => {
 	return db
-		.select({ id: material.id, sku: material.sku, name: material.name, unit: material.unit })
+		.select({
+			id: material.id,
+			sku: material.sku,
+			supplierCode: material.supplierCode,
+			name: material.name,
+			unit: material.unit,
+		})
 		.from(material)
 		.where(await visibleOrNone("material"))
 		.orderBy(asc(material.name));
@@ -84,6 +94,7 @@ export const getMyPlaces = forEngineers.query(async () => {
  * form: they take or return stock, and more than there is in stock is refused on the line.
  */
 export const saveFieldMaterials = forEngineers.form(
-	v.object({ id: id(), lines: orderLines() }),
+	// Installed apps can still send the original form.
+	v.object({ id: id(), lines: orderLines(), baseline: v.optional(v.string()) }),
 	async (input) => saveFieldLines(input),
 );

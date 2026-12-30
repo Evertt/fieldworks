@@ -1,4 +1,4 @@
-import { labourBasis } from "#lib/orders/index.ts";
+import { labourBasis, photoFacts } from "#lib/orders/index.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { signedRows, watchSignedWork } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
@@ -13,6 +13,7 @@ export function watchSignedVisit(visit: () => Visit) {
 		visit().order.description,
 		visit().order.customerRemarks,
 	]);
+	watchSignedWork(m.portal_report_review, () => visit().workPerformed);
 	watchSignedWork(m.portal_equipment_changed, () => [
 		signedRows(visit().sites, (site) => [
 			site.id,
@@ -28,7 +29,7 @@ export function watchSignedVisit(visit: () => Visit) {
 			unit.locationId,
 		]),
 	]);
-	watchSignedWork(m.portal_photos_changed, () => signedRows(visit().photos, (photo) => [photo.id]));
+	watchSignedWork(m.portal_photos_changed, () => photoFacts(visit().photos));
 	watchSignedWork(m.portal_time_changed, () => [
 		labourBasis(visit().order.laborHours, visit().time).minutes,
 		// The work order gives travel per visit, combining both legs.

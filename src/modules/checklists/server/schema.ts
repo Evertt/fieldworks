@@ -9,7 +9,13 @@ import {
 	tenantRef,
 	tenantTable,
 } from "#lib/server/db/columns.ts";
-import { engineer, equipmentCategory, orderUnit, user } from "#lib/server/db/schema.ts";
+import {
+	engineer,
+	equipmentCategory,
+	orderPhotoUnit,
+	orderUnit,
+	user,
+} from "#lib/server/db/schema.ts";
 
 import {
 	checklistKinds,
@@ -214,3 +220,16 @@ export const checklistRelations = relations(checklist, ({ many }) => ({
 export const checklistResultRelations = relations(checklistResult, ({ one }) => ({
 	checklist: tenantOne(one, checklistResult.checklistId, checklist),
 }));
+
+/** Removing a point or reassigning the image drops only its link. */
+export const checklistPhoto = tenantTable(
+	"checklist_photo",
+	{ photoId: integer("photo_id").primaryKey(), pointId: integer("point_id").notNull() },
+	(t) => [
+		index("checklist_photo_point").on(t.organizationId, t.pointId),
+		index("checklist_photo_photo").on(t.organizationId, t.photoId),
+		tenantRef(t, t.photoId, orderPhotoUnit, { onDelete: "cascade", to: [orderPhotoUnit.photoId] }),
+		tenantRef(t, t.pointId, checklistResult, { onDelete: "cascade" }),
+	],
+	{ key: "own" },
+);

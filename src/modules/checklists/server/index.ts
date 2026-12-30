@@ -18,27 +18,43 @@ import { accessRules } from "#lib/access/extensions.ts";
 import { siteSummary } from "#lib/customers/extensions.ts";
 import { timeline } from "#lib/equipment/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
-import { findings, saving, units, workOrderParts } from "#lib/orders/extensions.ts";
+import {
+	findings,
+	photoPoints,
+	followUpFinding,
+	saving,
+	serviceReportFacts,
+	units,
+	workOrderParts,
+} from "#lib/orders/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
+import { arrivalFinding } from "#lib/shells/engineer/extensions.ts";
 import {
 	checkpoints as componentCheckpoints,
 	fieldPoints,
 	unitSignals,
 } from "#modules/condition/api/extensions.ts";
+import { rejectedPoints } from "#modules/materials/api/extensions.ts";
 import { checkpoints } from "#modules/parts-shop/api/extensions.ts";
 
 import { checklistAccess } from "./access.ts";
 import { saveOrderChecklists, saveUnitChecklists } from "./checklists.ts";
-import { rejectedFieldPoint } from "./field-points.ts";
+import { latestRejections } from "./field-checklists.ts";
+import { findingForFollowUp, rejectedMaterialPoints, rejectedFieldPoint } from "./field-points.ts";
 import { checklistFindings } from "./findings.ts";
 import { inspectionSignal } from "./inspection-sql.ts";
 import { checklistNotificationRules } from "./notifications.ts";
+import { checklistPhotoPoints } from "./photo-points.ts";
 import { shopCheckpoints, unitCheckpoints } from "./shop.ts";
 import { checklistSiteSummary } from "./site-summary.ts";
 import { checklistTimeline } from "./timeline.ts";
-import { checklistWorkOrderParts } from "./work-order-parts.ts";
+import { checklistReportFacts, checklistWorkOrderParts } from "./work-order-parts.ts";
 
 export default defineServerModule("checklists", [
+	contribute(arrivalFinding, latestRejections),
+	contribute(photoPoints, checklistPhotoPoints),
+	contribute(followUpFinding, findingForFollowUp),
+	contribute(rejectedPoints, rejectedMaterialPoints),
 	contribute(accessRules, () => checklistAccess),
 	contribute(siteSummary, checklistSiteSummary),
 	contribute(units, saveUnitChecklists),
@@ -50,5 +66,6 @@ export default defineServerModule("checklists", [
 	contribute(notificationRules, checklistNotificationRules),
 	contribute(timeline, checklistTimeline),
 	contribute(findings, checklistFindings),
+	contribute(serviceReportFacts, checklistReportFacts),
 	contribute(workOrderParts, checklistWorkOrderParts),
 ]);

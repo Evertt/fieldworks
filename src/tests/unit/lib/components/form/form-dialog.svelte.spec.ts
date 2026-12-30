@@ -80,6 +80,24 @@ test("the toast and `ondone` read the server's answer, `ondone` with when it was
 	expect(arrived - ondone.mock.calls[0][1]).toBeLessThan(5000);
 });
 
+test("a late save acknowledges the record that was submitted", async () => {
+	const { promise, resolve } = Promise.withResolvers<void>();
+	const received = vi.fn();
+	const next = vi.fn();
+	const component = await render(Harness, {
+		form: form({ result: { code: "Z-A" }, answered: promise }),
+		...props,
+		ondone: received,
+	});
+	await page.getByRole("button", { name: "New location" }).click();
+	await page.getByRole("button", { name: "Save" }).click();
+	await page.getByRole("button", { name: "Cancel" }).click();
+	await component.rerender({ ondone: next });
+	resolve();
+	await expect.poll(() => received.mock.calls).toEqual([[{ code: "Z-A" }, expect.any(Number)]]);
+	expect(next).not.toHaveBeenCalled();
+});
+
 test("`reset` empties the fields for the next one", async () => {
 	render(Harness, { form: form(), ...props, reset: true });
 

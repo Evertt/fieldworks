@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
-import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
+import { inTenant, sharedOrderPhoto } from "#lib/server/auth/index.ts";
 import { db, type Runner } from "#lib/server/db/index.ts";
 import { orderPhoto } from "#lib/server/db/schema.ts";
 import { afterCommit } from "#lib/server/db/serialize.ts";
@@ -14,7 +14,7 @@ import { closed } from "../model.ts";
 import { opposite, type Share } from "./bridge.ts";
 import { shareById, update } from "./records.ts";
 
-export function photosOf(tx: Runner, orderId: number) {
+export function photosOf(tx: Runner, orderId: number, photoId?: number) {
 	return tx
 		.select({
 			id: orderPhoto.id,
@@ -22,7 +22,14 @@ export function photosOf(tx: Runner, orderId: number) {
 			contentType: orderPhoto.contentType,
 		})
 		.from(orderPhoto)
-		.where(and(inTenant(orderPhoto), eq(orderPhoto.orderId, orderId)))
+		.where(
+			and(
+				inTenant(orderPhoto),
+				sharedOrderPhoto(),
+				eq(orderPhoto.orderId, orderId),
+				photoId === undefined ? undefined : eq(orderPhoto.id, photoId),
+			),
+		)
 		.orderBy(orderPhoto.position);
 }
 type Photo = Awaited<ReturnType<typeof photosOf>>[number];
@@ -49,17 +56,21 @@ export function choosePhoto(id: number, photoId: number, include: boolean) {
 	return db.transaction(async (tx) => {
 		const row = await shareById(tx, id);
 		if (!row.incoming || closed(row.status)) throw new Refused(m.partnerships_invalid());
+		const selected = new Set(row.result?.photos ?? row.selectedPhotos ?? []);
+		if (!include) {
+			if (!selected.has(photoId)) return;
+			if (row.result) throw new Refused(m.partnerships_invalid());
+			// A selected photo may have become internal or been deleted in the meantime.
+			selected.delete(photoId);
+			await update(tx, row, { selectedPhotos: [...selected] });
+			return;
+		}
 		const photo = orNotFound(
-			await tx.query.orderPhoto.findFirst({
-				where: and(idInTenant(orderPhoto, photoId), eq(orderPhoto.orderId, row.orderId)),
-			}),
+			(await photosOf(tx, row.orderId, photoId))[0],
 			m.common_error_not_found(),
 		);
-		const selected = new Set(row.result?.photos ?? row.selectedPhotos ?? []);
-		if (selected.has(photoId) === include) return;
-		if (include) selected.add(photoId);
-		else if (row.result) throw new Refused(m.partnerships_invalid());
-		else selected.delete(photoId);
+		if (selected.has(photoId)) return;
+		selected.add(photoId);
 		const selectedPhotos = [...selected];
 		const result = row.result && {
 			...row.result,
@@ -85,9 +96,7 @@ export async function returnedPhoto(row: Share, position: number) {
 		if (!id) return undefined;
 		return opposite(db, row, async (other) => {
 			if (!other.incoming || other.result?.photos[position] !== id) return undefined;
-			return db.query.orderPhoto.findFirst({
-				where: and(idInTenant(orderPhoto, id), eq(orderPhoto.orderId, other.orderId)),
-			});
+			return (await photosOf(db, other.orderId, id))[0];
 		});
 	}
 	return serveStoredFile(

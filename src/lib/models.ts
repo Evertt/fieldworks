@@ -226,6 +226,7 @@ export const activityActions = [
 	"departed",
 	"work_started",
 	"note_added",
+	"work_reported",
 	"field_message",
 	"office_message",
 	"completed",

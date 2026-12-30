@@ -14,6 +14,10 @@ Materialen is de catalogus van onderdelen en verbruiksartikelen, elk met een pri
 voorraad, en de koppeling tussen die artikelen en de opdrachten die ze gebruiken. Het menu-item
 staat in de zijbalk na Monteurs.
 
+Kies je **Maak verslag** in het monteursportaal, vink dan alleen de hoeveelheden aan die je hebt gebruikt. Een artikel op de opdracht kan nog een reservering zijn. Het voorbeeld bevat geen prijzen en verandert niets aan de voorraad of de materialen op de opdracht.
+
+Het monteursportaal controleert de opgeslagen regels opnieuw voordat de voorraad wijzigt. Heeft een collega intussen iets aangepast? Controleer je eigen wijzigingen voordat je **Mijn wijzigingen wissen en opgeslagen regels laden** kiest. Voer de wijzigingen die je wilt houden opnieuw in.
+
 ## Wat de module toevoegt
 
 - **Een catalogus.** Elk materiaal heeft een artikelnummer, een naam, een eenheid (stuks, meter,
@@ -40,9 +44,21 @@ staat in de zijbalk na Monteurs.
   vast. Inplannen neemt de voorraad, annuleren geeft hem terug, en de opdracht verwijderen geeft
   terug wat hij nam. Is er niet genoeg, dan wordt de wijziging geweigerd met een bericht als "Nog
   maar 3 st. ... op voorraad", bij de regel in het formulier.
-- **Op locatie.** Op de opdrachtpagina in het monteursportaal legt de monteur de materialen vast
-  die hij heeft gebruikt. Die gaan van de voorraad af. Hij vindt een materiaal door woorden van de
-  naam of het nummer te typen, met wat in de eigen bus ligt bovenaan.
+- **Op locatie.** Zoek op naam of nummer. Een exact nummer staat bovenaan, daarna wat er in je bus
+  ligt. Voordat je typt, zie je soms maximaal drie beschikbare onderdelen voor deze opdracht.
+  Bij een afgekeurd controlepunt zie je het bijbehorende onderdeel van dat apparaat en de
+  artikelen die in de Onderdelen Shop aan dat punt gekoppeld zijn. Bij meerdere apparaten zie je het
+  serienummer erbij. Bij één apparaat kun je ook artikelen zien die aan de andere onderdelen
+  ervan gekoppeld zijn. **In de bus** betekent dat je het bij je hebt. Voorstellen staan alleen
+  in de zoeklijst en komen niet op de werkbon. Kies een
+  onderdeel, controleer het aantal en de plek en sla op om het van de voorraad af te halen.
+- **Materiaal scannen.** Kantoor kan bij het materiaal de barcode van de leverancier invullen, ook
+  de nullen aan het begin. Monteurs kunnen die code of het artikelnummer scannen vanuit het zoekveld.
+  De beelden blijven op het toestel. Bij één resultaat kun je meteen het aantal invullen. Bij een
+  gedeelde code kies je het juiste materiaal uit de lijst. Is de code onbekend of werkt de camera
+  niet, dan kun je typen. Scan je dezelfde regel twee keer, dan blijft het aantal staan. De voorraad
+  verandert pas als je opslaat.
+- **Lees typeplaatje.** Tik in de iOS-app op de tekstscanner naast de barcodescanner. Maak een tijdelijke foto of kies er een uit je bibliotheek. Je toestel zoekt naar bijpassende artikelnummers. Let op onvolledige nummers en het verschil tussen de letter O en de nul. Open een resultaat in de gewone lijst en kies daar het materiaal. Met annuleren wis je de zoekopdracht. De app uploadt deze foto nooit.
 - **Onderdelen buiten de catalogus.** Een onderdeel dat je niet bijhoudt, zoals een bout die onderweg
   is gekocht, komt met zijn naam op de opdracht, met een aantal en een eenheid. De monteur voegt het
   toe vanuit dezelfde zoeklijst en ziet geen prijs. Kantoor vult de prijs in op de pagina van de

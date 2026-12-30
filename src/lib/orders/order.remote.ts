@@ -29,6 +29,7 @@ import { orderFields } from "./form/order-schema.ts";
 import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
 import { creationOwner } from "./server/creation-receipt.ts";
 import { crewOf } from "./server/crew.ts";
+import { withCurrentPhotos } from "./server/follow-up.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
 import { orderByNumber } from "./server/lookup.ts";
 import { removeOrder } from "./server/operations.ts";
@@ -81,6 +82,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 						decidedBy: decider.name,
 						rejectionReason: orderRequest.rejectionReason,
 						fault: orderRequest.fault,
+						followUp: orderRequest.followUp,
 					})
 					.from(orderRequest)
 					.leftJoin(decider, eq(orderRequest.decidedBy, decider.id))
@@ -94,12 +96,19 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 						),
 					)
 			: [],
-		photosOf(found.map((one) => one.id)),
+		photosOf(
+			found.map((one) => one.id),
+			{ gallery: true },
+		),
 		crewOf(ids),
 	]);
 	const notFound = (number: string) => m.orders_not_found({ number });
 	const find = byKey(found, (one) => one.number, notFound);
-	const requestOf = new Map(requests.map(({ orderId, ...request }) => [orderId, request]));
+	const requestOf = new Map(
+		(await withCurrentPhotos(requests)).map(
+			({ orderId, ...request }) => [orderId, request] as const,
+		),
+	);
 
 	return (number: string) => {
 		const one = find(number);
@@ -111,6 +120,7 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 			sites,
 			/** What was recorded on it in the field. */
 			notes,
+			workPerformed: record.workPerformed,
 			/** The time registered on it. */
 			time,
 			/** Who works on it besides its engineer. */
@@ -128,7 +138,8 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 			 */
 			request: requestOf.get(one.id) ?? null,
 			/** Its photos (the report's, the engineer's and the office's), each deletable or not. */
-			photos: photos.get(one.id) ?? [],
+			photos: (photos.get(one.id) ?? []).filter((p) => !p.internal),
+			internalPhotos: (photos.get(one.id) ?? []).filter((p) => p.internal),
 		};
 	};
 });

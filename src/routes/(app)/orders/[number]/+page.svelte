@@ -31,6 +31,7 @@
 		TypeLabel,
 		UnitsCard,
 		WorkCheckCard,
+		WorkPerformed,
 		WorkReport,
 	} from "#lib/orders/components.ts";
 	import { points } from "#lib/orders/extensions.ts";
@@ -86,6 +87,8 @@
 	<OrderPhotosCard
 		orderId={order.id}
 		photos={data.photos}
+		internalPhotos={data.internalPhotos}
+		units={order.units}
 		canAdd={mayAddPhotos("office", order.status)}
 		description={m.orders_photos_description()}
 	/>
@@ -133,7 +136,7 @@
 		},
 		{
 			id: "photos",
-			empty: !data.photos.length,
+			empty: !data.photos.length && !data.internalPhotos.length,
 			add: mayAddPhotos("office", order.status)
 				? { label: m.orders_add_photos(), icon: ImageIcon }
 				: undefined,
@@ -181,11 +184,14 @@
 		{/if}
 		{#if isDoneOrder(order.status)}
 			<ErrorBoundary name="work-check">
-				<WorkCheckCard number={order.number} />
+				<WorkCheckCard number={order.number} workPerformed={data.workPerformed} />
 				{#snippet pending()}
 					<AssistantThinking title={m.orders_check_title()} />
 				{/snippet}
 			</ErrorBoundary>
+		{:else if data.workPerformed}
+			<Card.Root><Card.Content><WorkPerformed text={data.workPerformed} /></Card.Content></Card.Root
+			>
 		{/if}
 		<JobDetails {order} site={data.sites[0]} contact />
 		<OrderLinesCard {order} totals={data.totals} />

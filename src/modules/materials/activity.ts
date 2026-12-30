@@ -25,6 +25,7 @@ export const materialSubjects = {
 		href: ({ label }) => resolve("/(app)/(modules)/materials/[sku]", { sku: label }),
 		fields: {
 			sku: { label: m.materials_activity_field_sku },
+			supplierCode: { label: m.materials_supplier_code },
 			unit: { label: m.materials_activity_field_unit, format: unit },
 			unitPrice: {
 				label: m.materials_activity_field_unit_price,

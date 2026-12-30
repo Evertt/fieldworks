@@ -1,5 +1,11 @@
 import { defineEnvVars } from "@sveltejs/kit/env";
 
+const tenantIds = (value: string | undefined) =>
+	(value ?? "")
+		.split(",")
+		.map((id) => id.trim())
+		.filter(Boolean);
+
 export const variables = defineEnvVars({
 	DATABASE_URL: {
 		description:
@@ -91,6 +97,40 @@ export const variables = defineEnvVars({
 		description:
 			"Optional. `1` logs a `timing` line per request (its time, transactions and statements) and per live query when it closes, as JSON (`src/lib/server/logs/timing.ts`). On in staging (`wrangler.jsonc`), off unless set.",
 		schema: (value) => value === "1",
+	},
+	WORK_REPORT_PILOT_API_KEY: {
+		description:
+			"Optional. Anthropic key for field suggestions using explanations, language and shortlisted equipment and materials. Requires WORK_REPORT_PILOT_SLUGS.",
+		schema: (value) => value?.trim() || undefined,
+	},
+	WORK_REPORT_PILOT_SLUGS: {
+		description:
+			"Optional. Comma-separated organization slugs approved for the full Haiku field workflow. All assigned engineers in each listed tenant. Empty disables the pilot.",
+		schema: tenantIds,
+	},
+	WORK_DRAFT_TENANTS: {
+		description:
+			"Optional. Comma-separated organization IDs allowed to test work drafts with synthetic data. Off by default. A provider must also be registered.",
+		schema: tenantIds,
+	},
+	WORK_DRAFT_HAIKU_DEMO: {
+		description:
+			"Optional. Set to true only for the local SHLTR demo with fictional visits. Requires DEMO_SIGN_IN, org-shltr in WORK_DRAFT_TENANTS, a local database, localhost origin and ANTHROPIC_API_KEY. Each request can spend Anthropic credits.",
+		schema: (value) => value === "true",
+	},
+	VALHALLA_URL: {
+		description:
+			"Optional. Full route URL for a private Valhalla instance. Only approved business pins for organizations in VALHALLA_TENANTS are sent.",
+		schema: (value) => value || undefined,
+	},
+	VALHALLA_TENANTS: {
+		description: "Optional. Organization IDs allowed to request road estimates, comma-separated.",
+		schema: tenantIds,
+	},
+	TRAVEL_HISTORY_TENANTS: {
+		description:
+			"Optional. Organization IDs allowed to collect and suggest manual business distances for 90 days, comma-separated.",
+		schema: tenantIds,
 	},
 	ANTHROPIC_API_KEY: {
 		description:

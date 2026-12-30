@@ -14,9 +14,15 @@ import { formatDateTime } from "#lib/i18n/index.ts";
 import { becomesDone, isDoneOrder, isOpenOrder, type OrderStatus } from "#lib/models.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { isLocale, type Locale } from "#lib/paraglide/runtime.js";
-import { mayRead } from "#lib/server/access/index.ts";
+import { visibleOrNone } from "#lib/server/access/index.ts";
 import { viewerIn } from "#lib/server/access/viewer.ts";
-import { currentTenant, idInTenant, sameTenant } from "#lib/server/auth/index.ts";
+import {
+	currentTenant,
+	idInTenant,
+	inTenant,
+	sameTenant,
+	wholeOrder,
+} from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { order, orderRequest, user } from "#lib/server/db/schema.ts";
 import { escapeHtml, type Mail, mailAfterCommit, mailLink } from "#lib/server/mail/index.ts";
@@ -80,12 +86,19 @@ async function reporterMail({
 	orderId: number;
 	update: CustomerUpdate;
 }): Promise<Mail | null> {
+	const [report] = await db
+		.select({ userId: orderRequest.userId })
+		.from(orderRequest)
+		.where(and(inTenant(orderRequest), eq(orderRequest.orderId, orderId)));
+	if (!report?.userId) return null;
+	const contact = await viewerIn(organizationId, report.userId);
+	if (contact?.audience !== "customer") return null;
 	const [found] = await db
 		.select({
 			number: order.number,
 			description: order.description,
 			scheduledFor: order.scheduledFor,
-			userId: orderRequest.userId,
+			whole: wholeOrder(contact.access),
 			locale: orderRequest.reporterLocale,
 			reason: orderRequest.rejectionReason,
 			name: user.name,
@@ -97,24 +110,21 @@ async function reporterMail({
 			and(eq(orderRequest.orderId, order.id), sameTenant(orderRequest, order)),
 		)
 		.innerJoin(user, eq(user.id, orderRequest.userId))
-		.where(idInTenant(order, orderId));
-	if (!found?.userId) return null;
-	// Still a contact of the customer in the tenant who reads the order (moved to other sites, or
-	// their access revoked: no mail).
-	const contact = await viewerIn(organizationId, found.userId);
-	if (
-		contact?.audience !== "customer" ||
-		!(await mayRead({ type: "order", id: orderId }, contact))
-	) {
-		return null;
-	}
+		.where(
+			and(
+				idInTenant(order, orderId),
+				eq(orderRequest.userId, report.userId),
+				await visibleOrNone("order", "read", contact),
+			),
+		);
+	if (!found) return null;
 	const locale: Locale = found.locale && isLocale(found.locale) ? found.locale : "nl";
 	const facts = {
 		organization,
 		number: found.number,
 		name: found.name,
 		when: found.scheduledFor ? formatDateTime(found.scheduledFor, locale) : "",
-		reason: found.reason ?? "",
+		reason: found.whole ? (found.reason ?? "") : m.orders_other_sites({}, { locale }),
 	};
 	const options = { locale };
 	const [subject, body] = (
@@ -131,7 +141,7 @@ async function reporterMail({
 	const lines = [
 		m.client_mail_greeting(facts, options),
 		body(facts, options),
-		m.client_mail_about({ description: found.description }, options),
+		...(found.whole ? [m.client_mail_about({ description: found.description }, options)] : []),
 	];
 	return {
 		to: found.email,

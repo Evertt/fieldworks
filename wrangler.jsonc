@@ -56,6 +56,8 @@
 			// per request (`src/lib/server/logs/timing.ts`), here only, so production's log volume stays known.
 			"vars": {
 				"ORIGIN": "https://fieldworks-staging.devign.workers.dev",
+				// Full field suggestions with a dedicated pilot key. Remove a slug to opt that organization out.
+				"WORK_REPORT_PILOT_SLUGS": "shltr,riedel,shltr-installation",
 				"MAIL_FROM": "Fieldworks (staging) <noreply@devign.nl>",
 				"DEMO_SIGN_IN": "true",
 				"REFUSE_DEMO_PASSWORD": "true",

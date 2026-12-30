@@ -4,6 +4,7 @@ import { getSubjectActivity } from "#lib/components/activity/activity.remote.ts"
 import { currentDay, mondayOf } from "#lib/dates.ts";
 import { getAbsences } from "#lib/engineers/ui/availability.remote.ts";
 import { getTriage } from "#lib/orders/remotes.ts";
+import { timeLines, timeTotals } from "#lib/orders/time/time.ts";
 import { notificationTray } from "#lib/server/notifications/index.ts";
 import { planning } from "#modules/workforce/server/read.ts";
 import { hoursSheet } from "#modules/workforce/week.ts";
@@ -25,6 +26,7 @@ import {
 	recover,
 } from "#modules/workforce/workforce.remote.ts";
 import { getMyNotifications } from "#routes/(mobile)/(engineer)/notifications.remote.ts";
+import { saveTravelDay, travelProposal } from "#unit/lib/orders/server/travel.test-support.ts";
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,
@@ -506,5 +508,54 @@ test("a stale workforce setting cannot replace a newer leave type or annual cont
 			status: 400,
 			issues: [{ path: ["version"] }],
 		});
+	});
+});
+
+test.each([
+	{ day: "2026-12-21", split: false },
+	{ day: "2026-12-22", split: true },
+])(
+	"Atlas and Bosch count the middle drive once in Hours (split shift: $split)",
+	async ({ day, split }) => {
+		const {
+			atlas: { time: atlas },
+			bosch: { time: bosch },
+		} = await saveTravelDay(day, split);
+		expect(timeTotals(atlas)).toEqual({ payable: 90, travel: 20, distance: 14 });
+		expect(timeTotals(bosch)).toEqual({ payable: 210, travel: 40, distance: 27 });
+		// The sheet and the work-order PDF use the same lines per entry.
+		expect(atlas.flatMap(timeLines)).toContain("Travel: 20 mins · 14 km");
+		expect(bosch.flatMap(timeLines)).toEqual(
+			expect.arrayContaining(
+				split ? ["Travel: 25 mins · 18 km", "Travel: 15 mins · 9 km"] : ["Travel: 40 mins · 27 km"],
+			),
+		);
+		const [worker] = (await as(erik, () => data(myWeek, day))).team;
+		expect(worker.days.find((d) => d.date.toString() === day)).toMatchObject({
+			work: 300,
+			travel: 60,
+			distance: 41,
+			total: 360,
+		});
+	},
+);
+
+test("replaying an assisted travel-only save adds one journey to Hours", async () => {
+	const {
+		send,
+		input: { day },
+	} = await travelProposal("TRAVEL-ONCE");
+	const hours = () =>
+		as(erik, async () =>
+			(await data(myWeek, day)).team[0].days.find((d) => d.date.toString() === day)!,
+		);
+	const before = await hours();
+	expect((await send()).status).toBe(200);
+	expect((await send()).status).toBe(200);
+	expect(await hours()).toMatchObject({
+		work: before.work,
+		travel: before.travel + 20,
+		distance: before.distance + 14,
+		total: before.total + 20,
 	});
 });

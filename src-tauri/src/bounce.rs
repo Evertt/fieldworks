@@ -1,7 +1,9 @@
 //! A page gives a little past its top and its end, and springs back, as every list on an iPhone does.
 //! Wry turns that off (`setBounces(false)`); Android's web view stretches by itself.
 
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
+#[cfg(target_os = "ios")]
+use tauri::Manager;
 
 pub fn enable(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(target_os = "ios")]

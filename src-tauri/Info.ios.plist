@@ -6,7 +6,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>To show the office where you are when you open your work, if you choose to.</string>
+	<string>If enabled, match your departure and arrival to work locations for travel estimates. Sharing your position with the office is a separate choice.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>To photograph your work and to scan the QR codes of units and locations.</string>
 </dict>

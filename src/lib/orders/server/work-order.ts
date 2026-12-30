@@ -19,7 +19,7 @@ export async function readWorkOrder(id: number, reader: Viewer, tx: Transaction)
 	if (!printed || !isDoneOrder(printed.job.status)) return undefined;
 	const unitIds = printed.record.units.map((unit) => unit.id);
 	const [parts, company] = await Promise.all([
-		collect(workOrderParts, { orderId: id, unitIds, runner: tx }),
+		collect(workOrderParts, { orderId: id, unitIds, whole: printed.job.whole, runner: tx }),
 		letterhead(tx),
 	]);
 	return { ...printed, parts: parts.flat(), company, organization: currentTenant().name };

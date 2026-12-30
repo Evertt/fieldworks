@@ -23,7 +23,7 @@ import { OPS_TOKEN } from "$app/env/private";
 import { currentDay } from "#lib/dates.ts";
 import { locationDocuments, unitDocuments } from "#lib/equipment/server/index.ts";
 import { daily, type DailyReport, sweeps } from "#lib/jobs/extensions.ts";
-import { orderDocuments, sweepOrderPhotos } from "#lib/orders/server/index.ts";
+import { deleteOldDistances, orderDocuments, sweepOrderPhotos } from "#lib/orders/server/index.ts";
 import { asSystem, tenantOf } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { organization } from "#lib/server/db/schema.ts";
@@ -55,7 +55,7 @@ export async function runDaily(today = currentDay()): Promise<DailyResult[]> {
 		if (!tenant) continue;
 		const reports = await asSystem(tenant, async () => [
 			...(await collect(daily, { today }, tenant.modules)),
-			await coreJobs(),
+			await coreJobs(today),
 			...(await collect(sweeps, { now: Temporal.Now.instant() }, tenant.modules)),
 		]);
 		results.push({
@@ -70,6 +70,7 @@ export async function runDaily(today = currentDay()): Promise<DailyResult[]> {
 const coreSweeps = {
 	"undo.steps": () => deleteOldSteps(),
 	"undo.deletions": () => db.transaction((tx) => deleteOldDeletions(tx, Temporal.Now.instant())),
+	"orders.distances": deleteOldDistances,
 	"orders.documents_swept": () => orderDocuments.sweep(),
 	"orders.photos_swept": () => sweepOrderPhotos(),
 	"locations.documents_swept": () => locationDocuments.sweep(),
@@ -80,11 +81,11 @@ const coreSweeps = {
  * The core's daily jobs in the run's organization, as its modules' are (a count only when there
  * was something to do; one that fails is logged, and the others and the run go on).
  */
-async function coreJobs(): Promise<DailyReport> {
+async function coreJobs(today: Temporal.PlainDate): Promise<DailyReport> {
 	const report: DailyReport = {};
 	for (const [key, sweep] of Object.entries(coreSweeps)) {
 		try {
-			const swept = await sweep();
+			const swept = await sweep(today);
 			if (swept) report[key] = swept;
 		} catch (error) {
 			console.error(`The sweep ${key} failed:`, error);

@@ -118,7 +118,10 @@ order page, each with `<TimeCard>`; `<TimeTable>` lists it, also on the printed 
   order is invoiced, the engineer those of the order's engineer (`fieldActions()`'s `time`, also
   once it's completed, for the way back). The customer portal reads none.
 - A new entry starts with `suggestEntry()`: from "Start job" until now or the completion, and the
-  travel from "On my way". A new return journey follows the outward time and distance until edited.
+  outward travel from that engineer's own effective, same-day "On my way" and start pair.
+  `suggestReturn()` only copies a return for an explicit choice or a personal preference on
+  a clear single-stop day. The office never uses that preference. Turning off the switch omits
+  both return fields, which default to zero. Planning hints stay out of signed facts.
 - `logHours` stays for installed apps from before this, and refuses once an order has entries.
 
 ## Colleagues
@@ -158,6 +161,11 @@ address it showed (`signedMailFields`), and the office's the order's version. An
 the attachment sends no customer: its recipients get the link only. An unsigned sign-off is the record's
 `unsigned`, not `signoff`, which older apps show as signed.
 
+An order can be visible through one unit. For customer-facing free text, unassigned photos, documents and
+order-wide parts, also check `wholeOrder()` from `#lib/server/auth` on that visible order. It counts
+the units’ sites and the chosen meeting site. Keep unit-specific parts within the supplied unit ids.
+`orderMailReaders()` checks each recipient before attaching a PDF. Other addresses get a portal link.
+
 The printed order includes photo upload details. The condition module contributes the score
 and customer advice recorded for that visit. Both use the viewer’s permitted data.
 
@@ -172,7 +180,12 @@ invoiced) later with `addPhotos`, and anyone may try `deletePhoto` (both in `pho
 `OrderPhotosCard`, `OrderPhotos`, `PhotoPicker` (it shrinks in the browser) and `PhotoCount`
 from `#lib/orders/components.ts`; a unit's timeline shows an order's as thumbnails (`#lib/equipment/timeline/`).
 
-- **Who:** the access registry's `order_photo` is a part of `order` for reading; its change is the
+- **Who:** the access registry's `order_photo` is a part of `order` for reading, narrowed by `sharedOrderPhoto()`
+  for contacts. Unassigned photos require every site. A unit photo requires access to the site
+  saved in `order_photo_unit` and a matching unit still there. Internal photos stay separate from
+  customer output, timelines, partner selection and signature facts. `orders.photoPoints` lets
+  Checklists validate and link an optional point in the upload or reassignment transaction.
+  A photo’s change is the
   office's for all, and, through `partOf()`'s `changedBy`, the adder's own while the order is in
   `pendingOrderStatuses`. `photosOf()` answers each photo's `deletable` for the viewer. Serving is
   `/photos/<id>` (`servePhoto()`), a 404 for anyone else.
@@ -244,6 +257,19 @@ customer, the request, prices, tags, history, checklists), on the scope's `where
   by side, "collected by" when the sign-off has it) and `<NotesList notes empty? footer? />`, in
   `#lib/orders/components.ts`; a unit's line under its title is `unitLine(unit, { category, site,
 location })` (`#lib/equipment/index.ts`), the extras the page shows, always in that order.
+
+### Work performed
+
+The assigned crew shares one optional report in `order_work`. `writeWorkPerformed()` checks the
+order, customer, account and revision in the save transaction, including on clear. Only a
+change to the text advances the revision, the id of the latest `work_reported` entry on the order.
+The log never gets the text. `completeJob()`
+checks the reviewed revision again before signing. An older client can complete only when
+there is no report to review.
+
+The work record checks `wholeOrder()` for the shared text. The customer portal shows it only
+after completion. The office check displays the same report to the planner without including
+it in model input. Keep private notes and planning remarks separate.
 
 ### Earlier work for a customer
 

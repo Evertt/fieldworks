@@ -106,11 +106,11 @@ sleutel, dan antwoorden de trefwoordregels (`urgencyOf()`). Na een mislukte aanr
 **De telling.** `awaitingAcceptance(organizationId)` telt de opdrachten voor de badge in het menu.
 
 - <SourceLink path="src/lib/orders/server/acceptance.ts" line={27}><code>requestOrder()</code></SourceLink>
-- <SourceLink path="src/routes/(mobile)/(customer)/portal/customer.remote.ts" line={257}><code>reportBreakdown</code></SourceLink>
+- <SourceLink path="src/routes/(mobile)/(customer)/portal/customer.remote.ts" line={271}><code>reportBreakdown</code></SourceLink>
 - <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={39}><code>acceptReportedOrder</code></SourceLink>
   en <SourceLink path="src/lib/orders/detail/acceptance.remote.ts" line={65}><code>rejectReportedOrder</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={302} symbol="orderRequest"><code>order_request</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/acceptance.ts" line={77}><code>reportOrder()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={374} symbol="orderRequest"><code>order_request</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/acceptance.ts" line={88}><code>reportOrder()</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/triage.ts" line={441}><code>triageReport()</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="Orders awaiting acceptance" />

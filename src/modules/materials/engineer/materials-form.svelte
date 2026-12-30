@@ -6,16 +6,20 @@
 <script lang="ts">
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
+	import { watch } from "runed";
+	import { onDestroy, tick } from "svelte";
 	import { toast } from "svelte-sonner";
 
-	import { lineItems, withoutValue } from "#lib/components/form/line-items.svelte.ts";
+	import { withoutValue } from "#lib/components/form/line-items.svelte.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
+	import { ran } from "#lib/components/form/submitted.ts";
 	import { label } from "#lib/i18n/index.ts";
-	import { visitForm } from "#lib/shells/engineer/visit-edits.svelte.ts";
+	import { visitForm, visitSuggestions } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
 	import { formatQuantity } from "../display.ts";
 	import { materialLabels } from "../labels.ts";
 	import { quantityStep } from "../model.ts";
+	import { MaterialLines, type SavedLine } from "./material-lines.svelte.ts";
 	import MaterialPicker from "./material-picker.svelte";
 	import {
 		checkFieldMaterials,
@@ -23,6 +27,7 @@
 		getUsableMaterials,
 		saveFieldMaterials as saveMaterials,
 	} from "./materials.remote.ts";
+	import SuggestedMaterial from "./suggested-material.svelte";
 
 	let {
 		orderId,
@@ -30,13 +35,7 @@
 		onoutside,
 	}: {
 		orderId: number;
-		lines: {
-			id: number;
-			materialId: number;
-			quantity: number;
-			locationId: number | null;
-			place: string | null;
-		}[];
+		lines: SavedLine[];
 		/** They looked for a part that isn't in the catalogue, by this name (empty: none typed). */
 		onoutside: (name: string) => void;
 	} = $props();
@@ -64,29 +63,42 @@
 		new Map(materials.map((material) => [String(material.id), material.unit])),
 	);
 
-	const lines = lineItems(() =>
-		saved.map((line) => ({
-			id: String(line.id),
-			materialId: String(line.materialId),
-			quantity: line.quantity,
-			locationId: line.locationId ? String(line.locationId) : "",
-		})),
+	const suggestions = visitSuggestions();
+	const choices = $derived(
+		suggestions.used
+			.map((part) => ({
+				part,
+				options: materials.filter(
+					(material) =>
+						part.candidateIds.includes(String(material.id)) &&
+						(part.unit === null || part.unit === material.unit),
+				),
+			}))
+			.filter(({ options }) => options.length),
 	);
+	let active = true;
+	onDestroy(() => {
+		active = false;
+	});
+	const defaultPlace = (id: string) =>
+		String(places.find((place) => inPlace(String(place.id), id) > 0)?.id ?? "");
+	const lines = new MaterialLines(() => saved);
+	const { chosen, dirty, baseline, conflict } = $derived(lines);
 
 	const fields = $derived(saveMaterials.fields);
-	// Opening a search adds a blank row. It doesn't mean a part was used.
-	const chosen = $derived(lines.rows.filter((row) => row.materialId));
-	const dirty = $derived(
-		chosen.length !== saved.length ||
-			chosen.some((row, i) => {
-				const was = saved[i];
-				return (
-					row.materialId !== String(was.materialId) ||
-					row.quantity !== was.quantity ||
-					row.locationId !== String(was.locationId ?? "")
-				);
-			}),
-	);
+	// A suggestion still waiting for a choice is not a change the engineer can save.
+	const awaitingChoice = $derived(!dirty && choices.length > 0);
+	function restart() {
+		lines.restart();
+		suggestions.finishMaterials(false);
+	}
+
+	function reconcile(accepted: boolean) {
+		if (!active) return;
+		const stored = lines.reconcile();
+		if (accepted || stored) suggestions.finishMaterials(true);
+	}
+
 	const edit = visitForm({
 		label: m.materials_portal_title,
 		detail: () =>
@@ -108,47 +120,92 @@
 				: m.materials_portal_none_yet(),
 		dirty: () => dirty,
 		pending: () => saveMaterials.pending,
-		canSave: () => chosen.length === lines.rows.length,
+		canSave: () => !conflict && chosen.length === lines.rows.length,
 		checkSaved: async () => {
 			await checkFieldMaterials(String(orderId));
-			// A committed save assigned ids to new lines. Keep any newer edit intact.
-			if (!dirty) lines.restart();
+			await tick();
+			reconcile(false);
 		},
-		discard: () => lines.restart(),
+		discard: restart,
 	});
+	watch.pre(
+		() => lines.outdated && !dirty && !saveMaterials.pending && !edit.uncertain(),
+		(reload) => {
+			if (reload) restart();
+		},
+		{ lazy: true },
+	);
 </script>
 
 <form
 	{@attach edit.register}
 	{...saveMaterials.enhance(async ({ submit }) => {
-		const sent = JSON.stringify(lines.rows);
+		if (awaitingChoice || conflict || saveMaterials.pending > 1 || edit.uncertain()) return;
+		lines.sending();
 		if (await edit.save(submit)) {
-			// New lines now have server ids. Don't overwrite a later edit while reconciling.
-			if (sent === JSON.stringify(lines.rows)) lines.restart();
+			await tick();
+			reconcile(true);
 			toast.success(m.materials_portal_saved());
-		}
+		} else if (fields.baseline.issues()?.length) lines.refuse();
 	})}
 	class="flex flex-col gap-4"
 >
 	<input {...saveMaterials.fields.id.as("hidden", String(orderId))} />
+	<input {...fields.baseline.as("hidden", baseline)} />
+	{#if conflict && !edit.uncertain() && !saveMaterials.pending}
+		<p role="alert">{m.materials_portal_conflict()}</p>
+		<Button
+			type="button"
+			variant="outline"
+			class="min-h-12"
+			onclick={async () => {
+				const before = JSON.stringify(lines.rows);
+				if (await ran(checkFieldMaterials(String(orderId)))) {
+					await tick();
+					if (active && before === JSON.stringify(lines.rows)) restart();
+				}
+			}}>{m.materials_portal_reload()}</Button
+		>
+	{:else if !saveMaterials.pending && !edit.uncertain()}
+		{#each choices as { part, options } (part)}
+			<SuggestedMaterial
+				{part}
+				{options}
+				rows={chosen}
+				{defaultPlace}
+				place={(id) =>
+					placesFor(id).find((item) => String(item.id) === id)?.name ?? m.materials_warehouse()}
+				add={lines.add}
+				change={(key, quantity) => {
+					const line = chosen.find((item) => item.key === key);
+					if (line) line.quantity = quantity;
+				}}
+			/>
+		{/each}
+	{/if}
 	{#each lines.rows as line, index (line.key)}
 		{const lineFields = $derived(fields.lines[index])}
 		{const unit = $derived(units.get(line.materialId))}
 		<div class="flex flex-col gap-2 rounded-lg border p-3" data-line>
 			<input {...lineFields.id.as("hidden", line.id)} />
 			<MaterialPicker
+				{orderId}
 				field={lineFields.materialId}
 				value={line.materialId}
 				{materials}
 				{van}
-				onchoose={(id) => {
+				onchoose={(id, scanned) => {
+					// A second scan on this line keeps the chosen quantity and place.
+					if (scanned) {
+						const input = document.getElementById(`quantity-${line.key}`);
+						input?.focus();
+						if (input instanceof HTMLInputElement) input.select();
+					}
 					// The one it has: where it's taken from stays too.
 					if (id === line.materialId) return;
 					line.materialId = id;
 					// From their van if it's there, which they can change.
-					line.locationId = String(
-						places.find((place) => inPlace(String(place.id), id) > 0)?.id ?? "",
-					);
+					line.locationId = defaultPlace(id);
 				}}
 				onoutside={(name) => {
 					// The line was only there to look it up.
@@ -177,6 +234,7 @@
 			<div class="flex items-center gap-2">
 				<InputGroup.Root class="h-11 flex-1">
 					<InputGroup.Input
+						id={`quantity-${line.key}`}
 						aria-label={m.materials_portal_quantity()}
 						inputmode="decimal"
 						min={quantityStep(unit ?? "m")}
@@ -205,7 +263,9 @@
 			<Field.FieldError errors={dirty ? lineFields.allIssues() : undefined} />
 		</div>
 	{:else}
-		<p class="text-sm text-muted-foreground">{m.materials_portal_none_yet()}</p>
+		{#if !choices.length}
+			<p class="text-sm text-muted-foreground">{m.materials_portal_none_yet()}</p>
+		{/if}
 	{/each}
 	<Field.FieldError errors={dirty ? saveMaterials.fields.issues() : undefined} />
 	<div class="flex flex-wrap gap-2 [&>button]:grow">
@@ -229,11 +289,12 @@
 			>
 				{m.common_check_saved()}
 			</Button>
-		{:else}
+		{:else if !awaitingChoice}
 			<SubmitButton
 				size="lg"
 				class="h-auto min-h-12 whitespace-normal"
 				pending={saveMaterials.pending}
+				disabled={!!conflict}
 			>
 				{m.materials_portal_save()}
 			</SubmitButton>
