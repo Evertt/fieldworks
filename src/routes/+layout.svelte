@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser } from "$app/env";
-	import { beforeNavigate } from "$app/navigation";
+	import { afterNavigate, beforeNavigate } from "$app/navigation";
 	import { navigating, page, updated } from "$app/state";
 	import { IsIdle } from "runed";
 	import { onMount } from "svelte";
@@ -33,8 +33,13 @@
 		document.documentElement.dataset.hydrated = "";
 		dismissSplash();
 		keepTimeZone();
-		if (!__MOBILE_BACKEND__) void keepPush();
+		void keepPush();
 		if (tookNewVersion()) toast.info(m.common_new_version_loaded());
+	});
+
+	// Signing in loads no page afresh, and the session before took the push messages with it.
+	afterNavigate(({ from }) => {
+		if (from?.url.pathname === "/login") void keepPush();
 	});
 
 	// Once SvelteKit has noticed a new deployment (`updated`), the next navigation loads the page

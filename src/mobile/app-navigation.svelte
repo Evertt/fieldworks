@@ -10,6 +10,7 @@
 	  swiping back afterwards doesn't return to the page just left.
 	- The tab one is in leads back to its own page, and on that page to its top.
 	- A page slides in over the one it was opened from, and off it on the way back.
+	- A tapped notification opens its page.
 -->
 <script lang="ts">
 	import { afterNavigate, beforeNavigate, onNavigate } from "$app/navigation";
@@ -19,6 +20,7 @@
 
 	import { playOnceDrawn } from "./frames.ts";
 	import { goBackTo, provideGoBack } from "./go-back.ts";
+	import { openNotifications } from "./notifications.ts";
 	import { entryAt, opened, pageOf, type StackEntry, stepsBack, stepsBackTo } from "./stack.ts";
 	import { answerFromKept } from "./transport.ts";
 
@@ -219,6 +221,7 @@
 		document.documentElement.dataset.app = isIos ? "ios" : "android";
 		// The page the app starts with has arrived before this is there to hear it.
 		arrive(pageOf(new URL(location.href)), true);
+		void openNotifications();
 		// Before SvelteKit's own, which leaves alone what's been answered.
 		document.addEventListener("click", tap, true);
 		const forgetBack = provideGoBack(backTo);

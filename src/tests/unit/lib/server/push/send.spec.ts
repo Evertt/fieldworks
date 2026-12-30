@@ -3,7 +3,8 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
 import { fromBase64Url, toBase64Url } from "#lib/server/push/base64url.ts";
 import { encryptPush } from "#lib/server/push/encrypt.ts";
-import { isPushEndpoint, type PushMessage, sendPush } from "#lib/server/push/send.ts";
+import type { PushMessage } from "#lib/server/push/message.ts";
+import { isPushEndpoint, sendPush } from "#lib/server/push/send.ts";
 
 // The server's keys of RFC 8292's example would do; these are RFC 8291's application server's.
 const publicKey =
@@ -11,6 +12,7 @@ const publicKey =
 const privateKey = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw";
 
 vi.mock("$app/env/private", () => ({
+	APPLE_PUSH_KEY: undefined,
 	ORIGIN: "https://app.example.com",
 	PUSH_KEYS:
 		"BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8.yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw",
@@ -130,6 +132,11 @@ test.each([
 	["https://web.push.apple.com.example.com/", false],
 	["https://evilpush.apple.com.example.com/", false],
 	["https://localhost/", false],
+	[`https://api.push.apple.com/3/device/${"0a".repeat(32)}`, true],
+	[`https://api.sandbox.push.apple.com/3/device/${"0a".repeat(32)}`, true],
+	["https://api.push.apple.com/3/device/", false],
+	[`https://api.push.apple.com/3/device/${"0a".repeat(32)}/../..`, false],
+	["https://api.push.apple.com/anything", false],
 	["not an address", false],
 ])("%s is a push service's address: %s", (endpoint, is) => {
 	expect(isPushEndpoint(endpoint)).toBe(is);

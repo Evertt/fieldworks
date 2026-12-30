@@ -11,6 +11,8 @@ export interface Brand {
 	/** Its folder's name. */
 	id: string;
 	name: string;
+	/** Its app's in the stores, which push messages to the app are addressed to. */
+	identifier: string;
 	/** Only a currentColor mark is inline. A full-colour mark is a self-contained image. */
 	mark: { svg: string } | { src: string };
 	/** Who its mail is from, unless `MAIL_FROM` says so. */

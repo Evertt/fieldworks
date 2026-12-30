@@ -59,6 +59,8 @@ cpSync(join(icons, "ios"), join(project, "Assets.xcassets/AppIcon.appiconset"), 
 	recursive: true,
 });
 
+allowPush(project);
+
 if (values.device) installOnPhone(connectedPhone());
 else if (values.testflight) uploadToTestFlight();
 else {
@@ -66,6 +68,14 @@ else {
 	const app = join(project, `build/arm64-sim/${brand.name}.app`);
 	checkIdentity(app);
 	console.log(`\n${app}`);
+}
+
+/** What the app may do on an iPhone besides the usual: get push notifications. XcodeGen empties it. */
+function allowPush(folder: string) {
+	cpSync(
+		join(tauri, "Entitlements.ios.plist"),
+		join(folder, `${name}_iOS/${name}_iOS.entitlements`),
+	);
 }
 
 /** Builds a release for App Store Connect, has Apple check it, and uploads it. */
@@ -168,6 +178,7 @@ function installOnPhone(phone: string) {
 	const [kept] = readFileSync(spec, "utf8").split("    preBuildScripts:");
 	writeFileSync(spec, kept.replace("fileGroups: [../../src]\n", ""));
 	run("xcodegen", ["generate", "--quiet"], copy);
+	allowPush(copy);
 	run(
 		"/usr/libexec/PlistBuddy",
 		["-c", `Merge ${join(tauri, "Info.ios.plist")}`, `${name}_iOS/Info.plist`],

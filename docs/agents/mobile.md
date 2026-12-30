@@ -131,8 +131,8 @@ the name and identifier in many of its files once, and doesn't correct them. The
 brand's `icon.svg` on every build. `src-tauri/tauri.conf.json` has Fieldworks' name, identifier and one icon, for
 a cargo that runs without the scripts. Build one brand or platform at a time in a checkout: they share
 `build-mobile`. An installed app stays signed in over an update with the same identifier, team and
-server; one built for another server starts signed out. A free team's signature
-lasts seven days. The simulator build wants the runtime of Xcode's own iOS version. The server is a production
+server; one built for another server starts signed out. A free Apple team can't
+sign it, as it may not have push notifications. The simulator build wants the runtime of Xcode's own iOS version. The server is a production
 build (`pnpm build`, then `ORIGIN=http://localhost:4310 pnpm preview --port 4310`).
 
 **TestFlight**: `--testflight` builds a release, signs it for App Store Connect, has Apple validate it
@@ -160,14 +160,35 @@ Travel needs a precise grant and never uses Map's reading. Keep both choices ind
 
 ## Not there yet
 
-The wiki, reporting a bug, changes made without a connection (but notes), push (it needs
-a paid Apple team; the site on a phone's Home Screen has it, `#lib/server/push/`), an App Store release,
+The wiki, reporting a bug, changes made without a connection (but notes), push on
+Android (the site has it there), an App Store release,
 and signing for Google Play. Elsewhere than on iOS the session is a plain
 file, and a PDF shows in the page.
 
-**A demo notification** (`src-tauri/src/demo.rs`): signed in to the SHLTR demo on a server with
+## Push notifications
+
+The bell's notifications, sent through Apple's push service, also when the app is closed. An app is an
+address among the browsers' (`push_subscription`), so who is told what, and when, is the same code
+(`#lib/server/push/`; the app's part is `apple.ts`). The user turns them on under Your account.
+
+- **The app** (`src-tauri/src/notifications.rs`) asks iOS for permission and the phone's address, and the
+  page gives that to the server (`#lib/notifications/push.ts`), again on each start and sign-in. A tap
+  opens `/notifications/<id>`, which asks the server where it leads. That works on an app that wasn't
+  running too: iOS tells of the tap while it starts.
+- **The server** needs `APPLE_PUSH_KEY`: a key with Apple Push Notifications service, from Keys in the
+  developer account of the brand's team. `node scripts/apple-push-key.ts AuthKey_….p8 --team <id>` prints the
+  value; pipe it into `wrangler secret put APPLE_PUSH_KEY`. Without it the app doesn't offer them.
+- **Sandbox or production**: a build from Xcode (`--device`, the simulator) has an address at Apple's
+  sandbox, one from TestFlight or the App Store at production. Apple's newer keys may be for one of the
+  two: a server that testers use through TestFlight needs a production key.
+- **What Apple reads**: a browser's message is encrypted for it, an app's isn't. It says what the
+  bell does: who did what to which record.
+- **Trying it** without a key: turn them on in the simulator, on a server with a made-up key, and hand it
+  a message with `xcrun simctl push booted <identifier> message.json`, whose `path` is where it leads.
+
+**A demo notification** (the same file): signed in to the SHLTR demo on a server with
 `DEMO_SIGN_IN`, the header menu's "Show a demo notification" has the iPhone show one by itself after 8
-seconds, about an open order, which a tap opens. Nothing comes from the server, so a free team will do.
+seconds, about an open order, which a tap opens. Nothing comes from the server.
 
 **Links that leave the app** (`tel:`, `mailto:`, `https:`): the webview does nothing with them, so
 `src-tauri/src/links.rs` hands them to iOS, or on Android to the opener plugin. A plain link is enough in a page.

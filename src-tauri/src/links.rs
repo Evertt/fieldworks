@@ -10,7 +10,8 @@ use tauri::{
 /// their own on iOS (`tauri://localhost`), and one of localhost elsewhere.
 fn leaves(url: &Url) -> bool {
     match url.scheme() {
-        "tel" | "mailto" | "sms" => true,
+        // (`app-settings:` is the app's page in the phone's settings.)
+        "tel" | "mailto" | "sms" | "app-settings" => true,
         "https" | "http" => !url
             .host_str()
             .is_some_and(|host| host == "localhost" || host.ends_with(".localhost")),
@@ -21,7 +22,9 @@ fn leaves(url: &Url) -> bool {
 fn internal(url: &Url) -> bool {
     url.as_str() == "about:blank"
         || (matches!(url.scheme(), "tauri" | "backend" | "http" | "https")
-            && url.host_str().is_some_and(|host| host == "localhost" || host.ends_with(".localhost")))
+            && url
+                .host_str()
+                .is_some_and(|host| host == "localhost" || host.ends_with(".localhost")))
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
@@ -90,6 +93,7 @@ mod tests {
         assert!(!leaves("https://tauri.localhost/my"));
         assert!(leaves("tel:0318-445210"));
         assert!(leaves("mailto:someone@customer.example"));
+        assert!(leaves("app-settings:"));
         assert!(leaves("https://www.google.com/maps/dir/?api=1"));
         assert!(!leaves("tauri://localhost/my"));
         assert!(!leaves("backend://localhost/files/1"));

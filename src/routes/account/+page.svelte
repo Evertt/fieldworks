@@ -52,7 +52,7 @@
 			</form>
 		</Card.Content>
 	</Card.Root>
-	{#if !__MOBILE_BACKEND__}<PushCard />{/if}
+	<PushCard />
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{m.auth_password_change()}</Card.Title>

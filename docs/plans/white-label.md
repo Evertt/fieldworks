@@ -207,8 +207,8 @@ requires a clean `main` matching `origin/main`. With `--dry-run` it builds and r
 from any branch. Deploy each brand after a release. A brand
 left behind for long misses fixes, security fixes too.
 
-Push fits this later: each server serves one app, so it needs one brand's Apple and Google push keys,
-kept as that server's secrets. Signing teams and keys never go in a brand folder.
+Push fits this: each server serves one app, so it needs one brand's Apple push key, kept as that
+server's secret (`APPLE_PUSH_KEY`), and later Google's. Signing teams and keys never go in a brand folder.
 
 ## Steps
 

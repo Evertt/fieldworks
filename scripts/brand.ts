@@ -273,9 +273,19 @@ export const chosenBrand = (root: string) => readBrand(root, process.env.BRAND ?
 export const publicBrand = ({
 	id,
 	name,
+	identifier,
 	mark,
 	mailFrom,
 	themes,
 	defaultTheme,
 	theme,
-}: BrandDefinition): Brand => ({ id, name, mark, mailFrom, themes, defaultTheme, theme });
+}: BrandDefinition): Brand => ({
+	id,
+	name,
+	identifier,
+	mark,
+	mailFrom,
+	themes,
+	defaultTheme,
+	theme,
+});

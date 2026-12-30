@@ -363,6 +363,8 @@
 	"common_push_install": "Op een iPhone of iPad werkt dit vanaf het beginscherm. Tik in Safari op Deel en dan op Zet op beginscherm. Open {app} daar en ga terug naar deze pagina.",
 	"common_push_unsupported": "Deze browser kan geen meldingen tonen.",
 	"common_push_blocked": "Meldingen van {app} zijn hier geblokkeerd. Sta ze toe in de instellingen van je browser of telefoon en laad deze pagina opnieuw.",
+	"common_push_blocked_app": "Meldingen van {app} staan uit in de instellingen van deze telefoon.",
+	"common_push_open_settings": "Instellingen openen",
 	"common_push_failed": "Dat lukte niet. Probeer het zo nog eens.",
 	"common_push_gone": "Dit apparaat krijgt geen meldingen meer. Zet ze uit en weer aan.",
 	"common_push_several": "{count} nieuwe meldingen",

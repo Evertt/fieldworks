@@ -363,6 +363,8 @@
 	"common_push_install": "On an iPhone or iPad this works from the Home Screen. In Safari, tap Share, then Add to Home Screen. Open {app} from there and come back to this page.",
 	"common_push_unsupported": "This browser can't show notifications.",
 	"common_push_blocked": "Notifications from {app} are blocked here. Allow them in your browser's or phone's settings, then reload this page.",
+	"common_push_blocked_app": "Notifications from {app} are turned off in this phone's settings.",
+	"common_push_open_settings": "Open Settings",
 	"common_push_failed": "That didn't work. Try again in a moment.",
 	"common_push_gone": "This device no longer gets notifications. Turn them off and on again.",
 	"common_push_several": "{count} new notifications",
