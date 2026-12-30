@@ -291,6 +291,24 @@ describe("the due list, in North", () => {
 		});
 	});
 
+	test("the search finds a customer's plans by their code, alone or with their name", async () => {
+		const [own, other] = await rows<{ code: string; name: string }>(
+			`select c.code, c.name from maintenance_plan p join equipment e on e.id = p.equipment_id
+			 join customer c on c.id = e.customer_id where p.organization_id = ? and p.paused = 0
+			 group by c.id order by count(*) desc, c.code limit 2`,
+			[northId],
+		);
+		await as(north.member, async () => {
+			const found = async (q?: string) =>
+				(await data(getDuePlans, dueQuery({ customer: [own.code] }, q))).rowCount;
+			const all = await found();
+			expect(all).toBeGreaterThan(0);
+			expect(await found(own.code)).toBe(all);
+			expect(await found(`${own.name} ${own.code}`)).toBe(all);
+			expect(await found(other.code)).toBe(0);
+		});
+	});
+
 	test("the customer filter counts each customer's plans under the range, most first", async () => {
 		await as(north.member, async () => {
 			const options = await data(getDueCustomerOptions, {

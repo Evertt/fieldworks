@@ -191,6 +191,20 @@ describe("North's orders list", () => {
 		expect(found.numbers).toEqual(expected.map((row) => row.number));
 	});
 
+	test("the search finds a customer's orders by their code, alone or with their name", async () => {
+		const [own, other] = await rows<{ code: string; name: string }>(
+			`select c.code, c.name from "order" o join customer c on c.id = o.customer_id
+			 where o.organization_id = ? group by c.id order by count(*) desc, c.code limit 2`,
+			[northId],
+		);
+		const filters = { customer: [own.code] };
+		const { rowCount } = await listed({ filters });
+		expect(rowCount).toBeGreaterThan(0);
+		expect((await listed({ filters, q: own.code })).rowCount).toBe(rowCount);
+		expect((await listed({ filters, q: `${own.name} ${own.code}` })).rowCount).toBe(rowCount);
+		expect((await listed({ filters, q: other.code })).rowCount).toBe(0);
+	});
+
 	test("the customer filter finds North's customers by name or code, at most 20, most orders first", async () => {
 		// The customer with the most orders with one engineer, as the e2e test picks it.
 		const [busy] = await rows<{ code: string; name: string }>(

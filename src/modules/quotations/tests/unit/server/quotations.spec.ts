@@ -357,6 +357,19 @@ test("the list totals, filters and pages in the database what totals() says", as
 	const past = await list("state=expired");
 	expect(past.rowCount).toBe(expired);
 	expect(past.rows.every((row) => row.state === "expired")).toBe(true);
+	// By the customer's code too, alone or with their name, but not by another's.
+	const [own, other] = await rows<{ code: string; name: string }>(
+		"select code, name from customer where organization_id='org-north' order by id limit 2",
+	);
+	const byCustomer = async (words: string) =>
+		(
+			await as(north.member, () =>
+				data(getQuotationList, listed(`q=${encodeURIComponent(`in sql ${words}`)}`)),
+			)
+		).rowCount;
+	expect(await byCustomer(own.code)).toBe(120);
+	expect(await byCustomer(`${own.name} ${own.code}`)).toBe(120);
+	expect(await byCustomer(other.code)).toBe(0);
 	const foreign = await as(shltr.owner, () => data(getQuotationList, listed("q=in sql")));
 	expect(foreign.rowCount).toBe(0);
 });

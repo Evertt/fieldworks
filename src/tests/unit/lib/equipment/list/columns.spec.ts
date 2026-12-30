@@ -4,10 +4,12 @@ import { expect, test } from "vite-plus/test";
 import { extendList } from "#lib/components/data-table/list-definition.ts";
 import { withModuleTableColumns } from "#lib/components/data-table/module-table-columns.ts";
 import { createAppTable } from "#lib/components/data-table/table.svelte.ts";
-import { columns, type EquipmentRow } from "#lib/equipment/list/columns.ts";
+import { equipmentColumns, type EquipmentRow } from "#lib/equipment/list/columns.ts";
 import { equipmentList } from "#lib/equipment/list/equipment-list.ts";
 import { gadgetsRating, widgetsNote } from "#unit/lib/modules/fakes.ts";
 import { day } from "#unit/temporal-support.ts";
+
+const columns = equipmentColumns();
 
 const unit = (serialNumber: string, fields: Partial<EquipmentRow> = {}): EquipmentRow => ({
 	id: 1,

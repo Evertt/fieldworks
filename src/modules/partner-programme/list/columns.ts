@@ -1,9 +1,9 @@
 import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
-import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import { CustomerLink } from "#lib/customers/components.ts";
+import { customerCode } from "#lib/customers/index.ts";
 
 import LevelBadge from "../ui/level-badge.svelte";
 import LevelProgress from "../ui/level-progress.svelte";

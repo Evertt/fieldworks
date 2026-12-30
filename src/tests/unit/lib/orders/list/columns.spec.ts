@@ -2,8 +2,10 @@ import type { TableState } from "@tanstack/svelte-table";
 import { describe, expect, test, vi } from "vite-plus/test";
 
 import { createAppTable } from "#lib/components/data-table/table.svelte.ts";
-import { columns, type OrderRow } from "#lib/orders/list/columns.ts";
+import { orderColumns, type OrderRow } from "#lib/orders/list/columns.ts";
 import { at, freezeNow } from "#unit/temporal-support.ts";
+
+const columns = orderColumns();
 
 const order = (number: string, fields: Partial<OrderRow> = {}): OrderRow => ({
 	id: Number(number.slice(-3)),
