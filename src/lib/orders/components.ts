@@ -32,7 +32,6 @@ export { default as WorkOrderPart } from "./ui/work-order-part.svelte";
 export { default as WorkUnits } from "./ui/work-units.svelte";
 export { default as OrderPhotosCard } from "./ui/order-photos-card.svelte";
 export { default as PhotoCount } from "./ui/photo-count.svelte";
-export { default as LabelReader, canReadLabel } from "./ui/label-reader.svelte";
 export { default as PhotoPicker } from "./ui/photo-picker.svelte";
 export { default as AssistantPage } from "./assistant/assistant-page.svelte";
 export { default as WorkCheckCard } from "./detail/work-check-card.svelte";

@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
-import { labelMatches, labelValues } from "#lib/orders/ui/label-values.ts";
+import { labelMatches, labelValues } from "#lib/components/label-values.ts";
 
 const door = { id: 17, name: "Door 17", serial: "D-00017", model: "RD-3" };
 const other = { id: 18, name: "Door 18", serial: "D-00O17", model: "RD-3" };

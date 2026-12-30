@@ -16,9 +16,9 @@
 	import { onDestroy, onMount } from "svelte";
 
 	import { formatNumber } from "#lib/i18n/index.ts";
+	import { shrinkPhoto } from "#lib/shrink-photo.ts";
 
 	import { MAX_PHOTOS } from "../photos.ts";
-	import { shrinkPhoto } from "./shrink.ts";
 
 	let {
 		field,

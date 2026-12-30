@@ -9,8 +9,9 @@
 <script lang="ts">
 	import { onDestroy } from "svelte";
 
+	import { shrinkPhoto } from "#lib/shrink-photo.ts";
+
 	import { labelMatches, labelValues, type LabelEntry } from "./label-values.ts";
-	import { shrinkPhoto } from "./shrink.ts";
 
 	let {
 		entries,
@@ -25,16 +26,16 @@
 		onchoose: (id: number) => void;
 	} = $props();
 
-	const id = $props.id();
+	let input = $state<HTMLInputElement | null>(null);
 	let pending = $state(false);
 	let failed = $state(false);
 	let values = $state.raw<ReturnType<typeof labelValues>>();
 	const matches = $derived(labelMatches(entries, values ?? []));
 	const labels = {
-		article: m.orders_label_article,
-		model: m.orders_label_model,
-		serial: m.orders_label_serial,
-		unknown: m.orders_label_number,
+		article: m.common_label_article,
+		model: m.common_label_model,
+		serial: m.common_label_serial,
+		unknown: m.common_label_number,
 	};
 	let requestId = 0;
 	onDestroy(() => {
@@ -71,26 +72,26 @@
 
 	export function start() {
 		if (photo) void read(photo, true);
-		else document.getElementById(id)?.click();
+		else input?.click();
 	}
 </script>
 
 {#if photo}
 	<Button type="button" class="min-h-12" variant="outline" onclick={start} disabled={pending}>
-		{m.orders_read_plate()}
+		{m.common_read_plate()}
 	</Button>
 {:else}
 	<!-- Never submitted as an order photo. Release the input's reference immediately. -->
 	<input
-		{id}
+		bind:this={input}
 		type="file"
 		accept="image/*"
 		hidden
 		data-private
 		onchange={(event) => {
-			const input = event.currentTarget;
-			const file = input.files?.[0];
-			input.value = "";
+			const { currentTarget } = event;
+			const file = currentTarget.files?.[0];
+			currentTarget.value = "";
 			if (file) void read(file, false);
 		}}
 	/>
@@ -99,12 +100,12 @@
 	<section
 		class="flex flex-col gap-2 rounded-lg border p-3 text-sm wrap-anywhere"
 		data-private
-		aria-label={m.orders_read_plate()}
+		aria-label={m.common_read_plate()}
 	>
 		{#if pending}
-			<p role="status" class="flex gap-2"><Spinner />{m.orders_label_reading()}</p>
+			<p role="status" class="flex gap-2"><Spinner />{m.common_label_reading()}</p>
 		{:else if values?.length}
-			<p>{m.orders_label_review()}</p>
+			<p>{m.common_label_review()}</p>
 			<dl>
 				{#each values as item, i (i)}
 					<div class="flex flex-wrap justify-between gap-2">
@@ -113,7 +114,7 @@
 					</div>
 				{/each}
 			</dl>
-			{#if assigned}<p>{m.orders_label_assigned()}</p>{/if}
+			{#if assigned}<p>{m.common_label_assigned()}</p>{/if}
 			{#each matches.slice(0, 5) as match (match.entry.id)}
 				{#if assigned}
 					<p class="font-medium">{match.entry.name}</p>
@@ -128,18 +129,18 @@
 						}}
 					>
 						{photo
-							? m.orders_label_select({ name: match.entry.name })
-							: m.orders_label_lookup({ name: match.entry.name })}
+							? m.common_label_select({ name: match.entry.name })
+							: m.common_label_lookup({ name: match.entry.name })}
 					</Button>
 				{/if}
 			{:else}
-				<p role="status">{m.orders_label_no_match()}</p>
+				<p role="status">{m.common_label_no_match()}</p>
 			{/each}
 			{#if matches.length > 5}
-				<p>{m.orders_label_many()}</p>
+				<p>{m.common_label_many()}</p>
 			{/if}
 		{:else}
-			<p role="status">{failed ? m.orders_label_failed() : m.orders_label_unreadable()}</p>
+			<p role="status">{failed ? m.common_label_failed() : m.common_label_unreadable()}</p>
 		{/if}
 		<Button type="button" variant="ghost" class="min-h-12" onclick={close}
 			>{m.common_cancel()}</Button

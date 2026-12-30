@@ -17,7 +17,7 @@
 	import ComboboxOption from "#lib/components/form/combobox-option.svelte";
 	import Combobox from "#lib/components/form/combobox.svelte";
 	import { historyDialog } from "#lib/components/history-dialog.svelte.ts";
-	import { canReadLabel, LabelReader } from "#lib/orders/components.ts";
+	import LabelReader, { canReadLabel } from "#lib/components/label-reader.svelte";
 
 	import { materialsFound, scannedMaterials } from "./material-choice.ts";
 	import { getSuggestedMaterials } from "./materials.remote.ts";
@@ -159,7 +159,7 @@
 				variant="ghost"
 				size="icon-lg"
 				class="size-11"
-				aria-label={m.orders_read_plate()}
+				aria-label={m.common_read_plate()}
 				onclick={() => {
 					open = false;
 					reader?.start();

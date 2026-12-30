@@ -4,12 +4,12 @@ import { render } from "vitest-browser-svelte";
 
 import Harness from "./suggested-material.test-harness.svelte";
 
-vi.mock("#lib/orders/components.ts", async () => ({
+vi.mock("#lib/components/label-reader.svelte", async (original) => ({
+	...(await original<object>()),
 	canReadLabel: true,
-	LabelReader: (await import("#lib/orders/ui/label-reader.svelte")).default,
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async () => ["Article: R-5X"] }));
-vi.mock("#lib/orders/ui/shrink.ts", () => ({ shrinkPhoto: async (file: File) => file }));
+vi.mock("#lib/shrink-photo.ts", () => ({ shrinkPhoto: async (file: File) => file }));
 
 const { submit, reload } = vi.hoisted(() => ({ submit: vi.fn(), reload: vi.fn() }));
 vi.mock("#modules/materials/engineer/materials.remote.ts", async () => {

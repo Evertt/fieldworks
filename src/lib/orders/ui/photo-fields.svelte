@@ -20,11 +20,11 @@
 	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import SelectField from "#lib/components/form/select-field.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
+	import LabelReader, { canReadLabel } from "#lib/components/label-reader.svelte";
 	import { locales } from "#lib/paraglide/runtime.js";
 
 	import type { assignPhoto } from "../photos.remote.ts";
 	import type { OrderPhoto } from "../photos.ts";
-	import LabelReader, { canReadLabel } from "./label-reader.svelte";
 
 	let {
 		options,

@@ -2,11 +2,11 @@ import { beforeEach, expect, test, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-svelte";
 
-import LabelReader from "#lib/orders/ui/label-reader.svelte";
+import LabelReader from "#lib/components/label-reader.svelte";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
-vi.mock("#lib/orders/ui/shrink.ts", () => ({ shrinkPhoto: async (file: File) => file }));
+vi.mock("#lib/shrink-photo.ts", () => ({ shrinkPhoto: async (file: File) => file }));
 
 const entries = [
 	{ id: 17, name: "Door 17", serial: "D-00017", model: "RD-3" },
