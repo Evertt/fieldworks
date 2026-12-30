@@ -1,6 +1,6 @@
 # White-label builds
 
-**Status: approved by Evert on 30 December 2026, being built** as six stacked pull requests. Checked against `develop` at b02bbbc4, 30 December 2026.
+**Status: approved by Evert on 30 December 2026, all six steps built** as stacked pull requests. Checked against `develop` at b02bbbc4, 30 December 2026.
 
 One codebase builds the app and the server of any brand. A brand is a folder. Fieldworks is the
 default brand, and its app and website stay as they are.
@@ -165,11 +165,11 @@ Vite, so the list of built-in themes gets a module of its own that doesn't need 
   `common_app_name`.
 - **The wiki on other brands:** no link on the sign-in page or in the user menu, and `/wiki` is a 404.
 - **The server's deployment:** `scripts/deploy-brand.ts` makes a wrangler config from
-  `wrangler.jsonc`, without its staging and Solofy environments: a Worker and two buckets named
-  after the brand, its domain, origin and sender. The database belongs to the Worker, so another
-  Worker is another database. It refuses a name that Fieldworks, staging or Solofy uses. Making the
-  buckets and setting the secrets is done once per brand, by hand, as README will say. Fieldworks'
-  production and staging keep deploying as they do.
+  `wrangler.jsonc` beside it in the ignored `.wrangler-brand-<id>.json`. It keeps the database binding,
+  migrations, assets, schedules and observability. Each Worker has its own database, two buckets,
+  origin and sender. Names already in use in any environment are reserved. The server is a custom
+  domain or a workers.dev address starting with the Worker name. README explains how to set up
+  the two buckets and four secrets once. A real deploy checks them before building.
 - **Docs:** `docs/agents/mobile.md`, `docs/agents/kit.md`, README, and the wiki's themes page.
 - **A guard spec** refuses "Fieldworks" in a message or a page outside the wiki, the seed and `brands/`.
 
@@ -203,7 +203,8 @@ don't have to move together: what has to match is a brand's app and its own serv
    its stores. Fieldworks and the other brands needn't wait for it.
 
 Fieldworks deploys itself on a push to `main`, and the brands don't. `pnpm deploy:brand` therefore
-builds only from a clean checkout of `main`, and each brand has to be deployed after a release. A brand
+requires a clean `main` matching `origin/main`. With `--dry-run` it builds and runs Wrangler locally
+from any branch. Deploy each brand after a release. A brand
 left behind for long misses fixes, security fixes too.
 
 Push fits this later: each server serves one app, so it needs one brand's Apple and Google push keys,
