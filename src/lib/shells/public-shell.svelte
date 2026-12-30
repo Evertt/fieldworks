@@ -4,7 +4,6 @@
 	app's name above a narrow column, with the language, theme and mode switchers in the corner.
 -->
 <script lang="ts">
-	import FactoryIcon from "@lucide/svelte/icons/factory";
 	import type { Snippet } from "svelte";
 
 	import { brand } from "#lib/brand.ts";
@@ -24,7 +23,7 @@
 
 	<div class="flex w-full max-w-sm flex-col gap-6">
 		<div class="flex items-center gap-2 self-center font-medium">
-			<BrandMark icon={FactoryIcon} />
+			<BrandMark />
 			{brand.name}
 		</div>
 

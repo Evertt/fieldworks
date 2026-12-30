@@ -66,6 +66,7 @@ brands/acme/
 	"identifier": "nl.devign.fieldworks",
 	"server": "https://fieldworks.devign.workers.dev",
 	"mailFrom": "noreply@devign.nl",
+	"themeColor": "#0f766e",
 	"themes": ["neutral", "harbor", "lagoon", "blueprint", "brutalist", "sorbet", "connect"],
 	"defaultTheme": "lagoon"
 }
@@ -79,6 +80,7 @@ brands/acme/
 	"identifier": "com.example.acme.service",
 	"server": "https://service.acme.example",
 	"mailFrom": "noreply@acme.example",
+	"themeColor": "#b3261e",
 	"themes": ["brand", "neutral"],
 	"defaultTheme": "brand"
 }
@@ -97,8 +99,15 @@ brands/acme/
   a new theme would otherwise be a change to `src/lib/themes/`, in public. The theme switcher hides
   when there is one theme.
 - **The mark** stands in the theme's coloured tile if it's drawn in `currentColor`, as Fieldworks' is. One with
-  colours of its own fills the square itself.
-- **The splash** is the default theme's background with the mark and the name, as now. The system's
+  colours of its own fills the square as an image (a data URL), so its gradients, styles and ids
+  stay inside the image. Only the inline `currentColor` mark needs simple shapes and groups without
+  ids, styles or links.
+- **The web manifest** uses `themeColor` from `brand.json` (six hex digits after `#`) and a white
+  background. A single browser colour belongs to the brand even when the app offers several themes.
+  `scripts/brand-icons.ts` copies `static/` and adds the manifest and the three PNGs made from
+  `icon.svg`, one of which is the browser icon, in `.svelte-kit/brand-assets/<id>/`. The PNG cache is keyed by the drawing's contents.
+- **The splash** is the default theme's background with the mark and the name, as now. The static mobile
+  shell includes the theme variables in light and dark mode before hydration. The system's
   own launch screen before it stays plain (Android shows the icon there by itself).
 - **Checked before anything is built** (`scripts/brand.ts`, with valibot): an unknown brand; a missing,
   unknown or empty field; a name over 30 characters, the App Store's limit; an identifier that isn't
@@ -150,7 +159,7 @@ Vite, so the list of built-in themes gets a module of its own that doesn't need 
   "Fieldworks (automatic)" in `activity.json`. `common_app_name` goes; the other 19 take `{app}`. The
   wiki's messages stay. The name is escaped where it goes into HTML (the splash, mail).
 - **The name and logo elsewhere:** `src/app.html` (splash), `public-shell.svelte`,
-  `static/manifest.webmanifest` and the three icons in `static/`, the favicon, `src/lib/server/pdf.ts`,
+  the generated manifest, PNGs and favicon, `src/lib/server/pdf.ts`,
   `src/lib/server/push/deliver.ts`, the default sender (it moves from `src/env.ts`, which SvelteKit
   loads without our constants, to `src/lib/server/mail/send.ts`), and the pages that use
   `common_app_name`.

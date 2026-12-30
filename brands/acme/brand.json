@@ -3,6 +3,7 @@
 	"identifier": "com.example.acme.service",
 	"server": "https://service.acme.example",
 	"mailFrom": "noreply@acme.example",
+	"themeColor": "#b3261e",
 	"themes": ["brand", "neutral"],
 	"defaultTheme": "brand"
 }

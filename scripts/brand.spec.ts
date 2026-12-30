@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { brand, hasWiki } from "#lib/brand.ts";
 import { builtInThemes } from "#lib/themes/built-in.ts";
 
+import { brandAssets, renderIcons } from "./brand-icons.ts";
 import { chosenBrand, publicBrand, readBrand } from "./brand.ts";
 
 const repository = join(import.meta.dirname, "..");
@@ -73,6 +74,8 @@ test.each([
 	["name", "   ", "expected some text"],
 	["name", `${"A".repeat(29)}!`, "expected letters and digits"],
 	["mailFrom", "Acme", "expected an email address"],
+	["themeColor", "red", "expected a colour like"],
+	["themeColor", "#12345678", "expected a colour like"],
 	["themes", [], "at least one theme"],
 	["themes", ["brand", "neutral", "brand"], "each theme once"],
 	["themes", ["brand", "lagune"], 'themes.1 is "lagune", expected one of neutral'],
@@ -127,7 +130,7 @@ test("wants both images, square", () => {
 });
 
 test.each([
-	["<svg viewBox='0 0 64 64'></svg>", true],
+	["<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'></svg>", true],
 	['<svg viewBox="0 0 64 64">', false],
 	['<svg width="128" height="64" viewBox="0 0 64 64"></svg>', false],
 	['<svg viewBox="64 64"></svg>', false],
@@ -135,6 +138,77 @@ test.each([
 	writeFileSync(file("mark.svg"), svg);
 	if (square) expect(acme().id).toBe("acme");
 	else expect(acme).toThrow("expected a square drawing");
+});
+
+const drawing = (content: string) =>
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${content}</svg>`;
+
+test.each([
+	"<script>alert(1)</script>",
+	'<path onload="alert(1)"/>',
+	'<use href="#shape"/>',
+	'<path fill="url(#a)"/>',
+	'<path fill="u&#114;l(#a)"/>',
+	'<path id="splash"/>',
+	'<path style="fill:red"/>',
+	"<foreignObject/>",
+])("refuses %s in an inline mark", (content) => {
+	writeFileSync(file("mark.svg"), drawing(`<g fill="currentColor">${content}</g>`));
+	expect(acme).toThrow("mark.svg: expected only shapes and plain colours");
+});
+
+test("only a currentColor mark is inline. A full-colour image keeps its own ids and styles", () => {
+	expect(publicBrand(readBrand(root, "fieldworks")).mark).toEqual({
+		svg: readFileSync(join(root, "brands/fieldworks/mark.svg"), "utf8").trim(),
+	});
+	const svg = drawing(`
+		<defs><clipPath id="clip"><circle r="30"/></clipPath></defs>
+		<style>.shape { clip-path: url('#clip') }</style>
+		<path class="shape" id="shape" fill="red"/>
+		<use href="#shape"/>
+		<image href="data:image/png;base64,AAAA"/>
+	`);
+	for (const image of ["icon.svg", "mark.svg"]) writeFileSync(file(image), svg);
+	expect(publicBrand(acme()).mark).toEqual({
+		src: `data:image/svg+xml,${encodeURIComponent(svg)}`,
+	});
+});
+
+test("the web assets follow the drawing, even when it changes in the same folder", () => {
+	cpSync(join(repository, "static"), join(root, "static"), { recursive: true });
+	const generate = () => join(root, brandAssets(root, acme()));
+	const assets = generate();
+	const read = (name: string) => readFileSync(join(assets, name));
+	expect(read("robots.txt")).toEqual(readFileSync(join(repository, "static/robots.txt")));
+	expect(JSON.parse(read("manifest.webmanifest").toString())).toMatchObject({
+		name: "Acme Service",
+		short_name: "Acme Service",
+		theme_color: "#b3261e",
+		background_color: "#ffffff",
+		icons: [
+			{ src: "/icon-192.png", purpose: "any" },
+			{ src: "/icon-512.png", purpose: "any" },
+			{ src: "/icon-512.png", purpose: "maskable" },
+		],
+	});
+	for (const size of [180, 192, 512]) {
+		const png = read(size === 180 ? "apple-touch-icon.png" : `icon-${size}.png`);
+		// The first two words of the PNG's IHDR are width and height.
+		expect(png.toString("ascii", 1, 4)).toBe("PNG");
+		expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+	}
+	const other = join(root, "brands/fieldworks/icon.svg");
+	renderIcons(other, join(root, "expected"), [192]);
+	const expected = readFileSync(join(root, "expected/192x192.png"));
+	expect(read("icon-192.png").equals(expected)).toBe(false);
+	cpSync(other, file("icon.svg"));
+	generate();
+	expect(read("icon-192.png")).toEqual(expected);
+});
+
+test("wants a drawing to say it's SVG, as a browser shows no image without that", () => {
+	writeFileSync(file("mark.svg"), '<svg viewBox="0 0 64 64"></svg>');
+	expect(acme).toThrow('expected xmlns="http://www.w3.org/2000/svg"');
 });
 
 test("a broken folder of another brand doesn't stop this one", () => {

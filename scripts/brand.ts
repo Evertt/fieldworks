@@ -18,6 +18,8 @@ const DEFAULT_BRAND = "fieldworks";
 
 /** A brand as the builds know it: the pages' part, and what only the native app needs. */
 export interface BrandDefinition extends Brand {
+	/** The browser colour when installed from the web manifest. */
+	themeColor: string;
 	/** The app's identifier in both stores. Fixed for good once the app is in one. */
 	identifier: string;
 	/** The origin of the brand's own server. */
@@ -72,6 +74,7 @@ const brandFile = v.strictObject({
 		v.check(isHttpsOrigin, "expected an https origin, as in https://service.brandname.nl"),
 	),
 	mailFrom: v.pipe(text, v.email("expected an email address")),
+	themeColor: v.pipe(text, v.regex(/^#[\da-f]{6}$/i, "expected a colour like #0f766e")),
 	themes: v.pipe(
 		v.array(themeName),
 		v.nonEmpty("expected at least one theme"),
@@ -202,22 +205,43 @@ export function readBrand(root: string, id: string): BrandDefinition {
 		say("theme.json", 'isn\'t used: add "brand" to the themes in brand.json, or take it away');
 	}
 
-	for (const image of ["icon.svg", "mark.svg"]) {
+	function drawing(image: string) {
 		const path = join(folder, image);
-		if (!existsSync(path)) say(image, "is missing");
-		else if (!isSquare(readFileSync(path, "utf8"))) {
-			say(image, 'expected a square drawing, with a viewBox like "0 0 1024 1024"');
-		}
+		if (!existsSync(path)) return void say(image, "is missing");
+		const svg = readFileSync(path, "utf8").trim();
+		const problem = drawingProblem(svg);
+		if (problem) return void say(image, problem);
+		return svg;
 	}
 
-	if (problems.length || !definition) throw wrong(problems);
-	return { id, folder, ...definition, ...(theme && { theme }) };
+	drawing("icon.svg");
+	const svg = drawing("mark.svg");
+	if (problems.length || !definition || !svg) throw wrong(problems);
+	const mark = currentColor.test(svg)
+		? { svg }
+		: { src: `data:image/svg+xml,${encodeURIComponent(svg)}` };
+	return { id, folder, mark, ...definition, ...(theme && { theme }) };
+}
+
+const currentColor = /\bcurrentColor\b/i;
+
+/** Only a currentColor mark is inline, twice on the sign-in page. Keep it to simple shapes without ids. */
+function plainDrawing(svg: string) {
+	const shapes = "svg|g|path|circle|ellipse|line|polygon|polyline|rect";
+	const attributes =
+		"xmlns|viewBox|width|height|x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|d|points|transform|opacity|fill|fill-rule|fill-opacity|stroke|stroke-width|stroke-linecap|stroke-linejoin|stroke-opacity";
+	const value = String.raw`(["'])[\w\s.,%#+():/-]*\1`;
+	const tag = new RegExp(
+		String.raw`<(?:${shapes})(?:\s+(?:${attributes})\s*=\s*${value})*\s*/?>|</(?:${shapes})>`,
+		"g",
+	);
+	return /^<svg\s/.test(svg) && !/url\s*\(/i.test(svg) && !svg.replace(tag, "").trim();
 }
 
 /** By its outer tag. Whether it's a drawing at all, `tauri icon` tells. */
 function isSquare(svg: string) {
 	const [tag] = /<svg\b[^>]*>/.exec(svg) ?? [];
-	if (!tag || !svg.trimEnd().endsWith("</svg>")) return false;
+	if (!tag || !svg.endsWith("</svg>")) return false;
 	const attribute = (name: string) => new RegExp(`\\s${name}=(["'])(.*?)\\1`).exec(tag)?.[2].trim();
 	const box =
 		attribute("viewBox")
@@ -232,6 +256,16 @@ function isSquare(svg: string) {
 	);
 }
 
+function drawingProblem(svg: string) {
+	if (!isSquare(svg)) return 'expected a square drawing, with a viewBox like "0 0 1024 1024"';
+	if (!/\sxmlns=["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(svg)) {
+		return 'expected xmlns="http://www.w3.org/2000/svg" on the drawing';
+	}
+	if (currentColor.test(svg) && !plainDrawing(svg)) {
+		return "expected only shapes and plain colours in a currentColor drawing, without ids, styles or links";
+	}
+}
+
 /** The brand `BRAND` names, or Fieldworks. */
 export const chosenBrand = (root: string) => readBrand(root, process.env.BRAND ?? DEFAULT_BRAND);
 
@@ -239,8 +273,9 @@ export const chosenBrand = (root: string) => readBrand(root, process.env.BRAND ?
 export const publicBrand = ({
 	id,
 	name,
+	mark,
 	mailFrom,
 	themes,
 	defaultTheme,
 	theme,
-}: BrandDefinition): Brand => ({ id, name, mailFrom, themes, defaultTheme, theme });
+}: BrandDefinition): Brand => ({ id, name, mark, mailFrom, themes, defaultTheme, theme });

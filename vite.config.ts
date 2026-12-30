@@ -14,6 +14,7 @@ import AutoImport from "unplugin-auto-import/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
+import { brandAssets } from "./scripts/brand-icons.ts";
 import { chosenBrand, publicBrand } from "./scripts/brand.ts";
 import { linkMobileRoutes, mobileBackend, mobileBackendPlugin } from "./scripts/mobile-routes.ts";
 import { generateModules, modulesPlugin } from "./scripts/modules.ts";
@@ -152,17 +153,22 @@ const mobile =
 /** The brand everything here is built for: `BRAND`, or Fieldworks. A wrong one stops the build here. */
 const brand = chosenBrand(import.meta.dirname);
 
-/** SvelteKit's options for that bundle: its routes and hooks, and no service worker. */
-const mobileOptions = () => ({
-	files: {
-		routes: linkMobileRoutes(import.meta.dirname),
-		hooks: { client: "src/mobile/hooks.client.ts", server: "src/mobile/hooks.server.ts" },
-	},
-	outDir: ".svelte-kit/mobile",
-	serviceWorker: { register: false },
-	// The bundle is as new as the installed app: there's no newer one to load.
-	version: { pollInterval: 0 },
-});
+/** Every build gets its brand's assets. Mobile also has its own routes and hooks, and no service worker. */
+const kitOptions = () => {
+	const assets = brandAssets(import.meta.dirname, brand);
+	if (!mobile) return { files: { assets } };
+	return {
+		files: {
+			assets,
+			routes: linkMobileRoutes(import.meta.dirname),
+			hooks: { client: "src/mobile/hooks.client.ts", server: "src/mobile/hooks.server.ts" },
+		},
+		outDir: ".svelte-kit/mobile",
+		serviceWorker: { register: false },
+		// The bundle is as new as the installed app: there's no newer one to load.
+		version: { pollInterval: 0 },
+	};
+};
 
 // Kit calls loadEnv with an empty prefix. Vite's Node client reports even
 // the runner ID and the task's absolute PATH as inputs. Use the explicit
@@ -374,7 +380,7 @@ export default defineConfig({
 					: mobile
 						? staticAdapter({ pages: "build-mobile", fallback: "index.html" })
 						: autoAdapter(),
-			...(mobile ? mobileOptions() : {}),
+			...kitOptions(),
 			experimental: { remoteFunctions: true, forkPreloads: true },
 		}),
 

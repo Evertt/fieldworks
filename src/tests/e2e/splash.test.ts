@@ -20,6 +20,24 @@ const splashOpacity = (page: Page) =>
 	});
 
 describe("on a full page load", () => {
+	test("the browser and Home Screen use the brand's icons", async () => {
+		await app.go("/login");
+		const href = (rel: string) =>
+			app.page.locator(`link[rel="${rel}"]`).evaluate((link: HTMLLinkElement) => link.href);
+		expect(await href("icon")).toBe(new URL("/icon-192.png", baseURL).href);
+		expect(await href("manifest")).toBe(new URL("/manifest.webmanifest", baseURL).href);
+		expect(await href("apple-touch-icon")).toBe(new URL("/apple-touch-icon.png", baseURL).href);
+		const icon = await fetch(new URL("/icon-192.png", baseURL));
+		expect(icon.headers.get("content-type")).toBe("image/png");
+		const manifest = await fetch(new URL("/manifest.webmanifest", baseURL));
+		expect(await manifest.json()).toMatchObject({
+			name: "Fieldworks",
+			short_name: "Fieldworks",
+			theme_color: "#0f766e",
+			background_color: "#ffffff",
+		});
+	});
+
 	test("the server's HTML has the splash, in the request's language; the stylesheets don't hold up the first paint, and are in before the page hydrates", async () => {
 		const html = await (
 			await fetch(new URL("/login", baseURL), { headers: { cookie: "PARAGLIDE_LOCALE=en" } })

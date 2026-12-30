@@ -6,7 +6,6 @@
 	import { onMount } from "svelte";
 	import { toast } from "svelte-sonner";
 
-	import favicon from "#lib/assets/favicon.svg";
 	import ProgressBar from "#lib/components/progress-bar.svelte";
 	import { keepPush } from "#lib/notifications/push.ts";
 	import AppToaster from "#lib/shells/app-toaster.svelte";
@@ -63,7 +62,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href="/icon-192.png" />
 </svelte:head>
 
 <ThemeProvider name={parseTheme(await getTheme())} mode={await getMode()}>
