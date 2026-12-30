@@ -39,7 +39,7 @@ not the fidelity of every sentence.
 
 ### Callbacks and responsibilities
 
-All eight [callback probes](../../src/tests/unit/lib/orders/server/work-draft/callbacks.live.spec.ts)
+All eight [callback probes](../../src/tests/evaluation/work-draft/callbacks.live.spec.ts)
 passed in the final run. They check a callback and later visit, a supplier as
 recipient, a conditional office assignment and a customer who will call us.
 A passing probe checks selected words and relationships. It cannot certify the
@@ -101,10 +101,10 @@ in one of them should not prevent testing a useful writing aid.
 
 ## What the release score means
 
-The [unchanged service test](../../src/tests/unit/lib/orders/server/work-draft/live.spec.ts)
+The [unchanged service test](../../src/tests/evaluation/work-draft/live.spec.ts)
 covers 24 examples per language. Twelve qualify for the 90% clear-case target.
 Every run needs at least 11 of those 12, plus the independent checks in the
-[scorer](../../src/tests/unit/lib/orders/server/work-draft/score.test-support.ts).
+[scorer](../../src/tests/evaluation/work-draft/score.test-support.ts).
 An extra or unmatched phrase can veto a run. Abstention on a private-only case
 also fails if the adapter returns plain text instead of an empty structured draft.
 

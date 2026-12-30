@@ -124,8 +124,8 @@ FROM times GROUP BY manual, n;
 Run locally with the development Anthropic key. Both commands incur charges. CI skips them.
 
 ```sh
-WORK_DRAFT_LIVE=report WORK_DRAFT_JUDGE=sonnet pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft/live.spec.ts --reporter=verbose
-WORK_DRAFT_LIVE=service WORK_DRAFT_JUDGE=sonnet pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft/live.spec.ts --reporter=verbose
+WORK_DRAFT_LIVE=report WORK_DRAFT_JUDGE=sonnet pnpm exec vp test run src/tests/evaluation/work-draft/live.spec.ts --reporter=verbose
+WORK_DRAFT_LIVE=service WORK_DRAFT_JUDGE=sonnet pnpm exec vp test run src/tests/evaluation/work-draft/live.spec.ts --reporter=verbose
 ```
 
 The **service** run exercises the full generation mode used in the pilot. The first command is a separate comparison of report text without candidates. Read `outputs.work` and

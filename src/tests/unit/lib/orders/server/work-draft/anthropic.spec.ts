@@ -4,9 +4,6 @@ import { anthropicWorkDraft } from "#lib/orders/server/work-draft/anthropic.ts";
 import { extractWorkDraft, type WorkDraftInput } from "#lib/orders/server/work-draft/extract.ts";
 import { visibleWorkText } from "#lib/orders/server/work-draft/screen.ts";
 
-import { workDraftService } from "./holdout.test-support.ts";
-import { score } from "./score.test-support.ts";
-
 const input: WorkDraftInput = {
 	language: "nl",
 	text: "Motor getest met toegangscode 9257.",
@@ -341,43 +338,7 @@ test.each([
 		const { system } = JSON.parse(post.mock.calls[0][1].body);
 		expect(system).toMatch(/Preserve who should contact whom\s+and how/);
 		expect(system).toContain("Separate a phone call from a later visit");
-	},
-);
-
-test.each(["nl", "en"] as const)(
-	"the %s service scorer flags invented consumption even with a valid quote",
-	async (language) => {
-		for (const visit of workDraftService(language)) {
-			const { input, expected, key } = visit;
-			const work = [{ text: input.text, evidence: input.text, unitId: null }];
-			const parts = expected.parts.map(({ source, quantity, unit, action }) => ({
-				evidence: source,
-				quantity,
-				unit,
-				action,
-				candidateIds: ["p" + input.parts.findIndex((part) => part.id === "hinge")],
-			}));
-			const { provider, post } = fixture({ ...empty, work, parts });
-			const draft = await extractWorkDraft(input, provider);
-			expect(score(visit, draft).accepted, key).toBe(true);
-			const { system } = JSON.parse(post.mock.calls[0][1].body);
-			expect(system).toContain("reusing an existing part is work only");
-			if (draft.kind !== "draft") throw new Error(key);
-			const bolts = key === "reused";
-			const serviced = bolts
-				? { nl: "Vier ankerbouten", en: "four anchor bolts" }
-				: { nl: "Twee fotocellen", en: "two photocells" };
-			const evidence = serviced[language];
-			expect(input.text).toContain(evidence);
-			draft.parts.push({
-				evidence,
-				action: "used",
-				candidateIds: [bolts ? "bolt" : "eye"],
-				quantity: bolts ? 4 : 2,
-				unit: null,
-			});
-			expect(score(visit, draft).errors, key).toContain("invented");
-		}
+		expect(system).toContain("reusing an existing part is work only");
 	},
 );
 

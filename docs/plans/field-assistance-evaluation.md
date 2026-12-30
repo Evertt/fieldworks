@@ -39,12 +39,12 @@ Read Dutch and English separately.
 ## Reproduce the offline comparison
 
 ```sh
-WORK_DRAFT_REPORT=1 pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft/evaluation.spec.ts --reporter=verbose
+WORK_DRAFT_REPORT=1 pnpm exec vp test run src/tests/evaluation/work-draft/evaluation.spec.ts --reporter=verbose
 ```
 
 The flag prints aggregate counts, timings and synthetic failure IDs. It never turns on
-a network call. The same test runs silently in CI without timing assertions. The
-[54 synthetic inputs](../../src/tests/unit/lib/orders/server/work-draft/v1.test-support.ts)
+a network call. `pnpm test:evaluation` runs it silently with the other scorer specs, outside CI. The
+[54 synthetic inputs](../../src/tests/evaluation/work-draft/v1.test-support.ts)
 are 27 paired scenarios in Dutch and English. They contain no field records. One case
 pairs work at two doors with different parts and counts. Another mixes completed and
 denied work in a sentence. Two include an access code, one without a privacy label.
@@ -53,7 +53,7 @@ two matching parts and a label containing instructions. This measures extraction
 after candidate selection. The separate [remote tests](<../../src/tests/unit/routes/(mobile)/(engineer)/my/work-draft.spec.ts>)
 exercise permission checks, candidate selection, module filtering and quotas.
 
-The [rules baseline](../../src/tests/unit/lib/orders/server/work-draft/baseline.test-support.ts)
+The [rules baseline](../../src/tests/evaluation/work-draft/baseline.test-support.ts)
 receives only C2's projected input. It copies clauses, reads nearby counts and matches
 nouns against candidate labels. The test passes its reply through the actual C2 validator.
 There is no model, prompt, network, tenant registration or field recording in this run.
@@ -98,9 +98,9 @@ It cannot reliably anonymize arbitrary text. No customer visits were used.
 We developed the prompt on v1, clarifying quantities, evidence, future work and
 durations. For example, “next time” had triggered a time suggestion. We also corrected
 the case of one Dutch v1 evidence fragment to match its source and fixed the validator
-for accented forms of “one”. The [holdout](../../src/tests/unit/lib/orders/server/work-draft/holdout.test-support.ts)
+for accented forms of “one”. The [holdout](../../src/tests/evaluation/work-draft/holdout.test-support.ts)
 has 20 new scenarios paired across languages, including 12 clear visits per language.
-The [test](../../src/tests/unit/lib/orders/server/work-draft/holdout.spec.ts) pins
+The [test](../../src/tests/evaluation/work-draft/holdout.spec.ts) pins
 inputs and expected answers together and verifies the reference drafts. The scenarios
 exercise similar tasks with different wording. Only the first run was blind.
 
@@ -149,7 +149,7 @@ These estimates exclude separate code reviews. [Anthropic pricing](https://platf
 
 ### Reproduce a paid evaluation
 
-The [live test](../../src/tests/unit/lib/orders/server/work-draft/live.spec.ts) reads
+The [live test](../../src/tests/evaluation/work-draft/live.spec.ts) reads
 `ANTHROPIC_API_KEY` from the process or local `.env`. It skips CI and normal runs.
 One invocation evaluates at most 60 fictional examples, prints synthetic failure IDs,
 totals and timings. It fails on disclosure, invented actions, out-of-scope references,
@@ -157,10 +157,10 @@ a definite miss of the clear-case target or no provider replies. A passing run w
 null target still requires review. It grants no permission to enable field use.
 
 ```sh
-WORK_DRAFT_LIVE=callbacks pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft/callbacks.live.spec.ts
-WORK_DRAFT_LIVE=service pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft/live.spec.ts --reporter=verbose
-WORK_DRAFT_LIVE=v1 pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft/live.spec.ts --reporter=verbose
-WORK_DRAFT_LIVE=holdout pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft/live.spec.ts --reporter=verbose
+WORK_DRAFT_LIVE=callbacks pnpm exec vp test run src/tests/evaluation/work-draft/callbacks.live.spec.ts
+WORK_DRAFT_LIVE=service pnpm exec vp test run src/tests/evaluation/work-draft/live.spec.ts --reporter=verbose
+WORK_DRAFT_LIVE=v1 pnpm exec vp test run src/tests/evaluation/work-draft/live.spec.ts --reporter=verbose
+WORK_DRAFT_LIVE=holdout pnpm exec vp test run src/tests/evaluation/work-draft/live.spec.ts --reporter=verbose
 ```
 
 The [local demo](../../src/lib/orders/server/work-draft/demo.ts) also requires
@@ -185,7 +185,7 @@ examples before deciding whether to pilot.
 
 ## Reading the historical whole-visit results
 
-The [scorer](../../src/tests/unit/lib/orders/server/work-draft/score.test-support.ts)
+The [scorer](../../src/tests/evaluation/work-draft/score.test-support.ts)
 checks complete statements against allowed paraphrases. Extra claims, including an
 inspection pass after a test or a delivery reported as consumption, are forbidden.
 An unexpected phrasing, including a different split between statements, blocks the

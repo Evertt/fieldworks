@@ -505,6 +505,21 @@ export default defineConfig({
 				},
 			},
 
+			// How well the assistant drafts: its scorers and datasets, and the paid live runs. Run by hand
+			// (`pnpm test:evaluation`), so there only when asked for, by name or by file.
+			...(process.argv.some((arg) => arg.includes("evaluation"))
+				? [
+						{
+							extends: "./vite.config.ts" as const,
+							test: {
+								name: "evaluation",
+								...serverSpecs,
+								include: ["src/tests/evaluation/**/*.spec.ts"],
+							},
+						},
+					]
+				: []),
+
 			{
 				// End-to-end: drives the app in a browser, against servers with fresh, seeded databases
 				// (see src/tests/e2e/global-setup.ts).

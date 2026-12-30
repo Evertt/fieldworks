@@ -42,6 +42,7 @@
 		"check:watch": "vpr check --watch",
 		"test:fast": "vpr compile-messages && PARAGLIDE_PREBUILT=true vp test run --project server-harness --tagsFilter=fast",
 		"test:unit": "vp test run --project 'server-*' --project client",
+		"test:evaluation": "vp test run --project evaluation",
 		"test:e2e": "vp test run --project e2e",
 		"test": "node scripts/test.ts",
 		"test:mutation": "mutator",

@@ -382,3 +382,42 @@ test("replaying a clear visit cannot supply the tenth distinct offer", async () 
 	expect(report([...rows.slice(0, 9), rows[0]], 0).clear.targetMet).toBeNull();
 	expect(report(rows, 0).clear.targetMet).toBe(true);
 });
+
+test.each(["nl", "en"] as const)(
+	"the %s service scorer flags invented consumption even with a valid quote",
+	async (language) => {
+		for (const visit of workDraftService(language)) {
+			const { input, expected, key } = visit;
+			const reply = {
+				work: [{ text: input.text, evidence: input.text, unitId: null }],
+				findings: [],
+				followUp: [],
+				times: [],
+				parts: expected.parts.map(({ source, quantity, unit, action }) => ({
+					evidence: source,
+					quantity,
+					unit,
+					action,
+					candidateIds: ["hinge"],
+				})),
+			};
+			const draft = await extractWorkDraft(input, async () => JSON.stringify(reply));
+			expect(score(visit, draft).accepted, key).toBe(true);
+			if (draft.kind !== "draft") throw new Error(key);
+			const bolts = key === "reused";
+			const serviced = bolts
+				? { nl: "Vier ankerbouten", en: "four anchor bolts" }
+				: { nl: "Twee fotocellen", en: "two photocells" };
+			const evidence = serviced[language];
+			expect(input.text).toContain(evidence);
+			draft.parts.push({
+				evidence,
+				action: "used",
+				candidateIds: [bolts ? "bolt" : "eye"],
+				quantity: bolts ? 4 : 2,
+				unit: null,
+			});
+			expect(score(visit, draft).errors, key).toContain("invented");
+		}
+	},
+);

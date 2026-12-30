@@ -1,6 +1,8 @@
 import type { WorkDraftInput } from "#lib/orders/server/work-draft/extract.ts";
-
-import { dutchExplanation, englishExplanation } from "./fake.test-support.ts";
+import {
+	dutchExplanation,
+	englishExplanation,
+} from "#unit/lib/orders/server/work-draft/fake.test-support.ts";
 
 type Language = WorkDraftInput["language"];
 
