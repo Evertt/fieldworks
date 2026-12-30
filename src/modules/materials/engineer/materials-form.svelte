@@ -7,10 +7,10 @@
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 	import { watch } from "runed";
-	import { onDestroy, tick, untrack } from "svelte";
+	import { onDestroy, tick } from "svelte";
 	import { toast } from "svelte-sonner";
 
-	import { lineItems, withoutValue } from "#lib/components/form/line-items.svelte.ts";
+	import { withoutValue } from "#lib/components/form/line-items.svelte.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
 	import { label } from "#lib/i18n/index.ts";
@@ -18,8 +18,8 @@
 
 	import { formatQuantity } from "../display.ts";
 	import { materialLabels } from "../labels.ts";
-	import { lineSnapshot } from "../line-snapshot.ts";
 	import { quantityStep } from "../model.ts";
+	import { MaterialLines, type SavedLine } from "./material-lines.svelte.ts";
 	import MaterialPicker from "./material-picker.svelte";
 	import {
 		checkFieldMaterials,
@@ -35,13 +35,7 @@
 		onoutside,
 	}: {
 		orderId: number;
-		lines: {
-			id: number;
-			materialId: number;
-			quantity: number;
-			locationId: number | null;
-			place: string | null;
-		}[];
+		lines: SavedLine[];
 		/** They looked for a part that isn't in the catalogue, by this name (empty: none typed). */
 		onoutside: (name: string) => void;
 	} = $props();
@@ -88,68 +82,21 @@
 	});
 	const defaultPlace = (id: string) =>
 		String(places.find((place) => inPlace(String(place.id), id) > 0)?.id ?? "");
-	let original = $state.raw(untrack(() => saved));
-	const baseline = $derived(lineSnapshot(original));
-	const lines = lineItems(() =>
-		original.map((line) => ({
-			id: String(line.id),
-			materialId: String(line.materialId),
-			quantity: line.quantity,
-			locationId: line.locationId ? String(line.locationId) : "",
-		})),
-	);
+	const lines = new MaterialLines(() => saved);
+	const { chosen, dirty, baseline, conflict } = $derived(lines);
 
 	const fields = $derived(saveMaterials.fields);
-	// Opening a search adds a blank row. It doesn't mean a part was used.
-	const chosen = $derived(lines.rows.filter((row) => row.materialId));
-	const dirty = $derived(
-		chosen.length !== original.length ||
-			chosen.some((row, i) => {
-				const was = original[i];
-				return (
-					row.id !== String(was.id) ||
-					row.materialId !== String(was.materialId) ||
-					row.quantity !== was.quantity ||
-					row.locationId !== String(was.locationId ?? "")
-				);
-			}),
-	);
 	// A suggestion still waiting for a choice is not a change the engineer can save.
 	const awaitingChoice = $derived(!dirty && choices.length > 0);
-	let refused = $state(false);
 	function restart() {
-		refused = false;
-		original = saved;
 		lines.restart();
 		suggestions.finishMaterials(false);
 	}
 
-	const latest = $derived(lineSnapshot(saved));
-	const conflict = $derived((baseline !== latest && dirty) || refused);
-
-	// Even a successful save can be followed by edits before the response reaches the phone.
-	let sent: typeof lines.rows = [];
 	function reconcile(accepted: boolean) {
 		if (!active) return;
-		if (accepted) suggestions.finishMaterials(true);
-		if (
-			sent.length !== saved.length ||
-			sent.some((row, i) => {
-				const stored = saved[i];
-				return (
-					row.materialId !== String(stored.materialId) ||
-					row.quantity !== stored.quantity ||
-					row.locationId !== String(stored.locationId ?? "")
-				);
-			})
-		)
-			return;
-		original = saved;
-		if (!accepted) suggestions.finishMaterials(true);
-		for (const row of lines.rows) {
-			const index = sent.findIndex((item) => item.key === row.key);
-			if (index !== -1) row.id = String(saved[index].id);
-		}
+		const stored = lines.reconcile();
+		if (accepted || stored) suggestions.finishMaterials(true);
 	}
 
 	const edit = visitForm({
@@ -182,7 +129,7 @@
 		discard: restart,
 	});
 	watch.pre(
-		() => baseline !== latest && !dirty && !saveMaterials.pending && !edit.uncertain(),
+		() => lines.outdated && !dirty && !saveMaterials.pending && !edit.uncertain(),
 		(reload) => {
 			if (reload) restart();
 		},
@@ -194,12 +141,12 @@
 	{@attach edit.register}
 	{...saveMaterials.enhance(async ({ submit }) => {
 		if (awaitingChoice || conflict || saveMaterials.pending > 1 || edit.uncertain()) return;
-		sent = $state.snapshot(lines.rows);
+		lines.sending();
 		if (await edit.save(submit)) {
 			await tick();
 			reconcile(true);
 			toast.success(m.materials_portal_saved());
-		} else if (fields.baseline.issues()?.length) refused = true;
+		} else if (fields.baseline.issues()?.length) lines.refuse();
 	})}
 	class="flex flex-col gap-4"
 >
@@ -228,7 +175,7 @@
 				{defaultPlace}
 				place={(id) =>
 					placesFor(id).find((item) => String(item.id) === id)?.name ?? m.materials_warehouse()}
-				add={(row) => lines.add(row)}
+				add={lines.add}
 				change={(key, quantity) => {
 					const line = chosen.find((item) => item.key === key);
 					if (line) line.quantity = quantity;
