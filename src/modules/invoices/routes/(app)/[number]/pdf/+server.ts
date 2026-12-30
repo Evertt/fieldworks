@@ -3,7 +3,7 @@ import type { RequestHandler } from "@sveltejs/kit";
 
 import { currentTenant } from "#lib/server/auth/index.ts";
 import { documentResponse } from "#modules/invoices/server/document-pdf.ts";
-import { loadInvoice } from "#modules/invoices/server/invoices.ts";
+import { loadInvoice } from "#modules/invoices/server/records.ts";
 
 /** The invoice as a PDF download; like its page, only for the tenant's own. */
 export const GET: RequestHandler<RouteParams<"/(app)/(modules)/invoices/[number]/pdf">> = async ({

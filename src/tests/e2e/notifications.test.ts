@@ -1,7 +1,6 @@
 /**
- * The bells in the office's header and the engineer portal's (`notification-bell.svelte`), in
- * SHLTR: a breakdown a customer reports puts a dot on the planner's bell, whose tray shows it and
- * clears the dot; an order the office assigns to the engineer puts a dot on theirs. Which entries
+ * The office's and planner's bells show the same notifications. A customer report puts a dot on
+ * both, and each links to its own order page. Assigning an order puts a dot on the engineer's bell. Which entries
  * ring whose bell, the read state and the tenant's limits are in the server spec
  * (`src/tests/unit/lib/server/notifications/notifications.spec.ts`).
  */
@@ -30,13 +29,7 @@ async function readTray(page: Page, steps: () => Promise<void> = async () => {})
 	await page.locator("[data-notification-tray]").waitFor({ state: "detached" });
 }
 
-test("a breakdown reported in the customer portal puts a dot on the office's bell; its tray shows it and clears the dot", async () => {
-	const { page } = app;
-	await app.go("/");
-	// What the seed left unread is seen first.
-	await readTray(page);
-	await expect.poll(() => dot(page).count()).toBe(0);
-
+async function reportBreakdown() {
 	const { page: customer } = await signedInPage(app, users.riedel);
 	try {
 		await customer.setViewportSize(mobileViewport);
@@ -64,21 +57,48 @@ test("a breakdown reported in the customer portal puts a dot on the office's bel
 		 where o.organization_id = ? order by o.id desc limit 1`,
 		[shltr.id],
 	);
+	return reported.number;
+}
 
-	// The live counts bring the dot, without a reload.
-	await dot(page).waitFor();
-	expect(await bell(page).getAttribute("aria-label")).toBe("Show notifications, 1 new");
-	await readTray(page, async () => {
-		const entry = page.locator("[data-notification][data-unread]");
-		await expect.poll(() => entry.count()).toBe(1);
-		expect(await entry.innerText()).toContain(reported.number);
-		expect(await entry.getByText("Customer report").count()).toBe(1);
+test.each([
+	{ shell: "office", home: "/", orders: "/orders" },
+	{ shell: "planner", home: "/planner", orders: "/planner" },
+])(
+	"the $shell bell links a new report to its order and keeps it read",
+	async ({ shell, home, orders }) => {
+		const { page } = app;
+		await app.go(home);
+		// What the seed left unread is seen first.
+		await readTray(page);
 		await expect.poll(() => dot(page).count()).toBe(0);
-	});
-	// Read: it stays read after a reload.
-	await app.go("/");
-	expect(await dot(page).count()).toBe(0);
-});
+		const number = await reportBreakdown();
+
+		// The live counts bring the dot, without a reload.
+		await dot(page).waitFor();
+		expect(await bell(page).getAttribute("aria-label")).toBe("Show notifications, 1 new");
+		await readTray(page, async () => {
+			const entry = page.locator("[data-notification][data-unread]");
+			await expect.poll(() => entry.count()).toBe(1);
+			expect(await entry.locator(`a[href="${orders}/${number}"]`).innerText()).toContain(number);
+			expect(await entry.getByText("Customer report").count()).toBe(1);
+			const activity = page
+				.locator('[data-slot="popover-content"]')
+				.getByRole("link", { name: "All activity" });
+			if (shell === "office") expect(await activity.getAttribute("href")).toBe("/activity");
+			else expect(await activity.count()).toBe(0);
+			await expect.poll(() => dot(page).count()).toBe(0);
+		});
+		if (shell === "planner") {
+			await page.locator('[data-tab="more"]').click();
+			await page.waitForURL("**/planner/more");
+			await bell(page).waitFor();
+			expect(await dot(page).count()).toBe(0);
+		}
+		// Read: it stays read after a reload.
+		await app.go(home);
+		expect(await dot(page).count()).toBe(0);
+	},
+);
 
 test("an order the office assigns to the engineer puts a dot on their bell in the portal", async () => {
 	const [lev] = await rows<{ id: number }>(

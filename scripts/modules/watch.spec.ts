@@ -31,6 +31,8 @@ describe("rerunsOn", () => {
 			false,
 		);
 		expect(rerunsOn("change", "src/lib/orders/extensions.ts")).toBe(true);
+		expect(rerunsOn("change", "src/lib/shells/customer/extensions.ts")).toBe(true);
+		expect(rerunsOn("unlink", "src/lib/shells/engineer/extensions.ts")).toBe(true);
 		expect(rerunsOn("add", "src/modules/sample/api/extensions.ts")).toBe(true);
 		expect(rerunsOn("change", "src/modules/sample/api/extensions.ts")).toBe(true);
 		expect(rerunsOn("change", "src/modules/sample/api/other.ts")).toBe(false);

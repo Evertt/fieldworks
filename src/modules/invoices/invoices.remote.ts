@@ -18,8 +18,8 @@ import { newInvoiceFields } from "./form/invoice-schema.ts";
 import { invoiceState, isEditable, lineAmount } from "./invoice.ts";
 import { form, query } from "./remote-functions.ts";
 import { billableFor, changedOrders } from "./server/billable.ts";
-import { listCreditNotes } from "./server/credit-notes.ts";
-import { createDraft, invoiceSummaries, loadInvoice } from "./server/invoices.ts";
+import { createDraft } from "./server/invoices.ts";
+import { invoiceSummaries, listCreditNotes, loadInvoice } from "./server/records.ts";
 import { invoice, invoiceLine } from "./server/schema.ts";
 
 /** The tenant's invoices with their customer, totals and credits, latest first. */

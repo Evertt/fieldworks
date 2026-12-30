@@ -1,23 +1,22 @@
 /**
- * The invoices themselves: making a draft from what can be billed (see `./billable.ts`), changing
- * it and its status, and loading an invoice with its totals, for its page and its PDF, or all of
- * them for the list and the receivables. The rules are in `../invoice.ts`; what credit notes do
- * the same way in `./documents.ts`.
+ * Changing invoices: making a draft from what can be billed (see `./billable.ts`), changing it, and
+ * issuing, paying and voiding it. Reading them is in `./records.ts`, the rules are in
+ * `../invoice.ts`, and what credit notes do the same way is in `./documents.ts`.
  */
-import { and, count, desc, eq, type SQL, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { currentDay } from "#lib/dates.ts";
 import { formatCents } from "#lib/i18n/index.ts";
+import type { OrderStatus } from "#lib/models.ts";
 import { can } from "#lib/orders/index.ts";
 import { transitionOrder } from "#lib/orders/server/index.ts";
-import { recordActivity, type Subject } from "#lib/server/activity/index.ts";
+import { recordActivity } from "#lib/server/activity/index.ts";
 import {
 	currentTenant,
 	idInTenant,
 	idsInTenant,
 	inTenant,
 	requireMember,
-	tenantJoin,
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { insertBatches, insertRows } from "#lib/server/db/parameters.ts";
@@ -27,11 +26,10 @@ import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { holdsCredit } from "../credit-note.ts";
-import { invoiceState, invoiceTotals } from "../invoice.ts";
 import { invoiceNumberFormat } from "../model.ts";
 import { alreadyBilled, changedOrders, linesFor } from "./billable.ts";
-import { creditsByInvoice, creditSummary, creditsOf } from "./credit-notes.ts";
 import { changing, draftById, loggedLine, logLines } from "./documents.ts";
+import { creditsOf, invoiceById, invoiceSubject } from "./records.ts";
 import { invoice, invoiceLine } from "./schema.ts";
 import { settingsOf } from "./settings.ts";
 import { recordPayment } from "./settlement.ts";
@@ -42,13 +40,6 @@ const invoiceNumbers: NumberTarget = {
 	table: invoice,
 	column: invoice.number,
 };
-
-/** How an invoice shows in the activity log. */
-export const invoiceSubject = (found: { id: number; number: string }): Subject => ({
-	type: "invoice",
-	id: found.id,
-	label: found.number,
-});
 
 /** The lines for a customer's chosen orders and items; refuses any that can't be billed. */
 async function billableLines(customerId: number, chosen: { orderIds: number[]; items: string[] }) {
@@ -122,101 +113,6 @@ export async function createDraft(input: {
 			note: m.invoices_created_note({ count: lines.length, amount: formatCents(total) }),
 		});
 		return { id: created.id, number };
-	});
-}
-
-/** One of the tenant's invoices with its customer, lines and totals, or a 404. */
-export async function loadInvoice(number: string, today = currentDay()) {
-	const found = orNotFound(
-		await db.query.invoice.findFirst({
-			where: and(eq(invoice.number, number), inTenant(invoice)),
-			with: {
-				customer: true,
-				lines: {
-					orderBy: (line, { asc }) => asc(line.id),
-					with: { order: { columns: { number: true, status: true } } },
-				},
-			},
-		}),
-		m.invoices_number_not_found({ number }),
-	);
-	const totals = invoiceTotals(found.lines, found.vatRate);
-	const credits = await creditsOf(db, [found.id]);
-	return {
-		invoice: { ...found, state: invoiceState(found, today) },
-		totals,
-		/** Its credit notes, oldest first, and what's left of it to pay and to credit. */
-		credits: {
-			notes: credits.map(({ id, number, status, issuedOn, settledOn, totals }) => ({
-				id,
-				number,
-				status,
-				issuedOn,
-				settledOn,
-				total: totals.total,
-			})),
-			...creditSummary(totals, credits, found.status),
-		},
-	};
-}
-
-/** The tenant's invoice by id (e.g. from a form), with its lines' orders; or a 404. */
-export async function invoiceById(tx: Transaction, id: number) {
-	return orNotFound(
-		await tx.query.invoice.findFirst({
-			where: idInTenant(invoice, id),
-			with: {
-				lines: {
-					columns: { id: true, orderId: true, amount: true, keptTotal: true },
-					orderBy: (line, { asc }) => asc(line.id),
-				},
-			},
-		}),
-		m.invoices_not_found(),
-	);
-}
-
-/**
- * The tenant's invoices (those `where` keeps, all when left out) with their customer, line count,
- * totals and state, and what their issued credit notes took off (negative) and left to pay;
- * latest first. The list and the dashboard's receivables share it.
- */
-export async function invoiceSummaries(where?: SQL) {
-	const lines = db
-		.select({
-			invoiceId: invoiceLine.invoiceId,
-			count: count().as("line_count"),
-			subtotal: sql<number>`sum(${invoiceLine.amount})`.as("subtotal"),
-		})
-		.from(invoiceLine)
-		.where(inTenant(invoiceLine))
-		.groupBy(invoiceLine.invoiceId)
-		.as("lines");
-	const rows = await db
-		.select({
-			id: invoice.id,
-			number: invoice.number,
-			status: invoice.status,
-			issuedOn: invoice.issuedOn,
-			dueOn: invoice.dueOn,
-			paidOn: invoice.paidOn,
-			vatRate: invoice.vatRate,
-			createdAt: invoice.createdAt,
-			customer: { id: customer.id, code: customer.code, name: customer.name },
-			lineCount: sql<number>`coalesce(${lines.count}, 0)`,
-			subtotal: sql<number>`coalesce(${lines.subtotal}, 0)`,
-		})
-		.from(invoice)
-		.innerJoin(...tenantJoin(customer, invoice.customerId))
-		.leftJoin(lines, eq(lines.invoiceId, invoice.id))
-		.where(and(inTenant(invoice), where))
-		.orderBy(desc(invoice.id));
-	const today = currentDay();
-	const credits = await creditsByInvoice();
-	return rows.map(({ subtotal, ...row }) => {
-		const totals = invoiceTotals([{ amount: subtotal }], row.vatRate);
-		const { credited, remaining } = creditSummary(totals, credits.get(row.id) ?? [], row.status);
-		return { ...row, state: invoiceState(row, today), ...totals, credited, remaining };
 	});
 }
 
@@ -376,6 +272,48 @@ const orderIdsOf = (found: { lines: { orderId: number | null }[] }) => [
 	...new Set(found.lines.flatMap((line) => (line.orderId ? [line.orderId] : []))),
 ];
 
+/** Refuses to issue while orders on the invoice aren't completed any more, naming them. */
+function refuseNotCompleted(orders: readonly { number: string; status: OrderStatus }[]) {
+	const undone = orders.filter((each) => !can("invoice", each.status)).map((each) => each.number);
+	if (undone.length) {
+		throw new Refused(
+			m.invoices_orders_not_completed({ count: undone.length, orders: undone.join(", ") }),
+		);
+	}
+}
+
+/** Refuses to issue while orders cost something else than the invoice's `lines` bill, naming them. */
+async function refuseChangedAmounts(lines: Awaited<ReturnType<typeof invoiceById>>["lines"]) {
+	const changed = await changedOrders(lines);
+	if (changed.length) {
+		throw new Refused(
+			m.invoices_orders_changed({
+				count: changed.length,
+				orders: changed.map((each) => each.number).join(", "),
+			}),
+		);
+	}
+}
+
+/** The orders a draft bills, once they may all be invoiced with it; refuses them otherwise. */
+async function ordersToInvoice(tx: Transaction, draft: Awaited<ReturnType<typeof invoiceById>>) {
+	const orderIds = orderIdsOf(draft);
+	if (!orderIds.length) return [];
+	const orders = await tx
+		.select({
+			id: order.id,
+			number: order.number,
+			status: order.status,
+			customerId: order.customerId,
+		})
+		.from(order)
+		.where(idsInTenant(order, orderIds));
+	refuseMoved(orders, draft);
+	refuseNotCompleted(orders);
+	await refuseChangedAmounts(draft.lines);
+	return orders;
+}
+
 /**
  * Issues (sends) a draft: it gets today's date, its due date and the tenant's current VAT rate,
  * and its orders become invoiced. Its lines keep the amounts they have, so it's refused while an
@@ -388,34 +326,9 @@ export async function issueInvoice(id: number) {
 		const found = await changing(tx, "invoice", id, "sent");
 		if (!found.lines.length) throw new Refused(m.invoices_add_before_issuing());
 
-		const orderIds = orderIdsOf(found);
-		if (orderIds.length) {
-			const orders = await tx
-				.select({
-					id: order.id,
-					number: order.number,
-					status: order.status,
-					customerId: order.customerId,
-				})
-				.from(order)
-				.where(idsInTenant(order, orderIds));
-			refuseMoved(orders, found);
-			const undone = orders.filter((o) => !can("invoice", o.status)).map((o) => o.number);
-			if (undone.length) {
-				throw new Refused(
-					m.invoices_orders_not_completed({ count: undone.length, orders: undone.join(", ") }),
-				);
-			}
-			// Priced inside the transaction, so nothing changes before its orders are invoiced.
-			const changed = await changedOrders(found.lines);
-			if (changed.length) {
-				throw new Refused(
-					m.invoices_orders_changed({
-						count: changed.length,
-						orders: changed.map((each) => each.number).join(", "),
-					}),
-				);
-			}
+		// Checked and priced inside the transaction, so nothing changes before they're invoiced.
+		const orders = await ordersToInvoice(tx, found);
+		if (orders.length) {
 			await transitionOrder(tx, { verb: "invoice", orders, note: invoiceNote(found) });
 		}
 

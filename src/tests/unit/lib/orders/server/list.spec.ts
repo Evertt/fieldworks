@@ -6,6 +6,7 @@
  */
 import { describe, expect, test } from "vite-plus/test";
 
+import { downloadPage } from "#lib/list-download.ts";
 import {
 	getOrderCustomerOptions,
 	getOrderEngineerOptions,
@@ -55,6 +56,14 @@ const anyUnitLike = `exists (select 1 from order_unit x join equipment u on u.id
 	or u.name like ?))`;
 
 describe("North's orders list", () => {
+	test("only download pages identify the organization for the spreadsheet", async () => {
+		const query = ordersQuery();
+		const table = await as(north.member, () => data(getOrders, query));
+		const sheet = await as(north.member, () => data(getOrders, downloadPage(query, 0)));
+		expect(table).not.toHaveProperty("organizationId");
+		expect(sheet).toHaveProperty("organizationId", northId);
+	});
+
 	test("pages through North's orders, newest first", { tags: "fast" }, async () => {
 		const numbers = (
 			await rows<{ number: string }>(
@@ -180,6 +189,20 @@ describe("North's orders list", () => {
 		expect(expected.map((row) => row.number)).toContain(last.number);
 		const found = await listed({ sort: [{ id: "equipment", desc: false }] });
 		expect(found.numbers).toEqual(expected.map((row) => row.number));
+	});
+
+	test("the search finds a customer's orders by their code, alone or with their name", async () => {
+		const [own, other] = await rows<{ code: string; name: string }>(
+			`select c.code, c.name from "order" o join customer c on c.id = o.customer_id
+			 where o.organization_id = ? group by c.id order by count(*) desc, c.code limit 2`,
+			[northId],
+		);
+		const filters = { customer: [own.code] };
+		const { rowCount } = await listed({ filters });
+		expect(rowCount).toBeGreaterThan(0);
+		expect((await listed({ filters, q: own.code })).rowCount).toBe(rowCount);
+		expect((await listed({ filters, q: `${own.name} ${own.code}` })).rowCount).toBe(rowCount);
+		expect((await listed({ filters, q: other.code })).rowCount).toBe(0);
 	});
 
 	test("the customer filter finds North's customers by name or code, at most 20, most orders first", async () => {

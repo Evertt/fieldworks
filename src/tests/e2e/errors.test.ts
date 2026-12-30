@@ -1,13 +1,11 @@
 /**
- * What a crash does to a page, made on purpose with the crash switch (`#lib/errors/crash-switch.ts`,
- * built into the e2e build only): a page that fails once loads again by itself, with a toast; one
- * that keeps failing says so inside the shell, with Try again; a module's part that fails shows its
- * card while the page around it works. (Which errors reset by themselves, and when, is
- * `classify.spec.ts`'s and `error-boundary.svelte.spec.ts`'s.)
+ * Recovery after a failed query or a render error. The e2e-only crash switch
+ * (`#lib/errors/crash-switch.ts`) makes a page or a module's part throw on demand.
+ * See `classify.spec.ts` and `error-boundary.svelte.spec.ts` for which errors retry and when.
  */
 import { describe, expect, test } from "vite-plus/test";
 
-import { organizations, useApp, value } from "./app.ts";
+import { isRemote, organizations, useApp, value } from "./app.ts";
 
 const app = useApp();
 
@@ -38,16 +36,57 @@ const greeting = () => app.page.getByRole("heading", { level: 1, name: /^Good / 
 const failed = () => app.page.locator('[data-error-kind="unknown"]');
 
 describe("a page that crashes", () => {
-	test("once loads again by itself, with a toast", async () => {
-		await app.go("/orders");
-		await crash("page:dashboard", 1);
+	async function expectAutomaticRecovery() {
 		await app.expectingErrors(async () => {
 			await openDashboard();
 			await app.toast(resetToast);
 			await greeting().waitFor();
 		});
-
 		expect(await failed().count()).toBe(0);
+	}
+
+	test("once loads again by itself, with a toast", async () => {
+		await app.go("/orders");
+		await crash("page:dashboard", 1);
+		await expectAutomaticRecovery();
+	});
+
+	test("a failed dashboard query retries once even when the shell is slow", async () => {
+		const { page } = app;
+		await app.go("/orders");
+		// Keep a layout query pending until the dashboard retries. This ordering
+		// used to send the dashboard into a loop of requests.
+		const retried = Promise.withResolvers<void>();
+		let reads = 0;
+		await page.route(
+			(url) => isRemote(url.href, "getTheme"),
+			async (route) => {
+				await retried.promise;
+				await route.continue();
+			},
+		);
+		await page.route(
+			(url) => isRemote(url.href, "getDashboard"),
+			async (route) => {
+				reads++;
+				if (reads === 1) {
+					await route.fulfill({
+						status: 500,
+						json: { type: "error", error: { message: "Dashboard unavailable" } },
+					});
+				} else {
+					await route.continue();
+					retried.resolve();
+				}
+			},
+		);
+		try {
+			await expectAutomaticRecovery();
+			expect(reads).toBe(2);
+		} finally {
+			retried.resolve();
+			await page.unrouteAll({ behavior: "wait" });
+		}
 	});
 
 	test("again and again says so inside the shell; Try again loads it once it works", async () => {

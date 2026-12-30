@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test";
 
 import { createInvoice, getInvoice } from "#modules/invoices/invoices.remote.ts";
-import { completeWork } from "#routes/(field)/my/portal.remote.ts";
+import { completeWork } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import { saveTravelDay } from "#unit/lib/orders/server/travel.test-support.ts";
 import { as, data, north, rows, submit } from "#unit/lib/server/harness/index.ts";
 import { drawn } from "#unit/signature.test-support.ts";

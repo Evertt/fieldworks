@@ -8,8 +8,11 @@ import {
 	getWeek,
 	myWeek,
 } from "#modules/workforce/workforce.remote.ts";
-import { getMyJourney } from "#routes/(field)/my/journey.remote.ts";
-import { checkAssistedTime, saveAssistedTime } from "#routes/(field)/my/portal.remote.ts";
+import {
+	checkAssistedTime,
+	saveAssistedTime,
+} from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
+import { getMyJourney } from "#routes/(mobile)/(engineer)/my/journey.remote.ts";
 import { travelProposal } from "#unit/lib/orders/server/travel.test-support.ts";
 import {
 	as,

@@ -32,9 +32,34 @@ export function firstRefusedStep(paths: readonly (readonly (string | number)[])[
 	return steps.length ? Math.min(...steps) : undefined;
 }
 
-/** The furthest step someone may go to: the first that isn't complete yet, or the last. */
-export function reachableStep(complete: Record<OrderStep, boolean>) {
-	const first = orderSteps.findIndex((step) => !complete[step]);
+/** What the steps' own rules look at. */
+export interface StepAnswers {
+	customer: boolean;
+	/** Whether the customer has sites to choose from. */
+	hasSites: boolean;
+	site: boolean;
+	type: boolean;
+	description: string | null | undefined;
+}
+export type MissingAnswer = "customer" | "site" | "type" | "work";
+
+/**
+ * What each step still needs before the next one, if anything: the one rule for how far someone may
+ * go and for what the step says it needs.
+ */
+export function missingAnswers(answers: StepAnswers): Record<OrderStep, MissingAnswer | undefined> {
+	const place = answers.hasSites && !answers.site ? "site" : undefined;
+	return {
+		contact: answers.customer ? place : "customer",
+		order: answers.type ? undefined : "type",
+		work: answers.description?.trim() ? undefined : "work",
+		extra: undefined,
+	};
+}
+
+/** The furthest step someone may go to: the first that still needs an answer, or the last. */
+export function reachableStep(missing: ReturnType<typeof missingAnswers>) {
+	const first = orderSteps.findIndex((step) => missing[step]);
 	return first === -1 ? orderSteps.length : first + 1;
 }
 

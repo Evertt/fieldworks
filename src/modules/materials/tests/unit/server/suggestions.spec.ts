@@ -1,7 +1,7 @@
 /** The material picker on the engineer's sixteen-door inspection. */
 import { beforeAll, expect, test } from "vite-plus/test";
 
-import { getSuggestedMaterials } from "#modules/materials/portal/field-materials.remote.ts";
+import { getSuggestedMaterials } from "#modules/materials/engineer/materials.remote.ts";
 import {
 	as,
 	call,

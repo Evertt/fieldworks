@@ -2,8 +2,8 @@
  * What `<RoleSwitcher>` shows: the SHLTR demo's four roles (`demoRoles`, as the login page's
  * buttons have them), the shell each lands in, where that shell starts (`shells[shell].home`, read
  * from the app, so it can't drift), and in plain words what the role can and can't do there. The
- * words are written from the shell's pages (`src/routes/(app)`, `(field)/my`,
- * `(customer)/portal`); the shells themselves are `#lib/auth/shells.ts`. The words are message
+ * words are written from the shell's pages (`src/routes/(app)`, `(mobile)/(engineer)/my`,
+ * `(mobile)/(customer)/portal`); the shells themselves are `#lib/auth/shells.ts`. The words are message
  * functions, read where they are shown.
  */
 import { type ShellName, shells } from "#lib/auth/shells.ts";

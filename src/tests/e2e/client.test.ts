@@ -61,7 +61,9 @@ async function scan(page: Page, token: string) {
 describe("the customer portal", () => {
 	test("signing in lands on their open orders, also the reports not accepted yet", async () => {
 		expect(app.path()).toBe("/portal");
-		await expect.poll(() => app.page.locator("header").innerText()).toContain("Riedel B.V.");
+		await expect
+			.poll(() => app.page.locator("[data-app-bar]").innerText())
+			.toContain("Riedel B.V.");
 		const open = await cardsIn("Open orders");
 		// The seed has two not accepted yet, one accepted and one rejected lately; another file on
 		// this worker may have accepted, rejected or reported some meanwhile. The engineer
@@ -361,13 +363,16 @@ describe("reporting a breakdown", () => {
 		const units = await rows<{ id: number }>(`select id from equipment where location_id = ?`, [
 			location.id,
 		]);
-		const offered = await app.page
-			.getByLabel("Unit")
-			.locator("option:not([value=''])")
-			.evaluateAll((options) =>
-				options.map((option) => Number((option as HTMLOptionElement).value)),
-			);
+		// The URL can change before the report has loaded the location's units.
 		const byId = (a: number, b: number) => a - b;
-		expect(offered.toSorted(byId)).toEqual(units.map((unit) => unit.id).toSorted(byId));
+		const offered = () =>
+			app.page
+				.getByLabel("Unit")
+				.locator("option:not([value=''])")
+				.evaluateAll((options) =>
+					options.map((option) => Number((option as HTMLOptionElement).value)),
+				)
+				.then((ids) => ids.toSorted(byId));
+		await expect.poll(offered).toEqual(units.map((unit) => unit.id).toSorted(byId));
 	});
 });

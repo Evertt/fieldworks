@@ -9,6 +9,7 @@
 	import favicon from "#lib/assets/favicon.svg";
 	import ProgressBar from "#lib/components/progress-bar.svelte";
 	import { keepPush } from "#lib/notifications/push.ts";
+	import AppToaster from "#lib/shells/app-toaster.svelte";
 	import { dismissSplash } from "#lib/splash.ts";
 	import ThemeProvider from "#lib/themes/theme-provider.svelte";
 	import { getMode, getTheme } from "#lib/themes/theme.remote.ts";
@@ -19,7 +20,6 @@
 	import AppNavigation from "../mobile/app-navigation.svelte";
 	import AppTouch from "../mobile/app-touch.svelte";
 	import type { LayoutProps } from "./$types";
-	import AppToaster from "./app-toaster.svelte";
 
 	import "./layout.css";
 	import { takeNewVersion, tookNewVersion } from "./new-version.ts";
@@ -75,8 +75,8 @@
 	/>
 	{#if __MOBILE_BACKEND__}<AppNavigation /><AppTouch /><AppBars /><AppMotion />{/if}
 	{@render children()}
-	<!-- The portals show their own, in their phone (`phone-frame.svelte`). -->
-	{#if !page.route.id?.startsWith("/(field)/") && !page.route.id?.startsWith("/(customer)/")}
+	<!-- The planner and both portals show their own toaster in `phone-frame.svelte`. -->
+	{#if !page.route.id?.startsWith("/(mobile)/")}
 		<AppToaster />
 	{/if}
 </ThemeProvider>

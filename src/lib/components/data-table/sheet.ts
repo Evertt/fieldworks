@@ -19,12 +19,6 @@ export interface ListSheet {
 
 export const [getListSheet, setListSheet, hasListSheet] = createContext<ListSheet>();
 
-/** Beside a customer's name: their code, which other systems know them by. */
-export const customerCode: SheetColumn = {
-	label: m.common_table_customer_code,
-	value: (row: { customer: { code: string } }) => row.customer.code,
-};
-
 /** What this reads of a column (one of TanStack's). */
 interface SheetSource {
 	id: string;

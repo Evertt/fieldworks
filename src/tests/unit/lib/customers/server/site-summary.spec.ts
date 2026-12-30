@@ -21,7 +21,7 @@ import {
 	getPortalSite,
 	getPortalSiteOverview,
 	getPortalSiteReport,
-} from "#routes/(customer)/portal/sites/sites.remote.ts";
+} from "#routes/(mobile)/(customer)/portal/sites/sites.remote.ts";
 import {
 	as,
 	call,

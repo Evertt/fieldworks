@@ -7,8 +7,9 @@
  * uses is moved, renamed or removed, takes other arguments or answers in another shape), and keep
  * the server answering both. Raise `OLDEST_APP_API` only once the new app is in everyone's store.
  */
-export const APP_API = 1;
-export const OLDEST_APP_API = 1;
+// The pre-release build moved the portals together. Version 1 calls the old remote ids.
+export const APP_API = 2;
+export const OLDEST_APP_API = 2;
 
 /** The request header with the app's number; a browser sends none. */
 export const APP_API_HEADER = "x-app-api";

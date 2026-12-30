@@ -113,8 +113,8 @@ async function items(menu: Locator) {
 }
 
 /**
- * Who the page shows signed in: the sidebar's footer in the office, the header in the engineer
- * portal, the More tab in the customer portal.
+ * Who the page shows signed in: the sidebar's footer in the office, the app bar's menu in the
+ * engineer portal, the More tab in the customer portal.
  */
 async function shownUser(role: Role) {
 	const { page } = app;
@@ -123,7 +123,11 @@ async function shownUser(role: Role) {
 		await openMoreTab(page);
 		return page.locator("[data-more-account]").innerText();
 	}
-	return page.locator("header").first().innerText();
+	const menu = await openFieldMenu(page);
+	const shown = await menu.innerText();
+	await page.keyboard.press("Escape");
+	await menu.waitFor({ state: "detached" });
+	return shown;
 }
 
 /**
@@ -231,7 +235,7 @@ describe("with DEMO_SIGN_IN, in SHLTR", () => {
 
 	test("from the office to the engineer portal, as Lev", async () => {
 		await switchTo("office", "Planner", "Engineer");
-		expect(await app.page.locator("header").first().innerText()).toContain(shltr.name);
+		expect(await shownUser("Engineer")).toContain(shltr.name);
 	});
 
 	test("from the engineer portal in the desk's phone frame to the customer portal", async () => {

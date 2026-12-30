@@ -67,7 +67,7 @@ de voorraad niet twee keer kan opraken. Annuleren doet het omgekeerde, `giveBack
 en `releaseStock()`. De shop leest de tabellen van die modules alleen via hun mappen `api/`. Elke
 wijziging wordt gelogd bij de klant.
 
-De pagina's van de shop in het portaal zijn de ingang `portal` van het manifest en de routes in de
+De pagina's van de shop in het portaal zijn de ingang `customer` van het manifest en de routes in de
 groep `(customer)` (`/parts-shop/portal`). De queries gebruiken de set van de module voor klanten,
 waarvan de handlers alles beperken met `currentCustomer()`, zodat een klant alleen zijn eigen
 bestellingen kan zien.

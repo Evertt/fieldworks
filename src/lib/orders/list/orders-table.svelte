@@ -15,7 +15,7 @@
 
 	import { points } from "../extensions.ts";
 	import { assignEngineer, changeStatus, deleteOrders } from "./bulk-actions.ts";
-	import { columns, type OrderRow } from "./columns.ts";
+	import { orderColumns, type OrderRow } from "./columns.ts";
 	import {
 		getOrderCustomerOptions,
 		getOrderEngineerOptions,
@@ -52,8 +52,8 @@
 		list,
 		first: () => orders,
 		fetch: getOrders,
-		columns: withModuleTableColumns<OrderRow, (typeof columns)[number]>(
-			columns,
+		columns: withModuleTableColumns<OrderRow, ReturnType<typeof orderColumns>[number]>(
+			orderColumns(),
 			list.moduleColumns,
 		),
 		// Newest first: the default the server has too.

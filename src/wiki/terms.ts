@@ -169,7 +169,7 @@ const ownTerms = {
 		title: m.wiki_term_plannerpages,
 		text: m.wiki_term_plannerpages_text,
 		pages: ["start/roles-and-shells"],
-		source: "src/routes/(planner)/planner/planner.remote.ts",
+		source: "src/routes/(mobile)/(planner)/planner/planner.remote.ts",
 	},
 	engportal: {
 		title: m.wiki_term_engportal,

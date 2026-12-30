@@ -9,11 +9,11 @@
 	import { watch } from "runed";
 
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
-	import type { FollowUpDraft } from "#lib/portal/extensions.ts";
-	import { signedRows, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
+	import type { FollowUpDraft } from "#lib/shells/engineer/extensions.ts";
+	import { signedRows, watchSignedWork } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
-	import FieldChecklist from "../../portal/field-checklist.svelte";
-	import { getFieldChecklists } from "../../portal/field-checklists.remote.ts";
+	import FieldChecklist from "../../engineer/checklist.svelte";
+	import { getFieldChecklists } from "../../engineer/checklists.remote.ts";
 
 	let {
 		number,

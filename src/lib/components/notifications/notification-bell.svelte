@@ -34,6 +34,7 @@
 		allHref,
 		href,
 		boundary,
+		markedUpTo = $bindable(0),
 	}: {
 		/** The dot's count, as the shell's live query (or refreshed query) answers it. */
 		unread: UnreadNotifications | undefined;
@@ -52,11 +53,14 @@
 		 * phone frame.
 		 */
 		boundary?: () => Element | null;
+		/**
+		 * The newest entry marked seen here: the dot waits for a newer one. A shell whose bell comes and
+		 * goes with its pages keeps it, as its count isn't read again until something changes.
+		 */
+		markedUpTo?: number;
 	} = $props();
 
 	let tray = $state<{ entries: Entry[]; lastSeen: number } | null>(null);
-	/** The newest entry this page marked seen: the dot waits for a newer one. */
-	let markedUpTo = $state(0);
 
 	const dot = $derived(showsDot(unread, markedUpTo));
 	const count = $derived(dot && unread ? unreadLabel(unread.count) : null);

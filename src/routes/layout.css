@@ -206,7 +206,7 @@
 }
 
 /* What bars take at the foot of the screen, which notifications and a focused field keep clear of:
-   the tab bar (`routes/tab-bar.svelte`), which is as high as this says, and a bar over it
+   the tab bar (`lib/shells/tab-bar.svelte`), which is as high as this says, and a bar over it
    (`#lib/components/foot-bar.ts`). */
 :root {
 	--tab-bar-height: 0px;

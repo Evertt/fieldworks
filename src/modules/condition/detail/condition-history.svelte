@@ -107,7 +107,7 @@
 									<ul class="flex flex-wrap gap-1.5">
 										{#each defect.photos as photo, index (photo.id)}
 											{const src = $derived(
-												resolve("/(field)/(modules)/condition/photos/[id]", {
+												resolve("/(mobile)/(engineer)/(modules)/condition/photos/[id]", {
 													id: String(photo.id),
 												}),
 											)}

@@ -4,14 +4,12 @@
 	up or down (past the edge of its group, into the next) and a menu to edit or delete it.
 -->
 <script lang="ts">
-	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
-	import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
-	import { submitted } from "#lib/components/form/submitted.ts";
+	import MoveButtons from "#lib/components/form/move-buttons.svelte";
 
 	import { removePoint, shiftPoint } from "../templates.remote.ts";
 
@@ -37,22 +35,6 @@
 
 	let deleting = $state(false);
 	const remove = $derived(removePoint.for(String(point.id)));
-	const moves = $derived([
-		{
-			direction: "up" as const,
-			form: shiftPoint.for(`${point.id}-up`),
-			label: m.checklists_point_move_up({ number }),
-			icon: ArrowUpIcon,
-			disabled: first,
-		},
-		{
-			direction: "down" as const,
-			form: shiftPoint.for(`${point.id}-down`),
-			label: m.checklists_point_move_down({ number }),
-			icon: ArrowDownIcon,
-			disabled: last,
-		},
-	]);
 </script>
 
 <li class="flex items-start gap-3 py-2" data-point={point.id}>
@@ -62,26 +44,14 @@
 	<span class="min-w-0 flex-1 pt-0.5 text-sm">{point.text}</span>
 	{#if canChange}
 		<div class="flex shrink-0 items-center gap-1">
-			{#each moves as move (move.direction)}
-				<form
-					{...move.form.enhance(async ({ submit }) => {
-						await submitted(submit);
-					})}
-				>
-					<input {...move.form.fields.id.as("hidden", String(point.id))} />
-					<input {...move.form.fields.direction.as("hidden", move.direction)} />
-					<Button
-						type="submit"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={move.label}
-						title={move.label}
-						disabled={move.disabled || !!move.form.pending}
-					>
-						<move.icon />
-					</Button>
-				</form>
-			{/each}
+			<MoveButtons
+				form={(direction) => shiftPoint.for(`${point.id}-${direction}`)}
+				hidden={{ id: String(point.id) }}
+				{first}
+				{last}
+				up={m.checklists_point_move_up({ number })}
+				down={m.checklists_point_move_down({ number })}
+			/>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}

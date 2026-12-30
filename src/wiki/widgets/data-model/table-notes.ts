@@ -83,6 +83,8 @@ export const tableNotes: Record<string, () => string> = {
 	order_request: m.wiki_table_order_request,
 	order_signoff: m.wiki_table_order_signoff,
 	order_work: m.wiki_table_order_work,
+	work_draft_pilot_usage: m.wiki_table_work_draft_pilot_usage,
+	work_draft_pilot_event: m.wiki_table_work_draft_pilot_event,
 	order_site: m.wiki_table_order_site,
 	order_time: m.wiki_table_order_time,
 	order_time_return: m.wiki_table_order_time_return,

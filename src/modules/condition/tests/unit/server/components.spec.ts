@@ -10,7 +10,6 @@
  */
 import { describe, expect, test } from "vite-plus/test";
 
-import { getClientAttention } from "#modules/condition/client/client-condition.remote.ts";
 import {
 	findArticles,
 	getUnitComponents,
@@ -19,6 +18,7 @@ import {
 	saveComponent,
 } from "#modules/condition/components.remote.ts";
 import { getUnitCondition, recordCondition } from "#modules/condition/condition.remote.ts";
+import { getClientAttention } from "#modules/condition/customer/condition.remote.ts";
 import { componentArticles } from "#modules/condition/server/components.ts";
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {

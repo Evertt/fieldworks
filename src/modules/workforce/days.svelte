@@ -38,7 +38,7 @@
 		<a
 			class="font-medium underline underline-offset-4"
 			href={own
-				? resolve("/(field)/my/[number]", { number: visit.number })
+				? resolve("/(mobile)/(engineer)/my/[number]", { number: visit.number })
 				: resolve("/(app)/orders/[number]", { number: visit.number })}>{visit.number}</a
 		>
 	{:else}{m.workforce_order()}{/if}

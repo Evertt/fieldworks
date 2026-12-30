@@ -1,7 +1,7 @@
 <!--
 	@component
 	The checklists module's fact on a unit's page in the customer portal (`client.unit.facts`,
-	`#lib/client/extensions.ts`): its inspection status as a badge, and until when it's valid (or
+	`#lib/shells/customer/extensions.ts`): its inspection status as a badge, and until when it's valid (or
 	since when it isn't). Its completed inspections are its card's (`client.unit`).
 -->
 <script lang="ts">
@@ -9,7 +9,7 @@
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatDate } from "#lib/i18n/index.ts";
 
-	import { getClientUnitInspection } from "../../client/client-checklists.remote.ts";
+	import { getClientUnitInspection } from "../../customer/checklists.remote.ts";
 	import { inspectionStatusDisplay } from "../../display.ts";
 
 	let { serialNumber }: { serialNumber: string } = $props();

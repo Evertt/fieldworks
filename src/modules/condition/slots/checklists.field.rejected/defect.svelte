@@ -15,9 +15,14 @@
 	import FilterChips from "#lib/components/filter-chips.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
-	import { visitForm, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
+	import { visitForm, watchSignedWork } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
 	import { extentLabel } from "../../display.ts";
+	import {
+		getFieldPointDefect,
+		removeFieldPointPhoto,
+		saveFieldPointDefectForm,
+	} from "../../engineer/condition.remote.ts";
 	import { conditionLabels } from "../../labels.ts";
 	import {
 		type DefectIntensity,
@@ -31,11 +36,6 @@
 		extentPresets,
 	} from "../../nen2767.ts";
 	import { MAX_DEFECT_PHOTOS } from "../../photos.ts";
-	import {
-		getFieldPointDefect,
-		removeFieldPointPhoto,
-		saveFieldPointDefectForm,
-	} from "../../portal/field-condition.remote.ts";
 	import DefectPhotosPicker from "../../ui/defect-photos-picker.svelte";
 	import ScoreBadge from "../../ui/score-badge.svelte";
 
@@ -196,7 +196,7 @@
 			<ul class="flex flex-wrap gap-2" aria-label={m.condition_photos()}>
 				{#each data.photos as photo, index (photo.id)}
 					{const src = $derived(
-						resolve("/(field)/(modules)/condition/photos/[id]", {
+						resolve("/(mobile)/(engineer)/(modules)/condition/photos/[id]", {
 							id: String(photo.id),
 						}),
 					)}

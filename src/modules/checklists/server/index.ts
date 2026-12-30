@@ -27,8 +27,8 @@ import {
 	units,
 	workOrderParts,
 } from "#lib/orders/extensions.ts";
-import { arrivalFinding } from "#lib/portal/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
+import { arrivalFinding } from "#lib/shells/engineer/extensions.ts";
 import {
 	checkpoints as componentCheckpoints,
 	fieldPoints,

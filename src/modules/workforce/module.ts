@@ -10,6 +10,6 @@ export default defineModule({
 	description: m.workforce_description,
 	icon: CalendarClockIcon,
 	nav: { after: "engineers" },
-	field: { label: m.workforce_tab, icon: CalendarClockIcon },
+	engineer: { label: m.workforce_tab, icon: CalendarClockIcon },
 	subjects: workforceSubjects,
 });

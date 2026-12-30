@@ -63,6 +63,11 @@ what only it knows: its cell, label, search (`enableGlobalFilter`), and:
 - `getGroupingValue`, the value the URL has for the row when it isn't the cell's, e.g. a
   customer's code where the column shows the name. A set filter keeps the rows by it (in the
   browser), and the rows group by it (on the server too: `SqlColumns.group` is the same value).
+- A `customer` column is `customerColumn(column, { label, cell })` (`#lib/customers/index.ts`): the
+  customer's name, grouped and filtered by their code, with the code in the browser's search and the
+  spreadsheet. The list says its label and its cell; a server list's `search` names both columns.
+  Orders and equipment, core domains themselves, make their columns in a function (`orderColumns()`),
+  so nothing reads the customers' barrel while the files load.
 - `meta.none`, what its rows without a value are called (`m.common_unassigned`), for its filter's
   `none` option, if its filter takes `none`.
 - An enum's column is `column.enum()`, which also gives its filter's options (`meta.filterOptions`).
@@ -117,8 +122,10 @@ columns shown, and those that are never shown but searched by. It has the column
 `column.enum()` and `column.money()` (every amount's column) see to theirs, `meta.sheetValue` turns
 another value into text, a number or a day (a module's column always says so, `sheet`), and `meta.sheet`
 adds columns of what the cell has beside it (`[customerCode]`) or, `false`, leaves out one that repeats
-another. A server list fetches its rows for it in pages of `SHEET_PAGE`, which no cache keeps
-(`#lib/never-kept.ts`), and starts over if they change meanwhile (`allRows()`).
+another. Server lists reserve `SHEET_PAGE` (500 rows) for downloads. Keep this value compatible
+with installed apps. `downloadPage()` in `#lib/list-download.ts` sets it. Both caches skip these
+pages, and the server includes the organization so `allRows()` can stop on an organization switch.
+It retries if the total changes or the count of distinct rows disagrees with it.
 
 ## The page: `listQueries()`
 

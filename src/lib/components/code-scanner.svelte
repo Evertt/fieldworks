@@ -25,6 +25,7 @@
 		unavailable,
 		onread,
 		onclose,
+		action,
 		children,
 	}: {
 		formats: BarcodeFormat[];
@@ -36,6 +37,8 @@
 		unavailable: string;
 		onread: (codes: DetectedBarcode[]) => boolean;
 		onclose: () => void;
+		/** A button at the end of the header. */
+		action?: Snippet;
 		children: Snippet<[blocked: boolean, stop: () => void]>;
 	} = $props();
 
@@ -168,7 +171,8 @@
 		muted
 	></video>
 
-	<header class="relative z-10 flex items-center gap-2 px-2 pt-[calc(var(--safe-area-top)+0.5rem)]">
+	<!-- Over the viewfinder, whose shadow dims all around it. -->
+	<header class="relative z-20 flex items-center gap-2 px-2 pt-[calc(var(--safe-area-top)+0.5rem)]">
 		<Button
 			type="button"
 			variant="ghost"
@@ -179,7 +183,10 @@
 		>
 			<XIcon class="size-6" />
 		</Button>
-		<svelte:element this={heading} class="text-[1.0625rem] font-semibold">{title}</svelte:element>
+		<svelte:element this={heading} class="flex-1 text-[1.0625rem] font-semibold"
+			>{title}</svelte:element
+		>
+		{@render action?.()}
 	</header>
 
 	{#if blocked}

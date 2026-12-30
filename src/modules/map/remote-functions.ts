@@ -2,4 +2,4 @@
 import { moduleRemote } from "#lib/server/remote-functions.ts";
 
 export const { query, command } = moduleRemote("map");
-export const field = moduleRemote("map", "engineer");
+export const forEngineers = moduleRemote("map", "engineer");

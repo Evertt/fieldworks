@@ -12,6 +12,6 @@ export const forManagers = moduleRemote("checklists", "manager");
 export const forEngineers = moduleRemote("checklists", "engineer");
 /**
  * For the customer portal: a customer's contact reads their customer's checklists, inspection
- * statuses and work orders, at the sites they see (`client/client-checklists.remote.ts`).
+ * statuses and work orders, at the sites they see (`customer/client-checklists.remote.ts`).
  */
 export const forCustomers = moduleRemote("checklists", "customer");

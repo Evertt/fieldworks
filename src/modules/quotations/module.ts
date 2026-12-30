@@ -12,6 +12,6 @@ export default defineModule({
 	requires: ["materials"],
 	orderTypes: ["repair"],
 	nav: { after: "orders" },
-	portal: { label: m.quotations_title, icon: FilePenIcon },
+	customer: { label: m.quotations_title, icon: FilePenIcon },
 	subjects: quotationSubjects,
 });

@@ -6,7 +6,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { defineList, oneOf, searchedUrl } from "#lib/components/data-table/list-definition.ts";
 import { ordersList } from "#lib/orders/list/orders-list.ts";
-import { findRecords } from "#routes/(app)/search.remote.ts";
+import { findRecords } from "#routes/office/search.remote.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,

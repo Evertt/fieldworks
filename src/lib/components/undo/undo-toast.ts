@@ -17,7 +17,7 @@
  * still undoes the newest one (`undoNewest()`, see `undo-shortcut.svelte`). It's used once. After a
  * reload the shell shows the offers that still run again (`showOpenOffers()`).
  *
- * The command is the office shell's (`src/routes/(app)/undo.remote.ts`), which its layout hands
+ * The command is the office shell's (`src/routes/office/undo.remote.ts`), which its layout hands
  * over (`provideUndo()`): it refreshes the domains' records, which this folder doesn't name.
  * Without it, no toast offers Undo.
  */

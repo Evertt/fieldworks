@@ -6,10 +6,10 @@ import { parseProgram, propertiesOf, stringOf } from "./shared.ts";
 export interface Manifest {
 	/** The `id:` it states, if it states one as a string, to check against the folder. */
 	declaredId?: string;
-	/** Whether it has a `portal:` entry (its label and icon in the portal's navigation). */
-	declaresPortal?: boolean;
-	/** Whether it has a `field:` entry (its label and icon in the engineer portal's tab bar). */
-	declaresField?: boolean;
+	/** Whether it has a `customer:` entry (its label and icon in the customer portal's navigation). */
+	declaresCustomer?: boolean;
+	/** Whether it has an `engineer:` entry (its label and icon in the engineer portal's tab bar). */
+	declaresEngineer?: boolean;
 	/** Whether it has a `create:` entry (its label in the office's search). */
 	declaresCreate?: boolean;
 	/** The keys that name a page of the module's (`route:`, `settings:`), which `routes/` has instead. */
@@ -79,8 +79,8 @@ export function readManifest(source: string): Manifest {
 	const literals = "must be a list of string literals";
 	return {
 		declaredId: stringOf(keys.get("id")),
-		declaresPortal: keys.has("portal"),
-		declaresField: keys.has("field"),
+		declaresCustomer: keys.has("customer"),
+		declaresEngineer: keys.has("engineer"),
 		declaresCreate: keys.has("create"),
 		declaredPages: ["route", "settings"].filter((key) => keys.has(key)),
 		requires: read("requires", [], literalList, `requires ${literals}`),

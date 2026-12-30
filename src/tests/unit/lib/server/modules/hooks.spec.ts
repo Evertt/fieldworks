@@ -47,10 +47,19 @@ test("in a portal's group, any role gets through (the handler checks what it ser
 	const at = (id: string) => ({ route: { id } });
 	locals.tenant.roles = ["engineer"];
 	try {
-		expect(guarded(has, handler)(at("/(field)/(modules)/widgets/photos/[id]"))).toBe("served");
-		expect(guarded(has, handler)(at("/(customer)/(modules)/widgets/portal"))).toBe("served");
+		expect(guarded(has, handler)(at("/(mobile)/(engineer)/(modules)/condition/photos/[id]"))).toBe(
+			"served",
+		);
+		expect(guarded(has, handler)(at("/(mobile)/(customer)/(modules)/widgets/portal"))).toBe(
+			"served",
+		);
 		expect(statusOf(() => guarded(has, handler)(at("/(app)/(modules)/widgets")))).toBe(403);
-		expect(statusOf(() => guarded(lacks, handler)(at("/(field)/(modules)/gadgets/x")))).toBe(404);
+		expect(statusOf(() => guarded(has, handler)(at("/(mobile)/(planner)/(modules)/widgets")))).toBe(
+			403,
+		);
+		expect(
+			statusOf(() => guarded(lacks, handler)(at("/(mobile)/(engineer)/(modules)/gadgets/x"))),
+		).toBe(404);
 	} finally {
 		locals.tenant.roles = ["member"];
 	}

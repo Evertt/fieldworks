@@ -12,9 +12,8 @@ import { idInTenant, inTenant } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { creditNoteSubject, creditParent, remainingOfInvoice } from "./credit-notes.ts";
 import { changing } from "./documents.ts";
-import { invoiceSubject } from "./invoices.ts";
+import { creditNoteSubject, creditParent, invoiceSubject, remainingOfInvoice } from "./records.ts";
 import { creditNote, invoice } from "./schema.ts";
 import { settingsOf } from "./settings.ts";
 

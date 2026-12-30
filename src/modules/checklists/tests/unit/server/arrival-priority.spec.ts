@@ -1,8 +1,8 @@
 import { WORK_DRAFT_TENANTS } from "$app/env/private";
 import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 
-import { arrivalProviders } from "#routes/(field)/my/arrival.server.ts";
-import { getMyOrder, prioritizeFindings } from "#routes/(field)/my/portal.remote.ts";
+import { arrivalProviders } from "#routes/(mobile)/(engineer)/my/arrival.server.ts";
+import { getMyOrder, prioritizeFindings } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import {
 	as,
 	call,

@@ -6,8 +6,8 @@ test("reads literal lists and the flag", () => {
 	const source = `export default defineModule({ id: "b", requires: ["a"], enhances: ["c", "d"], alwaysOn: true });`;
 	expect(readManifest(source)).toEqual({
 		declaredId: "b",
-		declaresPortal: false,
-		declaresField: false,
+		declaresCustomer: false,
+		declaresEngineer: false,
 		declaresCreate: false,
 		declaredPages: [],
 		requires: ["a"],
@@ -66,11 +66,11 @@ test("refuses a nav that isn't a literal", () => {
 });
 
 test("reads the id, the portal entries and keys that name pages, at the call's top level", () => {
-	const source = `export default defineModule({\n\tid: \`a\`,\n\tportal: { label, icon },\n\tfield: { label, icon },\n\tsettings: x,\n\tsubjects: { route: y },\n});`;
+	const source = `export default defineModule({\n\tid: \`a\`,\n\tcustomer: { label, icon },\n\tengineer: { label, icon },\n\tsettings: x,\n\tsubjects: { route: y },\n});`;
 	expect(readManifest(source)).toMatchObject({
 		declaredId: "a",
-		declaresPortal: true,
-		declaresField: true,
+		declaresCustomer: true,
+		declaresEngineer: true,
 		declaresCreate: false,
 		declaredPages: ["settings"],
 	});

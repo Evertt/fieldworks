@@ -3,6 +3,7 @@
 	import KeyboardIcon from "@lucide/svelte/icons/keyboard";
 	import type { DetectedBarcode } from "barcode-detector/ponyfill";
 
+	import BugReportButton from "#lib/bug-reports/bug-report-button.svelte";
 	import CodeScanner from "#lib/components/code-scanner.svelte";
 	import { serverOrigin } from "#lib/server-origin.ts";
 
@@ -11,11 +12,14 @@
 	let {
 		unitPath,
 		onclose,
+		reports = false,
 	}: {
 		/** The page of the unit of a typed serial number, in the portal that scans. */
 		unitPath: (serialNumber: string) => string;
 		/** Leaves the scanner. */
 		onclose: () => void;
+		/** Whether a recording of a problem can be running: the app bar with its button isn't here. */
+		reports?: boolean;
 	} = $props();
 
 	let typing = $state(false);
@@ -55,6 +59,12 @@
 	onread={scan}
 	{onclose}
 >
+	<!-- It also keeps the recording when a code's page is loaded. -->
+	{#snippet action()}
+		{#if reports && !__MOBILE_BACKEND__}
+			<BugReportButton compact whileActive />
+		{/if}
+	{/snippet}
 	{#snippet children(blocked, stop)}
 		{#if typing || blocked}
 			<form

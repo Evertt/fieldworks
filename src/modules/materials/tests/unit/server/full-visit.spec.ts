@@ -8,19 +8,19 @@ import { getWorkCheck } from "#lib/orders/detail/work-check.remote.ts";
 import { getOrder, saveOrderTime } from "#lib/orders/remotes.ts";
 import { serveWorkOrder } from "#lib/orders/server/index.ts";
 import { workDraftProviders } from "#lib/orders/server/propose-work-draft.ts";
-import { VisitSuggestions } from "#lib/portal/visit-suggestions.svelte.ts";
+import { VisitSuggestions } from "#lib/shells/engineer/visit-suggestions.svelte.ts";
+import { saveFieldMaterials } from "#modules/materials/engineer/materials.remote.ts";
 import { lineSnapshot } from "#modules/materials/line-snapshot.ts";
-import { saveFieldMaterials } from "#modules/materials/portal/field-materials.remote.ts";
-import { getPortalOrder } from "#routes/(customer)/portal/client.remote.ts";
-import { followUp } from "#routes/(field)/my/follow-up.remote.ts";
+import { getPortalOrder } from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
 import {
 	completeWork,
 	getMyOrder,
 	saveWorkPerformed,
 	setOut,
 	startWork,
-} from "#routes/(field)/my/portal.remote.ts";
-import { proposeWorkPerformed } from "#routes/(field)/my/work-draft.remote.ts";
+} from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
+import { followUp } from "#routes/(mobile)/(engineer)/my/follow-up.remote.ts";
+import { proposeWorkPerformed } from "#routes/(mobile)/(engineer)/my/work-draft.remote.ts";
 import {
 	dutchExplanation,
 	fakeWorkDraftProvider,

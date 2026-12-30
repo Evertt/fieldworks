@@ -6,6 +6,7 @@
 // as its module loads, which SvelteKit's build does (analysing the routes) without the hooks that
 // install the polyfill, and Node before 26 has no Temporal of its own.
 import "temporal-polyfill/global";
+import { portalOf } from "#lib/auth/shells.ts";
 import type { ModuleId } from "#lib/modules/ids.ts";
 import { asSystem, requireModule } from "#lib/server/auth/index.ts";
 import { integrationTenant } from "#lib/server/auth/integrations.ts";
@@ -19,14 +20,13 @@ import { integrationTenant } from "#lib/server/auth/integrations.ts";
  * guards the module's remote functions: they refuse tenants without the module through the set
  * they're made with (`moduleRemote()` in `#lib/server/remote-functions.ts`).
  *
- * In the office's groups only office members get through. In a portal's (`(field)`, `(customer)`),
+ * In the office's groups only office members get through. In a portal's (`(engineer)`, `(customer)`),
  * whose shell the guard in `hooks.server.ts` already keeps to its own (and the office), any role
  * does: the module's handler checks what it serves itself, e.g. the condition module's photos of
  * defects with the access registry.
  */
 function guardModule(id: ModuleId, routeId: string | null | undefined) {
-	const portal = !!routeId && /^\/\((?:field|customer)\)\//.test(routeId);
-	requireModule(id, { anyRole: portal });
+	requireModule(id, { anyRole: portalOf(routeId) !== undefined });
 }
 
 /** A server `load` or request handler of module `id`'s route that refuses tenants without it first. */

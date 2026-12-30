@@ -11,11 +11,11 @@
 	import CircleUserIcon from "@lucide/svelte/icons/circle-user";
 
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
+	import AppearanceSwitchers from "#lib/shells/appearance-switchers.svelte";
+	import SignOutButton from "#lib/shells/sign-out-button.svelte";
 	import { useSidebar } from "#ui/sidebar";
 
-	import AppearanceSwitchers from "../appearance-switchers.svelte";
 	import { getViewAs } from "../demo.remote.ts";
-	import SignOutButton from "../sign-out-button.svelte";
 	import ViewAs from "../view-as.svelte";
 
 	const sidebar = useSidebar();

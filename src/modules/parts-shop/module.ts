@@ -18,7 +18,7 @@ export default defineModule({
 	enhances: ["checklists", "condition"],
 	nav: { after: "materials" },
 	// The catalogue, the cart and the checkout with Parts Credit, in the customer portal.
-	portal: {
+	customer: {
 		label: m.shop_portal_label,
 		icon: ShoppingCartIcon,
 	},

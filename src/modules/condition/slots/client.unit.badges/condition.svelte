@@ -1,7 +1,7 @@
 <!--
 	@component
 	The condition module's badge on a unit's page in the customer portal (`client.unit.badges`,
-	`#lib/client/extensions.ts`): its current score on NEN 2767's scale ("3 · Redelijk") and its
+	`#lib/shells/customer/extensions.ts`): its current score on NEN 2767's scale ("3 · Redelijk") and its
 	status by its condition, named as such beside the unit's own status, with the mark of what's
 	behind a planned one. Live by the unit: a condition recorded or a
 	component changed is logged on it.
@@ -9,7 +9,7 @@
 <script lang="ts">
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 
-	import { getClientUnitCondition } from "../../client/client-condition.remote.ts";
+	import { getClientUnitCondition } from "../../customer/condition.remote.ts";
 	import ScoreBadge from "../../ui/score-badge.svelte";
 	import StatusBadge from "../../ui/status-badge.svelte";
 

@@ -5,7 +5,7 @@ import {
 	materialsFound,
 	scannedMaterials,
 	SHOWN,
-} from "#modules/materials/portal/material-choice.ts";
+} from "#modules/materials/engineer/material-choice.ts";
 
 const materials = [
 	{ id: 1, name: "Door seal", sku: "MAT-0001" },

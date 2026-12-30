@@ -8,7 +8,7 @@
  * - `requireEngineer` (which has it) is used only in `src/lib/server/auth/` and by the gates
  *   (`src/lib/server/remote-functions.ts`), and named by the files of `namesRequireEngineer`;
  * - `engineer.userId` is read only there and by the office's account form (`src/lib/engineers/`);
- * - an engineer-gated file (in `src/routes/(field)/` or a module's `portal/`, or one that makes
+ * - an engineer-gated file (in `src/routes/(mobile)/(engineer)/` or a module's `engineer/`, or one that makes
  *   remote functions with `forEngineers`) reads orders only through the scope: no
  *   `order.engineerId`, no `inTenant(order)`, no `tenantJoin(order, …)`, no
  *   `idsInTenant(order, …)`, and `idInTenant(order, …)` only to write the order it found through
@@ -61,8 +61,8 @@ export function scopeBreaches(files: readonly SourceFile[]) {
 			found.push("engineer.userId");
 		}
 		const gated =
-			path.startsWith("src/routes/(field)/") ||
-			/^src\/modules\/[^/]+\/portal\//.test(path) ||
+			path.startsWith("src/routes/(mobile)/(engineer)/") ||
+			/^src\/modules\/[^/]+\/engineer\//.test(path) ||
 			/\bforEngineers\./.test(text);
 		if (gated) {
 			if (/\border\.engineerId\b/.test(text)) found.push("order.engineerId");
@@ -91,7 +91,7 @@ test("the app keeps to the scope", () => {
 	expect(files.map((file) => file.path)).toEqual(
 		expect.arrayContaining([
 			"src/lib/server/auth/engineer.ts",
-			"src/routes/(field)/my/portal.remote.ts",
+			"src/routes/(mobile)/(engineer)/my/engineer.remote.ts",
 		]),
 	);
 	expect(scopeBreaches(files)).toEqual([]);
@@ -109,7 +109,7 @@ test("currentEngineer() hands out neither the engineer's id nor their account", 
 describe("on made-up files", () => {
 	test("finds an engineer-gated file that scopes orders by hand", () => {
 		const portal = {
-			path: "src/modules/widgets/portal/field-widgets.remote.ts",
+			path: "src/modules/widgets/engineer/field-widgets.remote.ts",
 			source: `export const get = forEngineers.query(async () =>
 				db.select().from(order).where(and(inTenant(order), eq(order.engineerId, 3))));`,
 		};
@@ -121,7 +121,7 @@ describe("on made-up files", () => {
 
 	test("finds an order read by id or joined by hand in a portal folder", () => {
 		const helper = {
-			path: "src/routes/(field)/my/work.ts",
+			path: "src/routes/(mobile)/(engineer)/my/work.ts",
 			source: `const found = await db.query.order.findFirst({ where: idInTenant(order, input.id) });
 				db.select().from(orderUnit).innerJoin(...tenantJoin(order, orderUnit.orderId));
 				db.select().from(order).where(idsInTenant(order, [input.id]));`,
@@ -132,7 +132,7 @@ describe("on made-up files", () => {
 			`${helper.path}: idInTenant(order, …)`,
 		]);
 		const write = {
-			path: "src/routes/(field)/my/portal.remote.ts",
+			path: "src/routes/(mobile)/(engineer)/my/engineer.remote.ts",
 			source: `forEngineers.form(…); await tx.update(order).set(after).where(idInTenant(order, found.id));`,
 		};
 		expect(scopeBreaches([write])).toEqual([]);

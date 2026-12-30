@@ -189,7 +189,7 @@ refused takes the waiting change with it.
 | `src/lib/server/db/schema/undo.ts`                          | The tables `undo_step`, `deletion` and `deletion_row`                                 |
 | `src/lib/activity/undo.ts`                                  | The window's constants and `UndoOffer`                                                |
 | `src/lib/components/undo/*`                                 | Copied from `undo`: toast, ring button, shortcut                                      |
-| `src/routes/(app)/undo.remote.ts`                           | The `undo` command and what it refreshes; `getOpenOffers()`                           |
+| `src/routes/office/undo.remote.ts`                          | The `undo` command and what it refreshes; `getOpenOffers()`                           |
 | `src/lib/server/records.ts`                                 | `defineRemoval()`, which makes each removal an operation; `recordDelete`              |
 | `src/lib/orders/server/operations.ts`                       | `orderStatus`, `orderAssign`, `orderPlan`, `orderDelete`                              |
 | `src/lib/equipment/server/operations.ts`                    | `unitStatus`                                                                          |
@@ -204,7 +204,7 @@ from the log and hid deleted rows. New files: `git checkout undo -- <path>`. Cha
 
 | Task    | Copy, then adapt                                                                                                                                                    | To adapt                                                          |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 2       | `src/lib/activity/undo.ts`, `src/routes/(app)/undo.remote.ts`, the filter in `notifications.ts`, the `common_undo_*` messages in both languages                     | An offer instead of a token; refreshes for the other types        |
+| 2       | `src/lib/activity/undo.ts`, `src/routes/office/undo.remote.ts`, the filter in `notifications.ts`, the `common_undo_*` messages in both languages                    | An offer instead of a token; refreshes for the other types        |
 | 2, 4, 6 | From `undo.spec.ts`: window, own user only, changed since, bulk with skips, stock running short, tenant isolation                                                   | Other calls, the same expectations                                |
 | 3       | `src/lib/components/undo/*`, `activity-list.svelte`, `feed.ts`, `bulk-actions.ts`, `bulk-action-bar.svelte`, the shell's `+layout.svelte`, `equipment.undo.test.ts` | What can't be undone, open offers after a reload, closing a toast |
 | 4       | `status-cell.svelte`, `undoUpdates` in both `list/bulk-actions.ts`, `orders.undo.test.ts`                                                                           | Little                                                            |
@@ -305,7 +305,7 @@ tabblad gewijzigd…".
 
 - Create: `src/lib/server/undo/{operation,run,undo,operations}.ts`,
   `src/lib/server/db/schema/undo.ts`, `src/lib/equipment/server/operations.ts`,
-  `src/lib/activity/undo.ts`, `src/routes/(app)/undo.remote.ts`,
+  `src/lib/activity/undo.ts`, `src/routes/office/undo.remote.ts`,
   `src/tests/unit/lib/server/undo/{undo.spec,round-trip.test-support}.ts`
 - Modify: `src/lib/server/db/schema.ts`, `schema/infra.ts` (`activity.undoneAt: moment("undone_at")`),
   `src/lib/models.ts` (action `undone`), `src/lib/activity/subjects.ts` (its sentence),

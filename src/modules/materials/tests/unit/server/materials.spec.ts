@@ -9,6 +9,7 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 
 import { countStock, receiveStock } from "#modules/materials/detail/stock.remote.ts";
+import { getUsableMaterials } from "#modules/materials/engineer/materials.remote.ts";
 import { bulkDeleteMaterials } from "#modules/materials/list/material-list.remote.ts";
 import {
 	createMaterial,
@@ -16,7 +17,6 @@ import {
 	getMaterial,
 	updateMaterial,
 } from "#modules/materials/material.remote.ts";
-import { getUsableMaterials } from "#modules/materials/portal/field-materials.remote.ts";
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import {
 	as,

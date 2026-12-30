@@ -5,6 +5,7 @@
  * expired is invited again; a planner inviting or revoking; and that the members page has neither
  * the contacts nor their invitations. The server side of `src/tests/e2e/client.access.test.ts`.
  */
+import { APIError } from "better-auth/api";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
 import {
@@ -130,6 +131,17 @@ describe("inviting a contact to the portal", () => {
 				[shltrId, email],
 			),
 		).toEqual([{ invitation_id: "invitation-again", all_sites: 0, site_id: sites[0].id }]);
+	});
+
+	test("keeps no contact when better-auth refuses, and asks to try again if it doesn't say why", async () => {
+		const { id } = await vermeer();
+		const email = "refused@vermeerlogistiek.example";
+		vi.spyOn(auth.api, "createInvitation").mockRejectedValue(new APIError("BAD_REQUEST"));
+		const answer = await as(shltr.owner, () =>
+			submit(invitePortalContact, { customerId: String(id), email }),
+		);
+		expect(messages(answer)).toEqual(["That didn't work. Try again."]);
+		expect(await value(`select count(*) from portal_contact where email = ?`, [email])).toBe(0);
 	});
 
 	test("isn't a planner's: they see who has access, but can't invite or revoke", async () => {

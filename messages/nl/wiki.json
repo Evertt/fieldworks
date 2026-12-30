@@ -413,6 +413,8 @@
 	"wiki_table_order_work": "Het uitgevoerde werk volgens de monteurs.",
 	"wiki_table_order_signoff": "De handtekeningen van klant en monteur op een afgeronde opdracht.",
 	"wiki_table_order_site": "De vestiging die voor een opdracht is gekozen.",
+	"wiki_table_work_draft_pilot_usage": "Telt de voorstellen voor het werkverslag in de proef en hun tokengebruik, zonder bezoek of monteur.",
+	"wiki_table_work_draft_pilot_event": "Telt hoelang monteurs over een werkverslag deden, met en zonder voorstel.",
 	"wiki_table_manual_distance": "Afstanden die een monteur zelf invoert voor een zakelijke rit. Na 90 dagen vervallen ze.",
 	"wiki_table_order_time_return": "Een opgeslagen terugrit en de gekozen standplaats.",
 	"wiki_table_order_time": "Eén bezoek of dag van een monteur: werk, pauze, reistijd en meerwerk.",

@@ -132,12 +132,16 @@ describe("generateModules", () => {
 	test("puts the routes of every module in a group in one (modules) folder, and others apart", () => {
 		put("src/modules/other/module.ts", `export default { id: "other" };`);
 		put("src/modules/other/routes/(app)/+page.svelte");
-		put("src/modules/other/routes/(field)/(inner)/reports/+page.svelte");
+		put("src/modules/other/routes/(mobile)/(engineer)/(inner)/reports/+page.svelte");
 		generateModules(root);
 		expect(has("src/routes/(app)/(modules)/other/+page.svelte")).toBe(true);
 		expect(has("src/routes/(app)/(modules)/sample/+page.svelte")).toBe(true);
-		expect(read("src/routes/(field)/(inner)/(modules)/+layout.ts")).toContain("guardModuleRoute(");
-		expect(has("src/routes/(field)/(inner)/(modules)/other/reports/+page.svelte")).toBe(true);
+		expect(read("src/routes/(mobile)/(engineer)/(inner)/(modules)/+layout.ts")).toContain(
+			"guardModuleRoute(",
+		);
+		expect(has("src/routes/(mobile)/(engineer)/(inner)/(modules)/other/reports/+page.svelte")).toBe(
+			true,
+		);
 	});
 
 	test("refuses route files outside a group of the module's routes/", () => {

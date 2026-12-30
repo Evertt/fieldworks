@@ -30,6 +30,9 @@ before writing the code.
   (`#lib/components/form/first-problem.svelte.ts`), so end every form with it, or with
   `<FormActions>`, which stays in view while a long form scrolls. A field of more than one control
   marks the one to focus with `data-problem-focus`.
+- **Moving a row up or down** uses `<MoveButtons>` (`#lib/components/form/move-buttons.svelte`).
+  Supply the form for each direction, the row's hidden fields, `first`, `last` and both labels.
+  Name the item in each label and include its number if names can repeat.
 - **A button that prints the page** is a `<PrintButton>` (`#lib/components/print-button.svelte`), which
   the mobile app, where nothing prints, leaves out.
 - **A bar at the foot of the screen** takes `{@attach footBar}` (`#lib/components/foot-bar.ts`), so
@@ -64,14 +67,21 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`/`.add`, `.list.c
 - **A page's year** is a `<YearNav>` (`#lib/components/year-nav.svelte`): with `href` for one kept in
   the URL, read back with `askedYear()`, or with `bind:year`. A month is a `<MonthCalendar>`, whose
   counts are the server's `plannedPerDay(day)` (`#lib/orders/server`).
-- **A shell's chrome** is shared, never copied (`src/routes/`). The parts are:
+- **A shell's chrome** is shared, never copied (`src/lib/shells/` unless noted). The parts are:
   - `<BrandMark>` for the icon tile before its name;
   - `<AppearanceSwitchers>` for the language, theme and mode;
   - `<SearchDialog>` (`#lib/components/search-dialog.svelte`) for a header's search over everything
     (`/`, Ctrl+K), the office's and the wiki's;
   - `<SignOutButton>`, using the one `signOut` in `#lib/auth/session.remote.ts`;
   - `<NavSidebar>` for a sidebar's navigation;
-  - `<PhoneShell>` for the engineer's and the planner's phone pages (header, column);
+  - `<OrganizationChoices>` for switching organizations;
+  - `<PublicShell>` for sign-in and other public pages;
+  - `<PhoneFrame>` for the phone preview on a desktop and the full screen on a phone;
+  - `<PhoneShell>` for all three phone layouts. The role layout supplies tabs, actions and any banner,
+    and owns the live subscriptions. The shell places the frame, loading skeleton, toaster and tabs;
+  - `<AppBar>` first on phone pages, including module pages, except the full-screen QR scanner. Give it the page's title (its only
+    `<h1>`), optional subtitle and actions. Below a tab, supply `back={{ href, label }}` with a
+    working parent link. The installed app goes to the previous page when there is one;
   - `<PhoneLinks>` for a phone shell's list of pages to go to (the More tabs);
   - `<TabBar>` for the tabs at a phone shell's foot, the customer portal's too;
   - `getCurrentUser` (in `#lib/auth/session.remote.ts`) for who's signed in;
@@ -79,9 +89,9 @@ bulk })` in its `extensions.ts` (`<domain>.detail.main`/`.side`/`.add`, `.list.c
 
   `src/tests/unit/shell-chrome.spec.ts` checks these.
 
-  Their pages share `<PhoneHeading>` (the way back, number, title, an order's badges), `<FootAction>`
-  (what the page is for doing next), `<PhoneRows>` (the parts it leads on to, in the app), `<JobCard>` and
-  `<ContactButtons>`, beside it in `src/routes/`; `<SiteCard directions>` offers the way to a site.
+  Their pages share `<FootAction>` (what the page is for doing next), `<PhoneRows>`
+  (the parts it leads on to, in the app) and `<ContactButtons>`. Import `<JobCard>` and
+  `<WorkCard>` from `#lib/orders/components.ts`. `<SiteCard directions>` offers the way to a site.
 
 - **Where a role lands**, and which pages are its shell's, is `shellOf(roles)`
   (`#lib/auth/shells.ts`: `{ name, home, owns(routeId) }`, which the guard in `hooks.server.ts`
@@ -110,7 +120,7 @@ in one `$derived`.
 A list, in the browser or on the server, is built from these parts:
 
 - one `defineList()`, with `mode: "client"` for a small list loaded whole;
-- its columns from `withListColumns()`;
+- its columns from `withListColumns()`, a customer's with `customerColumn()`;
 - its table from `createServerTable()` or `createClientTable()`;
 - its page's shell `<ListLayout>`, with the toolbar `<ListToolbar>`;
 - its page's queries from `listQueries()`;
@@ -185,7 +195,7 @@ A full reload during creation doesn't restore a draft already being sent (see `f
   The toast's `updates` callback may return only queries the core `undo` command answers
   (`getOrders`, `getOrderFacets`, `getEquipmentList`, `getEquipmentFacets`). SvelteKit fails
   unanswered queries. Module lists follow `refreshOnActivity` (see "Staying live").
-- Add new core detail and list refreshes to `src/routes/(app)/undo.remote.ts` when adding a type or list.
+- Add new core detail and list refreshes to `src/routes/office/undo.remote.ts` when adding a type or list.
 - Another tab can still offer an undone change until expiry. The server refuses a second Undo.
 - A bulk command delayed over 30 seconds before its first write can return without a button.
 
@@ -237,7 +247,7 @@ is not found.
    `activity` table, a `v.picklist(loggedTypes)` input) imports the registry (an allow-list gives
    a reason per file);
 3. no hand-written module check (`subjectTypes(…)`) in a `*.remote.ts`;
-4. portal files (`(field)`, `(customer)`, a module's `portal/` and `client/`) never scope a table
+4. portal files (`(mobile)/(engineer)`, `(mobile)/(customer)`, a module's `engineer/` and `customer/`) never scope a table
    that has a rule by the tenant alone;
 5. `portal_contact` is looked up only in `server/auth/` and the portal-access feature;
 6. no literal `"owner"`/`"admin"` comparison outside the files that own roles (`isManager()`).

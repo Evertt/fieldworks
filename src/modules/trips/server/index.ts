@@ -3,11 +3,11 @@ import { and } from "drizzle-orm";
 import { accessRules } from "#lib/access/extensions.ts";
 import { reservations } from "#lib/engineers/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
-import { routeEndpoints } from "#lib/portal/extensions.ts";
 import { rows } from "#lib/server/access/rules.ts";
 import { engineersOwn } from "#lib/server/auth/index.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { entryAbout } from "#lib/server/notifications/rules.ts";
+import { routeEndpoints } from "#lib/shells/engineer/extensions.ts";
 
 import { assignedDepots } from "./depots.ts";
 import { crewReservations } from "./reservations.ts";

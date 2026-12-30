@@ -81,7 +81,8 @@ describe("in North", () => {
 		);
 		expect(room).toEqual([0, 0]);
 		await onPhone(page, async () => {
-			await page.reload();
+			// The server renders the band before the splash stops covering the board.
+			await app.go("/schedule");
 			await band.waitFor();
 			expect(await fitsWidth(page)).toBe(true);
 		});

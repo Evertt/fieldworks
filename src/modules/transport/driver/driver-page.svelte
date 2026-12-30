@@ -11,20 +11,27 @@
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
+	import SignaturePad from "#lib/components/form/signature-pad.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
 	import { formatTime } from "#lib/i18n/format.ts";
 	import { tripStatusDisplay } from "#modules/transport/display.ts";
 	import { transportLabels } from "#modules/transport/labels.ts";
 
 	import { arriveAtStop, getMyTrips, signProofOfDelivery } from "./driver.remote.ts";
-	import SignaturePad from "./signature-pad.svelte";
 
 	const trips = $derived(await getMyTrips());
 	refreshOnActivity(() => getMyTrips().refresh(), { types: ["transport_trip"] });
 
 	let signing = $state<number | null>(null);
 	let receiver = $state("");
-	let signature = $state<string | null>(null);
+	let signature = $state("");
+
+	/** Opens the proof of delivery at a stop, empty: another stop's signature isn't this one's. */
+	function startSigning(stopId: number) {
+		signing = stopId;
+		receiver = "";
+		signature = "";
+	}
 
 	async function arrive(stopId: number) {
 		if (await ran(arriveAtStop(stopId))) {
@@ -38,9 +45,12 @@
 		const ok = await ran(signProofOfDelivery({ stopId, name: receiver, signature }));
 		if (ok) {
 			toast.success(m.transport_driver_pod_done());
-			signing = null;
-			receiver = "";
-			signature = null;
+			// A receipt can arrive after the next recipient has started signing.
+			if (signing === stopId) {
+				signing = null;
+				receiver = "";
+				signature = "";
+			}
 			await getMyTrips().refresh();
 		}
 	}
@@ -49,15 +59,8 @@
 		`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
 </script>
 
-<svelte:head>
-	<title>{m.transport_driver_title()}</title>
-</svelte:head>
-
 <div class="mx-auto flex w-full max-w-md flex-col gap-4">
-	<div>
-		<h1 class="text-2xl font-semibold">{m.transport_driver_title()}</h1>
-		<p class="text-sm text-muted-foreground">{m.transport_driver_description()}</p>
-	</div>
+	<p class="text-sm text-muted-foreground">{m.transport_driver_description()}</p>
 
 	{#each trips as trip (trip.id)}
 		{const next = $derived(
@@ -120,8 +123,7 @@
 							<div class="flex flex-col gap-2 rounded-md border p-3">
 								<Label for="receiver">{m.transport_driver_receiver()}</Label>
 								<Input id="receiver" bind:value={receiver} autocomplete="name" />
-								<span class="text-sm">{m.transport_driver_signature()}</span>
-								<SignaturePad bind:value={signature} />
+								<SignaturePad bind:value={signature} label={m.transport_driver_signature()} />
 								<Button
 									onclick={() => sign(next.id)}
 									disabled={!signature || !receiver.trim()}
@@ -131,7 +133,7 @@
 								</Button>
 							</div>
 						{:else}
-							<Button onclick={() => (signing = next.id)} data-start-pod>
+							<Button onclick={() => startSigning(next.id)} data-start-pod>
 								{m.transport_driver_start_pod()}
 							</Button>
 						{/if}

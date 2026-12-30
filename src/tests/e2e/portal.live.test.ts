@@ -71,7 +71,7 @@ test("an open portal shows what the office assigns, changes and cancels, without
 		await page.getByText(description).waitFor();
 
 		// Back on the list, its cancellation takes it off their work.
-		await page.getByRole("link", { name: "My work" }).first().click();
+		await page.locator('[data-app-bar] [data-back="before"]').click();
 		await page.waitForURL((url) => url.pathname === "/my");
 		await card.first().waitFor();
 		await editOrder(office, number, async (form) => {

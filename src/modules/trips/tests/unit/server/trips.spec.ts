@@ -3,8 +3,8 @@ import { expect, test } from "vite-plus/test";
 import { approveProposals } from "#lib/orders/assistant/assistant.remote.ts";
 import { setColleagues } from "#lib/orders/server/index.ts";
 import { suggestSlot } from "#lib/orders/server/triage.ts";
-import { routeEndpoints } from "#lib/portal/extensions.ts";
 import { collect } from "#lib/server/extensions.ts";
+import { routeEndpoints } from "#lib/shells/engineer/extensions.ts";
 import {
 	acceptOffer,
 	closeTrip,
@@ -15,7 +15,7 @@ import {
 	offerHelp,
 	withdrawOffer,
 } from "#modules/trips/trips.remote.ts";
-import { getMyNotifications } from "#routes/(field)/notifications.remote.ts";
+import { getMyNotifications } from "#routes/(mobile)/(engineer)/notifications.remote.ts";
 import {
 	as,
 	call,

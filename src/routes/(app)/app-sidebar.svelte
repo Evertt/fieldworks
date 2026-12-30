@@ -7,11 +7,11 @@
 <script lang="ts">
 	import { getCurrentTenant } from "#lib/auth/session.remote.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
+	import NavSidebar from "#lib/shells/nav-sidebar.svelte";
 
-	import NavSidebar from "../nav-sidebar.svelte";
-	import { officeNav } from "./office-nav.ts";
+	import { officeNav } from "../office/office-nav.ts";
+	import { watchShell } from "../office/shell.remote.ts";
 	import OrganizationSwitcher from "./organization-switcher.svelte";
-	import { watchShell } from "./shell.remote.ts";
 	import UserMenu from "./user-menu.svelte";
 
 	const tenant = $derived(await getCurrentTenant());

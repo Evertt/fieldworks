@@ -78,20 +78,22 @@ describe("owns", () => {
 			.map(({ name }) => name);
 
 	test("knows the app's routes", () => {
-		expect(routeIds).toContain("/(field)/my");
-		expect(routeIds).toContain("/(customer)/portal");
-		expect(routeIds).toContain("/(customer)/(modules)/parts-shop/portal");
+		expect(routeIds).toContain("/(mobile)/(engineer)/my");
+		expect(routeIds).toContain("/(mobile)/(engineer)/(modules)/condition/photos/[id]");
+		expect(routeIds).toContain("/(mobile)/(planner)/planner");
+		expect(routeIds).toContain("/(mobile)/(customer)/portal");
+		expect(routeIds).toContain("/(mobile)/(customer)/(modules)/parts-shop/portal");
 		expect(routeIds).toContain("/q/[token]");
 	});
 
 	test("the engineer portal is the engineer's, and the office may open it too", () => {
-		const field = routeIds.filter((id) => id.startsWith("/(field)/"));
-		expect(field.length).toBeGreaterThan(0);
-		for (const id of field) expect(owners(id), id).toEqual(["office", "engineer"]);
+		const engineer = routeIds.filter((id) => id.startsWith("/(mobile)/(engineer)/"));
+		expect(engineer.length).toBeGreaterThan(0);
+		for (const id of engineer) expect(owners(id), id).toEqual(["office", "engineer"]);
 	});
 
 	test("the customer portal, a module's pages there too, is only the customer's", () => {
-		const portal = routeIds.filter((id) => id.startsWith("/(customer)/"));
+		const portal = routeIds.filter((id) => id.startsWith("/(mobile)/(customer)/"));
 		expect(portal.length).toBeGreaterThan(0);
 		for (const id of portal) expect(owners(id), id).toEqual(["customer"]);
 	});
@@ -102,7 +104,7 @@ describe("owns", () => {
 
 	test("every other page, and a path no route has, is only the office's", () => {
 		const others = routeIds.filter(
-			(id) => !/^\/\((?:field|customer)\)\//.test(id) && id !== "/q/[token]",
+			(id) => !/^\/\(mobile\)\/\((?:engineer|customer)\)\//.test(id) && id !== "/q/[token]",
 		);
 		for (const id of [...others, null]) expect(owners(id), String(id)).toEqual(["office"]);
 	});
@@ -180,6 +182,8 @@ describe("one way to a shell's home and the login page", () => {
 		[shellsFile]: "shellOf() itself",
 		"src/lib/server/auth/session.ts":
 			"the remote functions' gates: requireMember() refuses engineers and contacts, requireCustomer() all but contacts",
+		"src/lib/server/auth/customer.ts":
+			"which addresses may read an order's work order: a contact's account has to be one still",
 		"src/lib/server/bug-reports/upload.ts": "a customer's contact may not send bug reports",
 		"src/routes/invite/[key]/invite.remote.ts":
 			"accepting a contact's invitation links their account to the contact",

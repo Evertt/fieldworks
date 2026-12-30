@@ -7,7 +7,7 @@
 	import { page } from "$app/state";
 
 	import ErrorView from "../error-view.svelte";
-	import { dashboardHref } from "./office-nav.ts";
+	import { dashboardHref } from "../office/office-nav.ts";
 </script>
 
 <svelte:head>

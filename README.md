@@ -1,47 +1,52 @@
-# sv
+# Fieldworks
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Fieldworks is an app for field-service companies: a customer reports a breakdown, the office plans
+the work, an engineer does it and the office invoices it. Each company is an organization (a tenant)
+with its own data and its own choice of optional modules. It's built with SvelteKit, Svelte 5 and
+drizzle on SQLite, and runs on Cloudflare or Node.
 
-## Creating a project
+## Getting started
 
-If you're seeing this, you've probably already done this step. Congrats!
-
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
+Use Node 24 and [pnpm](https://pnpm.io) 12.9.1, the versions this checkout specifies.
 
 ```sh
-# recreate this project
-npx sv@1.1.0 create --template minimal --types ts --add vitest="usages:unit,component" tailwindcss="plugins:typography,forms" sveltekit-adapter="adapter:auto" drizzle="database:sqlite+sqlite:libsql" better-auth="demo:password" paraglide="languageTags:en,nl+demo:no" ai-tools="ide:claude-code,opencode,vscode,other+delivery:plugin+tools:mcp,svelte-code-writer,svelte-core-bestpractices,svelte-file-editor+mcpSetup:remote" experimental="features:async,remoteFunctions" --no-install ./
+pnpm install
+cp .env.example .env   # then set BETTER_AUTH_SECRET, e.g. from `openssl rand -base64 32`
+pnpm db:reset          # deletes local.db, builds it from the migrations and adds the demo data
+pnpm dev
 ```
 
-## Adding features
+Open http://localhost:5173 and sign in as one of the [demo users](#demo-login). For the demo's
+one-click sign-in, also set `DEMO_SIGN_IN=true` in `.env`.
 
-Add features to your project with `sv add`:
+## Your first change
 
-```sh
-npx sv add
-```
+1. **See the work.** Read [From report to invoice](src/wiki/pages/orders/report-to-invoice.md), the
+   main workflow, then follow an order through it in the demo.
+2. **Follow one save.** [What happens when you save](src/wiki/pages/internals/one-change.md) goes
+   from the form through the gate and the transaction to everyone who has the record open.
+3. **Get the overview.** [The system in diagrams](src/wiki/pages/internals/architecture.md) shows the
+   parts, and [Where files go](docs/agents/structure.md) says which folder a change belongs in.
+4. **Make the change.** [AGENTS.md](AGENTS.md) has the development rules and the checks before a
+   commit. Look in [the kit](docs/agents/kit.md) for the existing way to build a page, form, list or
+   command before you write one.
+5. **Test it.** Run `pnpm test:fast` and the specs for what you changed. [Testing](#testing) has the
+   commands, and [the testing guide](docs/agents/tests.md) says where a new test goes.
 
-For example, to add Tailwind CSS:
+The wiki's diagrams are interactive: with the app running, read these pages at
+`/wiki/orders/report-to-invoice`, `/wiki/internals/one-change` and `/wiki/internals/architecture`.
 
-```sh
-npx sv add tailwindcss
-```
+## Words that are easy to mix up
 
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
+- **Office and planner.** The office is the full app for owners, admins and members, in
+  `src/routes/(app)`. A planner is an office member who plans the work, not a role of its own. In the
+  code, `planner` names the office's smaller set of pages for a phone, at `/planner`.
+- **Customer and engineer.** A customer is a company the work is done for. Its contacts sign in to
+  the customer portal, at `/portal`, and see only their company's records. An engineer carries out the
+  orders and uses the engineer portal, at `/my`, which has only the orders they work on.
+- **Record and activity subject.** A record is the stored data, such as an order. An activity subject
+  is how a log entry points to a record: its type, id and the label it had then. The entry also says
+  what was done and which values changed, and its subject stays readable after the record is deleted.
 
 ## Demo login
 

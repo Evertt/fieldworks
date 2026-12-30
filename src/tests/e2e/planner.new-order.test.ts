@@ -20,6 +20,11 @@ beforeAll(() => app.page.setDefaultTimeout(15_000));
 
 const next = () => app.page.getByRole("button", { name: "Continue", exact: true });
 const back = () => app.page.getByRole("button", { name: "Back", exact: true });
+/** The page has the one app bar with its heading, whichever way the order's page looks. */
+const expectOneHeading = async () => {
+	await expect.poll(() => app.page.locator("[data-app-bar] h1").count()).toBe(1);
+	expect(await app.page.locator("h1").count()).toBe(1);
+};
 const atStep = (step: number) => app.page.locator(`[data-order-step="${step}"]`).waitFor();
 
 async function prepare(description: string) {
@@ -277,9 +282,39 @@ test("the first detail read can fail after commit without asking to create it ag
 	expect(jobs).toHaveLength(1);
 	await page.getByText(`Order ${jobs[0].number} created`).waitFor();
 	expect(await send.count()).toBe(0);
+	await expectOneHeading();
 	await retry.click();
 	await page.getByText(description, { exact: true }).first().waitFor();
+	await expectOneHeading();
 	expect(await created(description)).toEqual(jobs);
+});
+
+test("a created order has its heading and a way back while its details load", async () => {
+	const { page } = app;
+	const description = "Slow first read";
+	const send = await prepare(description);
+	const release = Promise.withResolvers<void>();
+	await page.route(
+		(url) => isRemote(url.href, "getOrder"),
+		async (route) => {
+			await release.promise;
+			await route.continue();
+		},
+		{ times: 1 },
+	);
+	try {
+		await send.click();
+		await page.waitForURL((url) => /^\/planner\/(?!new$)[^/]+$/.test(url.pathname));
+		await page.locator("[data-order-step]").waitFor({ state: "detached" });
+		await expectOneHeading();
+		await page.locator('[data-app-bar] [data-back="before"]').waitFor();
+		expect(await page.getByText(description, { exact: true }).count()).toBe(0);
+	} finally {
+		release.resolve();
+	}
+	await page.getByText(description, { exact: true }).first().waitFor();
+	await expectOneHeading();
+	expect(await created(description)).toHaveLength(1);
 });
 
 test("after a lost create response the same request opens the only order", async () => {

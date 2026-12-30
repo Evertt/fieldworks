@@ -6,6 +6,7 @@
 import { expect, test } from "vite-plus/test";
 
 import { mobileViewport, organizations, rows, useApp, users } from "#e2e/app.ts";
+import { openFieldMenu } from "#e2e/portal-helpers.ts";
 
 const app = useApp({ viewport: mobileViewport });
 const { north, south } = organizations;
@@ -29,7 +30,7 @@ test("a planner switches organization from the header menu", async () => {
 	await page.waitForURL((url) => url.pathname === "/");
 
 	await app.go("/planner");
-	await page.locator("header").getByText(south.name).waitFor();
+	await (await openFieldMenu(page)).getByText(south.name).first().waitFor();
 });
 
 test("an engineer with one organization has nothing to switch, and one with two has", async () => {
@@ -61,7 +62,7 @@ test("a customer's contact switches from the More tab to where they plan", async
 		await page.getByRole("menuitem", { name: south.name }).click();
 		await page.waitForURL((url) => url.pathname === "/");
 		await app.go("/planner");
-		await page.locator("header").getByText(south.name).waitFor();
+		await (await openFieldMenu(page)).getByText(south.name).first().waitFor();
 		expect(app.path()).toBe("/planner");
 	} finally {
 		await leaveSouth();

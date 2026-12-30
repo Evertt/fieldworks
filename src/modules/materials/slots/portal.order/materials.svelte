@@ -5,12 +5,12 @@
 -->
 <script lang="ts">
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
-	import { signedRows, watchSignedWork } from "#lib/portal/visit-edits.svelte.ts";
+	import { signedRows, watchSignedWork } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
 	import { formatQuantity } from "../../display.ts";
+	import FieldMaterialsForm from "../../engineer/materials-form.svelte";
+	import { getFieldMaterials } from "../../engineer/materials.remote.ts";
 	import LooseParts from "../../loose/loose-parts.svelte";
-	import FieldMaterialsForm from "../../portal/field-materials-form.svelte";
-	import { getFieldMaterials } from "../../portal/field-materials.remote.ts";
 
 	let { number, id }: { number: string; id: number } = $props();
 

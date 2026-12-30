@@ -1,7 +1,7 @@
 /**
  * The checklists on orders as the office reads them: an order's (its page's card), the work order
  * to print with its signatures, and a unit's history and inspection status (its page). Every office
- * member reads them; only engineers change them, in the portal (`portal/field-checklists.remote.ts`).
+ * member reads them; only engineers change them, in the portal (`engineer/field-checklists.remote.ts`).
  */
 import { eq } from "drizzle-orm";
 import * as v from "valibot";

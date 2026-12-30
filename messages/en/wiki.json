@@ -413,6 +413,8 @@
 	"wiki_table_order_work": "The crew’s shared account of work performed.",
 	"wiki_table_order_signoff": "The customer’s and engineer’s signatures on a completed order.",
 	"wiki_table_order_site": "The site chosen for an order.",
+	"wiki_table_work_draft_pilot_usage": "Counts the work report suggestions of the pilot and their token use, without the visit or engineer.",
+	"wiki_table_work_draft_pilot_event": "Counts how long engineers took to write a work report, with and without a suggestion.",
 	"wiki_table_manual_distance": "Distances an engineer entered by hand for business journeys. They expire after 90 days.",
 	"wiki_table_order_time_return": "An explicitly saved return journey and its chosen base.",
 	"wiki_table_order_time": "One engineer’s visit or day: work, break, travel and extra work.",

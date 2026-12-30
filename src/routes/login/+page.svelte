@@ -7,10 +7,10 @@
 	import { page } from "$app/state";
 
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
+	import PublicShell from "#lib/shells/public-shell.svelte";
 
 	import { demoRoleLabels, demoRoles } from "../demo-roles.ts";
 	import { demoSignIn, demoSignInEnabled } from "../demo.remote.ts";
-	import PublicShell from "../public-shell.svelte";
 	import { login } from "./login.remote.ts";
 
 	const { email, _password, redirectTo } = login.fields;

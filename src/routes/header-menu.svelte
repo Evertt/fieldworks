@@ -1,14 +1,12 @@
 <!--
 	@component
-	The header menu of the shells made for a phone (the engineer portal, the planner's), behind a "more" button at the header's end: who's signed in,
+	The header menu of the shells made for a phone (the engineer's, the customer's, the planner's), behind a "more" button at the header's end: who's signed in,
 	switching organization for who has several,
-	"Report a problem" (while nothing is recorded), the language, theme and mode, "View as" in the
+	"Report a problem" (while nothing is recorded, and not for a customer's contact), the language, theme and mode, "View as" in the
 	SHLTR demo, and signing out. The header keeps beside it only what has a state to see at a glance:
 	the bell's dot and, while one is recorded, the recording's.
 
-	Why a "more" button rather than the name or an avatar: the name, with its hard hat, is the link
-	to My work, as an app's logo is, and a tap meant to go home shouldn't open a menu; an avatar would
-	repeat the name beside it. The same at every width, the desk's phone frame included: the portal
+	The same at every width, the desk's phone frame included: the portal
 	is one phone-sized column on any screen, and the buttons are where the engineer found them.
 -->
 <script lang="ts">
@@ -18,12 +16,12 @@
 	import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
 
 	import BugReportMenuItem from "#lib/bug-reports/bug-report-menu-item.svelte";
+	import AppearanceSwitchers from "#lib/shells/appearance-switchers.svelte";
+	import OrganizationMenu from "#lib/shells/organization-menu.svelte";
+	import SignOutButton from "#lib/shells/sign-out-button.svelte";
 
-	import AppearanceSwitchers from "./appearance-switchers.svelte";
 	import DemoNotification from "./demo-notification.svelte";
 	import type { DemoRole } from "./demo-roles.ts";
-	import OrganizationMenu from "./organization-menu.svelte";
-	import SignOutButton from "./sign-out-button.svelte";
 	import ViewAs from "./view-as.svelte";
 
 	let {
@@ -37,10 +35,12 @@
 			organization: string;
 			organizationId: string;
 			organizations: { id: string; name: string }[];
+			/** The customer they are a contact of, if they are one. */
+			customer?: string | null;
 		};
 		/** The SHLTR demo's switch (`getViewAs()`), if it's there. */
 		viewAs: { current: DemoRole | null } | null;
-		/** The way to the other of the two, for a planner who also does jobs themselves. */
+		/** The way to the other portal, for a planner who also does jobs themselves. */
 		other?: { label: string; href: string };
 	} = $props();
 </script>
@@ -68,8 +68,8 @@
 		{/if}
 		<DropdownMenu.Separator />
 		<DropdownMenu.Group>
-			<!-- (The mobile app can't send a report yet: docs/agents/mobile.md.) -->
-			{#if !__MOBILE_BACKEND__}
+			<!-- (The mobile app can't send a report yet: docs/agents/mobile.md. A customer's contact may not.) -->
+			{#if !__MOBILE_BACKEND__ && !me.customer}
 				<BugReportMenuItem />
 			{/if}
 			<!-- Their choices open under them, over this menu: there's no room beside it on a phone. -->
@@ -87,7 +87,7 @@
 			<!-- The SHLTR demo's switch between its roles (with `DEMO_SIGN_IN` only). -->
 			<DropdownMenu.Separator />
 			<ViewAs current={viewAs.current} inMenu />
-			{#if __MOBILE_BACKEND__}<DemoNotification />{/if}
+			{#if __MOBILE_BACKEND__ && !me.customer}<DemoNotification />{/if}
 		{/if}
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item>

@@ -7,8 +7,8 @@
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
-	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
 	import { id } from "#lib/schema.ts";
+	import { visitForm } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
 	import { photoFields } from "../photo-schema.ts";
 	import { addPhotos } from "../photos.remote.ts";

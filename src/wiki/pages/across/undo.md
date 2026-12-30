@@ -157,7 +157,7 @@ kept for 30 days. See <SourceLink path="src/lib/server/undo/run.ts" line={95}>ru
 finished. The browser counts from when it sent the request, so time spent waiting to start or on the
 way comes off it. The office shell asks for the open offers when it loads, which is how one survives
 a reload. See <SourceLink path="src/lib/components/undo/undo-toast.ts" line={176}>toastChange</SourceLink>
-and <SourceLink path="src/routes/(app)/undo.remote.ts" line={53}>getOpenOffers</SourceLink>.
+and <SourceLink path="src/routes/office/undo.remote.ts" line={53}>getOpenOffers</SourceLink>.
 
 **Undoing.** The command `undo` hands the token to `undoToken()`, which puts the steps back newest
 first, each in a transaction of its own. A step is only for the user who made it, in their tenant,
