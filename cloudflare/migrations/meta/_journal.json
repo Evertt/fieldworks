@@ -477,6 +477,90 @@
       "when": 1798334751410,
       "tag": "0067_order-creation-receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "6",
+      "when": 1798555524836,
+      "tag": "0068_work-performed",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1798555761095,
+      "tag": "0069_travel-depots",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "6",
+      "when": 1798563325456,
+      "tag": "0070_manual-distance",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1798564891892,
+      "tag": "0071_time-receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1798565789318,
+      "tag": "0072_material-supplier-code",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1798566436949,
+      "tag": "0073_order-photo-context",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1798567133953,
+      "tag": "0074_follow-up-evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1798567997772,
+      "tag": "0075_actual-travel",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1798569133124,
+      "tag": "0076_travel-allocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1798569171767,
+      "tag": "0077_workforce-gap",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1798632884417,
+      "tag": "0078_work-draft-pilot",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1798657720392,
+      "tag": "0079_company-leg-columns",
+      "breakpoints": true
     }
   ]
 }

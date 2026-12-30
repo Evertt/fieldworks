@@ -387,6 +387,27 @@ test("accept, plan, travel and return signed work without completing the origina
 	expect(
 		await as(shltr.member, () => submit(selectPartnerPhoto, { ...choice, photoId: "99999999" })),
 	).toMatchObject({ status: 404 });
+	const hidden = await addPhoto("org-shltr/orders/private");
+	const privateChoice = { ...choice, photoId: String(hidden) };
+	expect((await as(shltr.member, () => submit(selectPartnerPhoto, privateChoice))).status).toBe(
+		200,
+	);
+	await rows("update order_photo set scope='internal' where id=?", [hidden]);
+	expect((await as(shltr.member, () => submit(selectPartnerPhoto, privateChoice))).status).toBe(
+		404,
+	);
+	expect(
+		(
+			await as(shltr.member, () =>
+				submit(selectPartnerPhoto, { ...privateChoice, action: "remove" }),
+			)
+		).status,
+	).toBe(200);
+	expect(
+		JSON.parse(
+			await value<string>("select selected_photos from partner_share where id=?", [share]),
+		),
+	).toEqual([selected]);
 	await rows(
 		"insert into order_line(organization_id,order_id,material_id,quantity,unit_price) select organization_id,?,id,1,12345 from material where organization_id='org-shltr' and stock>10 limit 1",
 		[id],
@@ -412,6 +433,10 @@ test("accept, plan, travel and return signed work without completing the origina
 	]);
 	expect(result.photos).toBe(1);
 	expect(files.has("org-north/partner-photos/demo-awaiting_acceptance/" + selected)).toBe(true);
+	expect(files.has("org-north/partner-photos/demo-awaiting_acceptance/" + hidden)).toBe(false);
+	expect((await as(shltr.member, () => submit(selectPartnerPhoto, privateChoice))).status).toBe(
+		404,
+	);
 	files.delete("org-shltr/orders/test");
 	const response = await as(north.member, () => sharedPhoto(job.id, 0));
 	expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([1, 2, 3]);

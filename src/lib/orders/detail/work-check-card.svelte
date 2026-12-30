@@ -16,13 +16,15 @@
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { ran } from "#lib/components/form/submitted.ts";
-	import { formatCents, formatNumber } from "#lib/i18n/index.ts";
+	import { formatCents, formatNumber, label } from "#lib/i18n/index.ts";
 
 	import { orderPriorityDisplay } from "../display.ts";
+	import OrderLink from "../ui/order-link.svelte";
+	import WorkPerformed from "../ui/work-performed.svelte";
 	import { verdictDisplay } from "./verdicts.ts";
 	import { createFollowUp, getWorkCheck } from "./work-check.remote.ts";
 
-	let { number }: { number: string } = $props();
+	let { number, workPerformed }: { number: string; workPerformed: string | null } = $props();
 
 	const check = $derived(await getWorkCheck(number));
 
@@ -72,6 +74,7 @@
 			</Card.Action>
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-4 text-sm">
+			<WorkPerformed text={workPerformed} />
 			{#if check.summary}
 				<p>{check.summary}</p>
 			{/if}
@@ -85,7 +88,7 @@
 						</li>
 					{/each}
 				</ul>
-			{:else}
+			{:else if !check.requested.length}
 				<p class="text-muted-foreground">{m.orders_check_nothing()}</p>
 			{/if}
 
@@ -132,6 +135,25 @@
 				</div>
 			</dl>
 
+			{#if check.requested.length}
+				<section class="flex flex-col gap-2" data-check-requested>
+					<h3 class="font-medium">{m.orders_follow_requested()}</h3>
+					{#each check.requested as request (request.number)}
+						<div class="wrap-anywhere">
+							<OrderLink number={request.number} /> · {label("orderStatus", request.status)}
+							<p>
+								{[
+									request.serial,
+									request.finding?.text,
+									request.finding?.remark ?? request.description,
+								]
+									.filter(Boolean)
+									.join(" · ")}
+							</p>
+						</div>
+					{/each}
+				</section>
+			{/if}
 			{#if check.followUp}
 				<div
 					class="flex flex-col gap-2 rounded-lg border border-info/30 bg-info/5 p-3"

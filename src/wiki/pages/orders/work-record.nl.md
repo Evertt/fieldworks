@@ -10,15 +10,43 @@ summary: Wat er op de locatie van een opdracht is gedaan, op één plek gelezen,
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het kantoor beoordeelt de aanvraag, tenzij een beheerder bij het opdrachttype in de instellingen zelf inplannen toestaat. Kies bij afronding wie de werkbon per e-mail krijgt. Hij zit er als [pdf](/wiki/orders/service-report) bij, dus niemand heeft een account nodig. Het kantoor kan hem bij de handtekeningen opnieuw versturen. Wie hem verstuurt, krijgt een melding als de e-mail niet is verstuurd.
+Kies bij een bezoek of een gescande installatie **Vervolgopdracht maken**. Het kantoor beoordeelt de aanvraag, tenzij een beheerder bij het opdrachttype in de instellingen zelf inplannen toestaat. Kies bij afronding wie de werkbon per e-mail krijgt. De ontvanger krijgt een [pdf of een link naar het klantportaal](/wiki/orders/service-report), afhankelijk van de vestigingen die diegene mag zien. Het kantoor kan hem bij de handtekeningen opnieuw versturen. Wie hem verstuurt, krijgt een melding als de e-mail niet is verstuurd.
+
+Kies **Vervolgopdracht maken** bij een afgekeurd controlepunt om een reparatie voor alleen dat apparaat voor te bereiden. Controleer de vestiging en pas de omschrijving aan. Foto’s van dat punt staan vooraan. Selecteer de foto’s of onderdelen die het kantoor nodig heeft. Deze verwijzingen blijven intern en de voorraad verandert niet. Met **Annuleren** vervalt je concept. Heb je na het opslaan geen bevestiging gekregen? Opnieuw opslaan geeft dezelfde opdracht terug.
+
+Bij een reparatie krijg je een schatting in minuten als voor dit apparaat minstens drie afgeronde reparaties met gewerkte uren bekend zijn. Anders blijft het veld leeg. Bij een duidelijke melding zoals ‘Niet veilig te gebruiken’ kan de app een prioriteit voorstellen. Je kunt beide waarden wijzigen of wissen. De schatting helpt het kantoor bij de planning en telt niet mee als gewerkte tijd. Bij de controle van het oorspronkelijke bezoek ziet het kantoor de aanvraag, de status en de oorspronkelijke bevinding.
 
 Zoek opdrachten op klantreferentie of inkoopnummer. Kies een vestiging of gebruik die van het eerste apparaat. Vul alleen de afwijkende contactgegevens voor de opdracht in. Geef zowel de einddatum als de eindtijd op om de geplande periode te tonen.
 
 Het kantoor en de toegewezen monteur zien het inkoopnummer, de contactpersoon en de planningsnotities. De klant ziet de eigen referentie, vestigingen, periode en klantopmerkingen op de opdracht en de werkbon. Upload een bestand voor het team onder **Opdrachtdocumenten**. Vink **Ook voor de klant** aan om het te delen. Vink dit bij het bewerken uit om verdere downloads te blokkeren.
 
-**Arbeid op de opdracht** toont de ingevulde uren. Registreer je alleen reistijd, dan blijven die uren staan. De eerste registratie van gewerkte uren vervangt de ingevulde uren. Controleer het oude en nieuwe teamtotaal op de knop voordat je opslaat. De terugreis neemt de tijd en afstand van de heenreis over. Maak beide velden leeg als je meteen doorrijdt naar de volgende klus.
+Een klantcontact dat maar een deel van de vestigingen van de opdracht mag zien, ziet alleen de eigen apparaten en bijbehorende keuringsresultaten. De omschrijving, klantreferentie, opmerkingen, reden voor een ontbrekende handtekening, uren, materiaallijst, foto’s zonder apparaat en gedeelde opdrachtdocumenten gelden voor de hele opdracht en blijven dan verborgen.
 
-Bij **Klus afronden** zie je ook wat je nog niet hebt opgeslagen. Kies **Opslaan en doorgaan** om die wijziging mee te nemen. Als je zonder opslaan vertrekt of de klus afrondt, kun je de wijziging kwijtraken.
+**Arbeid op de opdracht** toont de ingevulde uren. Registreer je alleen reistijd, dan blijven die uren staan. De eerste registratie van gewerkte uren vervangt de ingevulde uren. Controleer het oude en nieuwe teamtotaal op de knop voordat je opslaat. Laat **Terugrit** uit als je doorrijdt naar de volgende klant. Zet de terugrit aan om de tijd en afstand apart in te vullen of kies **Zelfde rit terug** om beide over te nemen. Controleer het reistotaal voordat je opslaat. Zet je de terugrit uit, dan tellen beide waarden niet meer mee.
+
+Rijd je op dagen met één klus meestal meteen terug? Onder **Terugrit** kun je die keuze op dit apparaat onthouden voor je account en organisatie. Bij een volgende stop, onduidelijke planning of extra tijdregistratie telt de app de terugrit niet automatisch mee. Zet de voorkeur op dezelfde plek uit om toekomstige voorstellen te wijzigen.
+
+Rijd je rechtstreeks vanaf de vorige klant? Controleer het vertrekpunt en de melding onder de heenrit. Afhankelijk van de bedrijfsinstelling telt de rit mee op deze opdracht of alleen in Uren. Staat de rit alleen in Uren en is er verder geen tijd op de opdracht geboekt, dan zijn er geen voorrijkosten.
+
+Kies bij **Reizen** je vertrekpunt. Een gekoppelde rit kan een standplaats voorstellen. Na een klus kan de app de vorige klant voorstellen. Voor de eerste klus van de dag kun je een vaste standplaats onthouden. Voor thuis of een ander vertrekpunt hoef je geen privéadres in te vullen. Kies bij meerdere locaties waar je afspreekt.
+
+Open **Klus afronden** op je telefoon en controleer de eindtijd. Kies op het web **Tijd en reis controleren**. Met **Tot nu** werk je de eindtijd bij. Vul je pauze in en controleer elke rit. Ontbreekt de reistijd bij een voorgestelde rit? Vul het aantal minuten in of 0. Ontbreekt een voorgestelde afstand? Vul de kilometers in of kies **Zonder km**. Met **Bewerken** open je het hele formulier. Alleen **Tijd opslaan** legt het voorstel vast. Je kunt de klus ook zonder tijdregistratie afronden.
+
+Doet je organisatie mee aan de proef? Dan kan de app de kilometers voor de heenreis en terugrit apart schatten. De tijd tussen vertrek en de start van het werk gaat voor de geschatte reistijd. Controleer het voorstel bij je eerste tijdregistratie van de dag op deze opdracht of kies **Tijd en reis controleren** voor je tekent. Je kunt elk getal wijzigen of wissen. Een latere schatting laat jouw invoer staan. Is de afstand onbekend? Vul dan zelf de kilometers in. Een rit korter dan 500 meter telt als 0 km. Alleen wat je opslaat telt mee.
+
+**Reisgegevens invullen** is optioneel. Zet het aan voordat je op **Ik ben onderweg** tikt. Voor een voorstel is je exacte locatie nodig. Geef je daar geen toestemming voor, kies dan zelf je vertrekpunt bij de tijdregistratie. Je telefoon kijkt bij vertrek en bij **Klus starten** één keer waar je bent. Je telefoon vergelijkt de positie met standplaatsen of werklocaties in de buurt en wist daarna de meting. Het voorgestelde vertrekpunt kan afwijken van de planning. Controleer het voordat je opslaat. Alleen de zakelijke locaties gaan naar de routeserver. Je kunt dit op de klus weer uitzetten. Je telefoon onthoudt de instelling per account en organisatie. Sluit je de app of wacht je langer dan vier uur, dan kan het voorstel vervallen. Locatie delen met kantoor op de kaart staat hier los van.
+
+Voor de routeberekening ontvangt de eigen routeserver van je organisatie alleen de twee zakelijke kaartspelden en de routeopties. Een berekende route blijft maximaal vijf minuten in het servergeheugen. De app volgt je telefoon niet. Als je organisatie ook **Eerdere ritten** gebruikt, kan de app bij een ontbrekende route een afstand voorstellen op basis van minstens drie dagen waarop je voor dezelfde rit ongeveer evenveel kilometers invulde. De app bewaart hiervoor maximaal 90 dagen de verwijzingen naar de zakelijke locaties, de richting, de dag, de kilometers en de koppeling met je tijdregistratie. Alleen je eigen handmatig ingevulde afstanden tellen mee. Een schatting overnemen levert geen nieuw voorbeeld op.
+
+Telt je bedrijf kilometers per voertuig en reed je mee? Kies **Meegereden met** bij de naam van je collega. Die optie verschijnt als één collega de heenreis heeft geregistreerd. Je neemt de minuten van de heenreis over en je afstand wordt nul. Vul de terugrit apart in. Telt je bedrijf kilometers per persoon, vul dan je eigen afstand in.
+
+Beschrijf bij **Uitgevoerd werk** kort wat je hebt gedaan. Dit veld is niet verplicht. Alle monteurs op de opdracht werken aan één tekst, ook als de klus meerdere dagen duurt. Kies **Uitgevoerd werk opslaan** en controleer de tekst boven de handtekeningen. Verandert de opgeslagen tekst, dan tekenen jullie opnieuw. Heeft een collega intussen iets gewijzigd, vergelijk dan beide teksten. Kies **Verder met mijn tekst** om de wijzigingen te combineren voordat je opslaat. Met **Opgeslagen tekst gebruiken** laat je je eigen wijzigingen vervallen.
+
+Wil je een samenvatting maken? Schrijf op wat je hebt gedaan en kies **Maak verslag**. Controleer de melding, de afgeronde controles en het advies. Kies de hoeveelheden die je hebt gebruikt. Met **Overnemen** vul je het veld in. Je kunt de tekst nog bewerken. Pas als je opslaat deel je hem. De kopjes volgen de taal van de app en je eigen woorden blijven staan. Dit werkt zonder AI. Gaat het om meerdere vestigingen of is niet duidelijk welke van de vestigingen je bezoekt? Schrijf het verslag dan zelf en houd gegevens van andere vestigingen privé. Staat het kopje **Werkzaamheden** al in het verslag, bewerk de tekst dan zelf om dubbele vermeldingen te voorkomen.
+
+Kantoor leest de tekst op de opdracht en na afronding bij de werkboncontrole. De tekst gaat niet naar het AI-model. Na afronding zien ook de klantcontacten met toegang tot de hele opdracht en monteurs die eerder werk voor deze klant mogen bekijken de tekst. Houd interne informatie in de notities. De tekst blijft bij de opdracht. Na verwijdering kun je beide nog 30 dagen herstellen, tenzij je de opdracht definitief verwijdert.
+
+Bij **Klus afronden** zie je ook wat je nog niet hebt opgeslagen. Kies **Opslaan en doorgaan** om die wijziging mee te nemen. Voordat je de klus afrondt, moet je wijzigingen in **Uitgevoerd werk** opslaan of weggooien. Verlaat je de pagina zonder op te slaan, dan kun je de wijzigingen kwijtraken.
 
 Let bij **Nog te doen** op de waarschuwing onder het aantal punten. Een afkeurpunt telt als beantwoord, maar je moet nog wel uitleggen wat er mis is. Tik op de installatie om meteen bij de ontbrekende uitleg te komen.
 
@@ -56,7 +84,7 @@ Vier schermen tonen het, en geen twee precies hetzelfde:
   monteur met zijn volledige naam. De apparaten staan erop zoals de klant ze ziet.
 
 Bij elke foto staat op de werkbon het nummer, wanneer de foto is toegevoegd en, indien bekend,
-wie dat deed. De foto's zelf blijven bij de opdracht.
+wie dat deed. Bij de foto’s staan de gedeelde bijschriften. Klantcontacten zien gedeelde foto’s van apparaten op hun eigen vestigingen. Interne labels en de afbeeldingen zelf staan niet op de werkbon.
 
 Een monteur kan ook terugkijken. **Eerder werk hier** bij zijn opdracht toont wat er eerder voor die
 klant is gedaan, door hemzelf of een collega: de notities, de apparaten, wie het deed en de gebruikte
@@ -90,6 +118,16 @@ met hun oordeel.
 <TryIt as="planner" /> <TryIt as="engineer" /> <TryIt as="customer" />
 
 <HowItWorks />
+
+**Proef met hulp tijdens de klus.** Kies tijdens je opdracht **Vertel wat je hebt gedaan**. Typ of dicteer een korte uitleg. Noem elk apparaat en maak duidelijk wat je hebt gedaan en wat er nog moet gebeuren. Laat namen van personen, adressen en vertrouwelijke gegevens weg.
+
+Met **Voorstellen opvragen** stuur je je gecontroleerde uitleg (maximaal 2.000 tekens), de taal van de app en relevante keuzes naar Anthropic. Dit zijn maximaal 20 apparaten van de opdracht (serienummer en naam) en 20 bijpassende materialen (naam, artikelnummer, eenheid en regels voor aantallen), met tijdelijke verwijzingen. De controle herkent niet alle privégegevens. Je kunt alles ook zelf invullen. Tijdens de proef tellen we aanvragen en aanpassingen en meten we hoelang het eerste verslag duurt. De statistieken bevatten geen tekst uit je verslag.
+
+Vergelijk de voorstellen via **Je uitleg bekijken** met je eigen woorden. Als je je uitleg aanpast, vervallen de voorstellen. Met **Overnemen** vul je het verslag in. Pas met **Uitgevoerd werk opslaan** deel je het. Voor vervolgwerk opent een aanvraag die je nog kunt aanpassen. Controleer het apparaat, de locatie, de ontvanger en eventuele voorwaarden voordat je de aanvraag naar kantoor stuurt. Daarna verschijnt het opdrachtnummer op de plek van de knop. Je uitleg blijft in het geheugen zolang je aan deze opdracht werkt en komt niet in opnamen van foutmeldingen.
+
+Krijg je een materiaalvoorstel, controleer dan het artikel, het aantal en de voorraadplek voordat je opslaat. Maak je een onderdeel alleen schoon of stel je het af, dan hoort de voorraad gelijk te blijven. Een voorgestelde opmerking bij een keuring hoort bij het juiste apparaat en een punt dat je zelf hebt afgekeurd. Een tip over de tijd telt geen minuten bij. Controleer de tijden op basis van je vertrek en het begin van de klus. Kijk ook of de kilometers kloppen en of je terugreed of doorging naar een andere klant.
+
+**Concepten in de lokale demo.** Gebruik alleen verzonnen gegevens. Een toegewezen monteur kan tijdens het werk een concept opvragen met `proposeWorkPerformed`. De app bewaart het antwoord op dit POST-verzoek niet in de cache. De functie staat standaard uit. Voor de lokale SHLTR-demo zijn `WORK_DRAFT_HAIKU_DEMO`, `DEMO_SIGN_IN`, een vermelding van SHLTR in `WORK_DRAFT_TENANTS` en een API-sleutel op de server nodig. Elk serverproces laat per organisatie twee verzoeken tegelijk toe en tien per minuut, met maximaal 60 pogingen per demoproces.
 
 **Eén lezer.** `readWorkRecord(scope)` in `src/lib/orders/server/work-record.ts` leest het, en
 `readWorkRecords()` leest meerdere opdrachten in evenveel statements als één (de opdrachtpagina en
@@ -135,6 +173,17 @@ opdracht en het kantoor op de opdrachtpagina, met dezelfde kaart. Een nieuwe reg
 momenten van "Ik ben onderweg" en "Klus starten". De `laborHours` van de opdracht, waar de prijs uit volgt, is de
 som van de registraties.
 
+**Valt de verbinding weg terwijl je een tijdvoorstel opslaat?** De app controleert eerst bij de
+server of het opslaan is gelukt. Bij het opslaan controleert de server opnieuw de monteur, het
+bezoek en het totaal aan arbeidsuren. Na afronding kan het voorstel de opdracht niet meer wijzigen.
+Zolang je de opdracht mag wijzigen, kun je de tijd via het gewone formulier corrigeren.
+
+De server bewaart een bevestiging in `time_receipt` totdat het account of de organisatie wordt
+verwijderd. Daarin staan de ID’s van het account en de organisatie, een willekeurig verzoeknummer en
+vingerafdrukken van het bezoek en de ingevulde waarden. Alleen dezelfde monteur met toegang tot de
+opdracht kan de bevestiging controleren. Verwijder je de registratie, dan blijft de bevestiging
+bestaan zodat een herhaald verzoek de registratie niet terugzet.
+
 **De controle** is `checkWorkOrder()` in `src/lib/orders/server/work-check.ts`, verdeeld zoals bij
 de planningsassistent: vaste code rekent de feiten uit (de mediaan van de uren per apparaat, de prijs
 via `priceOrders()`, een ontbrekende aftekening), modules voegen toe wat ze vonden via
@@ -143,8 +192,8 @@ Claude de notities en bevindingen als gegevens en schrijft het oordeel, de reden
 vervolgwerk. Zonder sleutel, en vijf minuten lang na een mislukte aanroep, antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={418}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={85}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={465}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={228} symbol="orderNote"><code>order_note</code></SourceLink> en <SourceLink path="src/lib/server/db/schema/orders.ts" line={341} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

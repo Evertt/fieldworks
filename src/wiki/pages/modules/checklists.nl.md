@@ -15,6 +15,8 @@ apparaat op een inspectie- of onderhoudsopdracht een checklist: de punten die ee
 controleert, gemaakt uit een sjabloon voor de apparatuurcategorie van het apparaat. Het menu-item
 staat in de zijbalk direct na Apparatuur.
 
+Met **Maak verslag** neem je in het monteursportaal afgeronde controles per serienummer op, met afkeurpunten en advies voor de klant. Antwoorden uit een concept blijven buiten het verslag. Je kunt controles of adviezen uit de samenvatting weglaten. Alleen jij ziet de waarschuwing voor onvolledige controles of weggelaten afkeurpunten. De checklist zelf blijft op de werkbon staan. Het verslag maken vult geen punten in.
+
 ## Wat de module toevoegt
 
 - **Sjablonen.** Een manager maakt een sjabloon per norm: een naam, de norm waarnaar het keurt
@@ -33,6 +35,23 @@ staat in de zijbalk direct na Apparatuur.
   meteen opgeslagen. Een afgekeurd punt vraagt om een opmerking: wat er mis is, of welk onderdeel
   nodig is. Een checklist is afgerond zodra elk punt beantwoord is, met een algemene opmerking en
   advies aan de klant.
+- **Foto’s.** Tik op de camera naast een punt om een [foto te uploaden](/wiki/orders/photos)
+  voor dat apparaat en controlepunt. Alleen je team ziet die koppeling. Kies **Alleen intern**
+  om ook de foto zelf buiten de opdracht van de klant te houden.
+- **Voor aankomst.** Het overzicht van de klus kan de nieuwste afgekeurde punten tonen van apparaten op
+  deze opdracht. Tik op de datum en het opdrachtnummer om het eerdere werk te bekijken. Actuele
+  instructies van de vestiging en de planning gaan voor.
+- **Eerdere bevindingen.** Tijdens het invullen ziet de monteur de laatste afkeur of opmerking
+  bij hetzelfde punt van dit apparaat, met datum en uitkomst. Die komt uit afgeronde opdrachten
+  voor deze klant. Na goedkeuring verdwijnt een eerdere afkeur. Bij N.v.t. zonder opmerking
+  blijft die zichtbaar. Ga vanuit de voortgangslijst naar het punt of volg de checklist op
+  volgorde. Bevindingen uit de laatste checklist van deze soort staan bij de apparaathistorie
+  als de punten niet meer overeenkomen.
+  Nadat je het punt zelf hebt afgekeurd, kun je met **Tekst overnemen** de eerdere reden in een
+  lege opmerking zetten. Die wordt meteen opgeslagen. Controleer dus wat de klant te zien krijgt.
+  Je antwoorden, beoordelingen en materialen blijven zoals je ze hebt ingevuld. De geïnstalleerde
+  app kan de laatst gelezen checklist maximaal zeven dagen bewaren, tot je je afmeldt of van
+  account wisselt.
 - **Regels voor de opdracht.** Een opdracht kan niet worden afgerond zolang een van de checklists
   open staat. Zodra een checklist is ingevuld, kan het apparaat niet meer van de opdracht af, kan de
   opdracht niet van soort veranderen en niet worden verwijderd.
@@ -68,6 +87,8 @@ Werkbonnen heeft niets nodig, en werkt zonder beide.
 
 <HowItWorks />
 
+In de tests met verzonnen voorbeelden kun je ook een reden uit je uitleg kiezen. Keur het punt eerst zelf af. Zodra de app je antwoord heeft opgeslagen, kun je de voorgestelde opmerking voor dat apparaat opslaan. Een bestaande opmerking blijft staan.
+
 Het manifest, `module.ts`, noemt de soorten opdrachten waarmee de module werkt (`orderTypes:
 ["inspection", "maintenance"]`), de plek in de zijbalk (`nav: { after: "equipment" }`) en
 `enhances: ["condition", "parts-shop"]`. De module haakt in op de kern en op de modules die hij
@@ -102,7 +123,7 @@ parameters bindt omdat Onderdelenbeheer hem vaak herhaalt in één statement.
   de checklists die de apparaten van een opdracht volgen.
 - <SourceLink path="src/modules/checklists/server/field.ts" line={45}>Filler</SourceLink>: één set
   regels voor de monteur en het kantoor.
-- <SourceLink path="src/modules/checklists/model.ts" line={227}>inspectionStatus()</SourceLink>: geldig,
+- <SourceLink path="src/modules/checklists/model.ts" line={236}>inspectionStatus()</SourceLink>: geldig,
   bijna verlopen, verlopen, afgekeurd, geen.
 
 <DocsPointer doc="docs/agents/modules.md" section="Modules" />

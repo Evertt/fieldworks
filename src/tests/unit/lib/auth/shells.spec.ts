@@ -182,6 +182,8 @@ describe("one way to a shell's home and the login page", () => {
 		[shellsFile]: "shellOf() itself",
 		"src/lib/server/auth/session.ts":
 			"the remote functions' gates: requireMember() refuses engineers and contacts, requireCustomer() all but contacts",
+		"src/lib/server/auth/customer.ts":
+			"which addresses may read an order's work order: a contact's account has to be one still",
 		"src/lib/server/bug-reports/upload.ts": "a customer's contact may not send bug reports",
 		"src/routes/invite/[key]/invite.remote.ts":
 			"accepting a contact's invitation links their account to the contact",

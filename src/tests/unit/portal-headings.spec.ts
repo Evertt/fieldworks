@@ -20,6 +20,7 @@ const root = join(import.meta.dirname, "../../..");
 
 const appBar = "src/lib/shells/app-bar.svelte";
 const scanner = "src/routes/qr-scanner.svelte";
+const codeScanner = "src/lib/components/code-scanner.svelte";
 
 /** The portals' pages (the modules' by their source, not the generated route). */
 const pageGlobs = {
@@ -229,9 +230,11 @@ test("the shared app bar renders exactly one heading", () => {
 
 test("the QR scanner has a heading and a way to close of its own", () => {
 	const source = read(scanner);
-	expect(headingsOf(scanner, source)).toEqual([["<h1>"]]);
-	expect(source).toContain("onclick={onclose}");
-	expect(source).toContain("aria-label={m.common_scan_close()}");
+	expect(source).toContain('heading="h1"');
+	expect(source).toContain("{onclose}");
+	const camera = read(codeScanner);
+	expect(camera.match(/<svelte:element this=\{heading\}/g)).toHaveLength(1);
+	expect(camera).toContain("aria-label={m.common_scan_close()}");
 });
 
 describe("headingsOf", () => {

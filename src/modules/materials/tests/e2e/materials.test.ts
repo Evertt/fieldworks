@@ -195,6 +195,7 @@ describe("in North", () => {
 		const { page } = app;
 		await app.go("/materials/new");
 		await page.getByLabel("Name", { exact: true }).fill(testName);
+		await page.getByLabel("Supplier barcode").fill("0012345");
 		await page.getByLabel("Unit", { exact: true }).selectOption("pcs");
 		await page.getByLabel("Unit price").fill("12.5");
 		await page.getByLabel("Opening stock").fill("4");
@@ -209,6 +210,7 @@ describe("in North", () => {
 		await page.getByRole("heading", { name: testName }).waitFor();
 		const text = await main();
 		expect(text).toContain("€12.50");
+		expect(text).toContain("0012345");
 		expect(text).toContain("4 pcs");
 		expect(text).toContain("Low");
 		expect(text).toContain("Not used yet");
@@ -225,6 +227,7 @@ describe("in North", () => {
 		await page.waitForURL(/\/edit$/);
 		await quiet(page);
 		expect(await page.getByLabel("Name", { exact: true }).inputValue()).toBe(testName);
+		expect(await page.getByLabel("Supplier barcode").inputValue()).toBe("0012345");
 		expect(await page.getByLabel("Unit", { exact: true }).inputValue()).toBe("pcs");
 		expect(Number(await page.getByLabel("Unit price").inputValue())).toBe(12.5);
 		expect(await page.getByLabel(/stock/i).count()).toBe(0);

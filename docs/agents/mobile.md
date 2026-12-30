@@ -140,6 +140,12 @@ session. It wants Android Studio's SDK with an NDK, and `rustup`'s Android targe
 adds. The phone's `localhost` is led to this Mac's (`adb reverse`). It was tried in an emulator only
 (signing in, the engineer's pages, going back, the camera, a link that leaves the app).
 
+**Location on Android** goes through `src/lib/location-permission.ts` before WebView
+geolocation. Wry can repeat the system dialog after a refusal and asks to upgrade
+approximate access. The build copies `src-tauri/src/LocationPermission.kt` into the
+generated app. Map can request one approximate position on Android 12 and later.
+Travel needs a precise grant and never uses Map's reading. Keep both choices independent.
+
 ## Not there yet
 
 The wiki, reporting a bug, changes made without a connection (but notes), push (it needs

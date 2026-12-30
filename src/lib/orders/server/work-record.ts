@@ -17,9 +17,10 @@ import {
 	unitColumns,
 	type UnitOf,
 } from "#lib/equipment/server/index.ts";
-import { doneOrderStatuses } from "#lib/models.ts";
+import { doneOrderStatuses, isDoneOrder } from "#lib/models.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import { type Viewer, viewerAs } from "#lib/server/access/viewer.ts";
+import { workReportRevision } from "#lib/server/activity/version.ts";
 import {
 	atSites,
 	type CustomerAccess,
@@ -28,7 +29,9 @@ import {
 	type OrderRef,
 	orderNamed,
 	sameTenant,
+	sharedOrderPhoto,
 	tenantJoin,
+	wholeOrder,
 } from "#lib/server/auth/index.ts";
 import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
@@ -43,6 +46,7 @@ import {
 	orderPhoto,
 	orderSignoff,
 	orderSite,
+	orderWork,
 	user,
 } from "#lib/server/db/schema.ts";
 
@@ -52,6 +56,8 @@ import { listedUnitsOf } from "./units.ts";
 
 /** What an audience sees of the work record. */
 interface Policy {
+	/** Only the crew edits. Customers see the completed report for a whole order. */
+	report: "edit" | "read" | "completed";
 	/** The notes engineers wrote. */
 	notes: boolean;
 	/** The time registered on it. */
@@ -78,6 +84,7 @@ interface Policy {
 /** What each audience sees of an order's work record: the only place it's declared. */
 const audiences = {
 	office: {
+		report: "read",
 		notes: true,
 		time: true,
 		colleagues: "full",
@@ -87,6 +94,7 @@ const audiences = {
 		units: "office",
 	},
 	engineer: {
+		report: "edit",
 		notes: true,
 		time: true,
 		colleagues: "omit",
@@ -98,6 +106,7 @@ const audiences = {
 	// Of a colleague's done order, for whoever works for its customer now: what was found and done,
 	// not the time it took nor who signed, and of its sites what every engineer sees.
 	colleague: {
+		report: "read",
 		notes: true,
 		time: false,
 		colleagues: "name",
@@ -107,6 +116,7 @@ const audiences = {
 		units: "engineer",
 	},
 	customer: {
+		report: "completed",
 		notes: false,
 		time: false,
 		colleagues: "omit",
@@ -117,6 +127,7 @@ const audiences = {
 	},
 	// Handed to the customer: their view of its units.
 	workOrder: {
+		report: "read",
 		notes: false,
 		time: true,
 		colleagues: "name",
@@ -139,10 +150,17 @@ export interface WorkScope<A extends Audience> {
 	readonly where: SQL;
 	/** Of its units, only those this holds for (on `equipment`), e.g. a contact's sites. */
 	readonly unitsAt: SQL | undefined;
+	/** Whether material covering the order as a whole can be shared. */
+	readonly whole: SQL<boolean>;
 }
 
-const scope = <A extends Audience>(audience: A, where: SQL, unitsAt?: SQL) =>
-	({ audience, where: and(where, inTenant(order))!, unitsAt }) as WorkScope<A>;
+const scope = <A extends Audience>(audience: A, where: SQL, access?: CustomerAccess) =>
+	({
+		audience,
+		where: and(where, inTenant(order))!,
+		unitsAt: access && atSites(access, equipment.siteId),
+		whole: wholeOrder(access),
+	}) as WorkScope<A>;
 
 /** The orders `viewer` may read (the access registry's `order` rule); none if it has no rule. */
 const ordersOf = (viewer: Viewer) => visibleOrNone("order", "read", viewer);
@@ -172,7 +190,7 @@ export const customerWork = async (access: CustomerAccess, number: string) =>
 	scope(
 		"customer",
 		and(eq(order.number, number), await ordersOf({ audience: "customer", access }))!,
-		atSites(access, equipment.siteId),
+		access,
 	);
 
 /**
@@ -187,7 +205,7 @@ export async function printedWorkOrder(ref: OrderRef, viewer: Viewer) {
 		return scope(
 			"workOrder",
 			and(named, await ordersOf(viewer), inList(order.status, doneOrderStatuses))!,
-			atSites(viewer.access, equipment.siteId),
+			viewer.access,
 		);
 	}
 	if (viewer.audience === "engineer") {
@@ -213,6 +231,7 @@ export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Tr
 		runner
 			.select({
 				id: order.id,
+				whole: scope.whole,
 				number: order.number,
 				type: order.type,
 				status: order.status,
@@ -239,13 +258,30 @@ export async function readPrintedOrder(ref: OrderRef, viewer: Viewer, runner: Tr
 	// Upload metadata is all we know. Never imply that it is the capture time or
 	// expose storage keys or account ids in a customer document.
 	const photos = await runner
-		.select({ id: orderPhoto.id, addedAt: orderPhoto.createdAt, addedBy: user.name })
+		.select({
+			id: orderPhoto.id,
+			addedAt: orderPhoto.createdAt,
+			addedBy: user.name,
+			caption: orderPhoto.caption,
+		})
 		.from(orderPhoto)
 		.leftJoin(user, eq(user.id, orderPhoto.userId))
 		.where(
-			and(inTenant(orderPhoto), eq(orderPhoto.orderId, job.id), await visibleOrNone("order_photo")),
+			and(
+				inTenant(orderPhoto),
+				eq(orderPhoto.orderId, job.id),
+				sharedOrderPhoto(),
+				await visibleOrNone("order_photo", "read", viewer),
+			),
 		)
 		.orderBy(asc(orderPhoto.position), asc(orderPhoto.id));
+	if (!job.whole) {
+		job.description = m.orders_other_sites();
+		job.customerReference = null;
+		job.customerRemarks = null;
+		// Both print layouts use zero for an absent order-wide labour total.
+		job.laborHours = 0;
+	}
 	return { job, record, photos };
 }
 
@@ -315,7 +351,16 @@ export async function workSitesOf(ids: readonly number[], tx?: Transaction) {
 		jobs.map((job) => {
 			const own = units.get(job.id) ?? [];
 			const sites = sitesOf(own, byCustomer.get(job.customerId) ?? [], job.siteId, "dispatch");
-			return [job.id, { sites, units: own, meeting: sites[0] }] as const;
+			return [
+				job.id,
+				{
+					sites,
+					units: own,
+					meeting: sites[0],
+					chosenSiteId: job.siteId,
+					ambiguous: !sites.length && (byCustomer.get(job.customerId)?.length ?? 0) > 1,
+				},
+			] as const;
 		}),
 	);
 }
@@ -387,11 +432,13 @@ type UnitsOf<A extends Audience> = PolicyOf<A>["units"];
 
 /** The work record as audience `A` sees it: a key its table says no to isn't in the type. */
 export type WorkRecord<A extends Audience> = {
+	workPerformed: string | null;
 	/** In their order, each at its site. */
 	units: UnitOf<UnitsOf<A>>[];
 	/** Where the work is: the units' sites or the chosen site, with a single-site fallback. */
 	sites: SiteOf<UnitsOf<A>>[];
-} & (A extends "office" ? { siteId: number | null } : {}) &
+} & (A extends "office" | "engineer" ? { siteId: number | null } : {}) &
+	(PolicyOf<A>["report"] extends "edit" ? { workRevision: number } : {}) &
 	(PolicyOf<A>["signoff"] extends true
 		? {
 				/** The sign-off with the customer's signature, or null. */
@@ -438,10 +485,16 @@ export async function readWorkRecords<A extends Audience>(
 			number: order.number,
 			customerId: order.customerId,
 			siteId: orderSite.siteId,
+			whole: scope.whole,
+			status: order.status,
+			workPerformed: orderWork.text,
+			workRevision:
+				policy.report === "edit" ? workReportRevision(orderWork.orderId) : sql<number>`0`,
 			engineer: engineer.name,
 		})
 		.from(order)
 		.leftJoin(orderSite, and(eq(orderSite.orderId, order.id), sameTenant(orderSite, order)))
+		.leftJoin(orderWork, and(eq(orderWork.orderId, order.id), sameTenant(orderWork, order)))
 		.leftJoin(...tenantJoin(engineer, order.engineerId))
 		.where(scope.where);
 	if (!found.length) return new Map();
@@ -463,7 +516,7 @@ export async function readWorkRecords<A extends Audience>(
 			let signoff: Record<string, unknown> | null = signed;
 			if (signed && !policy.collectedBy) {
 				const { collectedBy: _, ...rest } = signed;
-				signoff = rest;
+				signoff = !one.whole && rest.unsignedReason ? { ...rest, unsignedReason: null } : rest;
 			}
 			const sites = sitesOf(
 				own,
@@ -474,19 +527,24 @@ export async function readWorkRecords<A extends Audience>(
 			const record: Record<string, unknown> = {
 				units: own,
 				sites,
+				workPerformed:
+					one.whole && (policy.report !== "completed" || isDoneOrder(one.status))
+						? one.workPerformed || null
+						: null,
 			};
+			if (policy.report === "edit") record.workRevision = one.workRevision ?? 0;
 			if (signoffs) {
 				record.signoff = signed?.signature ? signoff : null;
 				record.unsigned = signed && !signed.signature ? signoff : null;
 			}
-			if (scope.audience === "office") record.siteId = one.siteId;
+			if (scope.audience === "office" || scope.audience === "engineer") record.siteId = one.siteId;
 			if (notes) record.notes = notes.get(one.id) ?? [];
 			if (colleagues) {
 				const theirs = colleagues.get(one.id) ?? [];
 				record.colleagues =
 					policy.colleagues === "full" ? theirs : theirs.map(({ id, name }) => ({ id, name }));
 			}
-			if (time) record.time = time.get(one.id) ?? [];
+			if (time) record.time = one.whole ? (time.get(one.id) ?? []) : [];
 			if (policy.engineer === "full") record.engineer = one.engineer;
 			// Only who's coming, by their first name.
 			if (policy.engineer === "first") record.engineer = one.engineer && firstName(one.engineer);

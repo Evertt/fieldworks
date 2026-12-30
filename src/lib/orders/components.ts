@@ -7,6 +7,8 @@ export { default as EquipmentHistoryCard } from "./detail/equipment-history-card
 export { default as OrderLinesCard } from "./detail/order-lines-card.svelte";
 export { default as TimeCard } from "./time/time-card.svelte";
 export { default as TimeTable } from "./time/time-table.svelte";
+export { default as TravelLeg } from "./time/travel-leg.svelte";
+export { default as TravelTotal } from "./time/travel-total.svelte";
 export { default as ScheduleCard } from "./detail/schedule-card.svelte";
 export { default as UnitsCard } from "./detail/units-card.svelte";
 export { default as WorkReport } from "./detail/work-report.svelte";
@@ -24,6 +26,7 @@ export { default as OrderPhotos } from "./ui/order-photos.svelte";
 export { default as OrderTags } from "./ui/order-tags.svelte";
 export { default as SignOff } from "./ui/sign-off.svelte";
 export { default as TypeLabel } from "./ui/type-label.svelte";
+export { default as WorkPerformed } from "./ui/work-performed.svelte";
 export { default as WorkOrderLink } from "./ui/work-order-link.svelte";
 export { default as WorkOrderPart } from "./ui/work-order-part.svelte";
 export { default as WorkUnits } from "./ui/work-units.svelte";

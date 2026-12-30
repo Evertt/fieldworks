@@ -55,15 +55,17 @@
 			</Button>
 		{/if}
 		<Button type="button" variant="outline" onclick={review}>{m.portal_edit_review()}</Button>
-		<ConfirmDialog
-			title={m.portal_edit_discard_title({ section: edit.label() })}
-			confirmLabel={m.portal_edit_discard()}
-			destructive
-			onconfirm={async () => edit.discard()}
-		>
-			{#snippet trigger(props)}
-				<Button {...props} type="button" variant="ghost">{m.portal_edit_discard()}</Button>
-			{/snippet}
-		</ConfirmDialog>
+		{#if !edit.verifyBeforeDiscard || edit.disconnected?.outcome !== "unknown"}
+			<ConfirmDialog
+				title={m.portal_edit_discard_title({ section: edit.label() })}
+				confirmLabel={m.portal_edit_discard()}
+				destructive
+				onconfirm={async () => edit.discard()}
+			>
+				{#snippet trigger(props)}
+					<Button {...props} type="button" variant="ghost">{m.portal_edit_discard()}</Button>
+				{/snippet}
+			</ConfirmDialog>
+		{/if}
 	{/if}
 </section>

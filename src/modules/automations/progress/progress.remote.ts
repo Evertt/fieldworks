@@ -5,7 +5,8 @@ import * as v from "valibot";
 import { isDoneOrder } from "#lib/models.ts";
 import { findEngineerOrder, orderByNumber } from "#lib/orders/server/index.ts";
 import { id, omittableText } from "#lib/schema.ts";
-import { visible } from "#lib/server/access/index.ts";
+import { visibleOrNone } from "#lib/server/access/index.ts";
+import { currentCustomer, wholeOrder } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { order } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
@@ -51,15 +52,17 @@ export const giveFieldStatus = forEngineers.form(giving, async ({ orderId, ...in
 
 /** The statuses of a customer's order that are meant for customers, without who gave them. */
 export const getClientProgress = forCustomers.query(v.string(), async (number) => {
-	const theirs = await visible("order");
+	const theirs = await visibleOrNone("order");
 	const found = orNotFound(
-		theirs &&
-			(await db.query.order.findFirst({
-				columns: { id: true },
-				where: and(eq(order.number, number), theirs),
-			})),
+		await db
+			.select({ id: order.id, whole: wholeOrder(await currentCustomer()) })
+			.from(order)
+			.where(and(eq(order.number, number), theirs)),
 		m.orders_not_found_plain(),
 	);
 	const history = await progressOf(found.id, eq(progressStatus.customers, true));
-	return history.map(({ by: _by, ...given }) => given);
+	return history.map(({ by: _by, note, ...given }) => ({
+		...given,
+		note: found.whole ? note : null,
+	}));
 });

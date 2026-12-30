@@ -27,6 +27,7 @@
 			"order_time",
 			"engineer",
 			"workforce_time",
+			"workforce_journey",
 			"workforce_absence",
 			"workforce_contract",
 			"workforce_option",

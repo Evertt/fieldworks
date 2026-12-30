@@ -19,6 +19,7 @@
 		chosen,
 		placeholder,
 		search,
+		searchAction,
 		label,
 		id,
 		busy = false,
@@ -36,6 +37,7 @@
 		placeholder: string;
 		/** The search box's placeholder and name. */
 		search: string;
+		searchAction?: Snippet;
 		/** The field's name, where no visible label has it. */
 		label?: string;
 		id?: string;
@@ -70,7 +72,14 @@
 	</Popover.Trigger>
 	<Popover.Content class="w-(--bits-popover-anchor-width) min-w-72 p-0" align="start">
 		<Command.Root shouldFilter={false} label={search}>
-			<Command.Input bind:value={text} placeholder={search} />
+			{#if searchAction}
+				<div class="flex items-center [&>div]:min-w-0 [&>div]:flex-1">
+					<Command.Input bind:value={text} placeholder={search} />
+					{@render searchAction()}
+				</div>
+			{:else}
+				<Command.Input bind:value={text} placeholder={search} />
+			{/if}
 			<Command.List aria-busy={busy || undefined}>
 				<Command.Viewport>{@render children()}</Command.Viewport>
 			</Command.List>

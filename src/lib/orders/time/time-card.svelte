@@ -2,41 +2,37 @@
 	@component
 	The time registered on an order, on its page in the office and in the engineer portal, with a
 	dialog to register more (`canAdd`) or change an entry the viewer may change. A new entry starts
-	with what's known of the visit (`suggestEntry()`), so the engineer mostly has to agree. With
-	`engineers` (the office) it also asks who worked, and takes a correction.
+	with what's known of the visit (`suggestEntry()`) and its travel (`TravelProposal`), so the
+	engineer mostly has to agree. With `engineers` (the office) it also asks who worked, and takes a
+	correction.
 -->
 <script lang="ts">
 	import ClockIcon from "@lucide/svelte/icons/clock";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
-	import CheckboxField from "#lib/components/form/checkbox-field.svelte";
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
-	import FormDialog from "#lib/components/form/form-dialog.svelte";
-	import NumberField from "#lib/components/form/number-field.svelte";
-	import { recheck } from "#lib/components/form/recheck.svelte.ts";
-	import SelectField from "#lib/components/form/select-field.svelte";
-	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
-	import TextField from "#lib/components/form/text-field.svelte";
-	import { getTimeZone } from "#lib/dates.ts";
 	import { formatDate, formatMinutes } from "#lib/i18n/index.ts";
 
 	import type { TimeEntry } from "../server/work-record.ts";
+	import type { EstimateJourney } from "./estimates.svelte.ts";
+	import type { Journey, JourneyMatch } from "./journey.ts";
+	import type { TravelDay } from "./return.ts";
+	import TimeDialog from "./time-dialog.svelte";
+	import { TimeEntryDraft } from "./time-entry.svelte.ts";
 	import TimeTable from "./time-table.svelte";
-	import { deleteOrderTime, saveOrderTime } from "./time.remote.ts";
-	import {
-		labourBasis,
-		minutesBetween,
-		previewLabour,
-		suggestEntry,
-		timeSchema,
-		type Visit,
-	} from "./time.ts";
+	import { deleteOrderTime } from "./time.remote.ts";
+	import { type labourBasis, previewLabour, type Visit } from "./time.ts";
 
 	let {
 		order,
 		entries,
 		visit = { departedAt: null, startedAt: null, completedAt: null },
+		travelDay,
+		loadJourney,
+		estimateJourney,
+		match,
+		owner,
 		canAdd,
 		engineers,
 		size = "default",
@@ -44,6 +40,11 @@
 		order: { id: number; engineerId: number | null; laborHours: number };
 		entries: readonly TimeEntry[];
 		visit?: Visit;
+		travelDay?: TravelDay | null;
+		loadJourney?: () => { current: Journey | undefined; error: unknown };
+		estimateJourney?: EstimateJourney;
+		match?: JourneyMatch;
+		owner?: string | null;
 		canAdd: boolean;
 		/** For the office: who may have worked. */
 		engineers?: readonly { id: number; name: string }[];
@@ -51,73 +52,23 @@
 		size?: "default" | "lg";
 	} = $props();
 
-	/** What the dialog's fields start with: an entry's, or a new one's. */
-	type Start = Partial<Omit<TimeEntry, "day">> & { day: Temporal.PlainDate };
-
-	let start = $state.raw<Start | null>(null);
-	const shown = new ShownRecord(() => start);
-	let removing = $state.raw<TimeEntry | null>(null);
-	let removeOpen = $state(false);
-
-	const form = $derived(saveOrderTime.for(shown.key).preflight(timeSchema));
-	const fields = $derived(form.fields);
-	const latest = $derived(labourBasis(order.laborHours, entries));
-	let basis = $state.raw<ReturnType<typeof labourBasis>>();
-	let previous = $state.raw<TimeEntry>();
-	// Undefined follows the outward journey. An explicit blank is a decision to drive on.
-	let outward = $state<number | null>(null);
-	let back = $state<number | null>();
-	let distanceBack = $state<number | null>();
-	const proposed = $derived.by(() => {
-		if (!start || !basis) return;
-		const from = fields.workStart.value() ?? start.workStart;
-		const to = fields.workEnd.value() ?? start.workEnd;
-		if (!!from !== !!to) return;
-		const workMinutes =
-			from && to
-				? minutesBetween(from, to) - (fields.breakMinutes.value() ?? 0)
-				: previous && !previous.workStart
-					? previous.workMinutes
-					: 0;
-		const extraMinutes = fields.extraMinutes.value() ?? 0;
-		const correctionMinutes = engineers
-			? (fields.correctionMinutes.value() ?? 0)
-			: (previous?.correctionMinutes ?? 0);
-		if (workMinutes < 0 || workMinutes + extraMinutes + correctionMinutes < 0) return;
-		return previewLabour(latest, previous, { workMinutes, extraMinutes, correctionMinutes });
+	/** The entry in the dialog, or in the engineer's review before they complete the job. */
+	export const entry = new TimeEntryDraft({
+		order: () => order,
+		orderId: () => order.id,
+		entries: () => entries,
+		visit: () => visit,
+		travelDay: () => travelDay,
+		loadJourney: () => loadJourney,
+		estimateJourney: () => estimateJourney,
+		match: () => match,
+		owner: () => owner,
+		office: () => !!engineers,
 	});
 
-	const totals = (before: number, after: number) =>
-		m.orders_time_change({
-			before: formatMinutes(before),
-			after: formatMinutes(after),
-		});
-
-	function add() {
-		basis = latest;
-		previous = undefined;
-		back = undefined;
-		distanceBack = undefined;
-		start = {
-			engineerId: order.engineerId,
-			...suggestEntry(visit, entries, Temporal.Now.instant(), getTimeZone()),
-		};
-		outward = start.travelToMinutes || null;
-		shown.open = true;
-	}
-
-	function change(entry: TimeEntry) {
-		basis = latest;
-		previous = entry;
-		outward = entry.travelToMinutes || null;
-		back = entry.travelBackMinutes || null;
-		distanceBack = entry.distanceBack || null;
-		start = entry;
-		shown.open = true;
-	}
-
-	/** Zero reads as nothing entered. */
-	const orEmpty = (value: number | undefined) => value || null;
+	let removing = $state.raw<TimeEntry | null>(null);
+	let removeOpen = $state(false);
+	let basis = $state.raw<ReturnType<typeof labourBasis>>();
 </script>
 
 <Card.Root data-time-card>
@@ -137,7 +88,7 @@
 					variant="outline"
 					{size}
 					class={size === "lg" ? "h-12 w-full" : undefined}
-					onclick={add}
+					onclick={entry.add}
 					data-start
 				>
 					<ClockIcon data-icon="inline-start" />
@@ -148,24 +99,27 @@
 	</Card.Content>
 </Card.Root>
 
-{#snippet actions(entry: TimeEntry)}
-	{#if canAdd && entry.changeable}
+{#snippet actions(row: TimeEntry)}
+	{#if engineers && row.outboundAllocation === "review"}
+		<p class="max-w-56 text-sm font-medium">{m.orders_trip_review()}</p>
+	{/if}
+	{#if canAdd && row.changeable}
 		<div class="-my-1.5 flex">
 			<Button
 				variant="ghost"
 				size="icon"
-				aria-label={m.orders_time_edit({ day: formatDate(entry.day) })}
-				onclick={() => change(entry)}
+				aria-label={m.orders_time_edit({ day: formatDate(row.day) })}
+				onclick={() => entry.change(row)}
 			>
 				<PencilIcon />
 			</Button>
 			<Button
 				variant="ghost"
 				size="icon"
-				aria-label={m.orders_time_delete({ day: formatDate(entry.day) })}
+				aria-label={m.orders_time_delete({ day: formatDate(row.day) })}
 				onclick={() => {
-					basis = latest;
-					removing = entry;
+					basis = entry.latest;
+					removing = row;
 					removeOpen = true;
 				}}
 			>
@@ -175,153 +129,7 @@
 	{/if}
 {/snippet}
 
-{#if start}
-	{#key start}
-		<FormDialog
-			{form}
-			recheck={recheck(form)}
-			submitLabel={proposed?.replacement
-				? m.orders_time_replace({
-						before: formatMinutes(latest.minutes),
-						after: formatMinutes(proposed.minutes),
-					})
-				: m.common_save()}
-			title={start.id ? m.orders_time_edit_title() : m.orders_time_add()}
-			hidden={{
-				laborBasis: latest.key,
-				version: start.id ? shown.version : undefined,
-				orderId: String(order.id),
-				entryId: start.id ? String(start.id) : undefined,
-			}}
-			done={m.orders_time_saved()}
-			reset
-			class="sm:max-w-lg [&_button[type=submit]]:h-auto [&_button[type=submit]]:min-h-11 [&_button[type=submit]]:whitespace-normal"
-			bind:open={shown.open}
-		>
-			<Field.FieldGroup class="grid grid-cols-2 gap-4">
-				{#if engineers}
-					<SelectField
-						field={fields.engineerId}
-						label={m.orders_time_engineer()}
-						placeholder={m.orders_time_choose_engineer()}
-						value={start.engineerId ? String(start.engineerId) : ""}
-						options={engineers.map(({ id, name }) => ({ value: String(id), label: name }))}
-						class="col-span-2"
-					/>
-				{/if}
-				<TextField
-					field={fields.day}
-					label={m.orders_time_day()}
-					type="date"
-					value={start.day.toString()}
-				/>
-				<NumberField
-					field={fields.breakMinutes}
-					label={m.orders_time_break()}
-					value={orEmpty(start.breakMinutes)}
-					min={0}
-				/>
-				<TextField
-					field={fields.workStart}
-					label={m.orders_time_start()}
-					type="time"
-					value={start.workStart}
-				/>
-				<TextField
-					field={fields.workEnd}
-					label={m.orders_time_end()}
-					type="time"
-					value={start.workEnd}
-				/>
-			</Field.FieldGroup>
-			<Field.Set>
-				<Field.Legend>{m.orders_time_travel()}</Field.Legend>
-				{#if !start.id}
-					<Field.FieldDescription>{m.orders_time_return_hint()}</Field.FieldDescription>
-				{/if}
-				<Field.FieldGroup class="grid grid-cols-2 gap-4">
-					<NumberField
-						field={fields.travelToMinutes}
-						label={m.orders_time_travel_to()}
-						value={outward}
-						onvalue={(value) => (outward = value ?? null)}
-						min={0}
-					/>
-					<NumberField
-						field={fields.travelBackMinutes}
-						label={m.orders_time_travel_back()}
-						value={back === undefined ? outward : back}
-						onvalue={(value) => (back = value ?? null)}
-						min={0}
-					/>
-					<NumberField
-						field={fields.distanceTo}
-						label={m.orders_time_distance_to()}
-						value={orEmpty(start.distanceTo)}
-						min={0}
-					/>
-					<NumberField
-						field={fields.distanceBack}
-						label={m.orders_time_distance_back()}
-						value={distanceBack === undefined ? orEmpty(fields.distanceTo.value()) : distanceBack}
-						onvalue={(value) => (distanceBack = value ?? null)}
-						min={0}
-					/>
-				</Field.FieldGroup>
-			</Field.Set>
-			<Field.Set>
-				<Field.Legend>{m.orders_time_extra_title()}</Field.Legend>
-				<Field.FieldDescription>{m.orders_time_extra_hint()}</Field.FieldDescription>
-				<Field.FieldGroup class="gap-4">
-					<NumberField
-						field={fields.extraMinutes}
-						label={m.orders_time_extra()}
-						value={orEmpty(start.extraMinutes)}
-						min={0}
-					/>
-					<TextField
-						field={fields.extraDescription}
-						label={m.orders_time_extra_description()}
-						multiline
-						value={start.extraDescription}
-					/>
-					<CheckboxField
-						field={fields.extraUnforeseen}
-						label={m.orders_time_extra_unforeseen()}
-						checked={start.extraUnforeseen}
-					/>
-				</Field.FieldGroup>
-			</Field.Set>
-			{#if engineers}
-				<NumberField
-					field={fields.correctionMinutes}
-					label={m.orders_time_correction()}
-					description={m.orders_time_correction_hint()}
-					value={orEmpty(start.correctionMinutes)}
-				/>
-			{/if}
-			{#if basis}
-				<div
-					class="flex flex-col gap-2 rounded-lg bg-muted p-3 text-sm"
-					role="status"
-					data-time-preview
-				>
-					<p class="text-muted-foreground">{m.orders_time_preview()}</p>
-					{#if proposed}
-						<p class="text-lg font-semibold tabular-nums">
-							{totals(latest.minutes, proposed.minutes)}
-						</p>
-						{#if proposed.replacement}
-							<p>{m.orders_time_reconcile()}</p>
-						{/if}
-					{:else}
-						<p class="tabular-nums">{formatMinutes(latest.minutes)}</p>
-					{/if}
-				</div>
-			{/if}
-		</FormDialog>
-	{/key}
-{/if}
+<TimeDialog {entry} orderId={order.id} {engineers} />
 
 <ConfirmDialog
 	bind:open={removeOpen}
@@ -337,7 +145,11 @@
 		day: removing ? formatDate(removing.day) : "",
 	}) +
 		(basis && removing
-			? " " + totals(basis.minutes, previewLabour(basis, removing, undefined).minutes)
+			? " " +
+				m.orders_time_change({
+					before: formatMinutes(basis.minutes),
+					after: formatMinutes(previewLabour(basis, removing, undefined).minutes),
+				})
 			: "")}
 	confirmLabel={m.common_delete()}
 	confirmIcon={Trash2Icon}

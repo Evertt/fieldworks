@@ -7,7 +7,13 @@
 
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import { formatDate } from "#lib/i18n/index.ts";
-	import { JobCard, NotesList, OrderBadges, WorkOrderPart } from "#lib/orders/components.ts";
+	import {
+		JobCard,
+		NotesList,
+		OrderBadges,
+		WorkOrderPart,
+		WorkPerformed,
+	} from "#lib/orders/components.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
 
 	import { getEarlierOrder } from "../../../earlier.remote.ts";
@@ -17,7 +23,7 @@
 
 	let { params }: PageProps = $props();
 
-	const [mine, { order, workers, notes, parts }] = $derived(
+	const [mine, { order, workers, notes, parts, workPerformed }] = $derived(
 		await Promise.all([
 			getMyOrder(params.number),
 			getEarlierOrder({ number: params.number, earlier: params.earlier }),
@@ -59,6 +65,10 @@
 	href={(unit) =>
 		resolve("/(mobile)/(engineer)/my/equipment/[serial]", { serial: unit.serialNumber })}
 />
+
+{#if workPerformed}
+	<Card.Root><Card.Content><WorkPerformed text={workPerformed} /></Card.Content></Card.Root>
+{/if}
 
 <Card.Root>
 	<Card.Header>

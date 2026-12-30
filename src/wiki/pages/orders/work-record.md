@@ -14,15 +14,43 @@ covers: []
 	import TryIt from "#wiki/parts/try-it.svelte";
 </script>
 
-From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets the work order by email. It’s attached as a [PDF](/wiki/orders/service-report), so nobody needs an account. The office can send it again beside the signatures. Whoever sends it is told if the email didn't go out.
+From a visit or a scanned unit, choose **Add follow-up work**. The office reviews the new request unless a manager allows self-planning for that order type in Settings. On completion, choose who gets the work order by email. Recipients get a [PDF or a portal link](/wiki/orders/service-report) depending on the sites they can see. The office can send it again beside the signatures. Whoever sends it is told if the email didn't go out.
+
+Choose **Add follow-up work** beside a rejected checklist point to start a repair for that unit alone. Check the site and edit the description. Photos linked to that point appear first. Select any photos or parts the office should consider. These references stay internal and leave stock unchanged. **Cancel** discards the draft. Saving again after a lost response returns the same order.
+
+For a repair, the suggested minutes come from at least three completed repairs on this unit with recorded labour. With less history the field stays blank. A clear report such as “Unsafe to use” can suggest a priority. You can change or clear both values. The estimate helps the office plan the job and never counts as time worked. When the office checks the original visit, it sees the linked request, its status and the original finding.
 
 Search orders by customer reference or PO number. Choose a work site or use the first unit’s site. Fill in only the job contact details that differ from the site or customer. Add an end date and time together to show the planned window.
 
 The office and assigned engineer see the PO, job contact and planning notes. The customer sees their reference, sites, window and customer remarks on the order and printout. Under **Order documents**, upload a file for the team. Select **Also for the customer** to share it. Clear that option when editing to stop further downloads.
 
-**Order labour** shows the hours entered on the order. Travel alone leaves them intact. Your first recorded work replaces those hours. Check the old and new crew totals on the button before saving. The return journey starts with the same time and distance as the trip there. Clear both if you're driving straight to the next job.
+A contact with access to only some of the sites on an order sees the units and inspection results at their sites. The description, customer reference, remarks, the reason for a missing signature, hours, materials list, unassigned photos and shared order documents cover the whole order and stay hidden.
 
-The signing screen also shows unsaved changes. Choose **Save and continue** to include the change. If you leave or complete the job without saving, you may lose it.
+**Order labour** shows the hours entered on the order. Travel alone leaves them intact. Your first recorded work replaces those hours. Check the old and new crew totals on the button before saving. Leave **Return trip** off when driving to the next customer. Turn it on to enter a different journey home or choose **Same trip back** to copy both figures. Check the travel total before saving. Switching the return off removes both figures from the total.
+
+If you usually drive straight back on single-job days, you can remember that choice under **Return trip** on this device for your account and organization. A later stop, an unclear plan or another entry prevents an automatic return. Turn off the preference in the same place to change future suggestions.
+
+When driving directly from the previous customer, check the starting point and the message below the outbound figures. Depending on your company’s policy, the drive counts on this order or only in Hours. A drive recorded only in Hours without any other time on the order incurs no call-out fee.
+
+Choose a starting point under **Travel**. A linked trip can suggest a depot. A recent job can suggest the previous customer. You can remember a depot for the first job of the day. Home and other starting points need no private address. For work at several sites, select the meeting site.
+
+When you open **Complete job** on your phone, check the proposed end of work. On the web, choose **Review time and travel**. **Until now** updates the end. Enter any break and check each trip. If a suggested trip has no travel time, enter the minutes or 0. If a suggested distance is missing, enter the kilometres or explicitly choose **Without km**. Use **Edit** for the full form. Only **Save time** records the proposal. You can also finish without recording time.
+
+If your organization joins the pilot, the app can estimate outbound and return distances separately. Time between departure and starting work takes precedence over estimated travel time. Check the first entry for this job today or choose **Review time and travel** before signing. Change or clear any figure. A later estimate leaves your edits alone. If the distance is unknown, enter it yourself. Trips shorter than 500 metres round to 0 km. Only saved figures count.
+
+**Fill in travel details** is optional. Switch it on before **On my way**. Matching a starting point needs precise location. If you skip it, choose the starting point yourself when recording time. Your device checks your position once then and once at **Start job**. It compares each reading with nearby depots or work sites on the device, then discards it. A match can suggest a different starting point from the plan. Check it before saving. Only the business locations are used for routing. You can turn this off on the job at any time. The setting is remembered per account and organization on this device. Leaving the app or waiting over four hours can lose the match. Sharing with the office on the map is separate.
+
+Your organization's private routing server receives the two business pins and routing options. The server keeps a computed route in memory for up to five minutes. The app does not track your phone. If your organization also enables **Previous trips**, the app can fill a missing distance from similar figures you entered on at least three days for the same drive. For up to 90 days it keeps the business location references, direction, date, kilometres and link to your time entry for this purpose. Only your own manually entered distances count. Accepting an estimate adds no example.
+
+If your company counts kilometres once per vehicle and you shared a van, choose **Rode with** beside your colleague's name. It appears when one colleague has recorded the outbound drive. It copies their minutes there and sets your outbound distance to zero. Enter the return separately. If your company counts each person's kilometres, enter your own distance.
+
+Under **Work performed**, briefly describe what you did. This field is optional. Everyone on the crew shares one text across visits and days. Choose **Save work performed** and review it above the signatures. A change to the saved text clears both signatures. If a colleague saved a change in the meantime, compare the two versions. Choose **Keep editing my text** to combine the changes before saving, or **Use saved text** to drop your draft.
+
+To prepare a summary, write what you did and choose **Create report**. Review the reported issue, completed checks and advice. Select the quantities you actually used. **Apply** fills the field for editing. Nothing is shared until you save it. The preview uses the app language for headings and keeps your words as written. It works without AI. For jobs across sites or without a clear choice between several sites, write the report by hand. Keep details private if they belong to a different site. Once the report includes a **Work done** heading, edit it directly to avoid adding the same facts twice.
+
+The office sees this text on the order and, after completion, in the work order check. The app keeps it out of the AI model. Once complete, contacts who can see the whole order and engineers who can look up earlier work for this customer can read it too. Keep internal information in notes. The report stays with the order. After deletion you can recover both for 30 days unless the order is permanently deleted sooner.
+
+The signing screen also shows unsaved changes. Choose **Save and continue** to include the change. You must save or discard any change to **Work performed** before completing the job. Leaving the page can lose unsaved changes.
 
 In **Still to do**, look for the warning under the count. Even an answered check needs attention if you rejected it without saying why. Select the unit to go straight to the missing explanation.
 
@@ -58,7 +86,7 @@ Four screens show it, and none shows quite the same thing:
   units are as the customer sees them.
 
 Each photo on the printed work order is listed by number, when it was added and, if available,
-who added it. The images stay on the order.
+who added it. Shared captions appear with their photos. Contacts can see shared unit photos at their own sites. Internal labels and images stay off the work order.
 
 An engineer can also look back. **Earlier work here** on their order lists what was done for that
 customer before, by them or a colleague: the notes, the units, who did it and the materials used, without
@@ -90,6 +118,16 @@ verdicts.
 <TryIt as="planner" /> <TryIt as="engineer" /> <TryIt as="customer" />
 
 <HowItWorks />
+
+**Field assistance pilot.** During an assigned job, choose **Tell us what you did**. Type or dictate a short explanation. Name each machine and separate completed work from anything that needs another visit. Leave out personal names, addresses and confidential details.
+
+**Get suggestions** sends your screened explanation (up to 2,000 characters), app language and relevant choices to Anthropic. These can include up to 20 units on the job (serial number and title) and 20 matching materials (name, SKU, measure and quantity rules), with temporary references. The screen can miss private details. You can always continue manually. The pilot counts requests and edits and times first reports. The statistics contain no report text.
+
+Check the suggestions against **View explanation**. Editing your explanation clears its proposals. **Apply** fills the report field. Only **Save work performed** shares it. A follow-up opens an editable request for the office. Check the equipment, location, recipient and any conditions before sending. The new order number then replaces that button. Your original explanation stays in memory while you work on the order and is excluded from bug recordings.
+
+When available, check the suggested part, quantity and stock location before saving materials. Cleaning or adjusting an installed part should leave stock unchanged. A proposed inspection remark needs a matching unit and a point you rejected. A time hint adds no minutes. Check the times measured from departure and starting work, then verify the kilometres and whether you drove back or went to another customer.
+
+**Drafts in the local demo.** Use only fictional details. The assigned engineer can request a draft during a job with `proposeWorkPerformed`, an uncached POST. Generation is off by default. The local SHLTR demo requires `WORK_DRAFT_HAIKU_DEMO`, `DEMO_SIGN_IN`, an entry for SHLTR in `WORK_DRAFT_TENANTS` and a server API key. Each server process allows two concurrent requests and ten per minute per organization, with a limit of 60 attempts per demo process.
 
 **One reader.** `readWorkRecord(scope)` in `src/lib/orders/server/work-record.ts` reads it, and
 `readWorkRecords()` reads several orders in as many statements as one (the order's page and its
@@ -129,6 +167,16 @@ if left blank, the customer's only site. The units are read as their audience se
 and the office on its page, with the same card. A new entry starts with the moments of "On my way" and
 "Start job". The order's `laborHours`, which its price follows, is what the entries add up to.
 
+**If the connection drops while saving a suggested time entry**, the app checks with the server
+before offering a retry. The server checks the engineer, visit and labour total again when saving.
+Once the job is complete, the suggestion can no longer change it. You can still correct time in the
+regular form while the order allows changes.
+
+The server keeps a private receipt in `time_receipt` until the account or organization is deleted.
+It contains the account and organization IDs, a random request ID and fingerprints of the visit and
+submitted values. Only the same engineer with access to the order can check the receipt. Removing
+an entry leaves its receipt intact so a retry cannot add it back.
+
 **The check** is `checkWorkOrder()` in `src/lib/orders/server/work-check.ts`, split like the
 dispatch assistant's: fixed code reckons the facts (the median hours per unit, the price through
 `priceOrders()`, a missing sign-off), modules add what they found through `orders.findings` (the
@@ -136,8 +184,8 @@ checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude 
 findings as data and writes the verdict, the reasons and the follow-up. Without a key, and for
 five minutes after a failed call, the rules answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={418}><code>readWorkRecord()</code></SourceLink>
-- <SourceLink path="src/lib/server/db/schema/orders.ts" line={200} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={269} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={85}><code>audiences</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={465}><code>readWorkRecord()</code></SourceLink>
+- <SourceLink path="src/lib/server/db/schema/orders.ts" line={228} symbol="orderNote"><code>order_note</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/orders.ts" line={341} symbol="orderSignoff"><code>order_signoff</code></SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

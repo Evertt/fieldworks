@@ -24,9 +24,11 @@ import {
 	type DaySpan,
 	inSpan,
 	jobSpan,
+	type Planned,
 	spanLength,
 	type WorkerDays,
 	workerSpan,
+	worksOn,
 } from "../appointment.ts";
 import { editableOrder } from "./colleagues.ts";
 
@@ -85,8 +87,8 @@ export async function crewOf(orderIds: readonly number[], runner: Runner = db) {
 }
 
 /** The signed-in engineer's days on each of the orders where those aren't all of its days. */
-export async function myDaysOn(orderIds: readonly number[]) {
-	const own = await db
+export async function myDaysOn(orderIds: readonly number[], runner: Runner = db) {
+	const own = await runner
 		.select({
 			orderId: orderWorkerDays.orderId,
 			fromDay: orderWorkerDays.fromDay,
@@ -101,6 +103,15 @@ export async function myDaysOn(orderIds: readonly number[]) {
 			),
 		);
 	return new Map(own.map(({ orderId, ...days }) => [orderId, days]));
+}
+
+/** Whether the signed-in engineer works on an order of theirs on `day` (`worksOn()`). */
+export async function engineerWorksOn(
+	job: Planned & { id: number },
+	day: Temporal.PlainDate,
+	runner: Runner = db,
+) {
+	return worksOn(job, (await myDaysOn([job.id], runner)).get(job.id), day);
 }
 
 /** Who works on the job from which day until which. */

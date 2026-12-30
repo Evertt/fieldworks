@@ -115,6 +115,13 @@ const timeFields = v.object({
 	travelBackMinutes: minutes(),
 	distanceTo: kilometres(),
 	distanceBack: kilometres(),
+	/** Versioned route keys, only when this engineer entered the kilometres by hand. */
+	manualTo: v.optional(v.string()),
+	manualBack: v.optional(v.string()),
+	previousSiteId: v.optional(id()),
+	confirmOutbound: v.optional(v.boolean()),
+	travelPolicy: v.optional(v.picklist(["hours", "order", "other"])),
+	declaredReturn: v.optional(v.union([v.literal("other"), v.literal(""), id()])),
 	extraMinutes: minutes(),
 	extraDescription: omittableText(500),
 	extraUnforeseen: v.optional(v.boolean(), false),
@@ -174,11 +181,50 @@ export const timeSchema = v.pipe(
 
 export type TimeInput = v.InferOutput<typeof timeSchema>;
 
+export const timeSubmission = {
+	clientKey: v.pipe(v.string(), v.uuid()),
+	timeReview: v.pipe(v.string(), v.length(64)),
+};
+
+/** Only the assisted form requires a reviewed visit and labour preview. */
+export const assistedTimeSchema = v.intersect([
+	timeSchema,
+	v.object(timeSubmission),
+	// In the assisted form an omitted distance is unknown. A deliberate zero must be explicit.
+	v.required(
+		v.pick(timeFields, [
+			"laborBasis",
+			"travelToMinutes",
+			"travelBackMinutes",
+			"distanceTo",
+			"distanceBack",
+		]),
+		m.validation_required,
+	),
+]);
+
 /** What the engineer's app knows of a visit from the buttons they pressed. */
 export interface Visit {
+	/** Available on an active visit the engineer may submit. */
+	timeReview?: string;
 	departedAt: Temporal.Instant | null;
 	startedAt: Temporal.Instant | null;
 	completedAt: Temporal.Instant | null;
+}
+
+/** Offer a ride only when there's a single driver to choose from on the first entry. */
+export function sharedRide<
+	T extends {
+		day: Temporal.PlainDate;
+		changeable: boolean;
+		travelToMinutes: number;
+		distanceTo: number;
+	},
+>(entries: readonly T[], day: string) {
+	const sameDay = entries.filter((entry) => entry.day.toString() === day);
+	if (sameDay.some((entry) => entry.changeable)) return;
+	const rides = sameDay.filter((entry) => entry.travelToMinutes > 0 && entry.distanceTo > 0);
+	return rides.length === 1 ? rides[0] : undefined;
 }
 
 /** `moment`'s time of day in `timeZone`, to the nearest five minutes. */
@@ -190,6 +236,14 @@ function roundedTime(moment: Temporal.Instant, timeZone: string) {
 		.toString({ smallestUnit: "minute" });
 }
 
+type VisitEntry = { day: Temporal.PlainDate; workEnd: string | null; changeable?: boolean };
+
+const entriesOn = (day: Temporal.PlainDate, entries: readonly VisitEntry[]) =>
+	entries.filter((entry) => entry.changeable !== false && entry.day.equals(day));
+
+export const hasEntryOn = (day: Temporal.PlainDate, entries: readonly VisitEntry[]) =>
+	entriesOn(day, entries).length > 0;
+
 /**
  * What a new entry starts with, so an engineer mostly has to agree: from when they started (or
  * where today's last entry ended) until they completed the job, or now; the travel there from when
@@ -197,7 +251,7 @@ function roundedTime(moment: Temporal.Instant, timeZone: string) {
  */
 export function suggestEntry(
 	visit: Visit,
-	entries: readonly { day: Temporal.PlainDate; workEnd: string | null; changeable?: boolean }[],
+	entries: readonly VisitEntry[],
 	now: Temporal.Instant,
 	timeZone: string,
 ) {
@@ -205,7 +259,7 @@ export function suggestEntry(
 	const done = visit.completedAt;
 	const until = done ?? now;
 	const day = dayIn(until);
-	const today = entries.filter((entry) => entry.changeable !== false && entry.day.equals(day));
+	const today = entriesOn(day, entries);
 	const started = visit.startedAt && dayIn(visit.startedAt).equals(day) ? visit.startedAt : null;
 	if (today.length) {
 		const last = today
@@ -225,7 +279,7 @@ export function suggestEntry(
 		workStart: roundedTime(started, timeZone),
 		workEnd: roundedTime(until, timeZone),
 		travelToMinutes: Math.max(0, travelled),
-		travelBackMinutes: Math.max(0, travelled),
+		travelBackMinutes: 0,
 	};
 }
 

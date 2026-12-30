@@ -8,6 +8,20 @@ import { currentDay, dayOf } from "#lib/dates.ts";
 import { formatLongDay, formatShortDay, formatTime } from "#lib/i18n/index.ts";
 import { daysOf, jobSpan, MAX_JOB_DAYS, type WorkerDays, workerSpan } from "#lib/orders/index.ts";
 
+/** On the phone, order-specific contact details take precedence over the customer's. */
+export function jobContact(job: {
+	contactName: string | null;
+	contactPhone: string | null;
+	contactEmail: string | null;
+	customer: { contactName: string; phone: string; email: string };
+}) {
+	return {
+		name: job.contactName ?? job.customer.contactName,
+		phone: job.contactPhone ?? job.customer.phone,
+		email: job.contactEmail ?? job.customer.email,
+	};
+}
+
 /**
  * When an order is planned, as a card in its day's group shows it: the time, with the day too if
  * it's work left over from an earlier day.

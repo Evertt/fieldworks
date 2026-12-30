@@ -25,6 +25,7 @@ import {
 	pointArticles,
 	unitComponents,
 } from "#modules/checklists/api/extensions.ts";
+import { suggestedParts } from "#modules/materials/api/extensions.ts";
 
 import { conditionAccess } from "./access.ts";
 import { planCriticalUnits } from "./automatic.ts";
@@ -33,13 +34,14 @@ import {
 	componentSearchText,
 	componentsOfUnits,
 } from "./checklist-components.ts";
-import { componentArticles } from "./components.ts";
+import { componentParts, componentArticles } from "./components.ts";
 import { recordChecklistConditions, conditionWorkOrder } from "./conditions.ts";
 import { sweepConditionPhotos } from "./photos.ts";
 import { conditionSiteSummary } from "./site-summary.ts";
 import { conditionFigures, conditionTimeline } from "./timeline.ts";
 
 export default defineServerModule("condition", [
+	contribute(suggestedParts, componentParts),
 	contribute(accessRules, () => conditionAccess),
 	contribute(daily, planCriticalUnits),
 	contribute(siteSummary, conditionSiteSummary),

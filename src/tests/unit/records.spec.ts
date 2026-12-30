@@ -114,8 +114,9 @@ const dialogs: Record<string, string[]> = {
 	"lib/orders/detail/work-report.svelte": ["resendSigned"],
 	"lib/orders/detail/worker-days.svelte": ["setOrderDays"],
 	"lib/orders/supplier-costs/supplier-costs-card.svelte": ["saveSupplierCost"],
-	"lib/orders/time/time-card.svelte": ["saveOrderTime"],
+	"lib/orders/time/time-dialog.svelte": ["saveOrderTime"],
 	"lib/orders/type-settings/order-type-dialog.svelte": ["saveOrderType"],
+	"lib/orders/ui/order-photos.svelte": ["assignPhoto"],
 	"modules/automations/settings/automation-dialog.svelte": ["editAutomation", "addAutomation"],
 	"modules/automations/settings/status-dialog.svelte": ["editStatus", "addStatus"],
 	"modules/checklists/form/point-dialog.svelte": ["savePoint", "createPoint"],
@@ -137,25 +138,33 @@ const dialogs: Record<string, string[]> = {
 	"modules/schedule/form/schedule-dialog.svelte": ["scheduleOrder"],
 	"modules/workforce/absence-editor.svelte": ["manageAbsence"],
 	"modules/workforce/entry.svelte": ["manageTime", "registerTime", "deleteTime"],
+	"modules/workforce/journey.svelte": ["confirmJourney", "deleteJourney"],
 	"modules/workforce/settings.svelte": ["keepOption", "keepContract"],
 	"routes/(app)/budgets/+page.svelte": ["saveBudget"],
+	"routes/(app)/settings/depots/depot-dialog.svelte": ["setDepot"],
 	"routes/(mobile)/(planner)/planner/plan-dialog.svelte": ["planFromPhone"],
+};
+/** Dialogs whose record is held in a file of its own, as the page uses it too. */
+const heldIn: Record<string, string> = {
+	"lib/orders/time/time-dialog.svelte": "lib/orders/time/time-entry.svelte.ts",
 };
 test("each edit dialog holds the version and uses a fresh form on every opening", () => {
 	const found: Record<string, string[]> = {};
-	for (const { file, source } of sources) {
+	for (const { file, source: own } of sources) {
 		if (!file.endsWith(".svelte")) continue;
+		const holder = sources.find((other) => other.file === heldIn[file]);
+		const source = own + (holder?.source ?? "");
 		if (
 			source.includes("shown.version") ||
 			(/hidden=\{\{[^}]*\bversion:/.test(source) && source.includes("<FormDialog"))
 		) {
 			// Template declarations wrap the constructor in $derived, sometimes across lines.
 			const held = [
-				...source.matchAll(/\bconst\s+(\w+)\s*=\s*(?:\$derived\(\s*)?new ShownRecord\(/g),
+				...source.matchAll(/(?:\bconst\s+|^\t)(\w+)\s*=\s*(?:\$derived\(\s*)?new ShownRecord\(/gm),
 			].map(([, name]) => name);
 			expect(held.length, file).toBeGreaterThan(0);
 			for (const name of held) expect(source, file).toContain(name + ".version");
-			found[file] = [...source.matchAll(/(\w+)\??\.for\((\w+)\.key\)/g)]
+			found[file] = [...source.matchAll(/(\w+)\??\.for\((?:this\.)?(\w+)\.key\)/g)]
 				.filter(([, , name]) => held.includes(name))
 				.map(([, name]) => name);
 		}

@@ -120,6 +120,10 @@ export async function workOrderPdf({
 	}
 
 	// --- What was done --------------------------------------------------------------------------
+	if (record.workPerformed) {
+		heading(m.orders_work_performed());
+		sheet.paragraph(record.workPerformed);
+	}
 	if (record.units.length) {
 		heading(m.common_count_units({ count: record.units.length }));
 		for (const unit of record.units) row(unitTitle(unit), unit.location ?? "", unitLine(unit));
@@ -159,7 +163,7 @@ export async function workOrderPdf({
 			row(
 				m.orders_photo_alt({ number: formatNumber(index + 1) }),
 				formatDateTime(photo.addedAt),
-				photo.addedBy,
+				[photo.addedBy, photo.caption].filter(Boolean).join(" · "),
 			);
 		}
 	}

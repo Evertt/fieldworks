@@ -9,12 +9,23 @@
 	import { watch } from "runed";
 
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
+	import type { FollowUpDraft } from "#lib/shells/engineer/extensions.ts";
 	import { signedRows, watchSignedWork } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
 	import FieldChecklist from "../../engineer/checklist.svelte";
 	import { getFieldChecklists } from "../../engineer/checklists.remote.ts";
 
-	let { number, id, changed }: { number: string; id: number; changed: () => void } = $props();
+	let {
+		number,
+		id,
+		changed,
+		onfollowup,
+	}: {
+		number: string;
+		id: number;
+		changed: () => void;
+		onfollowup?: (draft: FollowUpDraft) => void;
+	} = $props();
 
 	const data = $derived(await getFieldChecklists(number));
 	// A checklist completed (here or in another tab), and the order's units changed.
@@ -49,7 +60,7 @@
 		{#each data.checklists as checklist (checklist.id)}
 			<!-- Anew when it's completed, so it shows what's on record. -->
 			{#key checklist.status}
-				<FieldChecklist {checklist} canChange={data.canChange} />
+				<FieldChecklist {checklist} {onfollowup} canChange={data.canChange} />
 			{/key}
 		{/each}
 	</section>

@@ -15,6 +15,7 @@ import {
 	textMax,
 	omittableText,
 	optionalDate,
+	optionalId,
 	optionalTime,
 	id,
 	wholeIn,
@@ -31,13 +32,13 @@ import {
 } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { insertRows } from "#lib/server/db/parameters.ts";
-import { engineer, order } from "#lib/server/db/schema.ts";
+import { depot, engineer, order } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { sequenceTrip } from "#modules/schedule/api/sequence.server.ts";
 
 import { availability, itinerary, stateOf, windowOf, timing, type Trip } from "./itinerary.ts";
-import { trip, tripOffer, tripStop } from "./schema.ts";
+import { trip, tripDepot, tripOffer, tripStop } from "./schema.ts";
 
 const missing = m.common_error_not_found;
 const tenant = () => currentTenant().organizationId;
@@ -51,6 +52,8 @@ const offers = (id: number) => and(inTenant(tripOffer), eq(tripOffer.tripId, id)
 export const tripSchema = v.object({
 	description: v.pipe(text(), textMax(200)),
 	required: wholeIn({ min: 1, max: 100 }),
+	startDepotId: v.optional(optionalId(), ""),
+	endDepotId: v.optional(optionalId(), ""),
 	startPlace: omittableText(240),
 	endPlace: omittableText(240),
 	startDay: v.optional(optionalDate(), ""),
@@ -70,6 +73,8 @@ function at(day: Temporal.PlainDate | null, time: string | null) {
 }
 export async function create({
 	stops,
+	startDepotId,
+	endDepotId,
 	startDay,
 	endDay,
 	startTime,
@@ -81,10 +86,25 @@ export async function create({
 		const ids = stops.map((s) => s.orderId);
 		const jobs = await tx.select(timing).from(order).where(idsInTenant(order, ids));
 		if (jobs.length !== ids.length) throw new Refused(m.trips_choose());
+		const links = [
+			{ side: "start" as const, depotId: startDepotId },
+			{ side: "end" as const, depotId: endDepotId },
+		].flatMap(({ side, depotId }) => (depotId === null ? [] : [{ side, depotId }]));
+		const depotIds = [...new Set(links.map((link) => link.depotId))];
+		const depots = depotIds.length
+			? await tx
+					.select({ id: depot.id, name: depot.name })
+					.from(depot)
+					.where(idsInTenant(depot, depotIds))
+			: [];
+		if (depots.length !== depotIds.length) throw new Refused(m.common_save_changed());
 		const [row] = await tx
 			.insert(trip)
 			.values({
 				...values,
+				// Keep the original meeting point as text if the depot is later removed.
+				startPlace: depots.find((d) => d.id === startDepotId)?.name ?? values.startPlace,
+				endPlace: depots.find((d) => d.id === endDepotId)?.name ?? values.endPlace,
 				organizationId,
 				stopCount: ids.length,
 				startsAt: at(startDay, startTime),
@@ -103,6 +123,11 @@ export async function create({
 			tx,
 			tripStop,
 			ids.map((orderId, i) => ({ organizationId, tripId: row.id, orderId, position: i + 1 })),
+		);
+		await insertRows(
+			tx,
+			tripDepot,
+			links.map((link) => ({ organizationId, tripId: row.id, ...link })),
 		);
 		await recordActivity(tx, {
 			action: "created",

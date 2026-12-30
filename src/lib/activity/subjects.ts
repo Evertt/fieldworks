@@ -67,6 +67,7 @@ export const actionVerbs: Record<CoreActivityAction, Sentence> = {
 	departed: m.activity_action_departed,
 	work_started: m.activity_action_work_started,
 	note_added: m.activity_action_note_added,
+	work_reported: m.activity_action_work_reported,
 	field_message: m.activity_action_field_message,
 	office_message: m.activity_action_office_message,
 	completed: m.activity_action_completed,
@@ -398,6 +399,12 @@ export const coreSubjectTypes = {
 			amount: { label: m.customers_budget_limit, format: money },
 			maintenance: { label: m.customers_budget_extra, format: money },
 		},
+	},
+	depot: {
+		restorable: true,
+		icon: Building2Icon,
+		noun: m.activity_subject_depot,
+		href: () => resolve("/(app)/settings"),
 	},
 	company: { noun: m.settings_company_title, href: () => resolve("/(app)/settings") },
 	/** An optional module (`#lib/modules/manifests.ts`), by its id; shown by its name. */

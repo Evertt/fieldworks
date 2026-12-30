@@ -8,12 +8,14 @@ import { accessRules } from "#lib/access/extensions.ts";
 import { notificationRules } from "#lib/notifications/extensions.ts";
 import { contribute, defineServerModule } from "#lib/server/extensions.ts";
 import { articleCheckpoints } from "#modules/condition/api/extensions.ts";
+import { suggestedParts } from "#modules/materials/api/extensions.ts";
 
 import { shopAccess } from "./access.ts";
-import { articleCheckpointsOf } from "./articles.ts";
+import { repairParts, articleCheckpointsOf } from "./articles.ts";
 import { shopNotificationRules } from "./notifications.ts";
 
 export default defineServerModule("parts-shop", [
+	contribute(suggestedParts, repairParts),
 	contribute(accessRules, () => shopAccess),
 	contribute(articleCheckpoints, articleCheckpointsOf),
 	contribute(notificationRules, shopNotificationRules),

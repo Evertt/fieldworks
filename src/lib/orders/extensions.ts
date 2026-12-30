@@ -116,6 +116,47 @@ export interface PriceAdjustment {
 	amount: number;
 }
 
+/** Where a confirmed journey between customers counts. */
+export const companyTravel = defineCollector<Runner, boolean>("orders.companyTravel", {
+	onError: "fail",
+});
+
+/** The enabled Hours destination, writing only for the current engineer in the time transaction. */
+export type RecordCompanyLeg = (
+	tx: Transaction,
+	leg: {
+		previousSiteId: number;
+		orderId: number;
+		entryId?: number;
+		day: Temporal.PlainDate;
+		minutes: number;
+		distance: number;
+	},
+) => Promise<void>;
+export type CompanyTravelDestination = {
+	record: RecordCompanyLeg;
+	/** A day correction follows the visit. A reassignment leaves the drive with its original driver. */
+	move: (
+		tx: Transaction,
+		visit: {
+			entryId: number;
+			engineerId: number;
+			workerName: string;
+			day: Temporal.PlainDate | null;
+		},
+	) => Promise<void>;
+	checkUnlinked: (
+		tx: Transaction,
+		orderId: number,
+		engineerId: number,
+		day: Temporal.PlainDate,
+	) => Promise<void>;
+};
+export const companyLeg = defineCollector<void, CompanyTravelDestination>("orders.companyLeg", {
+	onError: "fail",
+	now: true,
+});
+
 /**
  * What orders cost besides labour, by order id: a module's one cost per order, e.g. the materials
  * used on it. With `items`, also what each cost is made of, for a page that shows them. Asked
@@ -150,10 +191,10 @@ export const tag = defineCollector<
  * with the engineer's remark. Plain sentences, in the language they were written in. A module that
  * fails is left out: the check still runs, without its findings.
  */
-export const findings = defineCollector<{ orders: OrderFacts[] }, Map<number, string[]>>(
-	"orders.findings",
-	{ onError: "skip" },
-);
+export const findings = defineCollector<
+	{ orders: OrderFacts[]; requested?: { orderId: number; unitId?: number; pointId?: number }[] },
+	Map<number, string[]>
+>("orders.findings", { onError: "skip" });
 
 /** A part of the work order as a PDF: a heading, and lines of what was done or found. */
 export interface WorkOrderPart {
@@ -169,11 +210,11 @@ export interface WorkOrderPart {
 /**
  * What a module puts on an order's work order (`server/work-order-pdf.ts`), which the customer
  * reads: e.g. the materials used, without their prices, or a unit's checklist. Only about the units
- * asked for, the ones its reader may see. A module that fails fails the work order: it mustn't go
+ * asked for, the ones its reader may see. Unscoped parts require `whole`. A module that fails fails the work order: it mustn't go
  * out with a part missing.
  */
 export const workOrderParts = defineCollector<
-	{ orderId: number; unitIds: readonly number[]; runner: Runner },
+	{ orderId: number; unitIds: readonly number[]; whole: boolean; runner: Runner },
 	WorkOrderPart[]
 >("orders.workOrderParts", { onError: "fail" });
 
@@ -283,3 +324,53 @@ export const points = defineRecordPoints("orders", {
  * order's step isn't your module's.
  */
 export const next = defineSlot<{ number: string; id: number; status: OrderStatus }>("orders.next");
+
+/** Only catalogue matches the engineer may pick. A failure must never log the search terms. */
+export const draftParts = defineCollector<
+	{ runner: Runner; words: string[]; limit: number },
+	{ id: number; name: string; sku: string; unit: string; whole: boolean }[]
+>("orders.draftParts", { onError: "fail" });
+
+/** Only customer-facing fields. Saved material lines still need the engineer to confirm use. */
+export type ServiceReportFact =
+	| { kind: "material"; name: string; quantity: string }
+	| { kind: "incomplete"; serial: string }
+	| {
+			kind: "checklist";
+			serial: string;
+			outcome: string;
+			rejected: string[];
+			advice: string | null;
+	  };
+
+export const serviceReportFacts = defineCollector<
+	{ orderId: number; runner: Runner },
+	ServiceReportFact[]
+>("orders.serviceReportFacts", { onError: "fail" });
+
+/** Private checklist labels and associations, available only for an already scoped work order. */
+export interface PhotoPoint {
+	id: number;
+	unitId: number;
+	text: string;
+	photoIds: number[];
+}
+export const photoPoints = defineCollector<
+	{ orderIds: readonly number[]; runner: Runner },
+	{
+		points: PhotoPoint[];
+		link: (tx: Transaction, pointId: number, photoIds: number[]) => Promise<void>;
+	}
+>("orders.photoPoints", { onError: "fail" });
+
+/** Today's rejected point, as recorded on the authorized source order and unit. */
+export const followUpFinding = defineCollector<
+	{ runner: Runner; orderId: number; unitId: number; pointId: number },
+	{ text: string; remark: string | null; templateItemId: number | null } | undefined
+>("orders.followUpFinding", { onError: "fail" });
+
+/** Parts that could be brought on the next visit. No quantities or stock movements. */
+export const followUpParts = defineCollector<
+	{ runner: Runner; unitId: number; templateItemId?: number | null },
+	{ id: number; sku: string; name: string }[]
+>("orders.followUpParts", { onError: "skip" });

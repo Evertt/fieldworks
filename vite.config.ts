@@ -338,6 +338,8 @@ export default defineConfig({
 			"src/modules/*/module.ts",
 			"src/wiki/**/*.svelte",
 		],
+		// The code scanner loads it on demand, which the scan misses.
+		include: ["barcode-detector/ponyfill"],
 	},
 	plugins: lazyPlugins(() => [
 		modulesPlugin(import.meta.dirname),
@@ -435,6 +437,7 @@ export default defineConfig({
 					entries: [
 						"src/tests/unit/**/*.svelte.{test,spec}.{js,ts}",
 						"src/modules/*/tests/unit/**/*.svelte.{test,spec}.{js,ts}",
+						"src/routes/**/*.svelte",
 						"src/lib/**/*.svelte",
 						"src/modules/**/*.svelte",
 						"src/modules/*/module.ts",
@@ -501,6 +504,21 @@ export default defineConfig({
 					testTimeout: 20_000,
 				},
 			},
+
+			// How well the assistant drafts: its scorers and datasets, and the paid live runs. Run by hand
+			// (`pnpm test:evaluation`), so there only when asked for, by name or by file.
+			...(process.argv.some((arg) => arg.includes("evaluation"))
+				? [
+						{
+							extends: "./vite.config.ts" as const,
+							test: {
+								name: "evaluation",
+								...serverSpecs,
+								include: ["src/tests/evaluation/**/*.spec.ts"],
+							},
+						},
+					]
+				: []),
 
 			{
 				// End-to-end: drives the app in a browser, against servers with fresh, seeded databases

@@ -1,6 +1,7 @@
 <!-- The job, the people working on it and who to contact at the customer's. -->
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import CameraIcon from "@lucide/svelte/icons/camera";
 	import HistoryIcon from "@lucide/svelte/icons/history";
 	import PhoneIcon from "@lucide/svelte/icons/phone";
 
@@ -10,41 +11,62 @@
 	import { JobCard, JobDetails } from "#lib/orders/components.ts";
 	import type { fieldActions } from "#lib/orders/index.ts";
 	import ContactButtons from "#lib/shells/contact-buttons.svelte";
+	import { getPhotoFocus } from "#lib/shells/engineer/photo-focus.ts";
 
 	import type { getMyOrder } from "../../engineer.remote.ts";
+	import TravelSetting from "../../travel-setting.svelte";
+	import { jobContact } from "../../work.ts";
+	import Arrival from "../arrival.svelte";
 	import VisitActions from "./actions.svelte";
 
 	let {
 		data,
+		arrival,
+		snapshots,
 		actions,
 		completeHref,
 	}: {
 		data: Awaited<ReturnType<typeof getMyOrder>>;
+		/** The briefing, for the engineer it was made for. */
+		arrival: Awaited<ReturnType<typeof getMyOrder>>["arrival"] | null;
+		/** Whether setting out and starting may each take a travel location. */
+		snapshots: boolean;
 		actions: ReturnType<typeof fieldActions>;
 		completeHref: string;
 	} = $props();
 
 	const order = $derived(data.order);
 	const customer = $derived(order.customer);
-	/** Who to call about the job: the order's own contact, or the customer's. */
-	const contact = $derived({
-		name: order.contactName ?? customer.contactName,
-		phone: order.contactPhone ?? customer.phone,
-		email: order.contactEmail ?? customer.email,
-	});
+	const contact = $derived(arrival?.contact ?? jobContact(order));
+	const focus = getPhotoFocus();
 </script>
 
 {#if __MOBILE_BACKEND__}
 	<ContactButtons phone={contact.phone} email={contact.email} text />
 {/if}
 
-<VisitActions orderId={order.id} {actions} {completeHref} />
+{#if snapshots && (actions.depart || actions.start || actions.work)}<TravelSetting />{/if}
+<VisitActions orderId={order.id} {actions} {completeHref} {snapshots} />
 
 <JobCard
 	{order}
 	href={(unit) =>
 		resolve("/(mobile)/(engineer)/my/equipment/[serial]", { serial: unit.serialNumber })}
 >
+	{#snippet action(unit)}
+		{#if focus.enabled}
+			<Button
+				href={focus.href}
+				variant="outline"
+				size="icon-lg"
+				aria-label={m.orders_photo_for({ source: unit.serialNumber })}
+				onclick={() => focus.choose(unit.id)}><CameraIcon /></Button
+			>
+		{/if}
+	{/snippet}
+	{#snippet briefing()}
+		{#if arrival}<Arrival {arrival} number={order.number} />{/if}
+	{/snippet}
 	{#snippet empty()}
 		<dl class="grid grid-cols-2 gap-4">
 			<DetailItem label={m.portal_equipment()} value={m.portal_new_installation()} />

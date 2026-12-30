@@ -73,4 +73,11 @@
 	</Card.Content>
 </Card.Root>
 
-<FollowUp kind="unit" id={unit.id} context={unitTitle(unit)} />
+<FollowUp
+	kind="unit"
+	id={unit.id}
+	customerId={unit.site.customer.id}
+	siteId={unit.site.id}
+	context={[unit.site.customer.name, unit.site.name, unit.serialNumber].join(" · ")}
+	description={m.orders_follow_unit({ unit: unitTitle(unit) })}
+/>

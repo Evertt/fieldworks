@@ -2,7 +2,7 @@
  * The photos of an order: a customer's contact adds them to a breakdown they report in the portal,
  * its engineer on site in the engineer portal, and the office on the order's page. How many, of
  * which kinds and how large, and who may add them when. The picker shrinks each in the browser
- * first (its longest side to `PHOTO_LONGEST_SIDE`, as JPEG), so a photo from a phone is a few
+ * first (`#lib/shrink-photo.ts`), so a photo from a phone is a few
  * hundred KB; without JavaScript a form sends them as they are, so the server takes a photo of up
  * to `MAX_PHOTO_BYTES`, `MAX_PHOTOS_BYTES` a request, and holds every photo to these limits whatever
  * the browser did (`storeOrderPhotos()`).
@@ -29,9 +29,6 @@ export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
  */
 export const MAX_PHOTOS_BYTES = 25 * 1024 * 1024;
 
-/** The longest side, in pixels, the browser shrinks a photo to. */
-export const PHOTO_LONGEST_SIDE = 1600;
-
 /** The kinds of image the server keeps, each with the extension its key gets. */
 export const photoTypes = {
 	"image/jpeg": "jpg",
@@ -52,3 +49,24 @@ export const isPhotoType = (type: string): type is PhotoType => Object.hasOwn(ph
  */
 export const mayAddPhotos = (audience: "office" | "engineer", status: OrderStatus) =>
 	audience === "office" ? isEditableOrder(status) : fieldActions(status).photo;
+
+/** What the order page may show. The checklist point and phase are staff labels only. */
+export interface OrderPhoto {
+	id: number;
+	deletable: boolean;
+	unitId?: number;
+	caption?: string;
+	phase?: "before" | "after";
+	point?: { id: number; text: string };
+	internal?: boolean;
+	version?: number;
+}
+
+/** Only customer-facing facts belong to the sign-off. */
+export function photoFacts(
+	photos: readonly { id: number; unitId?: number | null; caption?: string | null }[],
+) {
+	return JSON.stringify(
+		photos.toSorted((a, b) => a.id - b.id).map((p) => [p.id, p.unitId, p.caption]),
+	);
+}

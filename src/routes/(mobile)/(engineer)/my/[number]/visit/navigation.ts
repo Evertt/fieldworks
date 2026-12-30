@@ -13,6 +13,8 @@ interface Visit {
 	order: { laborHours: number };
 	time: Parameters<typeof timeTotals>[0];
 	photos: readonly unknown[];
+	/** Photos the customer does not see. */
+	internalPhotos?: readonly unknown[];
 	notes: readonly unknown[];
 }
 
@@ -27,6 +29,7 @@ export function visitNavigation(
 	search: Pick<URLSearchParams, "get"> | null,
 ) {
 	const minutes = timeTotals(visit.time).payable;
+	const photos = visit.photos.length + (visit.internalPhotos?.length ?? 0);
 	const parts = [
 		{
 			id: "time",
@@ -43,7 +46,7 @@ export function visitNavigation(
 			id: "photos",
 			label: m.orders_photos(),
 			icon: CameraIcon,
-			value: visit.photos.length ? formatNumber(visit.photos.length) : undefined,
+			value: photos ? formatNumber(photos) : undefined,
 		},
 		{ id: "chat", label: m.orders_chat_title(), icon: MessageSquareIcon },
 		{
