@@ -11,8 +11,9 @@
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import type { OrderPriority, OrderStatus } from "#lib/models.ts";
-	import { PhotoCount } from "#lib/orders/components.ts";
-	import { orderPriorityDisplay, orderStatusDisplay } from "#lib/orders/index.ts";
+
+	import { orderPriorityDisplay, orderStatusDisplay } from "../display.ts";
+	import PhotoCount from "./photo-count.svelte";
 
 	let {
 		order,

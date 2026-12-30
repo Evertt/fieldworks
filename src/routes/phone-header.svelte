@@ -11,8 +11,8 @@
 	import type { Component, ComponentProps, Snippet } from "svelte";
 
 	import { providePhoneBar } from "#lib/components/phone-bar.svelte.ts";
+	import BrandMark from "#lib/shells/brand-mark.svelte";
 
-	import BrandMark from "./brand-mark.svelte";
 	import HeaderMenu from "./header-menu.svelte";
 
 	let {

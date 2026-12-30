@@ -14,7 +14,7 @@ import { APP_API } from "../src/lib/mobile-app.ts";
 /**
  * What the app bundles of `src/routes`: the root layout, signing in, both portals, the planner's pages
  * and the office's. Those are linked one by one: the app starts at `/` itself, so the dashboard, which
- * is there on the web, is at `/dashboard` (`dashboardHref` in `src/routes/(app)/office-nav.ts`).
+ * is there on the web, is at `/dashboard` (`dashboardHref` in `src/routes/office/office-nav.ts`).
  */
 const bundled = [
 	"+layout.svelte",

@@ -19,7 +19,7 @@ const coreNavIds = [
 export type CoreNavId = (typeof coreNavIds)[number];
 
 /**
- * An entry in a shell's sidebar (`src/routes/nav-sidebar.svelte`): in the office's a core section's
+ * An entry in a shell's sidebar (`src/lib/shells/nav-sidebar.svelte`): in the office's a core section's
  * (`id` one of `coreNavIds`) or a module's (its id). It's the current page's on its `href` and the
  * pages under it, or with `exact` only on its own (a home page's), and on those of `also`.
  */

@@ -9,13 +9,13 @@
 
 	import { getCurrentUser, getTenantModules } from "#lib/auth/session.remote.ts";
 	import AppBar from "#lib/client/app-bar.svelte";
+	import AppearanceSwitchers from "#lib/shells/appearance-switchers.svelte";
+	import OrganizationMenu from "#lib/shells/organization-menu.svelte";
+	import PhoneLinks from "#lib/shells/phone-links.svelte";
+	import SignOutButton from "#lib/shells/sign-out-button.svelte";
 
-	import AppearanceSwitchers from "../../../appearance-switchers.svelte";
 	import { getViewAs } from "../../../demo.remote.ts";
 	import { portalModulePages } from "../../../module-pages.ts";
-	import OrganizationMenu from "../../../organization-menu.svelte";
-	import PhoneLinks from "../../../phone-links.svelte";
-	import SignOutButton from "../../../sign-out-button.svelte";
 	import ViewAs from "../../../view-as.svelte";
 
 	const [me, tenantModules, viewAs] = $derived(

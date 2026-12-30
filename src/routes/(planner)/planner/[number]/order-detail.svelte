@@ -9,6 +9,7 @@
 	import { formatDateTime } from "#lib/i18n/index.ts";
 	import { isAwaitingAcceptance } from "#lib/models.ts";
 	import {
+		JobCard,
 		AcceptanceActions,
 		AcceptanceCard,
 		JobDetails,
@@ -21,7 +22,6 @@
 	import { mayAddPhotos, mayEditOrder, plannedUntil } from "#lib/orders/index.ts";
 	import { getAssignableEngineers, getOrder } from "#lib/orders/remotes.ts";
 
-	import JobCard from "../../../job-card.svelte";
 	import PhoneHeading from "../../../phone-heading.svelte";
 	import PlanDialog from "../plan-dialog.svelte";
 	import type { PageProps } from "./$types";

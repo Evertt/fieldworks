@@ -10,10 +10,10 @@
 	import { getCurrentUser, getTenantModules } from "#lib/auth/session.remote.ts";
 	import BugReportButton from "#lib/bug-reports/bug-report-button.svelte";
 	import { provideChangeFeed } from "#lib/components/activity/change-feed.svelte.ts";
+	import { useTenantOrderTypes } from "#lib/shells/tenant-order-types.ts";
 
 	import { getViewAs } from "../demo.remote.ts";
 	import PhoneShell from "../phone-shell.svelte";
-	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
 	import { watchFieldChanges } from "./my/portal.remote.ts";
 	import NoteOutbox from "./note-outbox.svelte";

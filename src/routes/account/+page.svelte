@@ -11,8 +11,8 @@
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import PushCard from "#lib/notifications/push-card.svelte";
+	import PublicShell from "#lib/shells/public-shell.svelte";
 
-	import PublicShell from "../public-shell.svelte";
 	import { changePassword, getAccount, renameAccount } from "./account.remote.ts";
 
 	const [account, home] = $derived(await Promise.all([getAccount(), getAppHome()]));

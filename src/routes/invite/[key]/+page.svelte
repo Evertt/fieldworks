@@ -9,8 +9,8 @@
 	import { invitedAsText, loginUrl } from "#lib/auth/index.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { formatDate, messageParts } from "#lib/i18n/index.ts";
+	import PublicShell from "#lib/shells/public-shell.svelte";
 
-	import PublicShell from "../../public-shell.svelte";
 	import type { PageProps } from "./$types";
 	import {
 		acceptInvitation,

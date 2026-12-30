@@ -1,6 +1,6 @@
 <!--
 	@component
-	The engineer portal's tab bar (`../tab-bar.svelte`): their work, the pages of the tenant's modules
+	The engineer portal's tab bar (`#lib/shells/tab-bar.svelte`): their work, the pages of the tenant's modules
 	(their hours, their trips) and the camera's QR scanner. A job, a unit or a location is under
 	their work.
 -->
@@ -9,8 +9,9 @@
 	import ClipboardListIcon from "@lucide/svelte/icons/clipboard-list";
 	import ScanLineIcon from "@lucide/svelte/icons/scan-line";
 
+	import TabBar, { type Tab, under } from "#lib/shells/tab-bar.svelte";
+
 	import { portalModulePages } from "../module-pages.ts";
-	import TabBar, { type Tab, under } from "../tab-bar.svelte";
 
 	let { tenantModules }: { tenantModules: readonly string[] } = $props();
 

@@ -6,7 +6,7 @@
 <script lang="ts">
 	import type { ComponentProps, Snippet } from "svelte";
 
-	import { WorkUnits } from "#lib/orders/components.ts";
+	import WorkUnits from "./work-units.svelte";
 
 	type Units = ComponentProps<typeof WorkUnits>;
 

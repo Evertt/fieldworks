@@ -13,15 +13,15 @@
 	import { provideChangeFeed } from "#lib/components/activity/change-feed.svelte.ts";
 	import { provideUndo } from "#lib/components/undo/undo-toast.ts";
 	import { provideOrderDrafts } from "#lib/orders/index.ts";
+	import { useTenantOrderTypes } from "#lib/shells/tenant-order-types.ts";
 
 	import { undo } from "../(app)/undo.remote.ts";
 	import { getViewAs } from "../demo.remote.ts";
+	import Search from "../office/planner-search.svelte";
+	import TabBar from "../office/planner-tab-bar.svelte";
 	import PhoneShell from "../phone-shell.svelte";
-	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
 	import NotificationBell from "./notification-bell.svelte";
-	import Search from "./search.svelte";
-	import TabBar from "./tab-bar.svelte";
 
 	let { children }: LayoutProps = $props();
 

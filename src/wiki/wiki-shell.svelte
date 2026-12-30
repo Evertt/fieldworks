@@ -14,11 +14,11 @@
 	import BookOpenIcon from "@lucide/svelte/icons/book-open";
 	import type { Snippet } from "svelte";
 
+	import AppearanceSwitchers from "#lib/shells/appearance-switchers.svelte";
+	import BrandMark from "#lib/shells/brand-mark.svelte";
+	import NavSidebar from "#lib/shells/nav-sidebar.svelte";
 	import { useTheme } from "#lib/themes/context.ts";
 	import { cn } from "#lib/utils.ts";
-	import AppearanceSwitchers from "#routes/appearance-switchers.svelte";
-	import BrandMark from "#routes/brand-mark.svelte";
-	import NavSidebar from "#routes/nav-sidebar.svelte";
 
 	import { wikiNav } from "./pages.ts";
 	import Search from "./search.svelte";

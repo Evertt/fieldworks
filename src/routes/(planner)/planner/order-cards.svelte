@@ -8,8 +8,7 @@
 	import type { ComponentProps } from "svelte";
 
 	import { formatNumber } from "#lib/i18n/index.ts";
-
-	import WorkCard from "../../work-card.svelte";
+	import { WorkCard } from "#lib/orders/components.ts";
 
 	type Order = ComponentProps<typeof WorkCard>["order"] & {
 		id: number;

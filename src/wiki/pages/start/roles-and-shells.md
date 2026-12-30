@@ -213,7 +213,7 @@ customer's contact.
   <code>isCustomerContact()</code>
 - <SourceLink path="src/hooks.server.ts" line={171}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">the cards above</SourceLink>
-- <SourceLink path="src/routes/phone-frame.svelte">the phone frame</SourceLink> and
+- <SourceLink path="src/lib/shells/phone-frame.svelte">the phone frame</SourceLink> and
   <SourceLink path="src/lib/themes/touch.css">the tap sizes</SourceLink>
 - <SourceLink path="src/routes/qr-scanner.ts" line={14}><code>scannedPath()</code></SourceLink>, what the scanner opens
 

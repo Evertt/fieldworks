@@ -11,8 +11,8 @@
 
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
+	import PublicShell from "#lib/shells/public-shell.svelte";
 
-	import PublicShell from "../public-shell.svelte";
 	import { askForPassword, choosePassword } from "./password.remote.ts";
 
 	// Fragments never travel with the HTTP request. Remove the link from browser history

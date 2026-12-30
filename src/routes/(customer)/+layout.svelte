@@ -11,10 +11,10 @@
 <script lang="ts">
 	import { provideAppBarActions } from "#lib/client/app-bar.ts";
 	import { provideChangeFeed } from "#lib/components/activity/change-feed.svelte.ts";
+	import NavigationSkeleton from "#lib/shells/navigation-skeleton.svelte";
+	import PhoneFrame from "#lib/shells/phone-frame.svelte";
+	import { useTenantOrderTypes } from "#lib/shells/tenant-order-types.ts";
 
-	import NavigationSkeleton from "../navigation-skeleton.svelte";
-	import PhoneFrame from "../phone-frame.svelte";
-	import { useTenantOrderTypes } from "../tenant-order-types.ts";
 	import type { LayoutProps } from "./$types";
 	import NotificationBell from "./notification-bell.svelte";
 	import { watchPortalChanges } from "./portal/client.remote.ts";

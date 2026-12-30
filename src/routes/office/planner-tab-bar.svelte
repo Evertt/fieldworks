@@ -1,6 +1,6 @@
 <!--
 	@component
-	The planner's tab bar (`../tab-bar.svelte`): what's to do, today's work, the orders, the customers,
+	The planner's tab bar (`#lib/shells/tab-bar.svelte`): what's to do, today's work, the orders, the customers,
 	and More, which leads to the rest of the office. In the mobile app it's at the foot of the office's
 	pages too (`../(app)/+layout.svelte`), which are under More.
 -->
@@ -12,7 +12,7 @@
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 	import InboxIcon from "@lucide/svelte/icons/inbox";
 
-	import TabBar, { at, type Tab, under } from "../tab-bar.svelte";
+	import TabBar, { at, type Tab, under } from "#lib/shells/tab-bar.svelte";
 
 	const home = resolve("/(planner)/planner");
 	const more = resolve("/(planner)/planner/more");

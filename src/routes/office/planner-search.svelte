@@ -1,6 +1,6 @@
 <!--
 	@component
-	The office's search (`../(app)/search.svelte`) in the header made for a phone: an order and a
+	The office's search (`./search.svelte`) in the header made for a phone: an order and a
 	customer it finds open on their pages for a phone.
 -->
 <script lang="ts">
@@ -8,7 +8,7 @@
 
 	import { subjectHref } from "#lib/activity/index.ts";
 
-	import Search from "../(app)/search.svelte";
+	import Search from "./search.svelte";
 </script>
 
 <Search

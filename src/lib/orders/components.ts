@@ -13,6 +13,8 @@ export { default as OrderForm } from "./form/order-form.svelte";
 export { default as OrderSteps } from "./form/order-steps.svelte";
 export { default as OrdersTable } from "./list/orders-table.svelte";
 export { default as OrderTypesCard } from "./type-settings/order-types-card.svelte";
+export { default as JobCard } from "./ui/job-card.svelte";
+export { default as WorkCard } from "./ui/work-card.svelte";
 export { default as JobDetails } from "./ui/job-details.svelte";
 export { default as NotesList } from "./ui/notes-list.svelte";
 export { default as OrderLink } from "./ui/order-link.svelte";

@@ -10,10 +10,10 @@
 	import { isManager } from "#lib/auth/index.ts";
 	import { getCurrentTenant } from "#lib/auth/session.remote.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
+	import PhoneLinks from "#lib/shells/phone-links.svelte";
 
-	import { officeNav } from "../../../(app)/office-nav.ts";
 	import { watchShell } from "../../../(app)/shell.remote.ts";
-	import PhoneLinks from "../../../phone-links.svelte";
+	import { officeNav } from "../../../office/office-nav.ts";
 
 	const tenant = $derived(await getCurrentTenant());
 	const shell = watchShell();

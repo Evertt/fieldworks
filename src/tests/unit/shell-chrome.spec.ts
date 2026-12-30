@@ -70,22 +70,24 @@ describe("a shell's chrome", () => {
 
 	it("submits signOut with <SignOutButton> only", () => {
 		expect(
-			offenders(app(), /\bsignOut\.(?:action|method)\b/, ["src/routes/sign-out-button.svelte"]),
+			offenders(app(), /\bsignOut\.(?:action|method)\b/, ["src/lib/shells/sign-out-button.svelte"]),
 		).toEqual([]);
 	});
 
 	it("submits switchOrganization with <OrganizationChoices> only", () => {
 		expect(
-			offenders(app(), /\bswitchOrganization\.for\(/, ["src/routes/organization-choices.svelte"]),
+			offenders(app(), /\bswitchOrganization\.for\(/, [
+				"src/lib/shells/organization-choices.svelte",
+			]),
 		).toEqual([]);
 	});
 
 	it("shows the brand's tile with <BrandMark>", () => {
-		expect(offenders(app(), brandTile, ["src/routes/brand-mark.svelte"])).toEqual([]);
+		expect(offenders(app(), brandTile, ["src/lib/shells/brand-mark.svelte"])).toEqual([]);
 	});
 
 	it("offers the language, theme and mode with <AppearanceSwitchers>", () => {
-		expect(offenders(app(), switcher, ["src/routes/appearance-switchers.svelte"])).toEqual([]);
+		expect(offenders(app(), switcher, ["src/lib/shells/appearance-switchers.svelte"])).toEqual([]);
 	});
 
 	it("puts a phone page in <PhoneShell>, but for the customer portal's own shell", () => {
@@ -109,7 +111,7 @@ describe("a shell's chrome", () => {
 		expect(
 			offenders(app(), /\bnameOrderTypes\(/, [
 				"src/lib/orders/types.ts",
-				"src/routes/tenant-order-types.ts",
+				"src/lib/shells/tenant-order-types.ts",
 				"src/lib/orders/server/types.ts",
 			]),
 		).toEqual([]);

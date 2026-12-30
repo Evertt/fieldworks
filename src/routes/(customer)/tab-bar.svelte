@@ -1,6 +1,6 @@
 <!--
 	@component
-	The customer portal's tab bar (`../tab-bar.svelte`): Home, Orders, Scan (in
+	The customer portal's tab bar (`#lib/shells/tab-bar.svelte`): Home, Orders, Scan (in
 	the middle, raised, the camera's QR scanner), Equipment and More (the tenant's modules' pages,
 	the language and appearance, and signing out). The tab of the page shown is marked: a page under
 	a tab (an order, a unit, a location) marks its tab, a module's page marks More.
@@ -13,7 +13,7 @@
 	import HouseIcon from "@lucide/svelte/icons/house";
 	import ScanLineIcon from "@lucide/svelte/icons/scan-line";
 
-	import TabBar, { at, type Tab, under } from "../tab-bar.svelte";
+	import TabBar, { at, type Tab, under } from "#lib/shells/tab-bar.svelte";
 
 	const home = resolve("/(customer)/portal");
 	const tabs = $derived<Tab[]>([

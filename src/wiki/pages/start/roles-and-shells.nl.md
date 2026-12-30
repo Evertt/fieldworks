@@ -226,7 +226,7 @@ klantcontact.
   <code>isCustomerContact()</code>
 - <SourceLink path="src/hooks.server.ts" line={171}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">de kaarten hierboven</SourceLink>
-- <SourceLink path="src/routes/phone-frame.svelte">het telefoonkader</SourceLink> en
+- <SourceLink path="src/lib/shells/phone-frame.svelte">het telefoonkader</SourceLink> en
   <SourceLink path="src/lib/themes/touch.css">de tikmaten</SourceLink>
 - <SourceLink path="src/routes/qr-scanner.ts" line={14}><code>scannedPath()</code></SourceLink>, wat de scanner opent
 

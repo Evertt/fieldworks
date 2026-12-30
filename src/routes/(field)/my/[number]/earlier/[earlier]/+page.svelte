@@ -7,9 +7,8 @@
 
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import { formatDate } from "#lib/i18n/index.ts";
-	import { NotesList, WorkOrderPart } from "#lib/orders/components.ts";
+	import { JobCard, NotesList, WorkOrderPart } from "#lib/orders/components.ts";
 
-	import JobCard from "../../../../../job-card.svelte";
 	import PhoneHeading from "../../../../../phone-heading.svelte";
 	import { getEarlierOrder } from "../../../earlier.remote.ts";
 	import { getMyOrder } from "../../../portal.remote.ts";

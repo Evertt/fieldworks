@@ -7,8 +7,8 @@
 	import { SiteCard } from "#lib/customers/components.ts";
 	import { getCustomer } from "#lib/customers/remotes.ts";
 	import { formatDate } from "#lib/i18n/index.ts";
+	import ContactButtons from "#lib/shells/contact-buttons.svelte";
 
-	import ContactButtons from "../../../../contact-buttons.svelte";
 	import PhoneHeading from "../../../../phone-heading.svelte";
 	import OrderCards from "../../order-cards.svelte";
 	import { getCustomerWork } from "../../planner.remote.ts";

@@ -31,6 +31,7 @@
 	} from "#lib/i18n/index.ts";
 	import { isDoneOrder, isOpenOrder } from "#lib/models.ts";
 	import {
+		JobCard,
 		OrderDocuments,
 		JobDetails,
 		OrderPhotosCard,
@@ -55,13 +56,12 @@
 		watchSignedWork,
 	} from "#lib/portal/visit-edits.svelte.ts";
 	import { provideVisitProgress } from "#lib/portal/visit-progress.svelte.ts";
+	import ContactButtons from "#lib/shells/contact-buttons.svelte";
+	import FootAction from "#lib/shells/foot-action.svelte";
+	import PhoneRows from "#lib/shells/phone-rows.svelte";
 
 	import { goBackTo } from "../../../../mobile/go-back.ts";
-	import ContactButtons from "../../../contact-buttons.svelte";
-	import FootAction from "../../../foot-action.svelte";
-	import JobCard from "../../../job-card.svelte";
 	import PhoneHeading from "../../../phone-heading.svelte";
-	import PhoneRows from "../../../phone-rows.svelte";
 	import FollowUp from "../follow-up.svelte";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";

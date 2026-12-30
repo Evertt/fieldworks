@@ -18,12 +18,12 @@
 	import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
 
 	import BugReportMenuItem from "#lib/bug-reports/bug-report-menu-item.svelte";
+	import AppearanceSwitchers from "#lib/shells/appearance-switchers.svelte";
+	import OrganizationMenu from "#lib/shells/organization-menu.svelte";
+	import SignOutButton from "#lib/shells/sign-out-button.svelte";
 
-	import AppearanceSwitchers from "./appearance-switchers.svelte";
 	import DemoNotification from "./demo-notification.svelte";
 	import type { DemoRole } from "./demo-roles.ts";
-	import OrganizationMenu from "./organization-menu.svelte";
-	import SignOutButton from "./sign-out-button.svelte";
 	import ViewAs from "./view-as.svelte";
 
 	let {

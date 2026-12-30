@@ -9,8 +9,7 @@
 	import type { ComponentProps } from "svelte";
 
 	import { formatDate } from "#lib/i18n/index.ts";
-
-	import WorkCard from "../../work-card.svelte";
+	import { WorkCard } from "#lib/orders/components.ts";
 
 	let {
 		orders,

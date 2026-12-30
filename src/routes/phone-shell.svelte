@@ -10,9 +10,9 @@
 	import type { ComponentProps, Snippet } from "svelte";
 
 	import { providePhoneBar } from "#lib/components/phone-bar.svelte.ts";
+	import NavigationSkeleton from "#lib/shells/navigation-skeleton.svelte";
+	import PhoneFrame from "#lib/shells/phone-frame.svelte";
 
-	import NavigationSkeleton from "./navigation-skeleton.svelte";
-	import PhoneFrame from "./phone-frame.svelte";
 	import PhoneHeader from "./phone-header.svelte";
 
 	let {

@@ -10,9 +10,9 @@
 	import BugIcon from "@lucide/svelte/icons/bug";
 
 	import SegmentedNav from "#lib/components/segmented-nav.svelte";
+	import AppearanceSwitchers from "#lib/shells/appearance-switchers.svelte";
+	import BrandMark from "#lib/shells/brand-mark.svelte";
 
-	import AppearanceSwitchers from "../appearance-switchers.svelte";
-	import BrandMark from "../brand-mark.svelte";
 	import type { LayoutProps } from "./$types";
 
 	let { children }: LayoutProps = $props();
