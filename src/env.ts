@@ -100,12 +100,12 @@ export const variables = defineEnvVars({
 	},
 	WORK_REPORT_PILOT_API_KEY: {
 		description:
-			"Optional. Anthropic key for work report suggestions only. Requires WORK_REPORT_PILOT_SLUGS.",
+			"Optional. Anthropic key for field suggestions using explanations, language and shortlisted equipment and materials. Requires WORK_REPORT_PILOT_SLUGS.",
 		schema: (value) => value?.trim() || undefined,
 	},
 	WORK_REPORT_PILOT_SLUGS: {
 		description:
-			"Optional. Comma-separated organization slugs approved for editable Haiku report text. All assigned engineers in each listed tenant. Empty disables the pilot.",
+			"Optional. Comma-separated organization slugs approved for the full Haiku field workflow. All assigned engineers in each listed tenant. Empty disables the pilot.",
 		schema: tenantIds,
 	},
 	WORK_DRAFT_TENANTS: {

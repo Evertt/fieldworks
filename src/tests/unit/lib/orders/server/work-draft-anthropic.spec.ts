@@ -86,6 +86,12 @@ test.each([
 	"Private note. Ask Violet about payment.",
 	"Contact: engineer@example.test. Reset controller.",
 	"Motor getest. 4267.",
+	"Motor getest. Kosten €50.",
+	"Motor vervangen voor EUR 50.",
+	"2 euro cilinders vervangen voor 70 euro.",
+	"Voor 50 euro cilinder vervangen.",
+	"Replaced the belt for 50 dollars.",
+	"Prijs: 22,50.",
 	"Bel 06 12 34 56 78.",
 	"Bel 06-12345678.",
 	"Bel +31 (0)6 12 34 56 78.",
@@ -113,14 +119,48 @@ test.each([
 	expect(post).not.toHaveBeenCalled();
 });
 
-test("a candidate cannot repeat a withheld PIN with different spacing", async () => {
-	const { post, provider } = fixture(empty);
-	const units = [{ id: "1", label: "Kluis 92 57" }];
-	expect(await extractWorkDraft({ ...input, units }, provider)).toEqual({
-		kind: "plain",
-		text: input.text,
+test.each(["Kluis 92 57", "Motor €50", "0012345678", "Barcode scanner"])(
+	"keeps report text and safe parts when withholding equipment %s",
+	async (label) => {
+		const { post, provider } = fixture({ ...empty, work: [done] });
+		const units = [
+			{ id: "1", label },
+			{ id: "2", label: "Motor" },
+		];
+		const parts = [{ id: "88", label: "Filter", unit: "pcs", whole: true }];
+		expect(await extractWorkDraft({ ...input, units, parts }, provider)).toMatchObject({
+			kind: "draft",
+			work: [done],
+		});
+		const payload = JSON.parse(JSON.parse(post.mock.calls[0][1].body).messages[0].content);
+		expect(payload.units).toEqual([]);
+		expect(payload.parts).toMatchObject([{ id: "p0", label: "Filter" }]);
+	},
+);
+
+test("a withheld part list cannot be guessed via temporary references", async () => {
+	const text = "Fitted two filters.";
+	const units = [{ id: "1", label: "Gate north" }];
+	const parts = ["Filter", "Filter €25"].map((label, id) => ({
+		id: String(id),
+		label,
+		unit: "pcs",
+		whole: true,
+	}));
+	const { post, provider } = fixture({
+		...empty,
+		work: [{ text, evidence: text, unitId: "u0" }],
+		parts: [
+			{ action: "used", evidence: "two filters", candidateIds: ["p0"], quantity: 2, unit: null },
+		],
 	});
-	expect(post).not.toHaveBeenCalled();
+	expect(await extractWorkDraft({ text, language: "en", units, parts }, provider)).toEqual({
+		kind: "plain",
+		text,
+	});
+	const payload = JSON.parse(JSON.parse(post.mock.calls[0][1].body).messages[0].content);
+	expect(payload.parts).toEqual([]);
+	expect(payload.units).toEqual([{ id: "u0", label: "Gate north" }]);
 });
 
 test("withholding a credential still allows a used part and a gate candidate", async () => {
@@ -150,10 +190,12 @@ test("withholding a credential still allows a used part and a gate candidate", a
 	});
 });
 
-test("abstains locally for private notes and refuses a sensitive shortlist as a whole", async () => {
-	const { post, usage, provider } = fixture(empty);
+test("abstains locally for private notes and rejects references to a withheld unit list", async () => {
+	const { post, usage, provider } = fixture({ ...empty, work: [{ ...done, unitId: "u0" }] });
 	const text = "Internal note: check with Violet.";
 	expect(await extractWorkDraft({ ...input, text }, provider)).toEqual({ kind: "draft", ...empty });
+	expect(post).not.toHaveBeenCalled();
+	expect(usage).not.toHaveBeenCalled();
 	const units = [
 		{ id: "1", label: "Motor" },
 		{ id: "2", label: "Motor (kluiscode 123)" },
@@ -162,8 +204,8 @@ test("abstains locally for private notes and refuses a sensitive shortlist as a 
 		kind: "plain",
 		text: input.text,
 	});
-	expect(post).not.toHaveBeenCalled();
-	expect(usage).not.toHaveBeenCalled();
+	expect(post).toHaveBeenCalledOnce();
+	expect(post.mock.calls[0][1].body).not.toContain("kluiscode");
 });
 
 test.each([
@@ -230,9 +272,9 @@ test("neither labels nor generated prose may repeat a withheld name", async () =
 		kind: "plain",
 		text,
 	});
-	expect(post).not.toHaveBeenCalled();
+	expect(post.mock.calls[0][1].body).not.toContain("Violet");
 	expect(await extractWorkDraft({ ...input, text }, provider)).toEqual({ kind: "plain", text });
-	expect(post).toHaveBeenCalledTimes(1);
+	expect(post).toHaveBeenCalledTimes(2);
 });
 
 test("aborting the extraction cancels the HTTP request", async () => {
@@ -363,4 +405,15 @@ test("report mode sends the public explanation and language only and refuses oth
 	fixture({ work: [done], followUp: [done] });
 	const invalid = anthropicWorkDraft("synthetic-key", vi.fn(), undefined, "report");
 	expect(await extractWorkDraft(input, invalid)).toMatchObject({ kind: "plain" });
+});
+
+test("Euro cylinder names are valid in the explanation and shortlist", async () => {
+	const text = "2 euro cilinders vervangen.";
+	const { post, provider } = fixture({ ...empty, work: [{ text, evidence: text, unitId: null }] });
+	const parts = [{ id: "15", label: "Euro 30/30 cilinder", unit: "pcs", whole: true }];
+	expect(await extractWorkDraft({ ...input, text, parts }, provider)).toMatchObject({
+		kind: "draft",
+	});
+	const body = JSON.parse(JSON.parse(post.mock.calls[0][1].body).messages[0].content);
+	expect(body).toMatchObject({ text, parts: [{ label: "Euro 30/30 cilinder" }] });
 });

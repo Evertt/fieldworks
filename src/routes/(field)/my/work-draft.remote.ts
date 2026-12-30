@@ -19,7 +19,7 @@ const visit = {
 export const proposeWorkPerformed = forEngineers.command(
 	v.strictObject({
 		...visit,
-		pilot: v.optional(v.literal(true)),
+		pilot: v.optional(v.union([v.literal("full"), v.literal(true)])),
 		text: v.pipe(v.string(), textMax(workDraftTextLimit), v.trim(), v.nonEmpty()),
 	}),
 	proposeWorkDraft,

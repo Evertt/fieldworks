@@ -24,7 +24,7 @@
 		text,
 		revision,
 	}: {
-		assistance?: { limit?: number; engineerId: number; pilot?: boolean };
+		assistance?: { limit?: number; engineerId: number; pilot?: "full" | true };
 		onfollowup: (draft: FollowUpDraft) => void;
 		editable: boolean;
 		order: { id: number; customerId: number };
@@ -49,7 +49,9 @@
 	}
 
 	// A live refresh of the same engineer's offer must not restart the clock.
-	const pilot = $derived(assistance?.pilot ? assistance.engineerId : undefined);
+	// A report-only offer from an older server cannot authorize a full request.
+	const limit = $derived(assistance?.pilot === true ? undefined : assistance?.limit);
+	const pilot = $derived(assistance?.pilot === "full" ? assistance.engineerId : undefined);
 	const trial = $derived(pilot ? reportTrial() : undefined);
 
 	function reportTrial() {
@@ -167,13 +169,13 @@
 {#if editable}
 	<Card.Root>
 		<Card.Content>
-			{#if assistance?.limit}
+			{#if assistance && limit}
 				{#key [assistance.engineerId, pilot].join("/")}
 					<WorkExplanation
 						{trial}
 						{order}
 						{owner}
-						limit={assistance.limit}
+						{limit}
 						{current}
 						{disabled}
 						{onfollowup}
@@ -270,7 +272,7 @@
 					</SubmitButton>
 				{/if}
 			</form>
-			{#if assistance && (!assistance.limit || current.trim())}
+			{#if assistance && (!limit || current.trim())}
 				{#key assistance.engineerId}
 					<ServiceReport
 						{order}

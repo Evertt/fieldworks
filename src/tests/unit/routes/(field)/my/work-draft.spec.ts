@@ -408,7 +408,10 @@ test("differentiates identical titles and still finds a late SKU beside a broad 
 			"Broadword (X2)",
 		]);
 	} finally {
+		// "worden" also matches Broadword. Keep this oversized list local to its test.
+		await rows("delete from material where organization_id=? and name='Broadword'", [org]);
 		await rows("delete from order_unit where equipment_id=?", [second]);
+		await rows("delete from equipment where id=?", [second]);
 	}
 });
 
@@ -495,18 +498,17 @@ async function listPilot() {
 	vi.spyOn(Date, "now").mockReturnValue((now += 60_000));
 }
 const simpleReport = "Motor getest.";
-function pilotProvider() {
+const empty = { work: [], findings: [], followUp: [], times: [], parts: [] };
+function pilotProvider(
+	reply: object = {
+		...empty,
+		work: [{ text: simpleReport, evidence: simpleReport, unitId: null }],
+	},
+) {
 	vi.spyOn(env, "WORK_REPORT_PILOT_API_KEY", "get").mockReturnValue("synthetic-key");
 	const send = vi.fn(async (_url: string, _options: RequestInit & { body: string }) =>
 		Response.json({
-			content: [
-				{
-					type: "text",
-					text: JSON.stringify({
-						work: [{ text: simpleReport, evidence: simpleReport, unitId: null }],
-					}),
-				},
-			],
+			content: [{ type: "text", text: JSON.stringify(reply) }],
 			stop_reason: "end_turn",
 			usage: { input_tokens: 250, output_tokens: 38 },
 		}),
@@ -515,8 +517,8 @@ function pilotProvider() {
 	return send;
 }
 
-test("pilot needs both a tenant slug and key, an active assignment and the report-only client", async () => {
-	const pilot = { pilot: true, text: simpleReport };
+test("pilot needs both a tenant slug and key, an active assignment and the full client", async () => {
+	const pilot = { pilot: "full", text: simpleReport };
 	await listPilot();
 	expect((await offer())?.limit).toBeUndefined();
 	WORK_REPORT_PILOT_SLUGS.length = 0;
@@ -525,8 +527,9 @@ test("pilot needs both a tenant slug and key, an active assignment and the repor
 	expect((await offer())?.limit).toBeUndefined();
 	expect((await propose(actor, pilot)).data).toEqual({ kind: "plain", text: simpleReport });
 	await listPilot();
-	expect(await offer()).toMatchObject({ pilot: true, limit: workDraftTextLimit });
+	expect(await offer()).toMatchObject({ pilot: "full", limit: workDraftTextLimit });
 	expect((await propose()).data).toEqual(plain);
+	expect((await propose(actor, { pilot: true })).data).toEqual(plain);
 	for (const who of [south.engineer, colleague])
 		expect((await propose(who, pilot)).status).toBe(404);
 	expect((await propose(actor, { ...pilot, owner: "other" })).status).toBe(400);
@@ -535,7 +538,7 @@ test("pilot needs both a tenant slug and key, an active assignment and the repor
 		kind: "plain",
 	});
 	expect(send).not.toHaveBeenCalled();
-	const answer = await propose(actor, pilot);
+	const answer = await propose(actor, { ...pilot, text: simpleReport + " Privé: looprol." });
 	expect(answer.data).toMatchObject({
 		kind: "draft",
 		report: simpleReport,
@@ -546,7 +549,12 @@ test("pilot needs both a tenant slug and key, an active assignment and the repor
 	});
 	expect(send).toHaveBeenCalledTimes(1);
 	const request = JSON.parse(send.mock.calls[0][1].body);
-	expect(JSON.parse(request.messages[0].content)).toEqual({ language: "nl", text: simpleReport });
+	expect(JSON.parse(request.messages[0].content)).toEqual({
+		language: "nl",
+		text: simpleReport,
+		units: [{ id: "u0", label: expect.stringContaining("D-17") }],
+		parts: [{ id: "p0", label: "Motorblok circulatiepomp (MAT-0008)", unit: "pcs", whole: true }],
+	});
 	expect(request.model).toBe("claude-haiku-5-5");
 	expect(
 		await rows(
@@ -556,8 +564,68 @@ test("pilot needs both a tenant slug and key, an active assignment and the repor
 	).toEqual([{ offered: 1, withheld: 1, requests: 1, metered: 1 }]);
 });
 
-test("disabling a pilot during generation drops the result and never selects a broader provider", async () => {
-	const broader = enable();
+test("the full pilot suggests all sections from scoped choices and writes only usage counts", async () => {
+	await listPilot();
+	const serial = await value<string>("select serial_number from equipment where id=?", [unit]);
+	const payload = {
+		text: dutchExplanation,
+		language: "nl" as const,
+		units: [{ id: "u0", label: serial + " · D-17" }],
+		parts: [
+			{ id: "p0", label: "Mechanische asafdichting (MAT-0009)", unit: "pcs", whole: true },
+			{ id: "p1", label: "Looprol (R-17)", unit: "pcs", whole: true },
+		],
+	};
+	const reply = await fakeWorkDraftProvider(payload, new AbortController().signal);
+	const send = pilotProvider(JSON.parse(reply));
+	const snapshot = async () => ({
+		tenant: await tenantDump(org, { except: ["work_draft_pilot_usage"] }),
+		activity: await rows("select * from activity order by id"),
+	});
+	const before = await snapshot();
+	const result = await propose(actor, {
+		pilot: "full",
+		text: dutchExplanation + " Privé: bel Violet.",
+	});
+	expect(send).toHaveBeenCalledOnce();
+	const request = JSON.parse(send.mock.calls[0][1].body);
+	expect(JSON.parse(request.messages[0].content)).toEqual({
+		...payload,
+		text: dutchExplanation.replaceAll(". ", ".\n"),
+	});
+	expect(result).toMatchObject({
+		status: 200,
+		refreshed: [],
+		data: {
+			kind: "draft",
+			report: "Twee looprollen vervangen en rails gesmeerd.",
+			work: [{ unitId: String(unit) }],
+			findings: [{ unitId: String(unit), text: "De onderste afdichting is versleten" }],
+			followUp: [{ unitId: String(unit), text: "Volgende keer de onderste afdichting vervangen." }],
+			parts: [{ action: "used", quantity: 2, candidateIds: [String(roller)] }],
+			times: ["Ik was er ongeveer een kwartier langer mee bezig dan gepland."],
+		},
+	});
+	expect(await snapshot()).toEqual(before);
+});
+
+test("a pilot may offer only a follow-up, but must reject unknown equipment", async () => {
+	await listPilot();
+	const text = "Morgen de klant bellen.";
+	const followUp = [{ text, evidence: text, unitId: "u0" }];
+	pilotProvider({ ...empty, followUp });
+	const input = { text, pilot: "full" };
+	expect((await propose(actor, input)).data).toMatchObject({
+		kind: "draft",
+		report: "",
+		followUp: [{ text, unitId: String(unit) }],
+	});
+	followUp[0].unitId = "u1";
+	expect((await propose(actor, input)).data).toEqual({ kind: "plain", text });
+});
+
+test("disabling a pilot during generation drops the result and never selects a demo provider", async () => {
+	const demo = enable();
 	await listPilot();
 	const send = pilotProvider();
 	const original = send.getMockImplementation()!;
@@ -565,11 +633,11 @@ test("disabling a pilot during generation drops the result and never selects a b
 		WORK_REPORT_PILOT_SLUGS.length = 0;
 		return original(...args);
 	});
-	const input = { text: simpleReport, pilot: true };
+	const input = { text: simpleReport, pilot: "full" };
 	expect((await propose(actor, input)).data).toEqual({ kind: "plain", text: simpleReport });
 	expect((await propose(actor, input)).data).toMatchObject({ kind: "plain" });
 	expect(send).toHaveBeenCalledTimes(1);
-	expect(broader).not.toHaveBeenCalled();
+	expect(demo).not.toHaveBeenCalled();
 });
 
 test("pilot samples accept only a checked visit and bounded content-free counts", async () => {
@@ -618,7 +686,7 @@ test.each([
 		return original(...args);
 	});
 	try {
-		expect(await propose(actor, { text: simpleReport, pilot: true })).toMatchObject({ status });
+		expect(await propose(actor, { text: simpleReport, pilot: "full" })).toMatchObject({ status });
 		expect(send).toHaveBeenCalledOnce();
 	} finally {
 		await rows(`update "order" set status='in_progress', engineer_id=? where id=?`, [
@@ -639,7 +707,7 @@ test("pilot frees a parallel slot after a failed request", async () => {
 		return new Response(null, { status: 503 });
 	};
 	send.mockImplementationOnce(fail).mockImplementationOnce(fail);
-	const request = () => propose(actor, { text: simpleReport, pilot: true });
+	const request = () => propose(actor, { text: simpleReport, pilot: "full" });
 	const pair = Promise.all([request(), request()]);
 	await ready.promise;
 	try {

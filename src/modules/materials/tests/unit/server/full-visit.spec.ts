@@ -1,4 +1,5 @@
-import { WORK_DRAFT_TENANTS } from "$app/env/private";
+import * as env from "$app/env/private";
+import { WORK_DRAFT_TENANTS, WORK_REPORT_PILOT_SLUGS } from "$app/env/private";
 import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 
 import { currentDay, startOfDay } from "#lib/dates.ts";
@@ -60,6 +61,8 @@ beforeAll(async () => {
 afterEach(() => {
 	workDraftProviders.clear();
 	WORK_DRAFT_TENANTS.length = 0;
+	WORK_REPORT_PILOT_SLUGS.length = 0;
+	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 });
 
@@ -98,7 +101,7 @@ const manual = {
 	description: "Volgende keer de onderste afdichting vervangen.",
 };
 
-async function choices(number: string, assisted: boolean) {
+async function choices(number: string, assisted: boolean, pilot: boolean) {
 	const { order, noteOwner, reportTools, workRevision } = await data(getMyOrder, number);
 	const typed = { ...manual, materialId: String(roller), quantity: 2, unitId: String(unit) };
 	const attempt = () =>
@@ -107,6 +110,7 @@ async function choices(number: string, assisted: boolean) {
 			customerId,
 			owner: noteOwner,
 			text: dutchExplanation,
+			...(reportTools?.pilot === "full" && { pilot: "full" as const }),
 		});
 	if (!assisted) {
 		expect(await attempt()).toEqual({ kind: "plain", text: dutchExplanation });
@@ -114,6 +118,7 @@ async function choices(number: string, assisted: boolean) {
 		return { ...typed, noteOwner, workRevision };
 	}
 	expect(reportTools?.limit).toBeGreaterThan(0);
+	expect(reportTools?.pilot).toBe(pilot ? "full" : undefined);
 	const draft = await attempt();
 	if (draft.kind !== "draft") throw new Error("Missing proposal");
 	expect(draft.times).toEqual(["Ik was er ongeveer een kwartier langer mee bezig dan gepland."]);
@@ -128,7 +133,7 @@ async function choices(number: string, assisted: boolean) {
 	const next = suggestions.followUp(0);
 	if (!next?.unitId) throw new Error("Missing suggested unit");
 	const reviewed = {
-		work: draft.work[0].text,
+		work: draft.report,
 		finding: finding.text,
 		description: next.description,
 		unitId: String(next.unitId),
@@ -145,14 +150,32 @@ const stock = () =>
 		[roller, seal],
 	);
 
-test.each([true, false])(
-	"D-17 from departure to signed customer PDF, explanation enabled: %s",
-	async (assisted) => {
-		const number = assisted ? "D17-ASSISTED" : "D17-MANUAL";
+test.each(["manual", "demo", "pilot"])(
+	"D-17 from departure to signed customer PDF (%s)",
+	async (mode) => {
+		const assisted = mode !== "manual";
+		const pilot = mode === "pilot";
+		const number = "D17-" + mode.toUpperCase();
 		const { id, day, point, checklist } = await visit(number);
 		const provider = vi.fn(fakeWorkDraftProvider);
 		workDraftProviders.set(org, provider);
-		if (assisted) WORK_DRAFT_TENANTS.push(org);
+		if (mode === "demo") WORK_DRAFT_TENANTS.push(org);
+		if (pilot) {
+			WORK_REPORT_PILOT_SLUGS.push(
+				await value<string>("select slug from organization where id=?", [org]),
+			);
+			vi.spyOn(env, "WORK_REPORT_PILOT_API_KEY", "get").mockReturnValue("synthetic-key");
+			// Exercise the real pilot adapter and its temporary references, offline.
+			vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+				const input = JSON.parse(JSON.parse(init.body).messages[0].content);
+				const text = await provider(input, new AbortController().signal);
+				return Response.json({
+					content: [{ type: "text", text }],
+					stop_reason: "end_turn",
+					usage: { input_tokens: 400, output_tokens: 150 },
+				});
+			});
+		}
 		const before = await stock();
 		const original = String(id);
 		const next = await as(
@@ -163,15 +186,20 @@ test.each([true, false])(
 				freezeNow(day.add({ hours: 8, minutes: 20 }));
 				expect(await submit(startWork, { id: original })).toMatchObject({ status: 200 });
 				freezeNow(day.add({ hours: 9, minutes: 50 }));
-				const plan = await choices(number, assisted);
+				const plan = await choices(number, assisted, pilot);
 				expect(provider).toHaveBeenCalledTimes(assisted ? 1 : 0);
 				if (assisted)
 					expect(provider.mock.calls[0][0]).toEqual({
 						text: dutchExplanation,
 						language: "nl",
-						units: [{ id: String(unit), label: expect.stringContaining("D-17") }],
+						units: [{ id: pilot ? "u0" : String(unit), label: expect.stringContaining("D-17") }],
 						parts: expect.arrayContaining([
-							{ id: String(roller), label: "Looprol (R-17)", unit: "pcs", whole: true },
+							{
+								id: pilot ? expect.stringMatching(/^p[0-9]+$/) : String(roller),
+								label: "Looprol (R-17)",
+								unit: "pcs",
+								whole: true,
+							},
 						]),
 					});
 				expect(await stock()).toEqual(before);

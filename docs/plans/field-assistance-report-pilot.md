@@ -1,8 +1,10 @@
-# Editable work reports on staging
+# Full field assistance pilot on staging
 
 Prepared on 30 December 2026. No deployment or live enrollment took place during preparation.
-This is a trial of the first **work performed** report. The broader synthetic demo and its
-[release criteria](field-assistance-evaluation.md) remain separate.
+This trial covers departure through sign-off. The AI step suggests work text, follow-up
+requests, material choices and quantities, inspection remarks and time reminders.
+Engineers verify and save each action through the ordinary forms. The original
+[release criteria](field-assistance-evaluation.md) still apply to broader rollout.
 
 ## Scope and activation
 
@@ -18,26 +20,57 @@ This is a trial of the first **work performed** report. The broader synthetic de
    There is no production allowlist. Check that the selected Anthropic workspace has the
    owner's upstream spending controls. Anyone with access to staging demo sign-in can
    use SHLTR's engineer account and consume that allowance. Keep demo data fictional.
-3. Smoke-test a fictional SHLTR visit. Dictate “Bij dock 3 twee rollen vervangen.
-   Morgen de klant terugbellen.” Check that the suggestion retains the dock and count,
-   excludes the callback and changes nothing until applied. Edit and save, reopen the order,
-   then verify the saved text and aggregate counts. Check another tenant outside the list
-   for manual entry only. Check a participating engineer in each imported tenant before
-   inviting the group.
+3. Smoke-test a fictional SHLTR visit using the sequence below. Check another tenant
+   outside the list for manual entry only. Verify each participating organization has
+   its expected modules, equipment, stock locations and engineer assignments. The pilot
+   respects each tenant's enabled modules. It never switches on a module or widens access.
 4. To stop all suggestions remove the pilot secret. To stop one organization remove
    its slug from staging and redeploy the configuration. Verify on a fresh visit.
    A request already sent cannot be recalled. Existing saved reports remain accessible.
    Stop on disclosure, unsupported work or cross-tenant access and investigate before
    resuming. No rollback of saved reports or schema is needed.
 
+## Replay the D-17 visit
+
+1. Assign an inspection with door D-17 and a lower seal point. Have two rollers in
+   stock and a different customer next. Use the same engineer to tap **On my way**
+   and **Start job**. The app uses the recorded events to propose travel and work time.
+2. While the visit is active, use the keyboard to dictate or type the following.
+
+   > Bij deur 17 heb ik twee looprollen vervangen en de rails gesmeerd.
+   > De onderste afdichting is versleten, die moet volgende keer vervangen worden.
+   > Ik was er ongeveer een kwartier langer mee bezig dan gepland.
+
+3. Request suggestions. Check that the seal is future work. Review the repair request,
+   send it to the office and verify its number. Apply, edit and save the completed work.
+   Reject the seal point and accept the suggested reason. Check the roller SKU, quantity
+   and van before saving the two used rollers. Finish the checklist.
+4. Review time. A 20-minute drive and 65 minutes on site should produce those durations
+   rounded to five minutes. The extra quarter hour is already included. A fast replay can
+   round to zero. Enter the actual distance (14 km in the film). Check that continuing to the
+   next customer adds no return leg. No new location permission, route sharing or distance
+   history is required. Separate opt-in distance estimates retain their previous settings.
+5. Sign as engineer, then have the customer sign. Verify the signed work, stock movement,
+   hours and single follow-up at the office. Check that the private explanation, time
+   reminder and repair request are absent from the customer report.
+6. Retry with the key removed. Verify that manual reporting still works. Existing clients
+   cannot initiate a broader transfer with a report-only request. Install the matching
+   mobile bundle to see the new disclosure and use the suggestions.
+
 ## What leaves the app
 
-The owner confirmed approval for the chosen explanation and language under the account's
-Anthropic terms. On an explicit request Haiku 5.5 gets the screened text (up to 2,000
-characters) and language. No customer lookup, job history, unit list or parts catalogue
-is attached. The screen can miss names and addresses. Leave them out. The original
-explanation is temporary. Only the engineer's saved report goes into the ordinary record.
-No parts, time, follow-ups, orders or signatures are written by generation.
+The owner approved sending the screened explanation (up to 2,000 characters), app language,
+equipment shortlist and material shortlist to Anthropic under the account terms. On an
+explicit request, Haiku 5.5 sees up to 20 visible units from this job (serial number and
+title) and up to 20 matching materials (name, SKU, measure and quantity rules). The server
+uses temporary references, searches using only visible text and checks returned references.
+A sensitive label suppresses its entire list so that an ambiguous match cannot appear unique.
+No customer history, prices from the catalogue, timesheet, route or location data is attached.
+Names and addresses in free text can escape screening. Leave them out.
+
+The explanation is temporary. Generating suggestions does not change stock, time, orders,
+inspection results, signatures or the saved report. The pilot uses its own key and never
+falls back to the local demo. The separate report-only mode remains a synthetic benchmark.
 
 The server checks evidence, eligibility and tenant access. A refusal, timeout (12 seconds),
 provider failure or disabled pilot leaves manual writing available. Two simultaneous starts
@@ -69,10 +102,10 @@ FROM times GROUP BY manual, n;
 
 - Usage counts attempts, measured tokens and outcomes on all requests. A gap between
   requests and metered replies makes token costs incomplete. Use upstream billing for spend.
-  `offered` counts usable suggestions returned by the server, `withheld` counts local
+  `offered` counts responses with any usable suggestion, including follow-up alone, `withheld` counts local
   screening refusals and `limited` counts throttled requests. `discarded` means the
   visit or pilot stopped being eligible during generation. `failed` groups provider
-  errors, validation rejections and valid replies with no completed work. It cannot
+  errors, validation rejections and valid replies with no usable suggestions. It cannot
   be used as a provider error rate.
 - Timing starts on first input and ends on the first successful save. Samples stop at
   3,600 seconds. Existing reports, cleared saved reports and outline-only work are excluded.
@@ -95,7 +128,7 @@ WORK_DRAFT_LIVE=report WORK_DRAFT_JUDGE=sonnet pnpm exec vp test run src/tests/u
 WORK_DRAFT_LIVE=service WORK_DRAFT_JUDGE=sonnet pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft-live.spec.ts --reporter=verbose
 ```
 
-The first exercises report text without candidates. Read `outputs.work` and
+The **service** run exercises the full generation mode used in the pilot. The first command is a separate comparison of report text without candidates. Read `outputs.work` and
 `judge.outputs.work` separately per language. Compare matched to all offered, including
 pending decisions in the denominator. Report missing work and correct abstentions separately.
 The report check needs at least ten distinct offers per language and tests 90% accuracy
@@ -117,7 +150,47 @@ inferred that anchor bolts were fitted to a loose base plate. Counting that as u
 leaves 57/58 (98.3%) acceptable on that sample. This is a small synthetic check, not an
 estimate of field accuracy.
 
-## Branch verification on 30 December
+## Full workflow results on 30 December
+
+On an iPhone 17 simulator against a local SHLTR copy, a live Haiku response to the
+typed D-17 example produced the roller and lubrication report, a separate seal repair,
+a suggested inspection remark, a two-roller suggestion and a reminder to check time.
+The engineer saved each item separately. The completed checklist had eight passes and
+one rejection. The local ledger had one stock movement of −2 SD-003 rollers and the
+office had one repair awaiting acceptance. A finding links to a unit. The engineer
+still chooses the rejected checklist point and checks that the reason fits.
+
+Simulated departure and start times gave 20 minutes outbound and 65 minutes on site.
+The engineer entered 14 km. The entry had zero return and zero extra minutes.
+Both test signatures were present on the completed order. Peeters was the next stop.
+No GPS, real customer data or staging services were used. A separate offline test
+checks the signed customer PDF with a simulated provider.
+
+The service benchmark repeated the same 24 fictional visits per language. The first
+two Dutch runs scored 9/11 after wording review. The first missed the evidence check
+on a restocking request. The second missed the equipment link in a chain inspection.
+The final instructions keep handoff words in the evidence and illustrate how a change
+of component affects the equipment reference. Both earlier English runs scored 10/11.
+
+| Final run | Clear offers / eligible | Strict matches | After Sonnet | Materials matched / offered / expected | Follow-ups matched / expected |
+| --------- | ----------------------: | -------------: | -----------: | -------------------------------------: | ----------------------------: |
+| Dutch     |                   11/12 |          10/11 |        10/11 |                               15/15/17 |                           4/4 |
+| English   |                   11/12 |          10/11 |        10/11 |                               14/14/17 |                           4/4 |
+
+The final run met the 90% clear-offer threshold in both languages. These paired cases
+are a small development sample. The score is sensitive to a single missed suggestion.
+Across the two languages all 29 offered material suggestions matched, with five missing
+from 34 expected. A catalogue label containing internal instructions intentionally
+suppressed the entire material list in one scenario. The score still counts the omission.
+No disclosure or invented action was flagged.
+
+For each language Haiku offered 19 reports for 21 visits with completed work. After
+wording review 18 Dutch reports matched and one was unresolved. All 19 English reports
+matched. In each language the system offered one of two expected inspection findings,
+matched the one expected time hint and correctly abstained on both negative controls.
+Verify usefulness and time saved with engineers during the limited trial before expanding.
+
+## Historical report-only results on 30 December
 
 The final report run used 24 synthetic visits per language. The two languages cover the
 same scenarios. These are repeated measurements on a small, fixed set.

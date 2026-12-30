@@ -60,7 +60,9 @@ location prefix. Remove filler and superseded corrections. For each statement co
 evidence verbatim from text, one contiguous clause or sentence including the action and
 its objects, preserving case, spacing and corrections. Separate different units. Set unitId
 to the exact units[].id only if the stated equipment uniquely matches, otherwise null.
-Keep the same unit across related statements until the subject changes.
+A heading names the unit for related work, findings and follow-ups until another unit
+is named. A component change alone does not switch units. For "Pomp B. Filter gereinigd.
+Slang lekt. Slang later vervangen." use the same matching pump id for all three entries.
 
 work.text goes straight into the customer's record of completed work. Always write it in
 the past tense, never as an instruction. "I tested the fan and changed the filter."
@@ -86,8 +88,9 @@ and how. Keep stated roles, never personal names. "Call back" / "terugbellen"
 means phone the stated recipient about the equipment. Default to the customer only
 when no recipient is stated. Separate a phone call from a later visit.
 "Leverancier morgen terugbellen over het relais." → "Morgen de leverancier bellen over het relais."
-Drop generic handoff wording ("volgende keer", "bij terugkomst", "next visit").
-Quote the request verbatim in evidence. No tasks for findings alone, cancelled
+Drop generic handoff wording ("volgende keer", "bij terugkomst", "next visit") from followUp.text only.
+In followUp.evidence quote the entire request verbatim, including those timing words.
+No tasks for findings alone, cancelled
 plans or actions the customer or supplier will do themselves.
 Never mark a request as done.
 "Bij het hek van de opslag klemt het slot. Dat volgende keer afstellen."
@@ -126,16 +129,21 @@ const privateNote =
 const credential =
 	/\b(?:passwords?|wachtwoord(?:en)?|passphrase|pin(?=\s*[:=]|\s+(?:is\s+)?\d)|(?:pin|pass|access|entry|door|gate|alarm|key)[ -]codes?|(?<!fault |error )(?!(?:fout|storings|error|fault)codes?\b)\p{L}*codes?|api[ -]?key)\b/iu;
 const contact = /sk-ant-|\S+@\S+|(?:\+\d{1,3}|\b0)(?:[ ().-]*\d){8,}\b/i;
+const price =
+	/\p{Sc}|\d\s*(?:eur|usd|gbp|euros?|dollars?|pounds?|cents?)\b|\b(?:eur|usd|gbp|euros?|dollars?|pounds?|cents?)\s*\d|\b(?:price|costs?|prijs|kosten)\s*[:=]?\s*\d/iu;
+// “2 euro cilinders” counts lock cylinders. Other amounts on the same line still matter.
+const euroCylinder = /\beuro[ -](?:c[yi]linders|\d+\/\d+ c[yi]linders?)\b/gi;
+const hasPrice = (value: string) => price.test(value.replace(euroCylinder, " "));
 // Avoid treating time ranges, serials and measurements as bare PINs.
 const digits = /(?<![\p{L}\d-])\d{4,}(?![\p{L}\d:-]|\s*(?:mm|cm|m|kg|g|ml|l|rpm|v|w|kw)\b)/iu;
 const words = (value: string) => value.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
 const sensitive = (value: string) =>
-	privateNote.test(value) || credential.test(value) || contact.test(value);
+	privateNote.test(value) || credential.test(value) || contact.test(value) || hasPrice(value);
 
 // Only a single credential at the end of a clause has a safe boundary.
 // Do not truncate a later correction or send the value again elsewhere.
 function screen(text: string) {
-	if (contact.test(text)) return;
+	if (contact.test(text) || hasPrice(text)) return;
 	const hidden = new Set<string>();
 	const secrets = new Set<string>();
 	if (!privateNote.test(text) && !credential.test(text) && !digits.test(text))
@@ -212,7 +220,7 @@ function readReply(
 	return safe ? JSON.stringify(draft) : "";
 }
 
-/** Only the report mode is eligible for the limited field pilot. */
+/** Synthetic evaluations can restrict the schema and prompt to report writing. */
 export function anthropicWorkDraft(
 	apiKey: string,
 	usage: (inputTokens: number, outputTokens: number, stopReason: string | null) => void,
@@ -244,13 +252,16 @@ export function anthropicWorkDraft(
 			for (const secret of secrets) if (compact.includes(secret)) return true;
 			return sensitive(value) || tokens.some((word) => hidden.has(word));
 		};
-		if (
-			input.units.some(({ label }) => withheld(label)) ||
-			input.parts.some(({ label, unit }) => withheld(label) || withheld(unit))
-		)
-			return "";
-		const units = input.units.map(({ label }, index) => ({ id: "u" + index, label }));
-		const parts = input.parts.map(({ label, unit, whole }, index) => ({
+		// If a label is unsafe, withhold that whole list. Only sent references may resolve.
+		const shared = {
+			...input,
+			units: input.units.some(({ label }) => withheld(label)) ? [] : input.units,
+			parts: input.parts.some(({ label, unit }) => withheld(label) || withheld(unit))
+				? []
+				: input.parts,
+		};
+		const units = shared.units.map(({ label }, index) => ({ id: "u" + index, label }));
+		const parts = shared.parts.map(({ label, unit, whole }, index) => ({
 			id: "p" + index,
 			label,
 			unit,
@@ -280,7 +291,7 @@ export function anthropicWorkDraft(
 		usage(response.usage.input_tokens, response.usage.output_tokens, response.stop_reason);
 		if (response.stop_reason !== "end_turn") return "";
 		const json = response.content.find((block) => block.type === "text")?.text;
-		const validated = json ? readReply(json, text, input, withheld) : "";
+		const validated = json ? readReply(json, text, shared, withheld) : "";
 		if (!validated || !reportOnly) return validated;
 		const report = JSON.parse(validated);
 		if (Object.keys(report).some((key) => key !== "work")) return "";

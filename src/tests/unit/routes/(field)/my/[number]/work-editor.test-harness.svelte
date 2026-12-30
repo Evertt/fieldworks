@@ -12,7 +12,7 @@
 		orderId?: number;
 		text?: string | null;
 		revision?: number;
-		assistance?: { limit?: number; engineerId: number; pilot?: boolean };
+		assistance?: { limit?: number; engineerId: number; pilot?: "full" | true };
 		onfollowup: (draft: { description: string; unitId?: number }) => void;
 	} = $props();
 

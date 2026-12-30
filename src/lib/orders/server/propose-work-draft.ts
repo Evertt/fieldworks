@@ -24,7 +24,7 @@ import { findEngineerOrder } from "./field.ts";
 import { listedUnitsOf } from "./units.ts";
 import { visibleWorkText } from "./work-draft-anthropic.ts";
 import { demoWorkDraft } from "./work-draft-demo.ts";
-import { recordPilotEvent, recordPilotOutcome } from "./work-draft-pilot-metrics.ts";
+import { recordPilotEvent, type recordPilotOutcome } from "./work-draft-pilot-metrics.ts";
 import { workReport } from "./work-draft-report.ts";
 import {
 	extractWorkDraft,
@@ -33,7 +33,7 @@ import {
 	workDraftTextLimit,
 	type WorkDraftProvider,
 } from "./work-draft.ts";
-import { pilotTenant, pilotEnabled, proposePilotReport } from "./work-report-pilot.ts";
+import { pilotTenant, pilotEnabled, pilotRequest } from "./work-report-pilot.ts";
 
 /** Tests can register a fixture provider. A key alone never enables paid work drafts. */
 export const workDraftProviders = new Map<string, WorkDraftProvider>();
@@ -54,7 +54,7 @@ export function reserveDraftRequest(organizationId: string) {
 }
 
 interface Explanation {
-	pilot?: true;
+	pilot?: "full" | true;
 	id: number;
 	customerId: number;
 	owner: string;
@@ -63,7 +63,7 @@ interface Explanation {
 
 function selected() {
 	const { organizationId } = currentTenant();
-	// A pilot tenant never falls through to the broader synthetic provider.
+	// A pilot tenant never falls through to a synthetic provider.
 	if (pilotTenant() || !WORK_DRAFT_TENANTS.includes(organizationId)) return;
 	return workDraftProviders.get(organizationId) ?? demoWorkDraft(organizationId);
 }
@@ -81,7 +81,7 @@ export async function reportToolsFor(
 ) {
 	if (!fieldActions(job.status).work || !onShift(job, days)) return;
 	const { engineerId } = await asWorker();
-	if (pilotEnabled()) return { limit: workDraftTextLimit, engineerId, pilot: true };
+	if (pilotEnabled()) return { limit: workDraftTextLimit, engineerId, pilot: "full" as const };
 	return { limit: selected() ? workDraftTextLimit : undefined, engineerId };
 }
 
@@ -96,7 +96,7 @@ export async function currentVisit(
 	if (!onShift(job, days)) engineerOrderNotFound({ id });
 }
 
-async function candidates(runner: Runner, { id, text }: Explanation) {
+async function candidates(runner: Runner, id: number, text: string) {
 	if (!currentTenant().modules.length) return { units: [], parts: [] };
 	const listed =
 		(await listedUnitsOf([id], { tx: runner, where: await visibleOrNone("equipment") })).get(id) ??
@@ -142,52 +142,60 @@ export async function recordReportTrialEvent(
 /** Read the assignment and its candidates together. The provider runs outside that transaction. */
 export async function proposeWorkDraft(input: Explanation) {
 	const { organizationId, modules } = currentTenant();
-	const provider = selected();
+	// Only the client that disclosed equipment and material sharing may request the pilot.
+	const pilot = input.pilot === "full" ? pilotRequest() : undefined;
+	const provider = input.pilot ? pilot?.provider : selected();
 	const plain = { kind: "plain", text: input.text } as const;
-	if (input.pilot) {
-		await currentVisit(db, input);
-		if (!pilotEnabled()) return plain;
-		const release = reserveDraftRequest(organizationId);
-		if (!release) {
-			await recordPilotOutcome("limited");
-			return plain;
-		}
-		try {
-			return await proposePilotReport(input.text, () => currentVisit(db, input));
-		} finally {
-			release();
-		}
-	}
+	const visible = visibleWorkText(input.text);
 	if (!provider) {
 		await currentVisit(db, input);
 		return plain;
 	}
+	const enabled = () => (pilot ? pilotEnabled() : selected() === provider);
 	let release: (() => void) | undefined;
+	let outcome: Parameters<typeof recordPilotOutcome>[0] | undefined;
 	try {
 		const choices = await db.transaction(async (tx) => {
 			await currentVisit(tx, input);
 			release = reserveDraftRequest(organizationId);
 			// Only optional candidate reads can fail soft. The assignment check above must refuse.
-			if (!release) return;
+			if (!release || !visible) return;
 			try {
-				return await candidates(tx, input);
+				return await candidates(tx, input.id, visible);
 			} catch (error) {
 				if (isHttpError(error) || error instanceof Refused) throw error;
 				return;
 			}
 		});
-		if (!choices || selected() !== provider) return plain;
+		if (!choices) {
+			outcome = !release ? "limited" : !visible ? "withheld" : "failed";
+			return plain;
+		}
+		outcome = "discarded";
+		if (!enabled()) return plain;
+		// The adapter needs the original to detect hidden terms repeated in labels or replies.
 		const result = await extractWorkDraft(
 			{ text: input.text, language: getLocale(), ...choices },
 			provider,
 		);
 		await currentVisit(db, input);
-		if (selected() !== provider) return plain;
+		if (!enabled()) return plain;
+		outcome = "failed";
 		if (result.kind !== "draft") return result;
-		const report = workReport(result.work, choices.units, visibleWorkText(input.text));
-		if (!modules.length) return { ...result, report, findings: [], parts: [], times: [] };
-		return { ...result, report };
+		const report = workReport(result.work, choices.units, visible);
+		const draft = modules.length ? result : { ...result, findings: [], parts: [], times: [] };
+		if (
+			!report &&
+			!draft.followUp.length &&
+			!draft.times.length &&
+			!draft.findings.some((item) => item.unitId !== null) &&
+			!draft.parts.length
+		)
+			return plain;
+		outcome = "offered";
+		return { ...draft, report };
 	} finally {
 		release?.();
+		if (outcome) await pilot?.record(outcome);
 	}
 }

@@ -1,8 +1,9 @@
 # Work draft evaluation v1
 
 **Update, 30 December 2026.** A separate [staging pilot](field-assistance-report-pilot.md) is prepared for
-editable report text only. It has its own secret, sends no candidates and uses upstream
-spending controls. The following decision still applies to the wider feature.
+the full field workflow. It has its own secret and uses upstream spending controls. It sends
+the screened explanation, language and bounded equipment and material choices. The original
+decision below still applies outside the approved pilot.
 
 **Decision, 29 December 2026. Keep generation off for field content.** The rules
 baseline and [Haiku trial](#live-haiku-investigation) both missed the

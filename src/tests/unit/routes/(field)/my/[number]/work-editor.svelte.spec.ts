@@ -40,7 +40,7 @@ const heading = page.getByText("Tell us what you did");
 const input = page.getByRole("textbox", { name: "Your explanation" });
 const report = page.getByRole("textbox", { name: "Work performed" });
 const button = (name: string) => page.getByRole("button", { name, exact: true });
-const suggest = page.getByRole("button", { name: /Suggest wording/ });
+const suggest = page.getByRole("button", { name: /Get suggestions/ });
 const publish = button("Save work performed");
 const applied = "Twee looprollen vervangen en rails gesmeerd.";
 const follow = "Volgende keer de onderste afdichting vervangen.";
@@ -87,6 +87,13 @@ test("an older server or disabled generation leaves the ordinary editor alone", 
 	expect(record).not.toHaveBeenCalled();
 });
 
+test("a report-only offer from an older server cannot start a full request", async () => {
+	render(Harness, { assistance: { ...offer, pilot: true }, onfollowup: vi.fn() });
+	await expect.element(heading).not.toBeInTheDocument();
+	await expect.element(report).toBeEnabled();
+	expect(propose).not.toHaveBeenCalled();
+});
+
 test("with modules off, apply only the work and keep both texts through dismissal and a refused save", async () => {
 	issues.push("Please retry");
 	propose.mockResolvedValue({ ...(await example()), findings: [], times: [] });
@@ -100,6 +107,7 @@ test("with modules off, apply only the work and keep both texts through dismissa
 	await expect.element(input).not.toBeInTheDocument();
 	await expect.element(page.getByText("View explanation")).toHaveFocus();
 	await page.getByText("View explanation").click();
+	await expect.element(page.getByText(/Use fictional examples/)).toBeVisible();
 	expect(input.element().closest("[data-private]")).not.toBeNull();
 	await expect.element(input).toHaveValue(dutchExplanation);
 	await page.getByText("View explanation").click();
@@ -148,7 +156,7 @@ test("with modules off, apply only the work and keep both texts through dismissa
 	}
 });
 
-const pilot = { ...offer, pilot: true };
+const pilot = { ...offer, pilot: "full" } as const;
 const visit = { id: 17, customerId: 2, owner: "crew" };
 const wording = {
 	kind: "draft",
@@ -160,14 +168,22 @@ const wording = {
 	times: [],
 };
 
-test("the pilot explains the transfer, offers wording only and times retries from first input", async ({
+test("the pilot explains the transfer and times retries from first input", async ({
 	onTestFinished,
 }) => {
 	const now = vi.spyOn(performance, "now").mockReturnValue(1000);
 	onTestFinished(() => now.mockRestore());
 	const component = await render(Harness, { assistance: pilot, onfollowup: vi.fn() });
 	await heading.click();
-	await expect.element(page.getByText(/your explanation goes to Anthropic/)).toBeVisible();
+	await expect.element(page.getByText(/Use fictional examples/)).not.toBeInTheDocument();
+	await expect
+		.element(
+			page.getByText(
+				/Anthropic receives your explanation, app language, equipment with serial numbers and matching product details/,
+			),
+		)
+		.toBeVisible();
+	await expect.element(page.getByText(/Omit names and addresses/)).toBeVisible();
 	await input.fill(dutchExplanation);
 	expect(propose).not.toHaveBeenCalled();
 	expect(record).not.toHaveBeenCalled();
@@ -176,7 +192,7 @@ test("the pilot explains the transfer, offers wording only and times retries fro
 	await suggest.click();
 	await expect.element(page.getByText(/No suggestion available/)).toBeVisible();
 	await suggest.click();
-	expect(propose).toHaveBeenLastCalledWith({ ...visit, pilot: true, text: dutchExplanation });
+	expect(propose).toHaveBeenLastCalledWith({ ...visit, pilot: "full", text: dutchExplanation });
 	await expect.element(report).toHaveValue("");
 	await button("Apply").click();
 	await expect.element(report).toHaveValue(applied);
@@ -275,6 +291,17 @@ test("dismissing a suggestion before writing by hand counts as fallback", async 
 	]);
 });
 
+test("only a proposal with report text counts towards report dismissals", async () => {
+	const { followUp } = await example();
+	propose.mockResolvedValue({ ...wording, report: "", followUp });
+	const { onfollowup } = await start(pilot);
+	await expect.element(page.getByText(follow, { exact: true })).toBeVisible();
+	await expect.element(button("Apply")).not.toBeInTheDocument();
+	await button("Discard suggestion").click();
+	expect(record).not.toHaveBeenCalled();
+	expect(onfollowup).not.toHaveBeenCalled();
+});
+
 test("preview, apply and save the same labelled report, including line breaks", async () => {
 	const labelled = "Deur 17: Rails gesmeerd.\nDeur 18: Twee looprollen vervangen.";
 	propose.mockResolvedValue({ ...(await example()), report: labelled });
@@ -313,6 +340,7 @@ test("only the current explanation contributes to optional forms and each future
 	const second = "Rails nameten.";
 	propose.mockResolvedValue({
 		...proposal,
+		report: applied,
 		findings: [{ ...proposal.findings[0], unitId: "17" }],
 		parts: [
 			{ action: "used", candidateIds: ["4"], quantity: 2, unit: null, evidence: "two rollers" },
@@ -320,7 +348,8 @@ test("only the current explanation contributes to optional forms and each future
 		followUp: [...proposal.followUp, { unitId: "17", text: second, evidence: second }],
 	});
 	const ready = page.getByText("Forms ready");
-	const { component, onfollowup } = await start();
+	const { component, onfollowup } = await start(pilot);
+	await expect.element(page.getByText(/No extra time has been added/)).toBeVisible();
 	await expect.element(ready).toBeVisible();
 	await button("Apply").click();
 	await expect.element(report).toHaveValue(applied);
@@ -349,6 +378,7 @@ test("only the current explanation contributes to optional forms and each future
 	expect(onfollowup.mock.calls[2][0].description).toBe(follow);
 	propose.mockResolvedValue({
 		...proposal,
+		report: applied,
 		findings: [{ ...proposal.findings[0], unitId: "17" }],
 		parts: [
 			{ action: "used", candidateIds: ["4"], quantity: 2, unit: null, evidence: "two rollers" },

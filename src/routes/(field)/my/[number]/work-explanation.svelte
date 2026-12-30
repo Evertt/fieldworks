@@ -81,7 +81,7 @@
 	});
 
 	function dismiss() {
-		if (proposal && !applied) trial?.dismiss();
+		if (paragraph && !applied) trial?.dismiss();
 		open = true;
 		applied = false;
 		requestId++;
@@ -123,14 +123,11 @@
 				customerId,
 				owner,
 				text,
-				...(trial && { pilot: true as const }),
+				...(trial && { pilot: "full" as const }),
 			});
 			if (requestId !== sent || result.kind !== "draft") return;
-			if (trial) {
-				if (!result.report?.trim()) return;
-				proposal = { ...result, followUp: [], times: [], parts: [], findings: [] };
-				open = false;
-			} else if (
+			if (
+				result.report?.trim() ||
 				result.work.length ||
 				result.followUp.length ||
 				result.times.length ||
@@ -172,15 +169,19 @@
 				<ChevronDownIcon class="size-4 shrink-0 group-open:rotate-180" />
 			</summary>
 			<div class="flex flex-col gap-2 pb-3">
+				{#if !trial}
+					<p class="text-sm font-medium">{m.portal_explain_demo_hint()}</p>
+				{/if}
 				<FormField
 					label={m.portal_explain_input()}
 					issues={undefined}
-					description={trial ? m.portal_explain_pilot_hint() : m.portal_explain_hint()}
+					description={m.portal_explain_hint()}
 					class="[&>label]:sr-only"
 				>
 					{#snippet children({ id })}
 						<Textarea
 							bind:ref={input}
+							class="max-md:max-h-36"
 							{id}
 							autocomplete="off"
 							maxlength={limit}
