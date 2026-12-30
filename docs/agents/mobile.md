@@ -175,6 +175,8 @@ address among the browsers' (`push_subscription`), so who is told what, and when
   page gives that to the server (`#lib/notifications/push.ts`), again on each start and sign-in. A tap
   opens `/notifications/<id>`, which asks the server where it leads. That works on an app that wasn't
   running too: iOS tells of the tap while it starts.
+- **The identifier** needs the Push Notifications capability: Identifiers in the developer account, the
+  app's, tick it and save. Once per brand; without it `--testflight` can't sign the app.
 - **The server** needs `APPLE_PUSH_KEY`: a key with Apple Push Notifications service, from Keys in the
   developer account of the brand's team. `node scripts/apple-push-key.ts AuthKey_….p8 --team <id>` prints the
   value; pipe it into `wrangler secret put APPLE_PUSH_KEY`. Without it the app doesn't offer them.
