@@ -1,4 +1,3 @@
-import { ANTHROPIC_API_KEY } from "$app/env/private";
 /**
  * The dispatch assistant's proposal for a breakdown a customer reported (an order awaiting
  * acceptance): how urgent it is and by when someone must respond, whether it repeats a report on
@@ -6,21 +5,20 @@ import { ANTHROPIC_API_KEY } from "$app/env/private";
  * the proposal only fills in the acceptance dialog (`../detail/triage-card.svelte`).
  *
  * The split is the client's (SHLTR Connect AI Agent, "AI stelt voor, de planner beslist"): fixed
- * code reckons times, duplicates and workload (`ruleTriage()`, `suggestSlot()`); the model (Claude,
+ * code reckons times, duplicates and workload (`urgencyOf()`, `suggestSlot()`); the model (Claude,
  * when `ANTHROPIC_API_KEY` is set) only reads the report, judges its urgency and writes the reason,
  * the engineer's briefing and the parts to bring (`claudeTriage()`). Without a key, or when the model
- * fails, the keyword rules answer alone, so the page never waits on it for long or breaks.
+ * fails, the keyword rules answer alone. A later request retries after a failure.
  */
-import Anthropic from "@anthropic-ai/sdk";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
+import * as v from "valibot";
 
 import { getTimeZone } from "#lib/dates.ts";
 import { type OrderPriority, orderPriorities, type ReportFault } from "#lib/models.ts";
-import { isOneOf } from "#lib/one-of.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
+import { numberIn } from "#lib/schema.ts";
 import {
 	type CustomerAccess,
-	currentTenant,
 	sameTenant,
 	customerOrders,
 	inTenant,
@@ -37,6 +35,7 @@ import {
 	orderUnit,
 } from "#lib/server/db/schema.ts";
 
+import { claudeJudgements } from "./judgements.ts";
 import { orderByNumber } from "./lookup.ts";
 import { bookings } from "./slots.ts";
 import { listedUnitsOf } from "./units.ts";
@@ -287,14 +286,14 @@ async function triageFacts(number: string) {
 type Facts = Awaited<ReturnType<typeof triageFacts>>;
 
 /** What the model adds to the rules: its judgement of the report, in the user's language. */
-interface Judgement {
-	priority: OrderPriority;
-	callNow: boolean;
-	reason: string;
-	briefing: string;
-	estimatedHours: number;
-	parts: string[];
-}
+const answer = v.strictObject({
+	priority: v.picklist(orderPriorities),
+	callNow: v.boolean(),
+	reason: v.string(),
+	briefing: v.string(),
+	estimatedHours: numberIn(),
+	parts: v.array(v.string()),
+});
 
 const judgementSchema = {
 	type: "object",
@@ -395,11 +394,10 @@ Wheel-Lok sensor, kabel.
 Report: "Kras op het deurtje van de sleutelkast."
 -> low, callNow false. Parts: [].`;
 
-/** The model's judgement, or `null` without a key or when it fails (the rules then answer). */
-async function claudeTriage(facts: Facts, rules: OrderPriority): Promise<Judgement | null> {
-	if (!ANTHROPIC_API_KEY) return null;
-	const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY, timeout: 25_000, maxRetries: 1 });
-	const input = {
+const judge = claudeJudgements({ task: "Triage", system: SYSTEM, schema: judgementSchema, answer });
+
+function claudeTriage(facts: Facts, rules: OrderPriority) {
+	return judge({
 		language: getLocale() === "nl" ? "Dutch" : "English",
 		report: {
 			description: facts.order.description,
@@ -417,25 +415,7 @@ async function claudeTriage(facts: Facts, rules: OrderPriority): Promise<Judgeme
 		})),
 		openReportsLast72h: facts.duplicates.length,
 		keywordRulesSay: rules,
-	};
-	try {
-		const response = await client.messages.create({
-			model: "claude-haiku-5-5",
-			max_tokens: 4000,
-			output_config: { effort: "medium", format: { type: "json_schema", schema: judgementSchema } },
-			system: SYSTEM,
-			messages: [{ role: "user", content: JSON.stringify(input) }],
-		});
-		if (response.stop_reason !== "end_turn") return null;
-		const text = response.content.find((block) => block.type === "text")?.text;
-		if (!text) return null;
-		const parsed = JSON.parse(text) as Judgement;
-		if (!isOneOf(orderPriorities, parsed.priority)) return null;
-		return parsed;
-	} catch (error) {
-		console.warn("Triage: Claude unavailable, the rules answer", error);
-		return null;
-	}
+	});
 }
 
 /** The proposal for one report, as the acceptance card shows it. */
@@ -457,32 +437,6 @@ export interface Triage {
 	slot: Awaited<ReturnType<typeof suggestSlot>>;
 }
 
-/**
- * The model's judgements, by order and what they were made of: one call to it per report, however
- * often its page opens (a demo's memory; a restart asks again). Who can come, and when, is worked out
- * each time: others are planned, or call in sick, while the report waits.
- */
-const judged = new Map<string, ReturnType<typeof claudeTriage>>();
-
-function judge(facts: Facts, ruled: OrderPriority) {
-	const key = JSON.stringify([
-		currentTenant().organizationId,
-		getLocale(),
-		ruled,
-		facts.order,
-		facts.units,
-		facts.history,
-		facts.duplicates.length,
-	]);
-	const known = judged.get(key);
-	if (known) return known;
-	const judgement = claudeTriage(facts, ruled);
-	if (judged.size >= 128) judged.delete(judged.keys().next().value!);
-	judged.set(key, judgement);
-	judgement.catch(() => judged.delete(key));
-	return judgement;
-}
-
 /** The assistant's proposal for the tenant's order `number`, awaiting acceptance. */
 export async function triageReport(number: string, now = Temporal.Now.instant()): Promise<Triage> {
 	return proposeFor(await triageFacts(number), now);
@@ -495,7 +449,7 @@ async function proposeFor(facts: Facts, now: Temporal.Instant): Promise<Triage> 
 		orderPriorities.indexOf(rules.priority) >= orderPriorities.indexOf(facts.order.priority)
 			? rules.priority
 			: facts.order.priority;
-	const judgement = await judge(facts, ruled);
+	const judgement = await claudeTriage(facts, ruled);
 	const priority = judgement?.priority ?? ruled;
 	const deadline = respondBefore(facts.order.createdAt, priority);
 	return {
