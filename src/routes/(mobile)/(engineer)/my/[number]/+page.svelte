@@ -1,76 +1,45 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
-	import CameraIcon from "@lucide/svelte/icons/camera";
-	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
 	import ClockIcon from "@lucide/svelte/icons/clock";
-	import HistoryIcon from "@lucide/svelte/icons/history";
-	import MessageSquareIcon from "@lucide/svelte/icons/message-square";
-	import PackageIcon from "@lucide/svelte/icons/package";
-	import PhoneIcon from "@lucide/svelte/icons/phone";
-	import PlayIcon from "@lucide/svelte/icons/play";
-	import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
-	import TruckIcon from "@lucide/svelte/icons/truck";
-	import { toast } from "svelte-sonner";
 
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
 	import { onAnyChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import Callout from "#lib/components/callout.svelte";
-	import DetailItem from "#lib/components/detail-item.svelte";
-	import SubmitButton from "#lib/components/form/submit-button.svelte";
-	import { submitted } from "#lib/components/form/submitted.ts";
-	import { SiteCard } from "#lib/customers/components.ts";
 	import { dayOf } from "#lib/dates.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
+	import { formatDate, formatNumber, formatTime } from "#lib/i18n/index.ts";
+	import { isDoneOrder } from "#lib/models.ts";
 	import {
-		formatDate,
-		formatHours,
-		formatMinutes,
-		formatNumber,
-		formatTime,
-	} from "#lib/i18n/index.ts";
-	import { isDoneOrder, isOpenOrder } from "#lib/models.ts";
-	import {
-		JobCard,
 		OrderDocuments,
-		JobDetails,
 		OrderPhotosCard,
 		OrderThread,
 		SignOff,
 		TimeCard,
 		WorkOrderLink,
 	} from "#lib/orders/components.ts";
-	import {
-		fieldActions,
-		jobSpan,
-		labourBasis,
-		plannedUntil,
-		timeTotals,
-		workerSpan,
-	} from "#lib/orders/index.ts";
+	import { fieldActions, jobSpan, plannedUntil, workerSpan } from "#lib/orders/index.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
-	import ContactButtons from "#lib/shells/contact-buttons.svelte";
 	import { order as orderParts } from "#lib/shells/engineer/extensions.ts";
 	import VisitEdit from "#lib/shells/engineer/visit-edit.svelte";
-	import {
-		provideVisitEdits,
-		signedRows,
-		watchSignedWork,
-	} from "#lib/shells/engineer/visit-edits.svelte.ts";
+	import { provideVisitEdits } from "#lib/shells/engineer/visit-edits.svelte.ts";
 	import { provideVisitProgress } from "#lib/shells/engineer/visit-progress.svelte.ts";
-	import FootAction from "#lib/shells/foot-action.svelte";
 	import PhoneRows from "#lib/shells/phone-rows.svelte";
 
 	import { goBackTo } from "../../../../../mobile/go-back.ts";
 	import OrderBadges from "../../../order-badges.svelte";
 	import FollowUp from "../follow-up.svelte";
-	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
+	import { getMyOrder } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";
 	import type { PageProps } from "./$types";
 	import CompleteForm from "./complete-form.svelte";
 	import { followOrder } from "./follow-order.ts";
 	import NotesCard from "./notes-card.svelte";
+	import { visitNavigation } from "./visit/navigation.ts";
+	import VisitOverview from "./visit/overview.svelte";
 	import VisitProgress from "./visit/progress.svelte";
+	import VisitSection from "./visit/section.svelte";
+	import { watchSignedVisit } from "./visit/signed-facts.ts";
 
 	let { params }: PageProps = $props();
 
@@ -91,12 +60,6 @@
 	const [data, me] = $derived(await Promise.all([getMyOrder(params.number), getCurrentUser()]));
 	const order = $derived(data.order);
 	const { customer } = $derived(data.order);
-	/** Who to call about the job: the order's own contact, or the customer's. */
-	const contact = $derived({
-		name: order.contactName ?? customer.contactName,
-		phone: order.contactPhone ?? customer.phone,
-		email: order.contactEmail ?? customer.email,
-	});
 	/** Their days of a job of several, if they aren't on it all the time. */
 	const myDays = $derived(
 		data.workerDays && order.scheduledFor
@@ -105,82 +68,15 @@
 	);
 	const actions = $derived(fieldActions(order.status));
 
-	/*
-	 * In the mobile app the order's page is short, and leads on to its time, photos and so on, each a
-	 * page of its own (`?part=time`, which `src/mobile/stack.ts` counts as one). They're all of this
-	 * page, so they open at once and keep edits when switching parts.
-	 */
 	const href = $derived(resolve("/(mobile)/(engineer)/my/[number]", { number: order.number }));
-	const minutes = $derived(timeTotals(data.time).payable);
-	const parts = $derived([
-		{
-			id: "time",
-			label: m.orders_time_title(),
-			icon: ClockIcon,
-			value: minutes
-				? formatMinutes(minutes)
-				: order.laborHours
-					? formatHours(order.laborHours)
-					: undefined,
-		},
-		{ id: "work", label: m.portal_part_work(), icon: PackageIcon },
-		{
-			id: "photos",
-			label: m.orders_photos(),
-			icon: CameraIcon,
-			value: data.photos.length ? formatNumber(data.photos.length) : undefined,
-		},
-		{ id: "chat", label: m.orders_chat_title(), icon: MessageSquareIcon },
-		{
-			id: "notes",
-			label: m.portal_notes(),
-			icon: StickyNoteIcon,
-			value: data.notes.length ? formatNumber(data.notes.length) : undefined,
-		},
-	]);
-	const partHref = (id: string) => `${href}?part=${id}`;
-	const part = $derived(__MOBILE_BACKEND__ ? page.url.searchParams.get("part") : null);
-	const partTitle = $derived(
-		part === "complete" ? m.portal_complete_title() : parts.find(({ id }) => id === part)?.label,
+	const { current, partTitle, rows, partHref, completeHref } = $derived(
+		visitNavigation(data, href, __MOBILE_BACKEND__ ? page.url.searchParams : null),
 	);
-	/** The classes of what's on the page itself (null) or on that of a part. On the web it's one page. */
-	const on = (...where: (string | null)[]) =>
-		!__MOBILE_BACKEND__ || where.includes(partTitle ? part : null) ? "contents" : "hidden";
+
 	/** Whose signatures the form is for: for another order, or another customer by now, it's a new one. */
 	const signing = $derived(`${order.id}/${order.customerId}`);
 
-	// The order and customer key the form. Scheduling, contacts and internal notes can
-	// change independently of the work the two people are signing for.
-	watchSignedWork(m.portal_work_changed, () => [order.description, order.customerRemarks]);
-	watchSignedWork(m.portal_equipment_changed, () => [
-		signedRows(data.sites, (site) => [
-			site.id,
-			site.address,
-			site.postalCode,
-			site.city,
-			site.country,
-		]),
-		signedRows(order.units, (unit) => [unit.id, unit.serialNumber, unit.site.id, unit.locationId]),
-	]);
-	watchSignedWork(m.portal_photos_changed, () => data.photos.map(({ id }) => id).sort());
-	watchSignedWork(m.portal_time_changed, () => [
-		labourBasis(order.laborHours, data.time).minutes,
-		// The work order gives travel per visit, combining both legs.
-		signedRows(data.time, (entry) => [
-			entry.day,
-			entry.engineerId,
-			entry.workStart,
-			entry.workEnd,
-			entry.breakMinutes,
-			entry.workMinutes,
-			entry.extraMinutes,
-			entry.extraMinutes ? entry.extraDescription : null,
-			entry.extraMinutes > 0 && entry.extraUnforeseen,
-			entry.correctionMinutes,
-			entry.travelToMinutes + entry.travelBackMinutes,
-			entry.distanceTo + entry.distanceBack,
-		]),
-	]);
+	watchSignedVisit(() => data);
 
 	// The engineer feed includes their own engineer record. The signing name can
 	// change there without anything changing on the order itself.
@@ -230,165 +126,37 @@
 	<OrderBadges {order} />
 {/if}
 
-<div class={on(null)}>
+<VisitSection {current} view="overview">
+	<VisitOverview {data} {actions} {completeHref} />
 	{#if __MOBILE_BACKEND__}
-		<ContactButtons phone={contact.phone} email={contact.email} text />
+		<PhoneRows label={m.portal_job()} {rows} />
 	{/if}
+</VisitSection>
 
-	<FootAction>
-		<!-- A scheduled job: on the way first (the customer reads it), or started at once; one on the way is
-	started. -->
-		{#if actions.depart}
-			<form
-				{...setOut.enhance(async ({ submit }) => {
-					if (await submitted(submit)) toast.success(m.portal_on_my_way_sent());
-				})}
-			>
-				<input {...setOut.fields.id.as("hidden", String(order.id))} />
-				<SubmitButton
-					size="lg"
-					class="h-12 w-full text-base"
-					icon={TruckIcon}
-					pending={setOut.pending}
-					data-set-out
-				>
-					{m.portal_on_my_way()}
-				</SubmitButton>
-				<Field.FieldError errors={setOut.fields.allIssues()} class="mt-2" />
-			</form>
-		{/if}
-
-		<!-- Under way: completing it is at the end of a long page. -->
-		{#if actions.work}
-			<Button
-				href={__MOBILE_BACKEND__ ? partHref("complete") : "#complete"}
-				size="lg"
-				class="h-auto min-h-12 w-full text-base whitespace-normal"
-			>
-				<CircleCheckIcon data-icon="inline-start" />
-				{m.portal_to_complete()}
-			</Button>
-		{/if}
-
-		{#if actions.start}
-			<form
-				{...startWork.enhance(async ({ submit }) => {
-					if (await submitted(submit)) toast.success(m.portal_job_started());
-				})}
-			>
-				<input {...startWork.fields.id.as("hidden", String(order.id))} />
-				<SubmitButton
-					size="lg"
-					variant={actions.depart ? "outline" : "default"}
-					class="h-12 w-full text-base"
-					icon={PlayIcon}
-					pending={startWork.pending}
-				>
-					{m.portal_start_job()}
-				</SubmitButton>
-				<Field.FieldError errors={startWork.fields.allIssues()} class="mt-2" />
-			</form>
-		{/if}
-	</FootAction>
-
-	<JobCard
-		{order}
-		href={(unit) =>
-			resolve("/(mobile)/(engineer)/my/equipment/[serial]", { serial: unit.serialNumber })}
-	>
-		{#snippet empty()}
-			<dl class="grid grid-cols-2 gap-4">
-				<DetailItem label={m.portal_equipment()} value={m.portal_new_installation()} />
-			</dl>
-		{/snippet}
-	</JobCard>
-
-	{#if data.colleagues.length}
-		<Card.Root data-colleagues>
-			<Card.Header>
-				<Card.Title>{m.portal_colleagues()}</Card.Title>
-			</Card.Header>
-			<Card.Content class="flex flex-col gap-2">
-				{#each data.colleagues as colleague (colleague.id)}
-					<div class="flex items-center justify-between gap-3">
-						<span>{colleague.name}</span>
-						<Button
-							href={`tel:${colleague.phone}`}
-							variant="outline"
-							size="icon-lg"
-							aria-label={m.portal_call_colleague({ name: colleague.name })}
-						>
-							<PhoneIcon />
-						</Button>
-					</div>
-				{/each}
-			</Card.Content>
-		</Card.Root>
-	{/if}
-
-	<JobDetails {order} />
-	{#each data.sites as site (site.id)}
-		<SiteCard {site} title={m.portal_site()} directions />
-	{/each}
-
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>{m.portal_customer()}</Card.Title>
-			<Card.Description>{customer.city}</Card.Description>
-		</Card.Header>
-		<Card.Content class="flex flex-col gap-4">
-			<dl class="grid grid-cols-2 gap-4">
-				<DetailItem label={m.portal_contact()} value={contact.name} />
-				<DetailItem label={m.portal_city()} value={customer.city} />
-			</dl>
-			{#if !__MOBILE_BACKEND__}
-				<ContactButtons phone={contact.phone} email={contact.email} text />
-			{/if}
-			<p class="text-sm text-muted-foreground tabular-nums">{contact.phone}</p>
-			{#if isOpenOrder(order.status)}<Button
-					href={resolve("/(mobile)/(engineer)/my/[number]/earlier", { number: order.number })}
-					variant="outline"
-					size="lg"
-					class="h-12"
-				>
-					<HistoryIcon data-icon="inline-start" />
-					{m.portal_earlier()}
-				</Button>{/if}
-		</Card.Content>
-	</Card.Root>
-
-	{#if __MOBILE_BACKEND__}
-		<PhoneRows
-			label={m.portal_job()}
-			rows={parts.map((row) => ({ ...row, href: partHref(row.id) }))}
-		/>
-	{/if}
-</div>
-
-<div class={on("time")} data-part>
+<VisitSection {current} view="time">
 	<TimeCard {order} entries={data.time} visit={data.visit} canAdd={actions.time} size="lg" />
-</div>
+</VisitSection>
 
 <!-- (The app's row to it shows once a module has something here: `native.css`.) -->
-<div class={on("work")} id="visit-work" data-part-work>
+<VisitSection {current} view="work">
 	<ExtensionSlot
 		point={orderParts}
 		onfailure={progress.failed}
 		props={{ number: order.number, id: order.id, changed: () => partsChanged++ }}
 	/>
-</div>
+</VisitSection>
 
-<div class={on(null)}>
+<VisitSection {current} view="overview">
 	<OrderDocuments number={order.number} />
-</div>
+</VisitSection>
 
-<div class={on("photos")} data-part>
+<VisitSection {current} view="photos">
 	<OrderPhotosCard orderId={order.id} photos={data.photos} canAdd={actions.photo} size="lg" visit />
-</div>
-<div class={on("chat")} data-part>
+</VisitSection>
+<VisitSection {current} view="chat">
 	<OrderThread number={order.number} field />
-</div>
-<div class={on("notes")} data-part>
+</VisitSection>
+<VisitSection {current} view="notes">
 	<NotesCard
 		owner={me.noteOwner === data.noteOwner ? me.noteOwner : null}
 		number={order.number}
@@ -396,12 +164,9 @@
 		notes={data.notes}
 		canAdd={actions.note}
 	/>
-</div>
+</VisitSection>
 
-<div
-	class={on("complete", ...(actions.work ? [] : [null]))}
-	data-part={actions.work ? "" : undefined}
->
+<VisitSection {current} view="complete" alsoOnOverview={!actions.work}>
 	{#if actions.work}
 		<Card.Root id="complete" class="scroll-mt-[calc(var(--safe-area-top)+4.5rem)]">
 			<Card.Header>
@@ -451,11 +216,11 @@
 			</Card.Content>
 		</Card.Root>
 	{/if}
-</div>
-<div class={on(null)}>
+</VisitSection>
+<VisitSection {current} view="overview">
 	{#if isDoneOrder(order.status)}
 		<WorkOrderLink orderId={order.id} size="lg" />
 	{/if}
 
 	<FollowUp kind="order" id={order.id} context={customer.name} />
-</div>
+</VisitSection>
