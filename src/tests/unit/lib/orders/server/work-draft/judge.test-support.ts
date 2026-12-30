@@ -1,11 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import * as v from "valibot";
 
-import { visibleWorkText } from "#lib/orders/server/work-draft-anthropic.ts";
-import { workDraftTimeoutMs, type extractWorkDraft } from "#lib/orders/server/work-draft.ts";
+import {
+	workDraftTimeoutMs,
+	type extractWorkDraft,
+} from "#lib/orders/server/work-draft/extract.ts";
+import { visibleWorkText } from "#lib/orders/server/work-draft/screen.ts";
 
-import { report, score } from "./work-draft-score.test-support.ts";
-import type { Visit } from "./work-draft-v1.test-support.ts";
+import { report, score } from "./score.test-support.ts";
+import type { Visit } from "./v1.test-support.ts";
 
 const sections = ["work", "findings", "followUp"] as const;
 const verdicts = ["equivalent", "different", "invented", "uncertain"] as const;

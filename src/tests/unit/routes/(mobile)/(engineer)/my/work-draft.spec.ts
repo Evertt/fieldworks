@@ -4,8 +4,11 @@ import { getRequestEvent } from "$app/server";
 import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 
 import { currentDay, startOfDay } from "#lib/dates.ts";
-import { workDraftProviders } from "#lib/orders/server/propose-work-draft.ts";
-import { workDraftTextLimit, type WorkDraftProvider } from "#lib/orders/server/work-draft.ts";
+import {
+	workDraftTextLimit,
+	type WorkDraftProvider,
+} from "#lib/orders/server/work-draft/extract.ts";
+import { workDraftProviders } from "#lib/orders/server/work-draft/propose.ts";
 import { noteOwner } from "#lib/server/auth/index.ts";
 import { getMyOrder } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import {
@@ -16,7 +19,7 @@ import {
 import {
 	dutchExplanation,
 	fakeWorkDraftProvider,
-} from "#unit/lib/orders/server/fake-work-draft.test-support.ts";
+} from "#unit/lib/orders/server/work-draft/fake.test-support.ts";
 import { contactOf, engineerIdOf } from "#unit/lib/server/access/support.ts";
 import {
 	as,

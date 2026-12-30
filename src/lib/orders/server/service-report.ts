@@ -5,7 +5,7 @@ import { collect } from "#lib/server/extensions.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { serviceReportFacts } from "../extensions.ts";
-import { currentVisit } from "./propose-work-draft.ts";
+import { currentVisit } from "./work-draft/propose.ts";
 import { workSitesOf } from "./work-record.ts";
 
 export async function sharedReportSite(orderId: number, runner?: Transaction) {

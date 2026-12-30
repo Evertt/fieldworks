@@ -3,8 +3,8 @@ import { parseEnv } from "node:util";
 
 import { expect, test } from "vite-plus/test";
 
-import { anthropicWorkDraft } from "#lib/orders/server/work-draft-anthropic.ts";
-import { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
+import { anthropicWorkDraft } from "#lib/orders/server/work-draft/anthropic.ts";
+import { extractWorkDraft } from "#lib/orders/server/work-draft/extract.ts";
 
 // Paid regression cases, separate from the locked service benchmark. Test the actual
 // suggestions for meaning-bearing words, allowing different phrasing and order.

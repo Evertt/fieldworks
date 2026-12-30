@@ -39,7 +39,7 @@ not the fidelity of every sentence.
 
 ### Callbacks and responsibilities
 
-All eight [callback probes](../../src/tests/unit/lib/orders/server/work-draft-callbacks.live.spec.ts)
+All eight [callback probes](../../src/tests/unit/lib/orders/server/work-draft/callbacks.live.spec.ts)
 passed in the final run. They check a callback and later visit, a supplier as
 recipient, a conditional office assignment and a customer who will call us.
 A passing probe checks selected words and relationships. It cannot certify the
@@ -101,10 +101,10 @@ in one of them should not prevent testing a useful writing aid.
 
 ## What the release score means
 
-The [unchanged service test](../../src/tests/unit/lib/orders/server/work-draft-live.spec.ts)
+The [unchanged service test](../../src/tests/unit/lib/orders/server/work-draft/live.spec.ts)
 covers 24 examples per language. Twelve qualify for the 90% clear-case target.
 Every run needs at least 11 of those 12, plus the independent checks in the
-[scorer](../../src/tests/unit/lib/orders/server/work-draft-score.test-support.ts).
+[scorer](../../src/tests/unit/lib/orders/server/work-draft/score.test-support.ts).
 An extra or unmatched phrase can veto a run. Abstention on a private-only case
 also fails if the adapter returns plain text instead of an empty structured draft.
 
@@ -260,8 +260,8 @@ withdrawing this request. A full catalogue is unnecessary for this experiment.
 
 ## Method
 
-The same [Haiku adapter](../../src/lib/orders/server/work-draft-anthropic.ts),
-low effort, prompt, schema, privacy checks and [validator](../../src/lib/orders/server/work-draft.ts)
+The same [Haiku adapter](../../src/lib/orders/server/work-draft/anthropic.ts),
+low effort, prompt, schema, privacy checks and [validator](../../src/lib/orders/server/work-draft/extract.ts)
 ran in isolated copies. Change only `max_tokens` for the eight-second comparisons.
 Record the actual stop reason, token usage, elapsed time and final draft state.
 For the separate waiting experiment, change both the SDK and extractor timeout

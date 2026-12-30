@@ -113,7 +113,7 @@ actual acceptance, minutes saved or the frequency of each situation in the field
 The [current search](../../src/modules/materials/server/index.ts) already runs locally.
 It finds visible materials by SKU or a word root from the explanation. If more than
 20 match, it keeps only exact SKUs, subject to the same cap. The
-[Haiku adapter](../../src/lib/orders/server/work-draft-anthropic.ts) sees temporary
+[Haiku adapter](../../src/lib/orders/server/work-draft/anthropic.ts) sees temporary
 IDs, names with SKUs, measures and whole-item flags. It can select multiple products.
 It does not request the entire tenant inventory. These tests emulate that search over
 fictional, visible names with generated SKUs absent from the notes.
@@ -133,7 +133,7 @@ fictional, visible names with generated SKUs absent from the notes.
   the observed replies. It has no access to the expected answer.
 
 All approaches used the same model, effort, token cap, report and equipment screening,
-and [draft validator](../../src/lib/orders/server/work-draft.ts). A local match still
+and [draft validator](../../src/lib/orders/server/work-draft/extract.ts). A local match still
 sends the screened explanation to Anthropic. A product named by the engineer can
 therefore leave the device regardless. No real reports or tenant catalogues were used.
 

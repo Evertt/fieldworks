@@ -1,15 +1,15 @@
 import { expect, test, vi } from "vite-plus/test";
 
-import { workDraftHoldout } from "./work-draft-holdout.test-support.ts";
+import { workDraftHoldout } from "./holdout.test-support.ts";
 import {
 	judgeDraft,
 	judgedReport,
 	reportVisit,
 	sonnetJudge,
 	type Judge,
-} from "./work-draft-judge.test-support.ts";
-import { observe } from "./work-draft-observe.test-support.ts";
-import { report } from "./work-draft-score.test-support.ts";
+} from "./judge.test-support.ts";
+import { observe } from "./observe.test-support.ts";
+import { report } from "./score.test-support.ts";
 
 const [visit] = workDraftHoldout("en");
 const proposal = "Both dock bumpers were replaced.";

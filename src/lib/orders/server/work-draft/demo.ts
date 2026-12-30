@@ -8,8 +8,8 @@ import {
 
 import { demoOrganizations } from "#lib/server/db/demo.ts";
 
-import { anthropicWorkDraft } from "./work-draft-anthropic.ts";
-import type { WorkDraftProvider } from "./work-draft.ts";
+import { anthropicWorkDraft } from "./anthropic.ts";
+import type { WorkDraftProvider } from "./extract.ts";
 
 let demo: WorkDraftProvider | undefined;
 

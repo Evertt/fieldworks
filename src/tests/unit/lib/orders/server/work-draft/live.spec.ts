@@ -5,14 +5,14 @@ import { parseEnv } from "node:util";
 
 import { expect, test } from "vite-plus/test";
 
-import { anthropicWorkDraft } from "#lib/orders/server/work-draft-anthropic.ts";
+import { anthropicWorkDraft } from "#lib/orders/server/work-draft/anthropic.ts";
 
-import { standaloneFollowUps } from "./work-draft-follow-up.test-support.ts";
-import { workDraftHoldout, workDraftService } from "./work-draft-holdout.test-support.ts";
-import { judgedReport, reportVisit, sonnetJudge } from "./work-draft-judge.test-support.ts";
-import { observe } from "./work-draft-observe.test-support.ts";
-import { legacyReport, report } from "./work-draft-score.test-support.ts";
-import { workDraftV1 } from "./work-draft-v1.test-support.ts";
+import { standaloneFollowUps } from "./follow-up.test-support.ts";
+import { workDraftHoldout, workDraftService } from "./holdout.test-support.ts";
+import { judgedReport, reportVisit, sonnetJudge } from "./judge.test-support.ts";
+import { observe } from "./observe.test-support.ts";
+import { legacyReport, report } from "./score.test-support.ts";
+import { workDraftV1 } from "./v1.test-support.ts";
 
 const selection = process.env.WORK_DRAFT_LIVE;
 const pilot = selection === "report";

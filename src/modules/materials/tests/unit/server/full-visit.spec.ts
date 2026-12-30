@@ -7,7 +7,7 @@ import { formatMinutes } from "#lib/i18n/index.ts";
 import { getWorkCheck } from "#lib/orders/detail/work-check.remote.ts";
 import { getOrder, saveOrderTime } from "#lib/orders/remotes.ts";
 import { serveWorkOrder } from "#lib/orders/server/index.ts";
-import { workDraftProviders } from "#lib/orders/server/propose-work-draft.ts";
+import { workDraftProviders } from "#lib/orders/server/work-draft/propose.ts";
 import { VisitSuggestions } from "#lib/shells/engineer/visit-suggestions.svelte.ts";
 import { saveFieldMaterials } from "#modules/materials/engineer/materials.remote.ts";
 import { lineSnapshot } from "#modules/materials/line-snapshot.ts";
@@ -24,7 +24,7 @@ import { proposeWorkPerformed } from "#routes/(mobile)/(engineer)/my/work-draft.
 import {
 	dutchExplanation,
 	fakeWorkDraftProvider,
-} from "#unit/lib/orders/server/fake-work-draft.test-support.ts";
+} from "#unit/lib/orders/server/work-draft/fake.test-support.ts";
 import { contactOf, engineerIdOf } from "#unit/lib/server/access/support.ts";
 import {
 	as,

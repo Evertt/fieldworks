@@ -1,4 +1,4 @@
-import type { WorkDraftInput } from "./work-draft.ts";
+import type { WorkDraftInput } from "./extract.ts";
 
 // A match may come from an earlier observation, outside the work sentence itself.
 // Prefer the title to the serial. Never add a name the engineer didn't mention.

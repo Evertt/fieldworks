@@ -2,8 +2,8 @@ import { WORK_REPORT_PILOT_API_KEY, WORK_REPORT_PILOT_SLUGS } from "$app/env/pri
 
 import { currentTenant } from "#lib/server/auth/index.ts";
 
-import { anthropicWorkDraft } from "./work-draft-anthropic.ts";
-import { recordPilotOutcome } from "./work-draft-pilot-metrics.ts";
+import { anthropicWorkDraft } from "./anthropic.ts";
+import { recordPilotOutcome } from "./pilot-metrics.ts";
 
 export function pilotTenant() {
 	return WORK_REPORT_PILOT_SLUGS.includes(currentTenant().slug);

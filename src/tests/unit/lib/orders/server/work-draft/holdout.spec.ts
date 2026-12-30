@@ -2,12 +2,12 @@ import { hash } from "node:crypto";
 
 import { expect, test } from "vite-plus/test";
 
-import { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
+import { extractWorkDraft } from "#lib/orders/server/work-draft/extract.ts";
 
-import { standaloneFollowUps } from "./work-draft-follow-up.test-support.ts";
-import { workDraftHoldout } from "./work-draft-holdout.test-support.ts";
-import { report, score } from "./work-draft-score.test-support.ts";
-import { workDraftV1, type Visit } from "./work-draft-v1.test-support.ts";
+import { standaloneFollowUps } from "./follow-up.test-support.ts";
+import { workDraftHoldout } from "./holdout.test-support.ts";
+import { report, score } from "./score.test-support.ts";
+import { workDraftV1, type Visit } from "./v1.test-support.ts";
 
 // Freeze the inputs and gold answers together, including the permitted paraphrases.
 // A new release set needs a separate version, never an update to fit provider output.

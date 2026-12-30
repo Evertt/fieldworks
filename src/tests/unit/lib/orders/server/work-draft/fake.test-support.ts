@@ -1,4 +1,4 @@
-import type { WorkDraftProvider } from "#lib/orders/server/work-draft.ts";
+import type { WorkDraftProvider } from "#lib/orders/server/work-draft/extract.ts";
 
 const examples = {
 	nl: {

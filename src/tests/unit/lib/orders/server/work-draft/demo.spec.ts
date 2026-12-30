@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
 
-import { demoWorkDraft } from "#lib/orders/server/work-draft-demo.ts";
+import { demoWorkDraft } from "#lib/orders/server/work-draft/demo.ts";
 
 const { env, generate, register } = vi.hoisted(() => {
 	const generate = vi.fn(async () => "synthetic");
@@ -17,7 +17,7 @@ const { env, generate, register } = vi.hoisted(() => {
 	};
 });
 vi.mock("$app/env/private", () => env);
-vi.mock("#lib/orders/server/work-draft-anthropic.ts", () => ({ anthropicWorkDraft: register }));
+vi.mock("#lib/orders/server/work-draft/anthropic.ts", () => ({ anthropicWorkDraft: register }));
 
 const settings = { ...env };
 afterEach(() => {

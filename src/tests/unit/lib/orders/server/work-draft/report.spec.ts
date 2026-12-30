@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
-import { workReport } from "#lib/orders/server/work-draft-report.ts";
+import { workReport } from "#lib/orders/server/work-draft/report.ts";
 
 const doors = [
 	{ id: "a", label: "SN-1 · Door 17" },

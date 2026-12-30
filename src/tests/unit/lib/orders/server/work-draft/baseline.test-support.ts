@@ -2,7 +2,7 @@ import type {
 	extractWorkDraft,
 	WorkDraftInput,
 	WorkDraftProvider,
-} from "#lib/orders/server/work-draft.ts";
+} from "#lib/orders/server/work-draft/extract.ts";
 
 type Draft = Extract<Awaited<ReturnType<typeof extractWorkDraft>>, { kind: "draft" }>;
 

@@ -1,10 +1,10 @@
 import { APIConnectionTimeoutError } from "@anthropic-ai/sdk";
 
-import { extractWorkDraft, type WorkDraftProvider } from "#lib/orders/server/work-draft.ts";
+import { extractWorkDraft, type WorkDraftProvider } from "#lib/orders/server/work-draft/extract.ts";
 
-import { judgeDraft, type Judge } from "./work-draft-judge.test-support.ts";
-import { report, score, type Failure } from "./work-draft-score.test-support.ts";
-import type { Visit } from "./work-draft-v1.test-support.ts";
+import { judgeDraft, type Judge } from "./judge.test-support.ts";
+import { report, score, type Failure } from "./score.test-support.ts";
+import type { Visit } from "./v1.test-support.ts";
 
 type Usage = (sent: number, received: number, stopReason: string | null) => void;
 

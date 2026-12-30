@@ -8,13 +8,13 @@ import {
 	workDraftUnitLimit,
 	type WorkDraftInput,
 	type WorkDraftProvider,
-} from "#lib/orders/server/work-draft.ts";
+} from "#lib/orders/server/work-draft/extract.ts";
 
 import {
 	dutchExplanation,
 	englishExplanation,
 	fakeWorkDraftProvider,
-} from "./fake-work-draft.test-support.ts";
+} from "./fake.test-support.ts";
 
 const door = { id: "17", label: "D-17" };
 const roller = { id: "r1", label: "Looprol", unit: "pcs", whole: true };

@@ -35,8 +35,8 @@ export {
 	recordReportTrialEvent,
 	reportToolsFor,
 	reserveDraftRequest,
-} from "./propose-work-draft.ts";
-export { workDraftTextLimit } from "./work-draft.ts";
+} from "./work-draft/propose.ts";
+export { workDraftTextLimit } from "./work-draft/extract.ts";
 export { serviceReport, sharedReportSite } from "./service-report.ts";
 
 export { pointsForPhotos } from "./photo-context.ts";

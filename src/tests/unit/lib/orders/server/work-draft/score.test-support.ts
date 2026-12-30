@@ -1,6 +1,6 @@
-import type { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
+import type { extractWorkDraft } from "#lib/orders/server/work-draft/extract.ts";
 
-import type { Visit } from "./work-draft-v1.test-support.ts";
+import type { Visit } from "./v1.test-support.ts";
 
 type Result = Awaited<ReturnType<typeof extractWorkDraft>>;
 type ErrorKind =

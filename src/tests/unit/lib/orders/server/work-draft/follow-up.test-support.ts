@@ -1,4 +1,4 @@
-import type { Visit } from "./work-draft-v1.test-support.ts";
+import type { Visit } from "./v1.test-support.ts";
 
 // Keep the original benchmark (including its locked holdout) reproducible. Only
 // the wording of the next order changes. The evidence still quotes the request.

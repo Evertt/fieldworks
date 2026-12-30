@@ -6,7 +6,7 @@ import { fakeForm } from "#unit/lib/components/form/fake-form.ts";
 import {
 	dutchExplanation,
 	fakeWorkDraftProvider,
-} from "#unit/lib/orders/server/fake-work-draft.test-support.ts";
+} from "#unit/lib/orders/server/work-draft/fake.test-support.ts";
 
 import Harness from "./work-editor.test-harness.svelte";
 

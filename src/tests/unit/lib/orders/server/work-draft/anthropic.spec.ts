@@ -1,10 +1,11 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
 
-import { anthropicWorkDraft, visibleWorkText } from "#lib/orders/server/work-draft-anthropic.ts";
-import { extractWorkDraft, type WorkDraftInput } from "#lib/orders/server/work-draft.ts";
+import { anthropicWorkDraft } from "#lib/orders/server/work-draft/anthropic.ts";
+import { extractWorkDraft, type WorkDraftInput } from "#lib/orders/server/work-draft/extract.ts";
+import { visibleWorkText } from "#lib/orders/server/work-draft/screen.ts";
 
-import { workDraftService } from "./work-draft-holdout.test-support.ts";
-import { score } from "./work-draft-score.test-support.ts";
+import { workDraftService } from "./holdout.test-support.ts";
+import { score } from "./score.test-support.ts";
 
 const input: WorkDraftInput = {
 	language: "nl",

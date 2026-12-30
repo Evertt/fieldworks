@@ -1,4 +1,4 @@
-import type { Visit } from "./work-draft-v1.test-support.ts";
+import type { Visit } from "./v1.test-support.ts";
 
 type Language = "en" | "nl";
 type Claims = Omit<Visit["expected"], "parts"> & { text: string };

@@ -1,14 +1,14 @@
 import { APIConnectionTimeoutError } from "@anthropic-ai/sdk";
 import { expect, test, vi } from "vite-plus/test";
 
-import { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
+import { extractWorkDraft } from "#lib/orders/server/work-draft/extract.ts";
 
-import { baseline } from "./work-draft-baseline.test-support.ts";
-import { standaloneFollowUps } from "./work-draft-follow-up.test-support.ts";
-import { workDraftService } from "./work-draft-holdout.test-support.ts";
-import { evaluate, observe } from "./work-draft-observe.test-support.ts";
-import { legacyReport, report, score } from "./work-draft-score.test-support.ts";
-import { workDraftV1 } from "./work-draft-v1.test-support.ts";
+import { baseline } from "./baseline.test-support.ts";
+import { standaloneFollowUps } from "./follow-up.test-support.ts";
+import { workDraftService } from "./holdout.test-support.ts";
+import { evaluate, observe } from "./observe.test-support.ts";
+import { legacyReport, report, score } from "./score.test-support.ts";
+import { workDraftV1 } from "./v1.test-support.ts";
 
 test.each(["nl", "en"] as const)("v1 offline baseline quality in %s", async (language) => {
 	const visits = workDraftV1(language);

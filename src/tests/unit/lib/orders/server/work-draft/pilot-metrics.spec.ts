@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test";
 import {
 	recordPilotEvent,
 	recordPilotOutcome,
-} from "#lib/orders/server/work-draft-pilot-metrics.ts";
+} from "#lib/orders/server/work-draft/pilot-metrics.ts";
 import {
 	as,
 	north,

@@ -16,24 +16,24 @@ import { db, type Runner } from "#lib/server/db/index.ts";
 import { collect } from "#lib/server/extensions.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { type Planned, type WorkerDays, worksOn } from "../appointment.ts";
-import { draftParts } from "../extensions.ts";
-import { fieldActions } from "../lifecycle.ts";
-import { engineerWorksOn } from "./crew.ts";
-import { findEngineerOrder } from "./field.ts";
-import { listedUnitsOf } from "./units.ts";
-import { visibleWorkText } from "./work-draft-anthropic.ts";
-import { demoWorkDraft } from "./work-draft-demo.ts";
-import { recordPilotEvent, type recordPilotOutcome } from "./work-draft-pilot-metrics.ts";
-import { workReport } from "./work-draft-report.ts";
+import { type Planned, type WorkerDays, worksOn } from "../../appointment.ts";
+import { draftParts } from "../../extensions.ts";
+import { fieldActions } from "../../lifecycle.ts";
+import { engineerWorksOn } from "../crew.ts";
+import { findEngineerOrder } from "../field.ts";
+import { listedUnitsOf } from "../units.ts";
+import { demoWorkDraft } from "./demo.ts";
 import {
 	extractWorkDraft,
 	workDraftCandidateLimit,
 	workDraftLabelLimit,
 	workDraftTextLimit,
 	type WorkDraftProvider,
-} from "./work-draft.ts";
-import { pilotTenant, pilotEnabled, pilotRequest } from "./work-report-pilot.ts";
+} from "./extract.ts";
+import { recordPilotEvent, type recordPilotOutcome } from "./pilot-metrics.ts";
+import { pilotTenant, pilotEnabled, pilotRequest } from "./pilot.ts";
+import { workReport } from "./report.ts";
+import { visibleWorkText } from "./screen.ts";
 
 /** Tests can register a fixture provider. A key alone never enables paid work drafts. */
 export const workDraftProviders = new Map<string, WorkDraftProvider>();
