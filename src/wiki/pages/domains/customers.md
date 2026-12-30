@@ -114,7 +114,7 @@ contact preferences and access notes (the `onSite` columns); a customer's contac
 - <SourceLink path="src/lib/server/db/schema/customers.ts" line={9}><code>customer</code></SourceLink> and <SourceLink path="src/lib/server/db/schema/customers.ts" line={45} symbol="customerSite"><code>customer_site</code></SourceLink>
 - <SourceLink path="src/lib/server/db/schema/portal.ts" line={16} symbol="portalContact"><code>portal_contact</code></SourceLink>
 - <SourceLink path="src/lib/customers/server/customers.ts" line={13}><code>removeCustomer</code></SourceLink>
-- <SourceLink path="src/lib/customers/detail/portal-access.remote.ts" line={119}><code>invitePortalContact</code></SourceLink>
+- <SourceLink path="src/lib/customers/detail/portal-access.remote.ts" line={108}><code>invitePortalContact</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/records/records-diagram.svelte">the diagram</SourceLink>
 
 <DocsPointer doc="docs/agents/tenancy.md" section="Tenancy" />
