@@ -9,6 +9,7 @@
 	import { page } from "$app/state";
 	import { onMount } from "svelte";
 
+	import { brand } from "#lib/brand.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import TextField from "#lib/components/form/text-field.svelte";
 	import PublicShell from "#lib/shells/public-shell.svelte";
@@ -34,7 +35,7 @@
 <svelte:window onhashchange={takeToken} />
 
 <svelte:head>
-	<title>{m.auth_reset_title()} · {m.common_app_name()}</title>
+	<title>{m.auth_reset_title()} · {brand.name}</title>
 </svelte:head>
 
 {#snippet signIn()}

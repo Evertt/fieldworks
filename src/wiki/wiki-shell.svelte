@@ -14,6 +14,7 @@
 	import BookOpenIcon from "@lucide/svelte/icons/book-open";
 	import type { Snippet } from "svelte";
 
+	import { brand } from "#lib/brand.ts";
 	import AppearanceSwitchers from "#lib/shells/appearance-switchers.svelte";
 	import BrandMark from "#lib/shells/brand-mark.svelte";
 	import NavSidebar from "#lib/shells/nav-sidebar.svelte";
@@ -34,15 +35,12 @@
 		{#snippet header()}
 			<Sidebar.Menu>
 				<Sidebar.MenuItem>
-					<Sidebar.MenuButton
-						size="lg"
-						tooltipContent={m.wiki_title({ name: m.common_app_name() })}
-					>
+					<Sidebar.MenuButton size="lg" tooltipContent={m.wiki_title({ name: brand.name })}>
 						{#snippet child({ props })}
 							<a {...props} href="/wiki">
 								<BrandMark icon={BookOpenIcon} sidebar />
 								<span class="grid flex-1 text-left text-sm leading-tight">
-									<span class="truncate font-medium">{m.common_app_name()}</span>
+									<span class="truncate font-medium">{brand.name}</span>
 									<span class="truncate text-xs text-sidebar-foreground/70">{m.common_wiki()}</span>
 								</span>
 							</a>

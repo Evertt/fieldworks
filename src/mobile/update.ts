@@ -1,4 +1,5 @@
 /** An app too old for the server (`#lib/mobile-app.ts`): nothing in it works until it's updated. */
+import { brand } from "#lib/brand.ts";
 import { m } from "#lib/paraglide/messages.js";
 
 let shown = false;
@@ -8,7 +9,7 @@ export function askForUpdate() {
 	shown = true;
 	startupNotice(
 		m.common_app_outdated_title(),
-		m.common_app_outdated_description(),
+		m.common_app_outdated_description({ app: brand.name }),
 		m.common_app_outdated_retry(),
 	);
 }

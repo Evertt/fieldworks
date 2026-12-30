@@ -24,8 +24,8 @@ export const variables = defineEnvVars({
 		schema: (value) => value || undefined,
 	},
 	MAIL_FROM: {
-		description: "Optional. The sender of the app's mail, e.g. `Fieldworks <noreply@example.com>`.",
-		schema: (value) => value || "Fieldworks <noreply@fieldworks.example>",
+		description: "Optional. Mail sender. Defaults to the brand's name and address.",
+		schema: (value) => value || undefined,
 	},
 	MAIL_REDIRECT_TO: {
 		description:

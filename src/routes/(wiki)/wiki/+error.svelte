@@ -6,13 +6,15 @@
 <script lang="ts">
 	import { page } from "$app/state";
 
+	import { brand } from "#lib/brand.ts";
+
 	import ErrorView from "../../error-view.svelte";
 </script>
 
 <svelte:head>
 	<title
 		>{page.status === 404 ? m.wiki_page_not_found() : m.common_error_generic()} · {m.wiki_title({
-			name: m.common_app_name(),
+			name: brand.name,
 		})}</title
 	>
 </svelte:head>

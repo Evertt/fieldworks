@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { sendMail } from "#lib/server/mail/send.ts";
 
 const env = vi.hoisted(() => ({
-	MAIL_FROM: "Fieldworks <noreply@fieldworks.example>",
+	MAIL_FROM: undefined as string | undefined,
 	MAIL_OUTBOX: undefined as string | undefined,
 	MAIL_REDIRECT_TO: undefined as string | undefined,
 	SMTP_URL: undefined as string | undefined,
@@ -37,6 +37,7 @@ let folder: string;
 
 beforeEach(() => {
 	folder = mkdtempSync(join(tmpdir(), "mail-spec-"));
+	env.MAIL_FROM = "Test <sender@example.com>";
 	env.MAIL_OUTBOX = undefined;
 	env.MAIL_REDIRECT_TO = undefined;
 	env.SMTP_URL = undefined;
@@ -47,17 +48,19 @@ afterEach(() => {
 	rmSync(folder, { recursive: true, force: true });
 });
 
-test("without SMTP_URL, mail is logged instead of sent", async () => {
+test("without SMTP_URL or MAIL_FROM, mail is logged with the brand's sender", async () => {
+	env.MAIL_FROM = undefined;
 	const log = vi.spyOn(console, "info").mockImplementation(() => {});
 	expect(await sendMail(mail)).toBe(false);
 	expect(log).toHaveBeenCalledOnce();
+	expect(log.mock.calls[0][0]).toContain("From: Fieldworks <noreply@devign.nl>");
 	expect(log.mock.calls[0][0]).toContain("To: new@example.com");
 	expect(log.mock.calls[0][0]).toContain("https://example.com/x");
 	expect(smtp.sendMail).not.toHaveBeenCalled();
 	log.mockRestore();
 });
 
-test("with SMTP_URL, mail goes through SMTP", async () => {
+test("MAIL_FROM overrides the brand's sender", async () => {
 	env.SMTP_URL = "smtp://localhost:2525";
 	expect(await sendMail(mail)).toBe(true);
 	expect(smtp.createTransport).toHaveBeenCalledWith({ url: "smtp://localhost:2525" });

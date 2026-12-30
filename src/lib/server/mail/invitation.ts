@@ -1,4 +1,5 @@
 import { invitedAsText } from "#lib/auth/index.ts";
+import { brand } from "#lib/brand.ts";
 import { dateFormatter } from "#lib/i18n/index.ts";
 
 import { escapeHtml } from "./html.ts";
@@ -30,9 +31,9 @@ export function invitationMail({
 	const until = `${expiry(expiresAt)} (UTC)`;
 	return {
 		to,
-		subject: m.auth_invite_mail_subject({ inviter, organization }),
+		subject: m.auth_invite_mail_subject({ app: brand.name, inviter, organization }),
 		text: [
-			m.auth_invite_mail_intro({ inviter, organization, role: as }),
+			m.auth_invite_mail_intro({ app: brand.name, inviter, organization, role: as }),
 			"",
 			m.auth_invite_mail_accept_link({ url }),
 			"",
@@ -40,6 +41,7 @@ export function invitationMail({
 		].join("\n"),
 		html: [
 			`<p>${m.auth_invite_mail_intro({
+				app: escapeHtml(brand.name),
 				inviter: escapeHtml(inviter),
 				organization: `<strong>${escapeHtml(organization)}</strong>`,
 				role: escapeHtml(as),

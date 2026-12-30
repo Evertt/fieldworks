@@ -7,6 +7,7 @@
 	import { toast } from "svelte-sonner";
 
 	import { getAppHome } from "#lib/auth/session.remote.ts";
+	import { brand } from "#lib/brand.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { submitted } from "#lib/components/form/submitted.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
@@ -19,7 +20,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.auth_account()} · {m.common_app_name()}</title>
+	<title>{m.auth_account()} · {brand.name}</title>
 </svelte:head>
 
 <PublicShell>

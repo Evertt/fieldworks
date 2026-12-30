@@ -26,7 +26,8 @@ describe("on a full page load", () => {
 		).text();
 		expect(html).toMatch(/<div id="splash" role="status">/);
 		expect(html).toContain("Loading Fieldworks…");
-		expect(html).not.toContain("%splash.label%");
+		expect(html).toMatch(/<\/div>\s*Fieldworks\s*<\/div>/);
+		expect(html).not.toContain("%splash.");
 
 		const dutch = await fetch(new URL("/login", baseURL), {
 			headers: { cookie: "PARAGLIDE_LOCALE=nl" },

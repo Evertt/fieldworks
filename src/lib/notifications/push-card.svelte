@@ -9,6 +9,7 @@
 	import { onMount } from "svelte";
 	import { toast } from "svelte-sonner";
 
+	import { brand } from "#lib/brand.ts";
 	import { ran } from "#lib/components/form/submitted.ts";
 
 	import { getPushSettings, testPush } from "./push.remote.ts";
@@ -39,9 +40,9 @@
 	}
 
 	const explanations: Partial<Record<PushState, () => string>> = {
-		install: m.common_push_install,
+		install: () => m.common_push_install({ app: brand.name }),
 		unsupported: m.common_push_unsupported,
-		blocked: m.common_push_blocked,
+		blocked: () => m.common_push_blocked({ app: brand.name }),
 	};
 	const explanation = $derived(push && explanations[push]);
 </script>
@@ -50,7 +51,7 @@
 	<Card.Root data-push={push}>
 		<Card.Header>
 			<Card.Title>{m.common_push_title()}</Card.Title>
-			<Card.Description>{m.common_push_description()}</Card.Description>
+			<Card.Description>{m.common_push_description({ app: brand.name })}</Card.Description>
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-4">
 			{#if explanation}

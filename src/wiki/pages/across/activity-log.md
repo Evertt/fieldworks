@@ -61,7 +61,7 @@ module was switched on or off meanwhile, because it shows that module's fields o
 
 `recordActivity(tx, { action, subject, before, after })` is called inside the same
 `db.transaction` that makes the change, after making it. Because it uses the transaction, a
-rollback takes the entry with it. See <SourceLink path="src/lib/server/activity/log.ts" line={127}>recordActivity</SourceLink>.
+rollback takes the entry with it. See <SourceLink path="src/lib/server/activity/log.ts" line={128}>recordActivity</SourceLink>.
 
 - **`action`** is one of `activityActions` (`created`, `updated`, `deleted`, or a verb that says
   more: `scheduled`, `work_started`, `stock_received`). A new one also gets a sentence in the
@@ -71,7 +71,7 @@ rollback takes the entry with it. See <SourceLink path="src/lib/server/activity/
   `parent` puts the entry on another record's card too.
 - **`before` and `after`** give an update's diff. Only `after`'s fields are compared, days and
   moments as ISO strings, and nothing, `null` and `""` count as equal. If nothing differs the
-  function logs nothing and returns `false`. See <SourceLink path="src/lib/server/activity/log.ts" line={83}>diff</SourceLink>.
+  function logs nothing and returns `false`. See <SourceLink path="src/lib/server/activity/log.ts" line={84}>diff</SourceLink>.
 - **Who:** the tenant and user come from the request. A change by the system (`asSystem()`) is
   stored with no user and an empty name. A deleted user's entries keep their name.
 - **Changes outside our transactions** (better-auth's member and invitation endpoints) are logged

@@ -7,6 +7,7 @@
 	import { resolve } from "$app/paths";
 
 	import { invitedAsText, loginUrl } from "#lib/auth/index.ts";
+	import { brand } from "#lib/brand.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { formatDate, messageParts } from "#lib/i18n/index.ts";
 	import PublicShell from "#lib/shells/public-shell.svelte";
@@ -53,7 +54,7 @@
 	<title>
 		{invitation?.state === "pending"
 			? m.auth_invite_join({ organization: invitation.organization })
-			: m.auth_invite_title()} · {m.common_app_name()}
+			: m.auth_invite_title()} · {brand.name}
 	</title>
 </svelte:head>
 
@@ -65,7 +66,7 @@
 		</Card.Header>
 		<Card.Footer>
 			<Button href={resolve("/(app)/(dashboard)")} variant="outline" class="w-full"
-				>{m.auth_invite_go()}</Button
+				>{m.auth_invite_go({ app: brand.name })}</Button
 			>
 		</Card.Footer>
 	</Card.Root>
@@ -136,7 +137,7 @@
 				{:else if invitation.hasAccount}
 					<div class="flex flex-col gap-4">
 						<p class="text-sm text-muted-foreground">
-							{m.auth_invite_has_account({ email: invitation.email })}
+							{m.auth_invite_has_account({ app: brand.name, email: invitation.email })}
 						</p>
 						<Button href={loginHref}>{m.auth_invite_sign_in_to_accept()}</Button>
 					</div>

@@ -16,5 +16,7 @@ is in the database.
   `git worktreeinclude apply` copies them into a worktree; edit the main checkout's.
 - **In pages and server code** the brand is `brand` from `#lib/brand.ts`. Code that plain Node runs (the
   seed, the scripts) has no build, and so can't import that: a script asks `scripts/brand.ts`.
+- **The app's name** is `brand.name`. Pass it to messages as `{ app: brand.name }` and escape it
+  in hand-written HTML. Mail comes from `brand.name` at `brand.mailFrom` unless `MAIL_FROM` is set.
 - **A tenant's own mark and tagline** (`src/routes/(app)/tenant-brands.ts`) are another thing: one
   organization's, on whichever brand's server it is.
