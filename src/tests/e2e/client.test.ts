@@ -361,13 +361,16 @@ describe("reporting a breakdown", () => {
 		const units = await rows<{ id: number }>(`select id from equipment where location_id = ?`, [
 			location.id,
 		]);
-		const offered = await app.page
-			.getByLabel("Unit")
-			.locator("option:not([value=''])")
-			.evaluateAll((options) =>
-				options.map((option) => Number((option as HTMLOptionElement).value)),
-			);
+		// The URL can change before the report has loaded the location's units.
 		const byId = (a: number, b: number) => a - b;
-		expect(offered.toSorted(byId)).toEqual(units.map((unit) => unit.id).toSorted(byId));
+		const offered = () =>
+			app.page
+				.getByLabel("Unit")
+				.locator("option:not([value=''])")
+				.evaluateAll((options) =>
+					options.map((option) => Number((option as HTMLOptionElement).value)),
+				)
+				.then((ids) => ids.toSorted(byId));
+		await expect.poll(offered).toEqual(units.map((unit) => unit.id).toSorted(byId));
 	});
 });
