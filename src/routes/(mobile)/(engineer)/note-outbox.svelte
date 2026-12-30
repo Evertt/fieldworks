@@ -46,7 +46,7 @@
 
 {#if failed}<p role="alert">{m.portal_queue_storage()}</p>{/if}
 {#each pending as row (row.key)}
-	<details class="mx-4 my-2 rounded-md border p-3 text-sm">
+	<details class="rounded-md border p-3 text-sm">
 		<summary>{m.portal_queue_pending()} · {row.number}</summary>
 		<p class="break-words whitespace-pre-wrap">{row.text}</p>
 		{#if row.held}<p>{m.portal_queue_conflict()}</p>{/if}

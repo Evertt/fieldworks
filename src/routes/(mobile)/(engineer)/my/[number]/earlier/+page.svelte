@@ -11,8 +11,8 @@
 	import { formatDate } from "#lib/i18n/index.ts";
 	import { TypeLabel } from "#lib/orders/components.ts";
 	import { unitsSummary } from "#lib/orders/index.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 
-	import PhoneHeading from "../../../../../phone-heading.svelte";
 	import { getEarlierOrders } from "../../earlier.remote.ts";
 	import { getMyOrder } from "../../portal.remote.ts";
 	import { followOrder } from "../follow-order.ts";
@@ -41,18 +41,17 @@
 	<title>{m.portal_earlier()} · {m.portal_title()}</title>
 </svelte:head>
 
-<PhoneHeading
+<AppBar
 	back={{
 		href: resolve("/(mobile)/(engineer)/my/[number]", { number: params.number }),
 		label: params.number,
 	}}
-	above={mine.order.customer.name}
+	subtitle={mine.order.customer.name}
 	title={m.portal_earlier()}
->
-	<p class="text-muted-foreground">
-		{m.portal_earlier_description({ customer: mine.order.customer.name })}
-	</p>
-</PhoneHeading>
+/>
+<p class="text-muted-foreground">
+	{m.portal_earlier_description({ customer: mine.order.customer.name })}
+</p>
 
 {#if earlier.orders.length}
 	<Card.Root>

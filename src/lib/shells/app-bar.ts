@@ -1,14 +1,22 @@
 /**
- * What the customer portal's shell puts at the end of every page's app bar (`app-bar.svelte`): its
- * bell, which lives in `src/routes/(mobile)/(customer)` where a module's page can't import it. The layout
- * provides it, each page's `<AppBar>` renders it.
+ * What a phone shell gives the app bar (`app-bar.svelte`) of every page in it: the role's controls
+ * (the bell, the search, the menu), which live in `src/routes`, where a module's page can't import
+ * them, and how its pages title the browser's tab, if their bar does that. `<PhoneShell>` provides
+ * it, each page's `<AppBar>` renders it.
  */
 import { createContext, type Snippet } from "svelte";
 
-const [getShellActions, setShellActions, hasShellActions] = createContext<Snippet>();
+export interface ShellBar {
+	/** At the bar's end, after the page's own buttons. */
+	readonly controls: Snippet;
+	/** The tab's title for a page's; without it a page has its own `<title>`. */
+	readonly tabTitle?: (title: string) => string;
+}
 
-/** Gives every page's app bar the shell's actions (the bell). */
-export const provideAppBarActions = (actions: Snippet) => setShellActions(actions);
+const [getShellBar, setShellBar, hasShellBar] = createContext<ShellBar>();
 
-/** The shell's actions for an app bar, if a shell gave some (none in a component test). */
-export const appBarActions = () => (hasShellActions() ? getShellActions() : undefined);
+/** Gives every page's app bar the shell's part. */
+export const provideShellBar = (bar: ShellBar) => setShellBar(bar);
+
+/** The shell's part of an app bar, if there's a shell (none in a component test). */
+export const shellBar = () => (hasShellBar() ? getShellBar() : undefined);

@@ -48,6 +48,7 @@
 		timeTotals,
 		workerSpan,
 	} from "#lib/orders/index.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 	import ContactButtons from "#lib/shells/contact-buttons.svelte";
 	import { order as orderParts } from "#lib/shells/engineer/extensions.ts";
 	import VisitEdit from "#lib/shells/engineer/visit-edit.svelte";
@@ -61,7 +62,7 @@
 	import PhoneRows from "#lib/shells/phone-rows.svelte";
 
 	import { goBackTo } from "../../../../../mobile/go-back.ts";
-	import PhoneHeading from "../../../../phone-heading.svelte";
+	import OrderBadges from "../../../order-badges.svelte";
 	import FollowUp from "../follow-up.svelte";
 	import { getMyOrder, setOut, startWork } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";
@@ -204,31 +205,30 @@
 	<title>{m.portal_order_page_title({ number: order.number })}</title>
 </svelte:head>
 
-<PhoneHeading
+<AppBar
 	back={partTitle
 		? { href, label: order.number }
 		: { href: resolve("/(mobile)/(engineer)/my"), label: m.portal_title() }}
-	above={partTitle ? customer.name : order.number}
+	subtitle={partTitle ? customer.name : order.number}
 	title={partTitle ?? customer.name}
-	order={partTitle ? undefined : order}
->
-	{#if !partTitle}
-		<p class="text-muted-foreground">
-			{#if order.scheduledFor}
-				{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}{plannedUntil(
-					order.scheduledFor,
-					order.scheduledUntil,
-				)}{#if myDays}
-					<span class="block font-medium text-foreground" data-my-days>
-						{m.portal_my_days({ days: formatDate.range(myDays.from, myDays.until) })}
-					</span>
-				{/if}
-			{:else}
-				{m.portal_no_time()}
+/>
+{#if !partTitle}
+	<p class="text-muted-foreground">
+		{#if order.scheduledFor}
+			{dayLabel(dayOf(order.scheduledFor))}, {formatTime(order.scheduledFor)}{plannedUntil(
+				order.scheduledFor,
+				order.scheduledUntil,
+			)}{#if myDays}
+				<span class="block font-medium text-foreground" data-my-days>
+					{m.portal_my_days({ days: formatDate.range(myDays.from, myDays.until) })}
+				</span>
 			{/if}
-		</p>
-	{/if}
-</PhoneHeading>
+		{:else}
+			{m.portal_no_time()}
+		{/if}
+	</p>
+	<OrderBadges {order} />
+{/if}
 
 <div class={on(null)}>
 	{#if __MOBILE_BACKEND__}

@@ -1,9 +1,8 @@
 <!--
 	@component
-	The header of the shells made for a phone (`phone-shell.svelte`), and of the office's pages in the
-	mobile app, so it's the same on every page there: the way home with the name or, on a page under a
+	The header of the office's pages in the mobile app (`(app)/mobile-header.svelte`): the way home with the name or, on a page under a
 	tab's in the app, the way back and the page's name (`phone-bar.svelte.ts`), then what's in `actions`
-	(the search, the bell), and the menu.
+	(the search, the bell), and the menu (`phone-controls.svelte`).
 -->
 <script lang="ts">
 	import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
@@ -13,7 +12,7 @@
 	import { providePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 	import BrandMark from "#lib/shells/brand-mark.svelte";
 
-	import HeaderMenu from "./header-menu.svelte";
+	import PhoneControls from "./phone-controls.svelte";
 
 	let {
 		home,
@@ -34,7 +33,7 @@
 		above?: { href: string; label: string };
 		/** The shell's (`providePhoneBar()`), which its pages title. */
 		bar: ReturnType<typeof providePhoneBar>;
-	} & Pick<ComponentProps<typeof HeaderMenu>, "me" | "viewAs" | "other"> = $props();
+	} & Pick<ComponentProps<typeof PhoneControls>, "me" | "viewAs" | "other"> = $props();
 
 	const back = $derived(bar.shown?.back ?? above);
 	const hidden = $derived(!!bar.shown?.repeats && bar.headingInView);
@@ -74,9 +73,7 @@
 			</a>
 		{/if}
 		<div class="flex shrink-0 items-center" data-bar-actions>
-			{@render actions()}
-			<!-- In the desktop phone frame its menus open in the phone's screen (`BitsConfig`). -->
-			<HeaderMenu {me} {viewAs} {other} />
+			<PhoneControls {me} {viewAs} {other}>{@render actions()}</PhoneControls>
 		</div>
 	</div>
 </header>

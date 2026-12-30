@@ -206,15 +206,17 @@ een pagina direct aanroept, de gate de toegangscontrole die ervoor zit, en het a
 register dat zegt wie welke gegevens mag lezen of wijzigen. Zo krijgt een klant die het opdrachtnummer van een
 andere klant raadt een 404, via welke pagina hij het ook vraagt.
 
-**De twee portalen zijn apps voor de telefoon.** Beide shells zetten hun pagina's in het
-telefoonkader: op het scherm van een bureau (breed, met een muis) staat het portaal in een
-telefoon, elders is het de pagina zelf. De root van het kader heeft `data-touch`, waar de
+**De monteur, de klant en de planner delen één telefoonweergave.** De planner werkt met de
+rechten van het kantoor. De drie layouts onder `(mobile)` gebruiken dezelfde `<PhoneShell>`.
+Op een breed scherm met een muis staat elke pagina in een telefoonkader. Op een telefoon
+vult ze het scherm. De root van het kader heeft `data-touch`, waar de
 tikmaten op letten: de onderdelen van de kit krijgen, via hun `data-slot`, knoppen, rijen en
 menu-items van 44 px, chips en velden van 48 px met tekst van 16 px (bij kleinere zoomt een
 telefoon in), en labels boven velden in kleine hoofdletters. Het kantoor heeft geen `data-touch`
 (behalve in de mobiele app, die het op elke pagina heeft)
-en houdt zijn compactere maten. Elke pagina van het klantportaal begint met zijn `<AppBar>`, en de
-layout voegt de tabbalk toe. De scanner leest codes met de `BarcodeDetector` van de browser, of met
+en houdt zijn compactere maten. De pagina geeft de `<AppBar>` een titel en zo nodig een teruglink.
+De layout levert de tabbladen en de knoppen in de balk. Hij blijft meldingen ontvangen als je
+naar een andere pagina gaat. De scanner heeft in plaats van de balk een eigen titel en sluitknop. De scanner leest codes met de `BarcodeDetector` van de browser, of met
 het pakket `barcode-detector` waar die er niet is, en opent alleen de eigen `/q/<token>`-links van
 de app.
 
@@ -226,6 +228,7 @@ klantcontact.
   <code>isCustomerContact()</code>
 - <SourceLink path="src/hooks.server.ts" line={171}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">de kaarten hierboven</SourceLink>
+- <SourceLink path="src/lib/shells/phone-shell.svelte">de gedeelde telefoonweergave</SourceLink>
 - <SourceLink path="src/lib/shells/phone-frame.svelte">het telefoonkader</SourceLink> en
   <SourceLink path="src/lib/themes/touch.css">de tikmaten</SourceLink>
 - <SourceLink path="src/routes/qr-scanner.ts" line={14}><code>scannedPath()</code></SourceLink>, wat de scanner opent

@@ -6,12 +6,12 @@
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 
-	import { barHeading, titlePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { OrderSteps } from "#lib/orders/components.ts";
 	import { form as formParts } from "#lib/orders/extensions.ts";
 	import { orderPrefill } from "#lib/orders/index.ts";
 	import { createOrder, getOrderFormOptions } from "#lib/orders/remotes.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 
 	// A previous create can still be in flight when a new page opens.
 	const instance = $props.id();
@@ -22,21 +22,13 @@
 			? resolve("/(mobile)/(planner)/planner/customers/[code]", { code })
 			: resolve("/(mobile)/(planner)/planner"),
 	);
-
-	titlePhoneBar(() => ({
-		back: { href: cancelHref, label: m.common_back() },
-		title: m.orders_new(),
-		repeats: true,
-	}));
 </script>
 
 <svelte:head>
 	<title>{m.orders_new()}</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold tracking-tight" data-page-title {@attach barHeading()}>
-	{m.orders_new()}
-</h1>
+<AppBar title={m.orders_new()} back={{ href: cancelHref, label: m.common_back() }} />
 
 {#key options.draftOwner}
 	<OrderSteps

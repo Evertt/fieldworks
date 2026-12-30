@@ -3,6 +3,7 @@
 
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
+	import AppBar from "#lib/shells/app-bar.svelte";
 	import RouteCard from "#modules/trips/route-card.svelte";
 	import { myTrips, offerHelp, withdrawOffer } from "#modules/trips/trips.remote.ts";
 	const _props: { params: RouteParams<"/(mobile)/(engineer)/(modules)/trips/my"> } = $props();
@@ -11,7 +12,7 @@
 </script>
 
 <svelte:head><title>{m.trips_title()}</title></svelte:head>
-<h1 class="text-2xl font-semibold">{m.trips_title()}</h1>
+<AppBar title={m.trips_title()} />
 {#each trips as info (info.id)}
 	{const mine = $derived(info.crew[0])}
 	<RouteCard {info} field>

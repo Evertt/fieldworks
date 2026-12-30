@@ -1,22 +1,21 @@
 <!--
 	@component
-	The customer portal's shell, a phone app like the engineer portal's: each page's app bar at the
-	top (`AppBar` from `#lib/shells/app-bar.svelte`: its title, the way back, and the bell this shell
-	gives it, `notification-bell.svelte`), the page in one column, and the tab bar at the foot
-	(`tab-bar.svelte`: Home, Orders, Scan, Equipment and More, where the modules' pages, the language
-	and appearance, and signing out are). On a desk's screen (wide, with a mouse) it's shown in a
-	phone (`phone-frame.svelte`), as the customer's contact sees it; on a phone, a tablet or in a
-	narrow window it's the page itself.
+	The customer portal's shell (`#lib/shells/phone-shell.svelte`), a phone app as the engineer
+	portal's: with the bell in each page's app bar, which also titles the browser's tab, and its tabs
+	(Home, Orders, Scan, Equipment and More, where the modules' pages are) at its foot.
 -->
 <script lang="ts">
+	import { getCurrentUser } from "#lib/auth/session.remote.ts";
 	import { provideChangeFeed } from "#lib/components/activity/change-feed.svelte.ts";
-	import { provideAppBarActions } from "#lib/shells/app-bar.ts";
-	import NavigationSkeleton from "#lib/shells/navigation-skeleton.svelte";
-	import PhoneFrame from "#lib/shells/phone-frame.svelte";
+	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
+	import PhoneShell from "#lib/shells/phone-shell.svelte";
 	import { useTenantOrderTypes } from "#lib/shells/tenant-order-types.ts";
 
+	import { getViewAs } from "../../demo.remote.ts";
+	import PhoneControls from "../../phone-controls.svelte";
 	import type { LayoutProps } from "./$types";
 	import NotificationBell from "./notification-bell.svelte";
+	import { getPortalUnreadNotifications } from "./notifications.remote.ts";
 	import { watchPortalChanges } from "./portal/client.remote.ts";
 	import TabBar from "./tab-bar.svelte";
 
@@ -25,51 +24,30 @@
 	// One feed of the changes to the customer's records for the tab, which the pages follow.
 	provideChangeFeed(watchPortalChanges);
 
+	// The bell's count, kept here while the pages, each with an app bar and its bell, change.
+	const unread = getPortalUnreadNotifications();
+	let markedUpTo = $state(0);
+	// Its notifications are about orders.
+	refreshOnActivity(() => unread.refresh(), { types: ["order"] });
+
 	const orderTypes = useTenantOrderTypes();
 
-	// Each page's app bar ends with the bell.
-	provideAppBarActions(bell);
-
-	await orderTypes;
+	const [me, , viewAs] = $derived(await Promise.all([getCurrentUser(), orderTypes, getViewAs()]));
 </script>
 
-{#snippet bell()}
-	<NotificationBell />
-{/snippet}
-
-<PhoneFrame caption={m.client_frame_caption()} statusOn="primary">
-	<!-- On paper only the page (e.g. a work order to print): no bars, and no flex layout, which would
-		keep a sheet's named @page (`<PrintSheet>`) from applying. -->
-	<div
-		class="customer-shell mx-auto flex min-h-svh w-full max-w-xl flex-col bg-background print:block print:min-h-0"
-		data-customer-portal
-	>
-		<main
-			class="relative isolate flex flex-1 flex-col gap-5 px-4 pb-8 has-data-qr-scanner:isolation-auto print:block print:p-0"
-		>
-			{@render children()}
-			<NavigationSkeleton group="/(mobile)/(customer)" class="flex flex-col gap-4">
-				{#snippet skeleton()}
-					<div
-						class="h-[calc(var(--safe-area-top)+3.5rem)] bg-primary in-data-app:bg-transparent"
-					></div>
-					<div class="flex flex-col gap-4 px-4">
-						<Skeleton class="h-6 w-40" />
-						<Skeleton class="h-24 rounded-xl" />
-						<Skeleton class="h-40 rounded-xl" />
-					</div>
-				{/snippet}
-			</NavigationSkeleton>
-		</main>
+<PhoneShell
+	group="/(mobile)/(customer)"
+	caption={m.client_frame_caption()}
+	tabTitle={(title) => `${title} · ${m.client_title()}`}
+	data-customer-portal
+	{children}
+>
+	{#snippet controls()}
+		<PhoneControls {me} {viewAs}>
+			<NotificationBell unread={unread.current} bind:markedUpTo />
+		</PhoneControls>
+	{/snippet}
+	{#snippet tabs()}
 		<TabBar />
-	</div>
-</PhoneFrame>
-
-<style>
-	/* In the phone (`phone-frame.svelte`), as high as its screen rather than the window. */
-	@media screen and (min-width: 1024px) and (pointer: fine) {
-		.customer-shell {
-			min-height: 100%;
-		}
-	}
-</style>
+	{/snippet}
+</PhoneShell>

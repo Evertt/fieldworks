@@ -8,10 +8,10 @@
 
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import EnumBadge from "#lib/components/enum-badge.svelte";
-	import { titlePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 	import { DocumentList, UnitTimeline } from "#lib/equipment/components.ts";
 	import { unitLine, unitTitle, equipmentStatusDisplay } from "#lib/equipment/index.ts";
 	import { getUnitDocuments } from "#lib/equipment/remotes.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 
 	import FollowUp from "../../follow-up.svelte";
 	import PlaceCard from "../../place-card.svelte";
@@ -26,11 +26,6 @@
 	);
 	const unit = $derived(data.unit);
 
-	titlePhoneBar(() => ({
-		back: { href: resolve("/(mobile)/(engineer)/my"), label: m.common_back() },
-		title: unit.serialNumber,
-	}));
-
 	// Live: its documents, which the office adds, renames and deletes (logged on the unit).
 	refreshOnRecordChange(
 		() => ({ type: "equipment", id: unit.id }),
@@ -42,15 +37,15 @@
 	<title>{unit.serialNumber} · {m.portal_title()}</title>
 </svelte:head>
 
-<header class="flex flex-col gap-2">
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<h1 class="text-2xl font-semibold tracking-tight">{unitTitle(unit)}</h1>
-		<EnumBadge display={equipmentStatusDisplay} value={unit.status} />
-	</div>
-	<p class="text-sm text-muted-foreground">
-		{unitLine(unit, { category: unit.category })}
-	</p>
-</header>
+<AppBar
+	title={unitTitle(unit)}
+	subtitle={unit.serialNumber}
+	back={{ href: resolve("/(mobile)/(engineer)/my"), label: m.common_back() }}
+/>
+<div class="flex flex-wrap items-center justify-between gap-2">
+	<p class="text-sm text-muted-foreground">{unitLine(unit, { category: unit.category })}</p>
+	<EnumBadge display={equipmentStatusDisplay} value={unit.status} />
+</div>
 
 <ScannedOrders orders={data.orders} />
 

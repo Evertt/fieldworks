@@ -2,7 +2,7 @@
  * The customer portal's notifications (`#lib/server/notifications/`): the changes the contact
  * follows of the orders they read (their customer's, at their sites): accepted or rejected, planned
  * or moved, the engineer on the way, resolved, or cancelled. The dot's count is a plain query that
- * the portal's feed of changes has refresh (`refreshOnActivity()` in the bell; one stream per tab).
+ * the portal's feed of changes has refresh (`refreshOnActivity()` in the layout; one stream per tab).
  */
 import { recordId } from "#lib/schema.ts";
 import {

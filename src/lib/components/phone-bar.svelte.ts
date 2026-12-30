@@ -1,8 +1,7 @@
 /**
- * What the header of the mobile app's shells (`routes/phone-header.svelte`) shows on a page under a
- * tab's: the way back and what the page is of, as a phone's own apps do. The page's heading gives it
- * (`<PhoneHeading>`, `<PageHeader>`, `<ToolbarBand>`, `<PageBanner>`); on a tab's own page, and on the
- * web, the header has its own.
+ * The office under the planner's More tab uses `routes/phone-header.svelte`. Its pages give the
+ * header a title and an optional Back destination through `<PageHeader>`, `<ToolbarBand>` or
+ * `<PageBanner>`. The three phone shells use their own page's `<AppBar>`.
  */
 import { createContext } from "svelte";
 import type { Attachment } from "svelte/attachments";

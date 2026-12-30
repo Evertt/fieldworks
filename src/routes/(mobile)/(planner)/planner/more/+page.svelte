@@ -10,6 +10,7 @@
 	import { isManager } from "#lib/auth/index.ts";
 	import { getCurrentTenant } from "#lib/auth/session.remote.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 	import PhoneLinks from "#lib/shells/phone-links.svelte";
 
 	import { watchShell } from "../../../../(app)/shell.remote.ts";
@@ -49,7 +50,7 @@
 	<title>{m.portal_planner_tab_more()}</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold tracking-tight">{m.portal_planner_tab_more()}</h1>
+<AppBar title={m.portal_planner_tab_more()} />
 
 {#each groups as group (group.label)}
 	<PhoneLinks title={group.label} entries={group.entries}>

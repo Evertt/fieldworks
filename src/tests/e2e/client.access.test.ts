@@ -88,7 +88,7 @@ describe("portal access", () => {
 		await page.getByRole("button", { name: "Create account and join" }).click();
 		await page.waitForURL((url) => url.pathname === "/portal");
 		await quiet(page);
-		expect(await page.locator("header").innerText()).toContain("Vermeer Logistiek");
+		expect(await page.locator("[data-app-bar]").innerText()).toContain("Vermeer Logistiek");
 		expect((await access())[0]).toMatchObject({ invitation_id: null });
 		expect((await access())[0].user_id).not.toBeNull();
 

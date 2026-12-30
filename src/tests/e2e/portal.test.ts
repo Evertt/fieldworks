@@ -14,7 +14,7 @@ import {
 	users,
 	value,
 } from "./app.ts";
-import { sign, signedInPage } from "./portal-helpers.ts";
+import { openFieldMenu, sign, signedInPage } from "./portal-helpers.ts";
 
 const { north } = organizations;
 const app = useApp({ user: users.engineer, viewport: mobileViewport });
@@ -96,7 +96,10 @@ describe("the engineer portal", () => {
 		const { page } = app;
 		expect(app.path()).toBe("/my");
 		const engineer = await me();
-		expect(await page.locator("header").innerText()).toContain(engineer.name);
+		const menu = await openFieldMenu(page);
+		expect(await menu.innerText()).toContain(engineer.name);
+		await page.keyboard.press("Escape");
+		await menu.waitFor({ state: "detached" });
 
 		const open = await rows<{ number: string }>(
 			`select number from "order" where engineer_id = ? and organization_id = ?

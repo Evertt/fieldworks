@@ -1,17 +1,22 @@
 <!--
 	@component
-	The planner's bell on a phone: the office's own notifications (`../../(app)/shell.remote.ts`), each
-	order's leading to its page here.
+	The planner's bell: the office's notifications (`../../(app)/shell.remote.ts`), kept inside the phone,
+	each linking to its order's page for a phone. Its dot's count and what was marked seen are the
+	layout's, which stays while the pages' app bars come and go.
 -->
 <script lang="ts">
 	import { browser } from "$app/env";
 	import { resolve } from "$app/paths";
+	import type { ComponentProps } from "svelte";
 
 	import NotificationBell from "#lib/components/notifications/notification-bell.svelte";
 
-	import { getNotifications, markNotificationsSeen, watchShell } from "../../(app)/shell.remote.ts";
+	import { getNotifications, markNotificationsSeen } from "../../(app)/shell.remote.ts";
 
-	const shell = watchShell();
+	let {
+		unread,
+		markedUpTo = $bindable(),
+	}: Pick<ComponentProps<typeof NotificationBell>, "unread" | "markedUpTo"> = $props();
 
 	/** The tray, read afresh. */
 	async function load() {
@@ -22,7 +27,8 @@
 </script>
 
 <NotificationBell
-	unread={shell.current?.notifications}
+	{unread}
+	bind:markedUpTo
 	{load}
 	markSeen={(upToId) => markNotificationsSeen(upToId)}
 	empty={m.common_notifications_none_office()}

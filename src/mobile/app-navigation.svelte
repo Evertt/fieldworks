@@ -161,6 +161,7 @@
 			const transition = document.startViewTransition(async () => {
 				// The bars are whole again on the next page (`app-bars.svelte`).
 				delete root.dataset.bars;
+				delete root.dataset.compactHeader;
 				go();
 				// The screen stands still meanwhile. A page that takes longer has its skeleton move in
 				// (`navigation-skeleton.svelte`), and is itself there as soon as it can.

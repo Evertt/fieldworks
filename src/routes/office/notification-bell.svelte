@@ -1,8 +1,7 @@
 <!--
 	@component
-	The office's bell: customer reports, system-raised alerts, progress in the field and changes to
-	the user's records. Its dot rides on the shell's live counts (`watchShell`, which the sidebar's
-	badge shares), and its tray links to the whole activity log.
+	The office's bell, which also links to the activity log. The planner's pages have their own
+	(`../(mobile)/(planner)/notification-bell.svelte`), with the same counts and tray.
 -->
 <script lang="ts">
 	import { resolve } from "$app/paths";

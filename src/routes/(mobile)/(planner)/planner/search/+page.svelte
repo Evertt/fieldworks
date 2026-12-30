@@ -3,6 +3,7 @@
 	import { Debounced } from "runed";
 
 	import { formatDate } from "#lib/i18n/index.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 
 	import OrderCards from "../order-cards.svelte";
 	import { searchOrders } from "../planner.remote.ts";
@@ -16,7 +17,7 @@
 	<title>{m.orders_title()}</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold tracking-tight">{m.orders_title()}</h1>
+<AppBar title={m.orders_title()} />
 <Input
 	type="search"
 	bind:value={term}

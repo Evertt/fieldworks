@@ -61,7 +61,9 @@ async function scan(page: Page, token: string) {
 describe("the customer portal", () => {
 	test("signing in lands on their open orders, also the reports not accepted yet", async () => {
 		expect(app.path()).toBe("/portal");
-		await expect.poll(() => app.page.locator("header").innerText()).toContain("Riedel B.V.");
+		await expect
+			.poll(() => app.page.locator("[data-app-bar]").innerText())
+			.toContain("Riedel B.V.");
 		const open = await cardsIn("Open orders");
 		// The seed has two not accepted yet, one accepted and one rejected lately; another file on
 		// this worker may have accepted, rejected or reported some meanwhile. The engineer

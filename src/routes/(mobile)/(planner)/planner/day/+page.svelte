@@ -12,6 +12,7 @@
 	import { currentDay, isDay } from "#lib/dates.ts";
 	import { formatLongDay, formatTime } from "#lib/i18n/index.ts";
 	import { dayOfJob } from "#lib/orders/index.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 
 	import OrderCards from "../order-cards.svelte";
 	import { getPlannerDay, getPlannerMonth } from "../planner.remote.ts";
@@ -46,6 +47,8 @@
 	<title>{m.portal_planner_day()}</title>
 </svelte:head>
 
+<AppBar title={m.portal_planner_day()} />
+
 <div class="flex items-center justify-between gap-2">
 	<Button
 		href={to(-1)}
@@ -56,18 +59,18 @@
 	>
 		<ChevronLeftIcon />
 	</Button>
-	<h1 class="text-center text-xl font-semibold tracking-tight">
-		<button
-			type="button"
-			class="inline-flex min-h-11 items-center gap-1.5"
-			aria-expanded={showMonth}
-			title={m.portal_planner_month()}
-			onclick={() => (showMonth = !showMonth)}
-		>
-			{day.equals(currentDay()) ? m.portal_today() : formatLongDay(day)}
-			<ChevronDownIcon class={["size-5 transition-transform", showMonth && "rotate-180"]} />
-		</button>
-	</h1>
+
+	<button
+		type="button"
+		class="inline-flex min-h-11 items-center gap-1.5 text-center text-xl font-semibold tracking-tight"
+		aria-expanded={showMonth}
+		title={m.portal_planner_month()}
+		onclick={() => (showMonth = !showMonth)}
+	>
+		{day.equals(currentDay()) ? m.portal_today() : formatLongDay(day)}
+		<ChevronDownIcon class={["size-5 transition-transform", showMonth && "rotate-180"]} />
+	</button>
+
 	<Button
 		href={to(1)}
 		variant="outline"

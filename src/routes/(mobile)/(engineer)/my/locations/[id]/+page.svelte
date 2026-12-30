@@ -5,8 +5,8 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 
-	import { barHeading, titlePhoneBar } from "#lib/components/phone-bar.svelte.ts";
 	import { LocationDocuments, UnitRow } from "#lib/equipment/components.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 
 	import PlaceCard from "../../place-card.svelte";
 	import { getMyLocation } from "../../places.remote.ts";
@@ -16,26 +16,19 @@
 	let { params }: PageProps = $props();
 
 	const data = $derived(await getMyLocation(params.id));
-
-	titlePhoneBar(() => ({
-		back: { href: resolve("/(mobile)/(engineer)/my"), label: m.common_back() },
-		title: data.location.name,
-		repeats: true,
-	}));
 </script>
 
 <svelte:head>
 	<title>{data.location.name} · {m.portal_title()}</title>
 </svelte:head>
 
-<header class="flex flex-col gap-1">
-	<h1 class="text-2xl font-semibold tracking-tight" data-page-title {@attach barHeading()}>
-		{data.location.name}
-	</h1>
-	{#if data.location.description}
-		<p class="text-sm text-muted-foreground">{data.location.description}</p>
-	{/if}
-</header>
+<AppBar
+	title={data.location.name}
+	back={{ href: resolve("/(mobile)/(engineer)/my"), label: m.common_back() }}
+/>
+{#if data.location.description}
+	<p class="text-sm text-muted-foreground">{data.location.description}</p>
+{/if}
 
 <ScannedOrders orders={data.orders} />
 

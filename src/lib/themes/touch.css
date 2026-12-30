@@ -148,6 +148,9 @@
 [data-app] {
 	--pull-top: calc(var(--safe-area-top) + 3.875rem);
 }
+[data-app]:has([data-app-bar]) {
+	--pull-top: calc(var(--app-bar-height) + 0.375rem);
+}
 [data-app="ios"]:has([data-phone-header="tab"]) {
 	--pull-top: calc(var(--safe-area-top) + 0.5rem);
 }

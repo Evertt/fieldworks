@@ -62,7 +62,7 @@ export async function signingJob(number: string) {
 }
 
 /**
- * Opens the engineer portal's header menu (`header-menu.svelte`: the language, theme and mode,
+ * Opens the menu in the engineer portal's or the planner's app bar (`header-menu.svelte`: the language, theme and mode,
  * "Report a problem", "View as" and signing out), answering it.
  */
 export async function openFieldMenu(page: Page) {
@@ -89,7 +89,7 @@ export async function openMoreTab(page: Page) {
 }
 
 /**
- * Signs out of a portal, back to the login page: of the engineer portal from its header menu, of
+ * Signs out of a portal, back to the login page: of the engineer portal from its app bar's menu, of
  * the customer portal from its More tab.
  */
 export async function signOutOfPortal(page: Page) {

@@ -4,8 +4,8 @@
  * `<OrganizationChoices>` to switch organization,
  * `<BrandMark>` for the square icon tile before a shell's name, `<AppearanceSwitchers>` for the
  * language, theme and mode, `useTenantOrderTypes()` for the tenant's order type names, and
- * `<PhoneShell>` for the phone shells of the engineer and the planner, and `<SiteCard directions>` for
- * the way to a site; and
+ * `<PhoneShell>` for the phone shells of the customer, the engineer and the planner, and
+ * `<SiteCard directions>` for the way to a site; and
  * `<NavSidebar>` and `getCurrentUser` (not checked here: a copy of those is no one line). Copies
  * drifted: three sign-out functions, five tiles, a portal without the theme. These refuse the
  * hand-written forms, by file and line.
@@ -90,14 +90,21 @@ describe("a shell's chrome", () => {
 		expect(offenders(app(), switcher, ["src/lib/shells/appearance-switchers.svelte"])).toEqual([]);
 	});
 
-	it("puts a phone page in <PhoneShell>, but for the customer portal's own shell", () => {
+	it("puts a phone page in <PhoneShell>, which alone has the phone's frame", () => {
 		expect(
-			offenders(app(), /from "[^"]*\/phone-frame\.svelte"/, [
-				"src/routes/phone-shell.svelte",
-				// Its pages have an app bar each, and print.
-				"src/routes/(mobile)/(customer)/+layout.svelte",
-			]),
+			offenders(app(), /from "[^"]*\/phone-frame\.svelte"/, ["src/lib/shells/phone-shell.svelte"]),
 		).toEqual([]);
+	});
+
+	it("gives the customer, the engineer and the planner each that one shell", () => {
+		const layouts = ["customer", "engineer", "planner"].map(
+			(role) => `src/routes/(mobile)/(${role})/+layout.svelte`,
+		);
+		const shells = offenders(
+			app().filter(({ path }) => layouts.includes(path)),
+			/import PhoneShell from "#lib\/shells\/phone-shell\.svelte"/,
+		);
+		expect(shells.map((line) => line.replace(/:\d+$/, "")).sort()).toEqual(layouts);
 	});
 
 	it("offers the way to a site with <SiteCard directions>", () => {

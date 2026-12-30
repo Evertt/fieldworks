@@ -7,9 +7,9 @@
 	import { SiteCard } from "#lib/customers/components.ts";
 	import { getCustomer } from "#lib/customers/remotes.ts";
 	import { formatDate } from "#lib/i18n/index.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 	import ContactButtons from "#lib/shells/contact-buttons.svelte";
 
-	import PhoneHeading from "../../../../../phone-heading.svelte";
 	import OrderCards from "../../order-cards.svelte";
 	import { getCustomerWork } from "../../planner.remote.ts";
 	import type { PageProps } from "./$types";
@@ -28,16 +28,16 @@
 	<title>{customer.name}</title>
 </svelte:head>
 
-<PhoneHeading
+<AppBar
 	back={{ href: resolve("/(mobile)/(planner)/planner/customers"), label: m.customers_title() }}
-	above={customer.code}
+	subtitle={customer.code}
 	title={customer.name}
->
-	<p class="text-muted-foreground">{customer.contactName}</p>
-	{#if customer.manager}<p class="text-sm">
-			{m.customers_manager()} · {customer.manager.name}
-		</p>{/if}
-</PhoneHeading>
+/>
+<p class="text-muted-foreground">{customer.contactName}</p>
+{#if customer.manager}<p class="text-sm">
+		{m.customers_manager()} · {customer.manager.name}
+	</p>{/if}
+
 <Button
 	href={resolve("/(app)/customers/[code]", { code: customer.code })}
 	variant="outline"

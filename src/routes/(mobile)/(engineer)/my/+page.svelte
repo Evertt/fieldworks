@@ -8,6 +8,7 @@
 	import { formatDate, formatNumber, formatTime } from "#lib/i18n/index.ts";
 	import { WorkCard } from "#lib/orders/components.ts";
 	import { dayOfJob } from "#lib/orders/index.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 	import { home } from "#lib/shells/engineer/extensions.ts";
 
 	import { getMyWork } from "./portal.remote.ts";
@@ -25,7 +26,7 @@
 	<title>{m.portal_title()}</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold tracking-tight">{m.portal_title()}</h1>
+<AppBar title={m.portal_title()} />
 
 <ExtensionSlot point={home} props={{}} />
 

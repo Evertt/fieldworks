@@ -298,9 +298,6 @@
 		transform-origin: calc(100% - 4.625rem) 0;
 	}
 }
-:root[data-app]:has(.app-bar) [data-slot="popover-content"]:has([data-notification-tray]) {
-	transform-origin: calc(100% - 1.75rem) 0;
-}
 [data-app] [data-slot="popover-content"]:has([data-notification-tray]) {
 	overflow: hidden;
 }
@@ -411,24 +408,14 @@
 	font-weight: 700;
 	letter-spacing: -0.02em;
 }
-[data-app="ios"] [data-phone-heading] h1 {
-	font-size: 1.75rem;
-	line-height: 2.125rem;
-	font-weight: 700;
-}
 [data-app="android"] :is(main > h1, main > div > h1) {
 	font-size: 2.25rem;
 	line-height: 2.75rem;
 	font-weight: 500;
 	letter-spacing: -0.01em;
 }
-[data-app="android"] [data-phone-heading] h1 {
-	font-size: 1.75rem;
-	line-height: 2.25rem;
-	font-weight: 500;
-}
 
-/* The engineer's and planner's header. On an iPhone it's only its buttons, over the page's title,
+/* The office header under the planner's More tab. On an iPhone it's only its buttons, over the page's title,
    with the page fading out behind the status bar. */
 [data-app] [data-phone-header] {
 	border-bottom: 0;
@@ -476,18 +463,6 @@
 }
 [data-app="ios"] [data-bar-title] {
 	text-align: center;
-}
-[data-app="ios"] [data-phone-header="tab"] + main > h1:first-child {
-	min-height: 2.75rem;
-	margin-top: -4.125rem;
-	padding-right: 10.25rem;
-}
-/* A small iPhone has no room beside three buttons for a title such as "Opdrachten". */
-@media (width < 24.25rem) {
-	[data-app="ios"] [data-phone-header="tab"]:has([aria-keyshortcuts]) + main > h1:first-child {
-		margin-top: 0;
-		padding-right: 0;
-	}
 }
 [data-app="android"] [data-phone-header] {
 	background-color: var(--background);
@@ -545,7 +520,23 @@
 	box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
-/* The customer portal's app bar: the page's own colours, so the status bar's text reads on it. */
+/* All three phone shells. Reserve the full height even when the bar shrinks, so the
+   page stays put. Sticky content and focus targets clear only the visible part. */
+:root[data-app]:has([data-app-bar]) {
+	--app-bar-row: 3.5rem;
+	--app-bar-subtitle: 0rem;
+	--app-bar-height: calc(var(--safe-area-top) + var(--app-bar-row));
+}
+:root[data-app]:has([data-app-bar-subtitle]) {
+	--app-bar-subtitle: 1.125rem;
+	--app-bar-row: calc(3.25rem + var(--app-bar-subtitle));
+}
+[data-app] .app-bar > div {
+	min-height: var(--app-bar-row);
+}
+[data-app] [data-app-bar-subtitle] {
+	line-height: var(--app-bar-subtitle);
+}
 [data-app] .app-bar {
 	background-color: var(--background);
 	color: var(--foreground);
@@ -560,10 +551,7 @@
 	backdrop-filter: var(--frost-blur);
 }
 [data-app="ios"] main:has(> .app-bar) {
-	padding-top: calc(var(--safe-area-top) + 3.5rem + 1.25rem);
-}
-[data-app="ios"] main:has(> .app-bar [data-app-bar-subtitle]) {
-	padding-top: calc(var(--safe-area-top) + 4.25rem + 1.25rem);
+	padding-top: calc(var(--safe-area-top) + var(--app-bar-row) + 1.25rem);
 }
 [data-app] .app-bar h1 {
 	font-size: 1.25rem;
@@ -968,7 +956,7 @@
 	border-color: transparent;
 	border-radius: 9999px;
 }
-[data-app="ios"] :is([data-card="state"], [data-phone-heading]) [data-slot="badge"] {
+[data-app="ios"] :is([data-card="state"], [data-order-badges]) [data-slot="badge"] {
 	height: auto;
 	padding: 0;
 	border: 0;
@@ -976,7 +964,7 @@
 	font-size: 0.8125rem;
 	font-weight: 600;
 }
-[data-app="ios"] [data-phone-heading] [data-slot="badge"] {
+[data-app="ios"] [data-order-badges] [data-slot="badge"] {
 	margin-right: 0.5rem;
 	font-size: 0.9375rem;
 }
@@ -1135,33 +1123,13 @@
 	scale: 0.7;
 	pointer-events: none;
 }
-[data-compact-header][data-app="ios"] [data-phone-header] [data-bar-actions],
-[data-compact-header][data-app="ios"] [data-phone-header] [data-back] {
-	pointer-events: none;
+/* Only tab pages compact. Keep the title centred in the visible strip below the safe area. */
+:root[data-app="ios"][data-compact-header]:has([data-app-bar]) {
+	--compact-row: 1.75rem;
+	--app-bar-height: calc(var(--safe-area-top) + var(--compact-row));
 }
-[data-compact-header][data-app="ios"] [data-phone-header="page"] {
-	translate: 0 -1.25rem;
-}
-[data-compact-header][data-app="ios"] [data-bar-title] {
-	/* In the middle of the screen, now that the buttons beside it are gone. */
-	translate: 1.375rem 0.25rem;
-	scale: 0.8;
-	pointer-events: auto;
-}
-/* With the search there are three. */
-[data-compact-header][data-app="ios"]
-	[data-phone-header]:has([aria-keyshortcuts])
-	[data-bar-title][data-bar-title] {
-	translate: 2.75rem 0.25rem;
-}
-[data-compact-header][data-app="android"] [data-phone-header] {
-	translate: 0 -4rem;
-}
-[data-compact-header][data-app="android"] [data-bar-title] {
-	opacity: 0;
-}
-[data-compact-header] .app-bar {
-	translate: 0 -1.75rem;
+[data-compact-header][data-app="ios"] .app-bar {
+	translate: 0 calc(var(--compact-row) - var(--app-bar-row));
 }
 [data-app] .app-bar h1 {
 	transform-origin: left;
@@ -1179,24 +1147,9 @@
 		scale var(--bar-ease),
 		opacity 0.08s;
 }
-[data-compact-header] .app-bar h1 {
-	translate: 0 0.875rem;
-	scale: 0.75;
-}
-[data-compact-header] .app-bar:not(:has([data-app-bar-back])) h1 {
+[data-compact-header][data-app="ios"] .app-bar h1 {
+	translate: 0 calc((var(--app-bar-row) - var(--compact-row) + var(--app-bar-subtitle)) / 2);
 	scale: 0.55;
-}
-[data-compact-header] .app-bar:has([data-app-bar-subtitle]) {
-	translate: 0 -2rem;
-}
-[data-compact-header] .app-bar:has([data-app-bar-subtitle]) h1 {
-	translate: 0 1.375rem;
-}
-[data-compact-header] .app-bar:has([data-app-bar-subtitle]):not(:has([data-app-bar-back])) {
-	translate: 0 -2.625rem;
-}
-[data-compact-header] .app-bar:has([data-app-bar-subtitle]):not(:has([data-app-bar-back])) h1 {
-	translate: 0 1.6875rem;
 }
 [data-compact-header][data-app="android"] .app-bar.app-bar {
 	translate: 0 calc(var(--safe-area-top) - 100%);
@@ -1206,10 +1159,7 @@
 	}
 }
 /* What sticks under the header moves along with it. */
-:root[data-compact-header]:has([data-phone-header]) {
-	--app-bar-height: calc(var(--safe-area-top) + 2.25rem);
-}
-:root[data-app="android"][data-compact-header]:has([data-phone-header]) {
+:root[data-app="android"][data-compact-header]:has([data-app-bar]) {
 	--app-bar-height: var(--safe-area-top);
 }
 [data-app] .sticky.top-\(--app-bar-height\) {
@@ -1235,7 +1185,7 @@
 	height: calc(0.6875rem * (1 - var(--small)));
 	opacity: calc(1 - 4 * var(--small));
 }
-/* (On a page of none of the tabs, to the first: `data-kept`, `routes/tab-bar.svelte`.) */
+/* (On a page of none of the tabs, to the first: `data-kept`, `lib/shells/tab-bar.svelte`.) */
 [data-app="ios"][data-bars="small"] [data-tab-bar] li:not([data-apart], [data-kept]) {
 	pointer-events: none;
 }

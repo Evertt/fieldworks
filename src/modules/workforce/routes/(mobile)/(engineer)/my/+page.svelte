@@ -6,6 +6,7 @@
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import { currentDay, mondayOf } from "#lib/dates.ts";
 	import { formatMinutes } from "#lib/i18n/index.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 	import Absences from "#modules/workforce/absences.svelte";
 	import Days from "#modules/workforce/days.svelte";
 	import Entry from "#modules/workforce/entry.svelte";
@@ -29,7 +30,7 @@
 </script>
 
 <svelte:head><title>{m.workforce_title()}</title></svelte:head>
-<h1 class="text-2xl font-semibold">{m.workforce_title()}</h1>
+<AppBar title={m.workforce_title()} />
 <WeekNav start={sheet.start} base={resolve("/(mobile)/(engineer)/(modules)/workforce/my")} />
 <Card.Root>
 	<Card.Header>

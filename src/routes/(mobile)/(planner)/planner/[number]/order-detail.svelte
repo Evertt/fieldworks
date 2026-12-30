@@ -21,8 +21,9 @@
 	} from "#lib/orders/components.ts";
 	import { mayAddPhotos, mayEditOrder, plannedUntil } from "#lib/orders/index.ts";
 	import { getAssignableEngineers, getOrder } from "#lib/orders/remotes.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 
-	import PhoneHeading from "../../../../phone-heading.svelte";
+	import OrderBadges from "../../../order-badges.svelte";
 	import PlanDialog from "../plan-dialog.svelte";
 	import type { PageProps } from "./$types";
 
@@ -41,18 +42,13 @@
 	);
 </script>
 
-<svelte:head>
-	<title>{order.number}</title>
-</svelte:head>
-
-<PhoneHeading
+<AppBar
 	back={{ href: resolve("/(mobile)/(planner)/planner"), label: m.portal_planner_to_do() }}
-	above={order.number}
+	subtitle={order.number}
 	title={order.customer.name}
 	href={resolve("/(mobile)/(planner)/planner/customers/[code]", { code: order.customer.code })}
-	{order}
-	tags={data.tags}
 />
+<OrderBadges {order} tags={data.tags} />
 <Button
 	href={resolve("/(app)/orders/[number]", { number: order.number })}
 	variant="outline"

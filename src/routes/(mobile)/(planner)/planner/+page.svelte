@@ -8,6 +8,7 @@
 	import { currentDay } from "#lib/dates.ts";
 	import { formatDate, formatDateTime, formatShortDay, formatTime } from "#lib/i18n/index.ts";
 	import { engineerWorkStatuses } from "#lib/models.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 
 	import OrderCards from "./order-cards.svelte";
 	import { getPlannerWork } from "./planner.remote.ts";
@@ -28,8 +29,8 @@
 	<title>{m.portal_planner_to_do()}</title>
 </svelte:head>
 
-<div class="flex items-center justify-between gap-3">
-	<h1 class="text-2xl font-semibold tracking-tight">{m.portal_planner_to_do()}</h1>
+<AppBar title={m.portal_planner_to_do()} />
+<div class="flex justify-end">
 	<Button href={resolve("/(mobile)/(planner)/planner/new")}>
 		<PlusIcon data-icon="inline-start" />
 		{m.orders_new()}

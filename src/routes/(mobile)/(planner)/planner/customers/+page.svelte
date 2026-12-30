@@ -6,6 +6,7 @@
 	import { refreshOnActivity } from "#lib/components/activity/live-activity.svelte.ts";
 	import { getCustomers } from "#lib/customers/remotes.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
+	import AppBar from "#lib/shells/app-bar.svelte";
 
 	/** The most customers shown at once: the search finds the others. */
 	const MOST = 50;
@@ -28,7 +29,7 @@
 	<title>{m.customers_title()}</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold tracking-tight">{m.customers_title()}</h1>
+<AppBar title={m.customers_title()} />
 <Input
 	type="search"
 	bind:value={term}
