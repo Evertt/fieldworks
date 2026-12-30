@@ -15,10 +15,7 @@ is in the database.
   keep its gradients, ids, styles and clip paths. Only a `currentColor` mark goes inline in the
   theme's tile. Export that one as simple shapes and groups without ids, styles or links.
   Use `<BrandMark />` for the app and pass an icon for a tenant or another shell.
-- **Web icons** come from the opaque `icon.svg`, also served as `/favicon.svg`. It can have
-  gradients and styles. Leave out scripts, event handlers and `foreignObject`, and keep references
-  local (`#…` or `data:image/…`). Set `themeColor`
-  in `brand.json` to a six-digit hex colour for the installed site's browser bar. The manifest has
+- **Web icons** come from the opaque `icon.svg`, the browser's icon too (`/icon-192.png`). Set `themeColor` in `brand.json` to a six-digit hex colour for the installed site's browser bar. The manifest has
   one colour even when the app offers several themes. `scripts/brand-icons.ts` adds it and the
   icons to a copy of `static/` in `.svelte-kit/brand-assets/<id>/` before SvelteKit starts.
 - **Real brands aren't in git**: this repository is public. Git ignores every folder in `brands/` but

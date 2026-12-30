@@ -62,7 +62,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href="/favicon.svg" />
+	<link rel="icon" href="/icon-192.png" />
 </svelte:head>
 
 <ThemeProvider name={parseTheme(await getTheme())} mode={await getMode()}>

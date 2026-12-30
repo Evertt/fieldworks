@@ -46,7 +46,6 @@ export function brandAssets(root: string, brand: BrandDefinition) {
 			join(folder, size === 180 ? "apple-touch-icon.png" : `icon-${size}.png`),
 		);
 	}
-	copyFileSync(icon, join(folder, "favicon.svg"));
 	const manifest = {
 		id: "/",
 		name: brand.name,

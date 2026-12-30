@@ -130,7 +130,7 @@ test("wants both images, square", () => {
 });
 
 test.each([
-	["<svg viewBox='0 0 64 64'></svg>", true],
+	["<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'></svg>", true],
 	['<svg viewBox="0 0 64 64">', false],
 	['<svg width="128" height="64" viewBox="0 0 64 64"></svg>', false],
 	['<svg viewBox="64 64"></svg>', false],
@@ -154,22 +154,7 @@ test.each([
 	"<foreignObject/>",
 ])("refuses %s in an inline mark", (content) => {
 	writeFileSync(file("mark.svg"), drawing(`<g fill="currentColor">${content}</g>`));
-	expect(acme).toThrow("mark.svg: expected only SVG shapes");
-});
-
-test.each([
-	["<script/>", "remove <script>"],
-	['<path onload="alert(1)"/>', "remove the event handler onload"],
-	["<foreignObject/>", "remove <foreignObject>"],
-	['<use xlink:href="other.svg#shape"/>', "references"],
-	['<image href="https://example.com/image"/>', "references"],
-	['<path fill="u&#114;l(//example.com/icon)"/>', "references"],
-	['<style>.shape { fill: url("#a"); stroke: url( /other.svg ) }</style>', "references"],
-	["<style>.shape { fill: u\\72l(other.svg) }</style>", "references"],
-	['<style>@import "external.css";</style>', "references"],
-])("refuses %s in the favicon", (content, message) => {
-	writeFileSync(file("icon.svg"), drawing(content));
-	expect(acme).toThrow(`icon.svg: ${message}`);
+	expect(acme).toThrow("mark.svg: expected only shapes and plain colours");
 });
 
 test("only a currentColor mark is inline. A full-colour image keeps its own ids and styles", () => {
@@ -195,7 +180,6 @@ test("the web assets follow the drawing, even when it changes in the same folder
 	const assets = generate();
 	const read = (name: string) => readFileSync(join(assets, name));
 	expect(read("robots.txt")).toEqual(readFileSync(join(repository, "static/robots.txt")));
-	expect(read("favicon.svg")).toEqual(readFileSync(file("icon.svg")));
 	expect(JSON.parse(read("manifest.webmanifest").toString())).toMatchObject({
 		name: "Acme Service",
 		short_name: "Acme Service",
@@ -220,6 +204,11 @@ test("the web assets follow the drawing, even when it changes in the same folder
 	cpSync(other, file("icon.svg"));
 	generate();
 	expect(read("icon-192.png")).toEqual(expected);
+});
+
+test("wants a drawing to say it's SVG, as a browser shows no image without that", () => {
+	writeFileSync(file("mark.svg"), '<svg viewBox="0 0 64 64"></svg>');
+	expect(acme).toThrow('expected xmlns="http://www.w3.org/2000/svg"');
 });
 
 test("a broken folder of another brand doesn't stop this one", () => {

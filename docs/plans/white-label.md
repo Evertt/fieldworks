@@ -101,13 +101,11 @@ brands/acme/
 - **The mark** stands in the theme's coloured tile if it's drawn in `currentColor`, as Fieldworks' is. One with
   colours of its own fills the square as an image (a data URL), so its gradients, styles and ids
   stay inside the image. Only the inline `currentColor` mark needs simple shapes and groups without
-  ids, styles or links. The favicon can have gradients and styles too. It is also served as a
-  document, so its SVG must have no scripts, event handlers, `foreignObject` or external references
-  (only `#…` and `data:image/…`).
+  ids, styles or links.
 - **The web manifest** uses `themeColor` from `brand.json` (six hex digits after `#`) and a white
   background. A single browser colour belongs to the brand even when the app offers several themes.
-  `scripts/brand-icons.ts` copies `static/` and adds the manifest, the three PNGs and `icon.svg` as
-  `favicon.svg` in `.svelte-kit/brand-assets/<id>/`. The PNG cache is keyed by the drawing's contents.
+  `scripts/brand-icons.ts` copies `static/` and adds the manifest and the three PNGs made from
+  `icon.svg`, one of which is the browser icon, in `.svelte-kit/brand-assets/<id>/`. The PNG cache is keyed by the drawing's contents.
 - **The splash** is the default theme's background with the mark and the name, as now. The static mobile
   shell includes the theme variables in light and dark mode before hydration. The system's
   own launch screen before it stays plain (Android shows the icon there by itself).

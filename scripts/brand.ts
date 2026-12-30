@@ -9,7 +9,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { SaxesParser, type SaxesTagPlain } from "saxes";
 import * as v from "valibot";
 
 import type { Brand } from "../src/lib/brand.ts";
@@ -206,11 +205,11 @@ export function readBrand(root: string, id: string): BrandDefinition {
 		say("theme.json", 'isn\'t used: add "brand" to the themes in brand.json, or take it away');
 	}
 
-	function drawing(image: "icon.svg" | "mark.svg") {
+	function drawing(image: string) {
 		const path = join(folder, image);
 		if (!existsSync(path)) return void say(image, "is missing");
 		const svg = readFileSync(path, "utf8").trim();
-		const problem = drawingProblem(svg, image === "icon.svg");
+		const problem = drawingProblem(svg);
 		if (problem) return void say(image, problem);
 		return svg;
 	}
@@ -239,69 +238,31 @@ function plainDrawing(svg: string) {
 	return /^<svg\s/.test(svg) && !/url\s*\(/i.test(svg) && !svg.replace(tag, "").trim();
 }
 
-function isSquare({ name, attributes }: SaxesTagPlain) {
-	const { viewBox, width, height } = attributes;
+/** By its outer tag. Whether it's a drawing at all, `tauri icon` tells. */
+function isSquare(svg: string) {
+	const [tag] = /<svg\b[^>]*>/.exec(svg) ?? [];
+	if (!tag || !svg.endsWith("</svg>")) return false;
+	const attribute = (name: string) => new RegExp(`\\s${name}=(["'])(.*?)\\1`).exec(tag)?.[2].trim();
 	const box =
-		viewBox
-			?.trim()
-			.split(/[\s,]+/)
+		attribute("viewBox")
+			?.split(/[\s,]+/)
 			.map(Number) ?? [];
 	return (
-		name === "svg" &&
 		box.length === 4 &&
 		box.every(Number.isFinite) &&
 		box[2] > 0 &&
 		box[2] === box[3] &&
-		width === height
+		attribute("width") === attribute("height")
 	);
 }
 
-/** A favicon can also be opened as a document. Read XML so references in attributes are decoded. */
-function drawingProblem(svg: string, icon: boolean) {
-	const parser = new SaxesParser({ xmlns: false });
-	let root: SaxesTagPlain | undefined;
-	let problem: string | undefined;
-	const local = (value: string) => /^(?:#|data:image\/)/i.test(value.trim());
-	const external = "references must start with # or data:image/";
-	let styles = "";
-	parser.on("opentag", (tag) => {
-		root ??= tag;
-		if (!icon) return;
-		if (/(^|:)(script|foreignObject)$/i.test(tag.name)) problem ??= `remove <${tag.name}>`;
-		for (const [key, value] of Object.entries(tag.attributes)) {
-			if (/(^|:)on\w+$/i.test(key)) problem ??= `remove the event handler ${key}`;
-			if (/(^|:)href$|^xml:base$/i.test(key) && !local(value)) problem ??= external;
-			styles += "\n" + value;
-		}
-	});
-	parser.on("text", (text) => {
-		styles += text;
-	});
-	parser.on("cdata", (text) => {
-		styles += text;
-	});
-	parser.on("processinginstruction", ({ target }) => {
-		if (icon && target === "xml-stylesheet") problem ??= external;
-	});
-	try {
-		parser.write(svg).close();
-	} catch (error) {
-		return `expected a square drawing in valid SVG (${(error as Error).message})`;
+function drawingProblem(svg: string) {
+	if (!isSquare(svg)) return 'expected a square drawing, with a viewBox like "0 0 1024 1024"';
+	if (!/\sxmlns=["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(svg)) {
+		return 'expected xmlns="http://www.w3.org/2000/svg" on the drawing';
 	}
-	if (!root || !isSquare(root))
-		return 'expected a square drawing, with a viewBox like "0 0 1024 1024"';
-	if (problem) return problem;
-	if (icon) {
-		// A CSS escape can spell part of url() or @import.
-		const css = styles.replace(/\\([\da-f]{1,6})\s?|\\(.)/gi, (_, hex, char) =>
-			hex ? String.fromCharCode(parseInt(hex, 16)) : char,
-		);
-		if (/@import\b/i.test(css)) return external;
-		for (const [, target] of css.matchAll(/\burl\s*\(\s*["']?([^)"']*)/gi)) {
-			if (!local(target)) return external;
-		}
-	} else if (currentColor.test(svg) && !plainDrawing(svg)) {
-		return "expected only SVG shapes with plain colours in a currentColor mark, without ids, styles or links";
+	if (currentColor.test(svg) && !plainDrawing(svg)) {
+		return "expected only shapes and plain colours in a currentColor drawing, without ids, styles or links";
 	}
 }
 

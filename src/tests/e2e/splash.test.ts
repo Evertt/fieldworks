@@ -3,8 +3,6 @@
  * server's HTML, gone once the page is interactive, never on a client-side navigation or without
  * JavaScript, and visible for a while on a slow connection and computer.
  */
-import { readFileSync } from "node:fs";
-
 import type { Page } from "playwright";
 import { describe, expect, test } from "vite-plus/test";
 
@@ -26,11 +24,11 @@ describe("on a full page load", () => {
 		await app.go("/login");
 		const href = (rel: string) =>
 			app.page.locator(`link[rel="${rel}"]`).evaluate((link: HTMLLinkElement) => link.href);
-		expect(await href("icon")).toBe(new URL("/favicon.svg", baseURL).href);
+		expect(await href("icon")).toBe(new URL("/icon-192.png", baseURL).href);
 		expect(await href("manifest")).toBe(new URL("/manifest.webmanifest", baseURL).href);
 		expect(await href("apple-touch-icon")).toBe(new URL("/apple-touch-icon.png", baseURL).href);
-		const icon = await fetch(new URL("/favicon.svg", baseURL));
-		expect(await icon.text()).toBe(readFileSync("brands/fieldworks/icon.svg", "utf8"));
+		const icon = await fetch(new URL("/icon-192.png", baseURL));
+		expect(icon.headers.get("content-type")).toBe("image/png");
 		const manifest = await fetch(new URL("/manifest.webmanifest", baseURL));
 		expect(await manifest.json()).toMatchObject({
 			name: "Fieldworks",
