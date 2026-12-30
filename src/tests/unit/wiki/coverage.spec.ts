@@ -15,7 +15,7 @@ const expectedKeys = (): Coverage[] => [
 	...moduleIds.map((id) => `module:${id}` as const),
 	...coreDomains.map((name) => `domain:${name}` as const),
 	...Object.keys(shells).map((name) => `shell:${name}` as Coverage),
-	...Object.keys(builtInThemes).map((name) => `theme:${name}` as const),
+	...Object.keys(builtInThemes).map((name) => `theme:${name}` as Coverage),
 ];
 
 /** The expected keys that no page covers. */
