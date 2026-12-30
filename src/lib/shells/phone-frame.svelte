@@ -1,6 +1,6 @@
 <!--
 	@component
-	The frame of the two portals, which are phone apps (the engineer portal and the customer portal).
+	The phone frame shared by the planner, engineer and customer portals.
 	On a desk's screen it shows the portal in a phone: a device with its bezel, dynamic island, side
 	buttons and status bar, centred on a quiet background, its screen a phone's (390 × 844, scaled
 	down to fit a shorter window) with the portal scrolling inside it, and a caption under it. A wide
@@ -55,11 +55,6 @@
 	const ticks = new Clock(15_000);
 	const clock = $derived(formatTime(ticks.now));
 </script>
-
-<svelte:head>
-	<!-- The page runs under the notch and the home indicator; the bars keep clear of them. -->
-	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-</svelte:head>
 
 <div class="phone-stage" data-phone-stage data-touch data-status-on={statusOn}>
 	<div class="phone" data-phone-frame>
