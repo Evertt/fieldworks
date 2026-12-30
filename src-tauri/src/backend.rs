@@ -564,7 +564,7 @@ mod tests {
     }
 
     fn open(folder: &Path) -> Backend {
-        Backend::new(Vault::new(folder.to_owned()).unwrap()).unwrap()
+        Backend::new(Vault::new(folder.to_owned(), "com.example.app").unwrap()).unwrap()
     }
 
     fn jar(name: &str) -> (PathBuf, Backend) {

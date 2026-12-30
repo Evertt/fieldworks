@@ -5,12 +5,21 @@ use std::{fs, io, path::PathBuf};
 
 pub struct Vault {
     folder: PathBuf,
+    /// The app's identifier, which names its session in the Keychain: each brand's app has its own.
+    #[cfg(target_os = "ios")]
+    service: String,
 }
 
 impl Vault {
-    pub fn new(folder: PathBuf) -> io::Result<Self> {
+    pub fn new(folder: PathBuf, identifier: &str) -> io::Result<Self> {
         fs::create_dir_all(&folder)?;
-        Ok(Self { folder })
+        #[cfg(not(target_os = "ios"))]
+        let _ = identifier;
+        Ok(Self {
+            folder,
+            #[cfg(target_os = "ios")]
+            service: identifier.to_owned(),
+        })
     }
 
     fn file(&self) -> PathBuf {
@@ -45,7 +54,6 @@ mod keychain {
         passwords_options::PasswordOptions,
     };
 
-    const SERVICE: &str = "nl.devign.fieldworks";
     const ACCOUNT: &str = "session";
 
     /// `errSecItemNotFound`.
@@ -59,7 +67,7 @@ mod keychain {
             let _ = fs::remove_file(self.file());
             let installed = self.folder.join("installed");
             if !installed.exists() {
-                match delete_generic_password(SERVICE, ACCOUNT) {
+                match delete_generic_password(&self.service, ACCOUNT) {
                     Err(error) if error.code() != NOT_FOUND => {
                         eprintln!("An earlier session couldn't be removed: {error}");
                     }
@@ -69,7 +77,10 @@ mod keychain {
                 }
                 return Ok(None);
             }
-            match generic_password(PasswordOptions::new_generic_password(SERVICE, ACCOUNT)) {
+            match generic_password(PasswordOptions::new_generic_password(
+                &self.service,
+                ACCOUNT,
+            )) {
                 Ok(content) => Ok(Some(content)),
                 Err(error) if error.code() == NOT_FOUND => Ok(None),
                 Err(error) => Err(io::Error::other(error)),
@@ -84,7 +95,7 @@ mod keychain {
                 0,
             )
             .map_err(io::Error::other)?;
-            let mut options = PasswordOptions::new_generic_password(SERVICE, ACCOUNT);
+            let mut options = PasswordOptions::new_generic_password(&self.service, ACCOUNT);
             options.set_access_control(access);
             set_generic_password_options(content, options).map_err(io::Error::other)
         }

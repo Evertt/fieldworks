@@ -12,7 +12,7 @@ declare global {
 	const __WIKI_COMMIT__: string;
 	/** The brand the build is for (`BRAND`, scripts/brand.ts); read it through `#lib/brand.ts`. */
 	const __BRAND__: Brand;
-	/** The origin of the server a mobile build's pages call (`MOBILE_BACKEND`), else null. */
+	/** The origin of the server a mobile build's pages call (the brand's, or `MOBILE_BACKEND`), else null. */
 	const __MOBILE_BACKEND__: string | null;
 
 	namespace App {

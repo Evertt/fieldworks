@@ -142,16 +142,18 @@ const isolatedServerSpecs = nodeSpecs
 	)
 	.map(({ file }) => file);
 
+/** The brand everything here is built for: `BRAND`, or Fieldworks. A wrong one stops the build here. */
+const brand = chosenBrand(import.meta.dirname);
+
 /**
  * The mobile app's bundle (`ADAPTER=mobile`, `pnpm build:mobile`): one empty page and the
- * scripts of the portals and the office, which run in the app's webview and call the server at `MOBILE_BACKEND`. See
+ * scripts of the portals and the office, which run in the app's webview and call the brand's server, or `MOBILE_BACKEND`. See
  * docs/agents/mobile.md.
  */
 const mobile =
-	process.env.ADAPTER === "mobile" ? mobileBackend(process.env.MOBILE_BACKEND) : undefined;
-
-/** The brand everything here is built for: `BRAND`, or Fieldworks. A wrong one stops the build here. */
-const brand = chosenBrand(import.meta.dirname);
+	process.env.ADAPTER === "mobile"
+		? mobileBackend(process.env.MOBILE_BACKEND ?? brand.server)
+		: undefined;
 
 /** Every build gets its brand's assets. Mobile also has its own routes and hooks, and no service worker. */
 const kitOptions = () => {
@@ -231,7 +233,7 @@ export default defineConfig({
 						"!.codegraph/**",
 						"!.vscode/mcp.json",
 						"!src-tauri/{target,gen}/**",
-						"!{build,build-mobile,.wrangler,.photos,.trial,.mutator,.bug-reports}/**",
+						"!{build,build-mobile,.wrangler,.photos,.trial*,.mutator,.bug-reports}/**",
 						"!*.db*",
 						"!.dev.vars",
 						"!.svelte-kit/**",

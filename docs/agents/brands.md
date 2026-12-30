@@ -28,6 +28,10 @@ is in the database.
 - **Themes**: `brand.json` names the ones it offers and the default. `themes` and `themeNames` from
   `#lib/themes/index.ts` have those only; every theme of the app is in `built-in.ts`. An app may be older or
   newer than its server, so a theme's name from the other side goes through `parseTheme()`.
+- **The app**: `pnpm mobile:ios --brand acme` and `mobile:android` (`docs/agents/mobile.md`). Its
+  identifier separates its session and storage from another brand's app on the same phone. It's
+  permanent once the app is in a store.
+- **Trying a brand out**: `pnpm trial --brand acme` runs its server on demo data of its own, with `--app` its app too.
 - **The wiki** describes Fieldworks, so another brand doesn't show it (`hasWiki`).
 - **A tenant's own mark and tagline** (`src/routes/(app)/tenant-brands.ts`) are another thing: one
   organization's, on whichever brand's server it is.
