@@ -9,6 +9,7 @@ import {
 	lastDayFrom,
 	movedWindow,
 	workerSpan,
+	worksOn,
 } from "#lib/orders/index.ts";
 import { checkWindow } from "#lib/orders/server/creation.ts";
 import { at, day } from "#unit/temporal-support.ts";
@@ -111,4 +112,16 @@ describe("moving a job", () => {
 		expect(lastDayFrom(long, day("2026-11-02"))).toBe("2026-11-04");
 		expect(lastDayFrom(job("2026-10-20T08:00", null), day("2026-11-02"))).toBe("");
 	});
+});
+
+test("someone works on a job every day, or on the days of it that are theirs", () => {
+	const job = { scheduledFor: at("2026-10-05 08:00"), scheduledUntil: at("2026-10-09 17:00") };
+	const own = { fromDay: 1, untilDay: 2 };
+	expect(worksOn(job, own, day("2026-10-05"))).toBe(false);
+	expect(worksOn(job, own, day("2026-10-06"))).toBe(true);
+	expect(worksOn(job, own, day("2026-10-08"))).toBe(false);
+	// Without days of their own, also while it runs over or has no date.
+	expect(worksOn(job, undefined, day("2026-10-12"))).toBe(true);
+	expect(worksOn({ scheduledFor: null }, null, day("2026-10-05"))).toBe(true);
+	expect(worksOn({ scheduledFor: null }, own, day("2026-10-06"))).toBe(false);
 });

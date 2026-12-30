@@ -12,7 +12,7 @@ import { db, type Runner } from "#lib/server/db/index.ts";
 import { engineer, timeReceipt } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { inSpan, memberSpan, type WorkerDays } from "../appointment.ts";
+import { type WorkerDays, worksOn } from "../appointment.ts";
 import { labourBasis, type TimeInput, type Visit } from "../time/time.ts";
 import { fingerprintOf } from "./creation-receipt.ts";
 import { myDaysOn } from "./crew.ts";
@@ -34,10 +34,7 @@ export async function reviewTime(
 ) {
 	if (job.status !== "in_progress") return;
 	const today = currentDay();
-	if (days) {
-		const span = memberSpan(job, { days });
-		if (!span || !inSpan(span, today)) return;
-	}
+	if (!worksOn(job, days, today)) return;
 	const { organizationId, user } = currentTenant();
 	return fingerprintOf([
 		organizationId,

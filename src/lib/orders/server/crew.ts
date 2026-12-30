@@ -24,9 +24,11 @@ import {
 	type DaySpan,
 	inSpan,
 	jobSpan,
+	type Planned,
 	spanLength,
 	type WorkerDays,
 	workerSpan,
+	worksOn,
 } from "../appointment.ts";
 import { editableOrder } from "./colleagues.ts";
 
@@ -101,6 +103,15 @@ export async function myDaysOn(orderIds: readonly number[], runner: Runner = db)
 			),
 		);
 	return new Map(own.map(({ orderId, ...days }) => [orderId, days]));
+}
+
+/** Whether the signed-in engineer works on an order of theirs on `day` (`worksOn()`). */
+export async function engineerWorksOn(
+	job: Planned & { id: number },
+	day: Temporal.PlainDate,
+	runner: Runner = db,
+) {
+	return worksOn(job, (await myDaysOn([job.id], runner)).get(job.id), day);
 }
 
 /** Who works on the job from which day until which. */

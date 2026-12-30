@@ -97,6 +97,20 @@ export const crewOn = <M extends CrewMember>(
 		return !!span && inSpan(span, day);
 	});
 
+/**
+ * Whether someone assigned to `job` works on it on `day`. Without days of their own they're on it
+ * whenever it is, also while it has no date or runs over.
+ */
+export function worksOn(
+	job: Planned,
+	days: WorkerDays | null | undefined,
+	day: Temporal.PlainDate,
+) {
+	if (!days) return true;
+	const span = memberSpan(job, { days });
+	return !!span && inSpan(span, day);
+}
+
 /** The last day of `job` if it started on `first`; empty for one that takes a day (a form's field). */
 export function lastDayFrom(job: Planned, first?: Temporal.PlainDate) {
 	const span = memberSpan(job);

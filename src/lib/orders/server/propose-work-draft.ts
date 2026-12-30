@@ -16,10 +16,10 @@ import { db, type Runner } from "#lib/server/db/index.ts";
 import { collect } from "#lib/server/extensions.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { inSpan, memberSpan, type Planned, type WorkerDays } from "../appointment.ts";
+import { type Planned, type WorkerDays, worksOn } from "../appointment.ts";
 import { draftParts } from "../extensions.ts";
 import { fieldActions } from "../lifecycle.ts";
-import { myDaysOn } from "./crew.ts";
+import { engineerWorksOn } from "./crew.ts";
 import { findEngineerOrder } from "./field.ts";
 import { listedUnitsOf } from "./units.ts";
 import { visibleWorkText } from "./work-draft-anthropic.ts";
@@ -68,18 +68,12 @@ function selected() {
 	return workDraftProviders.get(organizationId) ?? demoWorkDraft(organizationId);
 }
 
-function onShift(job: Planned, days?: WorkerDays) {
-	if (!days) return true;
-	const span = memberSpan(job, { days });
-	return span && inSpan(span, currentDay());
-}
-
 /** Only an offer. The command checks the assignment again before and after generation. */
 export async function reportToolsFor(
 	job: Planned & { status: OrderStatus },
 	days: WorkerDays | undefined,
 ) {
-	if (!fieldActions(job.status).work || !onShift(job, days)) return;
+	if (!fieldActions(job.status).work || !worksOn(job, days, currentDay())) return;
 	const { engineerId } = await asWorker();
 	if (pilotEnabled()) return { limit: workDraftTextLimit, engineerId, pilot: "full" as const };
 	return { limit: selected() ? workDraftTextLimit : undefined, engineerId };
@@ -92,8 +86,7 @@ export async function currentVisit(
 	const job = await findEngineerOrder(runner, { id }, "work");
 	if (owner !== noteOwner() || customerId !== job.customerId)
 		throw new Refused(m.common_save_changed());
-	const days = (await myDaysOn([id], runner)).get(id);
-	if (!onShift(job, days)) engineerOrderNotFound({ id });
+	if (!(await engineerWorksOn(job, currentDay(), runner))) engineerOrderNotFound({ id });
 }
 
 async function candidates(runner: Runner, id: number, text: string) {

@@ -18,23 +18,16 @@ import { activity, customer, customerSite, order, orderTime } from "#lib/server/
 import { readDepots } from "#lib/server/depots.ts";
 import { Refused } from "#lib/server/refused.ts";
 
-import { appointment, inSpan, memberSpan } from "../appointment.ts";
+import { appointment } from "../appointment.ts";
 import { meetingSite } from "../time/journey.ts";
 import type { TimeInput } from "../time/time.ts";
-import { myDaysOn } from "./crew.ts";
+import { engineerWorksOn } from "./crew.ts";
 import { findEngineerOrder } from "./field.ts";
 import { companyLegWriter, travelPolicy } from "./hooks.ts";
 import { visitOf } from "./time.ts";
 import { workSitesOf } from "./work-record.ts";
 
 type VisitOrder = Pick<typeof order.$inferSelect, "id" | "scheduledFor" | "scheduledUntil">;
-
-async function onShift(runner: Runner, job: VisitOrder, day: Temporal.PlainDate) {
-	const days = (await myDaysOn([job.id], runner)).get(job.id);
-	if (!days) return true;
-	const span = memberSpan(job, { days });
-	return !!span && inSpan(span, day);
-}
 
 /** A completion by someone else is insufficient. Use this engineer's own timed work. */
 async function previousWork(runner: Runner, orderId: number, day: Temporal.PlainDate) {
@@ -85,7 +78,7 @@ async function journeySites(
 	);
 	const places = await workSitesOf(last ? [orderId, last.id] : [orderId], tx);
 	const current = places.get(orderId);
-	const prior = last && (await onShift(runner, last, day)) && places.get(last.id);
+	const prior = last && (await engineerWorksOn(last, day, runner)) && places.get(last.id);
 	const previous = prior && meetingSite(prior.sites, prior.chosenSiteId);
 	const sites = current?.sites ?? [];
 	const ids = sites.map((s) => s.id);
@@ -133,7 +126,7 @@ export async function journeyDetails(job: VisitOrder, day: Temporal.PlainDate) {
 	const [{ current, previous, last, conflict, sites, pins }, visit, eligible] = await Promise.all([
 		journeySites(orderId, day),
 		visitOf({ id: orderId, completedAt: null }),
-		onShift(db, job, day),
+		engineerWorksOn(job, day),
 	]);
 	const pinned = new Set(
 		pins
@@ -203,7 +196,7 @@ export async function allocateOutbound(tx: Transaction, input: TimeInput) {
 	const job = await findEngineerOrder(tx, { id: orderId }, "time");
 	const { previous, pins } = await journeySites(orderId, day, true, tx);
 	if (
-		!(await onShift(tx, job, day)) ||
+		!(await engineerWorksOn(job, day, tx)) ||
 		!previous ||
 		previous.id !== previousSiteId ||
 		!pins.some((pin) => pin.id === previousSiteId)
@@ -257,7 +250,7 @@ export async function journeyLegs(
 ) {
 	const day = currentDay();
 	const job = await findEngineerOrder(tx, { id: orderId }, "time");
-	if (!(await onShift(tx, job, day))) return null;
+	if (!(await engineerWorksOn(job, day, tx))) return null;
 	const [{ sites, previous, pins }, bases] = await Promise.all([
 		journeySites(orderId, day, origin === "previous", tx),
 		typeof origin === "number" || returnTo ? readDepots(tx) : [],
@@ -316,7 +309,7 @@ export async function validatedLegKey(
  * business pins out of the webview's offline query cache. No device position is sent. */
 export async function travelPins(job: VisitOrder, action: "depart" | "start") {
 	const day = currentDay();
-	if (!(await onShift(db, job, day))) return [];
+	if (!(await engineerWorksOn(job, day))) return [];
 	const { sites, previous, pins } = await journeySites(job.id, day, action === "depart");
 	const candidates: {
 		kind: "depot" | "previous" | "site";
