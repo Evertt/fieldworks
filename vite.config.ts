@@ -314,6 +314,8 @@ export default defineConfig({
 			"src/modules/*/module.ts",
 			"src/wiki/**/*.svelte",
 		],
+		// The code scanner loads it on demand, which the scan misses.
+		include: ["barcode-detector/ponyfill"],
 	},
 	plugins: lazyPlugins(() => [
 		modulesPlugin(import.meta.dirname),
