@@ -12,7 +12,7 @@ import { navigating, page } from "$app/state";
 import type { RowData, SvelteTable } from "@tanstack/svelte-table";
 import { createContext, untrack } from "svelte";
 
-import { SHEET_PAGE } from "#lib/never-kept.ts";
+import { downloadPage, SHEET_PAGE } from "#lib/list-download.ts";
 
 import type { Features } from "./features.ts";
 import type { PageGroups } from "./grouping.ts";
@@ -390,10 +390,9 @@ export const listWhere = <C>() => getWhere() as () => ListWhere<C>;
 const ATTEMPTS = 3;
 
 /**
- * All the rows `query` matches, in its order, in pages larger than the table's (`SHEET_PAGE`), which
- * no cache has a part in (`isNeverKept()`). Whole or not at all: a row that comes or goes meanwhile
- * moves those after it to another page, so then it starts over, and in the end it fails. So it does
- * when the user went to another organization meanwhile, whose rows the rest would be.
+ * Download fresh pages in list order. Stop if the organization changes. Retry if the total
+ * changes or the number of distinct rows disagrees with it. An edit that leaves both counts
+ * unchanged can still appear partway through the download.
  */
 export async function allRows<Row extends { id: unknown }, Query extends ListQuery<any>>(
 	query: Query,
@@ -403,7 +402,7 @@ export async function allRows<Row extends { id: unknown }, Query extends ListQue
 		const rows = new Map<unknown, Row>();
 		let first: ListPage<Row, Query> | undefined;
 		for (let pageIndex = 0; ; pageIndex++) {
-			const asked = fetch({ ...query, pageIndex, pageSize: SHEET_PAGE });
+			const asked = fetch(downloadPage(query, pageIndex));
 			// One SvelteKit still has, of an earlier download.
 			if (asked.ready) await asked.refresh();
 			const page = await asked;

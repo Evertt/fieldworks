@@ -7,7 +7,7 @@ import { describe, expect, test, vi } from "vite-plus/test";
 import type { DataTableColumnMeta } from "#lib/components/data-table/features.ts";
 import { allRows } from "#lib/components/data-table/server-table.svelte.ts";
 import { sheetColumns, sheetRows } from "#lib/components/data-table/sheet.ts";
-import { SHEET_PAGE } from "#lib/never-kept.ts";
+import { SHEET_PAGE } from "#lib/list-download.ts";
 
 const column = (
 	id: string,
@@ -62,6 +62,18 @@ describe("all the rows of a list", () => {
 		const { rows, fetch } = served([all]);
 		expect(await rows()).toEqual(all);
 		expect(fetch).toHaveBeenCalledTimes(3);
+	});
+
+	test("refresh a page still held by the client before using it", async () => {
+		const refresh = vi.fn();
+		const fetched = Object.assign(Promise.resolve({ rows: ids(1), rowCount: 1 }), {
+			ready: true,
+			refresh,
+		});
+		const fetch = vi.fn(() => fetched);
+		await allRows({ pageIndex: 4, pageSize: 50 } as never, fetch as never);
+		expect(fetch).toHaveBeenCalledWith({ pageIndex: 0, pageSize: SHEET_PAGE });
+		expect(refresh).toHaveBeenCalledOnce();
 	});
 
 	test("start over when one goes meanwhile, which would leave out another", async () => {

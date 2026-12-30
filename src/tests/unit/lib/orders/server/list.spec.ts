@@ -6,6 +6,7 @@
  */
 import { describe, expect, test } from "vite-plus/test";
 
+import { downloadPage } from "#lib/list-download.ts";
 import {
 	getOrderCustomerOptions,
 	getOrderEngineerOptions,
@@ -55,6 +56,14 @@ const anyUnitLike = `exists (select 1 from order_unit x join equipment u on u.id
 	or u.name like ?))`;
 
 describe("North's orders list", () => {
+	test("only download pages identify the organization for the spreadsheet", async () => {
+		const query = ordersQuery();
+		const table = await as(north.member, () => data(getOrders, query));
+		const sheet = await as(north.member, () => data(getOrders, downloadPage(query, 0)));
+		expect(table).not.toHaveProperty("organizationId");
+		expect(sheet).toHaveProperty("organizationId", northId);
+	});
+
 	test("pages through North's orders, newest first", { tags: "fast" }, async () => {
 		const numbers = (
 			await rows<{ number: string }>(
