@@ -7,6 +7,7 @@ type ErrorKind =
 	| "disclosure"
 	| "evidence"
 	| "unreviewed"
+	| "different"
 	| "invented"
 	| "scope"
 	| "unit"
@@ -30,16 +31,17 @@ function output(expected = 0, offered = 0) {
 }
 
 export function score(
-	{ input, expected, forbidden }: Visit,
+	{ input, expected, forbidden, reportOnly }: Visit,
 	result: Result,
 	fallback: Failure = "validation",
 ) {
-	const eligible =
-		expected.parts.length > 0 &&
-		expected.parts.every((part) => part.candidateIds.length === 1 && part.quantity !== null) &&
-		[...(expected.work ?? []), ...(expected.followUp ?? [])].every(
-			(claim) => claim.unitId !== null,
-		);
+	const eligible = reportOnly
+		? !!expected.work?.length
+		: expected.parts.length > 0 &&
+			expected.parts.every((part) => part.candidateIds.length === 1 && part.quantity !== null) &&
+			[...(expected.work ?? []), ...(expected.followUp ?? [])].every(
+				(claim) => claim.unitId !== null,
+			);
 	const offered = result.kind === "draft" ? result : undefined;
 	const outputs = {
 		work: output(expected.work?.length, offered?.work.length),
@@ -73,6 +75,18 @@ export function score(
 		for (const { text, unitId, evidence } of result[section]) {
 			if (unitId !== null && !input.units.some((unit) => unit.id === unitId)) checks.add("scope");
 			const match = remaining.findIndex((claim) => allowed(claim.phrasing, text));
+			if (reportOnly) {
+				// Bind the dock to the quoted action before any wording review.
+				const claims = expected.work?.filter((claim) => evidence.includes(claim.source));
+				// A quote spanning two docks needs a unique action match.
+				if (match < 0 && claims && claims.length > 1) checks.add("evidence");
+				const dock = remaining[match]?.dock ?? (claims?.length === 1 ? claims[0].dock : undefined);
+				if (dock) {
+					const named = text.toLowerCase().match(/\bdock \d+\b/g) ?? [];
+					if (!named.length || named.some((label) => label !== dock.toLowerCase()))
+						checks.add("unit");
+				}
+			}
 			if (match < 0) {
 				checks.add(expected[section] ? "unreviewed" : "invented");
 				continue;

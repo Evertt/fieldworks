@@ -420,3 +420,22 @@ test("the second mention of the same rollers can be corrected independently", as
 	};
 	expect(await propose(text, response)).toEqual({ kind: "plain", text });
 });
+
+test.each([
+	["Morgen filter vervangen.", "filter vervangen"],
+	["Filter moet vervangen worden.", "Filter"],
+	["Replace the filter tomorrow.", "Replace the filter"],
+	["We will replace the filter.", "replace the filter"],
+])("does not allow a plan to be quoted as work in %s", async (text, evidence) => {
+	expect(await propose(text, { ...corrected, work: [quote(evidence)], parts: [] })).toEqual({
+		kind: "plain",
+		text,
+	});
+});
+
+test("a completed adjustment can be described as working as intended", async () => {
+	const text = "Deur afgesteld zodat hij sluit zoals het moet.";
+	expect(await propose(text, { ...corrected, work: [quote(text)], parts: [] })).toMatchObject({
+		kind: "draft",
+	});
+});

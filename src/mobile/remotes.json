@@ -532,6 +532,7 @@
 	"src/routes/(field)/my/portal.remote.ts#watchFieldChanges",
 	"src/routes/(field)/my/work-draft.remote.ts#prepareServiceReport",
 	"src/routes/(field)/my/work-draft.remote.ts#proposeWorkPerformed",
+	"src/routes/(field)/my/work-draft.remote.ts#recordReportTrial",
 	"src/routes/(field)/notifications.remote.ts#getMyNotifications",
 	"src/routes/(field)/notifications.remote.ts#getMyUnreadNotifications",
 	"src/routes/(field)/notifications.remote.ts#markNotificationsSeen",

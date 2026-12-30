@@ -2,6 +2,7 @@ import { APIConnectionTimeoutError } from "@anthropic-ai/sdk";
 
 import { extractWorkDraft, type WorkDraftProvider } from "#lib/orders/server/work-draft.ts";
 
+import { judgeDraft, type Judge } from "./work-draft-judge.test-support.ts";
 import { report, score, type Failure } from "./work-draft-score.test-support.ts";
 import type { Visit } from "./work-draft-v1.test-support.ts";
 
@@ -11,6 +12,7 @@ type Usage = (sent: number, received: number, stopReason: string | null) => void
 export async function observe(
 	visit: Visit,
 	create: (usage: Usage, onRequest: () => void) => WorkDraftProvider,
+	judge?: Judge,
 ) {
 	let remote = false;
 	let tokens: { input: number; output: number } | undefined;
@@ -50,6 +52,7 @@ export async function observe(
 		remote,
 		tokens,
 		...score(visit, result, fallback),
+		reviews: judge ? await judgeDraft(visit, result, judge) : [],
 	};
 }
 

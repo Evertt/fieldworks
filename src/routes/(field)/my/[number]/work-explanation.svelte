@@ -19,6 +19,7 @@
 	let {
 		order,
 		owner,
+		trial,
 		limit,
 		current,
 		disabled,
@@ -27,6 +28,7 @@
 	}: {
 		order: { id: number; customerId: number };
 		owner: string;
+		trial?: { input(): void; request(): void; dismiss(): void; apply(text: string): void };
 		limit: number;
 		current: string;
 		disabled: boolean;
@@ -79,6 +81,7 @@
 	});
 
 	function dismiss() {
+		if (proposal && !applied) trial?.dismiss();
 		open = true;
 		applied = false;
 		requestId++;
@@ -109,14 +112,25 @@
 
 	async function suggest() {
 		if (pending || !text.trim()) return;
+		trial?.request();
 		pending = true;
 		failed = false;
 		const sent = requestId;
 		const { id, customerId } = order;
 		await ran(async () => {
-			const result = await proposeWorkPerformed({ id, customerId, owner, text });
+			const result = await proposeWorkPerformed({
+				id,
+				customerId,
+				owner,
+				text,
+				...(trial && { pilot: true as const }),
+			});
 			if (requestId !== sent || result.kind !== "draft") return;
-			if (
+			if (trial) {
+				if (!result.report?.trim()) return;
+				proposal = { ...result, followUp: [], times: [], parts: [], findings: [] };
+				open = false;
+			} else if (
 				result.work.length ||
 				result.followUp.length ||
 				result.times.length ||
@@ -161,7 +175,7 @@
 				<FormField
 					label={m.portal_explain_input()}
 					issues={undefined}
-					description={m.portal_explain_hint()}
+					description={trial ? m.portal_explain_pilot_hint() : m.portal_explain_hint()}
 					class="[&>label]:sr-only"
 				>
 					{#snippet children({ id })}
@@ -175,6 +189,7 @@
 								() => text,
 								(value) => {
 									dismiss();
+									trial?.input();
 									text = value;
 									unapplied = !!value.trim();
 								}
@@ -242,6 +257,7 @@
 						class="h-auto min-h-12 whitespace-normal"
 						{disabled}
 						onclick={() => {
+							trial?.apply(paragraph);
 							onapply(paragraph);
 							applied = true;
 							unapplied = false;

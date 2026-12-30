@@ -60,7 +60,8 @@ function quoted(text: string, evidence: string) {
 
 const correction = /\b(sorry|nee|correctie|correction)\b/i;
 const denial = /\b(no(?!\.)|not|cannot|never|geen|niet|nooit)\b|n['’]t\b/i;
-const future = /\b(next (?:time|visit)|volgende (?:keer|bezoek))\b/i;
+const future =
+	/\b(tomorrow|morgen|(?<!zoals het )moet(?:en)?|must|will|needs? to|next (?:time|visit|week)|volgende (?:keer|bezoek|week))\b/i;
 const afterTesting = /^(?:after\b.*\btesting|na\b.*\btesten)$/i;
 const observation =
 	/^\s+(?:(?:I|we) could no longer (?:hear|see|feel)|there (?:was|were) no|(?:was|waren) er geen|(?:hoorde|zag|voelde) ik geen)\b/i;
@@ -156,7 +157,7 @@ function supported(input: WorkDraftInput, draft: Draft) {
 	return true;
 }
 
-/** No provider is enabled for field content. A test can supply one for a synthetic visit.
+/** Only the caller can enable a provider for the current engineer.
  * Keep the original text on every failure, without exposing errors or logging the payload. */
 export async function extractWorkDraft(input: WorkDraftInput, provider?: WorkDraftProvider) {
 	const plain = { kind: "plain", text: input.text } as const;

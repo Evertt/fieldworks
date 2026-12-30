@@ -67,6 +67,7 @@
 	"portal_explain": "Vertel wat je hebt gedaan",
 	"portal_explain_input": "Je uitleg",
 	"portal_explain_hint": "Anthropic ontvangt je uitleg en bijpassende installaties en materialen.",
+	"portal_explain_pilot_hint": "Als je een tekstvoorstel vraagt, gaat je uitleg naar Anthropic. Laat namen en adressen weg.",
 	"portal_explain_proposed": "Voor de werkbon",
 	"portal_explain_long": "Het voorstel is te lang. Kopieer de delen die je wilt gebruiken naar het verslag hieronder.",
 	"portal_explain_replace": "Tekst van het verslag vervangen",

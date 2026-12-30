@@ -341,3 +341,26 @@ test.each(["nl", "en"] as const)(
 test("an internal remark cannot supply an equipment heading", () => {
 	expect(visibleWorkText("Deur 17 getest. Privé: Deur 18.")).toBe("Deur 17 getest.");
 });
+
+test("report mode sends the public explanation and language only and refuses other outputs", async () => {
+	const { post } = fixture({ work: [done] });
+	const provider = anthropicWorkDraft("synthetic-key", vi.fn(), undefined, "report");
+	expect(await extractWorkDraft(input, provider)).toMatchObject({
+		kind: "draft",
+		work: [done],
+		parts: [],
+		times: [],
+		findings: [],
+		followUp: [],
+	});
+	const payload = JSON.parse(post.mock.calls[0][1].body);
+	expect(JSON.parse(payload.messages[0].content)).toEqual({ text: done.evidence, language: "nl" });
+	expect(Object.keys(payload.output_config.format.schema.properties)).toEqual(["work"]);
+	expect(
+		await extractWorkDraft({ ...input, units: [{ id: "a", label: "Secret label" }] }, provider),
+	).toMatchObject({ kind: "plain" });
+	expect(post).toHaveBeenCalledTimes(1);
+	fixture({ work: [done], followUp: [done] });
+	const invalid = anthropicWorkDraft("synthetic-key", vi.fn(), undefined, "report");
+	expect(await extractWorkDraft(input, invalid)).toMatchObject({ kind: "plain" });
+});

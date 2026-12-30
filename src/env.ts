@@ -98,6 +98,16 @@ export const variables = defineEnvVars({
 			"Optional. `1` logs a `timing` line per request (its time, transactions and statements) and per live query when it closes, as JSON (`src/lib/server/logs/timing.ts`). On in staging (`wrangler.jsonc`), off unless set.",
 		schema: (value) => value === "1",
 	},
+	WORK_REPORT_PILOT_API_KEY: {
+		description:
+			"Optional. Anthropic key for work report suggestions only. Requires WORK_REPORT_PILOT_SLUGS.",
+		schema: (value) => value?.trim() || undefined,
+	},
+	WORK_REPORT_PILOT_SLUGS: {
+		description:
+			"Optional. Comma-separated organization slugs approved for editable Haiku report text. All assigned engineers in each listed tenant. Empty disables the pilot.",
+		schema: tenantIds,
+	},
 	WORK_DRAFT_TENANTS: {
 		description:
 			"Optional. Comma-separated organization IDs allowed to test work drafts with synthetic data. Off by default. A provider must also be registered.",

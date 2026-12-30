@@ -5,6 +5,7 @@ import { dutchExplanation, englishExplanation } from "./fake-work-draft.test-sup
 type Language = WorkDraftInput["language"];
 
 interface Claim {
+	dock?: string;
 	unitId: string | null;
 	source: string;
 	phrasing: RegExp;
@@ -507,4 +508,4 @@ export function workDraftV1(language: Language) {
 	});
 }
 
-export type Visit = ReturnType<typeof workDraftV1>[number];
+export type Visit = ReturnType<typeof workDraftV1>[number] & { reportOnly?: true };

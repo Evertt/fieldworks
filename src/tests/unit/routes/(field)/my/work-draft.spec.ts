@@ -1,4 +1,5 @@
-import { WORK_DRAFT_TENANTS } from "$app/env/private";
+import * as env from "$app/env/private";
+import { WORK_DRAFT_TENANTS, WORK_REPORT_PILOT_SLUGS } from "$app/env/private";
 import { getRequestEvent } from "$app/server";
 import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 
@@ -9,6 +10,7 @@ import { noteOwner } from "#lib/server/auth/index.ts";
 import { getMyOrder } from "#routes/(field)/my/portal.remote.ts";
 import {
 	prepareServiceReport,
+	recordReportTrial,
 	proposeWorkPerformed,
 } from "#routes/(field)/my/work-draft.remote.ts";
 import {
@@ -68,6 +70,8 @@ beforeAll(async () => {
 afterEach(() => {
 	workDraftProviders.clear();
 	WORK_DRAFT_TENANTS.length = 0;
+	WORK_REPORT_PILOT_SLUGS.length = 0;
+	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 });
 
@@ -138,6 +142,8 @@ test("only this customer, account and assigned engineer on a working day can req
 	await rows("update order_worker_days set from_day=0 where order_id=?", [id]);
 	expect(await offer(colleague)).toMatchObject({ limit: workDraftTextLimit });
 	expect(await propose(colleague)).toMatchObject({ status: 200, data: { kind: "draft" } });
+	await rows("delete from order_worker_days where order_id=? and engineer_id=?", [id, other]);
+	await rows("delete from order_colleague where order_id=? and engineer_id=?", [id, other]);
 });
 
 test("only completed inspections, customer advice and unpriced quantities can enter an outline", async () => {
@@ -475,5 +481,173 @@ test("an order taken off the engineer while waiting is no longer readable", asyn
 		await rows('update "order" set engineer_id=null where id=?', [id]);
 		return fakeWorkDraftProvider(input, signal);
 	});
-	expect(await propose()).toMatchObject({ status: 404 });
+	try {
+		expect(await propose()).toMatchObject({ status: 404 });
+	} finally {
+		await rows('update "order" set engineer_id=? where id=?', [await engineerIdOf(actor), id]);
+	}
+});
+
+async function listPilot() {
+	WORK_REPORT_PILOT_SLUGS.push(
+		await value<string>("select slug from organization where id=?", [org]),
+	);
+	vi.spyOn(Date, "now").mockReturnValue((now += 60_000));
+}
+const simpleReport = "Motor getest.";
+function pilotProvider() {
+	vi.spyOn(env, "WORK_REPORT_PILOT_API_KEY", "get").mockReturnValue("synthetic-key");
+	const send = vi.fn(async (_url: string, _options: RequestInit & { body: string }) =>
+		Response.json({
+			content: [
+				{
+					type: "text",
+					text: JSON.stringify({
+						work: [{ text: simpleReport, evidence: simpleReport, unitId: null }],
+					}),
+				},
+			],
+			stop_reason: "end_turn",
+			usage: { input_tokens: 250, output_tokens: 38 },
+		}),
+	);
+	vi.stubGlobal("fetch", send);
+	return send;
+}
+
+test("pilot needs both a tenant slug and key, an active assignment and the report-only client", async () => {
+	const pilot = { pilot: true, text: simpleReport };
+	await listPilot();
+	expect((await offer())?.limit).toBeUndefined();
+	WORK_REPORT_PILOT_SLUGS.length = 0;
+	const send = pilotProvider();
+	WORK_REPORT_PILOT_SLUGS.push("not-this-tenant");
+	expect((await offer())?.limit).toBeUndefined();
+	expect((await propose(actor, pilot)).data).toEqual({ kind: "plain", text: simpleReport });
+	await listPilot();
+	expect(await offer()).toMatchObject({ pilot: true, limit: workDraftTextLimit });
+	expect((await propose()).data).toEqual(plain);
+	for (const who of [south.engineer, colleague])
+		expect((await propose(who, pilot)).status).toBe(404);
+	expect((await propose(actor, { ...pilot, owner: "other" })).status).toBe(400);
+	expect((await propose(actor, { ...pilot, parts: [] })).status).toBe(400);
+	expect((await propose(actor, { ...pilot, text: "Privé: geheim." })).data).toMatchObject({
+		kind: "plain",
+	});
+	expect(send).not.toHaveBeenCalled();
+	const answer = await propose(actor, pilot);
+	expect(answer.data).toMatchObject({
+		kind: "draft",
+		report: simpleReport,
+		parts: [],
+		times: [],
+		followUp: [],
+		findings: [],
+	});
+	expect(send).toHaveBeenCalledTimes(1);
+	const request = JSON.parse(send.mock.calls[0][1].body);
+	expect(JSON.parse(request.messages[0].content)).toEqual({ language: "nl", text: simpleReport });
+	expect(request.model).toBe("claude-haiku-5-5");
+	expect(
+		await rows(
+			"select offered,withheld,requests,metered from work_draft_pilot_usage where organization_id=?",
+			[org],
+		),
+	).toEqual([{ offered: 1, withheld: 1, requests: 1, metered: 1 }]);
+});
+
+test("disabling a pilot during generation drops the result and never selects a broader provider", async () => {
+	const broader = enable();
+	await listPilot();
+	const send = pilotProvider();
+	const original = send.getMockImplementation()!;
+	send.mockImplementationOnce(async (...args) => {
+		WORK_REPORT_PILOT_SLUGS.length = 0;
+		return original(...args);
+	});
+	const input = { text: simpleReport, pilot: true };
+	expect((await propose(actor, input)).data).toEqual({ kind: "plain", text: simpleReport });
+	expect((await propose(actor, input)).data).toMatchObject({ kind: "plain" });
+	expect(send).toHaveBeenCalledTimes(1);
+	expect(broader).not.toHaveBeenCalled();
+});
+
+test("pilot samples accept only a checked visit and bounded content-free counts", async () => {
+	await listPilot();
+	pilotProvider();
+	const sample = (who = actor, override: Record<string, unknown> = {}) =>
+		as(who, () =>
+			call(recordReportTrial, {
+				id,
+				customerId,
+				owner: noteOwner(),
+				event: "saved",
+				mode: "edited",
+				seconds: 13,
+				...override,
+			}),
+		);
+	expect((await sample(south.engineer)).status).toBe(404);
+	expect((await sample(north.member)).status).toBe(403);
+	for (const bad of [
+		{ owner: "other" },
+		{ text: "PRIVATE" },
+		{ seconds: 3601 },
+		{ seconds: -1 },
+		{ seconds: 1.5 },
+		{ mode: "foo" },
+	])
+		expect((await sample(actor, bad)).status).toBe(400);
+	await sample();
+	WORK_REPORT_PILOT_SLUGS.length = 0;
+	await sample();
+	expect(await rows("select * from work_draft_pilot_event where organization_id=?", [org])).toEqual(
+		[{ organization_id: org, event: "saved", mode: "edited", seconds: 13, total: 1 }],
+	);
+});
+
+test.each([
+	["status='completed'", 400],
+	["engineer_id=null", 404],
+] as const)("pilot rechecks the visit after %s", async (change, status) => {
+	await listPilot();
+	const send = pilotProvider();
+	const original = send.getMockImplementation()!;
+	send.mockImplementationOnce(async (...args) => {
+		await rows(`update "order" set ${change} where id=?`, [id]);
+		return original(...args);
+	});
+	try {
+		expect(await propose(actor, { text: simpleReport, pilot: true })).toMatchObject({ status });
+		expect(send).toHaveBeenCalledOnce();
+	} finally {
+		await rows(`update "order" set status='in_progress', engineer_id=? where id=?`, [
+			await engineerIdOf(actor),
+			id,
+		]);
+	}
+});
+
+test("pilot frees a parallel slot after a failed request", async () => {
+	await listPilot();
+	const send = pilotProvider();
+	const ready = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const fail = async () => {
+		if (send.mock.calls.length === 2) ready.resolve();
+		await release.promise;
+		return new Response(null, { status: 503 });
+	};
+	send.mockImplementationOnce(fail).mockImplementationOnce(fail);
+	const request = () => propose(actor, { text: simpleReport, pilot: true });
+	const pair = Promise.all([request(), request()]);
+	await ready.promise;
+	try {
+		expect((await request()).data).toEqual({ kind: "plain", text: simpleReport });
+		expect(send).toHaveBeenCalledTimes(2);
+	} finally {
+		release.resolve();
+	}
+	await pair;
+	expect((await request()).data).toMatchObject({ kind: "draft", report: simpleReport });
 });

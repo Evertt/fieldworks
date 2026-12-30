@@ -11,6 +11,7 @@
 	import { visitForm } from "#lib/portal/visit-edits.svelte.ts";
 
 	import { checkCompletion, saveWorkPerformed } from "../portal.remote.ts";
+	import { recordReportTrial } from "../work-draft.remote.ts";
 	import ServiceReport from "./service-report.svelte";
 	import WorkExplanation from "./work-explanation.svelte";
 
@@ -23,7 +24,7 @@
 		text,
 		revision,
 	}: {
-		assistance?: { limit?: number; engineerId: number };
+		assistance?: { limit?: number; engineerId: number; pilot?: boolean };
 		onfollowup: (draft: FollowUpDraft) => void;
 		editable: boolean;
 		order: { id: number; customerId: number };
@@ -42,7 +43,74 @@
 	let refused = $state<number>();
 	const stale = $derived(dirty && refused === revision);
 	const refresh = () => ran(checkCompletion(String(order.id)));
-	const discard = () => (draft = undefined);
+	function discard() {
+		draft = undefined;
+		trial?.reset();
+	}
+
+	// A live refresh of the same engineer's offer must not restart the clock.
+	const pilot = $derived(assistance?.pilot ? assistance.engineerId : undefined);
+	const trial = $derived(pilot ? reportTrial() : undefined);
+
+	function reportTrial() {
+		type Sample = Parameters<typeof recordReportTrial>[0];
+		let finished = false;
+		let started: number | undefined;
+		let requested = false;
+		let applied: string | undefined;
+		let outlined = false;
+
+		function reset() {
+			started = undefined;
+			applied = undefined;
+			requested = false;
+			outlined = false;
+		}
+
+		function input() {
+			// A cleared report still has a revision. Only time the first report on the job.
+			if (!finished && !saved && !revision) started ??= performance.now();
+		}
+
+		function record(event: Sample["event"], mode: Sample["mode"]) {
+			if (started === undefined) return;
+			const seconds = Math.min(3600, Math.round((performance.now() - started) / 1000));
+			const { id, customerId } = order;
+			void recordReportTrial({ id, customerId, owner, event, mode, seconds }).catch(() => {});
+		}
+
+		return {
+			reset,
+			input,
+			request() {
+				input();
+				requested = true;
+			},
+			dismiss: () => record("dismissed", "fallback"),
+			apply(text: string) {
+				input();
+				applied = text.trim();
+				outlined = false;
+				record("applied", "assisted");
+			},
+			outline(before: string, after: string) {
+				outlined = true;
+				// Formatting unchanged wording isn't a correction by the engineer.
+				if (applied === before.trim()) applied = after.trim();
+			},
+			mode(text: string): Sample["mode"] | undefined {
+				if (started === undefined || saved || revision) return;
+				if (applied !== undefined) return text.trim() === applied ? "assisted" : "edited";
+				if (requested) return "fallback";
+				if (!outlined) return "manual";
+			},
+			saved(mode?: Sample["mode"]) {
+				if (mode) record("saved", mode);
+				finished = true;
+				reset();
+			},
+		};
+	}
 
 	async function copy() {
 		const value = draft?.text;
@@ -61,6 +129,7 @@
 	);
 
 	function change(value: string) {
+		trial?.input();
 		draft =
 			!form.pending && value === saved
 				? undefined
@@ -99,8 +168,9 @@
 	<Card.Root>
 		<Card.Content>
 			{#if assistance?.limit}
-				{#key assistance.engineerId}
+				{#key [assistance.engineerId, pilot].join("/")}
 					<WorkExplanation
+						{trial}
 						{order}
 						{owner}
 						limit={assistance.limit}
@@ -118,6 +188,8 @@
 				{...form.enhance(async (instance) => {
 					if (!dirty || conflict || stale || form.pending > 1) return;
 					const sent = draft;
+					const attempt = trial;
+					const mode = sent && attempt?.mode(sent.text);
 					if (!(await edit.save(instance.submit))) {
 						// Kit omits server refreshes from validation responses.
 						if (instance.element.isConnected && form.fields.revision.issues()?.length) {
@@ -127,6 +199,7 @@
 						return;
 					}
 					if (!instance.element.isConnected) return;
+					if (attempt === trial) attempt?.saved(mode);
 					if (sent === draft || !dirty) discard();
 					else if (draft && instance.result !== undefined)
 						draft = { ...draft, revision: instance.result };
@@ -199,7 +272,16 @@
 			</form>
 			{#if assistance && (!assistance.limit || current.trim())}
 				{#key assistance.engineerId}
-					<ServiceReport {order} {owner} {current} {disabled} onapply={apply} />
+					<ServiceReport
+						{order}
+						{owner}
+						{current}
+						{disabled}
+						onapply={(value) => {
+							trial?.outline(current, value);
+							return apply(value);
+						}}
+					/>
 				{/key}
 			{/if}
 		</Card.Content>

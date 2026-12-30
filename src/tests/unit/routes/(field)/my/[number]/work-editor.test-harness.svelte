@@ -4,11 +4,15 @@
 
 	let {
 		orderId = 17,
+		text = null,
+		revision = 0,
 		assistance,
 		onfollowup,
 	}: {
 		orderId?: number;
-		assistance?: { limit?: number; engineerId: number };
+		text?: string | null;
+		revision?: number;
+		assistance?: { limit?: number; engineerId: number; pilot?: boolean };
 		onfollowup: (draft: { description: string; unitId?: number }) => void;
 	} = $props();
 
@@ -25,8 +29,8 @@
 		editable
 		order={{ id: orderId, customerId: 2 }}
 		owner="crew"
-		text={null}
-		revision={3}
+		{text}
+		{revision}
 		{assistance}
 		{onfollowup}
 	/>

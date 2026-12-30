@@ -571,3 +571,34 @@ export const orderWork = tenantTable(
 	],
 	{ key: "own" },
 );
+
+/** Aggregate counts of draft requests and outcomes. No link to a visit or engineer. */
+export const workDraftPilotUsage = tenantTable(
+	"work_draft_pilot_usage",
+	{
+		requests: integer("requests").notNull().default(0),
+		metered: integer("metered").notNull().default(0),
+		inputTokens: integer("input_tokens").notNull().default(0),
+		outputTokens: integer("output_tokens").notNull().default(0),
+		offered: integer("offered").notNull().default(0),
+		withheld: integer("withheld").notNull().default(0),
+		limited: integer("limited").notNull().default(0),
+		failed: integer("failed").notNull().default(0),
+		discarded: integer("discarded").notNull().default(0),
+	},
+	undefined,
+	{ key: "tenant" },
+);
+
+/** Counts at each elapsed second preserve medians without recording individual events. */
+export const workDraftPilotEvent = tenantTable(
+	"work_draft_pilot_event",
+	{
+		event: text("event", { enum: ["dismissed", "applied", "saved"] }).notNull(),
+		mode: text("mode", { enum: ["manual", "assisted", "edited", "fallback"] }).notNull(),
+		seconds: integer("seconds").notNull(),
+		total: integer("total").notNull().default(1),
+	},
+	(t) => [primaryKey({ columns: [t.organizationId, t.event, t.mode, t.seconds] })],
+	{ key: "own" },
+);

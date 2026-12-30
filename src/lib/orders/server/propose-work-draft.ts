@@ -24,6 +24,7 @@ import { findEngineerOrder } from "./field.ts";
 import { listedUnitsOf } from "./units.ts";
 import { visibleWorkText } from "./work-draft-anthropic.ts";
 import { demoWorkDraft } from "./work-draft-demo.ts";
+import { recordPilotEvent, recordPilotOutcome } from "./work-draft-pilot-metrics.ts";
 import { workReport } from "./work-draft-report.ts";
 import {
 	extractWorkDraft,
@@ -32,6 +33,7 @@ import {
 	workDraftTextLimit,
 	type WorkDraftProvider,
 } from "./work-draft.ts";
+import { pilotTenant, pilotEnabled, proposePilotReport } from "./work-report-pilot.ts";
 
 /** Tests can register a fixture provider. A key alone never enables paid work drafts. */
 export const workDraftProviders = new Map<string, WorkDraftProvider>();
@@ -52,6 +54,7 @@ export function reserveDraftRequest(organizationId: string) {
 }
 
 interface Explanation {
+	pilot?: true;
 	id: number;
 	customerId: number;
 	owner: string;
@@ -60,7 +63,8 @@ interface Explanation {
 
 function selected() {
 	const { organizationId } = currentTenant();
-	if (!WORK_DRAFT_TENANTS.includes(organizationId)) return;
+	// A pilot tenant never falls through to the broader synthetic provider.
+	if (pilotTenant() || !WORK_DRAFT_TENANTS.includes(organizationId)) return;
 	return workDraftProviders.get(organizationId) ?? demoWorkDraft(organizationId);
 }
 
@@ -77,6 +81,7 @@ export async function reportToolsFor(
 ) {
 	if (!fieldActions(job.status).work || !onShift(job, days)) return;
 	const { engineerId } = await asWorker();
+	if (pilotEnabled()) return { limit: workDraftTextLimit, engineerId, pilot: true };
 	return { limit: selected() ? workDraftTextLimit : undefined, engineerId };
 }
 
@@ -124,11 +129,35 @@ async function candidates(runner: Runner, { id, text }: Explanation) {
 	return { units, parts };
 }
 
+/** No raw report, suggestion, user or order identifier enters the metrics tables. */
+export async function recordReportTrialEvent(
+	input: Omit<Explanation, "text" | "pilot"> & Parameters<typeof recordPilotEvent>[0],
+) {
+	await currentVisit(db, input);
+	if (!pilotEnabled()) return;
+	const { event, mode, seconds } = input;
+	await recordPilotEvent({ event, mode, seconds });
+}
+
 /** Read the assignment and its candidates together. The provider runs outside that transaction. */
 export async function proposeWorkDraft(input: Explanation) {
 	const { organizationId, modules } = currentTenant();
 	const provider = selected();
 	const plain = { kind: "plain", text: input.text } as const;
+	if (input.pilot) {
+		await currentVisit(db, input);
+		if (!pilotEnabled()) return plain;
+		const release = reserveDraftRequest(organizationId);
+		if (!release) {
+			await recordPilotOutcome("limited");
+			return plain;
+		}
+		try {
+			return await proposePilotReport(input.text, () => currentVisit(db, input));
+		} finally {
+			release();
+		}
+	}
 	if (!provider) {
 		await currentVisit(db, input);
 		return plain;

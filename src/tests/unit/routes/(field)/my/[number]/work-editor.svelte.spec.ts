@@ -10,21 +10,28 @@ import {
 
 import Harness from "./work-editor.test-harness.svelte";
 
-const { propose, prepare, save, issues } = vi.hoisted(() => ({
+const { propose, prepare, record, save, issues } = vi.hoisted(() => ({
 	propose: vi.fn(),
 	prepare: vi.fn(),
+	record: vi.fn(),
 	save: vi.fn(),
 	issues: [] as string[],
 }));
 vi.mock("#routes/(field)/my/work-draft.remote.ts", () => ({
 	prepareServiceReport: prepare,
+	recordReportTrial: record,
 	proposeWorkPerformed: propose,
 }));
+let answered: Promise<void> | undefined;
 vi.mock("#routes/(field)/my/portal.remote.ts", () => ({
 	checkCompletion: vi.fn(),
 	saveWorkPerformed: {
 		for: () =>
-			fakeForm(["id", "customerId", "owner", "revision", "text"], { issues, onsubmit: save }),
+			fakeForm(["id", "customerId", "owner", "revision", "text"], {
+				issues,
+				onsubmit: save,
+				answered,
+			}),
 	},
 }));
 
@@ -53,15 +60,17 @@ const example = async () => ({
 });
 
 beforeEach(() => {
+	answered = undefined;
 	save.mockReset();
 	propose.mockReset();
 	prepare.mockReset();
+	record.mockReset().mockResolvedValue(undefined);
 	issues.length = 0;
 });
 
-async function start() {
+async function start(assistance = offer, revision = 0) {
 	const onfollowup = vi.fn();
-	const component = await render(Harness, { assistance: offer, onfollowup });
+	const component = await render(Harness, { assistance, revision, onfollowup });
 	await heading.click();
 	await input.fill(dutchExplanation);
 	await suggest.click();
@@ -75,12 +84,13 @@ test("an older server or disabled generation leaves the ordinary editor alone", 
 	await publish.click();
 	expect(save.mock.calls[0][0].get("text")).toBe("Adjusted stops.");
 	expect(propose).not.toHaveBeenCalled();
+	expect(record).not.toHaveBeenCalled();
 });
 
 test("with modules off, apply only the work and keep both texts through dismissal and a refused save", async () => {
 	issues.push("Please retry");
 	propose.mockResolvedValue({ ...(await example()), findings: [], times: [] });
-	const { onfollowup } = await start();
+	const { onfollowup } = await start(offer, 3);
 	expect(propose).toHaveBeenCalledWith({
 		id: 17,
 		customerId: 2,
@@ -126,6 +136,7 @@ test("with modules off, apply only the work and keep both texts through dismissa
 	issues.length = 0;
 	await publish.click();
 	expect(save).toHaveBeenCalledTimes(2);
+	expect(record).not.toHaveBeenCalled();
 	for (const [data] of save.mock.calls) {
 		expect(Object.fromEntries(data)).toEqual({
 			id: "17",
@@ -135,6 +146,133 @@ test("with modules off, apply only the work and keep both texts through dismissa
 			text: corrected,
 		});
 	}
+});
+
+const pilot = { ...offer, pilot: true };
+const visit = { id: 17, customerId: 2, owner: "crew" };
+const wording = {
+	kind: "draft",
+	report: applied,
+	work: [],
+	followUp: [],
+	parts: [],
+	findings: [],
+	times: [],
+};
+
+test("the pilot explains the transfer, offers wording only and times retries from first input", async ({
+	onTestFinished,
+}) => {
+	const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+	onTestFinished(() => now.mockRestore());
+	const component = await render(Harness, { assistance: pilot, onfollowup: vi.fn() });
+	await heading.click();
+	await expect.element(page.getByText(/your explanation goes to Anthropic/)).toBeVisible();
+	await input.fill(dutchExplanation);
+	expect(propose).not.toHaveBeenCalled();
+	expect(record).not.toHaveBeenCalled();
+	now.mockReturnValue(5000);
+	propose.mockResolvedValueOnce({ kind: "plain" }).mockResolvedValue(wording);
+	await suggest.click();
+	await expect.element(page.getByText(/No suggestion available/)).toBeVisible();
+	await suggest.click();
+	expect(propose).toHaveBeenLastCalledWith({ ...visit, pilot: true, text: dutchExplanation });
+	await expect.element(report).toHaveValue("");
+	await button("Apply").click();
+	await expect.element(report).toHaveValue(applied);
+	expect(record).toHaveBeenCalledExactlyOnceWith({
+		...visit,
+		event: "applied",
+		mode: "assisted",
+		seconds: 4,
+	});
+	await component.rerender({ assistance: { ...pilot } });
+	issues.push("Please retry");
+	await publish.click();
+	expect(record).toHaveBeenCalledTimes(1);
+	issues.length = 0;
+	now.mockReturnValue(13000);
+	await publish.click();
+	expect(record).toHaveBeenCalledTimes(2);
+	expect(record).toHaveBeenLastCalledWith({
+		...visit,
+		event: "saved",
+		mode: "assisted",
+		seconds: 12,
+	});
+});
+
+test("editing applied wording counts even if recording the application failed", async () => {
+	propose.mockResolvedValue(wording);
+	record.mockRejectedValueOnce(new Error("Offline"));
+	await start(pilot);
+	await button("Apply").click();
+	await report.fill("Changed wording.");
+	await publish.click();
+	expect(save.mock.calls[0][0].get("text")).toBe("Changed wording.");
+	expect(record).toHaveBeenLastCalledWith({
+		...visit,
+		event: "saved",
+		mode: "edited",
+		seconds: expect.any(Number),
+	});
+});
+
+test("the pilot measures the submitted report and leaves later edits alone", async () => {
+	const response = Promise.withResolvers<void>();
+	answered = response.promise;
+	propose.mockResolvedValue(wording);
+	await start(pilot);
+	await button("Apply").click();
+	await publish.click();
+	await report.fill("Added while saving.");
+	expect(record).toHaveBeenCalledTimes(1);
+	response.resolve();
+	await expect.poll(() => record.mock.calls.length).toBe(2);
+	expect(record).toHaveBeenLastCalledWith({
+		...visit,
+		event: "saved",
+		mode: "assisted",
+		seconds: expect.any(Number),
+	});
+	await expect.element(report).toHaveValue("Added while saving.");
+	await publish.click();
+	expect(save).toHaveBeenCalledTimes(2);
+	expect(record).toHaveBeenCalledTimes(2);
+});
+
+test("only the first manual report on a job enters the baseline", async () => {
+	const component = await render(Harness, { assistance: pilot, onfollowup: vi.fn() });
+	await report.fill("First report.");
+	await publish.click();
+	await report.fill("Typo fixed.");
+	await publish.click();
+	await component.rerender({ orderId: 18, text: "Existing report.", revision: 3 });
+	await report.fill("Edited on another day.");
+	await publish.click();
+	await component.rerender({ orderId: 19, text: "", revision: 5 });
+	await report.fill("Replaced a cleared report.");
+	await publish.click();
+	expect(save).toHaveBeenCalledTimes(4);
+	expect(record).toHaveBeenCalledExactlyOnceWith({
+		...visit,
+		event: "saved",
+		mode: "manual",
+		seconds: expect.any(Number),
+	});
+});
+
+test("dismissing a suggestion before writing by hand counts as fallback", async () => {
+	propose.mockResolvedValue(wording);
+	await start(pilot);
+	await button("Discard suggestion").click();
+	await input.fill("Corrected explanation");
+	await report.fill("My own text.");
+	await publish.click();
+	expect(record.mock.calls.map(([sample]) => sample)).toEqual([
+		{ ...visit, event: "dismissed", mode: "fallback", seconds: expect.any(Number) },
+		{ ...visit, event: "saved", mode: "fallback", seconds: expect.any(Number) },
+	]);
 });
 
 test("preview, apply and save the same labelled report, including line breaks", async () => {
@@ -312,6 +450,44 @@ const evidence = {
 	advice: ["D-17 · Replace seal next visit."],
 };
 const make = button("Create report");
+
+test("a local outline by itself is outside the manual baseline", async () => {
+	prepare.mockResolvedValue(evidence);
+	render(Harness, { assistance: pilot, onfollowup: vi.fn() });
+	await report.fill("Replaced rollers.");
+	await make.click();
+	await button("Apply").click();
+	await publish.click();
+	expect(save).toHaveBeenCalledOnce();
+	expect(record).not.toHaveBeenCalled();
+});
+
+test.each([
+	{ edit: "none", mode: "assisted" },
+	{ edit: "before", mode: "edited" },
+	{ edit: "after", mode: "edited" },
+])(
+	"applying a local outline with edits $edit formatting counts as $mode",
+	async ({ edit, mode }) => {
+		prepare.mockResolvedValue(evidence);
+		propose.mockResolvedValue(wording);
+		await start(pilot);
+		await button("Apply").click();
+		if (edit === "before") await report.fill("Corrected wording.");
+		await make.click();
+		await button("Apply").click();
+		await expect.element(report).toHaveValue(expect.stringContaining("Work done"));
+		if (edit === "after") await report.fill("Edited outline.");
+		await publish.click();
+		expect(record).toHaveBeenLastCalledWith({
+			...visit,
+			event: "saved",
+			mode,
+			seconds: expect.any(Number),
+		});
+	},
+);
+
 test("a local outline keeps the original wording, rejection and advice, with only confirmed quantities", async () => {
 	prepare.mockResolvedValue(evidence);
 	render(Harness, { assistance: { engineerId: 7 }, onfollowup: vi.fn() });
@@ -345,6 +521,7 @@ test("a local outline keeps the original wording, rejection and advice, with onl
 	await expect.element(report).toHaveValue(approved);
 	expect(save).not.toHaveBeenCalled();
 	expect(propose).not.toHaveBeenCalled();
+	expect(record).not.toHaveBeenCalled();
 	prepare.mockResolvedValue({ ...evidence, materials: ["Rollers · 3 pcs"] });
 	await expect.element(make).not.toBeInTheDocument();
 	await expect.element(report).toHaveValue(approved);

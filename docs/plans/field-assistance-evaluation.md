@@ -1,5 +1,9 @@
 # Work draft evaluation v1
 
+**Update, 30 December 2026.** A separate [staging pilot](field-assistance-report-pilot.md) is prepared for
+editable report text only. It has its own secret, sends no candidates and uses upstream
+spending controls. The following decision still applies to the wider feature.
+
 **Decision, 29 December 2026. Keep generation off for field content.** The rules
 baseline and [Haiku trial](#live-haiku-investigation) both missed the
 [C9 requirements](field-assistance.md#c9-establish-a-practical-quality-and-cost-gate).
@@ -204,7 +208,7 @@ and plain-text fallbacks count as rejections. An empty proposal on a negative co
 counts as a correct abstention. These are proxies. Engineer decisions and time saved
 remain unmeasured.
 
-## Conditions for a field pilot
+## Conditions for a wider field pilot
 
 - Keep the production provider registry empty. The tenant allowlist and a server-side
   provider registration are both required. Removing either stops new requests and

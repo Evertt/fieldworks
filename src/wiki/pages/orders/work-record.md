@@ -119,6 +119,8 @@ verdicts.
 
 <HowItWorks />
 
+**Work report pilot.** During an assigned job, choose **Tell us what you did** and type or dictate a short explanation. Leave out names, addresses and confidential details. Only **Suggest wording** sends the screened explanation and app language to Anthropic. The check can miss private details. No equipment list or catalogue is sent. Check the completed work, apply the suggestion if useful, edit it and save the report as usual. Enter parts, time and follow-up work separately. You can always write the report yourself. The pilot counts requests and edits and times first reports without storing your words in the statistics.
+
 **Drafts in the local demo.** Use only fictional details. The assigned engineer can request a draft during a job with `proposeWorkPerformed`, an uncached POST. Generation is off by default. The local SHLTR demo requires `WORK_DRAFT_HAIKU_DEMO`, `DEMO_SIGN_IN`, an entry for SHLTR in `WORK_DRAFT_TENANTS` and a server API key. Each server process allows two concurrent requests and ten per minute per organization, with a limit of 60 attempts per demo process.
 
 Choosing **Suggest wording** sends the screened explanation (up to 2,000 characters), app language and matching choices to Anthropic. These can include up to 20 units (serial number and title) and 20 parts (name, SKU, measure and quantity rules), with temporary references. Without optional modules, only the explanation and language are needed. The screen cannot catch every private detail. If the service is unavailable or the input is unsafe, you can still write the report yourself. Asking for a draft does not save it, change stock or add an activity.

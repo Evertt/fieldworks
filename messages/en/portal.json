@@ -67,6 +67,7 @@
 	"portal_explain": "Tell us what you did",
 	"portal_explain_input": "Your explanation",
 	"portal_explain_hint": "Anthropic receives your explanation and matching equipment and parts.",
+	"portal_explain_pilot_hint": "When you request a suggestion, your explanation goes to Anthropic. Leave out names and addresses.",
 	"portal_explain_proposed": "For the work order",
 	"portal_explain_long": "The suggestion is too long. Copy the parts you want into the report below.",
 	"portal_explain_replace": "Replace report text",
