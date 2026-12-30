@@ -17,12 +17,19 @@ type Router = ReturnType<typeof roadRouter>;
 type Leg = NonNullable<Awaited<ReturnType<typeof journeyLegs>>>["outbound"];
 let shared: Router | undefined;
 
+/** The engineer simply gets no estimate, so only the log tells that the router is down. */
+const logFailure: Parameters<typeof roadRouter>[1] = (reason) => {
+	// The router's answer about a route, not a fault.
+	if (reason === "no-route" || reason === "ferry") return;
+	console.error("A road route couldn't be looked up:", reason);
+};
+
 function router() {
 	if (!VALHALLA_URL || !routing()) return;
 	const provider = { source: "valhalla", url: VALHALLA_URL } as const;
 	// Worker requests cannot share in-flight I/O. Node reuses the bounded business cache.
-	if (globalThis.durableRequests) return roadRouter(provider);
-	return (shared ??= roadRouter(provider));
+	if (globalThis.durableRequests) return roadRouter(provider, logFailure);
+	return (shared ??= roadRouter(provider, logFailure));
 }
 
 async function route(leg: Leg, lookup?: Router) {

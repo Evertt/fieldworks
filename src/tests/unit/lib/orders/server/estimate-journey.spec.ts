@@ -233,12 +233,14 @@ test("an unavailable road falls through to history, a pin moved while waiting di
 	const post = enable();
 	TRAVEL_HISTORY_TENANTS.push(org);
 	vi.spyOn(history, "historicalDistance").mockResolvedValue(21);
+	const logged = vi.spyOn(console, "error").mockReturnValue();
 	post.mockRejectedValueOnce(new Error("offline"));
 	expect((await estimate({ origin: depot })).outbound).toEqual({
 		metres: 21000,
 		seconds: null,
 		source: "history",
 	});
+	expect(logged).toHaveBeenCalledExactlyOnceWith("A road route couldn't be looked up:", "network");
 	post.mockImplementationOnce(async () => {
 		await rows("update customer_site set latitude=52.3 where id=?", [siteId]);
 		return Response.json({
