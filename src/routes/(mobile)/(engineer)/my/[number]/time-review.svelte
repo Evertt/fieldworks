@@ -7,18 +7,18 @@
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { formatKilometres, formatMinutes } from "#lib/i18n/index.ts";
-	import type { TimeCard } from "#lib/orders/components.ts";
-	import { previewLabour } from "#lib/orders/index.ts";
+	import { previewLabour, type TimeEntryDraft } from "#lib/orders/index.ts";
 
 	import { assistedTime } from "./assisted-time.svelte.ts";
 	let {
-		card,
+		entry,
 		active,
 		orderId,
 		existing,
 		canReview,
 	}: {
-		card: ReturnType<typeof TimeCard>;
+		/** The time card's, so its dialog can take the review over. */
+		entry: TimeEntryDraft;
 		active: boolean;
 		orderId: number;
 		existing: boolean;
@@ -30,16 +30,18 @@
 	let openBack = $state(false);
 	let added = $state(false);
 	let noOut = $state(false);
-	const review = $derived(card.summary());
+	const review = $derived(entry.review);
+	const travel = $derived(entry.travel);
+	const { outbound, back: home, trip } = $derived(travel);
 	const assisted = assistedTime({
 		orderId: () => orderId,
 		review: () => review?.token,
 		canSave: () => !needsInput,
 		saved: () => {
-			card.clearReview();
+			entry.clearReview();
 			toast.success(m.orders_time_saved());
 		},
-		discard: () => card.clearReview(),
+		discard: () => entry.clearReview(),
 	});
 	const fields = $derived(assisted.form.fields);
 	const locked = $derived(assisted.pending || assisted.uncertain());
@@ -49,7 +51,7 @@
 		openBack = false;
 		added = false;
 		noOut = false;
-		if (canReview) card.beginReview();
+		if (canReview) entry.beginReview();
 	}
 	watch(
 		() => active,
@@ -59,32 +61,32 @@
 		},
 	);
 	function manual() {
-		if (review) card.editReview(pause);
-		else card.add();
+		if (review) entry.editReview(pause);
+		else entry.add();
 	}
 	function open() {
 		if (!existing && canReview) {
 			begin();
-			if (card.summary()) return;
+			if (entry.review) return;
 		}
-		card.add();
+		entry.add();
 	}
 	const present = $derived(
 		!noOut &&
 			!!review &&
 			(added ||
-				review.unresolved ||
-				review.outward !== null ||
-				review.distance !== null ||
-				!!review.from ||
-				review.departed),
+				travel.unresolved ||
+				outbound.minutes !== null ||
+				outbound.distance !== null ||
+				!!outbound.name ||
+				travel.departed),
 	);
 	const work = $derived((review?.interval.duration ?? 0) - (pause ?? 0));
 	const needsInput = $derived(
 		!review ||
 			work <= 0 ||
-			(present && (review.distance === null || review.outward === null)) ||
-			(review.trip.on && (review.distanceBack === null || review.back === null)),
+			(present && (outbound.distance === null || outbound.minutes === null)) ||
+			(trip.on && (home.distance === null || home.minutes === null)),
 	);
 </script>
 
@@ -111,19 +113,23 @@
 			<input {...fields.travelToMinutes.as("number")} value={0} hidden />
 			<input {...fields.distanceTo.as("number")} value={0} hidden />
 		{/if}
-		{#if !r.trip.on}
+		{#if !trip.on}
 			<input {...fields.travelBackMinutes.as("number")} value={0} hidden />
 			<input {...fields.distanceBack.as("number")} value={0} hidden />
 		{/if}
-		{#if present && r.allocation}
-			<input {...fields.travelPolicy.as("hidden", r.allocation.travelPolicy)} />
-			{#if r.allocation.previousSiteId}
-				<input {...fields.previousSiteId.as("hidden", r.allocation.previousSiteId)} />
+		{#if present && travel.allocation}
+			<input {...fields.travelPolicy.as("hidden", travel.allocation.travelPolicy)} />
+			{#if travel.allocation.previousSiteId}
+				<input {...fields.previousSiteId.as("hidden", travel.allocation.previousSiteId)} />
 			{/if}
 		{/if}
-		{#if r.declaredReturn}<input {...fields.declaredReturn.as("hidden", r.declaredReturn)} />{/if}
-		{#if r.manualTo && present}<input {...fields.manualTo.as("hidden", r.manualTo)} />{/if}
-		{#if r.manualBack}<input {...fields.manualBack.as("hidden", r.manualBack)} />{/if}
+		{#if travel.declaredReturn}
+			<input {...fields.declaredReturn.as("hidden", travel.declaredReturn)} />
+		{/if}
+		{#if outbound.manualKey && present}
+			<input {...fields.manualTo.as("hidden", outbound.manualKey)} />
+		{/if}
+		{#if home.manualKey}<input {...fields.manualBack.as("hidden", home.manualKey)} />{/if}
 		<fieldset disabled={locked} class="min-w-0 space-y-3">
 			<div class="flex items-center justify-between gap-2">
 				<div class="font-semibold tabular-nums">
@@ -136,7 +142,7 @@
 					variant="ghost"
 					class="min-h-11 px-2 text-primary"
 					onclick={() => {
-						if (!card.untilNow()) manual();
+						if (!entry.untilNow()) manual();
 					}}>{m.orders_quick_until()}</Button
 				>
 			</div>
@@ -156,27 +162,20 @@
 							: m.orders_quick_no_break()}
 				</p>
 			</div>
-			{#if r.ride && r.distance === null}
+			{#if travel.ride && outbound.distance === null}
 				<Button
 					type="button"
 					class="h-auto min-h-11 whitespace-normal"
 					variant="outline"
 					onclick={() => {
-						r.rideTogether();
+						travel.rideTogether();
 						noOut = false;
-					}}
-					>{m.orders_time_ride({
-						worker: r.ride.worker,
-						time: formatMinutes(r.ride.travelToMinutes),
-					})}</Button
+					}}>{travel.ride}</Button
 				>
 			{/if}
 			{#snippet leg(back: boolean)}
-				{const minutes = $derived(back ? r.back : r.outward)}
-				{const distance = $derived(back ? r.distanceBack : r.distance)}
-				{const reason = $derived(back ? r.backHint : r.thereHint)}
-				{const entered = $derived(back ? r.backManual : r.thereManual)}
-				{const adjust = $derived(back ? r.setBack : r.setThere)}
+				{const side = $derived(back ? home : outbound)}
+				{const { minutes, distance, distanceHint: reason } = $derived(side)}
 				{const expanded = $derived(
 					(back ? openBack : openOut) || minutes === null || distance === null,
 				)}
@@ -193,22 +192,22 @@
 					>
 						<span
 							>{back
-								? r.to
-									? m.orders_route_back_to({ name: r.to })
+								? side.name
+									? m.orders_route_back_to({ name: side.name })
 									: m.orders_time_return()
-								: r.from
-									? m.orders_quick_from({ name: r.from })
+								: side.name
+									? m.orders_quick_from({ name: side.name })
 									: m.orders_quick_to()}
 							{#if !expanded}
 								· {formatMinutes(minutes ?? 0)} · {formatKilometres(distance ?? 0)}
-								{#if !back && r.matched}<span class="block text-muted-foreground"
-										>{m.portal_snapshots_match()}</span
+								{#if !back && travel.route?.source === "phone"}<span
+										class="block text-muted-foreground">{m.portal_snapshots_match()}</span
 									>{/if}
-								{#if reason || (back ? r.roadBack : r.roadTime)}<span
-										class="block text-muted-foreground">{reason ?? m.orders_route_estimate()}</span
+								{#if reason || side.estimated}<span class="block text-muted-foreground"
+										>{reason ?? m.orders_route_estimate()}</span
 									>
-								{:else if entered && distance === 0}<span class="block text-muted-foreground"
-										>{m.orders_quick_skipped()}</span
+								{:else if side.distanceTyped && distance === 0}<span
+										class="block text-muted-foreground">{m.orders_quick_skipped()}</span
 									>{/if}
 							{/if}</span
 						><PencilIcon class="shrink-0 text-primary" />
@@ -221,7 +220,7 @@
 							onvalue={(v) => {
 								if (back) openBack = true;
 								else openOut = true;
-								(back ? r.adjustBack : r.adjustThere)(v);
+								side.setMinutes(v);
 							}}
 							min={0}
 						/>
@@ -233,29 +232,32 @@
 							onvalue={(v) => {
 								if (back) openBack = true;
 								else openOut = true;
-								adjust(v);
+								side.setDistance(v);
 							}}
 							min={0}
 						/>
 					</div>
 					{#if distance === null}
-						<Button type="button" variant="outline" class="min-h-11" onclick={() => adjust(0)}
-							>{m.orders_quick_without()}</Button
+						<Button
+							type="button"
+							variant="outline"
+							class="min-h-11"
+							onclick={() => side.setDistance(0)}>{m.orders_quick_without()}</Button
 						>
 					{/if}
 				</div>
 			{/snippet}
 			{#if present}
 				{@render leg(false)}
-				{#if r.allocation?.message}<p class="font-medium">{r.allocation.message}</p>{/if}
-				{#if !r.outward && !r.distance}<Button
+				{#if travel.allocation?.message}<p class="font-medium">{travel.allocation.message}</p>{/if}
+				{#if !outbound.minutes && !outbound.distance}<Button
 						type="button"
 						variant="ghost"
 						class="min-h-11"
 						onclick={() => {
 							noOut = true;
-							r.adjustThere(0);
-							r.setThere(0);
+							outbound.setMinutes(0);
+							outbound.setDistance(0);
 						}}>{m.orders_quick_no_trip()}</Button
 					>{/if}
 			{:else}
@@ -272,22 +274,22 @@
 			{/if}
 			<div class="flex min-h-11 items-center justify-between gap-3">
 				<label for="{id}-return"
-					>{r.trip.on
+					>{trip.on
 						? m.orders_time_return()
-						: r.next
-							? m.orders_time_next({ customer: r.next })
+						: travel.itinerary?.nextCustomer
+							? m.orders_time_next({ customer: travel.itinerary.nextCustomer })
 							: m.orders_time_no_return()}</label
 				>
-				<Switch id="{id}-return" checked={r.trip.on} onCheckedChange={r.toggle} />
+				<Switch id="{id}-return" checked={trip.on} onCheckedChange={travel.setReturn} />
 			</div>
-			{#if r.trip.on}
+			{#if trip.on}
 				{@render leg(true)}
-				{#if r.copying}<p class="text-muted-foreground">{m.orders_time_copied()}</p>{/if}
+				{#if travel.copying}<p class="text-muted-foreground">{m.orders_time_copied()}</p>{/if}
 			{/if}
-			{#if r.travel}<p class="font-medium tabular-nums">
-					{m.orders_time_trip_total({ travel: r.travel })}
+			{#if travel.line}<p class="font-medium tabular-nums">
+					{m.orders_time_trip_total({ travel: travel.line })}
 				</p>{/if}
-			{#if r.byRoad}<a
+			{#if travel.byRoad}<a
 					class="text-xs text-muted-foreground underline"
 					href="https://www.openstreetmap.org/copyright"
 					target="_blank"

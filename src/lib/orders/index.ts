@@ -7,5 +7,6 @@ export { mayAddPhotos, photoFacts } from "./photos.ts";
 export * from "./list/orders-list.ts";
 export { type Journey, meetingSite } from "./time/journey.ts";
 export type { TravelDay } from "./time/return.ts";
+export type { TimeEntryDraft } from "./time/time-entry.svelte.ts";
 export * from "./time/time.ts";
 export * from "./types.ts";

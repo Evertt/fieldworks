@@ -318,7 +318,7 @@
 					{/if}
 					{#key [signing, me.noteOwner, data.noteOwner].join("/")}
 						<TimeReview
-							card={timeCard}
+							entry={timeCard.entry}
 							orderId={order.id}
 							existing={!!mine.length}
 							canReview={!!data.visit.timeReview && me.noteOwner === data.noteOwner}
