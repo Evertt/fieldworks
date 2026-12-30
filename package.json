@@ -110,6 +110,7 @@
 		"pdf-lib": "^1.17.1",
 		"playwright": "^1.60.0",
 		"runed": "0.37.1",
+		"saxes": "^6.0.0",
 		"shadcn-svelte": "^1.7.0",
 		"svelte": "^5.63.0",
 		"svelte-check": "4.8.2",

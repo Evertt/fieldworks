@@ -24,7 +24,7 @@
 <span
 	class={[
 		"flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg",
-		(Icon || brand.mark.tiled) &&
+		(Icon || "svg" in brand.mark) &&
 			(sidebar
 				? "bg-sidebar-primary text-sidebar-primary-foreground"
 				: "bg-primary text-primary-foreground"),
@@ -32,13 +32,12 @@
 >
 	{#if Icon}
 		<Icon class="size-4" />
-	{:else}
+	{:else if "svg" in brand.mark}
 		<!-- Only shapes and plain colours, checked by scripts/brand.ts. -->
-		<span
-			aria-hidden="true"
-			class={["[&>svg]:size-full", brand.mark.tiled ? "size-4" : "size-full"]}
-		>
+		<span aria-hidden="true" class="size-4 [&>svg]:size-full">
 			{@html brand.mark.svg}
 		</span>
+	{:else}
+		<img class="size-full" alt="" src={brand.mark.src} />
 	{/if}
 </span>

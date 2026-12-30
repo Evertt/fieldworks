@@ -1,7 +1,10 @@
 import { brand } from "#lib/brand.ts";
 
 /** The same checked drawing on the server and in the mobile app's first frame. */
-export const splashMark = `<div class="splash-logo${brand.mark.tiled ? " tiled" : ""}">${brand.mark.svg}</div>`;
+export const splashMark =
+	"svg" in brand.mark
+		? `<div class="splash-logo tiled">${brand.mark.svg}</div>`
+		: `<img class="splash-logo" alt="" src="${brand.mark.src}" />`;
 
 /**
  * Ends the splash screen of a full page load (`app.html`) once the app is interactive: the root

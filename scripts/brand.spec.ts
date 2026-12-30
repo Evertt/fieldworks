@@ -140,27 +140,52 @@ test.each([
 	else expect(acme).toThrow("expected a square drawing");
 });
 
+const drawing = (content: string) =>
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${content}</svg>`;
+
 test.each([
 	"<script>alert(1)</script>",
 	'<path onload="alert(1)"/>',
-	'<use href="https://example.com/image"/>',
-	'<path fill="url(https://example.com/image)"/>',
+	'<use href="#shape"/>',
+	'<path fill="url(#a)"/>',
 	'<path fill="u&#114;l(#a)"/>',
 	'<path id="splash"/>',
 	'<path style="fill:red"/>',
 	"<foreignObject/>",
-])("refuses %s in either drawing", (content) => {
-	for (const image of ["mark.svg", "icon.svg"]) {
-		writeFileSync(file(image), `<svg viewBox="0 0 64 64">${content}</svg>`);
-		expect(acme).toThrow(`${image}: expected only SVG shapes`);
-	}
+])("refuses %s in an inline mark", (content) => {
+	writeFileSync(file("mark.svg"), drawing(`<g fill="currentColor">${content}</g>`));
+	expect(acme).toThrow("mark.svg: expected only SVG shapes");
 });
 
-test("only a currentColor mark gets the theme's tile", () => {
-	expect(publicBrand(readBrand(root, "fieldworks")).mark.tiled).toBe(true);
+test.each([
+	["<script/>", "remove <script>"],
+	['<path onload="alert(1)"/>', "remove the event handler onload"],
+	["<foreignObject/>", "remove <foreignObject>"],
+	['<use xlink:href="other.svg#shape"/>', "references"],
+	['<image href="https://example.com/image"/>', "references"],
+	['<path fill="u&#114;l(//example.com/icon)"/>', "references"],
+	['<style>.shape { fill: url("#a"); stroke: url( /other.svg ) }</style>', "references"],
+	["<style>.shape { fill: u\\72l(other.svg) }</style>", "references"],
+	['<style>@import "external.css";</style>', "references"],
+])("refuses %s in the favicon", (content, message) => {
+	writeFileSync(file("icon.svg"), drawing(content));
+	expect(acme).toThrow(`icon.svg: ${message}`);
+});
+
+test("only a currentColor mark is inline. A full-colour image keeps its own ids and styles", () => {
+	expect(publicBrand(readBrand(root, "fieldworks")).mark).toEqual({
+		svg: readFileSync(join(root, "brands/fieldworks/mark.svg"), "utf8").trim(),
+	});
+	const svg = drawing(`
+		<defs><clipPath id="clip"><circle r="30"/></clipPath></defs>
+		<style>.shape { clip-path: url('#clip') }</style>
+		<path class="shape" id="shape" fill="red"/>
+		<use href="#shape"/>
+		<image href="data:image/png;base64,AAAA"/>
+	`);
+	for (const image of ["icon.svg", "mark.svg"]) writeFileSync(file(image), svg);
 	expect(publicBrand(acme()).mark).toEqual({
-		svg: readFileSync(file("mark.svg"), "utf8").trim(),
-		tiled: false,
+		src: `data:image/svg+xml,${encodeURIComponent(svg)}`,
 	});
 });
 

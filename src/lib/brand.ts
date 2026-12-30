@@ -11,8 +11,8 @@ export interface Brand {
 	/** Its folder's name. */
 	id: string;
 	name: string;
-	/** The checked inline drawing. A currentColor mark goes inside the theme's tile. */
-	mark: { svg: string; tiled: boolean };
+	/** Only a currentColor mark is inline. A full-colour mark is a self-contained image. */
+	mark: { svg: string } | { src: string };
 	/** Who its mail is from, unless `MAIL_FROM` says so. */
 	mailFrom: string;
 	/** The themes it offers; `brand` is its own (`theme`). */

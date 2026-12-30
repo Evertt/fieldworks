@@ -99,8 +99,11 @@ brands/acme/
   a new theme would otherwise be a change to `src/lib/themes/`, in public. The theme switcher hides
   when there is one theme.
 - **The mark** stands in the theme's coloured tile if it's drawn in `currentColor`, as Fieldworks' is. One with
-  colours of its own fills the square itself. Both drawings use only simple shapes and groups, with
-  presentation attributes and no ids, styles, scripts or references.
+  colours of its own fills the square as an image (a data URL), so its gradients, styles and ids
+  stay inside the image. Only the inline `currentColor` mark needs simple shapes and groups without
+  ids, styles or links. The favicon can have gradients and styles too. It is also served as a
+  document, so its SVG must have no scripts, event handlers, `foreignObject` or external references
+  (only `#…` and `data:image/…`).
 - **The web manifest** uses `themeColor` from `brand.json` (six hex digits after `#`) and a white
   background. A single browser colour belongs to the brand even when the app offers several themes.
   `scripts/brand-icons.ts` copies `static/` and adds the manifest, the three PNGs and `icon.svg` as
