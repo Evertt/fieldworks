@@ -11,6 +11,7 @@
 	import { keepPush } from "#lib/notifications/push.ts";
 	import AppToaster from "#lib/shells/app-toaster.svelte";
 	import { dismissSplash } from "#lib/splash.ts";
+	import { parseTheme } from "#lib/themes/index.ts";
 	import ThemeProvider from "#lib/themes/theme-provider.svelte";
 	import { getMode, getTheme } from "#lib/themes/theme.remote.ts";
 	import { keepTimeZone } from "#lib/time-zone.ts";
@@ -65,7 +66,7 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<ThemeProvider name={await getTheme()} mode={await getMode()}>
+<ThemeProvider name={parseTheme(await getTheme())} mode={await getMode()}>
 	<!-- While a navigation waits for the next page's data (SvelteKit keeps `navigating` set until its
 		remote queries have answered). -->
 	<ProgressBar

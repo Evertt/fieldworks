@@ -2,20 +2,20 @@
 	@component
 	Chooses the theme: a button with its name and a menu, or with `submenu` a "Theme" item to put in
 	another dropdown menu, its choices beside it, or with `submenu="below"` under it, over the menu
-	(the engineer portal's header menu, narrow on a phone).
+	(the engineer portal's header menu, narrow on a phone). Nothing where the brand has one theme.
 -->
 <script lang="ts">
 	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 	import PaletteIcon from "@lucide/svelte/icons/palette";
 
-	import { type ThemeName, themeNames, themes } from "./index.ts";
+	import { parseTheme, type ThemeName, themeNames, themes } from "./index.ts";
 	import { getTheme, setTheme } from "./theme.remote.ts";
 
 	let { submenu = false }: { submenu?: boolean | "below" } = $props();
 
 	const below = $derived(submenu === "below");
 
-	const current = $derived(await getTheme());
+	const current = $derived(parseTheme(await getTheme()));
 
 	async function select(name: ThemeName) {
 		// Show the new theme right away rather than after the cookie round trip.
@@ -39,7 +39,9 @@
 	</DropdownMenu.RadioGroup>
 {/snippet}
 
-{#if submenu}
+{#if themeNames.length === 1}
+	<!-- Nothing to choose. -->
+{:else if submenu}
 	<DropdownMenu.Sub>
 		<DropdownMenu.SubTrigger>
 			<PaletteIcon />

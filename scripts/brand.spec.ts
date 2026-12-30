@@ -101,6 +101,11 @@ test("takes colours only in theme.json, one at least", () => {
 	expect(acme).toThrow("at least one colour");
 });
 
+test("wants a dark colour for every light one", () => {
+	change({ darkVars: { "--primary": "#fff" } }, "theme.json");
+	expect(acme).toThrow("expected darkVars to have every colour that vars has");
+});
+
 test("wants theme.json exactly when the brand offers its own theme", () => {
 	change({ themes: ["neutral"], defaultTheme: "neutral" });
 	expect(acme).toThrow("theme.json: isn't used");

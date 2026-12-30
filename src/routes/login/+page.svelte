@@ -6,7 +6,7 @@
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 
-	import { brand } from "#lib/brand.ts";
+	import { brand, hasWiki } from "#lib/brand.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import PublicShell from "#lib/shells/public-shell.svelte";
 
@@ -86,8 +86,8 @@
 	{/if}
 
 	<!-- The public wiki (`/wiki`) shows what the app does before anyone signs in; the mobile app
-		doesn't bundle it. -->
-	{#if !__MOBILE_BACKEND__}
+		doesn't bundle it, and another brand doesn't show it. -->
+	{#if hasWiki && !__MOBILE_BACKEND__}
 		<p class="text-center text-sm">
 			<a
 				href="/wiki"

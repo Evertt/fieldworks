@@ -7,7 +7,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { shells } from "#lib/auth/shells.ts";
 import { moduleIds } from "#lib/modules/ids.ts";
-import { themeNames } from "#lib/themes/index.ts";
+import { builtInThemes } from "#lib/themes/built-in.ts";
 import { coreDomains, wikiPages, type Coverage } from "#wiki/pages.ts";
 
 /** Every module, core domain, shell and theme the wiki must cover. */
@@ -15,7 +15,7 @@ const expectedKeys = (): Coverage[] => [
 	...moduleIds.map((id) => `module:${id}` as const),
 	...coreDomains.map((name) => `domain:${name}` as const),
 	...Object.keys(shells).map((name) => `shell:${name}` as Coverage),
-	...themeNames.map((name) => `theme:${name}` as const),
+	...Object.keys(builtInThemes).map((name) => `theme:${name}` as const),
 ];
 
 /** The expected keys that no page covers. */

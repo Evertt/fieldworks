@@ -1,19 +1,28 @@
-import { builtInThemes } from "./built-in.ts";
+import { brand } from "#lib/brand.ts";
+
+import { type BuiltInTheme, builtInThemes } from "./built-in.ts";
 import type { Theme } from "./types.ts";
 
-/** The themes one can choose. */
-export const themes = builtInThemes;
+/** One of the app's own themes, or the brand's (`theme.json` in its folder). */
+export type ThemeName = BuiltInTheme | "brand";
 
-export type ThemeName = keyof typeof themes;
+/** The themes to choose from: what the brand of this build offers, in its order. */
+export const themeNames = brand.themes as [ThemeName, ...ThemeName[]];
 
-export const themeNames = Object.keys(themes) as [ThemeName, ...ThemeName[]];
+/** Those themes. Only the names in `themeNames` are in it: `parseTheme()` takes any other to the default. */
+export const themes = Object.fromEntries(
+	themeNames.map((name) => [name, name === "brand" ? brand.theme : builtInThemes[name]]),
+) as Record<ThemeName, Theme>;
 
 export const THEME_COOKIE = "theme";
 
 /** The theme of whoever hasn't chosen one. */
-export const DEFAULT_THEME: ThemeName = "lagoon";
+export const DEFAULT_THEME: ThemeName = brand.defaultTheme;
 
-/** The theme stored in the cookie, falling back to the default. */
+/**
+ * The theme `value` names, or the default if this build has no such theme: a cookie from before it
+ * was taken away, or in an installed app the answer of a server that is newer than the app.
+ */
 export const parseTheme = (value: string | undefined): ThemeName =>
 	themeNames.find((name) => name === value) ?? DEFAULT_THEME;
 
@@ -37,7 +46,7 @@ const declarations = (vars: Record<string, string>) =>
  * preview a theme (like the switcher's swatches); `:root` raises specificity so the page's theme
  * wins over the defaults in `layout.css`. Dark variables apply under the `.dark` class.
  */
-export const themeStylesheet = Object.entries(themes as Record<ThemeName, Theme>)
+export const themeStylesheet = Object.entries(themes)
 	.flatMap(([name, theme]) => [
 		theme.vars &&
 			`:root[data-theme="${name}"], [data-theme="${name}"] { ${declarations(theme.vars)} }`,

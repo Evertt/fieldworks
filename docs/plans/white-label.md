@@ -88,7 +88,7 @@ brands/acme/
 {
 	"label": "Acme",
 	"vars": { "--primary": "oklch(0.55 0.2 30)", "--primary-foreground": "oklch(0.98 0.01 30)" },
-	"darkVars": { "--primary": "oklch(0.68 0.17 30)" }
+	"darkVars": { "--primary": "oklch(0.72 0.16 40)", "--primary-foreground": "oklch(0.2 0.04 30)" }
 }
 ```
 
