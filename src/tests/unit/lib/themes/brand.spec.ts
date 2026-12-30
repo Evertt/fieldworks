@@ -45,7 +45,7 @@ test("the page gets the brand's colours, and none of a theme it doesn't offer", 
 	expect(themeStylesheet).not.toContain("lagoon");
 });
 
-test("another brand has no wiki", async () => {
+test("a build without the wiki answers 404 there", async () => {
 	const { load } = await import("#routes/(wiki)/wiki/+layout.ts");
 	expect(load).toThrow(expect.objectContaining({ status: 404 }));
 });

@@ -27,11 +27,14 @@
 	<DropdownMenu.RadioGroup value={current} onValueChange={(value) => select(value as ThemeName)}>
 		{#each themeNames as name (name)}
 			<DropdownMenu.RadioItem value={name}>
-				<!-- A swatch rendered in the theme itself, via its scoped variables. -->
-				<span data-theme={name} class="flex overflow-hidden rounded-sm border">
-					<span class="size-3 bg-primary"></span>
-					<span class="size-3 bg-sidebar"></span>
-					<span class="size-3 bg-background"></span>
+				<!-- A swatch rendered in the theme itself, via its scoped variables: over the base ones, not the
+					page's, for a brand's theme that doesn't set them all. -->
+				<span data-theme="neutral" class="contents">
+					<span data-theme={name} class="flex overflow-hidden rounded-sm border">
+						<span class="size-3 bg-primary"></span>
+						<span class="size-3 bg-sidebar"></span>
+						<span class="size-3 bg-background"></span>
+					</span>
 				</span>
 				{themes[name].label}
 			</DropdownMenu.RadioItem>

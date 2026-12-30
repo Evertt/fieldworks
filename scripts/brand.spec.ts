@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 
-import { brand } from "#lib/brand.ts";
+import { brand, hasWiki } from "#lib/brand.ts";
 import { builtInThemes } from "#lib/themes/built-in.ts";
 
 import { chosenBrand, publicBrand, readBrand } from "./brand.ts";
@@ -40,6 +40,10 @@ test("Fieldworks offers every theme of the app, and is what's built unless told 
 	});
 	expect(fieldworks.themes).toEqual(Object.keys(builtInThemes));
 	expect(brand).toEqual(publicBrand(chosenBrand(repository)));
+});
+
+test("only Fieldworks shows the wiki", () => {
+	expect(hasWiki).toBe(brand.id === "fieldworks");
 });
 
 test("the example brand has colours of its own, and the pages don't learn its server", () => {
