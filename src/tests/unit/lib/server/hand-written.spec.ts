@@ -161,7 +161,6 @@ describe("refusals", () => {
 			"src/lib/engineers/form/account.remote.ts",
 			"src/lib/equipment/equipment.remote.ts",
 			"src/lib/orders/detail/acceptance.remote.ts",
-			"src/lib/orders/order.remote.ts",
 			"src/modules/materials/detail/stock.remote.ts",
 			"src/modules/materials/material.remote.ts",
 			"src/modules/partner-programme/partners.remote.ts",
