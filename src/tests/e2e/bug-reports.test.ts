@@ -188,6 +188,26 @@ describe("the record button", () => {
 		await menu.getByRole("menuitem", { name: "Report a problem" }).waitFor(step);
 		await page.keyboard.press("Escape");
 	});
+
+	test.each([
+		{ role: "engineer", home: "/my", from: "/my" },
+		{ role: "planner", home: "/planner", from: "/planner/more" },
+	] as const)("stays on the $role's scanner, and survives a reload there", async (shell) => {
+		const page = await pageOf(users[shell.role], shell.from);
+		const menu = await openFieldMenu(page);
+		await menu.getByRole("menuitem", { name: "Report a problem" }).click(step);
+		await inPhase(page, "recording");
+		// By key: the toast may lie over the link.
+		await page.locator(`a[href$="${shell.home}/scan"]`).first().press("Enter", step);
+		const scanner = page.getByRole("dialog", { name: "Scan a QR code" });
+		await scanner.locator('[data-slot="bug-report-button"][data-phase="recording"]').waitFor(step);
+
+		await page.reload();
+		await hydrated(page);
+		const review = page.locator('[data-slot="bug-report-review"]');
+		await review.getByRole("button", { name: "Discard" }).click(step);
+		await recordButton(page).waitFor({ state: "detached", ...step });
+	});
 });
 
 describe("the developers' pages", () => {

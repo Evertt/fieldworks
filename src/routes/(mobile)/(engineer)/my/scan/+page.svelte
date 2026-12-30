@@ -23,4 +23,5 @@
 <QrScanner
 	unitPath={(serial) => resolve("/(mobile)/(engineer)/my/equipment/[serial]", { serial })}
 	onclose={leave}
+	reports
 />
