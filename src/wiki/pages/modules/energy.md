@@ -87,7 +87,7 @@ a door still open since last week does.
 
 Each batch announces its readings as `energy_reading`, a **live type** in the manifest: it is never
 logged, but it keeps the open pages live. The manifest also names the order types an alert makes
-(`orderTypes: ["repair", "survey"]`) and the customer-portal entry (`portal`). The module
+(`orderTypes: ["repair", "survey"]`) and the customer-portal entry (`customer`). The module
 contributes `simulation.run` (a simulation of P1 meters and door sensors for the demo),
 `customers.removingSite`, `notifications.rules` and `access.rules`, and declares the `energy.door`
 slot that docks fills.

@@ -13,7 +13,11 @@ import {
 const walk = (...paths: string[]) =>
 	paths.reduce<StackEntry[]>(
 		(stack, path, i) =>
-			opened(stack, { index: 10 + i, path, isRoot: ["/my", "/hours"].includes(path) }),
+			opened(stack, {
+				index: 10 + i,
+				path,
+				isRoot: ["/my", "/hours", "/portal", "/portal/scan", "/planner/more"].includes(path),
+			}),
 		[],
 	);
 
@@ -26,6 +30,23 @@ describe("the app's stack of pages", () => {
 
 	it("has nothing under a page the app was opened with", () => {
 		expect(walk("/my/1")[0].depth).toBe(0);
+	});
+
+	it.each([
+		["/portal", "/portal/orders/1"],
+		["/portal/scan", "/portal/equipment/2"],
+		["/my", "/my/1"],
+		["/planner/more", "/customers"],
+	])("Back returns to %s from %s unless opened directly", (from, detail) => {
+		const stack = walk(from, detail);
+		expect(stepsBack(stack, 11)).toBe(1);
+		expect(stepsBack(walk(detail), 10)).toBeUndefined();
+	});
+
+	it("a new tab starts its own stack even after following a notification", () => {
+		const stack = walk("/portal", "/portal/orders/1", "/portal/scan", "/portal/equipment/2");
+		expect(stepsBack(stack, 13)).toBe(1);
+		expect(stepsBack(stack, 12)).toBeUndefined();
 	});
 
 	it("isn't deeper for the same page with another filter", () => {

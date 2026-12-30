@@ -133,8 +133,8 @@ and the office on its page, with the same card. A new entry starts with the mome
 dispatch assistant's: fixed code reckons the facts (the median hours per unit, the price through
 `priceOrders()`, a missing sign-off), modules add what they found through `orders.findings` (the
 checklists module its rejected points), and with `ANTHROPIC_API_KEY` set Claude reads the notes and
-findings as data and writes the verdict, the reasons and the follow-up. Without a key the rules
-answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
+findings as data and writes the verdict, the reasons and the follow-up. Without a key, and for
+five minutes after a failed call, the rules answer alone. `createFollowUpOrder()` makes the follow-up through `createOrders()`, which logs it.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={418}><code>readWorkRecord()</code></SourceLink>

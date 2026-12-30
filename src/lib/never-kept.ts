@@ -4,6 +4,8 @@
  * besides those only one of them does.
  */
 
+import { isDownloadPageSize } from "./list-download.ts";
+
 const names = new Set([
 	/** Offers are only good for the moment they're asked for. */
 	"getOpenOffers",
@@ -13,19 +15,13 @@ const names = new Set([
 	"getPositions",
 ]);
 
-/**
- * How many rows a page of all a list's rows has, when it's downloaded as a spreadsheet: more than a
- * page of any table, so it's also how such a query is told apart.
- */
-export const SHEET_PAGE = 500;
-
-/** Whether a query's payload (SvelteKit's: devalue's text in URL-safe base64) asks for such a page. */
+/** Decode SvelteKit's query payload (devalue's text in URL-safe base64). */
 function isSheetPage(payload: string) {
 	try {
 		const values = JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/"))) as unknown[];
 		// A list of values that refer to each other by index, the query itself first.
 		const at = (values[0] as { pageSize?: number }).pageSize;
-		return at !== undefined && values[at] === SHEET_PAGE;
+		return at !== undefined && isDownloadPageSize(values[at]);
 	} catch {
 		return false;
 	}

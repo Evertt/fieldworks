@@ -1,6 +1,4 @@
-import { getRequestEvent } from "$app/server";
 import { invalid } from "@sveltejs/kit";
-import { isAPIError } from "better-auth/api";
 import { and, asc, eq, not, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import * as v from "valibot";
@@ -20,7 +18,7 @@ import { label } from "#lib/i18n/index.ts";
 import { email } from "#lib/schema.ts";
 import { visible } from "#lib/server/access/index.ts";
 import { recordActivityAfter, type Subject } from "#lib/server/activity/index.ts";
-import { auth, currentTenant, inTenant, idInTenant } from "#lib/server/auth/index.ts";
+import { asUser, auth, currentTenant, inTenant, idInTenant } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { invitation, member, user } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
@@ -171,21 +169,6 @@ async function findInvitation(id: string) {
 	);
 }
 
-/**
- * Runs one of better-auth's organization endpoints as the signed-in user. It checks permissions
- * again; what it refuses is shown in the form.
- */
-async function asUser<T>(call: (headers: Headers) => Promise<T>) {
-	try {
-		return await call(getRequestEvent().request.headers);
-	} catch (e) {
-		// better-auth's own messages are in English.
-		if (isAPIError(e) && e.statusCode < 500)
-			throw new Refused(e.message || m.settings_not_possible());
-		throw e;
-	}
-}
-
 export const changeRole = forManagers.form(
 	v.object({ memberId: v.string(), role: v.picklist(teamRoles) }),
 	async ({ memberId, role }) => {
@@ -193,8 +176,9 @@ export const changeRole = forManagers.form(
 		const refusal = roleChangeRefusal(await memberChange(memberId), role);
 		if (refusal) throw new Refused(refusal);
 		const { subject, role: before } = await memberSubject(memberId);
-		await asUser((headers) =>
-			auth.api.updateMemberRole({ body: { memberId, role, organizationId }, headers }),
+		await asUser(
+			(headers) => auth.api.updateMemberRole({ body: { memberId, role, organizationId }, headers }),
+			m.settings_not_possible,
 		);
 		await recordActivityAfter({
 			action: "updated",
@@ -213,8 +197,9 @@ export const removeMember = forManagers.form(v.object({ id: v.string() }), async
 	const { subject } = await memberSubject(id);
 	// The removed user's next request finds them in another of their organizations, or not a member
 	// of any (see `loadTenant`).
-	await asUser((headers) =>
-		auth.api.removeMember({ body: { memberIdOrEmail: id, organizationId }, headers }),
+	await asUser(
+		(headers) => auth.api.removeMember({ body: { memberIdOrEmail: id, organizationId }, headers }),
+		m.settings_not_possible,
 	);
 	await recordActivityAfter({ action: "removed", subject });
 	void getMembers().refresh();
@@ -243,11 +228,13 @@ export const invite = forManagers.form(
 		if (pending.some((i) => invitationState(i) === "pending")) {
 			invalid(issue.email(m.settings_already_invited({ email })));
 		}
-		const sent = await asUser((headers) =>
-			auth.api.createInvitation({
-				body: { email, role, organizationId: tenant.organizationId },
-				headers,
-			}),
+		const sent = await asUser(
+			(headers) =>
+				auth.api.createInvitation({
+					body: { email, role, organizationId: tenant.organizationId },
+					headers,
+				}),
+			m.settings_not_possible,
 		);
 		await recordActivityAfter({
 			action: "sent",
@@ -276,7 +263,7 @@ export const resendInvitation = forManagers.form(v.object({ id: v.string() }), a
 		// An expired one can't be extended: replace it.
 		await auth.api.cancelInvitation({ body: { invitationId: id }, headers });
 		return auth.api.createInvitation({ body, headers });
-	});
+	}, m.settings_not_possible);
 	await recordActivityAfter({
 		action: "resent",
 		subject: invitationSubject(found),
@@ -288,7 +275,10 @@ export const resendInvitation = forManagers.form(v.object({ id: v.string() }), a
 
 export const cancelInvitation = forManagers.form(v.object({ id: v.string() }), async ({ id }) => {
 	const found = await findInvitation(id);
-	await asUser((headers) => auth.api.cancelInvitation({ body: { invitationId: id }, headers }));
+	await asUser(
+		(headers) => auth.api.cancelInvitation({ body: { invitationId: id }, headers }),
+		m.settings_not_possible,
+	);
 	await recordActivityAfter({ action: "cancelled", subject: invitationSubject(found) });
 	void getMembers().refresh();
 });

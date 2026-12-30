@@ -8,8 +8,8 @@ import {
 } from "#lib/orders/documents/documents.remote.ts";
 import { getOrder, createOrder, updateOrder } from "#lib/orders/order.remote.ts";
 import { demoPdf } from "#lib/server/db/seed/documents.ts";
-import { getPortalOrder } from "#routes/(customer)/portal/client.remote.ts";
-import { getMyOrder } from "#routes/(field)/my/portal.remote.ts";
+import { getPortalOrder } from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
+import { getMyOrder } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import { GET } from "#routes/documents/order/[id]/+server.ts";
 import { versionOf } from "#unit/lib/server/activity/version.test-support.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";

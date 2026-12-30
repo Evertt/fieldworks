@@ -154,14 +154,14 @@ export function checkModules(
 		for (const key of module.declaredPages ?? []) {
 			problems.push(
 				`${where}/module.ts: ${key}: is where routes/ has the page now (routes/${MODULE_PAGES.home}, ` +
-					`routes/${MODULE_PAGES.settings}, routes/${MODULE_PAGES.portal}, ` +
-					`routes/${MODULE_PAGES.field}), so drop it.`,
+					`routes/${MODULE_PAGES.settings}, routes/${MODULE_PAGES.customer}, ` +
+					`routes/${MODULE_PAGES.engineer}), so drop it.`,
 			);
 		}
 		// A page in a portal has its entry in that portal's navigation, and the other way round.
 		for (const [key, portal, declared] of [
-			["portal", "the customer portal", module.declaresPortal],
-			["field", "the engineer portal", module.declaresField],
+			["customer", "the customer portal", module.declaresCustomer],
+			["engineer", "the engineer portal", module.declaresEngineer],
 		] as const) {
 			const hasPage = module.routeFiles.includes(MODULE_PAGES[key]);
 			if (hasPage && !declared) {

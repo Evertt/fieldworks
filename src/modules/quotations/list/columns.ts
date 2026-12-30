@@ -1,9 +1,9 @@
 import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
-import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import { CustomerLink } from "#lib/customers/components.ts";
+import { customerColumn } from "#lib/customers/index.ts";
 
 import { stateNames } from "../display.ts";
 import QuotationLink from "./quotation-link.svelte";
@@ -18,11 +18,9 @@ export const columns = withListColumns(quotationsList, {
 		meta: { label: m.quotations_offer },
 	}),
 	title: column.accessor("title", { meta: { card: "plain", label: m.quotations_name } }),
-	customer: column.accessor((row) => row.customer.name, {
-		id: "customer",
-		getGroupingValue: (row) => row.customer.code,
-		cell: ({ row }) => renderComponent(CustomerLink, { ...row.original.customer, withCode: true }),
-		meta: { sheet: [customerCode], card: "plain", label: m.orders_customer },
+	customer: customerColumn(column, {
+		label: m.orders_customer,
+		cell: ({ code, name }) => renderComponent(CustomerLink, { code, name, withCode: true }),
 	}),
 	state: column.enum("state", {
 		id: "state",

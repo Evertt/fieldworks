@@ -31,6 +31,7 @@ import { urlGrammar } from "#lib/components/data-table/server-table.svelte.ts";
 import { createAppColumnHelper, createAppTable } from "#lib/components/data-table/table.svelte.ts";
 import { parseTableUrl, type TableUrlState } from "#lib/components/data-table/url-state.ts";
 import { tableUrlSpec } from "#lib/components/data-table/url-sync.svelte.ts";
+import { downloadPage, SHEET_PAGE } from "#lib/list-download.ts";
 import { orderPriorities, orderStatuses, orderTypes } from "#lib/models.ts";
 import { at, freezeNow } from "#unit/temporal-support.ts";
 
@@ -374,6 +375,14 @@ describe("the query schema", () => {
 		expect(accepts({ ...canonical, group: "status" })).toBe(true);
 		expect(accepts({ ...canonical, group: "number" })).toBe(false);
 		expect(accepts({ ...canonical, group: undefined })).toBe(false);
+	});
+
+	test("reserves the spreadsheet size for downloads on server lists only", () => {
+		const def = { columns: ordersList.columns, defaults: { pageSize: SHEET_PAGE } };
+		expect(() => defineList(def)).toThrow(/reserve pageSize 500 for spreadsheet downloads/);
+		expect(() => defineList({ ...def, mode: "server" })).toThrow(/spreadsheet downloads/);
+		expect(defineList({ ...def, mode: "client" }).pageSize).toBe(SHEET_PAGE);
+		expect(accepts(downloadPage(canonical, 1))).toBe(true);
 	});
 
 	test("rejects pages and page sizes out of range", () => {

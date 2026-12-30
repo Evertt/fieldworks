@@ -27,7 +27,7 @@
 			root.toggleAttribute(
 				"data-compact-header",
 				next.small &&
-					!document.querySelector("[data-app-bar-back], [data-phone-header] [data-back]"),
+					!document.querySelector(":is([data-app-bar], [data-phone-header]) [data-back]"),
 			);
 		}
 		now = next;

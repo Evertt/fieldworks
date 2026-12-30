@@ -207,16 +207,20 @@ const folders = (dir: string) =>
 				.toSorted(byName)
 		: [];
 
-/**
- * The extension points declared in `src/lib/<domain>/extensions.ts` (owned by the domain) and
- * `src/modules/<id>/api/extensions.ts` (owned by the module), in file order.
- */
+/** Shells keep the point ids that modules already contribute to. */
+export const shellPoints = [
+	{ owner: "client", file: "src/lib/shells/customer/extensions.ts" },
+	{ owner: "portal", file: "src/lib/shells/engineer/extensions.ts" },
+];
+
+/** The extension points of core domains, shells and module APIs, in file order. */
 export function findPoints(root: string): ExtensionPoint[] {
 	const files = [
 		...folders(join(root, "src/lib")).map((owner) => ({
 			owner,
 			file: `src/lib/${owner}/extensions.ts`,
 		})),
+		...shellPoints,
 		...folders(join(root, "src/modules")).map((owner) => ({
 			owner,
 			file: `src/modules/${owner}/api/extensions.ts`,

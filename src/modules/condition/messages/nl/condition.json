@@ -87,8 +87,8 @@
 	"condition_component_remove_title": "{name} verwijderen?",
 	"condition_component_remove_description": "De condities ervan gaan mee; die van het apparaat blijven.",
 	"condition_component_removed_toast": "Onderdeel verwijderd",
-	"condition_component_move_up": "Omhoog",
-	"condition_component_move_down": "Omlaag",
+	"condition_component_move_up": "{name} ({number}) omhoog",
+	"condition_component_move_down": "{name} ({number}) omlaag",
 	"condition_component_actions": "Acties voor {name}",
 	"condition_component_points": [
 		{

@@ -1,8 +1,8 @@
 /**
  * The engineer portal on a desk's screen: shown in a phone (`phone-frame.svelte`), with what's
  * fixed in it (menus, notifications) kept inside the phone's screen; on a phone's screen no frame,
- * the portal is the page, its header with room for the engineer's name. And signing out of the
- * portal, from the header's menu.
+ * the portal is the page, its app bar with room for the page's title. And signing out of the
+ * portal, from the app bar's menu.
  */
 import type { Locator, Page } from "playwright";
 import { describe, expect, test } from "vite-plus/test";
@@ -39,8 +39,8 @@ describe("the engineer portal on a desk's screen", () => {
 		expect(phone.width / phone.height).toBeCloseTo(390 / 844, 2);
 		const viewport = page.viewportSize()!;
 		expect(Math.abs(phone.x + phone.width / 2 - viewport.width / 2)).toBeLessThan(2);
-		// The portal's header and work are in the screen, which scrolls, not the page.
-		expect(await inside(page.locator("header"), screen(page))).toBe(true);
+		// The portal's app bar and work are in the screen, which scrolls, not the page.
+		expect(await inside(page.locator("[data-app-bar]"), screen(page))).toBe(true);
 		expect(await inside(page.locator("main [data-order]").first(), screen(page))).toBe(true);
 		expect(
 			await page.evaluate(
@@ -91,7 +91,28 @@ describe("the engineer portal on a desk's screen", () => {
 		await expect.poll(clearOfTabs).toBe(true);
 		// Pointed at, it stays while the window becomes a phone's, where it's at the window's foot.
 		await toast.hover();
-		await onPhone(page, () => expect.poll(clearOfTabs).toBe(true));
+		await onPhone(page, async () => {
+			await expect.poll(clearOfTabs).toBe(true);
+			// The bundled apps set data-app. Their dismiss control belongs inside the toast,
+			// with a full tap target even when the message only takes one line.
+			const close = toast.locator("[data-close-button]");
+			try {
+				for (const [platform, size] of [
+					["ios", 44],
+					["android", 48],
+				] as const) {
+					await page.evaluate((name) => {
+						document.documentElement.dataset.app = name;
+					}, platform);
+					await expect.poll(() => inside(close, toast)).toBe(true);
+					const { width, height } = await box(close);
+					expect(Math.min(width, height)).toBeGreaterThanOrEqual(size);
+					expect(await clearOfTabs()).toBe(true);
+				}
+			} finally {
+				await page.evaluate(() => delete document.documentElement.dataset.app);
+			}
+		});
 		await app.toast("Note added");
 	});
 
@@ -111,13 +132,13 @@ describe("the engineer portal on a desk's screen", () => {
 				),
 			).toBe(true);
 			expect(await fitsWidth(page)).toBe(true);
-			// The header has room for the engineer's name, whole, beside the bell and the menu (the
+			// The app bar has room for the page's title, whole, beside the bell and the menu (the
 			// record button joins them only while it records).
-			const name = page.locator("header a span.truncate").first();
-			expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+			const title = page.locator("[data-app-bar] h1");
+			expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
 				true,
 			);
-			expect(await page.locator("header button").count()).toBe(2);
+			expect(await page.locator("[data-app-bar] button").count()).toBe(2);
 			// Its menus are where the trigger is, in the window, the language's choices too.
 			const menu = await openFieldMenu(page);
 			await menu.getByRole("menuitem", { name: /^Language/ }).click();

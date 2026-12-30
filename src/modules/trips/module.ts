@@ -11,6 +11,6 @@ export default defineModule({
 	icon: BusIcon,
 	requires: ["schedule"],
 	nav: { after: "schedule" },
-	field: { label: m.trips_title, icon: BusIcon },
+	engineer: { label: m.trips_title, icon: BusIcon },
 	subjects: tripSubjects,
 });

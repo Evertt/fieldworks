@@ -14,8 +14,8 @@ import { equipmentList } from "#lib/equipment/list/equipment-list.ts";
 import { moduleIds } from "#lib/modules/ids.ts";
 import { operations } from "#lib/server/undo/operations.ts";
 import { restoreDeletion } from "#lib/server/undo/restore.ts";
-import { undo } from "#routes/(app)/undo.remote.ts";
-import { getPortalUnit } from "#routes/(customer)/portal/client.remote.ts";
+import { getPortalUnit } from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
+import { undo } from "#routes/office/undo.remote.ts";
 import {
 	as,
 	call,

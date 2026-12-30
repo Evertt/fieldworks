@@ -28,7 +28,7 @@
 					{#if order.number}<a
 							class="font-medium underline underline-offset-4"
 							href={own
-								? resolve("/(field)/my/[number]", { number: order.number })
+								? resolve("/(mobile)/(engineer)/my/[number]", { number: order.number })
 								: resolve("/(app)/orders/[number]", { number: order.number })}>{order.number}</a
 						>{:else}{m.workforce_order()}{/if} · {formatMinutes(order.minutes)}
 				</p>

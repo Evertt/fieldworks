@@ -292,6 +292,27 @@ test("a draft with another customer's order from before that isn't issued; the o
 	expect(await moveTo(first, first.customerId)).toMatchObject({ status: 303 });
 });
 
+test("a draft isn't issued while an order on it is no longer completed; nothing moves", async () => {
+	const reopen = (status: string) =>
+		rows(`update "order" set status = ? where id = ?`, [status, second.id]);
+	const before = [
+		await invoiceSnapshot(draft.id),
+		await activityAbout("invoice", draft.id, northId),
+	];
+	await reopen("in_progress");
+	expect(await issue()).toMatchObject({
+		status: 400,
+		issues: [{ message: expect.stringContaining(second.number) }],
+	});
+	expect([
+		await invoiceSnapshot(draft.id),
+		await activityAbout("invoice", draft.id, northId),
+	]).toEqual(before);
+	expect(await value('select status from "order" where id = ?', [first.id])).toBe("completed");
+	await reopen("completed");
+	expect(await issue()).toMatchObject({ status: 200 });
+});
+
 test("an order gains and loses an adjustment, and its other lines keep their rows", async () => {
 	const before = await linesOf(draft.id);
 	// As if a contract had covered part of it when it was put on the draft.

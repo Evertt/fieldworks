@@ -4,7 +4,8 @@
 	it flags with a reason each, the booked hours against the usual ones, what the order costs, and
 	the proposed follow-up. "Create follow-up order" makes it a repair quote for the same customer and
 	units (the description editable first) and opens it; nothing happens without the planner's click.
-	Renders nothing for an order that isn't done.
+	Renders nothing for an order that isn't done. Load it in an `ErrorBoundary` with a `pending`
+	snippet: the model takes a few seconds, and the page shouldn't wait for it.
 -->
 <script lang="ts">
 	import { goto } from "$app/navigation";

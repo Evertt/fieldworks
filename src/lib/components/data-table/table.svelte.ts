@@ -234,6 +234,11 @@ export function createAppColumnHelper<TData extends RowData>() {
 	};
 }
 
+/** A table's column helper, for a column that several lists share (e.g. `customerColumn()`). */
+export type AppColumnHelper<TData extends RowData> = ReturnType<
+	typeof createAppColumnHelper<TData>
+>;
+
 type HookTableOptions<TData extends RowData> = Parameters<typeof hook.createAppTable<TData>>[0];
 
 export type AppTableOptions<TData extends RowData> = HookTableOptions<TData> & {

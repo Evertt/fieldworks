@@ -3,9 +3,9 @@ import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
 import RowActions from "#lib/components/data-table/row-actions.svelte";
-import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import TwoLineCell from "#lib/components/data-table/two-line-cell.svelte";
+import { customerColumn } from "#lib/customers/index.ts";
 import { formatCents, formatDate } from "#lib/i18n/index.ts";
 
 import type { getContracts } from "../contracts.remote.ts";
@@ -25,21 +25,9 @@ export const columns = withListColumns(contractsList, {
 		enableHiding: false,
 		meta: { label: m.contracts_contract },
 	}),
-	customer: column.accessor((row) => row.customer.name, {
-		id: "customer",
-		cell: ({ row }) =>
-			renderComponent(TwoLineCell, {
-				primary: row.original.customer.name,
-				secondary: row.original.customer.code,
-			}),
-		// By the customer's code, e.g. `?customer=CUST-0001`.
-		getGroupingValue: (row) => row.customer.code,
-		meta: {
-			sheet: [customerCode],
-			card: "plain",
-			label: m.contracts_customer,
-			alsoSearch: (row: ContractRow) => row.customer.code,
-		},
+	customer: customerColumn(column, {
+		label: m.contracts_customer,
+		cell: ({ code, name }) => renderComponent(TwoLineCell, { primary: name, secondary: code }),
 	}),
 	level: column.enum("level", {
 		values: contractLevels,

@@ -69,7 +69,7 @@ The parts, in the order a list is built:
    See <SourceLink path="src/lib/components/data-table/list-definition.ts" line={362}>defineList</SourceLink>.
 2. **`withListColumns()`** builds the table's columns from that definition, so a column never
    restates whether it sorts or filters.
-3. **`createServerTable()`** or **`createClientTable()`** makes the table. See <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={372}>createClientTable</SourceLink>.
+3. **`createServerTable()`** or **`createClientTable()`** makes the table. See <SourceLink path="src/lib/components/data-table/table.svelte.ts" line={377}>createClientTable</SourceLink>.
 4. **`<ListLayout>`** and **`<ListToolbar>`** draw the toolbar, the filters from the definition, the
    rows and the bulk-action bar.
 5. On the server, **`planList()`** turns the URL's query into SQL for the rows, the counts and the

@@ -176,11 +176,11 @@ members start, and where the guard sends them back to from a page that isn't the
 `owns(routeId)` (which pages are theirs, by SvelteKit's route id, so a module's pages in the same
 route group count).
 
-| Shell      | `home`    | Owns                                                                     |
-| ---------- | --------- | ------------------------------------------------------------------------ |
-| `office`   | `/`       | every route but the customer portal (an office member may look at `/my`) |
-| `engineer` | `/my`     | the `(field)` route group, and the QR codes' links `/q/[token]`          |
-| `customer` | `/portal` | the `(customer)` route group, and the QR codes' links                    |
+| Shell      | `home`    | Owns                                                                        |
+| ---------- | --------- | --------------------------------------------------------------------------- |
+| `office`   | `/`       | every route but the customer portal (an office member may look at `/my`)    |
+| `engineer` | `/my`     | the `(mobile)/(engineer)` route group, and the QR codes' links `/q/[token]` |
+| `customer` | `/portal` | the `(mobile)/(customer)` route group, and the QR codes' links              |
 
 **Which shell a member gets** is `shellOf(roles)`, from their roles in the current organization:
 a member whose only team role is `engineer` gets the engineer portal, one whose only role is
@@ -196,24 +196,27 @@ by the gate every remote function is made with (`forMembers`, `forEngineers`, `f
 and by the access registry, so a customer who guesses an order number of another customer gets a
 404 whichever page they ask from.
 
-**The two portals are phone apps.** Both shells wrap their pages in the phone frame: on a desk's
-screen (wide, with a mouse) the portal shows inside a phone, elsewhere it is the page itself. The
+**Engineers, customers and planners share one phone layout.** A planner uses office permissions.
+The three layouts under `(mobile)` use the same `<PhoneShell>`. On a wide screen with a mouse,
+each page appears in a phone frame. On a phone, it fills the screen. The
 frame's root has `data-touch`, which the tap sizes read: the kit's controls, by their `data-slot`,
 get 44 px buttons, rows and menu items, 48 px chips and fields with 16 px text (a phone zooms into
 smaller), and labels over fields in small capitals. The office has no `data-touch` and keeps its
-denser sizes, but in the mobile app, which has it on every page. Each customer portal page starts with its `<AppBar>`, and the layout adds the tab
-bar. The scanner reads codes with the browser's `BarcodeDetector`, or the `barcode-detector`
+denser sizes, but in the mobile app, which has it on every page. Each page gives its `<AppBar>` a title and, when needed, a link back.
+The role layout supplies the tabs and controls and keeps listening for notifications across page
+changes. The full-screen scanner has its own title and close button. The scanner reads codes with the browser's `BarcodeDetector`, or the `barcode-detector`
 package where there's none, and opens only the app's own `/q/<token>` links.
 
 The demo accounts are the same split: Jan is a member (office), Lev is an engineer, Marieke a
 customer's contact.
 
-- <SourceLink path="src/lib/auth/shells.ts" line={28}><code>shells</code> and <code>shellOf()</code></SourceLink>
+- <SourceLink path="src/lib/auth/shells.ts" line={31}><code>shells</code> and <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">the roles</SourceLink>, with <code>isFieldEngineer()</code> and
   <code>isCustomerContact()</code>
 - <SourceLink path="src/hooks.server.ts" line={172}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">the cards above</SourceLink>
-- <SourceLink path="src/routes/phone-frame.svelte">the phone frame</SourceLink> and
+- <SourceLink path="src/lib/shells/phone-shell.svelte">the shared phone layout</SourceLink>
+- <SourceLink path="src/lib/shells/phone-frame.svelte">the phone frame</SourceLink> and
   <SourceLink path="src/lib/themes/touch.css">the tap sizes</SourceLink>
 - <SourceLink path="src/routes/qr-scanner.ts" line={14}><code>scannedPath()</code></SourceLink>, what the scanner opens
 

@@ -30,7 +30,7 @@
 		offer.lines.flatMap((line, index) => (line.optional ? [{ line, index }] : [])),
 	);
 	const own = $derived(
-		resolve("/(customer)/(modules)/quotations/portal/[id]", { id: String(offer.id) }),
+		resolve("/(mobile)/(customer)/(modules)/quotations/portal/[id]", { id: String(offer.id) }),
 	);
 	// Read the same checkboxes that will be submitted, including after a validation refusal.
 	const chosen = $derived(

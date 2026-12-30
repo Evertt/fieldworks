@@ -59,3 +59,4 @@ project.inlang/cache/
 
 # Disposable generated tenants from pnpm prove:my24
 /.my24-proof-*/
+.pnpm-store

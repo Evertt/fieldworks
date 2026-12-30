@@ -11,7 +11,7 @@ import {
 	offerHelp,
 	withdrawOffer,
 } from "#modules/trips/trips.remote.ts";
-import { getMyNotifications } from "#routes/(field)/notifications.remote.ts";
+import { getMyNotifications } from "#routes/(mobile)/(engineer)/notifications.remote.ts";
 import {
 	as,
 	call,

@@ -11,11 +11,11 @@ import { describe, expect, test } from "vite-plus/test";
 import { getOrders } from "#lib/orders/list/order-list.remote.ts";
 import { ordersList } from "#lib/orders/list/orders-list.ts";
 import { createOrder, deleteOrder, getOrder, updateOrder } from "#lib/orders/order.remote.ts";
-import { getOrderLines } from "#modules/materials/orders/order-lines.remote.ts";
 import {
 	getFieldMaterials,
 	saveFieldMaterials,
-} from "#modules/materials/portal/field-materials.remote.ts";
+} from "#modules/materials/engineer/materials.remote.ts";
+import { getOrderLines } from "#modules/materials/orders/order-lines.remote.ts";
 import { editForm, orderId } from "#unit/lib/orders/server/order-form.test-support.ts";
 import {
 	as,

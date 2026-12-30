@@ -1,5 +1,5 @@
 /**
- * The office's search (Ctrl+K, `src/routes/(app)/search.svelte`): the kinds of records it finds. The
+ * The office's search (Ctrl+K, `src/routes/office/search.svelte`): the kinds of records it finds. The
  * core's are in `./server/search.ts`; a module adds its own here, in its `server/index.ts`:
  *
  * ```ts
@@ -7,7 +7,7 @@
  * ```
  *
  * A module that's off adds none (the kernel asks only the modules that are on). What the search
- * opens and starts besides records follows from the navigation (`src/routes/(app)/office-nav.ts`).
+ * opens and starts besides records follows from the navigation (`src/routes/office/office-nav.ts`).
  */
 import type { LoggedType } from "#lib/activity/index.ts";
 import type { List, ListMode } from "#lib/components/data-table/list-definition.ts";

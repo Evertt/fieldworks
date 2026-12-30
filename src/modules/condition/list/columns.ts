@@ -1,10 +1,10 @@
 import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
-import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import TwoLineCell from "#lib/components/data-table/two-line-cell.svelte";
 import { CustomerLink } from "#lib/customers/components.ts";
+import { customerColumn } from "#lib/customers/index.ts";
 import { EquipmentLink } from "#lib/equipment/components.ts";
 import { unitTitle } from "#lib/equipment/index.ts";
 
@@ -70,16 +70,9 @@ export const columns = withListColumns(conditionList, {
 			],
 		},
 	}),
-	customer: column.accessor((row) => row.customer.name, {
-		id: "customer",
-		cell: ({ row }) =>
-			renderComponent(CustomerLink, {
-				name: row.original.customer.name,
-				code: row.original.customer.code,
-			}),
-		// By the customer's code, e.g. `?customer=RIE-001`.
-		getGroupingValue: (row) => row.customer.code,
-		meta: { sheet: [customerCode], card: "plain", label: m.condition_column_customer },
+	customer: customerColumn(column, {
+		label: m.condition_column_customer,
+		cell: ({ code, name }) => renderComponent(CustomerLink, { code, name }),
 	}),
 	condition: column.accessor("score", {
 		id: "condition",

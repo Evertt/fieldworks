@@ -3,9 +3,9 @@ import { renderComponent } from "@tanstack/svelte-table";
 
 import { withListColumns } from "#lib/components/data-table/list-definition.ts";
 import RowActions from "#lib/components/data-table/row-actions.svelte";
-import { customerCode } from "#lib/components/data-table/sheet.ts";
 import { createAppColumnHelper } from "#lib/components/data-table/table.svelte.ts";
 import { CustomerLink } from "#lib/customers/components.ts";
+import { customerColumn } from "#lib/customers/index.ts";
 import { formatCents } from "#lib/i18n/index.ts";
 
 import { invoiceStateDisplay } from "../display.ts";
@@ -26,22 +26,9 @@ export const columns = withListColumns(invoicesList, {
 		enableHiding: false,
 		meta: { label: m.invoices_column_invoice },
 	}),
-	customer: column.accessor((row) => row.customer.name, {
-		id: "customer",
-		cell: ({ row }) =>
-			renderComponent(CustomerLink, {
-				code: row.original.customer.code,
-				name: row.original.customer.name,
-				withCode: true,
-			}),
-		// By the customer's code, e.g. `?customer=CUST-0001`.
-		getGroupingValue: (row) => row.customer.code,
-		meta: {
-			sheet: [customerCode],
-			card: "plain",
-			label: m.invoices_column_customer,
-			alsoSearch: (row: InvoiceRow) => row.customer.code,
-		},
+	customer: customerColumn(column, {
+		label: m.invoices_column_customer,
+		cell: ({ code, name }) => renderComponent(CustomerLink, { code, name, withCode: true }),
 	}),
 	// The status, with sent invoices past their due date as overdue.
 	status: column.enum("state", {

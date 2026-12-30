@@ -1,7 +1,7 @@
 /**
  * Bug reports: the record button in the office's header records a session (a click, typing, a
  * navigation, a password that stays out of the recording), stops for a note and sends it; the
- * engineer portal's menu starts one too, and its header shows the button while it records; a developer opens the report and its replay, which is a 404
+ * engineer portal's menu starts one too, and its app bar shows the button while it records; a developer opens the report and its replay, which is a 404
  * for anyone else. What the upload refuses and stores, and who may read the reports, is
  * `src/tests/unit/lib/server/bug-reports/upload.spec.ts`'s.
  */
@@ -136,15 +136,50 @@ describe("the record button", () => {
 		expect(recording).toContain('"tag":"request"');
 	});
 
-	test("is in the engineer portal too: started from its menu, in its header while it records", async () => {
+	test("keeps recording controls across planner tabs and shows one toast per shell", async () => {
+		const { page } = app;
+		await app.go("/planner");
+		const started = "Recording your screen: click the red dot when you're done";
+		const notification = page.locator("[data-sonner-toast]").filter({ hasText: started });
+		expect(await recordButton(page).count()).toBe(0);
+		const menu = await openFieldMenu(page);
+		await menu.getByRole("menuitem", { name: "Report a problem" }).click(step);
+		await notification.waitFor(step);
+		expect(await notification.evaluate((el) => !!el.closest("[data-phone-screen]"))).toBe(true);
+		await app.toast(started);
+
+		await page.locator('[data-tab="more"]').click(step);
+		await page.waitForURL("**/planner/more", step);
+		await inPhase(page, "recording");
+		await recordButton(page).click(step);
+		const review = page.locator('[data-slot="bug-report-review"]');
+		await review.waitFor(step);
+		await page.keyboard.press("Escape");
+		await review.waitFor({ state: "hidden", ...step });
+		await inPhase(page, "stopping");
+		await recordButton(page).click(step);
+		await review.getByRole("button", { name: "Discard" }).click(step);
+		await recordButton(page).waitFor({ state: "detached", ...step });
+
+		await page.locator('a[href="/orders"]').click(step);
+		await page.waitForURL((url) => url.pathname === "/orders", step);
+		await recordButton(page).click(step);
+		await notification.waitFor(step);
+		expect(await notification.evaluate((el) => !!el.closest("[data-phone-screen]"))).toBe(false);
+		await recordButton(page).click(step);
+		await review.getByRole("button", { name: "Discard" }).click(step);
+		await inPhase(page, "idle");
+	});
+
+	test("is in the engineer portal too: started from its menu, in its app bar while it records", async () => {
 		const page = await pageOf(users.engineer, "/my");
-		// Not in the header while idle: the phone's header has no room for it.
+		// Not in the app bar while idle: the phone's bar has no room for it.
 		expect(await recordButton(page).count()).toBe(0);
 		const menu = await openFieldMenu(page);
 		await menu.getByRole("menuitem", { name: "Report a problem" }).click(step);
 		await inPhase(page, "recording");
-		expect(await page.locator("header [data-slot='bug-report-button']").count()).toBe(1);
-		// Stopped from its dot, and discarded: out of the header again, back in the menu.
+		expect(await page.locator("[data-app-bar] [data-slot='bug-report-button']").count()).toBe(1);
+		// Stopped from its dot, and discarded: out of the app bar again, back in the menu.
 		await recordButton(page).click(step);
 		const review = page.locator('[data-slot="bug-report-review"]');
 		await review.getByRole("button", { name: "Discard" }).click(step);
@@ -152,6 +187,26 @@ describe("the record button", () => {
 		await openFieldMenu(page);
 		await menu.getByRole("menuitem", { name: "Report a problem" }).waitFor(step);
 		await page.keyboard.press("Escape");
+	});
+
+	test.each([
+		{ role: "engineer", home: "/my", from: "/my" },
+		{ role: "planner", home: "/planner", from: "/planner/more" },
+	] as const)("stays on the $role's scanner, and survives a reload there", async (shell) => {
+		const page = await pageOf(users[shell.role], shell.from);
+		const menu = await openFieldMenu(page);
+		await menu.getByRole("menuitem", { name: "Report a problem" }).click(step);
+		await inPhase(page, "recording");
+		// By key: the toast may lie over the link.
+		await page.locator(`a[href$="${shell.home}/scan"]`).first().press("Enter", step);
+		const scanner = page.getByRole("dialog", { name: "Scan a QR code" });
+		await scanner.locator('[data-slot="bug-report-button"][data-phase="recording"]').waitFor(step);
+
+		await page.reload();
+		await hydrated(page);
+		const review = page.locator('[data-slot="bug-report-review"]');
+		await review.getByRole("button", { name: "Discard" }).click(step);
+		await recordButton(page).waitFor({ state: "detached", ...step });
 	});
 });
 

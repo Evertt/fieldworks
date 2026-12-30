@@ -18,7 +18,7 @@ async function statusOf(call: () => Promise<unknown>) {
 test("a route belongs to the module whose folder it is in, in the (modules) group", () => {
 	expect(routeModule("/(app)/(modules)/widgets")).toBe("widgets");
 	expect(routeModule("/(app)/(modules)/gadgets/[id]/pdf")).toBe("gadgets");
-	expect(routeModule("/(field)/(inner)/(modules)/widgets/[id]")).toBe("widgets");
+	expect(routeModule("/(mobile)/(engineer)/(inner)/(modules)/widgets/[id]")).toBe("widgets");
 	// Neither a route outside a (modules) group, nor none at all.
 	expect(routeModule("/(app)/orders/[number]")).toBeUndefined();
 	expect(routeModule("/(app)/(modules)")).toBeUndefined();

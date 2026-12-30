@@ -14,10 +14,11 @@
 	import { showRecordPreviews } from "#lib/components/record-link/previews.ts";
 	import UndoShortcut from "#lib/components/undo/undo-shortcut.svelte";
 	import { provideUndo, showOpenOffers } from "#lib/components/undo/undo-toast.ts";
+	import NavigationSkeleton from "#lib/shells/navigation-skeleton.svelte";
+	import { useTenantOrderTypes } from "#lib/shells/tenant-order-types.ts";
 
-	import PlannerTabBar from "../(planner)/tab-bar.svelte";
-	import NavigationSkeleton from "../navigation-skeleton.svelte";
-	import { useTenantOrderTypes } from "../tenant-order-types.ts";
+	import PlannerTabBar from "../office/planner-tab-bar.svelte";
+	import { getOpenOffers, undo } from "../office/undo.remote.ts";
 	import type { LayoutProps } from "./$types";
 	import AppHeader from "./app-header.svelte";
 	import AppSidebar from "./app-sidebar.svelte";
@@ -25,7 +26,6 @@
 	import PageSkeleton from "./page-skeleton.svelte";
 	import { loadModuleSkeletons } from "./page-skeleton.ts";
 	import { connectSwrWorker } from "./swr-worker.ts";
-	import { getOpenOffers, undo } from "./undo.remote.ts";
 
 	let { children }: LayoutProps = $props();
 

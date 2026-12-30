@@ -88,7 +88,7 @@ describe("the customer portal on a phone", () => {
 			expect(
 				await tabBar(page).getByRole("link", { name: "Orders" }).getAttribute("aria-current"),
 			).toBe("page");
-			await page.locator("[data-app-bar-back]").click();
+			await page.locator('[data-app-bar] [data-back="before"]').click();
 			await page.waitForURL((url) => url.pathname === "/portal/orders");
 
 			await tabBar(page).getByRole("link", { name: "Equipment" }).click();

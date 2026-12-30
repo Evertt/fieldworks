@@ -78,7 +78,7 @@ ze binnenbracht, zodat SQL kan optellen wat er op een bepaalde dag beschikbaar i
 Het haakt in op `orders.saving` (de classificatie wordt vanuit het opdrachtformulier met de
 opdracht opgeslagen, als `modules.partnerProgramme`: de sleutel van een id met een streepje is in
 camel case) en `jobs.daily` (credit laten vervallen), en de ingang in het klantportaal is de
-`portal` van het manifest. Het declareert het slot `partner-programme.client.wallet` (een plek in de
+`customer` van het manifest. Het declareert het slot `partner-programme.client.wallet` (een plek in de
 pagina die een andere module vult), waar Onderdelen Shop een link naar de shop neerzet.
 
 - <SourceLink path="src/modules/partner-programme/module.ts">module.ts</SourceLink>: het manifest, en <SourceLink path="src/modules/partner-programme">de map van de module</SourceLink>.

@@ -6,8 +6,10 @@
  * ids; and that the page lists the team (to managers only) without the customers' contacts. The server side of
  * `src/tests/e2e/members.test.ts` and `client.access.test.ts`.
  */
-import { beforeAll, describe, expect, test } from "vite-plus/test";
+import { APIError } from "better-auth/api";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
+import { auth } from "#lib/server/auth/index.ts";
 import { demoUsers } from "#lib/server/db/demo.ts";
 import {
 	cancelInvitation,
@@ -56,6 +58,8 @@ const messages = (answer: { issues?: { message: string }[] }) =>
 	answer.issues?.map((issue) => issue.message) ?? [];
 
 let invitationId: string;
+
+afterEach(() => vi.restoreAllMocks());
 
 beforeAll(async () => {
 	// A pending invitation, as better-auth stores one (the harness can't send it).
@@ -107,6 +111,14 @@ describe("inviting", () => {
 		});
 		expect(await invitations(invitee)).toHaveLength(1);
 		expect(await invitations(planner.email)).toHaveLength(0);
+	});
+
+	test("what better-auth refuses without a message says it isn't possible", async () => {
+		vi.spyOn(auth.api, "createInvitation").mockRejectedValue(new APIError("BAD_REQUEST"));
+		const answer = await as(north.owner, () =>
+			submit(invite, { email: "refused@example.com", role: "member" }),
+		);
+		expect(messages(answer)).toEqual(["That isn't possible."]);
 	});
 });
 

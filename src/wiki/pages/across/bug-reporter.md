@@ -17,10 +17,10 @@ covers: []
 
 "It didn't work" is a hard report to act on. The bug reporter replaces it with a recording.
 
-1. In the office, click the bug icon in the header. In the engineer portal, choose "Report a
-   problem" in the header menu. (The customer portal has no recorder.)
-2. Do what went wrong. The icon turns into a pulsing red dot with a running timer, so you can see
-   the page is being recorded.
+1. In the office, click the bug icon in the header. In the web planner or engineer portal, choose
+   "Report a problem" in the header menu. The customer portal and installed app have no recorder.
+2. Repeat the steps that went wrong. The header shows a pulsing red dot in the web planner,
+   engineer portal and office. In the office it also shows the elapsed time.
 3. Click it to stop, or let it stop by itself after ten minutes. Add an optional note and send.
 
 Reloading the page doesn't lose the recording: it is offered for sending once the page is back.

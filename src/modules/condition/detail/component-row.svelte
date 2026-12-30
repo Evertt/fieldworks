@@ -5,15 +5,13 @@
 	condition or remove it.
 -->
 <script lang="ts">
-	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
-	import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 	import GaugeIcon from "@lucide/svelte/icons/gauge";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
-	import { submitted } from "#lib/components/form/submitted.ts";
+	import MoveButtons from "#lib/components/form/move-buttons.svelte";
 
 	import { moveComponent, removeComponent } from "../components.remote.ts";
 	import type { Concern, UnitStatus } from "../model.ts";
@@ -49,22 +47,6 @@
 
 	let removing = $state(false);
 	const remove = $derived(removeComponent.for(String(part.id)));
-	const moves = $derived([
-		{
-			direction: "up" as const,
-			form: moveComponent.for(`${part.id}-up`),
-			label: m.condition_component_move_up(),
-			icon: ArrowUpIcon,
-			disabled: first,
-		},
-		{
-			direction: "down" as const,
-			form: moveComponent.for(`${part.id}-down`),
-			label: m.condition_component_move_down(),
-			icon: ArrowDownIcon,
-			disabled: last,
-		},
-	]);
 	const details = $derived(
 		[
 			part.number,
@@ -83,26 +65,14 @@
 			<span class="truncate text-xs text-muted-foreground">{details}</span>
 		</div>
 		<div class="flex shrink-0 items-center gap-1">
-			{#each moves as move (move.direction)}
-				<form
-					{...move.form.enhance(async ({ submit }) => {
-						await submitted(submit);
-					})}
-				>
-					<input {...move.form.fields.id.as("hidden", String(part.id))} />
-					<input {...move.form.fields.direction.as("hidden", move.direction)} />
-					<Button
-						type="submit"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={move.label}
-						title={move.label}
-						disabled={move.disabled || !!move.form.pending}
-					>
-						<move.icon />
-					</Button>
-				</form>
-			{/each}
+			<MoveButtons
+				form={(direction) => moveComponent.for(`${part.id}-${direction}`)}
+				hidden={{ id: String(part.id) }}
+				{first}
+				{last}
+				up={m.condition_component_move_up({ name: part.name, number: part.number })}
+				down={m.condition_component_move_down({ name: part.name, number: part.number })}
+			/>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}

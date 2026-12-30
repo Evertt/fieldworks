@@ -194,7 +194,7 @@ export const orderCreation = tenantTable(
 	{ key: "own" },
 );
 
-// What engineers record on their orders in the field (see `src/routes/(field)/my`).
+// What engineers record on their orders in the field (see `src/routes/(mobile)/(engineer)/my`).
 
 /** A note written on an order while working on it. */
 export const orderNote = tenantTable(

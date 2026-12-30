@@ -4,11 +4,9 @@
 	managers to add, edit, move and delete them, and to move a group past the one next to it.
 -->
 <script lang="ts">
-	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
-	import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
 	import PlusIcon from "@lucide/svelte/icons/plus";
 
-	import { submitted } from "#lib/components/form/submitted.ts";
+	import MoveButtons from "#lib/components/form/move-buttons.svelte";
 
 	import PointDialog from "../form/point-dialog.svelte";
 	import { groupPoints } from "../model.ts";
@@ -37,23 +35,6 @@
 		dialog = { open: true, group };
 	}
 	const edit = (point: Point) => (dialog = { open: true, point });
-
-	const groupMoves = (group: string, index: number) => [
-		{
-			direction: "up" as const,
-			form: shiftGroup.for(`${group}-up`),
-			label: m.checklists_group_move_up({ group: group || m.checklists_no_group() }),
-			icon: ArrowUpIcon,
-			disabled: index === 0,
-		},
-		{
-			direction: "down" as const,
-			form: shiftGroup.for(`${group}-down`),
-			label: m.checklists_group_move_down({ group: group || m.checklists_no_group() }),
-			icon: ArrowDownIcon,
-			disabled: index === groups.length - 1,
-		},
-	];
 </script>
 
 <Card.Root data-checklist-points>
@@ -80,27 +61,14 @@
 					</h3>
 					{#if canChange}
 						{#if groups.length > 1}
-							{#each groupMoves(group, index) as move (move.direction)}
-								<form
-									{...move.form.enhance(async ({ submit }) => {
-										await submitted(submit);
-									})}
-								>
-									<input {...move.form.fields.templateId.as("hidden", String(templateId))} />
-									<input {...move.form.fields.group.as("hidden", group)} />
-									<input {...move.form.fields.direction.as("hidden", move.direction)} />
-									<Button
-										type="submit"
-										variant="ghost"
-										size="icon-sm"
-										aria-label={move.label}
-										title={move.label}
-										disabled={move.disabled || !!move.form.pending}
-									>
-										<move.icon />
-									</Button>
-								</form>
-							{/each}
+							<MoveButtons
+								form={(direction) => shiftGroup.for(`${group}-${direction}`)}
+								hidden={{ templateId: String(templateId), group }}
+								first={index === 0}
+								last={index === groups.length - 1}
+								up={m.checklists_group_move_up({ group: group || m.checklists_no_group() })}
+								down={m.checklists_group_move_down({ group: group || m.checklists_no_group() })}
+							/>
 						{/if}
 						<Button
 							variant="ghost"

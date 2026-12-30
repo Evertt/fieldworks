@@ -14,9 +14,12 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vite-plus/test"
 import { getPortalUnitTimeline, getUnitTimeline } from "#lib/equipment/timeline/timeline.remote.ts";
 import { getOrder } from "#lib/orders/order.remote.ts";
 import { addPhotos, deletePhoto } from "#lib/orders/photos.remote.ts";
-import { getPortalOrder, reportBreakdown } from "#routes/(customer)/portal/client.remote.ts";
-import { getMyUnit } from "#routes/(field)/my/places.remote.ts";
-import { getMyOrder } from "#routes/(field)/my/portal.remote.ts";
+import {
+	getPortalOrder,
+	reportBreakdown,
+} from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
+import { getMyOrder } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
+import { getMyUnit } from "#routes/(mobile)/(engineer)/my/places.remote.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,

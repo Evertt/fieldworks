@@ -9,10 +9,10 @@
 	import SettingsIcon from "@lucide/svelte/icons/settings";
 
 	import { getCurrentTenant } from "#lib/auth/session.remote.ts";
+	import BrandMark from "#lib/shells/brand-mark.svelte";
+	import OrganizationChoices from "#lib/shells/organization-choices.svelte";
 	import { useSidebar } from "#ui/sidebar";
 
-	import BrandMark from "../brand-mark.svelte";
-	import OrganizationChoices from "../organization-choices.svelte";
 	import { tenantBrand } from "./tenant-brands.ts";
 
 	const sidebar = useSidebar();

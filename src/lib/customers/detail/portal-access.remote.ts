@@ -5,9 +5,7 @@
  * which links their account to the contact when they accept it, see `/invite/[key]`) and revoke
  * access (their membership goes, or the invitation is cancelled). Logged on the customer.
  */
-import { getRequestEvent } from "$app/server";
 import { invalid } from "@sveltejs/kit";
-import { isAPIError } from "better-auth/api";
 import { and, asc, eq } from "drizzle-orm";
 import * as v from "valibot";
 
@@ -15,7 +13,14 @@ import { customerSubject } from "#lib/activity/index.ts";
 import { invitationState } from "#lib/auth/index.ts";
 import { email, id } from "#lib/schema.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
-import { auth, currentTenant, idInTenant, idsInTenant, inTenant } from "#lib/server/auth/index.ts";
+import {
+	asUser,
+	auth,
+	currentTenant,
+	idInTenant,
+	idsInTenant,
+	inTenant,
+} from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList, insertRows } from "#lib/server/db/parameters.ts";
 import {
@@ -28,7 +33,6 @@ import {
 	user,
 } from "#lib/server/db/schema.ts";
 import { orNotFound } from "#lib/server/records.ts";
-import { Refused } from "#lib/server/refused.ts";
 import { forManagers, forMembers } from "#lib/server/remote-functions.ts";
 
 import { customerByCode } from "../server/lookup.ts";
@@ -94,21 +98,6 @@ export const getPortalAccess = forMembers.query(v.string(), async (code) => {
 	};
 });
 
-/**
- * Runs one of better-auth's organization endpoints as the signed-in user. It checks permissions
- * again; what it refuses is shown in the form.
- */
-async function asUser<T>(call: (headers: Headers) => Promise<T>) {
-	try {
-		return await call(getRequestEvent().request.headers);
-	} catch (e) {
-		// better-auth's own messages are in English.
-		if (isAPIError(e) && e.statusCode < 500)
-			throw new Refused(e.message || m.customers_portal_failed());
-		throw e;
-	}
-}
-
 const emailSchema = email(m.customers_portal_email_required);
 
 /**
@@ -154,8 +143,10 @@ export const invitePortalContact = forManagers.form(
 		}
 
 		// better-auth's invitation (and its mail) first: it's outside the app's transactions.
-		const sent = await asUser((headers) =>
-			auth.api.createInvitation({ body: { email, role: "customer", organizationId }, headers }),
+		const sent = await asUser(
+			(headers) =>
+				auth.api.createInvitation({ body: { email, role: "customer", organizationId }, headers }),
+			m.customers_portal_failed,
 		);
 		await db.transaction(async (tx) => {
 			// A contact of this address whose invitation expired (or was cancelled) is invited anew.
@@ -214,11 +205,13 @@ export const revokePortalContact = forManagers.form(v.object({ id: id() }), asyn
 			.from(member)
 			.where(and(inTenant(member), eq(member.userId, found.userId)));
 		if (membership) {
-			await asUser((headers) =>
-				auth.api.removeMember({
-					body: { memberIdOrEmail: membership.id, organizationId },
-					headers,
-				}),
+			await asUser(
+				(headers) =>
+					auth.api.removeMember({
+						body: { memberIdOrEmail: membership.id, organizationId },
+						headers,
+					}),
+				m.customers_portal_failed,
 			);
 		}
 	} else if (found.invitationId) {
@@ -227,8 +220,9 @@ export const revokePortalContact = forManagers.form(v.object({ id: id() }), asyn
 			where: idInTenant(invitation, found.invitationId),
 		});
 		if (sent?.status === "pending") {
-			await asUser((headers) =>
-				auth.api.cancelInvitation({ body: { invitationId: sent.id }, headers }),
+			await asUser(
+				(headers) => auth.api.cancelInvitation({ body: { invitationId: sent.id }, headers }),
+				m.customers_portal_failed,
 			);
 		}
 	}

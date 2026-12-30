@@ -4,7 +4,9 @@ import { orderFields } from "#lib/orders/form/order-schema.ts";
 import {
 	orderChanges,
 	firstRefusedStep,
+	missingAnswers,
 	moveInTrail,
+	orderSteps,
 	reachableStep,
 } from "#lib/orders/form/order-steps.ts";
 
@@ -20,13 +22,22 @@ test("a refusal leads to the first step with a refused field, a module's part to
 	}
 });
 
-test("a step can be reached once those before it are complete", () => {
-	const none = { contact: false, order: false, work: false, extra: true };
-	expect(reachableStep(none)).toBe(1);
-	expect(reachableStep({ ...none, contact: true })).toBe(2);
+test("what a step still needs is also what keeps the next one out of reach", () => {
+	const nothing = { customer: false, hasSites: false, site: false, type: false, description: "" };
+	const at = (answers: Partial<typeof nothing>) => {
+		const missing = missingAnswers({ ...nothing, ...answers });
+		const step = reachableStep(missing);
+		return [step, missing[orderSteps[step - 1]]];
+	};
+	expect(at({})).toEqual([1, "customer"]);
+	expect(at({ customer: true, hasSites: true })).toEqual([1, "site"]);
+	// A customer without sites is the place itself.
+	expect(at({ customer: true })).toEqual([2, "type"]);
+	expect(at({ customer: true, hasSites: true, site: true })).toEqual([2, "type"]);
 	// Later answers don't make up for an earlier one that's missing.
-	expect(reachableStep({ ...none, contact: true, work: true })).toBe(2);
-	expect(reachableStep({ contact: true, order: true, work: true, extra: true })).toBe(4);
+	expect(at({ customer: true, description: "Door sticks" })).toEqual([2, "type"]);
+	expect(at({ customer: true, type: true, description: "  " })).toEqual([3, "work"]);
+	expect(at({ customer: true, type: true, description: "Door sticks" })).toEqual([4, undefined]);
 });
 
 test("going on adds an entry, and going to a step that was shown goes back to it", () => {

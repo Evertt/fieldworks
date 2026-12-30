@@ -60,7 +60,7 @@
 			<a
 				class="flex items-center gap-3 border-b pb-3 text-sm hover:underline"
 				href={field
-					? resolve("/(field)/my/[number]", { number: stop.number })
+					? resolve("/(mobile)/(engineer)/my/[number]", { number: stop.number })
 					: resolve("/(app)/orders/[number]", { number: stop.number })}
 			>
 				<Badge variant="outline">{formatNumber(stop.position)}</Badge>

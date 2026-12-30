@@ -1,4 +1,3 @@
-import { ANTHROPIC_API_KEY } from "$app/env/private";
 /**
  * The work order check ("Werkbonnen controleren") of a done order, on its page: do the booked hours
  * fit the job, what does it cost, and does it need follow-up work. The office decides: the check
@@ -13,8 +12,8 @@ import { ANTHROPIC_API_KEY } from "$app/env/private";
  * fails, the rules answer alone (`ruleCheck()`). The data model keeps no travel or kilometres, so
  * the check has none to look at.
  */
-import Anthropic from "@anthropic-ai/sdk";
 import { and, desc, eq, ne } from "drizzle-orm";
+import * as v from "valibot";
 
 import {
 	doneOrderStatuses,
@@ -22,7 +21,6 @@ import {
 	type OrderPriority,
 	orderPriorities,
 } from "#lib/models.ts";
-import { isOneOf } from "#lib/one-of.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
@@ -40,6 +38,7 @@ import { Refused } from "#lib/server/refused.ts";
 
 import { findings } from "../extensions.ts";
 import { createOrders } from "./creation.ts";
+import { claudeJudgements } from "./judgements.ts";
 import { orderByNumber } from "./lookup.ts";
 import { priceOrders } from "./pricing.ts";
 import { listedUnitsOf } from "./units.ts";
@@ -278,12 +277,23 @@ function ruleCheck(facts: Facts) {
 }
 
 /** What the model answers. */
-interface Judgement {
-	verdict: WorkCheckVerdict;
-	summary: string;
-	points: WorkCheckPoint[];
-	followUp: { needed: boolean; description: string; parts: string[]; priority: OrderPriority };
-}
+const answer = v.strictObject({
+	verdict: v.picklist(workCheckVerdicts),
+	summary: v.string(),
+	points: v.array(
+		v.strictObject({
+			topic: v.picklist(workCheckTopics),
+			verdict: v.picklist(["attention", "deviation"]),
+			reason: v.string(),
+		}),
+	),
+	followUp: v.strictObject({
+		needed: v.boolean(),
+		description: v.string(),
+		parts: v.array(v.string()),
+		priority: v.picklist(orderPriorities),
+	}),
+});
 
 const judgementSchema = {
 	type: "object",
@@ -414,11 +424,15 @@ ok, points [], followUp needed false.`;
 
 const euros = (cents: number) => Math.round(cents) / 100;
 
-/** The model's judgement, or `null` without a key or when it fails (the rules then answer). */
-async function claudeCheck(facts: Facts): Promise<Judgement | null> {
-	if (!ANTHROPIC_API_KEY) return null;
-	const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY, timeout: 25_000, maxRetries: 1 });
-	const input = {
+const judge = claudeJudgements({
+	task: "Work order check",
+	system: SYSTEM,
+	schema: judgementSchema,
+	answer,
+});
+
+function claudeCheck(facts: Facts) {
+	return judge({
 		language: getLocale() === "nl" ? "Dutch" : "English",
 		order: {
 			number: facts.order.number,
@@ -449,25 +463,7 @@ async function claudeCheck(facts: Facts): Promise<Judgement | null> {
 		notes: facts.notes.map((note) => note.text),
 		findings: facts.findings,
 		signedOff: facts.signed,
-	};
-	try {
-		const response = await client.messages.create({
-			model: "claude-haiku-5-5",
-			max_tokens: 4000,
-			output_config: { effort: "medium", format: { type: "json_schema", schema: judgementSchema } },
-			system: SYSTEM,
-			messages: [{ role: "user", content: JSON.stringify(input) }],
-		});
-		if (response.stop_reason !== "end_turn") return null;
-		const text = response.content.find((block) => block.type === "text")?.text;
-		if (!text) return null;
-		const parsed = JSON.parse(text) as Judgement;
-		if (!isOneOf(workCheckVerdicts, parsed.verdict)) return null;
-		return parsed;
-	} catch (error) {
-		console.warn("Work order check: Claude unavailable, the rules answer", error);
-		return null;
-	}
+	});
 }
 
 /** The check of a done order, as its card shows it. */
@@ -487,6 +483,16 @@ export interface WorkCheck {
 	followUp: FollowUp | null;
 }
 
+function proposedFollowUp({
+	needed,
+	description,
+	parts,
+	priority,
+}: FollowUp & { needed: boolean }): FollowUp | null {
+	const text = description.trim();
+	return needed && text ? { description: text, parts, priority } : null;
+}
+
 async function checkFor(facts: Facts): Promise<WorkCheck> {
 	const rules = ruleCheck(facts);
 	const judgement = await claudeCheck(facts);
@@ -498,17 +504,7 @@ async function checkFor(facts: Facts): Promise<WorkCheck> {
 				rules.verdict === "ok" ? "ok" : "attention",
 			)
 		: rules.verdict;
-	const followUp = judgement
-		? judgement.followUp.needed && judgement.followUp.description.trim()
-			? {
-					description: judgement.followUp.description.trim(),
-					parts: judgement.followUp.parts,
-					priority: isOneOf(orderPriorities, judgement.followUp.priority)
-						? judgement.followUp.priority
-						: "normal",
-				}
-			: null
-		: rules.followUp;
+	const followUp = judgement ? proposedFollowUp(judgement.followUp) : rules.followUp;
 	return {
 		source: judgement ? "claude" : "rules",
 		verdict,
@@ -531,30 +527,11 @@ async function checkFor(facts: Facts): Promise<WorkCheck> {
 	};
 }
 
-/**
- * Checks made, by order and what they were made of: one call to the model per work order, however
- * often its page opens (a demo's memory; a restart asks again).
- */
-const made = new Map<string, Promise<WorkCheck>>();
-
 /** The check of the tenant's done order `number`; `null` for one that isn't done. */
 export async function checkWorkOrder(number: string): Promise<WorkCheck | null> {
 	const facts = await checkFacts(number);
 	if (!isDoneOrder(facts.order.status)) return null;
-	const key = [
-		facts.order.id,
-		facts.order.laborHours,
-		facts.notes.length,
-		facts.findings.length,
-		facts.price.total,
-		getLocale(),
-	].join("/");
-	const cached = made.get(key);
-	if (cached) return cached;
-	const check = checkFor(facts);
-	made.set(key, check);
-	check.catch(() => made.delete(key));
-	return check;
+	return checkFor(facts);
 }
 
 /** The longest description a follow-up order takes. */

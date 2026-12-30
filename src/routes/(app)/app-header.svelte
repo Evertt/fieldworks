@@ -8,8 +8,8 @@
 	import { useTheme } from "#lib/themes/context.ts";
 	import { cn } from "#lib/utils.ts";
 
-	import NotificationBell from "./notification-bell.svelte";
-	import Search from "./search.svelte";
+	import NotificationBell from "../office/notification-bell.svelte";
+	import Search from "../office/search.svelte";
 	import SyncIndicator from "./sync-indicator.svelte";
 
 	const theme = useTheme();

@@ -1,28 +1,44 @@
 /**
- * Each page of the portals has one `<h1>`: in the customer portal its app bar's (`AppBar`), in the
- * engineer portal the page's own. A component the page renders that titles itself with an `<h1>`
- * (`PageBanner`, a work order, a site's report) is told `heading="h2"` under a page that has one.
+ * Each page of the three phone portals (the customer's, the engineer's and the planner's, the
+ * modules' pages and the error pages included) has one `<h1>`, that of the app bar they share
+ * (`#lib/shells/app-bar.svelte`), whichever of its branches is shown: while it loads, when it
+ * failed, and with its record. A component on it that titles itself (`PageBanner`, a site's report)
+ * is told `heading="h2"`. Only the QR scanner is without the app bar: it covers the screen, with a
+ * heading and a way to close of its own.
  *
- * Read from the sources, a level deep: the page's own `<h1>`s, its `AppBar`, and each component it
- * imports (directly or through a barrel's `export { default as … }`) whose markup has an `<h1>` or
- * a `heading` that is `"h1"` by default, unless it's rendered with `heading="h2"`. Run on made-up
+ * Read from the sources: the page's markup and that of our components in it, where an `{#if}`, an
+ * `{#await}` and a boundary's `pending` and `failed` are alternatives of each other. Run on made-up
  * pages too, to show it counts what it should.
  */
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 
+import { type AST, parse } from "svelte/compiler";
 import { describe, expect, test } from "vite-plus/test";
 
 const root = join(import.meta.dirname, "../../..");
 
-/** The pages of both portals (the modules' customer pages by their source, not the generated route). */
-const pageGlobs = [
-	"src/routes/(customer)/portal/**/+page.svelte",
-	"src/routes/(customer)/+error.svelte",
-	"src/modules/*/routes/(customer)/**/+page.svelte",
-	"src/routes/(field)/my/**/+page.svelte",
-	// Not the engineer portal's error page: it has no app bar, and `ErrorView`'s title is no heading.
-];
+const appBar = "src/lib/shells/app-bar.svelte";
+const scanner = "src/routes/qr-scanner.svelte";
+
+/** The portals' pages (the modules' by their source, not the generated route). */
+const pageGlobs = {
+	customer: [
+		"src/routes/(mobile)/(customer)/portal/**/+page.svelte",
+		"src/routes/(mobile)/(customer)/+error.svelte",
+		"src/modules/*/routes/(mobile)/(customer)/**/+page.svelte",
+	],
+	engineer: [
+		"src/routes/(mobile)/(engineer)/my/**/+page.svelte",
+		"src/routes/(mobile)/(engineer)/+error.svelte",
+		"src/modules/*/routes/(mobile)/(engineer)/**/+page.svelte",
+	],
+	planner: [
+		"src/routes/(mobile)/(planner)/planner/**/+page.svelte",
+		"src/routes/(mobile)/(planner)/+error.svelte",
+		"src/modules/*/routes/(mobile)/(planner)/**/+page.svelte",
+	],
+};
 
 const aliases: [string, string][] = [
 	["#lib/", "src/lib/"],
@@ -40,13 +56,6 @@ function resolved(from: string, specifier: string): string | undefined {
 
 const read = (path: string) =>
 	existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : "";
-
-/** The markup without comments. */
-const markup = (source: string) => source.replace(/<!--[\s\S]*?-->/g, "");
-
-/** Whether a component titles itself with an `<h1>`: literally, or by a `heading` of `"h1"`. */
-const titlesItself = (source: string) =>
-	/<h1[\s>]/.test(markup(source)) || /\bheading\s*=\s*"h1"/.test(source);
 
 /** The components `source` (at `path`) imports, by their local name: their project paths. */
 function componentsOf(path: string, source: string): Map<string, string> {
@@ -74,74 +83,189 @@ function componentsOf(path: string, source: string): Map<string, string> {
 	return found;
 }
 
-/** The `<h1>`s a page renders, as `what` each is, read with `componentAt` for its components. */
-export function headingsOf(
+/** What names the `<h1>`s of one way a page can look: `AppBar`, a component's name or `<h1>`. */
+type Headings = string[];
+
+/** Each of `all` once. */
+const distinct = (all: Headings[]) => [
+	...new Map(all.map((headings) => [headings.join(), headings])).values(),
+];
+
+/** Whether a component titles itself by a `heading` that is `"h1"` unless it's told otherwise. */
+const titlesByDefault = (source: string) => /\bheading\s*=\s*"h1"/.test(source);
+
+const isSnippet = (node: AST.Fragment["nodes"][number]): node is AST.SnippetBlock =>
+	node.type === "SnippetBlock";
+
+/**
+ * The `<h1>`s a page renders, for each way it can look, read with `componentAt` for its
+ * components. `within` are the components it's in, which one that renders itself isn't read again for.
+ */
+function headingsOf(
 	path: string,
 	source: string,
 	componentAt: (path: string) => string = read,
-): string[] {
-	const page = markup(source);
-	const found: string[] = [...page.matchAll(/<h1[\s>]/g)].map(() => "<h1>");
-	for (const [name, target] of componentsOf(path, source)) {
-		const isAppBar = target.endsWith("/app-bar.svelte");
-		if (!isAppBar && !titlesItself(componentAt(target))) continue;
-		for (const usage of page.matchAll(new RegExp(`<${name}\\b`, "g"))) {
-			const rest = page.slice(usage.index);
-			const tag = rest.slice(0, rest.search(/(?<!=)>/) + 1);
-			if (!isAppBar && /\bheading="h2"/.test(tag)) continue;
-			found.push(name);
+	within: readonly string[] = [],
+): Headings[] {
+	const components = componentsOf(path, source);
+	const { fragment } = parse(source, { modern: true });
+	const snippets = new Map(
+		fragment.nodes.filter(isSnippet).map((snippet) => [snippet.expression.name, snippet.body]),
+	);
+
+	/** What's in `nodes` together: each way of the one with each way of the next. */
+	const together = (nodes: AST.Fragment["nodes"]): Headings[] =>
+		nodes.reduce<Headings[]>(
+			(before, node) =>
+				distinct(before.flatMap((one) => ofNode(node).map((other) => [...one, ...other]))),
+			[[]],
+		);
+	const either = (...branches: (AST.Fragment | null | undefined)[]) =>
+		distinct(branches.flatMap((branch) => together(branch?.nodes ?? [])));
+
+	/** A boundary's content, or its `pending` or `failed` in its place. */
+	const inside = ({ nodes }: AST.Fragment): Headings[] => {
+		const instead = nodes
+			.filter(isSnippet)
+			.filter(({ expression }) => ["pending", "failed"].includes(expression.name));
+		return distinct([
+			...together(nodes.filter((node) => !instead.some((snippet) => snippet === node))),
+			...instead.flatMap(({ body }) => together(body.nodes)),
+		]);
+	};
+
+	const ofComponent = (node: AST.Component): Headings[] => {
+		const target = components.get(node.name);
+		// Its other snippets are rendered in it.
+		const children = distinct(
+			inside({
+				...node.fragment,
+				nodes: node.fragment.nodes.flatMap((child) =>
+					isSnippet(child) && !["pending", "failed"].includes(child.expression.name)
+						? child.body.nodes
+						: [child],
+				),
+			}),
+		);
+		let own: Headings[] = [[]];
+		if (target === appBar || target === scanner) own = [[node.name]];
+		else if (target && !within.includes(target)) {
+			const component = componentAt(target);
+			if (titlesByDefault(component)) {
+				const { start, end } = node;
+				const tag = source.slice(start, node.fragment.nodes[0]?.start ?? end);
+				if (!/\bheading="h2"/.test(tag)) own = [[node.name]];
+			} else if (component) {
+				own = headingsOf(target, component, componentAt, [...within, target]).map((headings) =>
+					headings.map((heading) => (heading === "<h1>" ? node.name : heading)),
+				);
+			}
 		}
-	}
-	return found;
+		return distinct(own.flatMap((one) => children.map((other) => [...one, ...other])));
+	};
+
+	const ofNode = (node: AST.Fragment["nodes"][number]): Headings[] => {
+		switch (node.type) {
+			case "IfBlock":
+				return either(node.consequent, node.alternate);
+			case "EachBlock":
+				return either(node.body, node.fallback);
+			case "AwaitBlock":
+				return either(...[node.pending, node.then, node.catch].filter((branch) => branch !== null));
+			case "KeyBlock":
+				return together(node.fragment.nodes);
+			case "SvelteBoundary":
+				return inside(node.fragment);
+			case "Component":
+				return ofComponent(node);
+			case "RenderTag": {
+				const call =
+					node.expression.type === "ChainExpression" ? node.expression.expression : node.expression;
+				const name =
+					call.type === "CallExpression" && call.callee.type === "Identifier" && call.callee.name;
+				return together((name && snippets.get(name)?.nodes) || []);
+			}
+			case "RegularElement": {
+				const children = together(node.fragment.nodes);
+				return node.name === "h1" ? children.map((inner) => ["<h1>", ...inner]) : children;
+			}
+			// Rendered where a `{@render}` says.
+			case "SnippetBlock":
+				return [[]];
+			default:
+				return "fragment" in node && node.type !== "SvelteHead"
+					? together(node.fragment.nodes)
+					: [[]];
+		}
+	};
+
+	return together(fragment.nodes);
 }
 
-describe("the portals' pages", () => {
-	const pages = pageGlobs.flatMap((pattern) => globSync(pattern, { cwd: root }));
+describe.each(Object.entries(pageGlobs))("the %s portal's pages", (_portal, globs) => {
+	const pages = globs.flatMap((pattern) => globSync(pattern, { cwd: root }));
 
 	test("are found", () => {
-		expect(pages.length).toBeGreaterThan(15);
+		expect(pages.length).toBeGreaterThan(5);
 	});
 
-	test("each have one <h1>", () => {
-		const wrong = pages
-			.map((path) => ({ path, headings: headingsOf(path, read(path)) }))
-			.filter(({ headings }) => headings.length !== 1)
-			.map(({ path, headings }) => `${path}: ${headings.join(", ") || "none"}`);
+	test("each have one <h1>, the app bar's, however they look", () => {
+		const wrong = pages.flatMap((path) => {
+			const source = read(path);
+			const shared = [...componentsOf(path, source)].some(([, target]) => target === scanner)
+				? "QrScanner"
+				: "AppBar";
+			return headingsOf(path, source)
+				.filter((headings) => headings.join() !== shared)
+				.map((headings) => `${path}: ${headings.join(", ") || "none"}`);
+		});
 		expect(wrong).toEqual([]);
 	});
 });
 
+test("the shared app bar renders exactly one heading", () => {
+	expect(headingsOf(appBar, read(appBar))).toEqual([["<h1>"]]);
+});
+
+test("the QR scanner has a heading and a way to close of its own", () => {
+	const source = read(scanner);
+	expect(headingsOf(scanner, source)).toEqual([["<h1>"]]);
+	expect(source).toContain("onclick={onclose}");
+	expect(source).toContain("aria-label={m.common_scan_close()}");
+});
+
 describe("headingsOf", () => {
 	const components: Record<string, string> = {
-		"src/lib/client/app-bar.svelte": `<header><h1>{title}</h1></header>`,
-		"src/lib/components/page-banner.svelte": `<script>let { heading = "h1" } = $props();</script>`,
+		"src/lib/components/page-banner.svelte": `<script>let { heading = "h1" } = $props();</script><svelte:element this={heading} />`,
 		"src/lib/components/card.svelte": `<div><h2>{title}</h2></div>`,
+		"src/lib/errors/error-boundary.svelte": `<svelte:boundary>{@render children()}</svelte:boundary>`,
 		"src/lib/customers/sites/site-report.svelte": `<h1>Report</h1>`,
 		"src/lib/customers/components.ts": `export { default as SiteReport } from "./sites/site-report.svelte";`,
+		"src/routes/(mobile)/(planner)/planner/x/detail.svelte": `<script>import AppBar from "#lib/shells/app-bar.svelte";</script><AppBar title="x" />`,
 	};
 	const at = (path: string) => components[path] ?? "";
 	const page = (body: string) =>
 		`<script>
-	import AppBar from "#lib/client/app-bar.svelte";
+	import AppBar from "#lib/shells/app-bar.svelte";
 	import PageBanner from "#lib/components/page-banner.svelte";
 	import Card from "#lib/components/card.svelte";
+	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 	import { SiteReport } from "#lib/customers/components.ts";
+	import Detail from "./detail.svelte";
 </script>
 ${body}`;
-	const path = "src/routes/(customer)/portal/x/+page.svelte";
+	const path = "src/routes/(mobile)/(planner)/planner/x/+page.svelte";
 	const count = (body: string) => headingsOf(path, page(body), at);
 
 	test("counts the app bar, the page's own and a component's that titles itself", () => {
-		expect(count(`<AppBar title="x" />`)).toEqual(["AppBar"]);
-		expect(count(`<AppBar title="x" /><h1>More</h1>`)).toEqual(["<h1>", "AppBar"]);
+		expect(count(`<AppBar title="x" />`)).toEqual([["AppBar"]]);
+		expect(count(`<AppBar title="x" /><div><h1>More</h1></div>`)).toEqual([["AppBar", "<h1>"]]);
 		expect(count(`<AppBar title="x" />\n<PageBanner\n\ttitle="y"\n/>`)).toEqual([
-			"AppBar",
-			"PageBanner",
+			["AppBar", "PageBanner"],
 		]);
 		// Through a barrel.
 		expect(count(`<AppBar title="x" /><SiteReport {report}></SiteReport>`)).toEqual([
-			"AppBar",
-			"SiteReport",
+			["AppBar", "SiteReport"],
 		]);
 	});
 
@@ -150,6 +274,20 @@ ${body}`;
 			count(
 				`<AppBar title="x" />\n<PageBanner\n\theading="h2"\n\tonclick={() => go()}\n/><Card /><!-- <h1> -->`,
 			),
-		).toEqual(["AppBar"]);
+		).toEqual([["AppBar"]]);
+	});
+
+	test("takes branches for alternatives, and tells one without a heading", () => {
+		const boundary = (pending: string) =>
+			`{#if created}<ErrorBoundary><Detail />
+			{#snippet pending()}${pending}{/snippet}
+			{#snippet failed()}<AppBar title="Failed" />{/snippet}
+			</ErrorBoundary>{:else}<Detail />{/if}`;
+		expect(count(boundary(`<AppBar title="Loading" />`))).toEqual([["AppBar"]]);
+		expect(count(boundary(`<p>Loading</p>`))).toEqual([["AppBar"], []]);
+		expect(count(`<AppBar title="x" />{#if more}<h1>More</h1>{/if}`)).toEqual([
+			["AppBar", "<h1>"],
+			["AppBar"],
+		]);
 	});
 });

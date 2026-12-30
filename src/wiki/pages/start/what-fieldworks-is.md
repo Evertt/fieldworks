@@ -69,12 +69,12 @@ The code is split by who owns it:
   by feature: `ui/`, `list/`, `form/`, `detail/`, `server/`.
 - Each **optional module** is everything of it in `src/modules/<id>/`. Core never imports a module;
   a module adds to the core through extension points.
-- The three **shells** are route groups: `(app)` for the office, `(field)/my` for the engineers and
-  `(customer)/portal` for customers. `src/lib/auth/shells.ts` is where each starts and which
+- The three **shells** are route groups: `(app)` for the office, `(mobile)/(engineer)/my` for the engineers and
+  `(mobile)/(customer)/portal` for customers. `src/lib/auth/shells.ts` is where each starts and which
   pages are its own.
 - Organizations own all business data. Every query on a tenant table is scoped to the signed-in
   organization, and every change is logged in the activity log.
 
 <DocsPointer doc="docs/agents/structure.md" section="Where files go" />
 
-Source: <SourceLink path="src/lib/auth/shells.ts" line={28} symbol="shells">the shells</SourceLink>, <SourceLink path="src/lib/modules/manifests.ts">the module manifests</SourceLink>.
+Source: <SourceLink path="src/lib/auth/shells.ts" line={31} symbol="shells">the shells</SourceLink>, <SourceLink path="src/lib/modules/manifests.ts">the module manifests</SourceLink>.

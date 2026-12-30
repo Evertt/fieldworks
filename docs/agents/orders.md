@@ -51,7 +51,8 @@ commit; accepted and planned in one step is one mail. The customer portal's bell
 moves from the log, by the `customer` rules in `#lib/server/notifications/rules.ts`: keep the two
 in step.
 
-The order form saves its own fields and units, so it takes a handle instead:
+The order form saves its own fields and units (`createFromForm()` and `updateFromForm()` in
+`server/save-order.ts`), so it takes a handle instead:
 `beginOrderChange(tx, id, to)` guards the order (a 404, invoiced, awaiting acceptance) and gives
 the status columns to write with the form's; `finish()` asks the modules with the form's parts
 (also when the status stays) and logs the one `updated` entry of an edited order (a new one's

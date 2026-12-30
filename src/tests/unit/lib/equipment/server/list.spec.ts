@@ -179,6 +179,21 @@ describe("North's equipment list", () => {
 		expect(found.rows[0].location?.name).toBe(location.name);
 	});
 
+	test("the search finds a customer's units by their code, alone or with their name", async () => {
+		const [own, other] = await rows<{ code: string; name: string }>(
+			`select c.code, c.name from equipment e join customer c on c.id = e.customer_id
+			 where e.organization_id = ? group by c.id order by count(*) desc, c.code limit 2`,
+			[northId],
+		);
+		const found = (q: string) =>
+			shownFor(`customer=${own.code}${q && `&q=${encodeURIComponent(q)}`}`);
+		const all = await found("");
+		expect(all).toBeGreaterThan(0);
+		expect(await found(own.code)).toBe(all);
+		expect(await found(`${own.name} ${own.code}`)).toBe(all);
+		expect(await found(other.code)).toBe(0);
+	});
+
 	test("its customer and location filters count units under the other filters, most first", async () => {
 		const [category] = await categoriesOf(northId);
 		const search = `category=${category.id}`;

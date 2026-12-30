@@ -5,9 +5,9 @@
 <script lang="ts">
 	import MonitorIcon from "@lucide/svelte/icons/monitor";
 
+	import PublicShell from "#lib/shells/public-shell.svelte";
+	import SignOutButton from "#lib/shells/sign-out-button.svelte";
 	import { getViewAs } from "#routes/demo.remote.ts";
-	import PublicShell from "#routes/public-shell.svelte";
-	import SignOutButton from "#routes/sign-out-button.svelte";
 	import ViewAs from "#routes/view-as.svelte";
 
 	const viewAs = $derived(await getViewAs());

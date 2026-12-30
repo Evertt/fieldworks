@@ -146,8 +146,8 @@
 
 	const orderHref = (number: string) =>
 		shell === "engineer"
-			? resolve("/(field)/my/[number]", { number })
-			: resolve("/(customer)/portal/orders/[number]", { number });
+			? resolve("/(mobile)/(engineer)/my/[number]", { number })
+			: resolve("/(mobile)/(customer)/portal/orders/[number]", { number });
 </script>
 
 <section class="flex flex-col gap-4" data-unit-timeline aria-label={m.equipment_timeline_title()}>

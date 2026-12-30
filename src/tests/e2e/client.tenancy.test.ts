@@ -3,7 +3,7 @@
  * work order pages are a 404, a report form with another customer's unit id is refused, and the
  * office's and engineer portal's pages send them to the portal; the office doesn't get the
  * customer portal. Another customer's units, locations and QR codes, tampered queries, another
- * tenant's contact and records are `routes/(customer)/portal/portal.spec.ts`'s.
+ * tenant's contact and records are `routes/(mobile)/(customer)/portal/portal.spec.ts`'s.
  */
 import { describe, expect, test } from "vite-plus/test";
 

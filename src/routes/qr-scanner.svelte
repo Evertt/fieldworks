@@ -22,6 +22,7 @@
 	import { AnimationFrames } from "runed";
 	import { onDestroy, onMount } from "svelte";
 
+	import BugReportButton from "#lib/bug-reports/bug-report-button.svelte";
 	import { serverOrigin } from "#lib/server-origin.ts";
 
 	import { scannedPath, typedPath } from "./qr-scanner.ts";
@@ -29,11 +30,14 @@
 	let {
 		unitPath,
 		onclose,
+		reports = false,
 	}: {
 		/** The page of the unit of a typed serial number, in the portal that scans. */
 		unitPath: (serialNumber: string) => string;
 		/** Leaves the scanner. */
 		onclose: () => void;
+		/** Whether a recording of a problem can be running: the app bar with its button isn't here. */
+		reports?: boolean;
 	} = $props();
 
 	type Camera = "starting" | "scanning" | "denied" | "unavailable";
@@ -169,7 +173,8 @@
 		muted
 	></video>
 
-	<header class="relative z-10 flex items-center gap-2 px-2 pt-[calc(var(--safe-area-top)+0.5rem)]">
+	<!-- Over the viewfinder, whose shadow dims all around it. -->
+	<header class="relative z-20 flex items-center gap-2 px-2 pt-[calc(var(--safe-area-top)+0.5rem)]">
 		<Button
 			variant="ghost"
 			size="icon"
@@ -179,7 +184,11 @@
 		>
 			<XIcon class="size-6" />
 		</Button>
-		<h1 class="text-[1.0625rem] font-semibold">{m.common_scan_title()}</h1>
+		<h1 class="flex-1 text-[1.0625rem] font-semibold">{m.common_scan_title()}</h1>
+		<!-- It also keeps the recording when a code's page is loaded. -->
+		{#if reports && !__MOBILE_BACKEND__}
+			<BugReportButton compact whileActive />
+		{/if}
 	</header>
 
 	{#if blocked}

@@ -44,6 +44,17 @@ describe("findPoints", () => {
 	});
 	afterEach(() => rmSync(root, { recursive: true, force: true }));
 
+	test("the customer and engineer shells keep their slot ids", () => {
+		const customer = "src/lib/shells/customer/extensions.ts";
+		const engineer = "src/lib/shells/engineer/extensions.ts";
+		put(customer, `export const home = defineSlot("client.home");`);
+		put(engineer, `export const home = defineSlot("portal.home");`);
+		expect(findPoints(root)).toEqual([
+			point("client.home", "slot", "client", customer),
+			point("portal.home", "slot", "portal", engineer),
+		]);
+	});
+
 	test("reads the points that core's domains and the modules' APIs declare", () => {
 		put(
 			"src/lib/orders/extensions.ts",

@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from "vite-plus/test";
 
-import { getClientLastMaintenance } from "#modules/maintenance/client/client-maintenance.remote.ts";
+import { getClientLastMaintenance } from "#modules/maintenance/customer/maintenance.remote.ts";
 import {
 	as,
 	call,

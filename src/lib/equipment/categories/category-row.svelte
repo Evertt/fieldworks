@@ -4,14 +4,12 @@
 	equipment has it, with buttons to move it up or down the order and a menu to edit or delete it.
 -->
 <script lang="ts">
-	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
-	import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
 	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
 	import ConfirmDialog from "#lib/components/form/confirm-dialog.svelte";
-	import { submitted } from "#lib/components/form/submitted.ts";
+	import MoveButtons from "#lib/components/form/move-buttons.svelte";
 	import { label } from "#lib/i18n/index.ts";
 	import type { EngineerSpecialty } from "#lib/models.ts";
 
@@ -34,22 +32,6 @@
 	let deleting = $state(false);
 	const units = $derived(m.common_count_units({ count: category.unitCount }));
 	const remove = $derived(deleteEquipmentCategory.for(String(category.id)));
-	const moves = $derived([
-		{
-			direction: "up" as const,
-			form: moveEquipmentCategory.for(`${category.id}-up`),
-			label: m.equipment_category_move_up({ name: category.name }),
-			icon: ArrowUpIcon,
-			disabled: first,
-		},
-		{
-			direction: "down" as const,
-			form: moveEquipmentCategory.for(`${category.id}-down`),
-			label: m.equipment_category_move_down({ name: category.name }),
-			icon: ArrowDownIcon,
-			disabled: last,
-		},
-	]);
 </script>
 
 <Table.Row data-category={category.name}>
@@ -60,26 +42,14 @@
 	<Table.Cell class="tabular-nums">{units}</Table.Cell>
 	<Table.Cell>
 		<div class="flex items-center justify-end gap-1">
-			{#each moves as move (move.direction)}
-				<form
-					{...move.form.enhance(async ({ submit }) => {
-						await submitted(submit);
-					})}
-				>
-					<input {...move.form.fields.id.as("hidden", String(category.id))} />
-					<input {...move.form.fields.direction.as("hidden", move.direction)} />
-					<Button
-						type="submit"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={move.label}
-						title={move.label}
-						disabled={move.disabled || !!move.form.pending}
-					>
-						<move.icon />
-					</Button>
-				</form>
-			{/each}
+			<MoveButtons
+				form={(direction) => moveEquipmentCategory.for(`${category.id}-${direction}`)}
+				hidden={{ id: String(category.id) }}
+				{first}
+				{last}
+				up={m.equipment_category_move_up({ name: category.name })}
+				down={m.equipment_category_move_down({ name: category.name })}
+			/>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}

@@ -161,7 +161,6 @@ describe("refusals", () => {
 			"src/lib/engineers/form/account.remote.ts",
 			"src/lib/equipment/equipment.remote.ts",
 			"src/lib/orders/detail/acceptance.remote.ts",
-			"src/lib/orders/order.remote.ts",
 			"src/modules/materials/detail/stock.remote.ts",
 			"src/modules/materials/material.remote.ts",
 			"src/modules/partner-programme/partners.remote.ts",
@@ -294,7 +293,7 @@ describe("units by audience", () => {
 	it("reads a portal's units and locations with readUnits() and readLocation()", () => {
 		// The portals' remote files select no unit or location of their own.
 		const portals = appFiles.filter((file) =>
-			/^src\/routes\/\((?:field|customer)\)\/.*\.remote\.ts$/.test(file),
+			/^src\/routes\/\(mobile\)\/\((?:engineer|customer)\)\/.*\.remote\.ts$/.test(file),
 		);
 		expect(portals.length).toBeGreaterThan(0);
 		expect(
@@ -316,7 +315,7 @@ it("asks for a day's orders with plannedOn() or plannedIn(): a job may take seve
 			"src/lib/customers/server/budget.ts",
 			// What is still to start, or has ended.
 			"src/routes/(app)/(dashboard)/dashboard.remote.ts",
-			"src/routes/(planner)/planner/planner.remote.ts",
+			"src/routes/(mobile)/(planner)/planner/planner.remote.ts",
 			"src/modules/trips/server/read.ts",
 			"src/modules/trips/server/seed.ts",
 			// Whether a card is dropped on the cell it came from.

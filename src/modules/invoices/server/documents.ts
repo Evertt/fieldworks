@@ -17,8 +17,7 @@ import type { DocumentKind } from "../document.ts";
 import { canChange, isEditable, lineAmount } from "../invoice.ts";
 import { invoicesLabels } from "../labels.ts";
 import type { InvoiceStatus } from "../model.ts";
-import { creditNoteById, creditNoteSubject } from "./credit-notes.ts";
-import { invoiceById, invoiceSubject } from "./invoices.ts";
+import { creditNoteById, creditNoteSubject, invoiceById, invoiceSubject } from "./records.ts";
 import { creditNoteLine, invoiceLine } from "./schema.ts";
 
 /** The tenant's document of `kind` by id (e.g. from a form); or a 404. */

@@ -67,7 +67,7 @@ both checked inside it, so the balance never goes below zero and the stock never
 Cancelling does the reverse, `giveBackCredit()` and `releaseStock()`. The shop reads those modules'
 tables only through their `api/` folders. Every change is logged against the customer.
 
-The shop's pages in the portal are the manifest's `portal` entry and its routes in the `(customer)`
+The shop's pages in the portal are the manifest's `customer` entry and its routes in the `(customer)`
 group (`/parts-shop/portal`). Its queries use the module's set for customers, whose handlers scope
 everything with `currentCustomer()`, so a customer can only see their own orders.
 

@@ -1,5 +1,9 @@
 # Refactoring plans
 
+[Structure and readability](structure-and-readability.md) consolidates the December 2026 reviews, the mobile portal decisions and the follow-up on duplication across modules.
+
+## October 2026 plans
+
 The plans of the clean-up and planning passes of October 2026, and what became of them. The first
 three came from one pass and are built (see "Order of work"); the rest are listed with their
 status.

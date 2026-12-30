@@ -6,8 +6,8 @@ import * as v from "valibot";
 import { PLANNER_HOME } from "#lib/auth/shells.ts";
 import { hiddenInt, id } from "#lib/schema.ts";
 import { versionsOf } from "#lib/server/activity/version.ts";
-import { idInTenant, idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { idsInTenant, inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
 	customer,
@@ -18,38 +18,25 @@ import {
 	equipmentLocation,
 	order,
 	orderRequest,
-	orderSite,
 	user,
 } from "#lib/server/db/schema.ts";
-import type { StoredFile } from "#lib/server/files/stored.ts";
-import { deletedTo, refuseOffParts, refuseOtherParts } from "#lib/server/forms.ts";
+import { deletedTo } from "#lib/server/forms.ts";
 import { refreshRequested } from "#lib/server/lists/index.ts";
 import { byKey, orNotFound } from "#lib/server/records.ts";
-import { type Problem, Refused } from "#lib/server/refused.ts";
 import { forMembers } from "#lib/server/remote-functions.ts";
 
-import { appointment } from "./appointment.ts";
 import { orderFields } from "./form/order-schema.ts";
 import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
-import {
-	AlreadyCreated,
-	beginCreation,
-	creationIntent,
-	creationOwner,
-} from "./server/creation-receipt.ts";
-import { checkWindow, createOrders, setMeetingSite } from "./server/creation.ts";
+import { creationOwner } from "./server/creation-receipt.ts";
 import { crewOf } from "./server/crew.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
-import { beginOrderChange } from "./server/lifecycle.ts";
 import { orderByNumber } from "./server/lookup.ts";
 import { removeOrder } from "./server/operations.ts";
-import { addOrderPhotos, photosOf, withStoredPhotos } from "./server/photos.ts";
+import { photosOf } from "./server/photos.ts";
 import { STANDARD_HOURLY_RATE, priceOrders } from "./server/pricing.ts";
-import { hasLabour } from "./server/time.ts";
-import { tenantOrderTypes } from "./server/types.ts";
-import { onAnyUnit, setOrderUnits, unitIdsOf } from "./server/units.ts";
+import { createFromForm, updateFromForm } from "./server/save-order.ts";
+import { onAnyUnit } from "./server/units.ts";
 import { officeOrders, readWorkRecords } from "./server/work-record.ts";
-import { offeredOrderTypes } from "./types.ts";
 
 /**
  * Orders by number, each with everything on it: its work record (its units in their order, the
@@ -243,169 +230,6 @@ export const getOrderFormOptions = forMembers.query(async () => {
 	return { customers, equipments, engineers, sites, draftOwner: creationOwner() };
 });
 
-const orderSchema = v.object(orderFields);
-
-type OrderInput = v.InferOutput<typeof orderSchema>;
-
-/** The order an edit form saves, as the form had it: see `RecordForm` and `ExtensionSlot`. */
-interface EditedOrder {
-	id: number;
-	/** The version it was filled from. */
-	version: number;
-	/** The keys of the modules' parts it showed. */
-	parts: string[];
-}
-
-/**
- * Creates or updates an order in the current tenant, with the parts the tenant's modules add to the
- * form (`modules`, saved through `orders.saving`, see `beginOrderChange()`); returns its number.
- * Throws a `Refused` when the `edited` order changed since its form was filled, its input is wrong,
- * or a module can't save its part or let go of a unit, on the form's fields.
- */
-async function saveOrder(
-	edited: EditedOrder | null,
-	input: OrderInput,
-	/** Photos to put on it, in the store already (`withStoredPhotos()`). */
-	photos: readonly StoredFile[] = [],
-	intent?: Awaited<ReturnType<typeof creationIntent>>,
-) {
-	const {
-		modules,
-		siteId: _siteId,
-		scheduledUntil,
-		untilTime,
-		scheduledTime,
-		equipmentIds: units,
-		...fields
-	} = input;
-	const equipmentIds = [...new Set(units)];
-
-	return db.transaction(async (tx) => {
-		const receipt = intent ? await beginCreation(tx, intent) : undefined;
-		// Refused for an order that changed since, or can't be changed (invoiced, awaiting
-		// acceptance), or a 404.
-		const change = await beginOrderChange(tx, edited?.id ?? null, fields.status, edited?.version);
-		const existing = change.before;
-		if (edited) await refuseOtherParts(tx, "orders.form", edited.parts);
-		const workSite = await refuseProblems(tx, input);
-		if (Boolean(scheduledUntil) !== Boolean(untilTime))
-			throw new Refused({ path: ["scheduledUntil"], message: m.orders_window_invalid() });
-		// A type the tenant hid is no choice, unless the order has it already.
-		if (!offeredOrderTypes(tenantOrderTypes(), existing?.type).includes(fields.type)) {
-			throw new Refused({ path: ["type"], message: m.orders_type_hidden_refused() });
-		}
-		const unitsBefore = existing
-			? ((await unitIdsOf([existing.id], tx)).get(existing.id) ?? [])
-			: [];
-
-		const values = {
-			...fields,
-			scheduledUntil: scheduledUntil ? appointment(scheduledUntil, untilTime ?? "00:00") : null,
-			scheduledFor: fields.scheduledFor
-				? appointment(fields.scheduledFor, scheduledTime ?? "00:00")
-				: null,
-			// Registered time decides the hours.
-			...(existing && (await hasLabour(tx, existing.id)) && { laborHours: existing.laborHours }),
-			// The status, with the completion date that follows from it.
-			...change.columns,
-		};
-
-		checkWindow(values.scheduledFor, values.scheduledUntil);
-		let previousSite: number | null = null;
-		let orderId: number;
-		let number: string;
-		if (existing) {
-			orderId = existing.id;
-			const [previous] = await tx
-				.delete(orderSite)
-				.where(and(eq(orderSite.orderId, orderId), inTenant(orderSite)))
-				.returning({ siteId: orderSite.siteId });
-			previousSite = previous?.siteId ?? null;
-			number = existing.number;
-			// Its units are its customer's: they go before the customer can change. Otherwise the
-			// units it keeps stay (with what the modules keep about them).
-			if (existing.customerId !== values.customerId) await setOrderUnits(tx, existing, []);
-			await tx.update(order).set(values).where(idInTenant(order, orderId));
-			await setOrderUnits(tx, { id: orderId, customerId: values.customerId }, equipmentIds);
-			await setMeetingSite(tx, orderId, values.customerId, workSite);
-		} else {
-			// Checked, numbered and logged as created there.
-			[{ id: orderId, number }] = await createOrders(tx, [
-				{ ...values, units: equipmentIds, siteId: workSite },
-			]);
-		}
-
-		// The modules' parts of it, e.g. its materials, and the stock that follows its status; then
-		// its entry, the units by id, in their order (the log names those added and removed).
-		await change.finish(
-			{ id: orderId, number },
-			{
-				form: modules ?? {},
-				before: { siteId: previousSite, equipmentIds: unitsBefore },
-				after: { ...values, siteId: workSite, equipmentIds },
-			},
-		);
-		await addOrderPhotos(tx, { id: orderId, number }, photos);
-		await receipt?.(number);
-		return number;
-	});
-}
-
-/** Checks that the order's references exist in the current tenant and belong together. */
-async function checkReferences(tx: Transaction, input: OrderInput) {
-	const problems: Problem[] = [];
-	const [found, units, assignee, site] = await Promise.all([
-		tx.query.customer.findFirst({
-			columns: { id: true },
-			where: idInTenant(customer, input.customerId),
-		}),
-		input.equipmentIds.length
-			? tx
-					.select({ id: equipment.id, customerId: equipment.customerId, siteId: equipment.siteId })
-					.from(equipment)
-					.where(idsInTenant(equipment, input.equipmentIds))
-			: [],
-		input.engineerId
-			? tx.query.engineer.findFirst({
-					columns: { id: true },
-					where: idInTenant(engineer, input.engineerId),
-				})
-			: undefined,
-		input.siteId
-			? tx.query.customerSite.findFirst({
-					columns: { customerId: true },
-					where: idInTenant(customerSite, input.siteId),
-				})
-			: undefined,
-	]);
-	if (input.siteId && site?.customerId !== input.customerId)
-		problems.push({ path: ["siteId"], message: m.orders_site_invalid() });
-	if (!found) problems.push({ path: ["customerId"], message: m.orders_unknown_customer() });
-	// Another tenant's unit isn't found: it's no unit of this customer's either.
-	const ownerOf = new Map(units.map((unit) => [unit.id, unit.customerId]));
-	if (input.equipmentIds.some((unit) => ownerOf.get(unit) !== input.customerId)) {
-		problems.push({ path: ["equipmentIds"], message: m.orders_units_other_customer() });
-	}
-	if (input.engineerId && !assignee) {
-		problems.push({ path: ["engineerId"], message: m.orders_unknown_engineer() });
-	}
-	return {
-		problems,
-		siteId: input.siteId ?? units.find((u) => u.id === input.equipmentIds[0])?.siteId ?? null,
-	};
-}
-
-/**
- * Refuses the form if it has a part of a module the tenant doesn't have, or the order's references
- * are wrong, each problem on its field.
- */
-async function refuseProblems(tx: Transaction, input: OrderInput) {
-	refuseOffParts(input.modules ?? {});
-	const { problems, siteId } = await checkReferences(tx, input);
-	Refused.check(problems);
-	return siteId;
-}
-
 export const createOrder = forMembers.form(
 	v.object({
 		...orderFields,
@@ -418,18 +242,7 @@ export const createOrder = forMembers.form(
 		draftOwner: v.optional(v.string()),
 	}),
 	async ({ photos, on, clientKey, draftOwner, ...input }) => {
-		let number: string;
-		try {
-			number = await withStoredPhotos(photos, async (stored) => {
-				const intent = clientKey
-					? await creationIntent(clientKey, draftOwner, input, photos)
-					: undefined;
-				return saveOrder(null, input, stored, intent);
-			});
-		} catch (error) {
-			if (!(error instanceof AlreadyCreated)) throw error;
-			number = error.number;
-		}
+		const number = await createFromForm(input, { photos, clientKey, draftOwner });
 		if (clientKey) return { number };
 		redirect(303, on === "planner" ? `${PLANNER_HOME}/${number}` : `/orders/${number}`);
 	},
@@ -444,7 +257,7 @@ export const updateOrder = forMembers.form(
 	}),
 	async (data) => {
 		const { id, version, parts, ...input } = data;
-		const number = await saveOrder({ id, version, parts }, input);
+		const number = await updateFromForm({ id, version, parts }, input);
 		void getOrder(number).refresh();
 		// Its units may have changed.
 		void getOrderHistory(number).refresh();

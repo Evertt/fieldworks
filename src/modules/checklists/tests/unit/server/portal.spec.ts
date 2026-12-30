@@ -17,15 +17,15 @@ import {
 	getClientOrderChecklists,
 	getClientUnitInspection,
 	getClientWorkOrder,
-} from "#modules/checklists/client/client-checklists.remote.ts";
+} from "#modules/checklists/customer/checklists.remote.ts";
 import {
 	answer,
 	complete,
 	getFieldChecklists,
 	remarkForCustomer,
 	remarkOn,
-} from "#modules/checklists/portal/field-checklists.remote.ts";
-import { completeWork, startWork } from "#routes/(field)/my/portal.remote.ts";
+} from "#modules/checklists/engineer/checklists.remote.ts";
+import { completeWork, startWork } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import {
 	as,
 	call,

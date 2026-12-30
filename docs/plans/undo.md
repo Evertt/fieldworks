@@ -200,7 +200,7 @@ All five steps, one commit each. Where it differs from the design above:
   `#lib/server/activity/core-undo.ts`, which the undo and the purge read (specs check it's
   complete, and that the Durable Object's start-up query names each hiding table); a module would
   add its own through an extension point, not built yet. The `undo` command is the office shell's
-  (`src/routes/(app)/undo.remote.ts`, which refreshes the records it put back), handed to the
+  (`src/routes/office/undo.remote.ts`, which refreshes the records it put back), handed to the
   toasts by its layout (`provideUndo()`), so `#lib/components/undo/` names no domain.
 - **Forms that redirect** can't carry a token, so the undoable ones answer `{ location, undo }`
   (`doneAt()`, `#lib/server/forms.ts`, which still redirects when there's no token) and

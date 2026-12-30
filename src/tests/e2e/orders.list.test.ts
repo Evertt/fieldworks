@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vite-plus/test";
 
 import { formatNumber } from "#lib/i18n/format.ts";
+import { SHEET_PAGE } from "#lib/list-download.ts";
 
 import { readWorkbook } from "../workbook.ts";
 import {
@@ -35,8 +36,7 @@ describe("in North", () => {
 			`select number from "order" where organization_id = ? order by number`,
 			[north.id],
 		);
-		// More than the 500 it asks for at a time.
-		expect(found.length).toBeGreaterThan(500);
+		expect(found.length).toBeGreaterThan(SHEET_PAGE);
 		await app.go("/orders?sort=number");
 		await page.getByRole("button", { name: "View", exact: true }).click();
 		const [download] = await Promise.all([

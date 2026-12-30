@@ -92,7 +92,7 @@ const infrastructure: Record<string, string> = {
 		"`watchMap` and `watchPositions` answer when what the map shows last changed, behind the office's gate: no record is named",
 	"src/modules/schedule/schedule.remote.ts":
 		"`watchSchedule` answers when the board's types last changed, behind the office's gate (its permission work is open: `docs/plans/permissions.md`)",
-	"src/routes/(app)/shell.remote.ts":
+	"src/routes/office/shell.remote.ts":
 		"`watchShell` answers the office's own counts (awaiting orders, the bell's dot), each read through its own gated query",
 	"src/lib/components/simulation/simulation.remote.ts":
 		"`getSimulation` answers the module's simulation of the tenant, for a member, on the `simulation` type's change",
@@ -430,7 +430,7 @@ describe("managers by one function", () => {
 // --- Rules 4 and 5: the portals' reads and the contact lookup ---------------------------------
 //
 // 4. portals never scope by tenant alone: in the files that serve an engineer or a customer's
-//    contact (`src/routes/(field)/`, `src/routes/(customer)/`, a module's `portal/` and `client/`,
+//    contact (`src/routes/(mobile)/(engineer)/`, `src/routes/(mobile)/(customer)/`, a module's `engineer/` and `customer/`,
 //    and any file that makes remote functions with `forEngineers` or `forCustomers`), `inTenant(`,
 //    `idInTenant(` and `idsInTenant(` on a table that has an access rule are refused: they read
 //    through `visible()` (the registry's condition for the viewer) or the audience scopes (the work
@@ -447,7 +447,7 @@ describe("managers by one function", () => {
  * each does. Not a place to add a read: a read that picks records for the viewer asks the registry.
  */
 const tenantOnly: Record<string, { times: number; why: string }> = {
-	"src/modules/materials/portal/field-materials.remote.ts: inTenant(orderLine, …)": {
+	"src/modules/materials/engineer/materials.remote.ts: inTenant(orderLine, …)": {
 		times: 1,
 		why: "the lines of the order it found through the engineer's scope; the `order_line` rule is the office's only (access.ts there), so it can't be asked for them",
 	},
@@ -495,9 +495,9 @@ async function ruledTables() {
 
 /** Whether `path` serves an engineer or a customer's contact (by its place, or by the sets it uses). */
 const portalFile = (path: string, text: string) =>
-	path.startsWith("src/routes/(field)/") ||
-	path.startsWith("src/routes/(customer)/") ||
-	/^src\/modules\/[^/]+\/(portal|client)\//.test(path) ||
+	path.startsWith("src/routes/(mobile)/(engineer)/") ||
+	path.startsWith("src/routes/(mobile)/(customer)/") ||
+	/^src\/modules\/[^/]+\/(engineer|customer)\//.test(path) ||
 	/\bfor(Engineers|Customers)\./.test(text);
 
 /** What breaks rule 4 in `files` for the tables `ruled`, as `path: fn(table, …)`. */
@@ -562,7 +562,7 @@ describe("portals never scope by tenant alone", () => {
 			`${listed}: idInTenant(shopProduct, …)`,
 		]);
 		const qualified = {
-			path: "src/routes/(field)/my/q.remote.ts",
+			path: "src/routes/(mobile)/(engineer)/my/q.remote.ts",
 			source: `db.select().from(schema.order).where(inTenant(schema.order));`,
 		};
 		expect(portalBreaches([qualified], ruled)).toEqual([`${qualified.path}: inTenant(order, …)`]);
@@ -571,13 +571,13 @@ describe("portals never scope by tenant alone", () => {
 	test("finds a portal file that scopes a table of a rule by the tenant alone", () => {
 		const ruled = ["order", "equipment", "customerSite"];
 		const field = {
-			path: "src/routes/(field)/my/work.remote.ts",
+			path: "src/routes/(mobile)/(engineer)/my/work.remote.ts",
 			source: `db.select().from(equipment).where(inTenant(equipment));
 				db.select().from(customerSite).where(idInTenant(customerSite, id));
 				db.select().from(customerSite).where(idsInTenant(customerSite, ids));`,
 		};
 		const modulePortal = {
-			path: "src/modules/widgets/client/client-widgets.remote.ts",
+			path: "src/modules/widgets/customer/client-widgets.remote.ts",
 			source: `db.select().from(order).where(inTenant(order));`,
 		};
 		const gated = {
@@ -600,11 +600,11 @@ describe("portals never scope by tenant alone", () => {
 			source: `forMembers.query(() => db.select().from(equipment).where(inTenant(equipment)));`,
 		};
 		const other = {
-			path: "src/routes/(field)/my/hours.remote.ts",
+			path: "src/routes/(mobile)/(engineer)/my/hours.remote.ts",
 			source: `forEngineers.query(() => db.select().from(timeEntry).where(inTenant(timeEntry)));`,
 		};
 		const read = {
-			path: "src/routes/(customer)/portal/client.remote.ts",
+			path: "src/routes/(mobile)/(customer)/portal/customer.remote.ts",
 			source: `// not inTenant(order) here
 				const where = and(await visible("order"), eq(order.number, number));`,
 		};
@@ -625,7 +625,7 @@ describe("no second contact lookup", () => {
 			source: `const [contact] = await db.select({ id: portalContact.id }).from(portalContact).where(eq(portalContact.userId, userId));`,
 		};
 		const query = {
-			path: "src/routes/(customer)/portal/client.remote.ts",
+			path: "src/routes/(mobile)/(customer)/portal/customer.remote.ts",
 			source: `await db.query.portalContact.findFirst({});`,
 		};
 		const auth = { path: "src/lib/server/auth/session.ts", source: hand.source };

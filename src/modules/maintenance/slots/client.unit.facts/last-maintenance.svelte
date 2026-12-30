@@ -1,7 +1,7 @@
 <!--
 	@component
 	The maintenance module's fact on a unit's page in the customer portal (`client.unit.facts`,
-	`#lib/client/extensions.ts`): the day it was last maintained, linking to that order's page, or
+	`#lib/shells/customer/extensions.ts`): the day it was last maintained, linking to that order's page, or
 	"not yet". Live by the orders: one completed on it moves it on.
 -->
 <script lang="ts">
@@ -11,7 +11,7 @@
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import { formatDate } from "#lib/i18n/index.ts";
 
-	import { getClientLastMaintenance } from "../../client/client-maintenance.remote.ts";
+	import { getClientLastMaintenance } from "../../customer/maintenance.remote.ts";
 
 	let { serialNumber }: { serialNumber: string } = $props();
 
@@ -26,7 +26,7 @@
 			? formatDate(data.last.completedAt)
 			: m.maintenance_client_last_none()}
 		href={data.last
-			? resolve("/(customer)/portal/orders/[number]", { number: data.last.number })
+			? resolve("/(mobile)/(customer)/portal/orders/[number]", { number: data.last.number })
 			: undefined}
 	/>
 </dl>

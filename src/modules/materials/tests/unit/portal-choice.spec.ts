@@ -1,7 +1,7 @@
 /** What the portal's material picker finds for what's typed. */
 import { expect, test } from "vite-plus/test";
 
-import { materialsFound, SHOWN } from "#modules/materials/portal/material-choice.ts";
+import { materialsFound, SHOWN } from "#modules/materials/engineer/material-choice.ts";
 
 const materials = [
 	{ id: 1, name: "Door seal", sku: "MAT-0001" },

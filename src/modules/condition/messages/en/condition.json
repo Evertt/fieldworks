@@ -87,8 +87,8 @@
 	"condition_component_remove_title": "Remove {name}?",
 	"condition_component_remove_description": "Its conditions go with it; the unit's own stay.",
 	"condition_component_removed_toast": "Component removed",
-	"condition_component_move_up": "Move up",
-	"condition_component_move_down": "Move down",
+	"condition_component_move_up": "Move {name} ({number}) up",
+	"condition_component_move_down": "Move {name} ({number}) down",
 	"condition_component_actions": "Actions for {name}",
 	"condition_component_points": [
 		{

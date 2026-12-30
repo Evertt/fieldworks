@@ -10,7 +10,7 @@ import { DEMO_PASSWORD, demoOrganizations, HEAD_OFFICE } from "#lib/server/db/de
 import { baseURL, rows, useApp } from "./app.ts";
 import { startServer } from "./global-setup.ts";
 import { lane } from "./lane.ts";
-import { signOutOfPortal } from "./portal-helpers.ts";
+import { openFieldMenu, signOutOfPortal } from "./portal-helpers.ts";
 
 const app = useApp({ user: null });
 
@@ -105,9 +105,12 @@ describe("with DEMO_SIGN_IN", () => {
 		await page.getByRole("button", { name: "Engineer", exact: true }).click();
 		await page.waitForURL((url) => url.pathname === "/my");
 		await app.go("/my");
-		const header = await page.locator("header").first().innerText();
-		expect(header).toContain("Lev Hoekstra");
-		expect(header).toContain(shltr.name);
+		const menu = await openFieldMenu(page);
+		const account = await menu.innerText();
+		expect(account).toContain("Lev Hoekstra");
+		expect(account).toContain(shltr.name);
+		await page.keyboard.press("Escape");
+		await menu.waitFor({ state: "detached" });
 		expect((await sessions("lev@shltr.example")).latest).toBe(shltr.id);
 
 		await signOutOfPortal(app.page);

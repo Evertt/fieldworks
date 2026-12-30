@@ -30,13 +30,13 @@ test("an engineer opens a colleague's earlier work from their own order", async 
 
 	await page.locator(`[data-earlier="${job.earlier}"]`).click();
 	await page.waitForURL(`**/my/${job.number}/earlier/${job.earlier}`);
-	await page.getByRole("heading", { name: job.earlier }).waitFor();
+	await page.getByRole("heading", { name: job.earlier, level: 1 }).waitFor();
 	const text = await page.locator("main").innerText();
 	expect(text).toContain(job.colleague);
 	expect(text).toContain("Materials");
 	expect(text).not.toContain("€");
 	expect(await fitsWidth(page)).toBe(true);
 
-	await page.getByRole("link", { name: "Earlier work here" }).first().click();
+	await page.locator('[data-app-bar] [data-back="before"]').click();
 	await page.waitForURL(`**/my/${job.number}/earlier`);
 });

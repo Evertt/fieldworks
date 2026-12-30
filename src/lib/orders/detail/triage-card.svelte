@@ -4,7 +4,8 @@
 	the urgency and by when to respond, why (the model's reason, or the keyword the rules went by), a
 	call-now warning, repeat reports on the same unit, the engineer and slot fixed code found, and
 	the engineer's briefing and parts. "Take over proposal" fills in the acceptance dialog with the
-	slot (`onapply`); the planner still decides there.
+	slot (`onapply`); the planner still decides there. Load it in an `ErrorBoundary` with a `pending`
+	snippet: the model takes a few seconds, and the page shouldn't wait for it.
 -->
 <script lang="ts">
 	import PhoneIcon from "@lucide/svelte/icons/phone";

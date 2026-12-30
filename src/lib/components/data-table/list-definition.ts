@@ -41,7 +41,7 @@ import * as v from "valibot";
 
 import { isDay } from "#lib/dates.ts";
 import type { ListColumnsPoint } from "#lib/extensions/define.ts";
-import { SHEET_PAGE } from "#lib/never-kept.ts";
+import { isDownloadPageSize, SHEET_PAGE } from "#lib/list-download.ts";
 import { recordId, wholeIn } from "#lib/schema.ts";
 
 import type { Features } from "./features.ts";
@@ -270,7 +270,7 @@ export interface ListDef<C extends ListColumns, M extends ListMode = ListMode> {
 		sort?: readonly { id: SortId<C>; desc: boolean }[];
 		group?: GroupId<C>;
 		filters?: { [K in FilterId<C>]?: readonly FilterValue<C, K>[] };
-		/** How many rows a page has, which the table loads at a time; 50 if not given. */
+		/** Rows loaded at a time (default 50). Server lists reserve SHEET_PAGE for downloads. */
 		pageSize?: number;
 	};
 	/**
@@ -296,7 +296,7 @@ export interface List<C, M extends ListMode = "server"> {
 	filterKinds: Readonly<Record<string, FilterKind<any>>>;
 	sortIds: readonly string[];
 	groupIds: readonly string[];
-	/** How many rows a page has (the only size the query accepts). */
+	/** The table's page size. Its query also accepts SHEET_PAGE for downloads. */
 	pageSize: number;
 	/** How the table's state maps onto the URL. */
 	urlSpec: TableUrlSpec;
@@ -369,6 +369,9 @@ export function defineList<const C extends ListColumns, const M extends ListMode
 		columns.flatMap(([id, column]) => (column.filter ? [[id, column.filter]] : [])),
 	);
 	const pageSize = def.defaults?.pageSize ?? defaultPageSize;
+	if (def.mode !== "client" && isDownloadPageSize(pageSize)) {
+		throw new Error(`Server lists reserve pageSize ${pageSize} for spreadsheet downloads`);
+	}
 
 	const shape = { filterKinds, sortIds, groupIds, pageSize };
 	const strict = listSchemas(shape, false);
@@ -544,6 +547,7 @@ function listSchemas(
 			),
 			group: v.nullable(v.picklist(groupIds)),
 			pageIndex: wholeIn({ max: listLimits.pageIndex }),
+			// The table and its spreadsheet download share this query.
 			pageSize: v.picklist([pageSize, SHEET_PAGE]),
 		}),
 		v.check((input) => jsonBytes(input) <= listLimits.bytes, m.common_error_generic),

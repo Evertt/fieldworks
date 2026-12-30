@@ -11,7 +11,7 @@
 	import type { getEquipmentCategories } from "../categories/categories.remote.ts";
 	import { changeStatus, deleteEquipment } from "./bulk-actions.ts";
 	import CategoryChips from "./category-chips.svelte";
-	import { columns, type EquipmentRow } from "./columns.ts";
+	import { equipmentColumns, type EquipmentRow } from "./columns.ts";
 	import {
 		getEquipmentCustomerOptions,
 		getEquipmentFacets,
@@ -59,8 +59,8 @@
 		list,
 		first: () => equipment,
 		fetch: getEquipmentList,
-		columns: withModuleTableColumns<EquipmentRow, (typeof columns)[number]>(
-			columns,
+		columns: withModuleTableColumns<EquipmentRow, ReturnType<typeof equipmentColumns>[number]>(
+			equipmentColumns(),
 			list.moduleColumns,
 		),
 		// By unit: the default the server has too. Only there to search and filter by: the unit
