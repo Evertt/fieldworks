@@ -226,7 +226,7 @@ klantcontact.
 - <SourceLink path="src/lib/auth/shells.ts" line={31}><code>shells</code> en <code>shellOf()</code></SourceLink>
 - <SourceLink path="src/lib/auth/roles.ts">de rollen</SourceLink>, met <code>isFieldEngineer()</code> en
   <code>isCustomerContact()</code>
-- <SourceLink path="src/hooks.server.ts" line={171}><code>handleGuard</code></SourceLink>
+- <SourceLink path="src/hooks.server.ts" line={177}><code>handleGuard</code></SourceLink>
 - <SourceLink path="src/wiki/widgets/role-switcher/roles.ts">de kaarten hierboven</SourceLink>
 - <SourceLink path="src/lib/shells/phone-shell.svelte">de gedeelde telefoonweergave</SourceLink>
 - <SourceLink path="src/lib/shells/phone-frame.svelte">het telefoonkader</SourceLink> en

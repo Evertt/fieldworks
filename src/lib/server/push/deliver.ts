@@ -11,6 +11,7 @@
 import { and, eq, lt } from "drizzle-orm";
 
 import { actionSentence } from "#lib/activity/index.ts";
+import { brand } from "#lib/brand.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { notificationCategories } from "#lib/notifications/display.ts";
 import { m } from "#lib/paraglide/messages.js";
@@ -54,7 +55,7 @@ async function newsFor(subscription: Subscription): Promise<PushMessage[]> {
 			const found = await notifications.matching(MOST_COUNTED + 1, after);
 			if (found.length > MOST_AT_ONCE) {
 				const count = found.length > MOST_COUNTED ? `${MOST_COUNTED}+` : formatNumber(found.length);
-				const title = m.common_app_name();
+				const title = brand.name;
 				const body = m.common_push_several({ count });
 				return [{ title, body, path: "/", tag: "several", locale }];
 			}

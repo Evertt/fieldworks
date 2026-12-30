@@ -6,6 +6,7 @@ import { getRequestEvent } from "$app/server";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 
+import { brand } from "#lib/brand.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { currentUser } from "#lib/server/auth/index.ts";
@@ -47,7 +48,7 @@ export const testPush = forAnyRole.command(endpoint, async (address) => {
 		subscription &&
 		sendPush(subscription, {
 			title: m.common_push_test_title(),
-			body: m.common_push_test_body(),
+			body: m.common_push_test_body({ app: brand.name }),
 			path: "/",
 			// Its own each time: one that takes another's place shows no new banner.
 			tag: `test-${Date.now()}`,

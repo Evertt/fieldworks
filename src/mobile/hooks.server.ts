@@ -7,7 +7,9 @@
 import "temporal-polyfill/global";
 import type { Handle } from "@sveltejs/kit/hooks";
 
+import { brand } from "#lib/brand.ts";
 import { m } from "#lib/paraglide/messages.js";
+import { escapeHtml } from "#lib/server/mail/html.ts";
 import { DEFAULT_THEME } from "#lib/themes/index.ts";
 
 const shell: Record<string, string> = {
@@ -18,7 +20,8 @@ const shell: Record<string, string> = {
 	"%mode-class%": "",
 	"%table-density%": "comfortable",
 	"%time-zone%": "",
-	"%splash.label%": m.common_app_loading({}, { locale: "nl" }),
+	"%splash.name%": escapeHtml(brand.name),
+	"%splash.label%": escapeHtml(m.common_app_loading({ app: brand.name }, { locale: "nl" })),
 	// Under the phone's status bar and home indicator, which the portals leave room for.
 	"width=device-width, initial-scale=1": "width=device-width, initial-scale=1, viewport-fit=cover",
 };

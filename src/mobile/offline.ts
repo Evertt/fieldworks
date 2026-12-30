@@ -12,6 +12,7 @@ import { version } from "$app/env";
 import { refreshAll } from "$app/navigation";
 
 import { batchPayloads } from "#lib/batch-query.ts";
+import { brand } from "#lib/brand.ts";
 import { serverReachable } from "#lib/errors/classify.ts";
 import { formatDateTime } from "#lib/i18n/format.ts";
 import { APP_SCOPE_HEADER } from "#lib/mobile-app.ts";
@@ -182,7 +183,9 @@ export function serverUnreached(retry?: () => Promise<Response>) {
 	// Over the tabs and a form's buttons, which have the home indicator's room when they're there.
 	element.className =
 		"fixed inset-x-0 bottom-(--foot-height) z-50 bg-foreground px-4 pt-3 pb-[calc(max(0px,var(--safe-area-bottom)-var(--foot-height))+0.75rem)] text-center text-sm text-background";
-	element.textContent = navigator.onLine ? m.common_error_unreachable() : m.common_app_offline();
+	element.textContent = navigator.onLine
+		? m.common_error_unreachable({ app: brand.name })
+		: m.common_app_offline();
 	document.body.append(element);
 	let checking = false;
 	const attempt = async () => {
@@ -204,8 +207,8 @@ export function serverUnreached(retry?: () => Promise<Response>) {
 	const startup = window.setTimeout(() => {
 		if (!bar?.isMissing || !blank()) return;
 		dismiss = startupNotice(
-			navigator.onLine ? m.common_error_unreachable() : m.common_error_offline(),
-			m.common_error_missing(),
+			navigator.onLine ? m.common_error_unreachable({ app: brand.name }) : m.common_error_offline(),
+			m.common_error_missing({ app: brand.name }),
 			m.common_try_again(),
 		);
 	}, 600);
