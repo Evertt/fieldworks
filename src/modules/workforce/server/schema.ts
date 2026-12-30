@@ -94,8 +94,10 @@ export const workforceJourney = tenantTable(
 		distance: integer("distance"),
 		startedAt: moment("started_at"),
 		endedAt: moment("ended_at"),
-		/** The accepted company leg survives a later correction and its reset. */
-		companyKey: text("company_key"),
+		/** The accepted company leg survives a later correction and its reset. Its order and previous
+		 * stop are kept without a reference, so they outlive both. */
+		companyOrderId: integer("company_order_id"),
+		companySiteId: integer("company_site_id"),
 		companyMinutes: integer("company_minutes"),
 		companyDistance: integer("company_distance"),
 		source: text("source", { enum: ["manual", "skipped", "company"] }).notNull(),
@@ -103,7 +105,13 @@ export const workforceJourney = tenantTable(
 	(t) => [
 		tenantRef(t, t.engineerId, engineer),
 		...optionalTenantRef(t, "entry", orderTime),
-		uniqueIndex("workforce_journey_company").on(t.organizationId, t.engineerId, t.companyKey),
+		uniqueIndex("workforce_journey_company").on(
+			t.organizationId,
+			t.engineerId,
+			t.day,
+			t.companyOrderId,
+			t.companySiteId,
+		),
 		uniqueIndex("workforce_journey_leg").on(t.organizationId, t.engineerId, t.entryId, t.leg),
 	],
 );

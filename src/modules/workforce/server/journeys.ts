@@ -1,4 +1,4 @@
-import { and, eq, isNull, like } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import * as v from "valibot";
 
 import { getTimeZone } from "#lib/dates.ts";
@@ -30,6 +30,20 @@ import { saveAndLog } from "#lib/server/save.ts";
 
 import { workforceJourney as journey } from "./schema.ts";
 
+/** An engineer has one company leg per order, day and previous stop. */
+const companyLeg = (
+	engineerId: number,
+	day: Temporal.PlainDate,
+	{ orderId, siteId }: { orderId: number; siteId: number },
+) =>
+	and(
+		inTenant(journey),
+		eq(journey.engineerId, engineerId),
+		eq(journey.day, day),
+		eq(journey.companyOrderId, orderId),
+		eq(journey.companySiteId, siteId),
+	);
+
 /** A former company drive must not count twice if the policy or submitting client changed. */
 export async function checkUnlinked(
 	tx: Transaction,
@@ -45,7 +59,8 @@ export async function checkUnlinked(
 				inTenant(journey),
 				eq(journey.engineerId, engineerId),
 				isNull(journey.entryId),
-				like(journey.companyKey, `${orderId}:${day.toString()}:%`),
+				eq(journey.companyOrderId, orderId),
+				eq(journey.day, day),
 			),
 		)
 		.limit(1);
@@ -70,18 +85,13 @@ export const moveCompanyLeg: CompanyTravelDestination["move"] = async (
 			),
 		);
 	const before = existing?.row;
-	if (!before?.companyKey) throw new Refused(m.orders_trip_move_unavailable());
-	const companyKey = day
-		? before.companyKey.replace(/:[^:]+:/, `:${day.toString()}:`)
-		: before.companyKey;
-	if (day && companyKey !== before.companyKey) {
+	if (!before?.companyOrderId || !before.companySiteId)
+		throw new Refused(m.orders_trip_move_unavailable());
+	if (day && !day.equals(before.day)) {
+		const leg = { orderId: before.companyOrderId, siteId: before.companySiteId };
 		const conflict = await tx.query.workforceJourney.findFirst({
 			columns: { id: true },
-			where: and(
-				inTenant(journey),
-				eq(journey.engineerId, engineerId),
-				eq(journey.companyKey, companyKey),
-			),
+			where: companyLeg(engineerId, day, leg),
 		});
 		if (conflict) throw new Refused(m.workforce_company_duplicate());
 	}
@@ -91,30 +101,23 @@ export const moveCompanyLeg: CompanyTravelDestination["move"] = async (
 		label: workerName + " · " + formatDate(day ?? before.day),
 		before,
 		version: existing.stamp,
-		values: day ? { day, companyKey } : unlink,
+		values: day ? { day } : unlink,
 		after: day ? { day } : { entryId: null },
 	});
 };
 
 /** One outbound leg per engineer, order, day and previous stop, even before a visit is
- * recorded or after its removal. Never expose the key outside this write. */
+ * recorded or after its removal. */
 export const recordCompanyLeg: RecordCompanyLeg = async (
 	tx,
 	{ orderId, previousSiteId, entryId, day, minutes, distance },
 ) => {
 	const { engineerId, workerName } = await asWorker();
 	const label = workerName + " · " + formatDate(day);
-	const companyKey = `${orderId}:${day.toString()}:${previousSiteId}`;
 	const [existing] = await tx
 		.select({ row: journey, stamp: editVersion("workforce_journey", journey.id) })
 		.from(journey)
-		.where(
-			and(
-				inTenant(journey),
-				eq(journey.engineerId, engineerId),
-				eq(journey.companyKey, companyKey),
-			),
-		);
+		.where(companyLeg(engineerId, day, { orderId, siteId: previousSiteId }));
 	const link = withTenantRefs(currentTenant().organizationId, { entryId: entryId ?? null });
 	if (existing) {
 		const { row: before, stamp } = existing;
@@ -142,7 +145,8 @@ export const recordCompanyLeg: RecordCompanyLeg = async (
 			source: "company",
 			minutes,
 			distance,
-			companyKey,
+			companyOrderId: orderId,
+			companySiteId: previousSiteId,
 			companyMinutes: minutes,
 			companyDistance: distance,
 			...link,

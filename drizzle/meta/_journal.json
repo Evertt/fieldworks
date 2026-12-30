@@ -610,6 +610,13 @@
       "when": 1798632882215,
       "tag": "0086_work-draft-pilot",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "6",
+      "when": 1798657717562,
+      "tag": "0087_company-leg-columns",
+      "breakpoints": true
     }
   ]
 }
