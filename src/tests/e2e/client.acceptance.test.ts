@@ -8,6 +8,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { baseURL, hydrated, organizations, rows, useApp, users } from "./app.ts";
 import { signedInPage } from "./portal-helpers.ts";
+import { isRemote } from "./remote-functions.ts";
 
 const { shltr } = organizations;
 const app = useApp({ user: users.shltrPlanner });
@@ -79,6 +80,34 @@ describe("orders awaiting acceptance", () => {
 });
 
 describe("accepting and rejecting", () => {
+	test.each(["/orders", "/planner"])(
+		"%s shows a report before the assistant has read it",
+		async (list) => {
+			const { page } = app;
+			const [report] = await awaiting();
+			const read = Promise.withResolvers<void>();
+			const isProposal = (url: URL) => isRemote(url.href, "getTriage");
+			await page.route(isProposal, async (route) => {
+				await read.promise;
+				await route.continue();
+			});
+			try {
+				await app.go(`${list}/${report.number}`);
+				await page.locator("[data-assistant-thinking]").waitFor();
+				expect(await page.locator("h1").innerText()).toContain(
+					list === "/orders" ? report.number : report.customer,
+				);
+				expect(await page.getByRole("button", { name: "Accept" }).isEnabled()).toBe(true);
+				read.resolve();
+				await page.locator("[data-triage]").waitFor();
+				expect(await page.locator("[data-assistant-thinking]").count()).toBe(0);
+			} finally {
+				read.resolve();
+				await page.unroute(isProposal);
+			}
+		},
+	);
+
 	test("accepting with an engineer and a day plans it at once", async () => {
 		const report = (await awaiting()).find((each) => each.customer === "Weggemans Logistiek")!;
 		await app.go(`/orders/${report.number}`);

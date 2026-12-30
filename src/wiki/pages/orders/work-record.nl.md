@@ -140,7 +140,7 @@ de planningsassistent: vaste code rekent de feiten uit (de mediaan van de uren p
 via `priceOrders()`, een ontbrekende aftekening), modules voegen toe wat ze vonden via
 `orders.findings` (de checklistsmodule haar afgekeurde punten), en met `ANTHROPIC_API_KEY` leest
 Claude de notities en bevindingen als gegevens en schrijft het oordeel, de redenen en het
-vervolgwerk. Zonder sleutel antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
+vervolgwerk. Zonder sleutel, en vijf minuten lang na een mislukte aanroep, antwoorden de regels alleen. `createFollowUpOrder()` maakt het vervolg
 via `createOrders()`, dat het vastlegt in het logboek.
 
 - <SourceLink path="src/lib/orders/server/work-record.ts" line={79}><code>audiences</code></SourceLink>

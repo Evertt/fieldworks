@@ -27,6 +27,13 @@ export function cacheJudgements<T>(ask: (content: string) => Promise<T | null>) 
 	};
 }
 
+/**
+ * After a call that failed, Claude isn't asked again for this long, by any workflow: the rules answer
+ * at once, where each reader would otherwise wait for the timeout and its retry.
+ */
+export const PAUSE_AFTER_FAILURE_MS = 5 * 60_000;
+let pausedUntil = 0;
+
 /** Each workflow owns its prompt and cache. Only complete, validated answers can be reused. */
 export function claudeJudgements<T>({
 	task,
@@ -40,22 +47,31 @@ export function claudeJudgements<T>({
 	answer: v.GenericSchema<unknown, T>;
 }) {
 	const ask = cacheJudgements(async (content) => {
+		if (Date.now() < pausedUntil) return null;
+		let response: Anthropic.Message;
 		try {
 			const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY, timeout: 25_000, maxRetries: 1 });
-			const response = await client.messages.create({
+			response = await client.messages.create({
 				model: "claude-haiku-5-5",
 				max_tokens: 4000,
 				output_config: { effort: "medium", format: { type: "json_schema", schema } },
 				system,
 				messages: [{ role: "user", content }],
 			});
+		} catch (error) {
+			pausedUntil = Date.now() + PAUSE_AFTER_FAILURE_MS;
+			console.warn(`${task}: Claude unavailable, the rules answer for now`, error);
+			return null;
+		}
+		// An answer that's no use says nothing of the next one: no pause.
+		try {
 			if (response.stop_reason !== "end_turn") return null;
 			const text = response.content.find((block) => block.type === "text")?.text;
 			if (!text) return null;
 			const result = v.safeParse(answer, JSON.parse(text));
 			return result.success ? result.output : null;
 		} catch (error) {
-			console.warn(`${task}: Claude unavailable, the rules answer`, error);
+			console.warn(`${task}: Claude's answer was unreadable, the rules answer`, error);
 			return null;
 		}
 	});

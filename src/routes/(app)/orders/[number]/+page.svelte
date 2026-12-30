@@ -9,10 +9,12 @@
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import RecordPage from "#lib/components/record-page.svelte";
 	import { CustomerCard, SiteCard } from "#lib/customers/components.ts";
+	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 	import { isAwaitingAcceptance, isDoneOrder } from "#lib/models.ts";
 	import {
 		AcceptanceActions,
 		AcceptanceCard,
+		AssistantThinking,
 		EngineerCard,
 		EquipmentHistoryCard,
 		OrderDocuments,
@@ -178,7 +180,12 @@
 			/>
 		{/if}
 		{#if isDoneOrder(order.status)}
-			<WorkCheckCard number={order.number} />
+			<ErrorBoundary name="work-check">
+				<WorkCheckCard number={order.number} />
+				{#snippet pending()}
+					<AssistantThinking title={m.orders_check_title()} />
+				{/snippet}
+			</ErrorBoundary>
 		{/if}
 		<JobDetails {order} site={data.sites[0]} contact />
 		<OrderLinesCard {order} totals={data.totals} />

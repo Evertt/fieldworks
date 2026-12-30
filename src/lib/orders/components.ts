@@ -1,6 +1,7 @@
 export { default as OrderThread } from "./messages/thread.svelte";
 export { default as OrderDocuments } from "./documents/documents-card.svelte";
 export { default as AcceptanceCard } from "./detail/acceptance-card.svelte";
+export { default as AssistantThinking } from "./detail/assistant-thinking.svelte";
 export { default as EngineerCard } from "./detail/engineer-card.svelte";
 export { default as EquipmentHistoryCard } from "./detail/equipment-history-card.svelte";
 export { default as OrderLinesCard } from "./detail/order-lines-card.svelte";

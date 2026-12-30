@@ -1,7 +1,7 @@
 import * as env from "$app/env/private";
-import { beforeEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
-import { cacheJudgements } from "#lib/orders/server/judgements.ts";
+import { cacheJudgements, PAUSE_AFTER_FAILURE_MS } from "#lib/orders/server/judgements.ts";
 import { triageReport } from "#lib/orders/server/triage.ts";
 import { checkWorkOrder } from "#lib/orders/server/work-check.ts";
 import { as, north, organizationId, rows, south, value } from "#unit/lib/server/harness/index.ts";
@@ -41,7 +41,19 @@ const accepted = {
 	followUp: { needed: false, description: "", priority: "normal", parts: [] },
 };
 
+/** The tests' clock only goes on: a pause one of them started is over in the next. */
+let now = Date.now();
+function wait(ms: number) {
+	now += ms;
+	vi.setSystemTime(now);
+}
+afterEach(() => {
+	vi.useRealTimers();
+});
+
 beforeEach(() => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	wait(PAUSE_AFTER_FAILURE_MS);
 	create.mockReset();
 	vi.spyOn(env, "ANTHROPIC_API_KEY", "get").mockReturnValue("stub");
 });
@@ -51,6 +63,7 @@ test("triage retries a failed request and keeps the successful proposal", async 
 	create.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(reply(proposal));
 	const read = () => as(north.owner, () => triageReport("REPORT"));
 	expect(await read()).toMatchObject({ source: "rules", priority: "normal" });
+	wait(PAUSE_AFTER_FAILURE_MS);
 	expect(await read()).toMatchObject({ source: "claude", priority: "high" });
 	expect(await read()).toMatchObject({ source: "claude", reason: "Unsafe" });
 	expect(create).toHaveBeenCalledTimes(2);
@@ -61,10 +74,31 @@ test("work checks retry a failed request and keep the successful judgement", asy
 	create.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(reply(accepted));
 	const read = () => as(north.owner, () => checkWorkOrder("RETRY"));
 	expect(await read()).toMatchObject({ source: "rules" });
+	wait(PAUSE_AFTER_FAILURE_MS);
 	const checked = await read();
 	expect(checked).toMatchObject({ source: "claude", summary: "Checked" });
 	expect(await read()).toEqual(checked);
 	expect(create).toHaveBeenCalledTimes(2);
+});
+
+test("a failed request pauses both assistants, but not what Claude already judged", async () => {
+	await job("JUDGED", 0, "awaiting_acceptance");
+	await job("FAILED", 0, "awaiting_acceptance");
+	await job("PAUSED");
+	const triage = (number: string) => as(north.owner, () => triageReport(number));
+	create.mockResolvedValueOnce(reply(proposal)).mockRejectedValueOnce(new Error("offline"));
+	expect(await triage("JUDGED")).toMatchObject({ source: "claude" });
+	expect(await triage("FAILED")).toMatchObject({ source: "rules" });
+
+	create.mockResolvedValue(reply(accepted));
+	wait(PAUSE_AFTER_FAILURE_MS - 1);
+	expect(await triage("FAILED")).toMatchObject({ source: "rules" });
+	expect(await as(north.owner, () => checkWorkOrder("PAUSED"))).toMatchObject({ source: "rules" });
+	expect(await triage("JUDGED")).toMatchObject({ source: "claude" });
+	expect(create).toHaveBeenCalledTimes(2);
+
+	wait(1);
+	expect(await as(north.owner, () => checkWorkOrder("PAUSED"))).toMatchObject({ source: "claude" });
 });
 
 test("triage discards incomplete or malformed responses, even with a valid priority", async () => {

@@ -9,10 +9,12 @@
 <script lang="ts">
 	import InboxIcon from "@lucide/svelte/icons/inbox";
 
+	import ErrorBoundary from "#lib/errors/error-boundary.svelte";
 	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
 	import { isAwaitingAcceptance, type OrderStatus, type ReportFault } from "#lib/models.ts";
 
 	import type { ProposedVisit } from "./acceptance-actions.svelte";
+	import AssistantThinking from "./assistant-thinking.svelte";
 	import TriageCard from "./triage-card.svelte";
 
 	let {
@@ -56,7 +58,12 @@
 			</p>
 		{/if}
 		{#if awaiting}
-			<TriageCard number={order.number} onapply={onaccept} />
+			<ErrorBoundary name="triage">
+				<TriageCard number={order.number} onapply={onaccept} />
+				{#snippet pending()}
+					<AssistantThinking title={m.orders_triage_title()} />
+				{/snippet}
+			</ErrorBoundary>
 		{:else if request.rejectionReason !== null}
 			<div>
 				<p class="text-sm" data-decision="rejected">
