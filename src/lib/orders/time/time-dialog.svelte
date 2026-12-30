@@ -14,6 +14,8 @@
 
 	import JourneyFields from "./journey-fields.svelte";
 	import type { TimeEntryDraft } from "./time-entry.svelte.ts";
+	import TravelLeg from "./travel-leg.svelte";
+	import TravelTotal from "./travel-total.svelte";
 
 	let {
 		entry,
@@ -54,12 +56,8 @@
 				: m.common_save()}
 			title={start.id ? m.orders_time_edit_title() : m.orders_time_add()}
 			hidden={{
-				travelPolicy: travel.allocation?.travelPolicy,
-				previousSiteId: travel.allocation?.previousSiteId,
+				...travel.hidden,
 				laborBasis: latest.key,
-				manualTo: there.manualKey,
-				manualBack: back.manualKey,
-				declaredReturn: travel.declaredReturn,
 				version: start.id ? entry.shown.version : undefined,
 				orderId: String(orderId),
 				entryId: start.id ? String(start.id) : undefined,
@@ -136,44 +134,19 @@
 				{#if start.outboundAllocation === "hours"}
 					<p class="text-sm">{m.orders_trip_hours()}</p>
 				{:else}
-					<!-- Leave room below the focused input for the return switch above the iOS toolbar. -->
-					<Field.FieldGroup class="grid grid-cols-2 gap-4 [&_input]:scroll-mb-48">
-						<NumberField
-							field={fields.travelToMinutes}
-							label={m.orders_time_travel_to()}
-							value={there.minutes}
-							description={there.minutesHint}
-							onvalue={there.setMinutes}
-							min={0}
-						/>
-						<NumberField
-							field={fields.distanceTo}
-							label={m.orders_time_distance_to()}
-							value={there.distance}
-							description={there.distanceHint}
-							onvalue={there.setDistance}
-							min={0}
-						/>
-					</Field.FieldGroup>
-					{#if travel.allocation?.message}<p class="text-sm font-medium">
-							{travel.allocation.message}
-						</p>{/if}
-				{/if}
-				{#if engineers && start.outboundAllocation === "review"}
-					<CheckboxField
-						field={fields.confirmOutbound}
-						label={m.orders_trip_confirm()}
-						description={m.orders_trip_confirm_hint()}
-					/>
-				{/if}
-				{#if there.distanceMissing}
-					<p class="text-sm">{m.orders_quick_missing()}</p>
-					<Button
-						type="button"
-						class="min-h-11"
-						variant="outline"
-						onclick={() => there.setDistance(0)}>{m.orders_quick_without()}</Button
-					>
+					<TravelLeg {fields} leg={there} missing={there.distanceMissing}>
+						{#if travel.allocation?.message}
+							<p class="text-sm font-medium">{travel.allocation.message}</p>
+						{/if}
+						{#if engineers && start.outboundAllocation === "review"}
+							<CheckboxField
+								field={fields.confirmOutbound}
+								label={m.orders_trip_confirm()}
+								description={m.orders_trip_confirm_hint()}
+							/>
+						{/if}
+						{#if there.distanceMissing}<p class="text-sm">{m.orders_quick_missing()}</p>{/if}
+					</TravelLeg>
 				{/if}
 				<Field.Field orientation="horizontal" class="min-h-11">
 					<Field.FieldContent>
@@ -182,11 +155,7 @@
 								>{m.orders_route_back_to({ name: back.name })}</Field.FieldDescription
 							>{/if}
 						{#if !trip.on}
-							<Field.FieldDescription>
-								{travel.itinerary?.nextCustomer
-									? m.orders_time_next({ customer: travel.itinerary.nextCustomer })
-									: m.orders_time_no_return()}
-							</Field.FieldDescription>
+							<Field.FieldDescription>{travel.noReturn}</Field.FieldDescription>
 						{:else if travel.copying}
 							<Field.FieldDescription>{m.orders_time_copied()}</Field.FieldDescription>
 						{:else if !back.minutes && !back.distance}
@@ -211,33 +180,9 @@
 							]}
 						/>
 					{/if}
-					<Field.FieldGroup class="grid grid-cols-2 gap-4">
-						<NumberField
-							field={fields.travelBackMinutes}
-							label={m.orders_time_travel_back()}
-							value={back.minutes}
-							description={back.minutesHint}
-							onvalue={back.setMinutes}
-							min={0}
-						/>
-						<NumberField
-							field={fields.distanceBack}
-							label={m.orders_time_distance_back()}
-							value={back.distance}
-							description={back.distanceHint}
-							onvalue={back.setDistance}
-							min={0}
-						/>
-					</Field.FieldGroup>
-					{#if back.distanceMissing}
-						<p class="text-sm">{m.orders_quick_missing()}</p>
-						<Button
-							type="button"
-							class="min-h-11"
-							variant="outline"
-							onclick={() => back.setDistance(0)}>{m.orders_quick_without()}</Button
-						>
-					{/if}
+					<TravelLeg {fields} leg={back} back missing={back.distanceMissing}>
+						{#if back.distanceMissing}<p class="text-sm">{m.orders_quick_missing()}</p>{/if}
+					</TravelLeg>
 					{#if (there.minutes || there.distance) && (there.minutes !== back.minutes || there.distance !== back.distance)}
 						<Button type="button" variant="outline" class="min-h-11" onclick={travel.copyBack}>
 							{m.orders_time_copy()}
@@ -254,19 +199,7 @@
 						</Field.Field>
 					{/if}
 				{/if}
-				{#if travel.byRoad}
-					<a
-						class="text-xs text-muted-foreground underline underline-offset-2"
-						href="https://www.openstreetmap.org/copyright"
-						target="_blank"
-						rel="noreferrer">{m.orders_route_credit()}</a
-					>
-				{/if}
-				{#if travel.line}
-					<p class="text-sm font-medium tabular-nums" role="status">
-						{m.orders_time_trip_total({ travel: travel.line })}
-					</p>
-				{/if}
+				<TravelTotal {travel} />
 			</Field.Set>
 			<Field.Set>
 				<Field.Legend>{m.orders_time_extra_title()}</Field.Legend>

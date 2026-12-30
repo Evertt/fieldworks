@@ -299,6 +299,20 @@ export class TravelProposal {
 			? String(this.#toBase ?? "other")
 			: undefined,
 	);
+	/** What a form sends besides the figures, by field. */
+	hidden = $derived({
+		travelPolicy: this.allocation?.travelPolicy,
+		previousSiteId: this.allocation?.previousSiteId,
+		manualTo: this.outbound.manualKey,
+		manualBack: this.back.manualKey,
+		declaredReturn: this.declaredReturn,
+	});
+	/** Why there's no way back, in words. */
+	noReturn = $derived(
+		this.itinerary?.nextCustomer
+			? m.orders_time_next({ customer: this.itinerary.nextCustomer })
+			: m.orders_time_no_return(),
+	);
 	/** The depots to choose from while an own entry with a way back is changed. */
 	editingDepots = $derived(
 		this.#entry.open() && this.#start?.id && !this.#source.office() && this.trip.on

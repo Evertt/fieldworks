@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { RemoteFormField } from "$app/server";
 	import ClockIcon from "@lucide/svelte/icons/clock";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import { watch } from "runed";
@@ -7,6 +8,7 @@
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import { formatKilometres, formatMinutes } from "#lib/i18n/index.ts";
+	import { TravelLeg, TravelTotal } from "#lib/orders/components.ts";
 	import { previewLabour, type TimeEntryDraft } from "#lib/orders/index.ts";
 
 	import { assistedTime } from "./assisted-time.svelte.ts";
@@ -44,6 +46,13 @@
 		discard: () => entry.clearReview(),
 	});
 	const fields = $derived(assisted.form.fields);
+	const hidden = $derived(
+		(Object.keys(travel.hidden) as (keyof typeof travel.hidden)[]).map((name) => ({
+			name,
+			value: travel.hidden[name],
+			field: fields[name] as RemoteFormField<string>,
+		})),
+	);
 	const locked = $derived(assisted.pending || assisted.uncertain());
 	function begin() {
 		pause = null;
@@ -117,19 +126,9 @@
 			<input {...fields.travelBackMinutes.as("number")} value={0} hidden />
 			<input {...fields.distanceBack.as("number")} value={0} hidden />
 		{/if}
-		{#if present && travel.allocation}
-			<input {...fields.travelPolicy.as("hidden", travel.allocation.travelPolicy)} />
-			{#if travel.allocation.previousSiteId}
-				<input {...fields.previousSiteId.as("hidden", travel.allocation.previousSiteId)} />
-			{/if}
-		{/if}
-		{#if travel.declaredReturn}
-			<input {...fields.declaredReturn.as("hidden", travel.declaredReturn)} />
-		{/if}
-		{#if outbound.manualKey && present}
-			<input {...fields.manualTo.as("hidden", outbound.manualKey)} />
-		{/if}
-		{#if home.manualKey}<input {...fields.manualBack.as("hidden", home.manualKey)} />{/if}
+		{#each hidden as { name, value, field } (name)}
+			{#if value}<input {...field.as("hidden", value)} />{/if}
+		{/each}
 		<fieldset disabled={locked} class="min-w-0 space-y-3">
 			<div class="flex items-center justify-between gap-2">
 				<div class="font-semibold tabular-nums">
@@ -212,39 +211,17 @@
 							{/if}</span
 						><PencilIcon class="shrink-0 text-primary" />
 					</Button>
-					<div class={expanded ? "grid grid-cols-2 gap-3" : "hidden"}>
-						<NumberField
-							field={back ? fields.travelBackMinutes : fields.travelToMinutes}
-							label={back ? m.orders_time_travel_back() : m.orders_time_travel_to()}
-							value={minutes}
-							onvalue={(v) => {
-								if (back) openBack = true;
-								else openOut = true;
-								side.setMinutes(v);
-							}}
-							min={0}
-						/>
-						<NumberField
-							field={back ? fields.distanceBack : fields.distanceTo}
-							label={back ? m.orders_time_distance_back() : m.orders_time_distance_to()}
-							value={distance}
-							description={reason}
-							onvalue={(v) => {
-								if (back) openBack = true;
-								else openOut = true;
-								side.setDistance(v);
-							}}
-							min={0}
-						/>
-					</div>
-					{#if distance === null}
-						<Button
-							type="button"
-							variant="outline"
-							class="min-h-11"
-							onclick={() => side.setDistance(0)}>{m.orders_quick_without()}</Button
-						>
-					{/if}
+					<TravelLeg
+						{fields}
+						leg={side}
+						{back}
+						missing={distance === null}
+						collapsed={!expanded}
+						onedit={() => {
+							if (back) openBack = true;
+							else openOut = true;
+						}}
+					/>
 				</div>
 			{/snippet}
 			{#if present}
@@ -273,28 +250,14 @@
 				>
 			{/if}
 			<div class="flex min-h-11 items-center justify-between gap-3">
-				<label for="{id}-return"
-					>{trip.on
-						? m.orders_time_return()
-						: travel.itinerary?.nextCustomer
-							? m.orders_time_next({ customer: travel.itinerary.nextCustomer })
-							: m.orders_time_no_return()}</label
-				>
+				<label for="{id}-return">{trip.on ? m.orders_time_return() : travel.noReturn}</label>
 				<Switch id="{id}-return" checked={trip.on} onCheckedChange={travel.setReturn} />
 			</div>
 			{#if trip.on}
 				{@render leg(true)}
 				{#if travel.copying}<p class="text-muted-foreground">{m.orders_time_copied()}</p>{/if}
 			{/if}
-			{#if travel.line}<p class="font-medium tabular-nums">
-					{m.orders_time_trip_total({ travel: travel.line })}
-				</p>{/if}
-			{#if travel.byRoad}<a
-					class="text-xs text-muted-foreground underline"
-					href="https://www.openstreetmap.org/copyright"
-					target="_blank"
-					rel="noreferrer">{m.orders_route_credit()}</a
-				>{/if}
+			<TravelTotal {travel} />
 			{#if total.replacement && work > 0}<p>
 					{m.orders_time_reconcile()}
 					<strong
