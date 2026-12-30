@@ -9,6 +9,7 @@
 	import CalendarIcon from "@lucide/svelte/icons/calendar-days";
 
 	import { getCurrentTenant, getCurrentUser } from "#lib/auth/session.remote.ts";
+	import BugReportButton from "#lib/bug-reports/bug-report-button.svelte";
 	import { watchTenantChanges } from "#lib/components/activity/activity.remote.ts";
 	import { provideChangeFeed } from "#lib/components/activity/change-feed.svelte.ts";
 	import { provideUndo } from "#lib/components/undo/undo-toast.ts";
@@ -53,6 +54,7 @@
 	{#snippet actions()}
 		<Search />
 		<NotificationBell />
+		<BugReportButton compact whileActive />
 	{/snippet}
 	{#snippet foot()}
 		<TabBar />

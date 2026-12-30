@@ -75,8 +75,8 @@
 	/>
 	{#if __MOBILE_BACKEND__}<AppNavigation /><AppTouch /><AppBars /><AppMotion />{/if}
 	{@render children()}
-	<!-- The portals show their own, in their phone (`phone-frame.svelte`). -->
-	{#if !page.route.id?.startsWith("/(mobile)/(engineer)/") && !page.route.id?.startsWith("/(mobile)/(customer)/")}
+	<!-- The planner and both portals show their own toaster in `phone-frame.svelte`. -->
+	{#if !page.route.id?.startsWith("/(mobile)/")}
 		<AppToaster />
 	{/if}
 </ThemeProvider>

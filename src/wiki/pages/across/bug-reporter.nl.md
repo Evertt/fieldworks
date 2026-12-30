@@ -14,10 +14,10 @@ summary: Een gebruiker neemt op hoe hij tegen een probleem aanloopt, en een deve
 "Het werkte niet" is een melding waar je weinig mee kunt. De bugmelder vervangt die door een
 opname.
 
-1. Klik op kantoor op het bug-icoon in de kopbalk. Kies in het monteursportaal "Probleem melden" in
-   het menu in de kopbalk. (Het klantportaal heeft geen recorder.)
-2. Doe wat er misging. Het icoon wordt een rode, kloppende stip met een lopende timer, zodat je ziet
-   dat de pagina wordt opgenomen.
+1. Klik op kantoor op het bug-icoon in de kopbalk. Kies in de webplanner of het monteursportaal
+   "Probleem melden" in het menu in de kopbalk. Het klantportaal en de geïnstalleerde app hebben geen recorder.
+2. Doe wat er misging. In de webplanner, het monteursportaal en op kantoor knippert een rode stip
+   in de kopbalk. Op kantoor zie je er ook de opnametijd naast.
 3. Klik erop om te stoppen, of laat hem na tien minuten vanzelf stoppen. Voeg eventueel een
    toelichting toe en verstuur.
 

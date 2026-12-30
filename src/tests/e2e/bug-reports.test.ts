@@ -136,6 +136,41 @@ describe("the record button", () => {
 		expect(recording).toContain('"tag":"request"');
 	});
 
+	test("keeps recording controls across planner tabs and shows one toast per shell", async () => {
+		const { page } = app;
+		await app.go("/planner");
+		const started = "Recording your screen: click the red dot when you're done";
+		const notification = page.locator("[data-sonner-toast]").filter({ hasText: started });
+		expect(await recordButton(page).count()).toBe(0);
+		const menu = await openFieldMenu(page);
+		await menu.getByRole("menuitem", { name: "Report a problem" }).click(step);
+		await notification.waitFor(step);
+		expect(await notification.evaluate((el) => !!el.closest("[data-phone-screen]"))).toBe(true);
+		await app.toast(started);
+
+		await page.locator('[data-tab="more"]').click(step);
+		await page.waitForURL("**/planner/more", step);
+		await inPhase(page, "recording");
+		await recordButton(page).click(step);
+		const review = page.locator('[data-slot="bug-report-review"]');
+		await review.waitFor(step);
+		await page.keyboard.press("Escape");
+		await review.waitFor({ state: "hidden", ...step });
+		await inPhase(page, "stopping");
+		await recordButton(page).click(step);
+		await review.getByRole("button", { name: "Discard" }).click(step);
+		await recordButton(page).waitFor({ state: "detached", ...step });
+
+		await page.locator('a[href="/orders"]').click(step);
+		await page.waitForURL((url) => url.pathname === "/orders", step);
+		await recordButton(page).click(step);
+		await notification.waitFor(step);
+		expect(await notification.evaluate((el) => !!el.closest("[data-phone-screen]"))).toBe(false);
+		await recordButton(page).click(step);
+		await review.getByRole("button", { name: "Discard" }).click(step);
+		await inPhase(page, "idle");
+	});
+
 	test("is in the engineer portal too: started from its menu, in its header while it records", async () => {
 		const page = await pageOf(users.engineer, "/my");
 		// Not in the header while idle: the phone's header has no room for it.
