@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { brand } from "#lib/brand.ts";
 import { builtInThemes } from "#lib/themes/built-in.ts";
 
-import { publicBrand, readBrand } from "./brand.ts";
+import { chosenBrand, publicBrand, readBrand } from "./brand.ts";
 
 const repository = join(import.meta.dirname, "..");
 let root: string;
@@ -39,7 +39,7 @@ test("Fieldworks offers every theme of the app, and is what's built unless told 
 		defaultTheme: "lagoon",
 	});
 	expect(fieldworks.themes).toEqual(Object.keys(builtInThemes));
-	expect(brand).toEqual(publicBrand(fieldworks));
+	expect(brand).toEqual(publicBrand(chosenBrand(repository)));
 });
 
 test("the example brand has colours of its own, and the pages don't learn its server", () => {
@@ -64,6 +64,10 @@ test.each([
 	["identifier", "nl.devign.fieldworks", "which is fieldworks's"],
 	["server", "http://service.acme.example", "expected an https origin"],
 	["server", "https://service.acme.example/", "expected an https origin"],
+	["server", "https://fieldworks.devign.workers.dev", "which is fieldworks's"],
+	["identifier", "com.tauri.dev", "Tauri's own example"],
+	["name", "   ", "expected some text"],
+	["name", `${"A".repeat(29)}!`, "expected letters and digits"],
 	["mailFrom", "Acme", "expected an email address"],
 	["themes", [], "at least one theme"],
 	["themes", ["brand", "neutral", "brand"], "each theme once"],
@@ -82,11 +86,19 @@ test("says every field that's missing or unknown at once", () => {
 	expect(acme).toThrow("colour isn't a field it has");
 });
 
-test("takes only colours in theme.json, as they go into the page's styles", () => {
-	change({ vars: { "--primary": "red; } body { display: none" } }, "theme.json");
-	expect(acme).toThrow("expected a plain colour");
+test.each(["red; } body { display: none", "#12345", "oklch(---)", "rgb(1)", "oklch(0.5 0.2)"])(
+	"refuses the colour %j, as it goes into the page's styles",
+	(value) => {
+		change({ vars: { "--primary": value } }, "theme.json");
+		expect(acme).toThrow("expected a plain colour");
+	},
+);
+
+test("takes colours only in theme.json, one at least", () => {
 	change({ vars: { "--radius": "1rem" } }, "theme.json");
 	expect(acme).toThrow("--radius");
+	change({ vars: {} }, "theme.json");
+	expect(acme).toThrow("at least one colour");
 });
 
 test("wants theme.json exactly when the brand offers its own theme", () => {
@@ -103,6 +115,22 @@ test("wants both images, square", () => {
 	writeFileSync(file("mark.svg"), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 32"/>');
 	expect(acme).toThrow("brands/acme/icon.svg: is missing");
 	expect(acme).toThrow("brands/acme/mark.svg: expected a square drawing");
+});
+
+test.each([
+	["<svg viewBox='0 0 64 64'></svg>", true],
+	['<svg viewBox="0 0 64 64">', false],
+	['<svg width="128" height="64" viewBox="0 0 64 64"></svg>', false],
+	['<svg viewBox="64 64"></svg>', false],
+])("the drawing %s is square: %s", (svg, square) => {
+	writeFileSync(file("mark.svg"), svg);
+	if (square) expect(acme().id).toBe("acme");
+	else expect(acme).toThrow("expected a square drawing");
+});
+
+test("a broken folder of another brand doesn't stop this one", () => {
+	writeFileSync(join(root, "brands/fieldworks/brand.json"), "{");
+	expect(acme().id).toBe("acme");
 });
 
 test("says so when brand.json isn't JSON", () => {

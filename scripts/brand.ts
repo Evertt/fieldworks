@@ -26,7 +26,7 @@ export interface BrandDefinition extends Brand {
 	folder: string;
 }
 
-const text = v.pipe(v.string(), v.nonEmpty("expected some text"));
+const text = v.pipe(v.string(), v.regex(/\S/, "expected some text"));
 
 // What Java and Kotlin keep to themselves: the identifier is the Android app's package too.
 const reserved = new Set(
@@ -51,7 +51,7 @@ const brandFile = v.strictObject({
 		v.maxLength(30, "expected at most 30 characters, as the App Store takes no more"),
 		// It's a file's name too (`Acme Service.app`), and goes into XML and mail headers.
 		v.regex(
-			/^[\p{L}\p{N}]+(?:[ .+-]?[\p{L}\p{N}]+)*$/u,
+			/^[\p{L}\p{N}]+(?:[ .+-][\p{L}\p{N}]+)*$/u,
 			"expected letters and digits, with single spaces, dots, dashes or plus signs between them",
 		),
 	),
@@ -65,6 +65,7 @@ const brandFile = v.strictObject({
 			(value) => !value.split(".").some((part) => reserved.has(part)),
 			"expected no part that is a word of Java's or Kotlin's",
 		),
+		v.check((value) => value !== "com.tauri.dev", "expected another than Tauri's own example"),
 	),
 	server: v.pipe(
 		text,
@@ -79,7 +80,12 @@ const brandFile = v.strictObject({
 	defaultTheme: themeName,
 });
 
-const colour = /^(?:#[\da-f]{3,8}|(?:oklch|oklab|rgb|hsl)\([\d\s.,%/-]+\))$/i;
+// Hexadecimal, or `oklch(lightness chroma hue)`, with or without `/ alpha`: how the app's themes write them.
+const amount = String.raw`(?:\d+(?:\.\d+)?|\.\d+)%?`;
+const colour = new RegExp(
+	String.raw`^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|oklch\(${amount} ${amount} ${amount}(?: / ${amount})?\))$`,
+	"i",
+);
 
 /** The variables a brand may set: the colours, as one of the app's own themes has them all. */
 const colourVariables = Object.entries(builtInThemes.lagoon.vars ?? {})
@@ -87,12 +93,15 @@ const colourVariables = Object.entries(builtInThemes.lagoon.vars ?? {})
 	.map(([name]) => name);
 
 // They're written into the page's styles as they are.
-const colours = v.record(
-	v.picklist(colourVariables, "expected a colour variable of src/lib/themes/lagoon.ts"),
-	v.pipe(
-		v.string(),
-		v.regex(colour, "expected a plain colour, as in oklch(0.55 0.2 30) or #b3261e"),
+const colours = v.pipe(
+	v.record(
+		v.picklist(colourVariables, "expected a colour variable of src/lib/themes/lagoon.ts"),
+		v.pipe(
+			v.string(),
+			v.regex(colour, "expected a plain colour, as in oklch(0.55 0.2 30) or #b3261e"),
+		),
 	),
+	v.check((set) => Object.keys(set).length > 0, "expected at least one colour"),
 );
 
 const themeFile = v.strictObject({
@@ -123,12 +132,20 @@ const brandIds = (root: string) =>
 const wrong = (problems: string[]) =>
 	new Error(["This brand can't be built:", ...problems].join("\n- "));
 
-/** The other brand with this identifier, if there is one: their apps would replace each other. */
-const sharesIdentifier = (root: string, id: string, identifier: string) =>
+/**
+ * The other brand that has this identifier, or this server, if there is one. Apps with one identifier
+ * would replace each other on a phone; with one server they'd share their accounts and data.
+ */
+const sharing = (root: string, id: string, field: "identifier" | "server", value: string) =>
 	brandIds(root).find((other) => {
-		const file = join(root, "brands", other, "brand.json");
-		if (other === id || !existsSync(file)) return false;
-		return readFileSync(file, "utf8").includes(JSON.stringify(identifier));
+		if (other === id) return false;
+		try {
+			const file = readFileSync(join(root, "brands", other, "brand.json"), "utf8");
+			return (JSON.parse(file) as Record<string, unknown>)[field] === value;
+		} catch {
+			// Not this brand's problem: building the other one says what's wrong with it.
+			return false;
+		}
 	});
 
 /** The brand `id`, checked. Throws with everything that's wrong with it. */
@@ -155,21 +172,25 @@ export function readBrand(root: string, id: string): BrandDefinition {
 		for (const issue of result.issues) say(file, problem(issue));
 	}
 
-	// It names the brand's Worker and buckets.
-	if (!/^[a-z][a-z0-9-]*$/.test(id)) {
-		problems.push(`brands/${id}: expected a name of lowercase letters, digits and dashes`);
+	// It names the brand's Worker and buckets (`acme-bug-reports`), which take 63 characters.
+	if (!/^[a-z][a-z0-9-]{0,38}[a-z0-9]$/.test(id)) {
+		problems.push(
+			`brands/${id}: expected a name of 2 to 40 lowercase letters, digits and dashes, a letter first`,
+		);
 	}
 	const definition = read("brand.json", brandFile);
 	if (definition) {
-		const { themes, defaultTheme, identifier } = definition;
+		const { themes, defaultTheme } = definition;
 		if (!themes.includes(defaultTheme)) {
 			say(
 				"brand.json",
 				`defaultTheme is "${defaultTheme}", which isn't one of its themes (${themes.join(", ")})`,
 			);
 		}
-		const other = sharesIdentifier(root, id, identifier);
-		if (other) say("brand.json", `identifier is "${identifier}", which is ${other}'s`);
+		for (const field of ["identifier", "server"] as const) {
+			const other = sharing(root, id, field, definition[field]);
+			if (other) say("brand.json", `${field} is "${definition[field]}", which is ${other}'s`);
+		}
 	}
 
 	let theme: v.InferOutput<typeof themeFile> | undefined;
@@ -190,14 +211,22 @@ export function readBrand(root: string, id: string): BrandDefinition {
 	return { id, folder, ...definition, ...(theme && { theme }) };
 }
 
+/** By its outer tag. Whether it's a drawing at all, `tauri icon` tells. */
 function isSquare(svg: string) {
-	const [, box] = /<svg\b[^>]*\bviewBox="([^"]+)"/.exec(svg) ?? [];
-	const [, , width, height] =
-		box
-			?.trim()
-			.split(/[\s,]+/)
+	const [tag] = /<svg\b[^>]*>/.exec(svg) ?? [];
+	if (!tag || !svg.trimEnd().endsWith("</svg>")) return false;
+	const attribute = (name: string) => new RegExp(`\\s${name}=(["'])(.*?)\\1`).exec(tag)?.[2].trim();
+	const box =
+		attribute("viewBox")
+			?.split(/[\s,]+/)
 			.map(Number) ?? [];
-	return width > 0 && width === height;
+	return (
+		box.length === 4 &&
+		box.every(Number.isFinite) &&
+		box[2] > 0 &&
+		box[2] === box[3] &&
+		attribute("width") === attribute("height")
+	);
 }
 
 /** The brand `BRAND` names, or Fieldworks. */
