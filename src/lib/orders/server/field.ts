@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { orderSubject } from "#lib/activity/index.ts";
+import { currentDay } from "#lib/dates.ts";
 import { visible } from "#lib/server/access/index.ts";
 import { recordActivity } from "#lib/server/activity/index.ts";
 import { outdated, workReportRevision } from "#lib/server/activity/version.ts";
@@ -13,11 +14,12 @@ import {
 	type OrderRef,
 	orderNamed,
 } from "#lib/server/auth/index.ts";
-import { db, type Transaction } from "#lib/server/db/index.ts";
+import { db, type Runner, type Transaction } from "#lib/server/db/index.ts";
 import { order, orderWork } from "#lib/server/db/schema.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { type FieldAction, fieldActions, fieldRefusal } from "../lifecycle.ts";
+import { engineerWorksOn } from "./crew.ts";
 import { type SignedWork, transitionOrder } from "./lifecycle.ts";
 import { checkPhotoReview } from "./photo-context.ts";
 import { type SignedMail, signedMail } from "./signed-mail.ts";
@@ -54,6 +56,28 @@ export async function findEngineerOrder(
 	return found;
 }
 
+/** The order an engineer opened: its id, and the customer and engineer it was opened for. */
+export interface OpenedVisit {
+	id: number;
+	customerId: number;
+	owner: string;
+}
+
+/** The order under way as they opened it: refuses one that's now for another customer, or a page
+ * that another engineer had open. */
+async function openedVisit(runner: Runner, { id, customerId, owner }: OpenedVisit) {
+	const job = await findEngineerOrder(runner, { id }, "work");
+	if (job.customerId !== customerId || owner !== noteOwner())
+		throw new Refused(m.common_save_changed());
+	return job;
+}
+
+/** Checks that it's still as they opened it, and that they work on it today. */
+export async function currentVisit(runner: Runner, visit: OpenedVisit) {
+	const job = await openedVisit(runner, visit);
+	if (!(await engineerWorksOn(job, currentDay(), runner))) engineerOrderNotFound({ id: visit.id });
+}
+
 /** Sets out for a scheduled job, or starts it. Answers its number. */
 export const moveJob = async (id: number, verb: "depart" | "start") =>
 	(await db.transaction((tx) => transitionOrder(tx, { verb, id }))).number;
@@ -68,17 +92,9 @@ async function savedWork(tx: Transaction, orderId: number) {
 }
 
 /** A single report for this crew, even on a job of several days. */
-export const writeWorkPerformed = (input: {
-	id: number;
-	customerId: number;
-	owner: string;
-	revision: number;
-	text: string;
-}) =>
+export const writeWorkPerformed = (input: OpenedVisit & { revision: number; text: string }) =>
 	db.transaction(async (tx) => {
-		const job = await findEngineerOrder(tx, { id: input.id }, "work");
-		if (job.customerId !== input.customerId || input.owner !== noteOwner())
-			throw new Refused(m.common_save_changed());
+		const job = await openedVisit(tx, input);
 		const work = await savedWork(tx, job.id);
 		if (work.text === input.text) return { number: job.number, revision: work.revision };
 		if (work.revision !== input.revision)

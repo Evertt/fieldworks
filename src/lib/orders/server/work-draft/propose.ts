@@ -6,12 +6,7 @@ import { unitTitle } from "#lib/equipment/index.ts";
 import type { OrderStatus } from "#lib/models.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { visibleOrNone } from "#lib/server/access/index.ts";
-import {
-	asWorker,
-	currentTenant,
-	engineerOrderNotFound,
-	noteOwner,
-} from "#lib/server/auth/index.ts";
+import { asWorker, currentTenant } from "#lib/server/auth/index.ts";
 import { db, type Runner } from "#lib/server/db/index.ts";
 import { collect } from "#lib/server/extensions.ts";
 import { Refused } from "#lib/server/refused.ts";
@@ -19,8 +14,7 @@ import { Refused } from "#lib/server/refused.ts";
 import { type Planned, type WorkerDays, worksOn } from "../../appointment.ts";
 import { draftParts } from "../../extensions.ts";
 import { fieldActions } from "../../lifecycle.ts";
-import { engineerWorksOn } from "../crew.ts";
-import { findEngineerOrder } from "../field.ts";
+import { currentVisit, type OpenedVisit } from "../field.ts";
 import { listedUnitsOf } from "../units.ts";
 import { demoWorkDraft } from "./demo.ts";
 import {
@@ -53,11 +47,8 @@ function reserveDraftRequest(organizationId: string) {
 	};
 }
 
-interface Explanation {
+interface Explanation extends OpenedVisit {
 	pilot?: "full" | true;
-	id: number;
-	customerId: number;
-	owner: string;
 	text: string;
 }
 
@@ -77,16 +68,6 @@ export async function reportToolsFor(
 	const { engineerId } = await asWorker();
 	if (pilotEnabled()) return { limit: workDraftTextLimit, engineerId, pilot: "full" as const };
 	return { limit: selected() ? workDraftTextLimit : undefined, engineerId };
-}
-
-export async function currentVisit(
-	runner: Runner,
-	{ id, customerId, owner }: Omit<Explanation, "text">,
-) {
-	const job = await findEngineerOrder(runner, { id }, "work");
-	if (owner !== noteOwner() || customerId !== job.customerId)
-		throw new Refused(m.common_save_changed());
-	if (!(await engineerWorksOn(job, currentDay(), runner))) engineerOrderNotFound({ id });
 }
 
 async function candidates(runner: Runner, id: number, text: string) {

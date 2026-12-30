@@ -5,7 +5,7 @@ import { collect } from "#lib/server/extensions.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { serviceReportFacts } from "../extensions.ts";
-import { currentVisit } from "./work-draft/propose.ts";
+import { currentVisit, type OpenedVisit } from "./field.ts";
 import { workSitesOf } from "./work-record.ts";
 
 export async function sharedReportSite(orderId: number, runner?: Transaction) {
@@ -15,7 +15,7 @@ export async function sharedReportSite(orderId: number, runner?: Transaction) {
 
 /** Project only facts the work order already shows its full reader. Never pass a whole row,
  * the PDF parts, or the engineer's own notes on to the editor. No provider is involved. */
-export function serviceReport(visit: { id: number; customerId: number; owner: string }) {
+export function serviceReport(visit: OpenedVisit) {
 	return db.transaction(async (runner) => {
 		await currentVisit(runner, visit);
 		if (!(await sharedReportSite(visit.id, runner))) throw new Refused(m.common_save_changed());

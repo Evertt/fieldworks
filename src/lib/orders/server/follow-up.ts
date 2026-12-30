@@ -102,7 +102,7 @@ async function source(runner: Runner, { kind, id, sourceOrderId, pointId }: Sour
 type AuthorizedSource = Awaited<ReturnType<typeof source>>;
 
 /** An unassigned photo is unambiguous only when the visit covers a single unit. */
-export function fitsFollowUp(
+function fitsFollowUp(
 	photoUnitId: number | undefined,
 	unitId: number | undefined,
 	visitUnits: number[] = [],
@@ -112,6 +112,30 @@ export function fitsFollowUp(
 		(visitUnits.includes(unitId) &&
 			(photoUnitId === unitId || (!photoUnitId && visitUnits.length === 1)))
 	);
+}
+
+/** The requests with the photos that still belong to them: one can be removed from its order, or
+ * assigned to another unit, after the request was made. */
+export async function withCurrentPhotos<T extends { followUp: Evidence | null }>(requests: T[]) {
+	const sources = requests.flatMap(({ followUp }) =>
+		followUp?.source && followUp.photoIds.length ? [followUp.source.id] : [],
+	);
+	const [photos, units] = await Promise.all([
+		photosOf([...new Set(sources)], { gallery: true }),
+		unitIdsOf(sources),
+	]);
+	return requests.map((request) => {
+		const { followUp } = request;
+		if (!followUp?.source || !followUp.photoIds.length) return request;
+		const { source, unit } = followUp;
+		const current = new Set(
+			(photos.get(source.id) ?? [])
+				.filter((photo) => fitsFollowUp(photo.unitId, unit?.id, units.get(source.id)))
+				.map(({ id }) => id),
+		);
+		const photoIds = followUp.photoIds.filter((id) => current.has(id));
+		return { ...request, followUp: { ...followUp, photoIds } };
+	});
 }
 
 async function evidencePhotos(

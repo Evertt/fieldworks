@@ -29,14 +29,14 @@ import { orderFields } from "./form/order-schema.ts";
 import { getOrders, getOrderFacets } from "./list/order-list.remote.ts";
 import { creationOwner } from "./server/creation-receipt.ts";
 import { crewOf } from "./server/crew.ts";
-import { fitsFollowUp } from "./server/follow-up.ts";
+import { withCurrentPhotos } from "./server/follow-up.ts";
 import { orderCommitted, tagOrders } from "./server/hooks.ts";
 import { orderByNumber } from "./server/lookup.ts";
 import { removeOrder } from "./server/operations.ts";
 import { photosOf } from "./server/photos.ts";
 import { STANDARD_HOURLY_RATE, priceOrders } from "./server/pricing.ts";
 import { createFromForm, updateFromForm } from "./server/save-order.ts";
-import { onAnyUnit, unitIdsOf } from "./server/units.ts";
+import { onAnyUnit } from "./server/units.ts";
 import { officeOrders, readWorkRecords } from "./server/work-record.ts";
 
 /**
@@ -104,28 +104,10 @@ export const getOrder = forMembers.query.batch(v.string(), async (numbers) => {
 	]);
 	const notFound = (number: string) => m.orders_not_found({ number });
 	const find = byKey(found, (one) => one.number, notFound);
-	// A photo can be removed or reassigned on its source after the request was made.
-	const sources = requests.flatMap(({ followUp }) =>
-		followUp?.source && followUp.photoIds.length ? [followUp.source.id] : [],
-	);
-	const [referenced, sourceUnits] = await Promise.all([
-		photosOf([...new Set(sources)], { gallery: true }),
-		unitIdsOf(sources),
-	]);
 	const requestOf = new Map(
-		requests.map(({ orderId, ...request }) => {
-			const { followUp } = request;
-			if (followUp?.source && followUp.photoIds.length) {
-				const current = referenced.get(followUp.source.id) ?? [];
-				const units = sourceUnits.get(followUp.source.id);
-				followUp.photoIds = followUp.photoIds.filter((id) =>
-					current.some(
-						(photo) => photo.id === id && fitsFollowUp(photo.unitId, followUp.unit?.id, units),
-					),
-				);
-			}
-			return [orderId, request] as const;
-		}),
+		(await withCurrentPhotos(requests)).map(
+			({ orderId, ...request }) => [orderId, request] as const,
+		),
 	);
 
 	return (number: string) => {
