@@ -46,12 +46,11 @@ ten ordered and leave four outstanding after confirmation. Show the correspondin
 slip line for each match. Check mixed packs, duplicate slips and unknown products.
 Stock changes only through the usual confirmed receipt.
 
-## Open question for work reports
+## Material matching for work reports
 
-Keep the current catalogue comparison as the control. On the same fresh Dutch and
-English reports, compare it with local matching of quoted part names and a hybrid
-that shares a short list of safe product names for ambiguous matches. Include
-synonyms, model-specific parts, similar products and missing quantities. Measure
-wrong selections, missing suggestions, corrections, completion time, latency and
-data sent. Do not remove catalogue context on the assumption that quality will hold.
-See the [work report results](field-assistance-evaluation.md).
+The [paired material comparison](field-assistance-materials.md) found that local
+word matching lost 25.8 percentage points on fresh reports requiring materials.
+Keep Haiku involved in choosing between safe candidates. Test retrieval of trade
+synonyms and product variants before widening the list. Actual correction time
+and engineer acceptance remain unmeasured. The
+[work report release gate](field-assistance-evaluation.md) remains closed.
