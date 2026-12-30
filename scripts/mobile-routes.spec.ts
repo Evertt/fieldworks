@@ -17,6 +17,7 @@ test("refuses an address that isn't an origin, or that would send the session un
 		expect(() => mobileBackend(value)).toThrow("expected an origin");
 	}
 	expect(() => mobileBackend("http://fieldworks.example.com")).toThrow("https");
+	expect(() => mobileBackend("ftp://localhost")).toThrow("https");
 });
 
 test("links the portals, the office, signing in and the app's own routes, and no others", () => {

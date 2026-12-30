@@ -5,10 +5,10 @@
  * - `--brand acme`: another brand than Fieldworks.
  * - `--server http://localhost:4310`: another server than the brand's own, to try the app out.
  */
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { renderIcons } from "./brand-icons.ts";
 import { type BrandDefinition, readBrand } from "./brand.ts";
 import { mobileBackend } from "./mobile-routes.ts";
 
@@ -17,14 +17,20 @@ export const brandOptions = {
 	server: { type: "string" },
 } as const;
 
+/** Where the brand's icon goes in every size, with an `ios/` and an `android/` folder. */
+const iconsOf = (root: string, { id }: BrandDefinition) => join(root, "src-tauri/target/icons", id);
+
 /** What of `src-tauri/tauri.conf.json` is the brand's, which Tauri merges over it. */
-function tauriConfig(root: string, { name, identifier }: BrandDefinition) {
+function tauriConfig(root: string, brand: BrandDefinition) {
+	const { name, identifier } = brand;
 	const base = JSON.parse(readFileSync(join(root, "src-tauri/tauri.conf.json"), "utf8")) as {
 		app: { windows: object[] };
 	};
 	// A list is replaced as a whole.
 	const windows = base.app.windows.map((window) => ({ ...window, title: name }));
-	return JSON.stringify({ productName: name, identifier, app: { windows } });
+	// A window's own icon, which no phone shows, but it goes into the program.
+	const icon = [join(iconsOf(root, brand), "32x32.png")];
+	return JSON.stringify({ productName: name, identifier, app: { windows }, bundle: { icon } });
 }
 
 /** The brand and server to build for, from the command's options; says so, as neither shows later. */
@@ -64,13 +70,11 @@ export function ensureProject(folder: string, config: string, init: () => void) 
 	writeFileSync(stamp, config);
 }
 
-/** Makes the brand's icon in every size, and answers the folder with `ios/` and `android/` in it. */
-export function nativeIcons(root: string, { id, folder }: BrandDefinition) {
-	const icons = join(root, "src-tauri/target/icons", id);
+/** Makes the brand's icon in every size, before Tauri asks for one, and answers their folder. */
+export function nativeIcons(root: string, brand: BrandDefinition) {
+	const icons = iconsOf(root, brand);
 	rmSync(icons, { recursive: true, force: true });
-	execFileSync("pnpm", ["tauri", "icon", join(folder, "icon.svg"), "--output", icons], {
-		cwd: root,
-		stdio: ["ignore", "ignore", "inherit"],
-	});
+	mkdirSync(icons, { recursive: true });
+	renderIcons(join(brand.folder, "icon.svg"), icons);
 	return icons;
 }

@@ -37,11 +37,12 @@ if (values.device && !team) {
 	throw new Error("Set APPLE_DEVELOPMENT_TEAM to your team's id (Xcode, Settings, Accounts).");
 }
 
+const icons = nativeIcons(root, brand);
 ensureProject(project, config, () =>
 	run("pnpm", ["tauri", "ios", "init", "--config", config], root, { CI: undefined }),
 );
 // The project starts with Tauri's icon.
-cpSync(join(nativeIcons(root, brand), "ios"), join(project, "Assets.xcassets/AppIcon.appiconset"), {
+cpSync(join(icons, "ios"), join(project, "Assets.xcassets/AppIcon.appiconset"), {
 	recursive: true,
 });
 
@@ -96,7 +97,16 @@ function installOnPhone(phone: string) {
 	run("pnpm", ["run", "build:mobile"]);
 	run(
 		"cargo",
-		["build", "--lib", "--target", "aarch64-apple-ios", "--features", "tauri/custom-protocol"],
+		[
+			"build",
+			"--lib",
+			"--target",
+			"aarch64-apple-ios",
+			"--features",
+			"tauri/custom-protocol",
+			"--target-dir",
+			join(tauri, "target"),
+		],
 		tauri,
 		{ IPHONEOS_DEPLOYMENT_TARGET: "15.0" },
 	);

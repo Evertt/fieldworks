@@ -128,7 +128,9 @@ Without `--server` the app is for its brand's own server. The script makes the X
 (`src-tauri/gen/apple`, not in git) the first time, and makes it anew for another brand: Tauri writes
 the name and identifier in many of its files once, and doesn't correct them. The icon comes from the
 brand's `icon.svg` on every build. `src-tauri/tauri.conf.json` has Fieldworks' name, identifier and one icon, for
-a cargo that runs without the scripts. A free team's signature
+a cargo that runs without the scripts. Build one brand or platform at a time in a checkout: they share
+`build-mobile`. An installed app stays signed in over an update with the same identifier, team and
+server; one built for another server starts signed out. A free team's signature
 lasts seven days. The simulator build wants the runtime of Xcode's own iOS version. The server is a production
 build (`pnpm build`, then `ORIGIN=http://localhost:4310 pnpm preview --port 4310`).
 

@@ -41,9 +41,10 @@ const env = {
 const run = (command: string, args: string[]) =>
 	execFileSync(command, args, { cwd: root, stdio: "inherit", env });
 
+const icons = nativeIcons(root, brand);
 ensureProject(project, config, () => run("pnpm", ["tauri", "android", "init", "--config", config]));
 // The project starts with Tauri's icon.
-cpSync(join(nativeIcons(root, brand), "android"), join(project, "app/src/main/res"), {
+cpSync(join(icons, "android"), join(project, "app/src/main/res"), {
 	recursive: true,
 });
 

@@ -5,13 +5,14 @@
  *
  * - `--brand acme` tries another brand (`scripts/brand.ts`), on data of its own (`.trial-acme/`).
  * - `--port 4311` serves it elsewhere, so two brands can run at once: each from its own checkout, as
- *   a build replaces the one before.
+ *   a build replaces the one before. A browser shares its cookies between ports, so sign in to the
+ *   second in a private window; the apps keep their own.
  * - `--fresh` throws the trial's data away and seeds it again.
  * - `--app` also builds the iPhone app for this server and opens it in the simulator that's on.
  * - `--no-build` starts what was built before.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { parseArgs } from "node:util";
@@ -50,6 +51,15 @@ const env = {
 const run = (command: string, ...args: string[]) =>
 	execFileSync(command, args, { cwd: root, stdio: "inherit", env });
 
+// Before anything is made: a build replaces the one before, so this may be another brand's.
+const built = join(root, ".svelte-kit/trial-brand");
+if (!values.build && (!existsSync(built) || readFileSync(built, "utf8") !== brand.id)) {
+	throw new Error(`The last trial wasn't built for ${brand.name}: leave out --no-build.`);
+}
+if (await fetch(origin).catch(() => null)) {
+	throw new Error(`Something answers at ${origin} already: stop it, or pass another --port.`);
+}
+
 if (values.fresh) rmSync(folder, { recursive: true, force: true });
 const seeded = existsSync(database);
 mkdirSync(folder, { recursive: true });
@@ -68,7 +78,10 @@ if (values.app) {
 	const app = `src-tauri/gen/apple/build/arm64-sim/${brand.name}.app`;
 	run("xcrun", "simctl", "install", "booted", app);
 }
-if (values.build) run("pnpm", "build");
+if (values.build) {
+	run("pnpm", "build");
+	writeFileSync(built, brand.id);
+}
 
 const server = spawn("pnpm", ["exec", "vp", "preview", "--port", values.port, "--strictPort"], {
 	cwd: root,
