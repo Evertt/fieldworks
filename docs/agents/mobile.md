@@ -117,6 +117,7 @@ so it can keep queued notes for the new build.
 ```sh
 pnpm mobile:ios                      # for the simulator
 APPLE_DEVELOPMENT_TEAM=<id> pnpm mobile:ios --device    # signed, onto the connected iPhone
+pnpm mobile:ios --testflight         # a release, uploaded to TestFlight (below)
 pnpm mobile:android                  # a debug build, onto the connected phone or emulator
 pnpm mobile:ios --brand acme         # another brand (docs/agents/brands.md)
 pnpm mobile:ios --server http://localhost:4310    # another server; https unless it's this machine
@@ -134,6 +135,14 @@ server; one built for another server starts signed out. A free team's signature
 lasts seven days. The simulator build wants the runtime of Xcode's own iOS version. The server is a production
 build (`pnpm build`, then `ORIGIN=http://localhost:4310 pnpm preview --port 4310`).
 
+**TestFlight**: `--testflight` builds a release, signs it for App Store Connect, has Apple validate it
+and uploads it. The app must be registered there under the brand's identifier. Besides
+`APPLE_DEVELOPMENT_TEAM` it wants a team key of that account with the Admin role, which lets Xcode sign
+with a certificate Apple keeps: `APPLE_API_KEY` (the key's id), `APPLE_API_ISSUER` and
+`APPLE_API_KEY_PATH` (`~/.appstoreconnect/private_keys/AuthKey_<id>.p8`, where `altool` looks too).
+Never put a key in this repository. The build number is the time in UTC, as Apple refuses one it has
+seen. Pass `--server` for a test server, or testers work on the brand's own.
+
 **Android** (`scripts/mobile-android.ts`): the same app, from a project the script makes in
 `src-tauri/gen/android` (not in git), with the brand's icon, the camera's and location's permissions and no backup of the
 session. It wants Android Studio's SDK with an NDK, and `rustup`'s Android targets, which the first run
@@ -143,8 +152,8 @@ adds. The phone's `localhost` is led to this Mac's (`adb reverse`). It was tried
 ## Not there yet
 
 The wiki, reporting a bug, changes made without a connection (but notes), push (it needs
-a paid Apple team; the site on a phone's Home Screen has it, `#lib/server/push/`), and signing for a
-store. Elsewhere than on iOS the session is a plain
+a paid Apple team; the site on a phone's Home Screen has it, `#lib/server/push/`), an App Store release,
+and signing for Google Play. Elsewhere than on iOS the session is a plain
 file, and a PDF shows in the page.
 
 **A demo notification** (`src-tauri/src/demo.rs`): signed in to the SHLTR demo on a server with

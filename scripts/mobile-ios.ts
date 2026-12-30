@@ -1,7 +1,8 @@
 /**
  * Builds the mobile app for iOS (docs/agents/mobile.md): `pnpm mobile:ios` for the simulator,
- * `pnpm mobile:ios --device` signed for the iPhone connected to this Mac, and installed on it. `--brand`
- * and `--server` choose the brand and the server (`mobile-brand.ts`).
+ * `pnpm mobile:ios --device` signed for the iPhone connected to this Mac, and installed on it, and
+ * `pnpm mobile:ios --testflight` signed for App Store Connect, and uploaded to it. `--brand` and
+ * `--server` choose the brand and the server (`mobile-brand.ts`).
  *
  * Tauri's own `ios build` can't do the second for a free team: Apple gives that a profile only for
  * a phone it knows, and Xcode registers one only when it builds for that very phone.
@@ -20,8 +21,13 @@ const project = join(tauri, "gen/apple");
 const name = "fieldworks-mobile";
 
 const { values } = parseArgs({
-	options: { ...brandOptions, device: { type: "boolean", default: false } },
+	options: {
+		...brandOptions,
+		device: { type: "boolean", default: false },
+		testflight: { type: "boolean", default: false },
+	},
 });
+if (values.device && values.testflight) throw new Error("Pass --device or --testflight, not both.");
 const { brand, server, config, env: brandEnv } = mobileBuild(root, values);
 console.log(`${brand.name} (${brand.identifier}), for ${server}`);
 
@@ -33,8 +39,15 @@ const run = (command: string, args: string[], cwd = root, env: NodeJS.ProcessEnv
 	});
 
 const team = process.env.APPLE_DEVELOPMENT_TEAM;
-if (values.device && !team) {
+if ((values.device || values.testflight) && !team) {
 	throw new Error("Set APPLE_DEVELOPMENT_TEAM to your team's id (Xcode, Settings, Accounts).");
+}
+// Names Tauri reads as well, so Xcode signs with the same key.
+const { APPLE_API_KEY: key, APPLE_API_ISSUER: issuer, APPLE_API_KEY_PATH: keyPath } = process.env;
+if (values.testflight && !(key && issuer && keyPath)) {
+	throw new Error(
+		"Set APPLE_API_KEY, APPLE_API_ISSUER and APPLE_API_KEY_PATH (docs/agents/mobile.md).",
+	);
 }
 
 const icons = nativeIcons(root, brand);
@@ -47,11 +60,39 @@ cpSync(join(icons, "ios"), join(project, "Assets.xcassets/AppIcon.appiconset"), 
 });
 
 if (values.device) installOnPhone(connectedPhone());
+else if (values.testflight) uploadToTestFlight();
 else {
 	run("pnpm", ["tauri", "ios", "build", "--debug", "--target", "aarch64-sim", "--config", config]);
 	const app = join(project, `build/arm64-sim/${brand.name}.app`);
 	checkIdentity(app);
 	console.log(`\n${app}`);
+}
+
+/** Builds a release for App Store Connect, has Apple check it, and uploads it. */
+function uploadToTestFlight() {
+	// Apple refuses a build number it has seen, so each build has the minute it was made in.
+	const now = new Date().toISOString();
+	const bundleVersion = `${now.slice(0, 10).replaceAll("-", "")}.${Number(now.slice(11, 16).replace(":", ""))}`;
+	const versioned = JSON.stringify({ bundle: { iOS: { bundleVersion } } });
+	run("pnpm", [
+		"tauri",
+		"ios",
+		"build",
+		"--export-method",
+		"app-store-connect",
+		"--config",
+		config,
+		"--config",
+		versioned,
+	]);
+	checkIdentity(
+		join(project, `build/${name}_iOS.xcarchive/Products/Applications/${brand.name}.app`),
+	);
+	const ipa = join(project, `build/arm64/${brand.name}.ipa`);
+	for (const step of ["--validate-app", "--upload-package"]) {
+		run("xcrun", ["altool", step, ipa, "--api-key", key!, "--api-issuer", issuer!]);
+	}
+	console.log(`\nUploaded build ${bundleVersion}. Apple takes some minutes to process it.`);
 }
 
 /** Stops before another brand's app is taken for this one's. */
