@@ -58,9 +58,11 @@ describe.each(portals)("the $role portal", ({ user, home, list, record, feed }) 
 	test("keeps one heading, one toaster and its own feed from tab to tab", async () => {
 		const { page } = app;
 		const feeds: string[] = [];
+		let shellStreams = 0;
 		const asked = (request: Request) => {
 			const name = new URL(request.url()).pathname.split("/").at(-1)!;
 			if (/^watch(?:Portal|Field|Tenant)Changes$/.test(name)) feeds.push(name);
+			if (name === "watchShell") shellStreams++;
 		};
 		page.on("request", asked);
 		try {
@@ -81,6 +83,8 @@ describe.each(portals)("the $role portal", ({ user, home, list, record, feed }) 
 			}
 			expect(app.path()).toBe(home);
 			expect(feeds).toEqual([feed]);
+			// The planner's bell stays subscribed while its app bar changes from tab to tab.
+			expect(shellStreams).toBe(home === "/planner" ? 1 : 0);
 		} finally {
 			page.off("request", asked);
 		}
