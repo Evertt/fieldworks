@@ -2,20 +2,20 @@
 	@component
 	Chooses the theme: a button with its name and a menu, or with `submenu` a "Theme" item to put in
 	another dropdown menu, its choices beside it, or with `submenu="below"` under it, over the menu
-	(the engineer portal's header menu, narrow on a phone).
+	(the engineer portal's header menu, narrow on a phone). Nothing where the brand has one theme.
 -->
 <script lang="ts">
 	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 	import PaletteIcon from "@lucide/svelte/icons/palette";
 
-	import { type ThemeName, themeNames, themes } from "./index.ts";
+	import { parseTheme, type ThemeName, themeNames, themes } from "./index.ts";
 	import { getTheme, setTheme } from "./theme.remote.ts";
 
 	let { submenu = false }: { submenu?: boolean | "below" } = $props();
 
 	const below = $derived(submenu === "below");
 
-	const current = $derived(await getTheme());
+	const current = $derived(parseTheme(await getTheme()));
 
 	async function select(name: ThemeName) {
 		// Show the new theme right away rather than after the cookie round trip.
@@ -27,11 +27,14 @@
 	<DropdownMenu.RadioGroup value={current} onValueChange={(value) => select(value as ThemeName)}>
 		{#each themeNames as name (name)}
 			<DropdownMenu.RadioItem value={name}>
-				<!-- A swatch rendered in the theme itself, via its scoped variables. -->
-				<span data-theme={name} class="flex overflow-hidden rounded-sm border">
-					<span class="size-3 bg-primary"></span>
-					<span class="size-3 bg-sidebar"></span>
-					<span class="size-3 bg-background"></span>
+				<!-- A swatch rendered in the theme itself, via its scoped variables: over the base ones, not the
+					page's, for a brand's theme that doesn't set them all. -->
+				<span data-theme="neutral" class="contents">
+					<span data-theme={name} class="flex overflow-hidden rounded-sm border">
+						<span class="size-3 bg-primary"></span>
+						<span class="size-3 bg-sidebar"></span>
+						<span class="size-3 bg-background"></span>
+					</span>
 				</span>
 				{themes[name].label}
 			</DropdownMenu.RadioItem>
@@ -39,7 +42,9 @@
 	</DropdownMenu.RadioGroup>
 {/snippet}
 
-{#if submenu}
+{#if themeNames.length === 1}
+	<!-- Nothing to choose. -->
+{:else if submenu}
 	<DropdownMenu.Sub>
 		<DropdownMenu.SubTrigger>
 			<PaletteIcon />

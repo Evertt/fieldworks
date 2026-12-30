@@ -11,6 +11,7 @@
 	import CircleUserIcon from "@lucide/svelte/icons/circle-user";
 
 	import { getCurrentUser } from "#lib/auth/session.remote.ts";
+	import { hasWiki } from "#lib/brand.ts";
 	import AppearanceSwitchers from "#lib/shells/appearance-switchers.svelte";
 	import SignOutButton from "#lib/shells/sign-out-button.svelte";
 	import { useSidebar } from "#ui/sidebar";
@@ -79,7 +80,7 @@
 							<a {...props} href={resolve("/account")}><CircleUserIcon />{m.auth_account()}</a>
 						{/snippet}
 					</DropdownMenu.Item>
-					{#if !__MOBILE_BACKEND__}
+					{#if hasWiki && !__MOBILE_BACKEND__}
 						<DropdownMenu.Item>
 							{#snippet child({ props })}
 								<a {...props} href="/wiki"><BookOpenIcon />{m.common_wiki()}</a>

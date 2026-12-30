@@ -18,5 +18,9 @@ is in the database.
   seed, the scripts) has no build, and so can't import that: a script asks `scripts/brand.ts`.
 - **The app's name** is `brand.name`. Pass it to messages as `{ app: brand.name }` and escape it
   in hand-written HTML. Mail comes from `brand.name` at `brand.mailFrom` unless `MAIL_FROM` is set.
+- **Themes**: `brand.json` names the ones it offers and the default. `themes` and `themeNames` from
+  `#lib/themes/index.ts` have those only; every theme of the app is in `built-in.ts`. An app may be older or
+  newer than its server, so a theme's name from the other side goes through `parseTheme()`.
+- **The wiki** describes Fieldworks, so another brand doesn't show it (`hasWiki`).
 - **A tenant's own mark and tagline** (`src/routes/(app)/tenant-brands.ts`) are another thing: one
   organization's, on whichever brand's server it is.

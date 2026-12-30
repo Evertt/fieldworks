@@ -104,11 +104,14 @@ const colours = v.pipe(
 	v.check((set) => Object.keys(set).length > 0, "expected at least one colour"),
 );
 
-const themeFile = v.strictObject({
-	label: text,
-	vars: colours,
-	darkVars: v.optional(colours),
-});
+const themeFile = v.pipe(
+	v.strictObject({ label: text, vars: colours, darkVars: colours }),
+	// A light colour that dark mode doesn't replace would stay, over the dark ones around it.
+	v.check(
+		({ vars, darkVars }) => Object.keys(vars).every((name) => name in darkVars),
+		"expected darkVars to have every colour that vars has",
+	),
+);
 
 /** What's wrong with one value, for whoever has to correct the file. */
 function problem(issue: v.BaseIssue<unknown>) {

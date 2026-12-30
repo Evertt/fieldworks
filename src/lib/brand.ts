@@ -21,3 +21,6 @@ export interface Brand {
 }
 
 export const brand: Brand = __BRAND__;
+
+/** Whether this build shows the wiki, which describes Fieldworks and links to its source. */
+export const hasWiki = brand.id === "fieldworks";

@@ -1,6 +1,6 @@
 <!--
 	@component
-	Every theme of `src/lib/themes` (`themeNames`) as a card, in light and in dark mode side by side:
+	Every theme of `src/lib/themes` (`builtInThemes`) as a card, in light and in dark mode side by side:
 	real kit components in each theme's variables and component classes, so a new theme appears here
 	by being registered.
 -->
