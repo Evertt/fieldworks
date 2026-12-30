@@ -13,6 +13,7 @@
 	import { visitDraft, visitSuggestions } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
 	import { proposeWorkPerformed } from "../work-draft.remote.ts";
+	import type { ReportTrial } from "./report-trial.ts";
 
 	type Proposal = Extract<Awaited<ReturnType<typeof proposeWorkPerformed>>, { kind: "draft" }>;
 
@@ -28,7 +29,7 @@
 	}: {
 		order: { id: number; customerId: number };
 		owner: string;
-		trial?: { input(): void; request(): void; dismiss(): void; apply(text: string): void };
+		trial?: ReportTrial;
 		limit: number;
 		current: string;
 		disabled: boolean;

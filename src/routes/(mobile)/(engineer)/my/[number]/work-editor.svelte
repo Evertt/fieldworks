@@ -12,6 +12,7 @@
 
 	import { checkCompletion, saveWorkPerformed } from "../engineer.remote.ts";
 	import { recordReportTrial } from "../work-draft.remote.ts";
+	import { ReportTrial } from "./report-trial.ts";
 	import ServiceReport from "./service-report.svelte";
 	import WorkExplanation from "./work-explanation.svelte";
 
@@ -52,67 +53,18 @@
 	// A report-only offer from an older server cannot authorize a full request.
 	const limit = $derived(assistance?.pilot === true ? undefined : assistance?.limit);
 	const pilot = $derived(assistance?.pilot === "full" ? assistance.engineerId : undefined);
-	const trial = $derived(pilot ? reportTrial() : undefined);
-
-	function reportTrial() {
-		type Sample = Parameters<typeof recordReportTrial>[0];
-		let finished = false;
-		let started: number | undefined;
-		let requested = false;
-		let applied: string | undefined;
-		let outlined = false;
-
-		function reset() {
-			started = undefined;
-			applied = undefined;
-			requested = false;
-			outlined = false;
-		}
-
-		function input() {
-			// A cleared report still has a revision. Only time the first report on the job.
-			if (!finished && !saved && !revision) started ??= performance.now();
-		}
-
-		function record(event: Sample["event"], mode: Sample["mode"]) {
-			if (started === undefined) return;
-			const seconds = Math.min(3600, Math.round((performance.now() - started) / 1000));
-			const { id, customerId } = order;
-			void recordReportTrial({ id, customerId, owner, event, mode, seconds }).catch(() => {});
-		}
-
-		return {
-			reset,
-			input,
-			request() {
-				input();
-				requested = true;
-			},
-			dismiss: () => record("dismissed", "fallback"),
-			apply(text: string) {
-				input();
-				applied = text.trim();
-				outlined = false;
-				record("applied", "assisted");
-			},
-			outline(before: string, after: string) {
-				outlined = true;
-				// Formatting unchanged wording isn't a correction by the engineer.
-				if (applied === before.trim()) applied = after.trim();
-			},
-			mode(text: string): Sample["mode"] | undefined {
-				if (started === undefined || saved || revision) return;
-				if (applied !== undefined) return text.trim() === applied ? "assisted" : "edited";
-				if (requested) return "fallback";
-				if (!outlined) return "manual";
-			},
-			saved(mode?: Sample["mode"]) {
-				if (mode) record("saved", mode);
-				finished = true;
-				reset();
-			},
-		};
-	}
+	const trial = $derived(
+		pilot
+			? new ReportTrial(
+					// A cleared report still has a revision. Only time the first report on the job.
+					() => !saved && !revision,
+					(sample) => {
+						const { id, customerId } = order;
+						return recordReportTrial({ id, customerId, owner, ...sample });
+					},
+				)
+			: undefined,
+	);
 
 	async function copy() {
 		const value = draft?.text;
