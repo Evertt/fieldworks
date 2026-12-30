@@ -53,14 +53,14 @@
 		{
 			direction: "up" as const,
 			form: moveComponent.for(`${part.id}-up`),
-			label: m.condition_component_move_up(),
+			label: m.condition_component_move_up({ name: part.name, number: part.number }),
 			icon: ArrowUpIcon,
 			disabled: first,
 		},
 		{
 			direction: "down" as const,
 			form: moveComponent.for(`${part.id}-down`),
-			label: m.condition_component_move_down(),
+			label: m.condition_component_move_down({ name: part.name, number: part.number }),
 			icon: ArrowDownIcon,
 			disabled: last,
 		},
