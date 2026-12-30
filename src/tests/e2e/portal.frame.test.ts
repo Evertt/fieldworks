@@ -91,7 +91,28 @@ describe("the engineer portal on a desk's screen", () => {
 		await expect.poll(clearOfTabs).toBe(true);
 		// Pointed at, it stays while the window becomes a phone's, where it's at the window's foot.
 		await toast.hover();
-		await onPhone(page, () => expect.poll(clearOfTabs).toBe(true));
+		await onPhone(page, async () => {
+			await expect.poll(clearOfTabs).toBe(true);
+			// The bundled apps set data-app. Their dismiss control belongs inside the toast,
+			// with a full tap target even when the message only takes one line.
+			const close = toast.locator("[data-close-button]");
+			try {
+				for (const [platform, size] of [
+					["ios", 44],
+					["android", 48],
+				] as const) {
+					await page.evaluate((name) => {
+						document.documentElement.dataset.app = name;
+					}, platform);
+					await expect.poll(() => inside(close, toast)).toBe(true);
+					const { width, height } = await box(close);
+					expect(Math.min(width, height)).toBeGreaterThanOrEqual(size);
+					expect(await clearOfTabs()).toBe(true);
+				}
+			} finally {
+				await page.evaluate(() => delete document.documentElement.dataset.app);
+			}
+		});
 		await app.toast("Note added");
 	});
 
