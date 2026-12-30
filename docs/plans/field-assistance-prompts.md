@@ -146,7 +146,7 @@ These are repeated development scenarios. The results are exploratory.
   correct draft without parts and eight fell back. None suggested consumption.
   The previous prompt returned 19 correct drafts, four fallbacks and one false
   suggestion for cleaned photocells. The new rules still need human confirmation.
-- **Release check.** Run `WORK_DRAFT_LIVE=service pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft-live.spec.ts`
+- **Historical release check.** See the [current scorecard](field-assistance-evaluation.md#reading-the-current-scorecard). Run `WORK_DRAFT_LIVE=service pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft-live.spec.ts`
   with a test key for a paid synthetic evaluation. This adds four servicing cases
   per language to the holdout. Only 5 of 12 eligible Dutch and 6 of 12 eligible
   English jobs passed the complete check against a 90% target. Each language had

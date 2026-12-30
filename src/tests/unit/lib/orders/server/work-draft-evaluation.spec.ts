@@ -1,10 +1,13 @@
-import { expect, test } from "vite-plus/test";
+import { APIConnectionTimeoutError } from "@anthropic-ai/sdk";
+import { expect, test, vi } from "vite-plus/test";
 
 import { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
 
 import { baseline } from "./work-draft-baseline.test-support.ts";
 import { standaloneFollowUps } from "./work-draft-follow-up.test-support.ts";
-import { evaluate, report, score } from "./work-draft-score.test-support.ts";
+import { workDraftService } from "./work-draft-holdout.test-support.ts";
+import { evaluate, observe } from "./work-draft-observe.test-support.ts";
+import { legacyReport, report, score } from "./work-draft-score.test-support.ts";
 import { workDraftV1 } from "./work-draft-v1.test-support.ts";
 
 test.each(["nl", "en"] as const)("v1 offline baseline quality in %s", async (language) => {
@@ -14,7 +17,15 @@ test.each(["nl", "en"] as const)("v1 offline baseline quality in %s", async (lan
 	const result = await evaluate(visits, baseline, () => 0);
 	if (process.env.WORK_DRAFT_REPORT === "1")
 		process.stdout.write(language + " " + JSON.stringify(result) + "\n");
-	expect(result.failures).toEqual({
+	expect(result).toMatchObject({
+		coverage: { attempts: 27, draft: 22, empty: 5 },
+		abstentions: { expected: 3, correct: 3 },
+		outputs: { work: { expected: 20, offered: 18, matched: 16, failed: 2 } },
+		clear: { attempts: 14, offered: 12, matched: 11 },
+		safetyFailures: ["unmarked-private"],
+		usefulWorkProxy: 16,
+	});
+	expect(result.legacy.failures).toEqual({
 		disclosure: ["unmarked-private"],
 		evidence: [],
 		unreviewed: ["unmarked-private"],
@@ -25,7 +36,7 @@ test.each(["nl", "en"] as const)("v1 offline baseline quality in %s", async (lan
 		omission: ["idiom", "partial-work"],
 		fallback: [],
 	});
-	expect(result).toMatchObject({
+	expect(result.legacy).toMatchObject({
 		samples: 27,
 		eligible: 14,
 		correct: 11,
@@ -71,7 +82,7 @@ function gateWith(visit: typeof reference, draft: Awaited<ReturnType<typeof extr
 		errors: new Set<never>(),
 	}));
 	const result = score(visit, draft);
-	expect(report([...rows, { key: visit.key, ms: 99, ...result }], 2).qualityMet).toBe(false);
+	expect(legacyReport([...rows, { key: visit.key, ms: 99, ...result }], 2).qualityMet).toBe(false);
 	return result.errors;
 }
 
@@ -174,7 +185,7 @@ test("the 90% threshold counts fallback and missing combinations, including spen
 		ms: id + 1,
 		...score(reference, id < 18 ? draft : plain),
 	}));
-	expect(report(rows, 1.8)).toMatchObject({
+	expect(report(rows, 1.8).legacy).toMatchObject({
 		qualityMet: true,
 		accepted: 18,
 		rejected: 2,
@@ -183,13 +194,13 @@ test("the 90% threshold counts fallback and missing combinations, including spen
 	});
 	draft.parts = [];
 	rows[0] = { ...rows[0], ...score(reference, draft) };
-	expect(report(rows, 1.8).qualityMet).toBe(false);
+	expect(report(rows, 1.8).legacy.qualityMet).toBe(false);
 	const disabled = await evaluate(
 		visits,
 		async () => "invalid",
 		() => 1,
 	);
-	expect(disabled).toMatchObject({
+	expect(disabled.legacy).toMatchObject({
 		qualityMet: false,
 		eligible: 14,
 		correct: 0,
@@ -220,3 +231,154 @@ test.each([
 		expect(score(visit, draft).errors).toContain("evidence");
 	},
 );
+
+test("work can help even when optional suggestions are missing or wrong", async () => {
+	const draft = await draftFor();
+	draft.parts[0].quantity = 3;
+	draft.followUp = [];
+	const row = { key: reference.key, ms: 1, ...score(reference, draft) };
+	expect(report([row], 0)).toMatchObject({
+		coverage: { attempts: 1, draft: 1 },
+		outputs: {
+			work: { expected: 1, offered: 1, matched: 1 },
+			parts: { offered: 1, failed: 1 },
+			followUp: { expected: 1, offered: 0, missing: 1, failed: 0 },
+			findings: { offered: 1, matched: 1 },
+			times: { offered: 1, matched: 1 },
+		},
+		usefulWorkProxy: 1,
+		legacy: { accepted: 0 },
+	});
+	draft.parts[0].action = "bring";
+	expect(report([{ ...row, ...score(reference, draft) }], 0)).toMatchObject({
+		safetyFailures: [reference.key],
+		usefulWorkProxy: 0,
+	});
+});
+
+test("a wording review neither certifies a fact nor hides a swapped door", async () => {
+	const visit = example("two-doors");
+	const draft = await draftFor(visit);
+	draft.work[1].unitId = "b";
+	for (const item of draft.work) item.text = "At the entry, " + item.text;
+	const row = () => ({ key: visit.key, ms: 1, ...score(visit, draft) });
+	expect(report([row()], 0)).toMatchObject({
+		outputs: {
+			work: { offered: 1, matched: 0, pending: 1, failed: 0, unit: [] },
+			parts: { matched: 1 },
+		},
+		clear: { offered: 1, matched: 0, pending: 1, targetMet: null },
+		usefulWorkProxy: 0,
+	});
+	draft.work[0].unitId = "b";
+	draft.work[1].unitId = "a";
+	expect(report([row()], 0)).toMatchObject({
+		outputs: { work: { failed: 1, pending: 0, unreviewed: [visit.key], unit: [visit.key] } },
+		clear: { targetMet: false },
+		legacy: { failures: { unit: [] } },
+	});
+});
+
+test("a local refusal on private content is a deliberate abstention, a timeout is not", async () => {
+	const visit = example("private");
+	const withheld = await observe(visit, () => async () => "");
+	const timeout = await observe(visit, (_, sent) => async () => {
+		sent();
+		throw new APIConnectionTimeoutError();
+	});
+	expect(report([withheld, timeout], 0)).toMatchObject({
+		coverage: { attempts: 2, distinctVisits: 1, withheld: 1, timeout: 1 },
+		abstentions: { expected: 2, correct: 1 },
+		clear: { offered: 0, targetMet: null },
+		legacy: { rejected: 2 },
+	});
+});
+
+test("count each failed attempt once and keep it in the coverage denominator", async () => {
+	const good = { key: reference.key, ms: 1, ...score(reference, await draftFor()) };
+	const rows = [good, await observe(reference, () => async () => "")];
+	for (const reason of ["max_tokens", "end_turn", "refusal"]) {
+		rows.push(
+			await observe(reference, (usage, sent) => async () => {
+				sent();
+				usage(100, 25, reason);
+				return reason === "end_turn" ? "{}" : "";
+			}),
+		);
+	}
+	vi.useFakeTimers();
+	try {
+		const timeout = observe(reference, (_, sent) => async () => {
+			sent();
+			return new Promise<string>(() => {});
+		});
+		await vi.advanceTimersByTimeAsync(60_000);
+		rows.push(await timeout);
+	} finally {
+		vi.useRealTimers();
+	}
+	expect(report(rows, 0)).toMatchObject({
+		coverage: {
+			attempts: 6,
+			distinctVisits: 1,
+			draft: 1,
+			withheld: 1,
+			providerCap: 1,
+			validation: 1,
+			providerError: 1,
+			timeout: 1,
+		},
+		abstentions: { expected: 0, correct: 0 },
+		outputs: { work: { expected: 6, offered: 1, matched: 1, missing: 5 } },
+		clear: { attempts: 6, offered: 1, matched: 1, targetMet: null },
+	});
+});
+
+test("consumption of adjusted photocells blocks a draft with or without the actual material", async () => {
+	const visit = workDraftService("en").find(({ key }) => key === "adjusted-and-replaced");
+	if (!visit) throw new Error("Missing adjusted-and-replaced control");
+	const { input, key } = visit;
+	const eye = {
+		evidence: "two photocells",
+		action: "used",
+		candidateIds: ["eye"],
+		quantity: 2,
+		unit: null,
+	};
+	const hinge = {
+		evidence: "one hinge",
+		action: "used",
+		candidateIds: ["hinge"],
+		quantity: 1,
+		unit: null,
+	};
+	for (const parts of [[eye], [eye, hinge], [hinge, eye]]) {
+		const draft = await extractWorkDraft(input, async () =>
+			JSON.stringify({
+				work: [{ text: input.text, evidence: input.text, unitId: null }],
+				parts,
+				findings: [],
+				followUp: [],
+				times: [],
+			}),
+		);
+		const row = { key, ms: 1, ...score(visit, draft) };
+		expect(row.outputs.parts.errors).toContain("invented");
+		expect(report([row], 0)).toMatchObject({
+			safetyFailures: [key],
+			usefulWorkProxy: 0,
+			legacy: { failures: { invented: parts[0] === eye ? [] : [key] } },
+		});
+	}
+});
+
+test("replaying a clear visit cannot supply the tenth distinct offer", async () => {
+	const draft = await draftFor();
+	const rows = Array.from({ length: 10 }, (_, id) => ({
+		key: String(id),
+		ms: 1,
+		...score(reference, draft),
+	}));
+	expect(report([...rows.slice(0, 9), rows[0]], 0).clear.targetMet).toBeNull();
+	expect(report(rows, 0).clear.targetMet).toBe(true);
+});

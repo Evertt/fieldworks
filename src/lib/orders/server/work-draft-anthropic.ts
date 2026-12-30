@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-import type { WorkDraftInput, WorkDraftProvider } from "./work-draft.ts";
+import { workDraftTimeoutMs, type WorkDraftInput, type WorkDraftProvider } from "./work-draft.ts";
 
 const object = (properties: Record<string, object>) => ({
 	type: "object",
@@ -42,20 +42,40 @@ its objects, preserving case, spacing and corrections. Separate different units.
 to the exact units[].id only if the stated equipment uniquely matches, otherwise null.
 Keep the same unit across related statements until the subject changes.
 
-work: only what was done. Keep actions joined by 'en'/'and' on one unit together. Exclude denied or planned
-actions, but keep completed ones alongside them. A test alone says nothing about its result.
+work.text goes straight into the customer's record of completed work. Always write it in
+the past tense, never as an instruction. "I tested the fan and changed the filter."
+→ work.text "Tested the fan and changed the filter." Never "Test the fan and change the filter."
+Keep actions joined by 'en'/'and' on one unit together. Exclude denied or planned
+actions, but keep completed ones alongside them. For a completed test
+followed by a negative observation, quote the test separately from its result.
+A test alone says nothing about its result.
 findings: observed conditions only.
 followUp.text is for another engineer who sees ONLY this new order. For each
 explicit task (including what to bring), carry over the machine and its location from
 the entire report. Resolve pronouns. Retain every deadline, count, condition,
-safety prerequisite, responsibility and urgency. Keep them with the task.
+safety prerequisite, responsibility and urgency. Keep each with the right action.
+The office and dispatchers are part of our team. Include their assignments. Keep all
+actions assigned to the office under one condition in ONE order, naming the office.
+"If the alarm recurs, the office must email the supplier and arrange a technician."
+→ "Office: email the supplier and arrange a technician if the alarm recurs."
+Before finishing each order ask what must happen first. Restore this prerequisite
+in its text even if someone else performs it. Resolve "daarna"/"after that" explicitly.
+When splitting tasks with different owners, start EACH with the shared condition:
+"If X, do A and do B" becomes "If X, do A" and "If X, do B". Preserve who should contact whom
+and how. Keep stated roles, never personal names. "Call back" / "terugbellen"
+means phone the stated recipient about the equipment. Default to the customer only
+when no recipient is stated. Separate a phone call from a later visit.
+"Leverancier morgen terugbellen over het relais." → "Morgen de leverancier bellen over het relais."
 Drop generic handoff wording ("volgende keer", "bij terugkomst", "next visit").
 Quote the request verbatim in evidence. No tasks for findings alone, cancelled
-plans or work by others. Never mark a request as done.
+plans or actions the customer or supplier will do themselves.
+Never mark a request as done.
 "Bij het hek van de opslag klemt het slot. Dat volgende keer afstellen."
 → "Het slot van het hek bij de opslag afstellen."
 "Only if the lift jams again, inspect the relay next time."
 → "Inspect the relay only if the lift jams again."
+"Deur 4 hapert. Morgen terugbellen en bij het bezoek een relais meenemen."
+→ "De klant morgen bellen over de haperende deur 4." / "Een relais meenemen voor deur 4."
 times: ONLY a duration actually spent or an explicit clock time, quoted with context.
 'Next time', 'next visit', 'volgende keer' and dates are NOT durations. Otherwise [].
 
@@ -141,6 +161,11 @@ function screen(text: string) {
 	return { text: result, hidden, secrets };
 }
 
+/** Headings may use only equipment mentioned in the public part of the explanation. */
+export function visibleWorkText(text: string) {
+	return screen(text)?.text ?? "";
+}
+
 // The shared validator checks evidence against the original. Here only the visible
 // passage may be quoted. Resolve temporary IDs before the shared scope checks.
 function readReply(
@@ -170,7 +195,7 @@ function readReply(
 /** For synthetic evaluation and the explicitly gated demo only. */
 export function anthropicWorkDraft(
 	apiKey: string,
-	usage: (inputTokens: number, outputTokens: number) => void,
+	usage: (inputTokens: number, outputTokens: number, stopReason: string | null) => void,
 	onRequest?: () => void,
 ): WorkDraftProvider {
 	if (!apiKey.trim()) throw new Error("Missing work draft API key");
@@ -178,7 +203,7 @@ export function anthropicWorkDraft(
 		apiKey,
 		baseURL: "https://api.anthropic.com",
 		fetchOptions: { cache: "no-store", redirect: "error" },
-		timeout: 8000,
+		timeout: workDraftTimeoutMs,
 		maxRetries: 0,
 		logLevel: "off",
 	});
@@ -212,14 +237,14 @@ export function anthropicWorkDraft(
 		const response = await client.messages.create(
 			{
 				model: "claude-haiku-5-5",
-				max_tokens: 1200,
+				max_tokens: 3600,
 				output_config: { effort: "low", format: { type: "json_schema", schema } },
 				system,
 				messages: [{ role: "user", content: JSON.stringify({ text, language, units, parts }) }],
 			},
 			{ signal },
 		);
-		usage(response.usage.input_tokens, response.usage.output_tokens);
+		usage(response.usage.input_tokens, response.usage.output_tokens, response.stop_reason);
 		if (response.stop_reason !== "end_turn") return "";
 		const json = response.content.find((block) => block.type === "text")?.text;
 		return json ? readReply(json, text, input, withheld) : "";

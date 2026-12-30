@@ -2,6 +2,7 @@ import * as v from "valibot";
 
 import { quantity } from "#lib/schema.ts";
 
+export const workDraftTimeoutMs = 12_000;
 export const workDraftTextLimit = 2000;
 export const workDraftCandidateLimit = 20;
 export const workDraftLabelLimit = 160;
@@ -60,6 +61,9 @@ function quoted(text: string, evidence: string) {
 const correction = /\b(sorry|nee|correctie|correction)\b/i;
 const denial = /\b(no(?!\.)|not|cannot|never|geen|niet|nooit)\b|n['’]t\b/i;
 const future = /\b(next (?:time|visit)|volgende (?:keer|bezoek))\b/i;
+const afterTesting = /^(?:after\b.*\btesting|na\b.*\btesten)$/i;
+const observation =
+	/^\s+(?:(?:I|we) could no longer (?:hear|see|feel)|there (?:was|were) no|(?:was|waren) er geen|(?:hoorde|zag|voelde) ik geen)\b/i;
 
 // Inspect the surrounding clause too. A quote may have left out “didn't” or “next time”.
 function contradicted(text: string, evidence: string, done: boolean) {
@@ -70,7 +74,10 @@ function contradicted(text: string, evidence: string, done: boolean) {
 		.slice(0, start)
 		.split(/[;.!?\n]|\b(?:maar|but)\b/i)
 		.at(-1);
-	const after = text.slice(start + evidence.length).split(/[,;.!?\n]|\b(?:maar|but|en|and)\b/i)[0];
+	let after = text.slice(start + evidence.length).split(/[,;.!?\n]|\b(?:maar|but|en|and)\b/i)[0];
+	// In “after testing I could no longer hear …” only the observation is negative.
+	// Keep checking the quote itself and any other denial or plan around it.
+	if (done && afterTesting.test(evidence)) after = after.replace(observation, " ");
 	const clause = before + evidence + (/[,;.!?]$/.test(evidence) ? "" : after);
 	return denial.test(clause) || (done && future.test(clause));
 }
@@ -163,7 +170,7 @@ export async function extractWorkDraft(input: WorkDraftInput, provider?: WorkDra
 		timer = setTimeout(() => {
 			controller.abort();
 			resolve(null);
-		}, 8000);
+		}, workDraftTimeoutMs);
 	});
 	try {
 		const json = await Promise.race([provider(parsed.output, controller.signal), timeout]);

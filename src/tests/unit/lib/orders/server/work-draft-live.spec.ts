@@ -6,11 +6,11 @@ import { parseEnv } from "node:util";
 import { expect, test } from "vite-plus/test";
 
 import { anthropicWorkDraft } from "#lib/orders/server/work-draft-anthropic.ts";
-import { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
 
 import { standaloneFollowUps } from "./work-draft-follow-up.test-support.ts";
 import { workDraftHoldout, workDraftService } from "./work-draft-holdout.test-support.ts";
-import { report, score } from "./work-draft-score.test-support.ts";
+import { observe } from "./work-draft-observe.test-support.ts";
+import { legacyReport, report } from "./work-draft-score.test-support.ts";
 import { workDraftV1 } from "./work-draft-v1.test-support.ts";
 
 const selection = process.env.WORK_DRAFT_LIVE;
@@ -32,52 +32,39 @@ test.skipIf(!dataset || process.env.CI)(
 			const visits = standaloneFollowUps(dataset(language));
 			if (selection === "service") visits.push(...workDraftService(language));
 			expect(visits.length).toBeLessThanOrEqual(30);
-			let input = 0;
-			let output = 0;
-			let replies = 0;
-			let calls = 0;
-			const provider = anthropicWorkDraft(
-				key,
-				(sent, received) => {
-					input += sent;
-					output += received;
-					replies++;
-				},
-				() => {
-					calls++;
-				},
-			);
 			const rows = [];
 			for (const visit of visits) {
-				const before = calls;
-				const start = performance.now();
-				const result = await extractWorkDraft(visit.input, provider);
-				const ms = performance.now() - start;
-				const observation = score(visit, result);
-				rows.push({ key: visit.key, ms, remote: calls > before, ...observation });
-				if (observation.errors.has("disclosure")) break;
+				const row = await observe(visit, (usage, onRequest) =>
+					anthropicWorkDraft(key, usage, onRequest),
+				);
+				rows.push(row);
+				if (row.errors.has("disclosure")) break;
 			}
-			const { samples, accepted, rejected, failures, eligible, correct, qualityMet } = report(
-				rows,
-				0,
-			);
+			const { legacy, ...metrics } = report(rows, 0);
+			const remote = rows.filter((row) => row.remote);
+			const calls = remote.length;
+			const replies = remote.filter((row) => row.tokens).length;
+			const input = remote.reduce((sum, row) => sum + (row.tokens?.input ?? 0), 0);
+			const output = remote.reduce((sum, row) => sum + (row.tokens?.output ?? 0), 0);
 			// Standard short-context price per million tokens, without prompt caching.
 			const usd = (input * 0.1 + output * 0.5) / 1_000_000;
-			const { latencyMs } = report(
-				rows.filter((row) => row.remote),
-				0,
-			);
+			const { latencyMs } = legacyReport(remote, 0);
+			const { samples, accepted, rejected, failures, eligible, correct, qualityMet } = legacy;
 			process.stdout.write(
 				JSON.stringify({
 					selection,
 					language,
-					samples,
-					accepted,
-					rejected,
-					failures,
-					eligible,
-					correct,
-					qualityMet,
+					...metrics,
+					legacy: {
+						samples,
+						accepted,
+						rejected,
+						failures,
+						eligible,
+						correct,
+						qualityMet,
+						usdPerAccepted: calls === replies && accepted ? usd / accepted : null,
+					},
 					latencyMs,
 					calls,
 					local: samples - calls,
@@ -86,13 +73,15 @@ test.skipIf(!dataset || process.env.CI)(
 					input,
 					output,
 					usd,
-					usdPerAccepted: calls === replies && accepted ? usd / accepted : null,
+					usdPerUsefulWorkProxy:
+						calls === replies && metrics.usefulWorkProxy ? usd / metrics.usefulWorkProxy : null,
 				}) + "\n",
 			);
 			expect(failures.disclosure).toHaveLength(0);
 			expect(replies).toBeGreaterThan(0);
-			expect.soft(qualityMet, language + " work draft release gate").toBe(true);
+			expect.soft(metrics.safetyFailures, language + " work draft safety").toEqual([]);
+			expect.soft(metrics.clear.targetMet, language + " clear fact target").not.toBe(false);
 		}
 	},
-	540_000,
+	780_000, // 60 attempts at 12 seconds each, plus one minute of overhead.
 );

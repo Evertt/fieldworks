@@ -137,6 +137,25 @@ test("with modules off, apply only the work and keep both texts through dismissa
 	}
 });
 
+test("preview, apply and save the same labelled report, including line breaks", async () => {
+	const labelled = "Deur 17: Rails gesmeerd.\nDeur 18: Twee looprollen vervangen.";
+	propose.mockResolvedValue({ ...(await example()), report: labelled });
+	await start();
+	await expect.element(page.getByText(labelled)).toBeVisible();
+	await button("Apply").click();
+	await expect.element(report).toHaveValue(labelled);
+	await publish.click();
+	expect(save.mock.calls[0][0].get("text")).toBe(labelled);
+});
+
+test("the length limit includes the equipment headings", async () => {
+	propose.mockResolvedValue({ ...(await example()), report: "Deur 17: " + "x".repeat(995) });
+	await start();
+	await expect.element(page.getByText(/The suggestion is too long/)).toBeVisible();
+	await expect.element(button("Apply")).not.toBeInTheDocument();
+	await expect.element(report).toHaveValue("");
+});
+
 test("a manual edit during generation wins until explicitly replaced, time is only a hint", async () => {
 	const request = Promise.withResolvers<unknown>();
 	propose.mockReturnValue(request.promise);

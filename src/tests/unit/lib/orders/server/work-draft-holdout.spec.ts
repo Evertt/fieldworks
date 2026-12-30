@@ -54,7 +54,7 @@ test.each(["nl", "en"] as const)("every %s gold answer survives C2 and C9", asyn
 		expect.soft(result.errors, visit.key).toEqual(new Set());
 		observations.push({ key: visit.key, ms: 0, ...result });
 	}
-	expect(report(observations, 0)).toMatchObject({
+	expect(report(observations, 0).legacy).toMatchObject({
 		samples: 20,
 		accepted: 18,
 		rejected: 0,

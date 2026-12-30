@@ -343,8 +343,7 @@ test("the absence of matches is not the absence of modules", async () => {
 	}
 });
 
-test("differentiates identical titles and still finds a late SKU beside a broad term", async () => {
-	const provider = enable();
+async function addSecondDoor() {
 	const second = await value<number>(
 		`insert into equipment(organization_id,customer_id,site_id,category_id,name,serial_number,model,manufacturer,status,installed_at,warranty_until,qr_token)
 		 select organization_id,customer_id,site_id,category_id,name,'SYN-2',model,manufacturer,status,installed_at,warranty_until,'SYN-2' from equipment where id=? returning id`,
@@ -354,6 +353,33 @@ test("differentiates identical titles and still finds a late SKU beside a broad 
 		"insert into order_unit(organization_id,order_id,customer_id,equipment_id,position) values(?,?,?,?,1)",
 		[org, id, customerId, second],
 	);
+	return second;
+}
+
+test("the editable report names each matched door without exposing the catalogue serials", async () => {
+	const second = await addSecondDoor();
+	try {
+		await rows("update equipment set name='D-18' where id=?", [second]);
+		const firstWork = "Beide fotocellen schoongemaakt.";
+		const secondWork = "Twee nieuwe fotocellen gemonteerd.";
+		const work = [
+			{ unitId: String(unit), text: firstWork, evidence: firstWork },
+			{ unitId: String(second), text: secondWork, evidence: secondWork },
+		];
+		enable(async () => JSON.stringify({ work, findings: [], followUp: [], parts: [], times: [] }));
+		const text = `D-17. ${firstWork} D-18. ${secondWork}`;
+		expect(await propose(actor, { text })).toMatchObject({
+			data: { kind: "draft", work, report: `D-17: ${firstWork}\nD-18: ${secondWork}` },
+		});
+	} finally {
+		await rows("delete from order_unit where equipment_id=?", [second]);
+		await rows("delete from equipment where id=?", [second]);
+	}
+});
+
+test("differentiates identical titles and still finds a late SKU beside a broad term", async () => {
+	const provider = enable();
+	const second = await addSecondDoor();
 	try {
 		expect(await propose()).toMatchObject({ data: { kind: "draft", work: [{ unitId: null }] } });
 		const units = provider.mock.calls[0][0].units;

@@ -22,7 +22,9 @@ import { fieldActions } from "../lifecycle.ts";
 import { myDaysOn } from "./crew.ts";
 import { findEngineerOrder } from "./field.ts";
 import { listedUnitsOf } from "./units.ts";
+import { visibleWorkText } from "./work-draft-anthropic.ts";
 import { demoWorkDraft } from "./work-draft-demo.ts";
+import { workReport } from "./work-draft-report.ts";
 import {
 	extractWorkDraft,
 	workDraftCandidateLimit,
@@ -152,9 +154,10 @@ export async function proposeWorkDraft(input: Explanation) {
 		);
 		await currentVisit(db, input);
 		if (selected() !== provider) return plain;
-		if (result.kind === "draft" && !modules.length)
-			return { ...result, findings: [], parts: [], times: [] };
-		return result;
+		if (result.kind !== "draft") return result;
+		const report = workReport(result.work, choices.units, visibleWorkText(input.text));
+		if (!modules.length) return { ...result, report, findings: [], parts: [], times: [] };
+		return { ...result, report };
 	} finally {
 		release?.();
 	}

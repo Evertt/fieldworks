@@ -236,7 +236,9 @@ test("aborts a stalled provider and returns immediately even if it ignores the s
 	try {
 		const provider = vi.fn<WorkDraftProvider>(() => new Promise(() => {}));
 		const result = extractWorkDraft(input, provider);
-		await vi.runAllTimersAsync();
+		await vi.advanceTimersByTimeAsync(11_999);
+		expect(provider.mock.calls[0][1].aborted).toBe(false);
+		await vi.advanceTimersByTimeAsync(1);
 		expect(provider.mock.calls[0][1].aborted).toBe(true);
 		expect(await result).toEqual({ kind: "plain", text: input.text });
 	} finally {
@@ -284,6 +286,43 @@ test.each([
 		).toEqual({ kind: "plain", text });
 	},
 );
+
+test.each([
+	["en", "After half an hour of testing", "I could no longer hear the squeak."],
+	["nl", "Na een halfuur testen", "was er geen piep meer te horen."],
+	["en", "After testing", "there was no leak."],
+	["nl", "Na het testen", "hoorde ik geen geratel meer."],
+] as const)(
+	"a negative result does not deny the work in %s: %s %s",
+	async (language, evidence, result) => {
+		const text = evidence + " " + result;
+		const response = {
+			...corrected,
+			work: [quote(evidence)],
+			findings: [quote(result)],
+			parts: [],
+		};
+		expect(
+			await extractWorkDraft({ ...input, text, language }, async () => JSON.stringify(response)),
+		).toEqual({ kind: "draft", ...response });
+	},
+);
+
+test.each([
+	["I did not test the door.", "test the door"],
+	["Ik heb de deur niet getest.", "getest"],
+	["Testing was not possible.", "Testing"],
+	["Testen was niet mogelijk.", "Testen"],
+	["After testing I could no longer hear the squeak.", "hear the squeak"],
+	["Na het testen was er geen piep meer te horen.", "piep meer te horen"],
+	["Next visit, after testing I will adjust the latch.", "after testing"],
+	["Volgende keer na het testen de rails smeren.", "na het testen"],
+] as const)("a denial or plan still rules out completed work in %s", async (text, evidence) => {
+	expect(await propose(text, { ...corrected, work: [quote(evidence)], parts: [] })).toEqual({
+		kind: "plain",
+		text,
+	});
+});
 
 test.each([
 	["Twee looprollen vervangen", " maar de deur sluit nog niet goed"],

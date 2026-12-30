@@ -50,7 +50,9 @@
 	const followUpKeys = $derived(
 		proposal?.followUp.map((item) => JSON.stringify([item.unitId, item.text.trim()])) ?? [],
 	);
-	const paragraph = $derived(proposal?.work.map((item) => item.text.trim()).join(" ") ?? "");
+	const paragraph = $derived(
+		proposal?.report ?? proposal?.work.map((item) => item.text.trim()).join(" ") ?? "",
+	);
 	let requestId = 0;
 	const suggestions = visitSuggestions();
 	onDestroy(() => {

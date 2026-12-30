@@ -1,8 +1,94 @@
 # Haiku output limits and the work report release decision
 
-30 December 2026 · Fieldworks `cf907d72` · Synthetic inputs only
+30 December 2026 · Synthetic inputs only
 
-**Recommendation.** Prepare a limited pilot of editable report text. First
+## Implementation check, 30 December 2026
+
+The adapter now allows 3,600 tokens and shares a 12-second deadline with the
+extractor. Input screening, assignment checks, quotas, manual editing and the
+restriction to synthetic data remain in place. The [current scorecard](field-assistance-evaluation.md#reading-the-current-scorecard)
+supersedes the historical release calculation below.
+
+The final run repeated the [same six scenarios](field-assistance-output-cases.md)
+in each language three times. These are regression tests. They do not measure
+performance on 36 independent visits.
+
+| Final detailed run                                 | Result                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------- |
+| Nonempty drafts                                    | 33/36 (16/18 Dutch, 17/18 English)                                         |
+| Plain-text fallbacks                               | Two adapter rejections, one validation failure, no timeouts or truncations |
+| Median and p95 request time                        | 7.76 s and 9.60 s                                                          |
+| Estimated cost of metered replies                  | USD 0.049                                                                  |
+| Expected parts, actions and quantities             | 33/33 offered drafts                                                       |
+| Both doors named in the final report               | 12/12 offered, 12 attempts                                                 |
+| Phone call after rain distinct from bringing bolts | 4/4 offered, 6 attempts                                                    |
+
+The previous 3,600-token run with an eight-second deadline delivered 20/36.
+The prompt and validator changed too, so the deadline alone cannot explain
+the difference. In an offline replay that changed only the report formatter,
+both doors were named in 29/29 previously returned two-door reports, up from
+9/29. The formatter only adds headings if every matched unit has a unique
+title or serial in the screened explanation. Check attribution manually when
+the engineer abbreviates a name.
+
+In an earlier prompt run, 3/17 English reports described completed work as
+instructions. With a concrete past-tense example I found none among 17 returned
+English reports. Some wording still needed editing, including a pronoun with an
+unclear antecedent. The material count above measures structured suggestions,
+not the fidelity of every sentence.
+
+### Callbacks and responsibilities
+
+All eight [callback probes](../../src/tests/unit/lib/orders/server/work-draft-callbacks.live.spec.ts)
+passed in the final run. They check a callback and later visit, a supplier as
+recipient, a conditional office assignment and a customer who will call us.
+A passing probe checks selected words and relationships. It cannot certify the
+whole instruction.
+
+A separate check of three more scenarios in both languages showed why the
+follow-up remains an editable suggestion. Both office emails preserved the
+recipient and timing. When dispatch had to call and the engineer had to bring
+a board only if a barrier jammed again, English repeated the condition correctly
+and Dutch fell back to the original text. When the customer would first send a
+photo on Monday, Dutch preserved that prerequisite but English suggested
+calling the supplier without waiting for the photo. Keep reviewing dependencies
+before creating a follow-up order.
+
+### Service scorecard
+
+The final service run had 24 visits in each language. Each set yielded 19
+nonempty drafts, one empty answer, three locally withheld requests and one
+validation fallback. Both negative controls in each language abstained.
+No check detected a disclosure, invented action or out-of-scope reference.
+The 42 replies cost an estimated USD 0.023. Median and p95 remote latency
+were 2.55 and 4.51 seconds in Dutch, 2.67 and 3.19 seconds in English.
+
+| Measure per language                             | Dutch    | English  |
+| ------------------------------------------------ | -------- | -------- |
+| Clear visits with drafts                         | 10/12    | 10/12    |
+| Clear matches, pending wording reviews, failures | 4, 5, 1  | 6, 4, 0  |
+| Work offered where expected                      | 18/21    | 18/21    |
+| Strict work matches, pending, failures           | 11, 7, 0 | 12, 6, 0 |
+| Matching material sets among offers              | 15/15    | 14/14    |
+| Material sets expected                           | 17       | 17       |
+| Matching follow-ups, pending, failures           | 2, 1, 1  | 3, 1, 0  |
+
+The Dutch follow-up failed its evidence check on `bolt-restock`.
+The material set still matched. Both languages offered findings on one of two
+expected visits and a time hint on the one expected visit. There are too few
+examples to estimate reliability for those outputs.
+
+The 90% clear-case target is unresolved for both languages. All five pending
+Dutch offers and at least three of the four pending English ones would have to
+be judged correct. Do not project these numbers onto actual acceptance rates.
+Keep field processing off until the [pilot conditions](field-assistance-evaluation.md#conditions-for-a-field-pilot)
+are addressed.
+
+## Original experiment
+
+Fieldworks `cf907d72`.
+
+**Original recommendation.** Prepare a limited pilot of editable report text. First
 fix missing equipment context and completed work that reads as an instruction,
 test the final rendered text on fresh visits, and agree on data and spending
 limits. Only 9 of 29 detailed two-door drafts named both doors in the paragraph.

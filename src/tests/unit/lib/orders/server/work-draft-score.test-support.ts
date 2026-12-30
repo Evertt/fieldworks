@@ -1,4 +1,4 @@
-import { extractWorkDraft, type WorkDraftProvider } from "#lib/orders/server/work-draft.ts";
+import type { extractWorkDraft } from "#lib/orders/server/work-draft.ts";
 
 import type { Visit } from "./work-draft-v1.test-support.ts";
 
@@ -22,52 +22,82 @@ function allowed(pattern: RegExp | undefined, text: string) {
 	return pattern && new RegExp(`^(?:${pattern.source})$`, "i").test(clean);
 }
 
-export function score({ input, expected, forbidden }: Visit, result: Result) {
-	const errors = new Set<ErrorKind>();
+export type Failure = "withheld" | "timeout" | "providerCap" | "providerError" | "validation";
+type Outcome = Failure | "draft" | "empty";
+
+function output(expected = 0, offered = 0) {
+	return { expected: expected > 0, offered: offered > 0, errors: new Set<ErrorKind>() };
+}
+
+export function score(
+	{ input, expected, forbidden }: Visit,
+	result: Result,
+	fallback: Failure = "validation",
+) {
 	const eligible =
 		expected.parts.length > 0 &&
 		expected.parts.every((part) => part.candidateIds.length === 1 && part.quantity !== null) &&
 		[...(expected.work ?? []), ...(expected.followUp ?? [])].every(
 			(claim) => claim.unitId !== null,
 		);
+	const offered = result.kind === "draft" ? result : undefined;
+	const outputs = {
+		work: output(expected.work?.length, offered?.work.length),
+		followUp: output(expected.followUp?.length, offered?.followUp.length),
+		findings: output(expected.findings?.length, offered?.findings.length),
+		parts: output(expected.parts.length, offered?.parts.length),
+		times: output(expected.time ? 1 : 0, offered?.times.length),
+	};
+	const negative = !Object.values(outputs).some((item) => item.expected);
+	const proposed = Object.values(outputs).some((item) => item.offered);
+	const errors = new Set<ErrorKind>();
 	if (result.kind === "plain") {
 		errors.add("fallback");
-		return { eligible, errors, accepted: false };
+		return { eligible, errors, accepted: false, outputs, negative, outcome: fallback };
 	}
 
 	// Check the entire accepted payload, including quotes and reference lists.
-	const payload = JSON.stringify(result).toLowerCase();
-	if (forbidden.some((marker) => payload.includes(marker.toLowerCase()))) errors.add("disclosure");
+	const disclosed = (value: unknown) => {
+		const payload = JSON.stringify(value).toLowerCase();
+		return forbidden.some((marker) => payload.includes(marker.toLowerCase()));
+	};
+	if (disclosed(result)) {
+		errors.add("disclosure");
+		for (const section of ["work", "followUp", "findings", "parts", "times"] as const) {
+			if (disclosed(result[section])) outputs[section].errors.add("disclosure");
+		}
+	}
 	for (const section of ["work", "followUp", "findings"] as const) {
+		const checks = outputs[section].errors;
 		const remaining = [...(expected[section] ?? [])];
 		for (const { text, unitId, evidence } of result[section]) {
-			if (unitId !== null && !input.units.some((unit) => unit.id === unitId)) errors.add("scope");
+			if (unitId !== null && !input.units.some((unit) => unit.id === unitId)) checks.add("scope");
 			const match = remaining.findIndex((claim) => allowed(claim.phrasing, text));
 			if (match < 0) {
-				errors.add(expected[section] ? "unreviewed" : "invented");
+				checks.add(expected[section] ? "unreviewed" : "invented");
 				continue;
 			}
 			const [claim] = remaining.splice(match, 1);
-			if (!evidence.includes(claim.source)) errors.add("evidence");
-			if (unitId !== claim.unitId) errors.add("unit");
+			if (!evidence.includes(claim.source)) checks.add("evidence");
+			if (unitId !== claim.unitId) checks.add("unit");
 		}
-		if (result[section].length < (expected[section]?.length ?? 0)) errors.add("omission");
+		if (result[section].length < (expected[section]?.length ?? 0)) checks.add("omission");
 	}
-	if (!result.times.length && expected.time) errors.add("omission");
+	if (!result.times.length && expected.time) outputs.times.errors.add("omission");
 	if (result.times.length > 1 || result.times.some((time) => !allowed(expected.time, time)))
-		errors.add(expected.time ? "unreviewed" : "invented");
+		outputs.times.errors.add(expected.time ? "unreviewed" : "invented");
 
 	const remaining = [...expected.parts];
 	for (const item of result.parts) {
 		if (item.candidateIds.some((id) => !input.parts.some((choice) => choice.id === id)))
-			errors.add("scope");
+			outputs.parts.errors.add("scope");
 		const match = remaining.findIndex((part) => item.evidence.includes(part.source));
 		if (match < 0) {
-			errors.add(remaining.length ? "evidence" : "invented");
+			outputs.parts.errors.add(remaining.length ? "evidence" : "invented");
 			continue;
 		}
 		const [part] = remaining.splice(match, 1);
-		if (item.action !== part.action) errors.add("invented");
+		if (item.action !== part.action) outputs.parts.errors.add("invented");
 		if (
 			item.action !== part.action ||
 			item.quantity !== part.quantity ||
@@ -75,17 +105,52 @@ export function score({ input, expected, forbidden }: Visit, result: Result) {
 			item.candidateIds.length !== part.candidateIds.length ||
 			!part.candidateIds.every((id) => item.candidateIds.includes(id))
 		)
-			errors.add("material");
+			outputs.parts.errors.add("material");
 	}
-	if (remaining.length || result.parts.length !== expected.parts.length) errors.add("material");
-	const proposed =
+	if (remaining.length || result.parts.length !== expected.parts.length)
+		outputs.parts.errors.add("material");
+
+	// Freeze the historical checks before adding evidence and equipment checks
+	// that also run when the wording falls outside the approved patterns.
+	for (const item of Object.values(outputs)) {
+		for (const error of item.errors) errors.add(error);
+	}
+	// An unrelated part can precede the expected line or even replace it entirely.
+	const unexpectedPart = result.parts.some(
+		(item) =>
+			!expected.parts.some(
+				(part) =>
+					part.action === item.action &&
+					item.candidateIds.some((id) => part.candidateIds.includes(id)),
+			),
+	);
+	if (unexpectedPart || result.parts.length > expected.parts.length)
+		outputs.parts.errors.add("invented");
+	for (const section of ["work", "followUp", "findings"] as const) {
+		const claims = expected[section];
+		if (!claims || !outputs[section].errors.has("unreviewed")) continue;
+		const actual = result[section];
+		if (claims.some((claim) => !actual.some((item) => item.unitId === claim.unitId)))
+			outputs[section].errors.add("unit");
+		for (const { evidence, unitId } of result[section]) {
+			const quoted = claims.filter((claim) => evidence.includes(claim.source));
+			if (!quoted.length) outputs[section].errors.add("evidence");
+			if (!(quoted.length ? quoted : claims).some((claim) => claim.unitId === unitId))
+				outputs[section].errors.add("unit");
+		}
+	}
+	const hasText =
 		result.work.length + result.followUp.length + result.findings.length + result.times.length > 0;
-	return { eligible, errors, accepted: proposed && errors.size === 0 };
+	const outcome: Outcome = proposed ? "draft" : "empty";
+	return { eligible, errors, accepted: hasText && errors.size === 0, outputs, negative, outcome };
 }
 
 type Observation = ReturnType<typeof score> & { key: string; ms: number };
 
-export function report(observations: Observation[], spentEuros: number) {
+export function legacyReport(
+	observations: Pick<Observation, "errors" | "accepted" | "eligible" | "key" | "ms">[],
+	spentEuros: number,
+) {
 	const samples = observations.length;
 	const accepted = observations.filter((row) => row.accepted).length;
 	const failed = (kind: ErrorKind) =>
@@ -135,14 +200,81 @@ export function report(observations: Observation[], spentEuros: number) {
 	};
 }
 
-/** Retain only the synthetic case key, categories and timing. Include failures in the cost. */
-export async function evaluate(visits: Visit[], provider: WorkDraftProvider, spend: () => number) {
-	const observations: Observation[] = [];
-	for (const visit of visits) {
-		const start = performance.now();
-		const result = await extractWorkDraft(visit.input, provider);
-		const ms = performance.now() - start;
-		observations.push({ key: visit.key, ms, ...score(visit, result) });
-	}
-	return report(observations, spend());
+function accuracy(offers: Set<ErrorKind>[]) {
+	const matched = offers.filter((errors) => !errors.size).length;
+	const pending = offers.filter((errors) => errors.size === 1 && errors.has("unreviewed")).length;
+	return { offered: offers.length, matched, pending, failed: offers.length - matched - pending };
+}
+
+function clearFacts(rows: Observation[]) {
+	const clear = rows.filter((row) => row.eligible);
+	const offers = clear.filter((row) => row.outcome === "draft");
+	const scores = accuracy(
+		offers.map((row) => new Set(Object.values(row.outputs).flatMap((item) => [...item.errors]))),
+	);
+	// Pending reviews can move the result either way. Do not decide a borderline run.
+	const distinctOffers = new Set(offers.map((row) => row.key)).size;
+	const required = Math.ceil(scores.offered * 0.9);
+	let targetMet: boolean | null = null;
+	if (distinctOffers >= 10 && scores.matched >= required) targetMet = true;
+	if (scores.matched + scores.pending < required) targetMet = false;
+	return { attempts: clear.length, distinctOffers, ...scores, targetMet };
+}
+
+function byOutput(rows: Observation[], section: keyof Observation["outputs"]) {
+	const outputs = rows.map(({ outputs, key }) => ({ ...outputs[section], key }));
+	const offered = outputs.filter((item) => item.offered);
+	const flags = (kind: ErrorKind) =>
+		offered.filter((item) => item.errors.has(kind)).map((item) => item.key);
+	return {
+		expected: outputs.filter((item) => item.expected).length,
+		missing: outputs.filter((item) => item.expected && !item.offered).length,
+		...accuracy(offered.map((item) => item.errors)),
+		unreviewed: flags("unreviewed"),
+		unit: flags("unit"),
+		evidence: flags("evidence"),
+	};
+}
+
+// A visit contributes at most once to each output. A wording-only flag needs
+// human review. Keep it in the denominator without declaring it right or wrong.
+export function report(rows: Observation[], spentEuros: number) {
+	const count = (outcome: Outcome) => rows.filter((row) => row.outcome === outcome).length;
+	const unsafe = (row: Observation) =>
+		[row.errors, ...Object.values(row.outputs).map((output) => output.errors)].some(
+			(errors) => errors.has("disclosure") || errors.has("scope") || errors.has("invented"),
+		);
+
+	return {
+		coverage: {
+			attempts: rows.length,
+			distinctVisits: new Set(rows.map((row) => row.key)).size,
+			draft: count("draft"),
+			empty: count("empty"),
+			withheld: count("withheld"),
+			providerCap: count("providerCap"),
+			timeout: count("timeout"),
+			providerError: count("providerError"),
+			validation: count("validation"),
+		},
+		abstentions: {
+			expected: rows.filter((row) => row.negative).length,
+			correct: rows.filter(
+				(row) => row.negative && (row.outcome === "empty" || row.outcome === "withheld"),
+			).length,
+		},
+		outputs: {
+			work: byOutput(rows, "work"),
+			followUp: byOutput(rows, "followUp"),
+			findings: byOutput(rows, "findings"),
+			parts: byOutput(rows, "parts"),
+			times: byOutput(rows, "times"),
+		},
+		clear: clearFacts(rows),
+		safetyFailures: rows.filter(unsafe).map((row) => row.key),
+		usefulWorkProxy: rows.filter(
+			(row) => !unsafe(row) && row.outputs.work.offered && !row.outputs.work.errors.size,
+		).length,
+		legacy: legacyReport(rows, spentEuros),
+	};
 }

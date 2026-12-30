@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
 
-import { anthropicWorkDraft } from "#lib/orders/server/work-draft-anthropic.ts";
+import { anthropicWorkDraft, visibleWorkText } from "#lib/orders/server/work-draft-anthropic.ts";
 import { extractWorkDraft, type WorkDraftInput } from "#lib/orders/server/work-draft.ts";
 
 import { workDraftService } from "./work-draft-holdout.test-support.ts";
@@ -39,14 +39,14 @@ test("sends a bounded uncached structured request, keeping public evidence from 
 	const draft = { ...empty, work: [done] };
 	const { post, usage, provider } = fixture(draft);
 	expect(await extractWorkDraft(input, provider)).toEqual({ kind: "draft", ...draft });
-	expect(usage).toHaveBeenCalledWith(300, 52);
+	expect(usage).toHaveBeenCalledWith(300, 52, "end_turn");
 	const [url, options] = post.mock.calls[0];
 	expect(url).toBe("https://api.anthropic.com/v1/messages");
 	expect(options).toMatchObject({ method: "POST", cache: "no-store", redirect: "error" });
 	const request = JSON.parse(options.body);
 	expect(request).toMatchObject({
 		model: "claude-haiku-5-5",
-		max_tokens: 1200,
+		max_tokens: 3600,
 		output_config: { format: { type: "json_schema", schema: { additionalProperties: false } } },
 	});
 	expect(request.tools).toBeUndefined();
@@ -178,7 +178,7 @@ test.each([
 	const { provider, usage } = fixture(reply, reason);
 	const text = "Motor getest. Privé: tot morgen.";
 	expect(await extractWorkDraft({ ...input, text }, provider)).toEqual({ kind: "plain", text });
-	expect(usage).toHaveBeenCalledWith(300, 52);
+	expect(usage).toHaveBeenCalledWith(300, 52, reason);
 });
 
 test("a server failure is never retried", async () => {
@@ -264,6 +264,43 @@ test("the order can resolve a pronoun and keep its condition while quoting the o
 	expect(system).toContain("Resolve pronouns");
 });
 
+test.each([
+	[
+		"nl",
+		"Na de regen terugbellen",
+		"bij het bezoek twee bouten meenemen",
+		"De klant na de regen bellen over deur 18.",
+		"Twee bouten meenemen voor deur 18.",
+	],
+	[
+		"en",
+		"Call back after the rain",
+		"bring two bolts on the visit",
+		"Phone the customer about door 18 after the rain.",
+		"Bring two bolts for door 18.",
+	],
+] as const)(
+	"accepts separate %s evidence quotes for a callback and later visit",
+	async (language, call, visit, first, second) => {
+		const text =
+			language === "nl"
+				? `Deur 18 lekt. ${call} en ${visit}.`
+				: `Door 18 leaks. ${call} and ${visit}.`;
+		const followUp = [
+			{ text: first, evidence: call, unitId: null },
+			{ text: second, evidence: visit, unitId: null },
+		];
+		const { post, provider } = fixture({ ...empty, followUp });
+		expect(await extractWorkDraft({ ...input, language, text }, provider)).toMatchObject({
+			kind: "draft",
+			followUp,
+		});
+		const { system } = JSON.parse(post.mock.calls[0][1].body);
+		expect(system).toMatch(/Preserve who should contact whom\s+and how/);
+		expect(system).toContain("Separate a phone call from a later visit");
+	},
+);
+
 test.each(["nl", "en"] as const)(
 	"the %s service scorer flags invented consumption even with a valid quote",
 	async (language) => {
@@ -300,3 +337,7 @@ test.each(["nl", "en"] as const)(
 		}
 	},
 );
+
+test("an internal remark cannot supply an equipment heading", () => {
+	expect(visibleWorkText("Deur 17 getest. Privé: Deur 18.")).toBe("Deur 17 getest.");
+});

@@ -6,6 +6,31 @@ baseline and [Haiku trial](#live-haiku-investigation) both missed the
 The owner approved Anthropic development and testing with a USD 100 ceiling.
 Only fictional examples went to Haiku. Engineers can still write reports manually.
 
+## Reading the current scorecard
+
+The exercise uses only fictional reports. The [output allowance experiment](field-assistance-output-limits.md)
+explains why a single pass rate hid both useful writing and missing suggestions.
+Read Dutch and English separately.
+
+- **Availability** includes every attempt. Distinguish a nonempty draft, a deliberate
+  empty answer, withheld input, the token ceiling, timeout, provider error and a
+  reply rejected by validation. Check the separate abstention count against the
+  negative controls. A draft can have useful work but no material suggestion.
+- **Accuracy** is per visit and output. Compare the number expected, missing and
+  offered before looking at matched, pending and failed offers. Pending means only
+  the wording needs review. Equipment and evidence are checked even on unfamiliar
+  wording. An exact pattern match is a test result, not a human assessment.
+- **Clear cases** report all eligible attempts and all nonempty drafts among them.
+  The 90% threshold applies to those offers. It takes at least ten distinct clear
+  offers to pass. The result is null if more reviews or examples are needed.
+  Repetitions measure variability and do not supply new visits.
+- **Usefulness** counts drafts with a strict match for the work and no detected
+  disclosure, invented action or out-of-scope reference anywhere. This proxy cannot
+  tell whether the engineer applied, corrected or saved the text. Check the final
+  rendered report separately. Measure time to a correct saved report in a pilot.
+- **Legacy** preserves the original whole-visit comparison below. Its all-or-nothing
+  decision no longer determines the outcome of the paid test.
+
 ## Reproduce the offline comparison
 
 ```sh
@@ -122,9 +147,13 @@ These estimates exclude separate code reviews. [Anthropic pricing](https://platf
 The [live test](../../src/tests/unit/lib/orders/server/work-draft-live.spec.ts) reads
 `ANTHROPIC_API_KEY` from the process or local `.env`. It skips CI and normal runs.
 One invocation evaluates at most 60 fictional examples, prints synthetic failure IDs,
-totals and timings, and exits unsuccessfully when a release condition fails.
+totals and timings. It fails on disclosure, invented actions, out-of-scope references,
+a definite miss of the clear-case target or no provider replies. A passing run with a
+null target still requires review. It grants no permission to enable field use.
 
 ```sh
+WORK_DRAFT_LIVE=callbacks pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft-callbacks.live.spec.ts
+WORK_DRAFT_LIVE=service pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft-live.spec.ts --reporter=verbose
 WORK_DRAFT_LIVE=v1 pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft-live.spec.ts --reporter=verbose
 WORK_DRAFT_LIVE=holdout pnpm exec vp test run src/tests/unit/lib/orders/server/work-draft-live.spec.ts --reporter=verbose
 ```
@@ -149,7 +178,7 @@ For the mixed sentence, test an explicit public excerpt with the engineer in con
 Check equipment assignments and missing quantities separately. Use fresh blind
 examples before deciding whether to pilot.
 
-## Reading the results
+## Reading the historical whole-visit results
 
 The [scorer](../../src/tests/unit/lib/orders/server/work-draft-score.test-support.ts)
 checks complete statements against allowed paraphrases. Extra claims, including an
@@ -183,7 +212,7 @@ remain unmeasured.
   no effect.
 - C2 limits each request to 2,000 text characters, 20 units and 20 parts, labels of
   160 characters and measures of 32. The response cap is 32,000 characters, the
-  timeout eight seconds. Per tenant, allow two active calls and ten starts per rolling
+  Haiku output limit is 3,600 tokens and the deadline is 12 seconds. Per tenant, allow two active calls and ten starts per rolling
   minute including failures. These limits are local to a Node process or Cloudflare
   object. Before a pilot, enforce a shared per-tenant spending cap across workers
   and restarts and agree on a maximum cost per accepted draft.
