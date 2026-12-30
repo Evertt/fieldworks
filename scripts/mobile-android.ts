@@ -1,7 +1,7 @@
 /**
  * Builds the mobile app for Android (docs/agents/mobile.md): `pnpm mobile:android` makes a debug
  * build for an arm64 phone or emulator, and installs and opens it on the one that's connected, if
- * there is one.
+ * there is one. `--brand` and `--server` choose the brand and the server (`mobile-brand.ts`).
  *
  * It wants Android Studio's SDK with an NDK (`ANDROID_HOME`, or where Android Studio puts it) and a
  * Java 17 (`JAVA_HOME`, or Android Studio's own).
@@ -10,15 +10,17 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 
-import { mobileBackend } from "./mobile-routes.ts";
+import { brandOptions, ensureProject, mobileBuild, nativeIcons } from "./mobile-brand.ts";
 
 const root = join(import.meta.dirname, "..");
 const tauri = join(root, "src-tauri");
 const project = join(tauri, "gen/android");
-const id = "nl.devign.fieldworks";
 
-const backend = mobileBackend(process.env.MOBILE_BACKEND);
+const { values } = parseArgs({ options: brandOptions });
+const { brand, server, config, env: brandEnv } = mobileBuild(root, values);
+console.log(`${brand.name} (${brand.identifier}), for ${server}`);
 
 const sdk = process.env.ANDROID_HOME ?? join(homedir(), "Library/Android/sdk");
 const ndks = join(sdk, "ndk");
@@ -29,6 +31,7 @@ if (!ndk) throw new Error("Install the Android SDK with an NDK (Android Studio, 
 const studioJava = "/Applications/Android Studio.app/Contents/jbr/Contents/Home";
 const env = {
 	...process.env,
+	...brandEnv,
 	ANDROID_HOME: sdk,
 	NDK_HOME: ndk,
 	JAVA_HOME: process.env.JAVA_HOME ?? studioJava,
@@ -38,9 +41,11 @@ const env = {
 const run = (command: string, args: string[]) =>
 	execFileSync(command, args, { cwd: root, stdio: "inherit", env });
 
-if (!existsSync(project)) run("pnpm", ["tauri", "android", "init"]);
+ensureProject(project, config, () => run("pnpm", ["tauri", "android", "init", "--config", config]));
 // The project starts with Tauri's icon.
-cpSync(join(tauri, "icons/android"), join(project, "app/src/main/res"), { recursive: true });
+cpSync(join(nativeIcons(root, brand), "android"), join(project, "app/src/main/res"), {
+	recursive: true,
+});
 
 // The camera reads a unit's code, an engineer may show the office where they are, and the session
 // never goes into a backup or onto another phone.
@@ -60,8 +65,25 @@ if (!changed.includes("android:allowBackup"))
 	changed = changed.replace("<application", '<application\n        android:allowBackup="false"');
 if (changed !== written) writeFileSync(manifest, changed);
 
-run("pnpm", ["tauri", "android", "build", "--debug", "--apk", "--target", "aarch64"]);
-const apk = join(project, "app/build/outputs/apk/universal/debug/app-universal-debug.apk");
+run("pnpm", [
+	"tauri",
+	"android",
+	"build",
+	"--debug",
+	"--apk",
+	"--target",
+	"aarch64",
+	"--config",
+	config,
+]);
+const outputs = join(project, "app/build/outputs/apk/universal/debug");
+const { applicationId } = JSON.parse(
+	readFileSync(join(outputs, "output-metadata.json"), "utf8"),
+) as { applicationId: string };
+if (applicationId !== brand.identifier) {
+	throw new Error(`Built ${applicationId} instead of ${brand.identifier}: remove ${project}.`);
+}
+const apk = join(outputs, "app-universal-debug.apk");
 console.log(`\n${apk}`);
 
 const adb = join(sdk, "platform-tools/adb");
@@ -69,9 +91,9 @@ const devices = execFileSync(adb, ["devices"], { encoding: "utf8" })
 	.split("\n")
 	.filter((line) => line.endsWith("\tdevice"));
 if (devices.length === 1) {
-	const { hostname, port } = new URL(backend);
+	const { hostname, port } = new URL(server);
 	// The phone's own localhost is this machine's.
 	if (hostname === "localhost") run(adb, ["reverse", `tcp:${port}`, `tcp:${port}`]);
 	run(adb, ["install", "-r", apk]);
-	run(adb, ["shell", "am", "start", "-n", `${id}/.MainActivity`]);
+	run(adb, ["shell", "am", "start", "-n", `${brand.identifier}/.MainActivity`]);
 }

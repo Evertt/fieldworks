@@ -1,40 +1,69 @@
 /**
  * Builds the mobile app for iOS (docs/agents/mobile.md): `pnpm mobile:ios` for the simulator,
- * `pnpm mobile:ios --device` signed for the iPhone connected to this Mac, and installed on it.
+ * `pnpm mobile:ios --device` signed for the iPhone connected to this Mac, and installed on it. `--brand`
+ * and `--server` choose the brand and the server (`mobile-brand.ts`).
  *
  * Tauri's own `ios build` can't do the second for a free team: Apple gives that a profile only for
  * a phone it knows, and Xcode registers one only when it builds for that very phone.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { mobileBackend } from "./mobile-routes.ts";
+import { brandOptions, ensureProject, mobileBuild, nativeIcons } from "./mobile-brand.ts";
 
 const root = join(import.meta.dirname, "..");
 const tauri = join(root, "src-tauri");
 const project = join(tauri, "gen/apple");
+// The Rust crate's name, which Tauri gives the project; nobody sees it on a phone.
 const name = "fieldworks-mobile";
 
-const run = (command: string, args: string[], cwd = root, env: NodeJS.ProcessEnv = {}) =>
-	execFileSync(command, args, { cwd, stdio: "inherit", env: { ...process.env, ...env } });
+const { values } = parseArgs({
+	options: { ...brandOptions, device: { type: "boolean", default: false } },
+});
+const { brand, server, config, env: brandEnv } = mobileBuild(root, values);
+console.log(`${brand.name} (${brand.identifier}), for ${server}`);
 
-const { values } = parseArgs({ options: { device: { type: "boolean", default: false } } });
-mobileBackend(process.env.MOBILE_BACKEND);
+const run = (command: string, args: string[], cwd = root, env: NodeJS.ProcessEnv = {}) =>
+	execFileSync(command, args, {
+		cwd,
+		stdio: "inherit",
+		env: { ...process.env, ...brandEnv, ...env },
+	});
+
 const team = process.env.APPLE_DEVELOPMENT_TEAM;
 if (values.device && !team) {
 	throw new Error("Set APPLE_DEVELOPMENT_TEAM to your team's id (Xcode, Settings, Accounts).");
 }
 
-if (!existsSync(project)) run("pnpm", ["tauri", "ios", "init"], root, { CI: undefined });
+ensureProject(project, config, () =>
+	run("pnpm", ["tauri", "ios", "init", "--config", config], root, { CI: undefined }),
+);
 // The project starts with Tauri's icon.
-cpSync(join(tauri, "icons/ios"), join(project, "Assets.xcassets/AppIcon.appiconset"), {
+cpSync(join(nativeIcons(root, brand), "ios"), join(project, "Assets.xcassets/AppIcon.appiconset"), {
 	recursive: true,
 });
 
 if (values.device) installOnPhone(connectedPhone());
-else run("pnpm", ["tauri", "ios", "build", "--debug", "--target", "aarch64-sim"]);
+else {
+	run("pnpm", ["tauri", "ios", "build", "--debug", "--target", "aarch64-sim", "--config", config]);
+	const app = join(project, `build/arm64-sim/${brand.name}.app`);
+	checkIdentity(app);
+	console.log(`\n${app}`);
+}
+
+/** Stops before another brand's app is taken for this one's. */
+function checkIdentity(app: string) {
+	const built = execFileSync(
+		"/usr/libexec/PlistBuddy",
+		["-c", "Print CFBundleIdentifier", join(app, "Info.plist")],
+		{ encoding: "utf8" },
+	).trim();
+	if (built !== brand.identifier) {
+		throw new Error(`Built ${built} instead of ${brand.identifier}: remove ${project}.`);
+	}
+}
 
 /** The id of the one iPhone or iPad connected to this Mac. */
 function connectedPhone() {
@@ -118,6 +147,7 @@ function installOnPhone(phone: string) {
 		],
 		copy,
 	);
-	const app = join(products, "Build/Products/debug-iphoneos/Fieldworks.app");
+	const app = join(products, "Build/Products/debug-iphoneos", `${brand.name}.app`);
+	checkIdentity(app);
 	run("xcrun", ["devicectl", "device", "install", "app", "--device", phone, app]);
 }
