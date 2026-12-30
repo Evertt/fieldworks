@@ -1,0 +1,8 @@
+{
+	"name": "Acme Service",
+	"identifier": "com.example.acme.service",
+	"server": "https://service.acme.example",
+	"mailFrom": "noreply@acme.example",
+	"themes": ["brand", "neutral"],
+	"defaultTheme": "brand"
+}

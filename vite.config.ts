@@ -14,6 +14,7 @@ import AutoImport from "unplugin-auto-import/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
+import { chosenBrand, publicBrand } from "./scripts/brand.ts";
 import { linkMobileRoutes, mobileBackend, mobileBackendPlugin } from "./scripts/mobile-routes.ts";
 import { generateModules, modulesPlugin } from "./scripts/modules.ts";
 import {
@@ -148,6 +149,9 @@ const isolatedServerSpecs = nodeSpecs
 const mobile =
 	process.env.ADAPTER === "mobile" ? mobileBackend(process.env.MOBILE_BACKEND) : undefined;
 
+/** The brand everything here is built for: `BRAND`, or Fieldworks. A wrong one stops the build here. */
+const brand = chosenBrand(import.meta.dirname);
+
 /** SvelteKit's options for that bundle: its routes and hooks, and no service worker. */
 const mobileOptions = () => ({
 	files: {
@@ -164,10 +168,21 @@ const mobileOptions = () => ({
 // the runner ID and the task's absolute PATH as inputs. Use the explicit
 // environment below for this check, alongside the project's .env files.
 const appCheckCache = {
-	env: ["CI", "TZ", "NODE_OPTIONS", "NODE_ENV", "ADAPTER", "MOBILE_BACKEND", "PUBLIC_*", "VITE_*"],
+	env: [
+		"CI",
+		"TZ",
+		"NODE_OPTIONS",
+		"NODE_ENV",
+		"ADAPTER",
+		"BRAND",
+		"MOBILE_BACKEND",
+		"PUBLIC_*",
+		"VITE_*",
+	],
 	input: [
 		"src/**",
 		"scripts/**",
+		"brands/**",
 		"cloudflare/**/*.ts",
 		"messages/**/*.json",
 		"project.inlang/settings.json",
@@ -184,6 +199,7 @@ const appCheckCache = {
 export default defineConfig({
 	define: {
 		__WIKI_COMMIT__: JSON.stringify(wikiCommit),
+		__BRAND__: JSON.stringify(publicBrand(brand)),
 		__MOBILE_BACKEND__: JSON.stringify(mobile ?? null),
 	},
 	run: {

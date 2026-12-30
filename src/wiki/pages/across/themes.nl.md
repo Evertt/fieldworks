@@ -49,7 +49,7 @@ of een sorbet.
 
 <HowItWorks />
 
-Een thema is één bestand in `src/lib/themes/`, geregistreerd in <SourceLink path="src/lib/themes/index.ts" line={14} symbol="themes">index.ts</SourceLink>. De galerij hierboven en
+Een thema is één bestand in `src/lib/themes/`, geregistreerd in <SourceLink path="src/lib/themes/built-in.ts" line={18} symbol="builtInThemes">built-in.ts</SourceLink>. De galerij hierboven en
 de kiezers worden gebouwd uit die lijst (`themeNames`), dus een geregistreerd thema verschijnt in
 allebei. Een guard spec van de wiki (een test die de broncode leest) mislukt ook tot de `covers` van
 een pagina het nieuwe thema noemt.

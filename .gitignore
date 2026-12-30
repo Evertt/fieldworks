@@ -60,3 +60,9 @@ project.inlang/cache/
 # Disposable generated tenants from pnpm prove:my24
 /.my24-proof-*/
 .pnpm-store
+
+# The brands the app can be built for: this repository is public, so only Fieldworks and the made-up
+# example are in it, and a real brand's folder stays on the machine that builds it.
+/brands/*
+!/brands/fieldworks/
+!/brands/acme/

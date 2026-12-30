@@ -1,6 +1,6 @@
 # White-label builds
 
-**Status: plan, waiting for Evert's approval.** Checked against `develop` at b02bbbc4, 30 December 2026.
+**Status: approved by Evert on 30 December 2026, being built** as six stacked pull requests. Checked against `develop` at b02bbbc4, 30 December 2026.
 
 One codebase builds the app and the server of any brand. A brand is a folder. Fieldworks is the
 default brand, and its app and website stay as they are.
@@ -54,9 +54,8 @@ Evert decided the ones marked **E** on 30 December 2026. The others are recommen
 brands/acme/
   brand.json
   icon.svg      the app's icon, square and without transparency; every size is made from it
-  mark.svg      the logo on the splash and sign-in page, square
+  mark.svg      the logo on the splash and sign-in page, square; see below
   theme.json    the brand's own colours, only if it offers the theme "brand"
-  favicon.svg   optional: another icon for the browser tab than icon.svg
 ```
 
 `brands/fieldworks/brand.json`:
@@ -97,6 +96,8 @@ brands/acme/
   colour variables, over the base ones in `layout.css`, so a brand needs no code. It exists because
   a new theme would otherwise be a change to `src/lib/themes/`, in public. The theme switcher hides
   when there is one theme.
+- **The mark** stands in the theme's coloured tile if it's drawn in `currentColor`, as Fieldworks' is. One with
+  colours of its own fills the square itself.
 - **The splash** is the default theme's background with the mark and the name, as now. The system's
   own launch screen before it stays plain (Android shows the icon there by itself).
 - **Checked before anything is built** (`scripts/brand.ts`, with valibot): an unknown brand; a missing,
@@ -165,8 +166,8 @@ Vite, so the list of built-in themes gets a module of its own that doesn't need 
 
 Two things to know:
 
-- The website's favicon is still the **Svelte logo**. It stays, as `brands/fieldworks/favicon.svg`,
-  because the website has to stay as it is. Deleting that file would give it Fieldworks' own icon.
+- Fieldworks' website had the **Svelte logo** as its browser icon. Every brand gets its own `icon.svg`
+  there, Fieldworks too (Evert, 30 December). It's the only visible change to Fieldworks.
 - `salvo-connect-demo` could later become a brand folder in place of a branch. It's not part of this
   plan.
 
