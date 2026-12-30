@@ -141,6 +141,7 @@ Before you add a message file, an enum kind, a plural or a format, or write Dutc
   record each portal reads with `readWorkRecord()`): `docs/agents/orders.md`.
 - **The mobile app** (Tauri; `src-tauri/`, `src/mobile/`): `docs/agents/mobile.md`. It runs bundled
   pages against the live server, so a moved or renamed portal `*.remote.ts` breaks installed apps.
+- **Brands** (one codebase, an app and a server per brand; `brands/`, `BRAND`): `docs/agents/brands.md`.
 - **Lists**: `docs/agents/lists.md`.
 - **Tests** (where they go, e2e conventions, component harnesses): `docs/agents/tests.md`.
 - **Cloudflare deployment**: README.md, "On Cloudflare"; the plan is in `docs/plans/cloudflare.md`.

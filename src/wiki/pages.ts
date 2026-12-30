@@ -40,7 +40,7 @@ import { shells, type ShellName } from "#lib/auth/shells.ts";
 import { moduleIds, type ModuleId } from "#lib/modules/ids.ts";
 import type { NavGroup } from "#lib/modules/nav.ts";
 import { baseLocale, getLocale, locales, type Locale } from "#lib/paraglide/runtime.js";
-import { themeNames, type ThemeName } from "#lib/themes/index.ts";
+import { type BuiltInTheme, builtInThemes } from "#lib/themes/built-in.ts";
 
 import { sectionInfo, wikiSections, type WikiSection } from "./sections.ts";
 
@@ -54,7 +54,7 @@ export type Coverage =
 	| `module:${ModuleId}`
 	| `domain:${(typeof coreDomains)[number]}`
 	| `shell:${ShellName}`
-	| `theme:${ThemeName}`;
+	| `theme:${BuiltInTheme}`;
 
 /** A page's text in one language: what the visitor reads, and its page component. */
 interface PageText {
@@ -82,7 +82,7 @@ const coverage = v.picklist([
 	...moduleIds.map((id) => `module:${id}` as const),
 	...coreDomains.map((name) => `domain:${name}` as const),
 	...shellNames.map((name) => `shell:${name}` as const),
-	...themeNames.map((name) => `theme:${name}` as const),
+	...(Object.keys(builtInThemes) as BuiltInTheme[]).map((name) => `theme:${name}` as const),
 ]);
 
 const headingList = v.optional(v.array(v.object({ text: v.string(), id: v.string() })), []);

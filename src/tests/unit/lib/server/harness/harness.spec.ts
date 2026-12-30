@@ -259,11 +259,20 @@ describe("a command", () => {
 
 	test("keeps the cookies it sets for the visitor's next requests", async () => {
 		const theme = await signedOut(async () => {
-			expect(await call(setTheme, "lagoon")).toEqual({
+			expect(await call(setTheme, "harbor")).toEqual({
 				status: 200,
 				data: undefined,
 				refreshed: ["getTheme"],
 			});
+			return data(getTheme);
+		});
+		expect(theme).toBe("harbor");
+	});
+
+	test("a theme that's gone, which an installed app still offers, chooses the default", async () => {
+		const theme = await signedOut(async () => {
+			await call(setTheme, "harbor");
+			expect(await call(setTheme, "aurora")).toMatchObject({ status: 200 });
 			return data(getTheme);
 		});
 		expect(theme).toBe("lagoon");

@@ -6,7 +6,7 @@
  * neutral theme, and the tones and other variables a theme doesn't set), with the theme's `vars`
  * (and in dark, `darkVars`) over it; in dark the base is its dark variables over its light ones.
  */
-import { type ThemeName, themeNames, themes } from "#lib/themes/index.ts";
+import { type BuiltInTheme, builtInThemes } from "#lib/themes/built-in.ts";
 import type { Theme } from "#lib/themes/types.ts";
 
 import { baseVariables } from "./base-variables.ts";
@@ -29,5 +29,10 @@ export function themeStyle(theme: Theme, mode: GalleryMode): string {
 }
 
 /** A card per theme, in the order the app lists them. */
-export const galleryThemes: readonly { name: ThemeName; label: string; theme: Theme }[] =
-	themeNames.map((name) => ({ name, label: themes[name].label, theme: themes[name] }));
+export const galleryThemes: readonly { name: BuiltInTheme; label: string; theme: Theme }[] = (
+	Object.keys(builtInThemes) as BuiltInTheme[]
+).map((name) => ({
+	name,
+	label: builtInThemes[name].label,
+	theme: builtInThemes[name],
+}));

@@ -7,6 +7,7 @@ import { type Handle, type HandleServerError, sequence } from "@sveltejs/kit/hoo
 import { svelteKitHandler } from "better-auth/svelte-kit";
 
 import { loginUrl, shellOf } from "#lib/auth/index.ts";
+import { brand } from "#lib/brand.ts";
 import { DENSITY_COOKIE, parseDensity } from "#lib/components/data-table/density.svelte.ts";
 import { oldLabelCode } from "#lib/equipment/index.ts";
 import { nameOrderTypesOnServer } from "#lib/orders/server/index.ts";
@@ -16,11 +17,12 @@ import { paraglideMiddleware } from "#lib/paraglide/server.js";
 import { auth, loadTenant } from "#lib/server/auth/index.ts";
 import { logServerError } from "#lib/server/logs/log.ts";
 import { handleTiming } from "#lib/server/logs/timing.ts";
+import { escapeHtml } from "#lib/server/mail/html.ts";
 import { handleMobileApp } from "#lib/server/mobile-app.ts";
 import { sendPushOnChange } from "#lib/server/push/index.ts";
 import { handleStreams } from "#lib/server/streams.ts";
 import { handleTimeZone } from "#lib/server/time-zone.ts";
-import { deferStylesheets } from "#lib/splash.ts";
+import { deferStylesheets, splashMark } from "#lib/splash.ts";
 import { MODE_COOKIE, parseMode, parseTheme, THEME_COOKIE } from "#lib/themes/index.ts";
 
 // The order types read as the request's tenant named them, wherever the server shows one.
@@ -53,8 +55,12 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 					deferStylesheets(html)
 						.replace("%paraglide.lang%", locale)
 						.replace("%paraglide.dir%", getTextDirection(locale))
-						// The splash screen's text for screen readers (`app.html`), before any script runs.
-						.replace("%splash.label%", m.common_app_loading({}, { locale })),
+						.replace("%splash.mark%", splashMark)
+						.replace("%splash.name%", escapeHtml(brand.name))
+						.replace(
+							"%splash.label%",
+							escapeHtml(m.common_app_loading({ app: brand.name }, { locale })),
+						),
 			},
 		);
 	});

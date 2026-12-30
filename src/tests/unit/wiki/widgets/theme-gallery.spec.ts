@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "vite-plus/test";
 
-import { themeNames, themes } from "#lib/themes/index.ts";
+import { builtInThemes } from "#lib/themes/built-in.ts";
 import { baseVariables } from "#wiki/widgets/theme-gallery/base-variables.ts";
 import { galleryThemes, themeStyle } from "#wiki/widgets/theme-gallery/theme-gallery.ts";
 
@@ -29,9 +29,9 @@ const layoutCss = readFileSync(join(import.meta.dirname, "../../../../routes/lay
 
 describe("the theme gallery", () => {
 	test("has a card for every registered theme, in the app's order", () => {
-		expect(galleryThemes.map((card) => card.name)).toEqual([...themeNames]);
+		expect(galleryThemes.map((card) => card.name)).toEqual(Object.keys(builtInThemes));
 		expect(galleryThemes.map((card) => card.label)).toEqual(
-			themeNames.map((name) => themes[name].label),
+			Object.values(builtInThemes).map((theme) => theme.label),
 		);
 	});
 

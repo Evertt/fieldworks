@@ -1,5 +1,6 @@
 import { isHttpError } from "@sveltejs/kit";
 
+import { brand } from "#lib/brand.ts";
 import { m } from "#lib/paraglide/messages.js";
 
 import { ConnectionFailure, type ErrorKind, statusOf } from "./classify.ts";
@@ -26,7 +27,7 @@ function ownMessage(error: unknown): string | undefined {
 export function connectionMessage(error: ConnectionFailure) {
 	if (error.outcome === "unknown") return m.common_error_unconfirmed();
 	if (error.outcome === "unsent") return m.common_error_unsent();
-	return m.common_error_unreachable();
+	return m.common_error_unreachable({ app: brand.name });
 }
 
 /** What to tell the user about a failed call: its own message (see `ownMessage()`), else `fallback`. */
@@ -44,7 +45,10 @@ export function describeError(error: unknown, kind: ErrorKind) {
 		case "offline":
 			return { title: m.common_error_offline(), text: m.common_error_offline_description() };
 		case "unreachable":
-			return { title: m.common_error_unreachable(), text: m.common_error_missing() };
+			return {
+				title: m.common_error_unreachable({ app: brand.name }),
+				text: m.common_error_missing({ app: brand.name }),
+			};
 		case "updated":
 			return { title: m.common_error_updated(), text: m.common_error_updated_description() };
 		case "unknown":

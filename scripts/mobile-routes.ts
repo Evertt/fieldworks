@@ -45,10 +45,11 @@ export function mobileBackend(value: string | undefined) {
 	const url = value && URL.canParse(value) ? new URL(value) : undefined;
 	if (!url || url.origin !== value) {
 		throw new Error(
-			"Set MOBILE_BACKEND to the server's origin, e.g. https://fieldworks.example.com.",
+			`The app's server is ${JSON.stringify(value)}: expected an origin, as in https://fieldworks.example.com.`,
 		);
 	}
-	if (url.protocol !== "https:" && !["localhost", "127.0.0.1", "10.0.2.2"].includes(url.hostname)) {
+	const isLocal = ["localhost", "127.0.0.1", "10.0.2.2"].includes(url.hostname);
+	if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocal)) {
 		throw new Error(`The app would send its session unencrypted to ${value}: use https.`);
 	}
 	return url.origin;

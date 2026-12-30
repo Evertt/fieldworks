@@ -3,7 +3,7 @@ import * as v from "valibot";
 
 import { forAnyone } from "#lib/server/remote-functions.ts";
 
-import { MODE_COOKIE, modes, parseMode, parseTheme, THEME_COOKIE, themeNames } from "./index.ts";
+import { MODE_COOKIE, modes, parseMode, parseTheme, THEME_COOKIE } from "./index.ts";
 
 export const getTheme = forAnyone.query(async () =>
 	parseTheme(getRequestEvent().cookies.get(THEME_COOKIE)),
@@ -11,7 +11,9 @@ export const getTheme = forAnyone.query(async () =>
 
 const cookieOptions = { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" } as const;
 
-export const setTheme = forAnyone.command(v.picklist(themeNames), async (theme) => {
+/** An installed app may offer a theme this server no longer has: that chooses the default. */
+export const setTheme = forAnyone.command(v.string(), async (name) => {
+	const theme = parseTheme(name);
 	getRequestEvent().cookies.set(THEME_COOKIE, theme, cookieOptions);
 	getTheme().set(theme);
 });

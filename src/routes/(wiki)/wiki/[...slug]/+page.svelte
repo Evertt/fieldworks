@@ -7,6 +7,7 @@
 <script lang="ts">
 	import LanguagesIcon from "@lucide/svelte/icons/languages";
 
+	import { brand } from "#lib/brand.ts";
 	import Callout from "#lib/components/callout.svelte";
 	import PageStatus from "#wiki/parts/page-status.svelte";
 
@@ -17,7 +18,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.text.title} · {m.wiki_title({ name: m.common_app_name() })}</title>
+	<title>{data.text.title} · {m.wiki_title({ name: brand.name })}</title>
 </svelte:head>
 
 {#if data.untranslated}

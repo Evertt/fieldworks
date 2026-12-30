@@ -63,7 +63,7 @@ velden van die module, of mist het ze.
 
 `recordActivity(tx, { action, subject, before, after })` wordt aangeroepen binnen dezelfde
 `db.transaction` die de wijziging maakt, na de wijziging. Omdat het die transactie gebruikt, neemt
-een rollback (het terugdraaien van de transactie) de logregel mee. Zie <SourceLink path="src/lib/server/activity/log.ts" line={127}>recordActivity</SourceLink>.
+een rollback (het terugdraaien van de transactie) de logregel mee. Zie <SourceLink path="src/lib/server/activity/log.ts" line={128}>recordActivity</SourceLink>.
 
 - **`action`** is een van de `activityActions` (`created`, `updated`, `deleted`, of een werkwoord
   dat meer zegt: `scheduled`, `work_started`, `stock_received`). Een nieuwe krijgt ook een zin in
@@ -74,7 +74,7 @@ een rollback (het terugdraaien van de transactie) de logregel mee. Zie <SourceLi
   record.
 - **`before` en `after`** geven het verschil bij een wijziging. Alleen de velden van `after` worden
   vergeleken, dagen en momenten als ISO-strings, en niets, `null` en `""` tellen als gelijk. Is er
-  niets anders, dan logt de functie niets en geeft `false` terug. Zie <SourceLink path="src/lib/server/activity/log.ts" line={83}>diff</SourceLink>.
+  niets anders, dan logt de functie niets en geeft `false` terug. Zie <SourceLink path="src/lib/server/activity/log.ts" line={84}>diff</SourceLink>.
 - **Wie:** de tenant (de organisatie) en de gebruiker komen uit het request. Een wijziging door
   het systeem (`asSystem()`) wordt opgeslagen zonder gebruiker en met een lege naam. De logregels van
   een verwijderde gebruiker houden zijn naam.

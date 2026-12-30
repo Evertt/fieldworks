@@ -433,7 +433,8 @@ followers refresh once, as it can't tell what it missed.
   `danger`), or a `Badge` / `Callout` tone. A raw palette such as `text-emerald-600` looks the same
   in every theme, so `state-colours.spec.ts` refuses it.
 - **A theme restyles a component part** through its `data-slot` in `src/lib/themes/<name>.ts`. Run
-  `pnpm themes:sync` after adding or updating a shadcn-svelte component.
+  `pnpm themes:sync` after adding or updating a shadcn-svelte component. A new theme is registered in
+  `built-in.ts` and offered in a brand's `brand.json` (`docs/agents/brands.md`).
 
 ## Reactive utilities
 

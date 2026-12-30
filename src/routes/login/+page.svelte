@@ -6,6 +6,7 @@
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 
+	import { brand, hasWiki } from "#lib/brand.ts";
 	import SubmitButton from "#lib/components/form/submit-button.svelte";
 	import PublicShell from "#lib/shells/public-shell.svelte";
 
@@ -19,14 +20,14 @@
 </script>
 
 <svelte:head>
-	<title>{m.auth_sign_in_title()}</title>
+	<title>{m.auth_sign_in_title({ app: brand.name })}</title>
 </svelte:head>
 
 <PublicShell>
 	<Card.Root>
 		<Card.Header>
 			<Card.Title class="text-xl">{m.auth_sign_in()}</Card.Title>
-			<Card.Description>{m.auth_sign_in_description()}</Card.Description>
+			<Card.Description>{m.auth_sign_in_description({ app: brand.name })}</Card.Description>
 		</Card.Header>
 		<Card.Content>
 			<!-- novalidate: show our own, themed messages rather than the browser's. -->
@@ -85,14 +86,14 @@
 	{/if}
 
 	<!-- The public wiki (`/wiki`) shows what the app does before anyone signs in; the mobile app
-		doesn't bundle it. -->
-	{#if !__MOBILE_BACKEND__}
+		doesn't bundle it, and another brand doesn't show it. -->
+	{#if hasWiki && !__MOBILE_BACKEND__}
 		<p class="text-center text-sm">
 			<a
 				href="/wiki"
 				class="text-muted-foreground underline underline-offset-4 hover:text-foreground"
 			>
-				{m.auth_wiki_link()}
+				{m.auth_wiki_link({ app: brand.name })}
 			</a>
 		</p>
 	{/if}

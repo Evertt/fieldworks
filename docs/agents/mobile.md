@@ -18,7 +18,7 @@ hosted site in a webview. The data is the server's, through the same remote func
   only while building, to render the one empty page.
 - **Requests**: SvelteKit calls `/_app/remote/…` on the page's origin, and its server refuses a call
   from another. `src/mobile/transport.ts` hands those calls to `src-tauri/src/backend.rs`, which sends
-  them to the one server the app was built for (`MOBILE_BACKEND`), with that server's origin.
+  them to the one server the app was built for (its brand's, `docs/agents/brands.md`), with that server's origin.
 - **The session** cookie is kept by the native side (`src-tauri/src/vault.rs`: the Keychain on iOS);
   the page can't read it. A new path or cookie the pages need has to be let through in `backend.rs`.
 - **Plain forms** (signing out, switching organization: not enhanced, so the page loads afresh) are
@@ -115,20 +115,27 @@ so it can keep queued notes for the new build.
 ## Building
 
 ```sh
-export MOBILE_BACKEND=http://localhost:4310    # the server's origin; https unless it's this machine
-pnpm mobile:ios                                # for the simulator
+pnpm mobile:ios                      # for the simulator
 APPLE_DEVELOPMENT_TEAM=<id> pnpm mobile:ios --device    # signed, onto the connected iPhone
-pnpm mobile:android                            # a debug build, onto the connected phone or emulator
+pnpm mobile:android                  # a debug build, onto the connected phone or emulator
+pnpm mobile:ios --brand acme         # another brand (docs/agents/brands.md)
+pnpm mobile:ios --server http://localhost:4310    # another server; https unless it's this machine
+pnpm trial --app                     # the app and a server with demo data, on this Mac
 cargo test --manifest-path src-tauri/Cargo.toml --lib    # after a pnpm build:mobile
 ```
 
-The script makes the Xcode project (`src-tauri/gen/apple`, not in git) the first time, and puts our icon
-in it: after changing `icon.svg`, run `pnpm tauri icon src-tauri/icon.svg`. A free team's signature
+Without `--server` the app is for its brand's own server. The script makes the Xcode project
+(`src-tauri/gen/apple`, not in git) the first time, and makes it anew for another brand: Tauri writes
+the name and identifier in many of its files once, and doesn't correct them. The icon comes from the
+brand's `icon.svg` on every build. `src-tauri/tauri.conf.json` has Fieldworks' name, identifier and one icon, for
+a cargo that runs without the scripts. Build one brand or platform at a time in a checkout: they share
+`build-mobile`. An installed app stays signed in over an update with the same identifier, team and
+server; one built for another server starts signed out. A free team's signature
 lasts seven days. The simulator build wants the runtime of Xcode's own iOS version. The server is a production
-build (`pnpm build`, then `ORIGIN=$MOBILE_BACKEND pnpm preview --port 4310`).
+build (`pnpm build`, then `ORIGIN=http://localhost:4310 pnpm preview --port 4310`).
 
 **Android** (`scripts/mobile-android.ts`): the same app, from a project the script makes in
-`src-tauri/gen/android` (not in git), with our icon, the camera's and location's permissions and no backup of the
+`src-tauri/gen/android` (not in git), with the brand's icon, the camera's and location's permissions and no backup of the
 session. It wants Android Studio's SDK with an NDK, and `rustup`'s Android targets, which the first run
 adds. The phone's `localhost` is led to this Mac's (`adb reverse`). It was tried in an emulator only
 (signing in, the engineer's pages, going back, the camera, a link that leaves the app).

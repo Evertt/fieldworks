@@ -14,6 +14,8 @@ import AutoImport from "unplugin-auto-import/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
+import { brandAssets } from "./scripts/brand-icons.ts";
+import { chosenBrand, publicBrand } from "./scripts/brand.ts";
 import { linkMobileRoutes, mobileBackend, mobileBackendPlugin } from "./scripts/mobile-routes.ts";
 import { generateModules, modulesPlugin } from "./scripts/modules.ts";
 import {
@@ -140,34 +142,55 @@ const isolatedServerSpecs = nodeSpecs
 	)
 	.map(({ file }) => file);
 
+/** The brand everything here is built for: `BRAND`, or Fieldworks. A wrong one stops the build here. */
+const brand = chosenBrand(import.meta.dirname);
+
 /**
  * The mobile app's bundle (`ADAPTER=mobile`, `pnpm build:mobile`): one empty page and the
- * scripts of the portals and the office, which run in the app's webview and call the server at `MOBILE_BACKEND`. See
+ * scripts of the portals and the office, which run in the app's webview and call the brand's server, or `MOBILE_BACKEND`. See
  * docs/agents/mobile.md.
  */
 const mobile =
-	process.env.ADAPTER === "mobile" ? mobileBackend(process.env.MOBILE_BACKEND) : undefined;
+	process.env.ADAPTER === "mobile"
+		? mobileBackend(process.env.MOBILE_BACKEND ?? brand.server)
+		: undefined;
 
-/** SvelteKit's options for that bundle: its routes and hooks, and no service worker. */
-const mobileOptions = () => ({
-	files: {
-		routes: linkMobileRoutes(import.meta.dirname),
-		hooks: { client: "src/mobile/hooks.client.ts", server: "src/mobile/hooks.server.ts" },
-	},
-	outDir: ".svelte-kit/mobile",
-	serviceWorker: { register: false },
-	// The bundle is as new as the installed app: there's no newer one to load.
-	version: { pollInterval: 0 },
-});
+/** Every build gets its brand's assets. Mobile also has its own routes and hooks, and no service worker. */
+const kitOptions = () => {
+	const assets = brandAssets(import.meta.dirname, brand);
+	if (!mobile) return { files: { assets } };
+	return {
+		files: {
+			assets,
+			routes: linkMobileRoutes(import.meta.dirname),
+			hooks: { client: "src/mobile/hooks.client.ts", server: "src/mobile/hooks.server.ts" },
+		},
+		outDir: ".svelte-kit/mobile",
+		serviceWorker: { register: false },
+		// The bundle is as new as the installed app: there's no newer one to load.
+		version: { pollInterval: 0 },
+	};
+};
 
 // Kit calls loadEnv with an empty prefix. Vite's Node client reports even
 // the runner ID and the task's absolute PATH as inputs. Use the explicit
 // environment below for this check, alongside the project's .env files.
 const appCheckCache = {
-	env: ["CI", "TZ", "NODE_OPTIONS", "NODE_ENV", "ADAPTER", "MOBILE_BACKEND", "PUBLIC_*", "VITE_*"],
+	env: [
+		"CI",
+		"TZ",
+		"NODE_OPTIONS",
+		"NODE_ENV",
+		"ADAPTER",
+		"BRAND",
+		"MOBILE_BACKEND",
+		"PUBLIC_*",
+		"VITE_*",
+	],
 	input: [
 		"src/**",
 		"scripts/**",
+		"brands/**",
 		"cloudflare/**/*.ts",
 		"messages/**/*.json",
 		"project.inlang/settings.json",
@@ -184,6 +207,7 @@ const appCheckCache = {
 export default defineConfig({
 	define: {
 		__WIKI_COMMIT__: JSON.stringify(wikiCommit),
+		__BRAND__: JSON.stringify(publicBrand(brand)),
 		__MOBILE_BACKEND__: JSON.stringify(mobile ?? null),
 	},
 	run: {
@@ -209,7 +233,7 @@ export default defineConfig({
 						"!.codegraph/**",
 						"!.vscode/mcp.json",
 						"!src-tauri/{target,gen}/**",
-						"!{build,build-mobile,.wrangler,.photos,.trial,.mutator,.bug-reports}/**",
+						"!{build,build-mobile,.wrangler,.photos,.trial*,.mutator,.bug-reports}/**",
 						"!*.db*",
 						"!.dev.vars",
 						"!.svelte-kit/**",
@@ -358,7 +382,7 @@ export default defineConfig({
 					: mobile
 						? staticAdapter({ pages: "build-mobile", fallback: "index.html" })
 						: autoAdapter(),
-			...(mobile ? mobileOptions() : {}),
+			...kitOptions(),
 			experimental: { remoteFunctions: true, forkPreloads: true },
 		}),
 

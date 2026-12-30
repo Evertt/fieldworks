@@ -23,6 +23,7 @@ import {
 	subjectTypes,
 	typesBesidesForm,
 } from "#lib/activity/index.ts";
+import { brand } from "#lib/brand.ts";
 import { readableTypes, rowOf, visibleOrNone } from "#lib/server/access/index.ts";
 import { audienceOf } from "#lib/server/access/viewer.ts";
 import { currentTenant, currentUser, inTenant } from "#lib/server/auth/index.ts";
@@ -186,7 +187,10 @@ export async function refuseIfChanged(
 	throw outdated(
 		byYou
 			? m.common_save_changed_by_you({ fields })
-			: m.common_save_changed_by({ name: newest.userName || m.activity_system_user(), fields }),
+			: m.common_save_changed_by({
+					name: newest.userName || m.activity_system_user({ app: brand.name }),
+					fields,
+				}),
 	);
 }
 

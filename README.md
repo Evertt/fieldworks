@@ -372,6 +372,34 @@ keys are made on the first deploy; its ops token anew on every deploy, used only
 
 Cloudflare keeps 30 days of the object's history (point-in-time recovery).
 
+#### A brand's server
+
+CI deploys Fieldworks. For another brand, log in as above and replace `acme` below with its folder
+name. Its `server` must be a custom domain in the account's Cloudflare zone or
+`https://<id>.<account-subdomain>.workers.dev`. A dry run works on any branch, builds locally
+and writes the ignored config used for setup. Check the names and account before continuing.
+
+```sh
+id=acme
+pnpm deploy:brand "$id" --dry-run
+config=".wrangler-brand-$id.json"
+pnpm exec wrangler r2 bucket create "$id-bug-reports" --config "$config"
+pnpm exec wrangler r2 bucket create "$id-photos" --config "$config"
+pnpm exec wrangler secret put BETTER_AUTH_SECRET --config "$config"
+pnpm exec wrangler secret put OPS_TOKEN --config "$config"
+node scripts/push-keys.ts | pnpm exec wrangler secret put PUSH_KEYS --config "$config"
+pnpm exec wrangler secret put SMTP_URL --config "$config"
+```
+
+Do this once. Accept Wrangler's offer to create the Worker on the first secret. Generate two
+independent values with `openssl rand -base64 32` for the first two secrets and keep the ops token
+for imports. Use STARTTLS on port 587 for the brand's sender (see below).
+
+Run `pnpm deploy:brand "$id"` from a clean `main` matching `origin/main` now and after each release.
+It checks all four secret names and both buckets before building. For the first organization, follow
+the import example above with a fresh local database, the brand's server URL and its `OPS_TOKEN`.
+Only do this on the empty server. Importing again replaces data.
+
 #### Mail on Cloudflare
 
 Invitations, maintenance reminders and bug reports' mails go out through `SMTP_URL`, with
