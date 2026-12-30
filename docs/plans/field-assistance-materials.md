@@ -9,6 +9,9 @@ current Haiku shortlist by **11.7 points**. Its paired 95% bootstrap range ran f
 depends on the small catalogue size. Improve which candidates reach the model
 and keep sensitive catalogue data out of its input.
 
+The [prompt follow-up](field-assistance-prompts.md) tests whether clearer instructions
+and examples improve new-order descriptions and material selection.
+
 ## Confirmation results
 
 The table covers 60 fictional reports requiring materials, each evaluated twice.
