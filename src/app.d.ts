@@ -1,5 +1,6 @@
 import type { Session, User } from "better-auth";
 
+import type { Brand } from "#lib/brand.ts";
 import type { TableMemory } from "#lib/components/data-table/table-memory.remote.ts";
 import type { ErrorKind } from "#lib/errors/classify.ts";
 import type { Tenant } from "#lib/server/auth/index.ts";
@@ -9,6 +10,8 @@ import type { Tenant } from "#lib/server/auth/index.ts";
 declare global {
 	/** The commit the build was made from, for the wiki's links to the source (`vite.config.ts`). */
 	const __WIKI_COMMIT__: string;
+	/** The brand the build is for (`BRAND`, scripts/brand.ts); read it through `#lib/brand.ts`. */
+	const __BRAND__: Brand;
 	/** The origin of the server a mobile build's pages call (`MOBILE_BACKEND`), else null. */
 	const __MOBILE_BACKEND__: string | null;
 

@@ -1,0 +1,8 @@
+{
+	"name": "Fieldworks",
+	"identifier": "nl.devign.fieldworks",
+	"server": "https://fieldworks.devign.workers.dev",
+	"mailFrom": "noreply@devign.nl",
+	"themes": ["neutral", "harbor", "lagoon", "blueprint", "brutalist", "sorbet", "connect"],
+	"defaultTheme": "lagoon"
+}
