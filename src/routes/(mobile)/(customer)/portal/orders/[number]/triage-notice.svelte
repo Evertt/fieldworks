@@ -13,7 +13,7 @@
 	import Callout from "#lib/components/callout.svelte";
 	import { formatDateTime } from "#lib/i18n/index.ts";
 
-	import { getPortalTriage } from "../../client.remote.ts";
+	import { getPortalTriage } from "../../customer.remote.ts";
 	import { portalPriority } from "../../urgency.ts";
 
 	let { number }: { number: string } = $props();

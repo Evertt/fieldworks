@@ -16,7 +16,7 @@
 	import type { LayoutProps } from "./$types";
 	import NotificationBell from "./notification-bell.svelte";
 	import { getPortalUnreadNotifications } from "./notifications.remote.ts";
-	import { watchPortalChanges } from "./portal/client.remote.ts";
+	import { watchPortalChanges } from "./portal/customer.remote.ts";
 	import TabBar from "./tab-bar.svelte";
 
 	let { children }: LayoutProps = $props();

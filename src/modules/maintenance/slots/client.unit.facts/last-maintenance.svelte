@@ -11,7 +11,7 @@
 	import DetailItem from "#lib/components/detail-item.svelte";
 	import { formatDate } from "#lib/i18n/index.ts";
 
-	import { getClientLastMaintenance } from "../../customer/client-maintenance.remote.ts";
+	import { getClientLastMaintenance } from "../../customer/maintenance.remote.ts";
 
 	let { serialNumber }: { serialNumber: string } = $props();
 

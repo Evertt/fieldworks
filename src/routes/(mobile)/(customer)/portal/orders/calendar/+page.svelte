@@ -10,7 +10,7 @@
 	import { formatLongDay } from "#lib/i18n/index.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
 
-	import { getPortalCalendar } from "../../client.remote.ts";
+	import { getPortalCalendar } from "../../customer.remote.ts";
 	import OrderList from "../../order-list.svelte";
 
 	const asked = $derived(page.url.searchParams.get("on") ?? undefined);

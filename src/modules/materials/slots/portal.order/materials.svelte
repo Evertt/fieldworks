@@ -8,8 +8,8 @@
 	import { signedRows, watchSignedWork } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
 	import { formatQuantity } from "../../display.ts";
-	import FieldMaterialsForm from "../../engineer/field-materials-form.svelte";
-	import { getFieldMaterials } from "../../engineer/field-materials.remote.ts";
+	import FieldMaterialsForm from "../../engineer/materials-form.svelte";
+	import { getFieldMaterials } from "../../engineer/materials.remote.ts";
 	import LooseParts from "../../loose/loose-parts.svelte";
 
 	let { number, id }: { number: string; id: number } = $props();

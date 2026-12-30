@@ -11,7 +11,7 @@
 	import type { fieldActions } from "#lib/orders/index.ts";
 	import ContactButtons from "#lib/shells/contact-buttons.svelte";
 
-	import type { getMyOrder } from "../../portal.remote.ts";
+	import type { getMyOrder } from "../../engineer.remote.ts";
 	import VisitActions from "./actions.svelte";
 
 	let {

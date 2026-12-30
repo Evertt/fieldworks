@@ -9,7 +9,7 @@
 <script lang="ts">
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 
-	import { getClientUnitCondition } from "../../customer/client-condition.remote.ts";
+	import { getClientUnitCondition } from "../../customer/condition.remote.ts";
 	import ScoreBadge from "../../ui/score-badge.svelte";
 	import StatusBadge from "../../ui/status-badge.svelte";
 

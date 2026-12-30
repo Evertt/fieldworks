@@ -11,7 +11,7 @@
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatCents, formatDate } from "#lib/i18n/index.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
-	import { getClientShopOrders } from "#modules/parts-shop/customer/client-shop.remote.ts";
+	import { getClientShopOrders } from "#modules/parts-shop/customer/shop.remote.ts";
 	import { shopOrderStatusDisplay } from "#modules/parts-shop/display.ts";
 
 	// The props the route passes; this page needs none of them.

@@ -1,6 +1,6 @@
 <!--
 	@component
-	The planner's bell: the office's notifications (`../../(app)/shell.remote.ts`), kept inside the phone,
+	The planner's bell: the office's notifications (`../../office/shell.remote.ts`), kept inside the phone,
 	each linking to its order's page for a phone. Its dot's count and what was marked seen are the
 	layout's, which stays while the pages' app bars come and go.
 -->
@@ -11,7 +11,7 @@
 
 	import NotificationBell from "#lib/components/notifications/notification-bell.svelte";
 
-	import { getNotifications, markNotificationsSeen } from "../../(app)/shell.remote.ts";
+	import { getNotifications, markNotificationsSeen } from "../../office/shell.remote.ts";
 
 	let {
 		unread,

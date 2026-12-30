@@ -18,7 +18,7 @@
 	import AppBar from "#lib/shells/app-bar.svelte";
 	import { home } from "#lib/shells/customer/extensions.ts";
 
-	import { getPortalHome } from "./client.remote.ts";
+	import { getPortalHome } from "./customer.remote.ts";
 	import OrderList from "./order-list.svelte";
 
 	const [data, me] = $derived(await Promise.all([getPortalHome(), getCurrentUser()]));

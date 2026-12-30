@@ -14,7 +14,7 @@
 	import { cn } from "#lib/utils.ts";
 
 	import { balanceAfter } from "../model.ts";
-	import { placeClientShopOrder } from "./client-shop.remote.ts";
+	import { placeClientShopOrder } from "./shop.remote.ts";
 
 	interface Line {
 		product: { id: number; sku: string; name: string; price: number };

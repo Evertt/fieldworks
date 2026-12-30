@@ -30,7 +30,7 @@
 		getPortalSites,
 		getPortalUnit,
 		reportBreakdown,
-	} from "../client.remote.ts";
+	} from "../customer.remote.ts";
 	import { reportSchema } from "../report-schema.ts";
 	import { portalPriority } from "../urgency.ts";
 

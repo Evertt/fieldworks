@@ -14,7 +14,7 @@
 	import type { OrderPriority, OrderStatus, OrderType } from "#lib/models.ts";
 	import { PhotoCount } from "#lib/orders/components.ts";
 
-	import { clientStatus, clientStatusDisplay } from "./client-status.ts";
+	import { clientStatus, clientStatusDisplay } from "./status.ts";
 
 	let {
 		order,

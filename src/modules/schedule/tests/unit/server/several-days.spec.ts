@@ -21,8 +21,8 @@ import {
 	moveOrder,
 	scheduleOrder,
 } from "#modules/schedule/schedule.remote.ts";
-import { getPortalCalendar } from "#routes/(mobile)/(customer)/portal/client.remote.ts";
-import { getMyOrder, getMyWork } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
+import { getPortalCalendar } from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
+import { getMyOrder, getMyWork } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import { groupByDay } from "#routes/(mobile)/(engineer)/my/work.ts";
 import {
 	getPlannerDay,

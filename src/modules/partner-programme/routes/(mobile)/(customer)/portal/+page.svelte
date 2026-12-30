@@ -14,11 +14,11 @@
 	import PageBanner from "#lib/components/page-banner.svelte";
 	import { formatCents, formatWholeEuros } from "#lib/i18n/index.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
-	import ClientChoice from "#modules/partner-programme/customer/client-choice.svelte";
-	import { getClientPartner } from "#modules/partner-programme/customer/client-partner.remote.ts";
-	import ClientProgramme from "#modules/partner-programme/customer/client-programme.svelte";
-	import ClientStatus from "#modules/partner-programme/customer/client-status.svelte";
-	import ClientWallet from "#modules/partner-programme/customer/client-wallet.svelte";
+	import ClientChoice from "#modules/partner-programme/customer/choice.svelte";
+	import { getClientPartner } from "#modules/partner-programme/customer/partner.remote.ts";
+	import ClientProgramme from "#modules/partner-programme/customer/programme.svelte";
+	import ClientStatus from "#modules/partner-programme/customer/status.svelte";
+	import ClientWallet from "#modules/partner-programme/customer/wallet.svelte";
 	import { partnerLabels } from "#modules/partner-programme/labels.ts";
 	import LevelBadge from "#modules/partner-programme/ui/level-badge.svelte";
 

@@ -26,7 +26,7 @@
 	import AppBar from "#lib/shells/app-bar.svelte";
 	import { unitBadges, unitFacts, unit as unitParts } from "#lib/shells/customer/extensions.ts";
 
-	import { getPortalUnit } from "../../client.remote.ts";
+	import { getPortalUnit } from "../../customer.remote.ts";
 	import type { PageProps } from "./$types";
 
 	let { params }: PageProps = $props();

@@ -92,7 +92,7 @@ const infrastructure: Record<string, string> = {
 		"`watchMap` and `watchPositions` answer when what the map shows last changed, behind the office's gate: no record is named",
 	"src/modules/schedule/schedule.remote.ts":
 		"`watchSchedule` answers when the board's types last changed, behind the office's gate (its permission work is open: `docs/plans/permissions.md`)",
-	"src/routes/(app)/shell.remote.ts":
+	"src/routes/office/shell.remote.ts":
 		"`watchShell` answers the office's own counts (awaiting orders, the bell's dot), each read through its own gated query",
 	"src/lib/components/simulation/simulation.remote.ts":
 		"`getSimulation` answers the module's simulation of the tenant, for a member, on the `simulation` type's change",
@@ -447,7 +447,7 @@ describe("managers by one function", () => {
  * each does. Not a place to add a read: a read that picks records for the viewer asks the registry.
  */
 const tenantOnly: Record<string, { times: number; why: string }> = {
-	"src/modules/materials/engineer/field-materials.remote.ts: inTenant(orderLine, …)": {
+	"src/modules/materials/engineer/materials.remote.ts: inTenant(orderLine, …)": {
 		times: 1,
 		why: "the lines of the order it found through the engineer's scope; the `order_line` rule is the office's only (access.ts there), so it can't be asked for them",
 	},
@@ -604,7 +604,7 @@ describe("portals never scope by tenant alone", () => {
 			source: `forEngineers.query(() => db.select().from(timeEntry).where(inTenant(timeEntry)));`,
 		};
 		const read = {
-			path: "src/routes/(mobile)/(customer)/portal/client.remote.ts",
+			path: "src/routes/(mobile)/(customer)/portal/customer.remote.ts",
 			source: `// not inTenant(order) here
 				const where = and(await visible("order"), eq(order.number, number));`,
 		};
@@ -625,7 +625,7 @@ describe("no second contact lookup", () => {
 			source: `const [contact] = await db.select({ id: portalContact.id }).from(portalContact).where(eq(portalContact.userId, userId));`,
 		};
 		const query = {
-			path: "src/routes/(mobile)/(customer)/portal/client.remote.ts",
+			path: "src/routes/(mobile)/(customer)/portal/customer.remote.ts",
 			source: `await db.query.portalContact.findFirst({});`,
 		};
 		const auth = { path: "src/lib/server/auth/session.ts", source: hand.source };

@@ -15,7 +15,7 @@
 	import { getViewAs } from "../../demo.remote.ts";
 	import PhoneControls from "../../phone-controls.svelte";
 	import type { LayoutProps } from "./$types";
-	import { watchFieldChanges } from "./my/portal.remote.ts";
+	import { watchFieldChanges } from "./my/engineer.remote.ts";
 	import NoteOutbox from "./note-outbox.svelte";
 	import NotificationBell from "./notification-bell.svelte";
 	import { getMyUnreadNotifications } from "./notifications.remote.ts";

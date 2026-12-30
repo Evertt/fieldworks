@@ -12,7 +12,7 @@
 	import { UnitRow } from "#lib/equipment/components.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
 
-	import { getPortalSites } from "../client.remote.ts";
+	import { getPortalSites } from "../customer.remote.ts";
 
 	const sites = $derived(await getPortalSites());
 </script>

@@ -10,7 +10,7 @@
 	import type { fieldActions } from "#lib/orders/index.ts";
 	import FootAction from "#lib/shells/foot-action.svelte";
 
-	import { setOut, startWork } from "../../portal.remote.ts";
+	import { setOut, startWork } from "../../engineer.remote.ts";
 
 	let {
 		orderId,

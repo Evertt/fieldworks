@@ -3,7 +3,7 @@ import { expect, test, vi } from "vite-plus/test";
 import { resendSigned } from "#lib/orders/detail/resend.remote.ts";
 import { getOrder } from "#lib/orders/remotes.ts";
 import type { Mail } from "#lib/server/mail/index.ts";
-import { completeWork } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
+import { completeWork } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import { as, data, north, rows, submit, value } from "#unit/lib/server/harness/index.ts";
 import { drawn } from "#unit/signature.test-support.ts";
 /** The version of order `id` that the office's page shows. */

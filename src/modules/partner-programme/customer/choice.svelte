@@ -11,7 +11,7 @@
 	import { partnerLabels } from "../labels.ts";
 	import type { BonusForm, LevelColour } from "../model.ts";
 	import LevelBadge from "../ui/level-badge.svelte";
-	import { chooseClientBonus } from "./client-partner.remote.ts";
+	import { chooseClientBonus } from "./partner.remote.ts";
 
 	interface Awaiting {
 		year: number;

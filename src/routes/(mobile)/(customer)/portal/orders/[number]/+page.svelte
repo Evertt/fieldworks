@@ -26,8 +26,8 @@
 	import AppBar from "#lib/shells/app-bar.svelte";
 	import { order as orderParts } from "#lib/shells/customer/extensions.ts";
 
-	import { clientStatus, clientStatusDisplay } from "../../client-status.ts";
-	import { getPortalOrder } from "../../client.remote.ts";
+	import { getPortalOrder } from "../../customer.remote.ts";
+	import { clientStatus, clientStatusDisplay } from "../../status.ts";
 	import { portalPriority } from "../../urgency.ts";
 	import type { PageProps } from "./$types";
 	import OrderTimeline from "./order-timeline.svelte";

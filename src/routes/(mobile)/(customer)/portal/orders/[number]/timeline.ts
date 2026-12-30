@@ -7,7 +7,7 @@
 import type { StepState } from "#lib/components/steps.ts";
 import type { OrderStatus } from "#lib/models.ts";
 
-import { clientStatus } from "../../client-status.ts";
+import { clientStatus } from "../../status.ts";
 
 /** A step of the timeline, in its order. */
 export type TimelineStepKey =

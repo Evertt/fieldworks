@@ -13,7 +13,7 @@
 	import { visitForm } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
 	import { enqueue } from "../../note-outbox.ts";
-	import { addNote, type getMyOrder } from "../portal.remote.ts";
+	import { addNote, type getMyOrder } from "../engineer.remote.ts";
 
 	type Note = Awaited<ReturnType<typeof getMyOrder>>["notes"][number];
 

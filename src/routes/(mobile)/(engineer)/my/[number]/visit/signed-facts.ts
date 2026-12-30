@@ -2,7 +2,7 @@ import { labourBasis } from "#lib/orders/index.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { signedRows, watchSignedWork } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
-import type { getMyOrder } from "../../portal.remote.ts";
+import type { getMyOrder } from "../../engineer.remote.ts";
 
 type Visit = Awaited<ReturnType<typeof getMyOrder>>;
 

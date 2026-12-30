@@ -16,7 +16,7 @@ import { MAX_PHOTO_BYTES, MAX_PHOTOS_BYTES } from "#lib/orders/photos.ts";
 import {
 	getPortalOrder,
 	reportBreakdown,
-} from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+} from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
 import { GET } from "#routes/photos/[id]/+server.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {

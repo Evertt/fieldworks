@@ -91,7 +91,7 @@ test("the app keeps to the scope", () => {
 	expect(files.map((file) => file.path)).toEqual(
 		expect.arrayContaining([
 			"src/lib/server/auth/engineer.ts",
-			"src/routes/(mobile)/(engineer)/my/portal.remote.ts",
+			"src/routes/(mobile)/(engineer)/my/engineer.remote.ts",
 		]),
 	);
 	expect(scopeBreaches(files)).toEqual([]);
@@ -132,7 +132,7 @@ describe("on made-up files", () => {
 			`${helper.path}: idInTenant(order, …)`,
 		]);
 		const write = {
-			path: "src/routes/(mobile)/(engineer)/my/portal.remote.ts",
+			path: "src/routes/(mobile)/(engineer)/my/engineer.remote.ts",
 			source: `forEngineers.form(…); await tx.update(order).set(after).where(idInTenant(order, found.id));`,
 		};
 		expect(scopeBreaches([write])).toEqual([]);

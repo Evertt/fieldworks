@@ -16,7 +16,7 @@ import {
 } from "#lib/equipment/timeline/timeline.remote.ts";
 import { compareEntries, type TimelineEntry } from "#lib/equipment/timeline/timeline.ts";
 import { STORY_UNIT } from "#lib/server/db/seed/unit-story.ts";
-import { reportBreakdown } from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+import { reportBreakdown } from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
 import {
 	as,
 	call,

@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
-import { getPortalCalendar } from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+import { getPortalCalendar } from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
 import { getPlannerMonth } from "#routes/(mobile)/(planner)/planner/planner.remote.ts";
 import { as, data, north, south, rows } from "#unit/lib/server/harness/index.ts";
 

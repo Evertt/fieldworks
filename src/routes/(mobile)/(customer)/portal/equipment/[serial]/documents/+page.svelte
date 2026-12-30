@@ -11,7 +11,7 @@
 	import { getUnitDocuments } from "#lib/equipment/remotes.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
 
-	import { getPortalUnit } from "../../../client.remote.ts";
+	import { getPortalUnit } from "../../../customer.remote.ts";
 	import type { PageProps } from "./$types";
 
 	let { params }: PageProps = $props();

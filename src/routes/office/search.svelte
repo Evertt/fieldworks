@@ -20,8 +20,8 @@
 	import { SearchWhileOpen } from "#lib/hooks/search-while-open.svelte.ts";
 	import { cn } from "#lib/utils.ts";
 
-	import { findRecords } from "../(app)/search.remote.ts";
 	import { officeCreates, officeNav } from "./office-nav.ts";
+	import { findRecords } from "./search.remote.ts";
 
 	let {
 		compact,

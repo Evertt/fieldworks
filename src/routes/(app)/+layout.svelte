@@ -18,6 +18,7 @@
 	import { useTenantOrderTypes } from "#lib/shells/tenant-order-types.ts";
 
 	import PlannerTabBar from "../office/planner-tab-bar.svelte";
+	import { getOpenOffers, undo } from "../office/undo.remote.ts";
 	import type { LayoutProps } from "./$types";
 	import AppHeader from "./app-header.svelte";
 	import AppSidebar from "./app-sidebar.svelte";
@@ -25,7 +26,6 @@
 	import PageSkeleton from "./page-skeleton.svelte";
 	import { loadModuleSkeletons } from "./page-skeleton.ts";
 	import { connectSwrWorker } from "./swr-worker.ts";
-	import { getOpenOffers, undo } from "./undo.remote.ts";
 
 	let { children }: LayoutProps = $props();
 

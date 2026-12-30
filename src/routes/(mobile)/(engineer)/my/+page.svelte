@@ -11,7 +11,7 @@
 	import AppBar from "#lib/shells/app-bar.svelte";
 	import { home } from "#lib/shells/engineer/extensions.ts";
 
-	import { getMyWork } from "./portal.remote.ts";
+	import { getMyWork } from "./engineer.remote.ts";
 	import { groupByDay, plannedTime } from "./work.ts";
 
 	const work = $derived(await getMyWork());

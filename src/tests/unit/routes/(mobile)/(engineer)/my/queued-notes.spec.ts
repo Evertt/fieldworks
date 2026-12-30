@@ -1,6 +1,6 @@
 import { test, expect, vi } from "vite-plus/test";
 
-import { getMyOrder, sendQueuedNote } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
+import { getMyOrder, sendQueuedNote } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import { deliver, type Pending } from "#routes/(mobile)/(engineer)/note-outbox.ts";
 import { as, call, data, north, south, rows, value } from "#unit/lib/server/harness/index.ts";
 

@@ -12,9 +12,9 @@
 
 	import Callout from "#lib/components/callout.svelte";
 
-	import { getClientPartner } from "../../customer/client-partner.remote.ts";
-	import ClientStatus from "../../customer/client-status.svelte";
-	import ClientWallet from "../../customer/client-wallet.svelte";
+	import { getClientPartner } from "../../customer/partner.remote.ts";
+	import ClientStatus from "../../customer/status.svelte";
+	import ClientWallet from "../../customer/wallet.svelte";
 
 	const data = $derived(await getClientPartner());
 </script>

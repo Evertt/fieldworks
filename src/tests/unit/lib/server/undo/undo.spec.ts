@@ -15,7 +15,7 @@ import { Refused } from "#lib/server/refused.ts";
 import { defineOperation, type Applied, type CapturedRow } from "#lib/server/undo/operation.ts";
 import { newBatch, offerOf, runIn, runOperation } from "#lib/server/undo/run.ts";
 import { undoToken } from "#lib/server/undo/undo.ts";
-import { getOpenOffers, undo } from "#routes/(app)/undo.remote.ts";
+import { getOpenOffers, undo } from "#routes/office/undo.remote.ts";
 import {
 	as,
 	call,

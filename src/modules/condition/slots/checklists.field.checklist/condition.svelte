@@ -17,10 +17,7 @@
 		watchSignedWork,
 	} from "#lib/shells/engineer/visit-edits.svelte.ts";
 
-	import {
-		adviseFieldConditionForm,
-		getFieldCondition,
-	} from "../../engineer/field-condition.remote.ts";
+	import { adviseFieldConditionForm, getFieldCondition } from "../../engineer/condition.remote.ts";
 	import ScoreBadge from "../../ui/score-badge.svelte";
 
 	let {

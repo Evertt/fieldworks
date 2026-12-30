@@ -33,7 +33,7 @@
 	import { checklistLabels } from "../labels.ts";
 	import { isAnswered, type PointResult, pointResults, rejections } from "../model.ts";
 	import OutcomeBadge from "../ui/outcome-badge.svelte";
-	import { answer, complete, remarkForCustomer, remarkOn } from "./field-checklists.remote.ts";
+	import { answer, complete, remarkForCustomer, remarkOn } from "./checklists.remote.ts";
 
 	interface Point {
 		id: number;

@@ -15,7 +15,7 @@
 	import { isDoneOrder } from "#lib/models.ts";
 
 	import { clientRejected } from "../../api/extensions.ts";
-	import { getClientOrderChecklists } from "../../customer/client-checklists.remote.ts";
+	import { getClientOrderChecklists } from "../../customer/checklists.remote.ts";
 	import ChecklistPoints from "../../detail/checklist-points.svelte";
 	import { completerName } from "../../display.ts";
 	import { checklistLabels } from "../../labels.ts";

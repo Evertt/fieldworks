@@ -21,7 +21,7 @@
 	import type { ConnectionFailure } from "#lib/errors/classify.ts";
 	import { connectionMessage } from "#lib/errors/messages.ts";
 
-	import { checkCompletion, completeWork } from "../portal.remote.ts";
+	import { checkCompletion, completeWork } from "../engineer.remote.ts";
 
 	let {
 		customerId,

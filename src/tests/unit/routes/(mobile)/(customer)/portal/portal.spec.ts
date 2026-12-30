@@ -19,7 +19,7 @@ import {
 	getPortalOrder,
 	getPortalUnit,
 	reportBreakdown,
-} from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+} from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
 import {
 	as,
 	call,

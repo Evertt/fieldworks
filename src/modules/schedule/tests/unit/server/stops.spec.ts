@@ -2,7 +2,7 @@ import { expect, test } from "vite-plus/test";
 
 import { currentDay, startOfDay } from "#lib/dates.ts";
 import { arrangeVisits, getSchedule } from "#modules/schedule/schedule.remote.ts";
-import { getMyWork } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
+import { getMyWork } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import { groupByDay } from "#routes/(mobile)/(engineer)/my/work.ts";
 import {
 	as,

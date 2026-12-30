@@ -24,9 +24,13 @@ import { db } from "#lib/server/db/index.ts";
 import { notificationsFor, rulesFor } from "#lib/server/notifications/index.ts";
 import { operations } from "#lib/server/undo/operations.ts";
 import { restoreDeletion } from "#lib/server/undo/restore.ts";
-import { getNotifications, markNotificationsSeen, watchShell } from "#routes/(app)/shell.remote.ts";
-import { reportBreakdown } from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+import { reportBreakdown } from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
 import { getMyNotifications } from "#routes/(mobile)/(engineer)/notifications.remote.ts";
+import {
+	getNotifications,
+	markNotificationsSeen,
+	watchShell,
+} from "#routes/office/shell.remote.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,

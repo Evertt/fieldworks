@@ -3,7 +3,7 @@
 
 	import { ran } from "#lib/components/form/submitted.ts";
 
-	import { sendQueuedNote } from "./my/portal.remote.ts";
+	import { sendQueuedNote } from "./my/engineer.remote.ts";
 	import { deliver, partition, phoneStore, wake, type Pending } from "./note-outbox.ts";
 
 	let { owner }: { owner: string } = $props();

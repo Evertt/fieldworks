@@ -108,7 +108,7 @@ An installed app calls the server with the ids, arguments and answers of the day
 - When that can't be: raise `APP_API` (`src/lib/mobile-app.ts`), release the app, and once everyone can
   have it raise `OLDEST_APP_API`. The server then refuses older apps, which ask for the update.
 
-The pre-release portal move replaced 69 remote paths. Build the developer app and its server
+The pre-release moves and renames replaced 75 remote paths. Build the developer app and its server
 together at API 2. A version 1 app gets the update prompt before it can call an old path,
 so it can keep queued notes for the new build.
 

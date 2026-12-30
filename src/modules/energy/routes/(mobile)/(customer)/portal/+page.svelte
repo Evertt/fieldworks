@@ -16,8 +16,8 @@
 	import SegmentedNav from "#lib/components/segmented-nav.svelte";
 	import { formatCents, formatNumber, formatTime } from "#lib/i18n/index.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
-	import ClientComparison from "#modules/energy/customer/client-comparison.svelte";
-	import { getClientEnergy } from "#modules/energy/customer/client-energy.remote.ts";
+	import ClientComparison from "#modules/energy/customer/comparison.svelte";
+	import { getClientEnergy } from "#modules/energy/customer/energy.remote.ts";
 	import { formatCo2, formatKw, formatKwh, formatMinutes } from "#modules/energy/display.ts";
 	import { energyLabels } from "#modules/energy/labels.ts";
 	import { costCents, type Period, periods } from "#modules/energy/model.ts";

@@ -17,9 +17,9 @@ import { addPhotos, deletePhoto } from "#lib/orders/photos.remote.ts";
 import {
 	getPortalOrder,
 	reportBreakdown,
-} from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+} from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
+import { getMyOrder } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import { getMyUnit } from "#routes/(mobile)/(engineer)/my/places.remote.ts";
-import { getMyOrder } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,

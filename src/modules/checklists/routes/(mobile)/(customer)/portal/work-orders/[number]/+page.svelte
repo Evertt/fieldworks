@@ -10,7 +10,7 @@
 	import PrintButton from "#lib/components/print-button.svelte";
 	import PrintSheet from "#lib/components/print-sheet.svelte";
 	import AppBar from "#lib/shells/app-bar.svelte";
-	import { getClientWorkOrder } from "#modules/checklists/customer/client-checklists.remote.ts";
+	import { getClientWorkOrder } from "#modules/checklists/customer/checklists.remote.ts";
 	import WorkOrder from "#modules/checklists/detail/work-order.svelte";
 
 	let {

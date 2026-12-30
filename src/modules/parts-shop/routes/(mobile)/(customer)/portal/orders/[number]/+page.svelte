@@ -14,7 +14,7 @@
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatCents, formatDateTime, formatNumber } from "#lib/i18n/index.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
-	import { getClientShopOrder } from "#modules/parts-shop/customer/client-shop.remote.ts";
+	import { getClientShopOrder } from "#modules/parts-shop/customer/shop.remote.ts";
 	import { shopOrderStatusDisplay } from "#modules/parts-shop/display.ts";
 
 	let {

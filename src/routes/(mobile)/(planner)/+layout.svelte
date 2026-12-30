@@ -15,11 +15,11 @@
 	import PhoneShell from "#lib/shells/phone-shell.svelte";
 	import { useTenantOrderTypes } from "#lib/shells/tenant-order-types.ts";
 
-	import { watchShell } from "../../(app)/shell.remote.ts";
-	import { undo } from "../../(app)/undo.remote.ts";
 	import { getViewAs } from "../../demo.remote.ts";
 	import Search from "../../office/planner-search.svelte";
 	import TabBar from "../../office/planner-tab-bar.svelte";
+	import { watchShell } from "../../office/shell.remote.ts";
+	import { undo } from "../../office/undo.remote.ts";
 	import PhoneControls from "../../phone-controls.svelte";
 	import type { LayoutProps } from "./$types";
 	import NotificationBell from "./notification-bell.svelte";

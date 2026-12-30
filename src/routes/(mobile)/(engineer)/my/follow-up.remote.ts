@@ -5,7 +5,7 @@ import { createFollowUp } from "#lib/orders/server/index.ts";
 import { date, id, text, textMax, time } from "#lib/schema.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
 
-import { getMyWork } from "./portal.remote.ts";
+import { getMyWork } from "./engineer.remote.ts";
 export const followUp = forEngineers.form(
 	v.object({
 		id: id(),

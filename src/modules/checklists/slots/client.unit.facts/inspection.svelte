@@ -9,7 +9,7 @@
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import { formatDate } from "#lib/i18n/index.ts";
 
-	import { getClientUnitInspection } from "../../customer/client-checklists.remote.ts";
+	import { getClientUnitInspection } from "../../customer/checklists.remote.ts";
 	import { inspectionStatusDisplay } from "../../display.ts";
 
 	let { serialNumber }: { serialNumber: string } = $props();

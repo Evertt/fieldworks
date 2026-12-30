@@ -195,7 +195,7 @@ A full reload during creation doesn't restore a draft already being sent (see `f
   The toast's `updates` callback may return only queries the core `undo` command answers
   (`getOrders`, `getOrderFacets`, `getEquipmentList`, `getEquipmentFacets`). SvelteKit fails
   unanswered queries. Module lists follow `refreshOnActivity` (see "Staying live").
-- Add new core detail and list refreshes to `src/routes/(app)/undo.remote.ts` when adding a type or list.
+- Add new core detail and list refreshes to `src/routes/office/undo.remote.ts` when adding a type or list.
 - Another tab can still offer an undone change until expiry. The server refuses a second Undo.
 - A bulk command delayed over 30 seconds before its first write can return without a button.
 

@@ -9,7 +9,7 @@ import { describe, expect, test } from "vite-plus/test";
 import type { Change } from "#lib/server/changes.ts";
 import { announceChange } from "#lib/server/changes.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
-import { watchPortalChanges } from "#routes/(mobile)/(customer)/portal/client.remote.ts";
+import { watchPortalChanges } from "#routes/(mobile)/(customer)/portal/customer.remote.ts";
 import { contactOf, customerIdOf, idsOf } from "#unit/lib/server/access/support.ts";
 import { as, data, north, organizationId, rows } from "#unit/lib/server/harness/index.ts";
 

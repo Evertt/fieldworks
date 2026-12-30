@@ -11,8 +11,8 @@
 	import { refreshOnRecordChange } from "#lib/components/activity/change-feed.svelte.ts";
 	import { signedRows, watchSignedWork } from "#lib/shells/engineer/visit-edits.svelte.ts";
 
-	import FieldChecklist from "../../engineer/field-checklist.svelte";
-	import { getFieldChecklists } from "../../engineer/field-checklists.remote.ts";
+	import FieldChecklist from "../../engineer/checklist.svelte";
+	import { getFieldChecklists } from "../../engineer/checklists.remote.ts";
 
 	let { number, id, changed }: { number: string; id: number; changed: () => void } = $props();
 

@@ -8,7 +8,7 @@
 
 	import NotificationBell from "#lib/components/notifications/notification-bell.svelte";
 
-	import { getNotifications, markNotificationsSeen, watchShell } from "../(app)/shell.remote.ts";
+	import { getNotifications, markNotificationsSeen, watchShell } from "./shell.remote.ts";
 
 	const shell = watchShell();
 

@@ -11,7 +11,7 @@
 	import { unitTitle } from "#lib/equipment/index.ts";
 	import { formatNumber } from "#lib/i18n/index.ts";
 
-	import { getClientAttention } from "../../customer/client-condition.remote.ts";
+	import { getClientAttention } from "../../customer/condition.remote.ts";
 	import ScoreBadge from "../../ui/score-badge.svelte";
 	import StatusBadge from "../../ui/status-badge.svelte";
 

@@ -16,13 +16,13 @@
 	import { formatQuantity } from "../display.ts";
 	import { materialLabels } from "../labels.ts";
 	import { quantityStep } from "../model.ts";
+	import MaterialPicker from "./material-picker.svelte";
 	import {
 		checkFieldMaterials,
 		getMyPlaces,
 		getUsableMaterials,
 		saveFieldMaterials as saveMaterials,
-	} from "./field-materials.remote.ts";
-	import MaterialPicker from "./material-picker.svelte";
+	} from "./materials.remote.ts";
 
 	let {
 		orderId,

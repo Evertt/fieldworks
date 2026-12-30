@@ -7,7 +7,7 @@
  */
 import { describe, expect, test, vi } from "vite-plus/test";
 
-import { getClientEnergy } from "#modules/energy/customer/client-energy.remote.ts";
+import { getClientEnergy } from "#modules/energy/customer/energy.remote.ts";
 import {
 	getEnergyOverview,
 	getEnergyReport,

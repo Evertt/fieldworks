@@ -10,7 +10,7 @@
 
 	import { formatDate } from "#lib/i18n/index.ts";
 
-	import { getClientUnitInspection } from "../../customer/client-checklists.remote.ts";
+	import { getClientUnitInspection } from "../../customer/checklists.remote.ts";
 	import { checklistLabels } from "../../labels.ts";
 	import OutcomeBadge from "../../ui/outcome-badge.svelte";
 

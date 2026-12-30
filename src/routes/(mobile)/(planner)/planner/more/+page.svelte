@@ -13,8 +13,8 @@
 	import AppBar from "#lib/shells/app-bar.svelte";
 	import PhoneLinks from "#lib/shells/phone-links.svelte";
 
-	import { watchShell } from "../../../../(app)/shell.remote.ts";
 	import { officeNav } from "../../../../office/office-nav.ts";
+	import { watchShell } from "../../../../office/shell.remote.ts";
 
 	const tenant = $derived(await getCurrentTenant());
 	const shell = watchShell();

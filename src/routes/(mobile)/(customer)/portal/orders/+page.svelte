@@ -14,7 +14,7 @@
 	import { isOneOf } from "#lib/one-of.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
 
-	import { getPortalOrders } from "../client.remote.ts";
+	import { getPortalOrders } from "../customer.remote.ts";
 	import OrderList from "../order-list.svelte";
 
 	const orders = $derived(await getPortalOrders());

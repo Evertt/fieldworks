@@ -9,7 +9,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { getUnitCondition } from "#modules/condition/condition.remote.ts";
-import { getClientUnitCondition } from "#modules/condition/customer/client-condition.remote.ts";
+import { getClientUnitCondition } from "#modules/condition/customer/condition.remote.ts";
 import {
 	as,
 	call,

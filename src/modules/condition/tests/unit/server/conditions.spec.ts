@@ -25,10 +25,10 @@ import {
 	getFieldPointDefect,
 	removeFieldPointPhoto,
 	saveFieldPointDefectForm,
-} from "#modules/condition/engineer/field-condition.remote.ts";
+} from "#modules/condition/engineer/condition.remote.ts";
 import { recordChecklistConditions } from "#modules/condition/server/conditions.ts";
 import { GET } from "#routes/(mobile)/(engineer)/(modules)/condition/photos/[id]/+server.ts";
-import { startWork } from "#routes/(mobile)/(engineer)/my/portal.remote.ts";
+import { startWork } from "#routes/(mobile)/(engineer)/my/engineer.remote.ts";
 import type { Actor } from "#unit/lib/server/harness/actors.ts";
 import {
 	as,

@@ -13,7 +13,7 @@ import { db } from "#lib/server/db/index.ts";
 import { giveBackCredit } from "#modules/partner-programme/api/wallet.server.ts";
 import { getOrderClassification } from "#modules/partner-programme/classification.remote.ts";
 import { closeProgrammeYear } from "#modules/partner-programme/close.remote.ts";
-import { getClientPartner } from "#modules/partner-programme/customer/client-partner.remote.ts";
+import { getClientPartner } from "#modules/partner-programme/customer/partner.remote.ts";
 import { partnersList } from "#modules/partner-programme/list/partners-list.ts";
 import { getPartners } from "#modules/partner-programme/list/partners.remote.ts";
 import {

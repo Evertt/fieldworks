@@ -14,7 +14,7 @@
 	import AppBar from "#lib/shells/app-bar.svelte";
 
 	import { getEarlierOrders } from "../../earlier.remote.ts";
-	import { getMyOrder } from "../../portal.remote.ts";
+	import { getMyOrder } from "../../engineer.remote.ts";
 	import { followOrder } from "../follow-order.ts";
 	import type { PageProps } from "./$types";
 

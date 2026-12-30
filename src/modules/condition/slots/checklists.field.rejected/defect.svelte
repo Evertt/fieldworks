@@ -22,7 +22,7 @@
 		getFieldPointDefect,
 		removeFieldPointPhoto,
 		saveFieldPointDefectForm,
-	} from "../../engineer/field-condition.remote.ts";
+	} from "../../engineer/condition.remote.ts";
 	import { conditionLabels } from "../../labels.ts";
 	import {
 		type DefectIntensity,

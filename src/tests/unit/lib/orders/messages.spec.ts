@@ -10,9 +10,9 @@ import { assignOrder, createOrders } from "#lib/orders/server/index.ts";
 import { watchEvery, announceChange } from "#lib/server/changes.ts";
 import { db } from "#lib/server/db/index.ts";
 import { feedFor } from "#lib/server/live.ts";
-import { getNotifications } from "#routes/(app)/shell.remote.ts";
 import { getPortalNotifications } from "#routes/(mobile)/(customer)/notifications.remote.ts";
 import { getMyNotifications } from "#routes/(mobile)/(engineer)/notifications.remote.ts";
+import { getNotifications } from "#routes/office/shell.remote.ts";
 import {
 	as,
 	north,

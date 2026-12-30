@@ -30,8 +30,8 @@
 		withQuantity,
 	} from "#modules/parts-shop/customer/cart.ts";
 	import Checkout from "#modules/parts-shop/customer/checkout.svelte";
-	import { getClientShop } from "#modules/parts-shop/customer/client-shop.remote.ts";
 	import ProductCard from "#modules/parts-shop/customer/product-card.svelte";
+	import { getClientShop } from "#modules/parts-shop/customer/shop.remote.ts";
 	import type { CartLine } from "#modules/parts-shop/model.ts";
 
 	// The props the route passes; this page needs none of them.

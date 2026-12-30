@@ -6,7 +6,7 @@ import {
 	clientStatus,
 	clientStatusDisplay,
 	clientStatuses,
-} from "#routes/(mobile)/(customer)/portal/client-status.ts";
+} from "#routes/(mobile)/(customer)/portal/status.ts";
 
 test("an order's status reads as the customer follows it", () => {
 	expect(orderStatuses.map((status) => clientStatus(status, null))).toEqual([

@@ -164,7 +164,7 @@ Zie <SourceLink path="src/lib/server/undo/run.ts" line={95}>runOperation</Source
 de bulkactie is afgelopen. De browser telt vanaf het moment dat hij het verzoek verstuurde, dus de
 tijd dat het op zijn beurt wachtte of onderweg was, gaat eraf. Bij het laden vraagt de shell van het kantoor
 (de schil om de pagina's) wat er nog openstaat; zo overleeft de knop het herladen. Zie <SourceLink path="src/lib/components/undo/undo-toast.ts" line={176}>toastChange</SourceLink>
-en <SourceLink path="src/routes/(app)/undo.remote.ts" line={53}>getOpenOffers</SourceLink>.
+en <SourceLink path="src/routes/office/undo.remote.ts" line={53}>getOpenOffers</SourceLink>.
 
 **Terugdraaien.** Het command `undo` geeft het token aan `undoToken()`, dat de stappen terugzet, de
 nieuwste eerst, elk in een eigen transactie. Een stap is alleen voor de gebruiker die hem maakte, in

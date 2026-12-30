@@ -180,7 +180,7 @@ entries, and a "mark as unread".
     the same reason.
   - The parts shop's rule takes every `placed` entry: only a customer's contact places an order.
 - **Live streams:** the office's shell held one already (the sidebar's badge,
-  `watchAwaitingAcceptance`). It became `watchShell` (`src/routes/(app)/shell.remote.ts`), which
+  `watchAwaitingAcceptance`). It became `watchShell` (`src/routes/office/shell.remote.ts`), which
   answers both counts on any change, so the bell adds no stream. The engineer portal's shell held
   none, but its pages hold `watchMyWork`; the bell's count is a plain query
   (`getMyUnreadNotifications`) that `watchMyWork` refreshes (the same stream, shared). The tray is

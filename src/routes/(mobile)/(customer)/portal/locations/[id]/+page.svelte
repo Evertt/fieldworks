@@ -10,7 +10,7 @@
 	import { LocationDocuments, UnitRow } from "#lib/equipment/components.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
 
-	import { getPortalLocation } from "../../client.remote.ts";
+	import { getPortalLocation } from "../../customer.remote.ts";
 	import type { PageProps } from "./$types";
 
 	let { params }: PageProps = $props();

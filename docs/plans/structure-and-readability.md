@@ -9,7 +9,7 @@ The starting point was local `develop` at `410205e9`. The six sections record th
 - [The mobile layout](<../../src/routes/(mobile)/+layout.svelte>) sets the viewport. Each role starts its own queries and passes controls and tabs to [PhoneShell](../../src/lib/shells/phone-shell.svelte). Pages render [AppBar](../../src/lib/shells/app-bar.svelte). The full-screen scanner has its own heading and Close button.
 - [Order creation and editing](../../src/lib/orders/server/save-order.ts), [invoice records](../../src/modules/invoices/server/records.ts), [visit navigation](<../../src/routes/(mobile)/(engineer)/my/[number]/visit/navigation.ts>) and [draft resumption](../../src/lib/orders/form/draft-continuation.svelte.ts) each have a separate home. [Model judgments](../../src/lib/orders/server/judgements.ts) are reusable. The workflows still recalculate the facts for every request.
 - [Customer columns](../../src/lib/customers/list/customer-column.ts), [row movement](../../src/lib/components/form/move-buttons.svelte), [authenticated requests](../../src/lib/server/auth/as-user.ts) and [spreadsheet paging](../../src/lib/list-download.ts) have shared implementations.
-- The [mobile release guide](../agents/mobile.md#installed-apps-lag-behind-the-server) covers the coordinated API 2 rollout. The 535 previously recorded mobile exports include 69 moved paths.
+- The [mobile release guide](../agents/mobile.md#installed-apps-lag-behind-the-server) covers the coordinated API 2 rollout. The 535 previously recorded mobile exports include 75 moved paths, 69 of them by the portal move.
 
 ## 1. Fix the behavior first
 
