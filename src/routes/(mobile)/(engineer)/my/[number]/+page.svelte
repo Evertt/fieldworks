@@ -11,6 +11,7 @@
 	import { formatDate, formatNumber, formatTime } from "#lib/i18n/index.ts";
 	import { isDoneOrder } from "#lib/models.ts";
 	import {
+		OrderBadges,
 		OrderDocuments,
 		OrderPhotosCard,
 		OrderThread,
@@ -27,7 +28,6 @@
 	import PhoneRows from "#lib/shells/phone-rows.svelte";
 
 	import { goBackTo } from "../../../../../mobile/go-back.ts";
-	import OrderBadges from "../../../order-badges.svelte";
 	import FollowUp from "../follow-up.svelte";
 	import { getMyOrder } from "../portal.remote.ts";
 	import { dayLabel } from "../work.ts";

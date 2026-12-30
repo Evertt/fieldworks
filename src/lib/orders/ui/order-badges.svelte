@@ -1,11 +1,16 @@
-<!-- The order details below the app bar, with tags for the planner. -->
+<!--
+	@component
+	An order's status, priority and type below a phone page's app bar, with its tags for the planner.
+-->
 <script lang="ts">
 	import type { ComponentProps } from "svelte";
 
 	import EnumBadge from "#lib/components/enum-badge.svelte";
 	import type { OrderPriority, OrderStatus, OrderType } from "#lib/models.ts";
-	import { OrderTags, TypeLabel } from "#lib/orders/components.ts";
-	import { orderPriorityDisplay, orderStatusDisplay } from "#lib/orders/index.ts";
+
+	import { orderPriorityDisplay, orderStatusDisplay } from "../display.ts";
+	import OrderTags from "./order-tags.svelte";
+	import TypeLabel from "./type-label.svelte";
 
 	let {
 		order,

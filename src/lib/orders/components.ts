@@ -17,6 +17,7 @@ export { default as JobCard } from "./ui/job-card.svelte";
 export { default as WorkCard } from "./ui/work-card.svelte";
 export { default as JobDetails } from "./ui/job-details.svelte";
 export { default as NotesList } from "./ui/notes-list.svelte";
+export { default as OrderBadges } from "./ui/order-badges.svelte";
 export { default as OrderLink } from "./ui/order-link.svelte";
 export { default as OrderPhotos } from "./ui/order-photos.svelte";
 export { default as OrderTags } from "./ui/order-tags.svelte";

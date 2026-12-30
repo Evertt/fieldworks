@@ -14,6 +14,7 @@
 		AcceptanceCard,
 		JobDetails,
 		NotesList,
+		OrderBadges,
 		OrderDocuments,
 		OrderPhotosCard,
 		TimeCard,
@@ -23,7 +24,6 @@
 	import { getAssignableEngineers, getOrder } from "#lib/orders/remotes.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
 
-	import OrderBadges from "../../../order-badges.svelte";
 	import PlanDialog from "../plan-dialog.svelte";
 	import type { PageProps } from "./$types";
 
