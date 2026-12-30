@@ -19,7 +19,7 @@ import { orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 
 import { invoiceState, invoiceTotals } from "../invoice.ts";
-import { invoiceSubject } from "./invoices.ts";
+import { invoiceSubject } from "./records.ts";
 import { invoice } from "./schema.ts";
 
 const issued = or(eq(invoice.status, "sent"), eq(invoice.status, "paid"));

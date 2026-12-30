@@ -16,16 +16,15 @@ import { creditInvoiceFields, standaloneCreditFields } from "./form/credit-note-
 import { invoiceTotals } from "./invoice.ts";
 import { getInvoice, getInvoices } from "./invoices.remote.ts";
 import { form, query } from "./remote-functions.ts";
+import { createTypedCredit, creditInvoice } from "./server/credit-notes.ts";
 import {
 	creditableLines,
-	creditInvoice,
-	createTypedCredit,
 	creditsOf,
 	creditSummary,
 	listCreditNotes,
 	loadCreditNote,
 	remainingOfInvoice,
-} from "./server/credit-notes.ts";
+} from "./server/records.ts";
 import { invoice } from "./server/schema.ts";
 
 /** The tenant's credit notes with their customer, invoice and totals, latest first. */
