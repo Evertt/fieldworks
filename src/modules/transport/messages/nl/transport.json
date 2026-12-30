@@ -231,7 +231,6 @@
 	"transport_driver_start_pod": "Start CMR / POD",
 	"transport_driver_receiver": "Naam ontvanger",
 	"transport_driver_signature": "Handtekening",
-	"transport_driver_clear": "Wissen",
 	"transport_driver_confirm_pod": "Aflevering bevestigen",
 	"transport_driver_pod_done": "Aflevering bevestigd",
 	"transport_driver_trip_done": "Alle stops afgerond.",
