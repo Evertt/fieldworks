@@ -8,5 +8,10 @@
 	"charges_extra": "Toeslag voor meerwerk per uur",
 	"charges_km": "{distance} km",
 	"charges_once": "1 opdracht",
-	"charges_limit": "Vul een tarief van maximaal € 10.000 in."
+	"charges_limit": "Vul een tarief van maximaal € 10.000 in.",
+	"charges_between": "Ritten tussen klanten",
+	"charges_arriving": "Op de opdracht van aankomst",
+	"charges_hours_only": "Bedrijfsrit alleen in Uren",
+	"charges_policy_hint": "Geldt voor nieuwe ritten vanaf de vorige klant. Eerdere registraties blijven ongewijzigd.",
+	"charges_hours_disabled": "Ritten tussen klanten tellen mee op de opdracht van aankomst. Schakel Uren en verlof in om bedrijfsritten te gebruiken."
 }

@@ -119,9 +119,14 @@ describe("a done inspection with rejected points, in SHLTR's office", () => {
 
 	test("its work order has the order, every checklist with its points in order, and both signatures", async () => {
 		const order = await doneInspection();
+		await rows(
+			"insert into order_work(organization_id,order_id,text) values(?,?,'Door inspected')",
+			[shltrId, order.id],
+		);
 		const workOrder = await as(shltr.member, () => data(getWorkOrder, order.number));
 		const stored = await checklistsOfOrder(order.id);
 		expect(workOrder.order).toMatchObject({ number: order.number, type: "inspection" });
+		expect(workOrder.workPerformed).toBe("Door inspected");
 		expect(workOrder.organization).toBe("SHLTR");
 		expect(workOrder.checklists.map((checklist) => checklist.unit.serialNumber)).toEqual(
 			stored.map((checklist) => checklist.serial_number),

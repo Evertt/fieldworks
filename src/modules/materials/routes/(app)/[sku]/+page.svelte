@@ -153,6 +153,9 @@
 			<Card.Content>
 				<dl class="grid grid-cols-2 gap-4">
 					<DetailItem label={m.materials_sku()} value={material.sku} />
+					{#if material.supplierCode}
+						<DetailItem label={m.materials_supplier_code()} value={material.supplierCode} />
+					{/if}
 					<DetailItem
 						label={m.materials_unit()}
 						value={m.materials_unit_option({

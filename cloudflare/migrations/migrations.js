@@ -67,6 +67,18 @@ import m0064 from './0064_add-old-qr-codes.sql';
 import m0065 from './0065_keep-invoice-amounts.sql';
 import m0066 from './0066_add-push-subscriptions.sql';
 import m0067 from './0067_order-creation-receipts.sql';
+import m0068 from './0068_work-performed.sql';
+import m0069 from './0069_travel-depots.sql';
+import m0070 from './0070_manual-distance.sql';
+import m0071 from './0071_time-receipts.sql';
+import m0072 from './0072_material-supplier-code.sql';
+import m0073 from './0073_order-photo-context.sql';
+import m0074 from './0074_follow-up-evidence.sql';
+import m0075 from './0075_actual-travel.sql';
+import m0076 from './0076_travel-allocation.sql';
+import m0077 from './0077_workforce-gap.sql';
+import m0078 from './0078_work-draft-pilot.sql';
+import m0079 from './0079_company-leg-columns.sql';
 
   export default {
     journal,
@@ -138,7 +150,19 @@ m0063,
 m0064,
 m0065,
 m0066,
-m0067
+m0067,
+m0068,
+m0069,
+m0070,
+m0071,
+m0072,
+m0073,
+m0074,
+m0075,
+m0076,
+m0077,
+m0078,
+m0079
     }
   }
   

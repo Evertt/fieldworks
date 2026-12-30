@@ -21,7 +21,13 @@
 	import ExtensionSlot from "#lib/extensions/extension-slot.svelte";
 	import { formatDate, formatDateTime, label } from "#lib/i18n/index.ts";
 	import { isDoneOrder } from "#lib/models.ts";
-	import { OrderDocuments, SignOff, WorkOrderLink, WorkUnits } from "#lib/orders/components.ts";
+	import {
+		OrderDocuments,
+		SignOff,
+		WorkOrderLink,
+		WorkUnits,
+		WorkPerformed,
+	} from "#lib/orders/components.ts";
 	import { plannedUntil } from "#lib/orders/index.ts";
 	import AppBar from "#lib/shells/app-bar.svelte";
 	import { order as orderParts } from "#lib/shells/customer/extensions.ts";
@@ -157,6 +163,10 @@
 		{/if}
 
 		<ReportCard {order} />
+		{#if data.workPerformed}
+			<Card.Root><Card.Content><WorkPerformed text={data.workPerformed} /></Card.Content></Card.Root
+			>
+		{/if}
 
 		<ExtensionSlot point={orderParts} props={{ number: order.number }} />
 

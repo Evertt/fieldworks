@@ -1,0 +1,1 @@
+ALTER TABLE `material` ADD `supplier_code` text;

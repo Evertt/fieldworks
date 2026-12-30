@@ -12,6 +12,8 @@ export interface VisitSection {
 	detail: string;
 	/** A recorded answer can still require an explanation. Keep it separate from counts. */
 	warning?: string;
+	/** Optional jumps within the section. Its main button still takes you to the next required field. */
+	shortcuts?: { id: string; label: string; focus: () => HTMLElement | null }[];
 	state: "required" | "ready" | "saving" | "failed" | "optional" | "not-applicable";
 	focus: () => HTMLElement | null;
 }

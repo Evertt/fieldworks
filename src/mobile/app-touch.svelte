@@ -157,6 +157,8 @@
 			);
 			const covered = Math.max(0, innerHeight - view.height - view.offsetTop);
 			set("--keyboard", covered);
+			// WebKit can pan the layout behind the status bar while editing an inline field.
+			set("--view-top", Math.max(0, view.offsetTop));
 			set("--view-height", view.height);
 		};
 		// WebKit can pan again after resizing. Once the sheet has moved, center the

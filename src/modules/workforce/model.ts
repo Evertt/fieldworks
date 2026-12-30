@@ -1,4 +1,5 @@
-import { minutesBetween, MAX_WORK_MINUTES } from "#lib/orders/index.ts";
+import { getTimeZone } from "#lib/dates.ts";
+import { appointment, minutesBetween, MAX_WORK_MINUTES } from "#lib/orders/index.ts";
 
 export const compare = (a: Temporal.PlainDate, b: Temporal.PlainDate) =>
 	Temporal.PlainDate.compare(a, b);
@@ -33,3 +34,13 @@ export function duration(start: string | null, end: string | null, minutes: numb
 	const elapsed = minutesBetween(start, end);
 	return elapsed <= MAX_WORK_MINUTES ? elapsed : 0;
 }
+/** From `start` to `end` ("HH:MM") on a day: an earlier end is the next day's. */
+export function interval(day: Temporal.PlainDate, start: string | null, end: string | null) {
+	if (!start || !end) return;
+	const from = appointment(day, start);
+	const to = appointment(end < start ? day.add({ days: 1 }) : day, end);
+	return { start, end, from, to };
+}
+/** The time of day of a moment, as a time field has it. */
+export const clock = (instant: Temporal.Instant) =>
+	instant.toZonedDateTimeISO(getTimeZone()).toPlainTime().toString({ smallestUnit: "minute" });

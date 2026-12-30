@@ -31,7 +31,8 @@ import { isOneOf } from "#lib/one-of.ts";
 import { inSpan, memberSpan } from "#lib/orders/index.ts";
 import { plannedOn } from "#lib/orders/server/index.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
-import { inTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { viewer } from "#lib/server/access/viewer.ts";
+import { inTenant, tenantJoin, wholeOrder } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, customerSite, equipment, order, orderUnit } from "#lib/server/db/schema.ts";
@@ -117,6 +118,7 @@ export async function readableSites(where?: SQL) {
  */
 export async function ordersAtSites(siteIds: readonly number[], period: SitePeriod) {
 	if (!siteIds.length) return [];
+	const asking = await viewer();
 	const { start, end } = momentsOf(period);
 	const inPeriod = (column: typeof order.createdAt | typeof order.completedAt) =>
 		and(gte(column, start), lt(column, end));
@@ -126,7 +128,10 @@ export async function ordersAtSites(siteIds: readonly number[], period: SitePeri
 			number: order.number,
 			type: order.type,
 			status: order.status,
-			description: order.description,
+			description:
+				asking.audience === "customer"
+					? sql<string>`case when ${wholeOrder(asking.access)} then ${order.description} else ${m.orders_other_sites()} end`
+					: order.description,
 			createdAt: order.createdAt,
 			completedAt: order.completedAt,
 			scheduledFor: order.scheduledFor,

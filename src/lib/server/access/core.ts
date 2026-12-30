@@ -12,7 +12,7 @@
  *   those whose pages show them, and changed by managers.
  * - `member`, `invitation`, `portal_contact` and `integration_token` are for managers.
  * - A saved view is its owner's, or shared with the office (managers change those).
- * - An order's photo is seen by whoever reads the order, and deleted by the office, or by whoever
+ * - An order's photo follows its own sharing scope, and deleted by the office, or by whoever
  *   added it (its engineer, the customer's contact) while the order is still to be done.
  * - A unit's document is read by whoever reads the unit, and changed by the office.
  */
@@ -31,12 +31,15 @@ import {
 	engineersOwn,
 	idInTenant,
 	inTenant,
+	sharedOrderPhoto,
+	wholeOrder,
 } from "#lib/server/auth/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import {
 	annualBudget,
 	customer,
 	customerSite,
+	depot,
 	engineer,
 	equipment,
 	equipmentCategory,
@@ -128,17 +131,20 @@ export const coreRules = {
 		"order",
 		orderDocument,
 		orderDocument.orderId,
-		{ customer: () => eq(orderDocument.customerVisible, true) },
+		{
+			customer: ({ access }) =>
+				and(eq(orderDocument.customerVisible, true), wholeOrder(access, orderDocument.orderId))!,
+		},
 		{ engineer: () => sql`0` },
 	),
-	// Whoever reads the order sees its photos: the office, its engineer, the customer's contact. The
+	// The office and assigned engineer see all photos. Contacts see shared photos at their sites. The
 	// office deletes any of an order (it changes them all); the others, of an order they read, the
 	// ones they added while it's still to be done.
 	order_photo: partOf(
 		"order",
 		orderPhoto,
 		orderPhoto.orderId,
-		{},
+		{ customer: ({ access }) => sharedOrderPhoto(access) },
 		{ engineer: ownWhilePending, customer: ownWhilePending },
 	),
 	// The office and the order's engineer read the time registered on it, not the customer. The office
@@ -155,6 +161,7 @@ export const coreRules = {
 	location_document: partOf("location", locationDocument, locationDocument.locationId),
 	equipment_document: partOf("equipment", equipmentDocument, equipmentDocument.equipmentId),
 	annual_budget: rows(annualBudget, annualBudget.id, { office: true }, { change: "manager" }),
+	depot: rows(depot, depot.id, { office: true, engineer: true }, { change: "manager" }),
 	company: tenantWide({ office: true }, { change: "manager" }),
 	module: tenantWide({ office: true }, { change: "manager" }),
 	simulation: tenantWide({ office: true }, { change: "manager" }),

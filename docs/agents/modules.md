@@ -39,6 +39,9 @@ true })`, whose contributors answer at once, without awaiting: for an owner that
   Anything that shows or adds up order totals prices them with `priceOrders()`
   (`src/lib/orders/server/pricing.ts`): labour, the costs the modules add (`orders.costs`, e.g.
   materials, with what they're made of when asked for `items`) and their adjustments.
+  For travel between customers, `orders.companyTravel` reads the Charges policy. The
+  `orders.companyLeg` collector provides the enabled Hours writer, used only inside the
+  order time transaction. The office reviews unclassified travel from older clients.
   A completed order's recalculated hours go only to `orders.hoursChanged` via
   `orderHoursChanged()`. For a status transition ask `statusChange(change)`. Undo and row
   restoration never start automations. Status changes, form saves, deletion and restoration all go through
@@ -607,6 +610,11 @@ inclusive dates and a short label only, `null` for a viewer who may not read the
 and the person themselves read why, a planner only that someone is away (`planning()` answers them
 per day, and `sheet()` leaves out balances and paid absence: `details`). Logging against the engineer as parent refreshes the board.
 Workforce reads visits directly from `order_time`, filtered by worker even after reassignment.
+In Hours only, `sheet()` replaces each linked leg's known measures with its confirmed
+`workforce_journey` values. Zero is explicit. Never feed an actual into pricing or the work order.
+Deletion clears the link and Undo puts it back. A corrected day moves the leg with its visit. A new worker
+leaves the actual with its original owner. The engineer time forms record a declared return in `order_time_return` when saved.
+Old entries have no declared destination. A standalone `workforce_time` row may contain travel alone.
 Only a currently readable order contributes its number to a personal sheet. The yearly contract
 stores minutes, as do the non-order entries. Managers alone decide leave and maintain other workers' entries. Their leave entries are approved on save. The monthly target sums the same weekday minutes as the weekly sheet.
 Pass the admitted `viewerAs()` and `week()` or `month()` to `sheet()`. Decode a stored period with

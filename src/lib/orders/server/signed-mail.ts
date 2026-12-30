@@ -4,7 +4,7 @@ import { isDoneOrder } from "#lib/models.ts";
 import { email, hiddenInt, id, textMax } from "#lib/schema.ts";
 import { viewer } from "#lib/server/access/viewer.ts";
 import { outdated, refuseIfChanged } from "#lib/server/activity/version.ts";
-import { idInTenant, tenantJoin } from "#lib/server/auth/index.ts";
+import { idInTenant, orderMailReaders, tenantJoin } from "#lib/server/auth/index.ts";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
 import { mailAfterCommit, mailLink } from "#lib/server/mail/index.ts";
@@ -61,7 +61,7 @@ export interface SignedMail {
  * who has one (the portal checks membership and site access on every visit). Without `attach` only
  * the link: for a sender who was told that everyone needs access. Refused when the order is another
  * customer's by now, or has another address, than the sender saw. Answers what says whether all of
- * it went out (`mailAfterCommit()`).
+ * it went out (`mailAfterCommit()`). Only verified readers of all sites receive a multi-site PDF.
  */
 export async function signedMail(
 	tx: Transaction,
@@ -71,6 +71,7 @@ export async function signedMail(
 	const job = orNotFound(
 		await tx
 			.select({
+				id: order.id,
 				number: order.number,
 				status: order.status,
 				customerId: order.customerId,
@@ -96,14 +97,20 @@ export async function signedMail(
 	if (!to.size) throw new Refused(m.orders_mail_choose());
 	const link = mailLink("/portal/orders/" + encodeURIComponent(job.number));
 	const subject = m.orders_mail_subject({ number: job.number });
-	if (!attach) {
-		const text = m.orders_mail_body_link() + "\n\n" + link;
-		return mailAfterCommit([...to].map((recipient) => ({ to: recipient, subject, text })));
-	}
+	const addresses = [...to];
+	const readers = attach ? await orderMailReaders(tx, job, addresses) : new Set<string>();
+	const linkOnly = addresses
+		.filter((recipient) => !readers.has(recipient))
+		.map((recipient) => ({
+			to: recipient,
+			subject,
+			text: m.orders_mail_body_link() + "\n\n" + link,
+		}));
+	if (!readers.size) return mailAfterCommit(linkOnly);
 	const text = m.orders_mail_body() + "\n\n" + link;
-	const reader = await viewer();
+	const sender = await viewer();
 	// Read with the addresses, so what goes out is the order that was theirs; drawn after the commit.
-	const found = orNotFound(await readWorkOrder(id, reader, tx), m.orders_not_found_plain());
+	const found = orNotFound(await readWorkOrder(id, sender, tx), m.orders_not_found_plain());
 	return mailAfterCommit(async () => {
 		// Only loaded when it's used: it brings what makes PDFs.
 		const { workOrderPdf } = await import("./work-order-pdf.ts");
@@ -111,7 +118,10 @@ export async function signedMail(
 		const attachments = [
 			{ filename: `${job.number}.pdf`, contentType: "application/pdf", content },
 		];
-		return [...to].map((recipient) => ({ to: recipient, subject, text, attachments }));
+		return [
+			...linkOnly,
+			...Array.from(readers, (recipient) => ({ to: recipient, subject, text, attachments })),
+		];
 	});
 }
 

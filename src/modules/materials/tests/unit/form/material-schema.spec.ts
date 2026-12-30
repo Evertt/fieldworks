@@ -28,6 +28,15 @@ describe("a new material", () => {
 		});
 	});
 
+	test("keeps leading zeros, clears blank supplier barcodes and limits the length", () => {
+		expect(parse({ ...form, supplierCode: " 00123 " })).toHaveProperty(
+			"value.supplierCode",
+			"00123",
+		);
+		expect(parse({ ...form, supplierCode: " " })).toHaveProperty("value.supplierCode", null);
+		expect(parse({ ...form, supplierCode: "1".repeat(129) })).toHaveProperty("issues");
+	});
+
 	test("a material may be free and out of stock", () => {
 		expect(parse({ ...form, unitPrice: 0, stock: 0 })).toHaveProperty("value.stock", 0);
 	});

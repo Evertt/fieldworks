@@ -1,7 +1,7 @@
-import { index, integer, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import { moment, tenantRef, tenantTable } from "#lib/server/db/columns.ts";
-import { engineer, order } from "#lib/server/db/schema.ts";
+import { depot, engineer, order } from "#lib/server/db/schema.ts";
 
 export const trip = tenantTable(
 	"trip",
@@ -17,6 +17,23 @@ export const trip = tenantTable(
 	},
 	() => [],
 	{ referenced: true },
+);
+
+/** Only a chosen depot links a trip to a base. Meeting point text stays free. */
+export const tripDepot = tenantTable(
+	"trip_depot",
+	{
+		tripId: integer("trip_id").notNull(),
+		side: text("side", { enum: ["start", "end"] }).notNull(),
+		depotId: integer("depot_id").notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.organizationId, t.tripId, t.side] }),
+		tenantRef(t, t.tripId, trip, { onDelete: "cascade" }),
+		tenantRef(t, t.depotId, depot, { onDelete: "cascade" }),
+		index("trip_depot_base").on(t.organizationId, t.depotId),
+	],
+	{ key: "own" },
 );
 
 export const tripStop = tenantTable(

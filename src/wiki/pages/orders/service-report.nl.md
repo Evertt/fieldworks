@@ -1,6 +1,6 @@
 ---
 title: Het servicerapport
-summary: De getekende werkbon die een klant van een afgeronde klus bewaart. Hij is een pdf, en zit bij de mail die de klant krijgt.
+summary: De getekende werkbon die een klant van een afgeronde klus bewaart. Wie krijgt de pdf en wie krijgt een link naar het klantportaal?
 ---
 
 <script>
@@ -16,8 +16,7 @@ tegelijk het servicerapport. Elke afgeronde opdracht heeft er een als pdf.
 
 ## De pdf
 
-De monteur kiest bij het afronden wie de werkbon per e-mail krijgt; de pdf zit erbij, dus de klant
-heeft geen account nodig. Het kantoor kan hem vanaf de opdrachtpagina opnieuw mailen, ook van een
+De monteur kiest bij het afronden wie de werkbon per e-mail krijgt. Het kantoor kan hem vanaf de opdrachtpagina opnieuw mailen, ook van een
 opdracht die het zelf heeft afgerond. Is de opdracht of het adres van de klant veranderd nadat de pagina
 werd geopend, dan vraagt de app eerst opnieuw te kijken, want een verstuurde mail kun je niet
 terughalen. **Werkbon (pdf)** opent hem op de opdrachtpagina van kantoor, in
@@ -31,8 +30,13 @@ het monteursportaal en in het klantportaal. Erop staan:
 
 Hij wordt gemaakt als iemand hem opent of mailt, van de opdracht zoals die dan is. Er wordt geen
 kopie bewaard, dus na een correctie kan het kantoor een nieuwe sturen. Een klantcontact opent alleen
-zijn afgeronde opdrachten, met alleen de apparaten op zijn vestigingen. De gemailde pdf toont alle
-apparaten van de opdracht.
+zijn afgeronde opdrachten, met alleen de apparaten op zijn vestigingen. Bij één vestiging kan de monteur ook iemand zonder account een pdf sturen. Bij meerdere vestigingen krijgt alleen een actief klantcontact met toegang tot al die vestigingen de volledige pdf. Een apart gekozen ontmoetingsplek telt ook mee.
+
+Heeft de monteur **Uitgevoerd werk** ingevuld, dan staat dezelfde tekst op de werkbon, in de pdf en in de bijlage. Een klantcontact dat maar een deel van de vestigingen mag zien, krijgt de tekst nergens te zien. Interne notities blijven op kantoor en bij de monteurs.
+
+Met **Maak verslag** zet je vóór het tekenen de omschrijving en je eigen tekst in een verslag. Afgeronde checklists kunnen resultaten en advies voor de klant toevoegen. Je kiest zelf welke opgeslagen hoeveelheden materiaal je vermeldt. Alleen de tekst die je opslaat komt in het gedeelde verslag. Het voorbeeld blijft op het scherm en er gaan geen gegevens naar een AI-model. Verander je later een hoeveelheid, dan verandert de lijst met materialen in de pdf mee. Controleer ook het verslag, want de tekst verandert niet vanzelf.
+
+Elke ontvanger krijgt een eigen mail. Wie niet voor de pdf in aanmerking komt, krijgt alleen een link naar het klantportaal. Na inloggen zie je de gegevens die je mag bekijken. De link geeft geen extra toegang. Bij opnieuw versturen controleert de app de toegang opnieuw.
 
 ## De pagina om af te drukken
 
@@ -84,7 +88,7 @@ tekent hem als die is bewaard, en `/work-orders/[id]` geeft hem aan wie hem van 
 - <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={26}><code>workOrderPdf()</code></SourceLink>
 - <SourceLink path="src/lib/server/pdf.ts" line={49}><code>pdfSheet()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={21}><code>loadWorkOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={184}><code>printedWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={202}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">de afgedrukte pagina</SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

@@ -10,7 +10,7 @@
 	import { siteAddressLine } from "#lib/customers/index.ts";
 	import { unitLine, unitTitle } from "#lib/equipment/index.ts";
 	import { formatDate, formatDateTime, formatNumber, label } from "#lib/i18n/index.ts";
-	import { TimeTable } from "#lib/orders/components.ts";
+	import { TimeTable, WorkPerformed } from "#lib/orders/components.ts";
 	import { plannedUntil } from "#lib/orders/index.ts";
 
 	import { completerName } from "../display.ts";
@@ -113,6 +113,7 @@
 			<h2 class="text-sm font-semibold">{m.orders_customer_remarks()}</h2>
 			<p class="whitespace-pre-line">{order.customerRemarks}</p>
 		</section>{/if}
+	<WorkPerformed text={data.workPerformed} />
 	{#if data.units.length}
 		<section class="flex flex-col gap-2">
 			<h2 class="text-base font-semibold">
@@ -201,6 +202,7 @@
 					)}
 					{#if photo.addedBy}
 						· {photo.addedBy}{/if}
+					{#if photo.caption}{" · " + photo.caption}{/if}
 				</p>
 			{/each}
 		</section>

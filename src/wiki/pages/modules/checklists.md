@@ -19,6 +19,8 @@ points an engineer checks, made from a template for the unit's equipment categor
 module is called **Work orders** (the digital checkpoint work order); its sidebar entry sits right
 after Equipment.
 
+**Create report** in the engineer portal includes completed checks by serial number, with rejected points and advice for the customer. Draft answers stay out of the report. You can leave individual checks or advice out of the summary. Only you see the warnings for unfinished checks and omitted rejections. The original checklist stays on the work order. Preparing a report never answers a point.
+
 ## What it adds
 
 - **Templates.** A manager builds a template per norm: a name, the norm it inspects by (for example
@@ -35,6 +37,22 @@ after Equipment.
   it is made. A rejected point needs a remark, saying what is wrong or which part it needs. A
   checklist is completed once every point is answered, with a general remark and advice for the
   customer.
+- **Photos.** Tap the camera beside a point to start a [photo upload](/wiki/orders/photos)
+  for that unit and point. Only the team sees this link. Choose **Internal only** to keep
+  the image off the customer’s order too.
+- **Before arriving.** The job summary can show the newest rejections for units on this order.
+  Tap the date and order number to read the earlier work. Current site and dispatch instructions
+  take priority.
+- **Previous findings.** While filling in a checklist, an engineer can see the latest dated
+  rejection or remark for that same point on the unit, with its outcome. It comes from completed
+  work for this customer. A later clean pass hides an old rejection. An N/A without a note
+  leaves it visible. Jump to a point from the progress list or follow the checklist in order.
+  Findings from the unit's last checklist of this kind appear in its history if the points
+  no longer match.
+  After rejecting the point yourself, **Use previous text** copies the earlier reason into an
+  empty remark. It saves like any remark, so check the wording the customer will see.
+  Your answers, grades and materials stay as you entered them. The installed app can keep the
+  last checklist read for up to seven days, until you sign out or change accounts.
 - **Order rules.** An order cannot be completed while one of its checklists is open. Once a
   checklist is filled in, its unit cannot be taken off the order, the order cannot change to another
   type and cannot be deleted.
@@ -66,6 +84,8 @@ Checklists require nothing, and work without either.
 <TryIt as="planner" />
 
 <HowItWorks />
+
+In the synthetic tests, you can also choose a reason from your explanation. First reject the point yourself. Once the app confirms that answer, you can save the suggested remark for that unit. An existing remark stays as you wrote it.
 
 The manifest, `module.ts`, names the order types it works with (`orderTypes: ["inspection",
 "maintenance"]`), the sidebar position (`nav: { after: "equipment" }`) and `enhances: ["condition",
@@ -99,7 +119,7 @@ condition module repeats it many times in one statement.
   the checklists that follow an order's units.
 - <SourceLink path="src/modules/checklists/server/field.ts" line={45}>Filler</SourceLink>: one set
   of rules for the engineer and the office.
-- <SourceLink path="src/modules/checklists/model.ts" line={227}>inspectionStatus()</SourceLink>: valid,
+- <SourceLink path="src/modules/checklists/model.ts" line={236}>inspectionStatus()</SourceLink>: valid,
   expiring, expired, rejected, none.
 
 <DocsPointer doc="docs/agents/modules.md" section="Modules" />

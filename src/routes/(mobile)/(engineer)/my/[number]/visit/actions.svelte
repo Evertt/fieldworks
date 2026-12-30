@@ -11,16 +11,22 @@
 	import FootAction from "#lib/shells/foot-action.svelte";
 
 	import { setOut, startWork } from "../../engineer.remote.ts";
+	import { getTravel } from "../../travel-assistance.svelte.ts";
 
 	let {
 		orderId,
 		actions,
 		completeHref,
+		snapshots,
 	}: {
 		orderId: number;
 		actions: ReturnType<typeof fieldActions>;
 		completeHref: string;
+		/** Whether setting out and starting may each take a travel location. */
+		snapshots: boolean;
 	} = $props();
+
+	const travel = getTravel();
 </script>
 
 <FootAction>
@@ -28,7 +34,10 @@
 	{#if actions.depart}
 		<form
 			{...setOut.enhance(async ({ submit }) => {
-				if (await submitted(submit)) toast.success(m.portal_on_my_way_sent());
+				const finish = travel.begin(orderId, "depart", snapshots);
+				const accepted = await submitted(submit);
+				finish?.(accepted);
+				if (accepted) toast.success(m.portal_on_my_way_sent());
 			})}
 		>
 			<input {...setOut.fields.id.as("hidden", String(orderId))} />
@@ -60,7 +69,10 @@
 	{#if actions.start}
 		<form
 			{...startWork.enhance(async ({ submit }) => {
-				if (await submitted(submit)) toast.success(m.portal_job_started());
+				const finish = travel.begin(orderId, "start", snapshots);
+				const accepted = await submitted(submit);
+				finish?.(accepted);
+				if (accepted) toast.success(m.portal_job_started());
 			})}
 		>
 			<input {...startWork.fields.id.as("hidden", String(orderId))} />

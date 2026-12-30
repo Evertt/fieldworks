@@ -29,14 +29,22 @@ export async function requestOrder(
 	{
 		fault = null,
 		via = "portal",
+		followUp,
 		...draft
 	}: Omit<OrderDraft, "status" | "engineerId" | "scheduledFor" | "completedAt" | "laborHours"> & {
 		fault?: ReportFault | null;
 		via?: ReportChannel;
+		followUp?: typeof orderRequest.$inferInsert.followUp;
 	},
 ) {
 	const { user } = currentTenant();
-	return createRequest(tx, draft, { userId: user.id, reporterName: user.name, fault, via });
+	return createRequest(tx, draft, {
+		userId: user.id,
+		reporterName: user.name,
+		fault,
+		via,
+		followUp,
+	});
 }
 
 /** An external requester has no local account or portal mail subscription. */
@@ -51,7 +59,10 @@ export function requestExternalOrder(
 async function createRequest(
 	tx: Transaction,
 	draft: Omit<OrderDraft, "status">,
-	reporter: Pick<typeof orderRequest.$inferInsert, "userId" | "reporterName" | "via" | "fault">,
+	reporter: Pick<
+		typeof orderRequest.$inferInsert,
+		"userId" | "reporterName" | "via" | "fault" | "followUp"
+	>,
 ) {
 	const { organizationId } = currentTenant();
 	const [created] = await createOrders(tx, [{ ...draft, status: "awaiting_acceptance" }]);

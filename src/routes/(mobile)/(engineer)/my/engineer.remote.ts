@@ -10,10 +10,12 @@ import * as v from "valibot";
 import { everyLoggedType } from "#lib/activity/index.ts";
 import { getCurrentUser } from "#lib/auth/session.remote.ts";
 import { directionsTo } from "#lib/customers/index.ts";
-import { currentDay, dayOf } from "#lib/dates.ts";
+import { currentDay } from "#lib/dates.ts";
 import { formatNumber } from "#lib/i18n/index.ts";
 import { doneOrderStatuses, engineerWorkStatuses } from "#lib/models.ts";
+import { assistedTimeSchema, meetingSite, timeSubmission } from "#lib/orders/index.ts";
 import {
+	estimatesEnabled,
 	completeJob,
 	findEngineerOrder,
 	moveJob,
@@ -23,13 +25,20 @@ import {
 	alongside,
 	engineerWork,
 	writeFieldNote,
+	writeWorkPerformed,
 	myDaysOn,
 	orderCommitted,
 	photosOf,
+	pointsForPhotos,
 	readWorkRecord,
 	visitOf,
+	reviewTime,
+	registerAssistedTime,
+	findTimeReceipt,
+	reportToolsFor,
+	sharedReportSite,
 } from "#lib/orders/server/index.ts";
-import { id, laborHours, omittableText, text } from "#lib/schema.ts";
+import { hiddenInt, id, laborHours, omittableText, recordId, text, textMax } from "#lib/schema.ts";
 import { visibleOrNone } from "#lib/server/access/index.ts";
 import {
 	currentEngineer,
@@ -40,11 +49,11 @@ import {
 import { db } from "#lib/server/db/index.ts";
 import { inList } from "#lib/server/db/parameters.ts";
 import { customer, order } from "#lib/server/db/schema.ts";
-import { collect } from "#lib/server/extensions.ts";
 import { feedFor, liveFeed } from "#lib/server/live.ts";
 import { forEngineers } from "#lib/server/remote-functions.ts";
-import { visitSequence } from "#lib/shells/engineer/extensions.ts";
 
+import { arrivalBriefing } from "./arrival.server.ts";
+import { travelToday, withVisitDays } from "./visit-days.server.ts";
 import { groupByDay, optionalSignature, signature } from "./work.ts";
 
 /** The columns of an order in the lists. */
@@ -79,28 +88,14 @@ export const getMyWork = forEngineers.query(async () => {
 			.orderBy(desc(order.completedAt))
 			.limit(10),
 	]);
-	const ids = open.map((job) => job.id);
-	const [stops, ownDays] = await Promise.all([collect(visitSequence, ids), myDaysOn(ids)]);
-	const placesOf = Map.groupBy(stops.flat(), (stop) => stop.orderId);
-	const visits = open.map((job) => {
-		const places = (placesOf.get(job.id) ?? []).map(({ day, position }) => ({ day, position }));
-		const first = job.scheduledFor && dayOf(job.scheduledFor);
-		return {
-			...job,
-			/** The days of it that are theirs, if not all. */
-			workerDays: ownDays.get(job.id) ?? null,
-			places,
-			/** Its place on its first day: what an installed app from before `places` reads. */
-			position: places.find(({ day }) => first?.equals(day))?.position ?? null,
-		};
-	});
+	const visits = await withVisitDays(open);
 	const today = currentDay();
 	// Where they're at work already, they needn't be shown the way to.
 	const next = groupByDay(visits, today)
 		.find((group) => group.day?.equals(today))
 		?.orders.find((job) => job.status !== "in_progress");
 	const record = next ? await readWorkRecord(await engineerWork({ id: next.id })) : null;
-	const site = record?.sites[0];
+	const site = record && meetingSite(record.sites, record.siteId);
 	return {
 		open: visits,
 		recent,
@@ -108,12 +103,7 @@ export const getMyWork = forEngineers.query(async () => {
 	};
 });
 
-/**
- * One of the engineer's orders, with what they need on site: its work record (its units in the
- * order they're worked on, the sites they're at, the notes and the sign-off, see
- * `readWorkRecord()`), its photos, and whom to ask at the customer. A 404 for anyone else's.
- */
-export const getMyOrder = forEngineers.query(v.string(), async (number) => {
+async function assignedVisit(number: string) {
 	const scope = await engineerWork({ number });
 	const [found, record] = await Promise.all([
 		db.query.order.findFirst({
@@ -128,15 +118,35 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		readWorkRecord(scope),
 	]);
 	if (!found || !record) engineerOrderNotFound({ number });
+	return { found, record };
+}
+
+/**
+ * One of the engineer's orders, with what they need on site: its work record (its units in the
+ * order they're worked on, the sites they're at, the notes and the sign-off, see
+ * `readWorkRecord()`), its photos, and whom to ask at the customer. A 404 for anyone else's.
+ */
+export const getMyOrder = forEngineers.query(v.string(), async (number) => {
+	const { found, record } = await assignedVisit(number);
 	const { units, sites, notes, time, signoff, unsigned } = record;
-	const [photos, visit, colleagues, ownDays] = await Promise.all([
-		photosOf([found.id]),
+	const [photos, visit, colleagues, ownDays, travelDay, arrival, photoPoints] = await Promise.all([
+		photosOf([found.id], { gallery: true }),
 		visitOf(found),
 		alongside(found.id),
 		myDaysOn([found.id]),
+		found.status === "in_progress" ? travelToday(found.id) : null,
+		arrivalBriefing(found, record),
+		pointsForPhotos(found.id),
 	]);
 	return {
 		noteOwner: noteOwner(),
+		arrival,
+		travelAssistance: estimatesEnabled(),
+		workPerformed: record.workPerformed,
+		workRevision: record.workRevision,
+		reportTools: (sites.length ? sites.length === 1 : await sharedReportSite(found.id))
+			? await reportToolsFor(found, ownDays.get(found.id))
+			: undefined,
 		order: { ...found, units },
 		/** The days of a job of several that are theirs, if not all. */
 		workerDays: ownDays.get(found.id) ?? null,
@@ -146,10 +156,13 @@ export const getMyOrder = forEngineers.query(v.string(), async (number) => {
 		/** Who else works on it. */
 		colleagues,
 		/** When they set out and started, to suggest the time of a new entry. */
-		visit,
+		visit: { ...visit, timeReview: await reviewTime(found, visit, time, ownDays.get(found.id)) },
+		travelDay,
 		signoff,
 		unsigned,
-		photos: photos.get(found.id) ?? [],
+		photos: (photos.get(found.id) ?? []).filter((p) => !p.internal),
+		internalPhotos: (photos.get(found.id) ?? []).filter((p) => p.internal),
+		photoPoints,
 	};
 });
 
@@ -190,6 +203,23 @@ export const checkCompletion = forEngineers.command(id(), async (orderId) => {
 	await Promise.all([getMyOrder(found.number).refresh(), getMyWork().refresh()]);
 	return found.status;
 });
+
+export const saveAssistedTime = forEngineers.form(
+	assistedTimeSchema,
+	async ({ clientKey, timeReview, ...input }) => {
+		refreshMyOrder(await registerAssistedTime(input, { clientKey, timeReview }));
+	},
+);
+
+/** A POST bypasses cached reads. Never replay a mutation to find out if it arrived. */
+export const checkAssistedTime = forEngineers.command(
+	v.object({ orderId: recordId(), ...timeSubmission }),
+	async (intent) => {
+		const { number, saved } = await findTimeReceipt(intent);
+		await getMyOrder(number).refresh();
+		return saved;
+	},
+);
 
 /** Starts a scheduled job (on the way to it or not): it's then in progress. */
 export const startWork = forEngineers.form(v.object({ id: id() }), async (input) => {
@@ -239,7 +269,28 @@ export const sendQueuedNote = forEngineers.command(
 	},
 );
 
+export const saveWorkPerformed = forEngineers.form(
+	v.object({
+		id: id(),
+		customerId: id(),
+		owner: v.string(),
+		revision: hiddenInt({ min: 0 }),
+		text: v.pipe(
+			v.string(),
+			v.transform((text) => text.replaceAll("\r\n", "\n").trim()),
+			textMax(1000),
+		),
+	}),
+	async (input) => {
+		const { number, revision } = await writeWorkPerformed(input);
+		await getMyOrder(number).refresh();
+		return revision;
+	},
+);
+
 const completeFields = v.object({
+	reviewedPhotos: v.optional(v.string()),
+	reviewedWork: v.optional(hiddenInt({ min: 0 })),
 	...signedMailFields,
 	signerName: omittableText(200),
 	signature: optionalSignature(),
@@ -296,13 +347,19 @@ export const completeWork = forEngineers.form(
 			}),
 		),
 	),
-	async ({ id, signoff, seenEngineer, ...mail }, issue) => {
+	async ({ id, signoff, seenEngineer, reviewedWork, reviewedPhotos, ...mail }, issue) => {
 		// A rename can reach the server before the live update reaches the phone.
 		if (seenEngineer !== undefined && seenEngineer !== (await currentEngineer()).name.trim()) {
 			await getCurrentUser().refresh();
 			invalid(issue.engineerSignature(m.portal_engineer_name_changed()));
 		}
-		const { number, delivered } = await completeJob(id, signoff, mail);
+		const { number, delivered } = await completeJob(
+			id,
+			signoff,
+			mail,
+			reviewedWork,
+			reviewedPhotos,
+		);
 		refreshMyOrder(number);
 		return delivered;
 	},

@@ -1,0 +1,1 @@
+ALTER TABLE `order_request` ADD `follow_up` text;

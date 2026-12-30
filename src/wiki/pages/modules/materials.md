@@ -17,6 +17,10 @@ covers: [module:materials]
 Materials is the catalogue of parts and consumables, with a price and a stock level each, and the
 link between them and the orders that use them. Its sidebar entry sits after Engineers.
 
+When you choose **Create report** in the engineer portal, only select quantities you actually used. An item on the order may still be a reservation. The preview includes no prices and changes neither stock nor the materials on the order.
+
+The engineer portal checks the saved lines again before changing stock. If a colleague changed them while you were editing, review your changes before choosing **Discard my changes and load saved lines**. Reapply any changes you still need.
+
 ## What it adds
 
 - **A catalogue.** Each material has an article number (SKU), a name, a unit (pieces, metres,
@@ -39,9 +43,19 @@ link between them and the orders that use them. Its sidebar entry sits after Eng
   hold none. Scheduling takes the stock, cancelling gives it back, and deleting the order gives back
   what it took. When there is not enough, the change is refused with a message such as "Only 3 pcs
   of ... in stock", at the line in the form.
-- **In the field.** On the engineer portal's order page, the engineer records the materials they
-  used. They come out of stock. They find a material by typing words of its name or its number, with
-  what's in their own van first.
+- **In the field.** Search by name or number. An exact number comes first, then parts in your van.
+  Before you type, you may see up to three available parts for this job. A rejected checklist point
+  can suggest the matching component on that unit and repair parts linked in the Parts Shop.
+  On jobs with several units, the serial number identifies the unit. On a single-unit job, you
+  can also see other linked components. **In your van** means you have it with you. Suggestions
+  appear only in the picker and stay out of the work record. Pick a part,
+  check the quantity and place, then save to take it from stock.
+- **Scan a material.** The office can enter the supplier barcode on the material, including leading
+  zeros. Engineers can scan that code or the SKU from the search box. Images stay on the device.
+  One match takes you to the quantity. For a shared code, choose from the matching materials. If the
+  code is unknown or the camera is unavailable, switch to typing. Scanning the same line twice keeps
+  its quantity. Stock changes only when you save.
+- **Read nameplate.** In the iOS app, tap the text scanner beside the barcode scanner. Take a temporary photo or pick one from the library. Your device looks for matching article numbers. Check partial numbers and the difference between O and zero. Open a match in the ordinary list and choose the material there. Cancel clears the lookup. The app never uploads this image.
 - **Parts outside the catalogue.** A part you don't keep, such as a bolt bought on the way, goes on the
   order by name, with a quantity and a unit. The engineer adds it from the same search and sees no
   price. The office adds the price on the order's page, where it can also add such a part itself. The

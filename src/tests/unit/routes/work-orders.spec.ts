@@ -78,6 +78,7 @@ describe("an order's work order as a PDF", () => {
 			expect(text).toContain(part);
 		}
 		expect(text).toContain("Not signed: Nobody was there");
+		expect(text).not.toContain("Work performed");
 		expect(text).not.toContain("€");
 	});
 

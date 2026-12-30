@@ -6,6 +6,7 @@
 export * from "./auth.schema.ts";
 export * from "./schema/customers.ts";
 export * from "./schema/customer-manager.ts";
+export * from "./schema/depots.ts";
 export * from "./schema/engineers.ts";
 export * from "./schema/equipment.ts";
 export * from "./schema/infra.ts";

@@ -6,14 +6,14 @@
  * also by a tampered id: another customer's contact, an engineer the order isn't theirs, another
  * tenant.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, test, vi } from "vite-plus/test";
 
 import { getPortalUnitTimeline, getUnitTimeline } from "#lib/equipment/timeline/timeline.remote.ts";
 import { getOrder } from "#lib/orders/order.remote.ts";
-import { addPhotos, deletePhoto } from "#lib/orders/photos.remote.ts";
+import { addPhotos, assignPhoto, deletePhoto } from "#lib/orders/photos.remote.ts";
 import {
 	getPortalOrder,
 	reportBreakdown,
@@ -33,6 +33,7 @@ import {
 	south,
 	submit,
 	value,
+	withoutModule,
 } from "#unit/lib/server/harness/index.ts";
 
 const settings = await vi.hoisted(async () => {
@@ -291,5 +292,153 @@ describe("deleting photos", () => {
 		const [reported] = photos;
 		expect(await remove(riedel, reported.id)).toMatchObject({ status: 200 });
 		expect((await photosOfOrder()).map((photo) => photo.id)).not.toContain(reported.id);
+	});
+});
+
+describe("an engineer's photo context", () => {
+	const mine = () => as(lev, () => data(getMyOrder, order.number));
+	const atUnit = async () => ({
+		unitId: String(order.unitId),
+		siteId: String(await value("select site_id from equipment where id=?", [order.unitId])),
+	});
+	const upload = (context: Record<string, string | boolean>) =>
+		as(lev, () =>
+			submit(addPhotos, {
+				id: String(order.id),
+				photos: [jpeg()],
+				...context,
+			}),
+		);
+
+	test("a tampered unit, removed point or stale session rolls back the file and row", async () => {
+		const before = await photosOfOrder();
+		const files = () =>
+			readdirSync(settings.photosFolder, { recursive: true }).filter((key) =>
+				String(key).endsWith(".jpg"),
+			);
+		const stored = files();
+		const source = await atUnit();
+		const foreign = await value("select id from equipment where organization_id=? limit 1", [
+			organizationId("north"),
+		]);
+		for (const context of [
+			{ ...source, unitId: String(foreign) },
+			{ ...source, pointId: "9999999" },
+			{ ...source, siteId: "9999999" },
+			{ ...source, owner: "previous-user" },
+		]) {
+			expect((await upload(context)).status).toBe(400);
+		}
+		expect(await photosOfOrder()).toEqual(before);
+		expect(files()).toEqual(stored);
+	});
+
+	test("a phase is private until a caption is chosen, and unpairing preserves the approved caption and file", async () => {
+		const source = await atUnit();
+		expect((await upload({ ...source, phase: "before" })).status).toBe(200);
+		const photo = (await mine()).photos.at(-1)!;
+		const customer = async () =>
+			(await as(riedel, () => data(getPortalOrder, order.number))).order.photos.find(
+				(p) => p.id === photo.id,
+			);
+		expect(await customer()).not.toHaveProperty("caption");
+		const stored = await photosOfOrder();
+		const serial = await value<string>("select serial_number from equipment where id=?", [
+			order.unitId,
+		]);
+		const caption = serial + " before the work";
+		for (const phase of ["before", ""]) {
+			const shown = (await mine()).photos.find((p) => p.id === photo.id)!;
+			expect(
+				(
+					await as(lev, () =>
+						submit(assignPhoto, {
+							id: String(photo.id),
+							version: String(shown.version),
+							orderId: String(order.id),
+							...source,
+							phase,
+							caption,
+						}),
+					)
+				).status,
+			).toBe(200);
+			expect((await customer())?.caption).toBe(caption);
+			expect(await photosOfOrder()).toEqual(stored);
+		}
+		expect((await mine()).photos.at(-1)).not.toHaveProperty("phase");
+		expect((await remove(lev, photo.id)).status).toBe(200);
+	});
+
+	test("keeps one file, validates the point again and changes just one photo", async () => {
+		const source = await atUnit();
+		const checklist = await value<number>(
+			`insert into checklist(organization_id,order_id,equipment_id,template_id,name,validity_months,kind)
+        select organization_id,?,?,id,'Inspection',12,'inspection' from checklist_template where organization_id=? limit 1 returning id`,
+			[order.id, order.unitId, shltrId],
+		);
+		const pointId = await value<number>(
+			`insert into checklist_result(organization_id,checklist_id,text,position)
+        values(?,?,'Private point',0) returning id`,
+			[shltrId, checklist],
+		);
+		const before = {
+			...source,
+			pointId: String(pointId),
+			phase: "before",
+			caption: "Replaced wheel",
+		};
+		expect((await upload(before)).status).toBe(200);
+		expect((await upload({ ...source, phase: "after", internal: true })).status).toBe(200);
+		const first = await mine();
+		const photo = first.photos.at(-1)!;
+		const internal = first.internalPhotos.at(-1)!;
+		expect(photo).toMatchObject({ unitId: order.unitId, phase: "before", caption: before.caption });
+		expect(first.photoPoints).toContainEqual({
+			id: pointId,
+			text: "Private point",
+			unitId: order.unitId,
+			photoIds: [photo.id],
+		});
+		expect(internal).toMatchObject({ unitId: order.unitId, phase: "after", internal: true });
+		const office = await as(shltr.member, () => data(getOrder, order.number));
+		expect(office.photos.find((p) => p.id === photo.id)?.point).toEqual({
+			id: pointId,
+			text: "Private point",
+		});
+		const keys = await photosOfOrder();
+		const portal = await as(riedel, () => data(getPortalOrder, order.number));
+		expect(portal.order.photos.map((p) => p.id)).not.toContain(internal.id);
+		expect(JSON.stringify(portal)).not.toContain("Private point");
+		const assign = (actor: Actor, context: Record<string, string | boolean>) =>
+			as(actor, () =>
+				submit(assignPhoto, {
+					id: String(photo.id),
+					version: String(photo.version),
+					orderId: String(order.id),
+					...context,
+				}),
+			);
+		await withoutModule("shltr", "checklists", async () => {
+			expect((await mine()).photoPoints).toEqual([]);
+			expect((await assign(lev, before)).status).toBe(400);
+		});
+		expect((await assign(north.engineer, before)).status).toBe(404);
+		await setOrder({ engineerId: otherEngineerId });
+		try {
+			expect((await assign(lev, before)).status).toBe(404);
+		} finally {
+			await setOrder({ engineerId: levId });
+		}
+		await rows("delete from checklist_result where id=?", [pointId]);
+		expect((await assign(lev, before)).status).toBe(400);
+		expect((await assign(lev, { phase: "after" })).status).toBe(200);
+		expect((await assign(lev, source)).status).toBe(400);
+		expect(await photosOfOrder()).toEqual(keys);
+		const moved = await mine();
+		expect(moved.photos.at(-1)).not.toHaveProperty("unitId");
+		expect(moved.internalPhotos.at(-1)).toEqual(internal);
+		expect((await remove(lev, photo.id)).status).toBe(200);
+		expect((await mine()).internalPhotos.at(-1)).toEqual(internal);
 	});
 });

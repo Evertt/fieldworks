@@ -16,6 +16,7 @@
 	import PhoneControls from "../../phone-controls.svelte";
 	import type { LayoutProps } from "./$types";
 	import { watchFieldChanges } from "./my/engineer.remote.ts";
+	import { provideTravel } from "./my/travel-assistance.svelte.ts";
 	import NoteOutbox from "./note-outbox.svelte";
 	import NotificationBell from "./notification-bell.svelte";
 	import { getMyUnreadNotifications } from "./notifications.remote.ts";
@@ -25,6 +26,8 @@
 
 	// One feed of the changes to the engineer's orders and units for the tab, which their cards follow.
 	provideChangeFeed(watchFieldChanges);
+	const account = getCurrentUser();
+	provideTravel(() => account.current?.noteOwner);
 
 	// The bell's count, kept here while the pages, each with an app bar and its bell, change.
 	const unread = getMyUnreadNotifications();
@@ -36,7 +39,7 @@
 
 	// The engineer by their name as the tenant knows them (their record's).
 	const [me, , viewAs, tenantModules] = $derived(
-		await Promise.all([getCurrentUser(), orderTypes, getViewAs(), getTenantModules()]),
+		await Promise.all([account, orderTypes, getViewAs(), getTenantModules()]),
 	);
 </script>
 

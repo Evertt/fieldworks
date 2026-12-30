@@ -1,6 +1,6 @@
 ---
 title: The service report
-summary: The signed work order a customer keeps of a finished job. It’s a PDF, attached to the mail the customer gets.
+summary: The signed work order a customer keeps of a finished job. Who gets the PDF and who gets a portal link?
 section: orders
 order: 5
 status: built
@@ -20,8 +20,7 @@ doubles as the service report. Every completed order has one as a PDF.
 
 ## The PDF
 
-The engineer chooses at completion who gets the work order by email; the PDF is attached, so the
-customer needs no account. The office can mail it again from the order's page, also for an order it
+The engineer chooses at completion who gets the work order by email. The office can mail it again from the order's page, also for an order it
 completed itself. If the order or the customer’s address changed after the page was opened, the app
 asks to look again first, because a sent mail can’t be taken back. **Work order (PDF)** opens it on the order's page in the office, in the engineer
 portal and in the customer portal. It holds:
@@ -34,7 +33,13 @@ portal and in the customer portal. It holds:
 
 It's made when someone opens or mails it, from the order as it is then. A copy isn't kept, so after
 a correction the office can send a new one. A contact opens only their finished orders, with only the
-units at their sites. The mailed PDF shows all the order's units.
+units at their sites. For a single site, the engineer can also send a PDF to someone without an account. When several sites are involved, only an active contact with access to all of them gets the full PDF. A separate meeting site counts too.
+
+When an engineer fills in **Work performed**, the same text appears on the printout, in the PDF and in the attachment. Contacts limited to some of the sites on the order never see this section. Private notes stay with the office and engineers.
+
+**Create report** prepares the text before signing using the description and your account of the work. Completed checklists can add results and customer advice. You choose which saved material quantities to include. Only the text you save becomes part of the shared report. The preview stays on screen and no model receives the data. A later change to a quantity updates the materials on the PDF. Check the report text separately because the app never rewrites it.
+
+Each recipient gets a separate email. Anyone ineligible for the PDF gets only a portal link. Signing in shows just the details they can see. The link grants no access. Resending checks each recipient again.
 
 ## The page to print
 
@@ -82,7 +87,7 @@ units shown. It draws with `pdfSheet()`, which invoices use too, so it needs no 
 - <SourceLink path="src/lib/orders/server/work-order-pdf.ts" line={26}><code>workOrderPdf()</code></SourceLink>
 - <SourceLink path="src/lib/server/pdf.ts" line={49}><code>pdfSheet()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/server/work-order.ts" line={21}><code>loadWorkOrder()</code></SourceLink>
-- <SourceLink path="src/lib/orders/server/work-record.ts" line={184}><code>printedWorkOrder()</code></SourceLink>
+- <SourceLink path="src/lib/orders/server/work-record.ts" line={202}><code>printedWorkOrder()</code></SourceLink>
 - <SourceLink path="src/modules/checklists/detail/work-order.svelte">the printed page</SourceLink>
 
 <DocsPointer doc="docs/agents/orders.md" section="The work record" />

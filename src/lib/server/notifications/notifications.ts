@@ -9,7 +9,19 @@
  * engineer's orders through `engineerActivity()`) and the customer portal's (`forCustomers`, whose
  * rules read the contact's orders through `customerActivity()`) share these.
  */
-import { and, desc, eq, gt, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import {
+	and,
+	desc,
+	eq,
+	getTableColumns,
+	gt,
+	gte,
+	isNotNull,
+	isNull,
+	ne,
+	or,
+	sql,
+} from "drizzle-orm";
 
 import {
 	type CustomerActivity,
@@ -27,6 +39,7 @@ import {
 	engineerActivity,
 	idInTenant,
 	inTenant,
+	wholeOrder,
 } from "#lib/server/auth/index.ts";
 import { db } from "#lib/server/db/index.ts";
 import { inList, literal } from "#lib/server/db/parameters.ts";
@@ -193,7 +206,10 @@ const customerFields = ["status", "scheduledFor"];
  * when it's planned for (no prices, engineers or notes), and its note only when it's a rejection's
  * reason, which the portal shows them anyway.
  */
-function asCustomerReads(row: typeof activity.$inferSelect): typeof activity.$inferSelect {
+function asCustomerReads(
+	row: typeof activity.$inferSelect,
+	whole: boolean,
+): typeof activity.$inferSelect {
 	const changes = row.changes
 		? Object.fromEntries(
 				Object.entries(row.changes).filter(([field]) => customerFields.includes(field)),
@@ -204,7 +220,7 @@ function asCustomerReads(row: typeof activity.$inferSelect): typeof activity.$in
 		userId: null,
 		userName: currentTenant().name,
 		changes,
-		note: row.action === "rejected" ? row.note : null,
+		note: whole && row.action === "rejected" ? row.note : null,
 	};
 }
 
@@ -231,8 +247,9 @@ export async function presentNotifications(
 	found: { id: number; category: NotificationCategory }[],
 ): Promise<Omit<NotificationEntry, "unread">[]> {
 	if (!found.length) return [];
+	const access = audience === "customer" ? await currentCustomer() : undefined;
 	const rows = await db
-		.select()
+		.select({ ...getTableColumns(activity), whole: wholeOrder(access, activity.subjectId) })
 		.from(activity)
 		.where(
 			and(
@@ -245,7 +262,9 @@ export async function presentNotifications(
 		)
 		.orderBy(desc(activity.id));
 	const categories = new Map(found.map((each) => [each.id, each.category]));
-	const entries = await present(audience === "customer" ? rows.map(asCustomerReads) : rows);
+	const entries = await present(
+		rows.map(({ whole, ...row }) => (access ? asCustomerReads(row, whole) : row)),
+	);
 	return entries.map((entry) => ({ ...entry, category: categories.get(entry.id)! }));
 }
 

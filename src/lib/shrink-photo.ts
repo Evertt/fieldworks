@@ -1,10 +1,11 @@
 /**
- * Shrinks a photo of a defect in the browser before its form sends it (the office's condition, the
- * engineer's rejected point), as the customer portal's report does: its longest side to
+ * Shrinks a photo in the browser before a form sends it (an order's, a defect's): its longest side to
  * `PHOTO_LONGEST_SIDE` (never larger than it was), as a JPEG, so a phone's photo of several MB is a
  * few hundred KB. Turned as the camera held it (its EXIF orientation), since the JPEG keeps none.
  */
-import { PHOTO_LONGEST_SIDE } from "../photos.ts";
+
+/** In pixels. */
+const PHOTO_LONGEST_SIDE = 1600;
 
 /** How much a shrunk photo's JPEG keeps: enough to read a type plate. */
 const QUALITY = 0.82;
