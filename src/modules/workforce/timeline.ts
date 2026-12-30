@@ -1,6 +1,7 @@
-import { dayOf, getTimeZone } from "#lib/dates.ts";
+import { dayOf } from "#lib/dates.ts";
 import { MAX_WORK_MINUTES, minutesBetween } from "#lib/orders/index.ts";
 
+import { clock, interval } from "./model.ts";
 import type { Worker, Leg, Entry } from "./week.ts";
 
 export type WorkDay = Worker["days"][number];
@@ -23,22 +24,6 @@ export interface TimelineRow {
 	key: string;
 	item: Item;
 	time?: Interval;
-}
-
-const clock = (instant: Temporal.Instant) =>
-	instant.toZonedDateTimeISO(getTimeZone()).toPlainTime().toString({ smallestUnit: "minute" });
-function interval(
-	day: Temporal.PlainDate,
-	start: string | null,
-	end: string | null,
-): Interval | undefined {
-	if (!start || !end) return;
-	const timeZone = getTimeZone();
-	const from = day.toZonedDateTime({ timeZone, plainTime: start }).toInstant();
-	const to = (end < start ? day.add({ days: 1 }) : day)
-		.toZonedDateTime({ timeZone, plainTime: end })
-		.toInstant();
-	return { start, end, from, to };
 }
 
 function actualTime(actual: Leg["actual"] | Retained): Interval | undefined {

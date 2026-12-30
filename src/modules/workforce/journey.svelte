@@ -5,9 +5,9 @@
 	import NumberField from "#lib/components/form/number-field.svelte";
 	import { ShownRecord } from "#lib/components/form/shown-record.svelte.ts";
 	import TextField from "#lib/components/form/text-field.svelte";
-	import { getTimeZone } from "#lib/dates.ts";
 	import { formatKilometres, formatMinutes } from "#lib/i18n/index.ts";
 
+	import { clock } from "./model.ts";
 	import type { Leg } from "./week.ts";
 	import { confirmJourney, deleteJourney } from "./workforce.remote.ts";
 
@@ -46,8 +46,6 @@
 	}
 	const figures = (minutes: number, distance: number) =>
 		formatMinutes(minutes) + " · " + formatKilometres(distance);
-	const clock = (instant?: Temporal.Instant | null) =>
-		instant?.toZonedDateTimeISO(getTimeZone()).toPlainTime().toString({ smallestUnit: "minute" });
 	const company = $derived(record.actual?.companyMinutes != null);
 	const reset = $derived(
 		removing.record?.companyMinutes != null ? m.workforce_company_reset() : m.workforce_reset(),
@@ -118,13 +116,13 @@
 								field={form.fields.start}
 								label={m.workforce_start()}
 								type="time"
-								value={clock(record.actual?.startedAt)}
+								value={record.actual?.startedAt && clock(record.actual.startedAt)}
 							/>
 							<TextField
 								field={form.fields.end}
 								label={m.workforce_end()}
 								type="time"
-								value={clock(record.actual?.endedAt)}
+								value={record.actual?.endedAt && clock(record.actual.endedAt)}
 							/>
 						</div>
 					{/if}

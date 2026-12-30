@@ -1,7 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import * as v from "valibot";
 
-import { getTimeZone } from "#lib/dates.ts";
 import { formatDate } from "#lib/i18n/index.ts";
 import type { CompanyTravelDestination, RecordCompanyLeg } from "#lib/orders/extensions.ts";
 import {
@@ -28,6 +27,7 @@ import { deleteAndLog, orNotFound } from "#lib/server/records.ts";
 import { Refused } from "#lib/server/refused.ts";
 import { saveAndLog } from "#lib/server/save.ts";
 
+import { interval } from "../model.ts";
 import { workforceJourney as journey } from "./schema.ts";
 
 /** An engineer has one company leg per order, day and previous stop. */
@@ -177,13 +177,9 @@ function measures({ skip, minutes, distance, day, start, end }: Input) {
 	if (skip)
 		return { minutes: 0, distance: 0, startedAt: null, endedAt: null, source: "skipped" } as const;
 	if (!!start !== !!end) throw new Refused(m.workforce_journey_times());
-	const timeZone = getTimeZone();
-	const startedAt = start ? day.toZonedDateTime({ timeZone, plainTime: start }).toInstant() : null;
-	const endedAt = end
-		? (start && end < start ? day.add({ days: 1 }) : day)
-				.toZonedDateTime({ timeZone, plainTime: end })
-				.toInstant()
-		: null;
+	const time = interval(day, start, end);
+	const startedAt = time?.from ?? null;
+	const endedAt = time?.to ?? null;
 	if (startedAt && endedAt) {
 		const elapsed = startedAt.until(endedAt).total("minutes");
 		if (elapsed <= 0 || elapsed > 1440 || (minutes !== null && minutes !== elapsed))

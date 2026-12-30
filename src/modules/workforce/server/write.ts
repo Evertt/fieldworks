@@ -37,13 +37,13 @@ import { saveAndLog } from "#lib/server/save.ts";
 import { dailyMinutes, defaults, workingDays } from "../leave.ts";
 import { absence, compare, covers, duration } from "../model.ts";
 import { timeline } from "../timeline.ts";
-import { sheet } from "./read.ts";
 import {
 	workforceAbsence as away,
 	workforceTime as time,
 	workforceOption as option,
 	workforceContract as contract,
 } from "./schema.ts";
+import { sheet } from "./sheet.ts";
 const flag = () => v.optional(v.boolean(), false);
 const optional = () => v.optional(optionalId(), "");
 const bounded = (max: number) => v.optional(wholeIn({ max }), 0);

@@ -6,7 +6,8 @@ import { viewerAs } from "#lib/server/access/viewer.ts";
 
 import { forEngineers, query, managers } from "./remote-functions.ts";
 import { journeySchema, saveJourney, removeJourney } from "./server/journeys.ts";
-import { sheet, settings, week, month } from "./server/read.ts";
+import { settings, week, month } from "./server/read.ts";
+import { sheet } from "./server/sheet.ts";
 import {
 	absenceSchema,
 	optionSchema,
