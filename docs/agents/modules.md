@@ -170,7 +170,7 @@ makes or works with, which a tenant can't hide while it's on: a module that call
 declares every type it names, which `src/tests/unit/modules/order-types.spec.ts` checks),
 `orderStatuses` (the statuses only it gives an order, e.g. invoicing's `invoiced`: a step on the order's
 page only while it's on), `liveTypes` (types it announces for its live pages but never logs, e.g. energy's readings), and
-`portal` (below); it is in every tenant's bundle, so it imports only messages, icons, types,
+`customer` and `engineer` (its entries in the two portals, below); it is in every tenant's bundle, so it imports only messages, icons, types,
 `import()` loaders and its own small scripts),
 `server/` (`index.ts` with `defineServerModule()`, `schema.ts`, `seed.ts` with `defineSeed()`, which inserts with `insertRows()` and numbers its rows after
 the tenants' before with the context's `ids.claim()`, and needs no clearing: deleting the
@@ -262,7 +262,7 @@ migration committed.
   the organization's settings page links to while it's on (with its sub-pages under `settings/`,
   e.g. checklists' templates at `settings/[id]`); `routes/(app)/new/+page.svelte` its page to make
   one, which the office's search offers by the manifest's `create: { label }` (the generator asks
-  for both or neither); `routes/(customer)/portal/+page.svelte` its page in
+  for both or neither); `routes/(mobile)/(customer)/portal/+page.svelte` its page in
   the customer portal. Every member reads a module's settings page; only managers change what's on
   it. The page is a `<ModuleSettingsPage module title description>` (`#lib/modules/settings/`):
   the form for managers (`form` with the `fields` snippet; it asks `canManage()`), the `details` (`DetailItem`s) for the
@@ -333,16 +333,18 @@ src/tests/e2e/skeletons.repro.test.ts`; it counts page errors, and the race need
   `NODE_ENV` in `global-setup.ts`). To feel a slow database by hand,
   `DEV_REMOTE_DELAY_MS=<ms> pnpm dev` holds up each remote function call (`delayRemoteCalls` in
   `src/hooks.server.ts`).
-- **The office's search** (Ctrl+K, `src/routes/(app)/search.svelte`): a module's records join it with
+- **The office's search** (Ctrl+K, `src/routes/office/search.svelte`): a module's records join it with
   `contribute(searchSources, () => [contractSearch()])`, a `SearchSource`
   (`#lib/search/extensions.ts`: `section`, `subject`, `list`, `records`): the sidebar entry they're under, their type in the activity log
   (whose `href` opens one by `records.value`), their list's definition (for "All results") and a
   `RecordSource` that finds what the list's own search box does: `listRecords(xSql(), …)` for a
   server list, and `customersRecords(table)` for a customer's numbered records. Its section and its `create` page
   are found by themselves (`office-nav.ts`).
-- **The customer portal** (`src/routes/(customer)/portal`, for customers' contacts, see
+- **Portal slots** keep their existing IDs. The generator maps `src/lib/shells/engineer/extensions.ts`
+  to the `portal` slot owner and `src/lib/shells/customer/extensions.ts` to `client`.
+- **The customer portal** (`src/routes/(mobile)/(customer)/portal`, for customers' contacts, see
   `docs/agents/tenancy.md`): a module adds to its pages through the slots in
-  `src/lib/client/extensions.ts`, `client.home` (the home page, after the open orders: the condition
+  `src/lib/shells/customer/extensions.ts`, `client.home` (the home page, after the open orders: the condition
   module's units needing attention), `client.order` (`{ number }`, an order's page: checklists'
   results and the work order to print) and the unit's page (`{ serialNumber }`, what scanning its QR
   code opens), whose parts go by what they show: `client.unit.badges` (a badge beside its status:
@@ -351,14 +353,14 @@ src/tests/e2e/skeletons.repro.test.ts`; it counts page errors, and the race need
   button and links: checklists' completed inspections). `<ExtensionSlot notice="inline">` makes a
   failed badge or fact a line of text rather than a card. Their components read through the module's set for customers,
   `moduleRemote(id, "customer")`, whose handlers scope every query with `currentCustomer()` and the
-  helpers of `#lib/server/auth/customer.ts` (checklists', condition's and maintenance's `client/`
+  helpers of `#lib/server/auth/customer.ts` (checklists', condition's and maintenance's `customer/`
   folders are the examples). A module's own pages in the portal are its routes in the `(customer)` group:
-  `routes/(customer)/<rest>` is the route `/(customer)/(modules)/<id>/<rest>`, at `/<id>/<rest>`, in
+  `routes/(mobile)/(customer)/<rest>` is the route `/(mobile)/(customer)/(modules)/<id>/<rest>`, at `/<id>/<rest>`, in
   the portal's shell and guarded like any module route (checklists'
-  `routes/(customer)/portal/work-orders/[number]`, the printable work order; mind that a path that
-  is also one of the module's `(app)` routes collides). Its `routes/(customer)/portal/+page.svelte`
+  `routes/(mobile)/(customer)/portal/work-orders/[number]`, the printable work order; mind that a path that
+  is also one of the module's `(app)` routes collides). Its `routes/(mobile)/(customer)/portal/+page.svelte`
   is in the portal's navigation, after the portal's own entries, for the tenants that have the
-  module, with the manifest's `portal: { label, icon }` (the generator asks a module for both or
+  module, with the manifest's `customer: { label, icon }` (the generator asks a module for both or
   neither): that's where the partner programme's bonus and wallet and a parts
   shop are (`/partner-programme/portal`, `/parts-shop/portal`). Use remote queries there: a module's server files (`+page.server.ts`, endpoints) are
   guarded by `requireModule()`, which refuses customers' contacts.
@@ -497,7 +499,7 @@ the portal, `slots/checklists.field.rejected/`; the conditions a completed check
 and its components, its rejected points their defects, `checklists.completed`). Its conditions are
 on NEN 2767's scale (1–6, the worst defect wins), its tables in one file, `nen2767.ts`; a defect's
 photos are served by a route in the engineer portal's group, which the office's shell owns too
-(`routes/(field)/photos/[id]/+server.ts`; `guarded()` lets any role through in a portal's group,
+(`routes/(mobile)/(engineer)/photos/[id]/+server.ts`; `guarded()` lets any role through in a portal's group,
 the handler asking the access registry). Its seed
 reads the tables of the modules it enhances through the seed's transaction (`tx.query`), and comes
 `after` materials (`ModuleSeed.after`). Checklists and condition enhance each other: each adds to
@@ -519,7 +521,7 @@ events (`routes/(api)/ingest/+server.ts`, the format in its `docs/ingest.md`, ch
 key and raised as the system (`server/evaluate.ts`), figures aggregated in SQL per period and
 worked out with the pure rules of `model.ts` (`server/figures.ts`), an alert made into an order
 through `createOrders()` (`server/alerts.ts`), a printable report (print CSS), a read-only page in
-the customer portal (`routes/(customer)/portal/`, `client/`), a seam for a module that enhances
+the customer portal (`routes/(mobile)/(customer)/portal/`, `customer/`), a seam for a module that enhances
 it (`api/extensions.ts`, `energy.door`), a simulator that shares the seed's simulation
 (`node src/modules/energy/server/simulator.ts`) and a module's part in the demo's simulation
 (`simulation.run`, `server/live-simulation.ts`: each tick posts the intervals since the latest
@@ -588,10 +590,10 @@ slot options (order, roles), `settings.cards`, and a save hook for other records
 
 ## Workforce
 
-An engineer's page of a module is `routes/(field)/my/+page.svelte`, with the manifest's
-`field: { label, icon }`: a tab at the foot of the engineer portal, for the tenants that have the
+An engineer's page of a module is `routes/(mobile)/(engineer)/my/+page.svelte`, with the manifest's
+`engineer: { label, icon }`: a tab at the foot of the engineer portal, for the tenants that have the
 module (the generator asks a module for both or neither). A tab is narrow, so its label is a word.
-The page is one the mobile build includes through the generated field route group.
+The page is one the mobile build includes through the generated engineer route group.
 Use `moduleRemote(id, "engineer")` for all of its reads and writes. The engineer feed passes
 changes through the access registry. A notification rule can match `engineer.ownPart` for
 a subject logged with that engineer as parent.

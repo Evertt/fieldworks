@@ -16,7 +16,7 @@ helpers are in `src/lib/server/auth/session.ts`:
   call, so the handler doesn't check again: it reads what the gate admitted with `currentTenant()`
   (`organizationId`, `roles`, `modules`, `user`), `currentUser()`, `await currentEngineer()` or
   `await currentCustomer()`.
-- **Field engineers** (the role `engineer`) use the engineer portal (`(field)/my`, `forEngineers`, and
+- **Field engineers** (the role `engineer`) use the engineer portal (`(mobile)/(engineer)/my`, `forEngineers`, and
   a module's `moduleRemote(id, "engineer")`). `requireEngineer()` (the gate) finds the engineer
   record linked to their account once per request; `await currentEngineer()` answers it without
   its id. The orders they reach are the tenant's assigned to them, through the helpers in
@@ -118,7 +118,9 @@ extends it (`StockShortage`, `OrderStockShortage`, an integration feed's `Ingest
 `{ problem }`/`{ problems }` unions, take the form's `issue`, or call `invalid()`; `invalid()` is
 only for a remote form handler refusing its own field with `issue.x(...)`, which types the field.
 A check that collects data for its caller (a hook's answer, `saveOrderMaterials()`) may return problems,
-which the caller throws.
+which the caller throws. better-auth's organization endpoints run through
+`asUser((headers) => auth.api.…, m.x)` (`#lib/server/auth/index.ts`), which turns what they refuse
+into a `Refused`, with `m.x` for a refusal without a message.
 
 **Remote files hold no transactions.** A `*.remote.ts` file is the gate and the refreshes: it
 reads its input, calls a service in the section's `server/` (`saveContract()`,

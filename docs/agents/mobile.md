@@ -4,9 +4,9 @@ Read before you change `src-tauri/`, `src/mobile/`, or a `*.remote.ts` or file r
 page calls: the engineer and customer portals', the planner's, and the office's and its modules'.
 
 A test app (Tauri 2) of the engineer portal, the customer portal, the planner's pages for a phone
-(`src/routes/(planner)`) and, under their More tab, the office's: who signs in decides which one opens
-(`getAppHome`). Its pages are in the app itself: a static build of `src/routes/(field)`,
-`src/routes/(customer)`, `src/routes/(planner)`, `src/routes/(app)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
+(`src/routes/(mobile)/(planner)`) and, under their More tab, the office's: who signs in decides which one opens
+(`getAppHome`). Its pages are in the app itself: a static build of `src/routes/(mobile)/(engineer)`,
+`src/routes/(mobile)/(customer)`, `src/routes/(mobile)/(planner)`, `src/routes/(app)` and `/login` (`pnpm build:mobile`, `ADAPTER=mobile` in `vite.config.ts`), not the
 hosted site in a webview. The data is the server's, through the same remote functions.
 
 ## How it works
@@ -45,13 +45,17 @@ hosted site in a webview. The data is the server's, through the same remote func
 Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte`, `app-bars.svelte` and `app-motion.svelte`, from the root layout);
 `<html>` has `data-app="ios"` or `"android"`, which its styles key on.
 
-- **One header** on every page of the planner's, the engineer's and the office's: `routes/phone-header.svelte`
-  (the office's through `(app)/mobile-header.svelte`, without the sidebar, which the More tab stands in
-  for). A page under a tab's gives it its name and way back with `titlePhoneBar()`
-  (`#lib/components/phone-bar.svelte.ts`), as `<PageHeader>`, `<ToolbarBand>`, `<PageBanner>` and
-  `<PhoneHeading>` do. With `repeats` the name shows there once the page's own heading
-  (`{@attach barHeading()}`) has scrolled away. Its back arrow is `data-back="before"`: to the page one came
-  from, else to its `href`.
+- **One header** per page. The engineer, customer and planner layouts use `<PhoneShell>` in
+  `src/lib/shells/`. The full-screen QR scanner has its own heading and Close button. Other pages start with `<AppBar>`, a direct child of `main`, for its title,
+  optional subtitle, Back link and actions. The role layout provides the shared controls and keeps
+  their subscriptions alive as pages change. All three use `<TabBar>` with their own tabs.
+  Under More the office keeps the planner's tabs and uses `(app)/mobile-header.svelte` with
+  `<PhoneHeader>`. Office pages give it a title through `titlePhoneBar()`
+  (`#lib/components/phone-bar.svelte.ts`). Both headers mark Back with `data-back="before"`.
+  The installed app returns to the previous page in that tab, including a scanner or a page where
+  a notification was opened. On direct entry it follows the link's `href`, as a browser does.
+  Use `<PrintButton>` for printable sheets. The browser hides the bars in print and the installed
+  app omits the print button.
 - **Going back**: `src/mobile/stack.ts` keeps how deep each entry of the history is under its tab.
   On iOS a swipe from the left edge is the webview's own gesture (`src-tauri/src/swipe.rs`), on where
   there's a page to go back to and no dialog is open. WebKit keeps a picture of the page left only
@@ -84,8 +88,8 @@ Only the app has this (`src/mobile/app-navigation.svelte`, `app-touch.svelte`, `
   or photos, `my/[number]/+page.svelte`): the parts are all in the page, so they open at once and keep
   what was typed. Lead to them with `<PhoneRows>`, and put what the page is for in a `<FootAction>`.
 - **The look** is `src/lib/themes/native.css`: the theme's colours with the phone's bars, buttons,
-  corners and font. On iOS what floats is frosted; what's read never is. `<PhoneHeading>` puts the way back
-  and the number in the shell's header there (`#lib/components/phone-bar.svelte.ts`).
+  corners and font. On iOS the fixed app bar reserves its full height, including the subtitle,
+  even while compact. Sticky headings follow the visible height with `--app-bar-height`.
 - **No clipping around what's sticky**: in iOS's web view a `position: sticky` bar inside a box with both
   `overflow-x: clip` and `isolation: isolate` wobbles by some 2 points while one scrolls. The shells'
   `main` isolates, so nothing clips it.
@@ -103,6 +107,10 @@ An installed app calls the server with the ids, arguments and answers of the day
   fields only; for anything else, make a new function and keep the old one.
 - When that can't be: raise `APP_API` (`src/lib/mobile-app.ts`), release the app, and once everyone can
   have it raise `OLDEST_APP_API`. The server then refuses older apps, which ask for the update.
+
+The pre-release portal move replaced 69 remote paths. Build the developer app and its server
+together at API 2. A version 1 app gets the update prompt before it can call an old path,
+so it can keep queued notes for the new build.
 
 ## Building
 

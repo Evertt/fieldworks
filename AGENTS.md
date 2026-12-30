@@ -47,13 +47,21 @@ Vitest caches from the main checkout. They are separate copies, so worktrees can
   compose them.
 - **Optional modules** (a tenant can switch them off): everything in `src/modules/<id>/`. Core never
   imports a module.
-- **`src/routes`** holds `+` files, plus the files of the app shell, dashboard, auth pages,
-  engineer portal (`(field)/my`) and customer portal (`(customer)/portal`), which belong to no
-  domain.
-- **Generic code**: `src/lib/components/`, `activity/`, `auth/`, `i18n/`, `modules/`, `extensions/`,
-  `themes/`, `errors/`; server infrastructure in `src/lib/server/`. Any `server/` folder or `*.server.ts` is
+- **`src/routes`**: `(app)` is the office. `(mobile)` has the phone shells: the engineer portal
+  (`(engineer)/my`), the customer portal (`(customer)/portal`) and the planner (`(planner)/planner`,
+  the office's pages for a phone). `office/` has the navigation that the planner and the office share.
+  Routes of core domains and optional modules hold `+` files only; the app shell, dashboard, auth
+  pages and phone shells, which belong to no domain, may keep files of their own there.
+- **Shells**: `src/lib/shells/` has the shared phone chrome (`PhoneShell`, `AppBar`, `PhoneFrame`,
+  `TabBar`), and `engineer/` and `customer/` in it have each portal's extension points and shared
+  code. Work and job cards are orders' (`src/lib/orders/ui/`).
+- **Generic code**: in `src/lib/`, in a folder by subject (`components/`, `i18n/`, `errors/`, …);
+  server infrastructure in `src/lib/server/`. Any `server/` folder or `*.server.ts` is
   server-only: database code and secrets go there.
-- A file sits in the nearest folder that holds all its users; move it when its users move.
+- **Ownership first, then proximity**: find the domain, module or shell whose rules a file expresses,
+  then put it in the nearest folder there that holds all its users. Move it when its users move.
+- Review ownership when a route gains a fourth companion file. Review responsibilities around
+  200 lines of Svelte or 150 of TypeScript. Keep one concept together even when it runs longer.
 - Outside a domain, import it through its **barrels** (`#lib/orders/index.ts`, `components.ts`,
   `remotes.ts`, `server/index.ts`); inside, import siblings relatively.
 - Imports name the real extension: `.ts`, `.svelte.ts`, `.svelte`, and `.js` only for Paraglide's
