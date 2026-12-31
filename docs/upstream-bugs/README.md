@@ -6,6 +6,9 @@ that it still happens on the latest release and that nobody reported it meanwhil
 reproduction down to the smallest that still fails, and draft the issue (title, versions, steps,
 expected vs actual, the workaround we use).
 
+Four are fixed in the version we use: 1, 10, 12 and 20. They keep their number and a short note, because the code and
+the other entries refer to the numbers.
+
 The folders hold the reproduction material as it was left; it was written to run from a scratch
 folder, so adjust paths before running it. Nothing here is part of the app (not linted, tested or
 built).
@@ -14,24 +17,8 @@ Already reported: the `$effect.pending()` leak, https://github.com/sveltejs/svel
 
 ## 1. Svelte: hydration skips past a failed boundary inside an async block
 
-**Fixed in Svelte** (we're on 5.63.0, which has the same check): nothing to report. Our patch is gone.
-
-- **Versions:** svelte 5.57.1 and 5.57.2, with `experimental.async`.
-- **What happens:** a `<svelte:boundary>` with a `failed` snippet that fails during SSR (with a
-  `transformError`, as SvelteKit 3 always passes) is written behind a `<!--[?{json}-->` marker.
-  When that boundary sits inside an async block (one that depends on an awaited value),
-  hydration throws a `hydration_mismatch` and the page falls back to its error page.
-- **Cause:** `skip_nodes()` in `src/internal/client/dom/hydration.js` counts `[`, `[!` and `[<n>`
-  as openings but not `[?`, so it loses track of the depth and skips past the block's end.
-- **Fix (our patch):** `patches/svelte@5.57.1.patch` adds `data.startsWith(HYDRATION_START_FAILED)`
-  to that check. Registered in `pnpm-workspace.yaml`.
-- **Reproduction:** `svelte-hydration-failed-boundary/`: `run.mjs` compiles the components,
-  server-renders `App.svelte` (a list of boundaries in an async block, one of which throws) with
-  a `transformError`, then hydrates it in Chromium with Playwright and prints the console.
-  `APP=AppAsyncIf.svelte` etc. pick the variants; `AppSync*.svelte` (no async block) hydrate fine,
-  which narrows it to the async case.
-- **In the app:** a module's part of a core page that fails during SSR
-  (`src/lib/extensions/extension-slot.svelte`).
+**Fixed in Svelte**: nothing to report, and our patch is gone. On 5.57 a `<svelte:boundary>` that failed during SSR inside an
+async block made hydration throw a `hydration_mismatch`, and the page fell back to its error page.
 
 ## 2. Svelte: the tab freezes when a component in an `{#each}` awaits its own loader
 
@@ -201,40 +188,10 @@ Already reported: the `$effect.pending()` leak, https://github.com/sveltejs/svel
 
 ## 10. Svelte: a derived read while another batch is pending is computed anew on every read
 
-**Fixed in Svelte** (5.58.1 and 5.60.0, which no longer compute deriveds again and again while another
-batch is pending): nothing to report. Our patch is gone; the test below passes without it.
-
-- **Versions:** svelte 5.57.1 and 5.57.2 (same code), with `experimental.async`.
-- **What happens:** on the dashboard, resizing the window from below 768 px to 768 px or wider
-  (where the sidebar comes in) blocked the main thread for 7 s in a production build, 2–3 s per
-  layerchart chart. A resize that doesn't cross the breakpoint took ~70 ms.
-- **Cause:** while another batch is pending, `Batch.apply()` sets `batch_values` ("time
-  travelling"), and then `update_derived` (`reactivity/deriveds.js`) stores the derived's value in
-  `batch_values` but leaves the derived dirty, and `is_dirty` (`runtime.js`) doesn't look there:
-  every `get()` of it computes it again, and `is_dirty` computes every derived it depends on again,
-  so a derived graph is walked as a tree, without reuse. layerchart's chart state is a deep graph
-  of deriveds read through spread and rest props: 17 million derived computations in one flush,
-  against 5,000 for the same redraw without a pending batch. The pending batch: crossing the
-  breakpoint makes the sidebar's content anew (`sidebar.svelte` renders a sheet below it), whose
-  user menu awaits `getCurrentUser()`, a query nothing else had loaded, while the charts'
-  `bind:clientWidth` sets their width in a batch of its own. A preload fork (the pointer on a
-  link) did the same, twice over (two frozen flushes).
-- **Fix (our patch):** `patches/svelte@5.57.1.patch` keeps a set of "fresh" deriveds per
-  `batch_values` (`fresh_deriveds` in `reactivity/batch.js`): `update_derived` adds a connected
-  derived it computed there, `mark_reactions` and `remove_reaction` (disconnecting) take it out,
-  and `is_dirty` takes a fresh one as clean. Not in a fork, which has `fork_deriveds`. After it:
-  13,000 computations, the longest task ~120 ms.
-- **Reproduction:** `svelte-time-travel-derived-recompute/`: `repro.mjs` times the resize against a
-  preview build and, on a build instrumented by `instrument.py`, counts the derived computations
-  and records the pending batches (where they were made). For the issue: a component with a chain
-  of a dozen deriveds that each read the previous one twice, an `await` of a slow promise mounted
-  in a new `{#if}` branch, and a state change elsewhere in the same frame: the chain's
-  computations should grow as 2ⁿ (not tried yet).
-- **Maybe also** #5 (the freeze under a hydrating `pending` boundary) and the `$effect.pending()`
-  freeze on the dashboard: both had layerchart's deriveds in the stack while another batch was
-  pending. Worth checking with the patch before reporting those.
-- **Test:** `src/tests/e2e/dashboard.test.ts`, "redraw at once when the window grows wide enough
-  for the sidebar".
+**Fixed in Svelte** (5.58.1 and 5.60.0): nothing to report, and our patch is gone. On 5.57, making the dashboard's window
+wider than 768 px blocked the page for 7 seconds: while another batch was pending, a graph of deriveds was computed as a
+tree, without reuse. It may also have caused #5: check that one again before reporting it. The test is "redraw at once when
+the window grows wide enough for the sidebar" in `src/tests/e2e/dashboard.test.ts`.
 
 ## 11. Vitest: `fsModuleCache` overflows the stack reading back a module with a large source map
 
@@ -261,34 +218,9 @@ batch is pending): nothing to report. Our patch is gone; the test below passes w
 
 ## 12. Svelte: rebasing a fork leaves marks in its skipped branches, and the page stops updating
 
-**Fixed in Svelte** (its batches were rewritten in 5.58 to 5.62): nothing to report. Our patch is gone;
-the credit notes' test below passes without it.
-
-- **Versions:** svelte 5.57.1 and 5.57.2 (same code), with `experimental.async`; SvelteKit 3.0.0
-  with `experimental.forkPreloads`.
-- **What happens:** on a credit note's page, the pointer rested on the Activity card's "View all"
-  link, so SvelteKit preloaded `/activity` in a `fork()`, in which the credit note's page is a
-  skipped branch (the page the fork replaces). Issuing the credit note refreshed
-  `getCreditNote()`; the page showed it, then nothing on it updated any more: "Mark settled" and
-  "Void" didn't open their dialogs (their handlers ran, their effects didn't) until a reload.
-  The sidebar, outside the page, still worked.
-- **Cause:** when that batch committed, `Batch.#commit()` rebased the fork: it scheduled an effect
-  of the page in the fork (one that read both the fork's `params` and the refreshed query), and
-  `batch.#resolve()` marked the path from it to the root (clearing `CLEAN` on the branches on the
-  way). `batch.#traverse()` puts those marks back as it goes, but doesn't enter the batch's
-  skipped branches, so the marks inside the page's branch stayed. Every later batch's `#resolve()`
-  then met a marked branch, took its root as already collected ("covered"), and ran nothing under
-  it: 10 effects scheduled by the click, 0 run. `#process()` resets a deferred batch's skipped
-  branches after its traversal (`reset_branch`); the rebase didn't.
-- **Fix (our patch):** `patches/svelte@5.57.1.patch` resets the batch's skipped branches after the
-  rebase's traversal, as `#process()` does.
-- **Reproduction:** `src/modules/invoices/tests/e2e/credit-notes.test.ts` without the patch, where
-  the draft's "Create draft" click leaves the pointer over the credit note page's "View all":
-  "issued and settled" timed out at "Mark settled" every time; with the page's preloads off
-  (`data-sveltekit-preload-data={false}`), it passed. For the issue: a page `[id]` rendering
-  `$derived(await getThing(params.id))` and a button that toggles some state, a link to another
-  route preloaded in a `fork()` (kept, not committed), then a refresh of `getThing`: the button
-  stops working.
+**Fixed in Svelte** (5.58 to 5.62): nothing to report, and our patch is gone. On 5.57 a page stopped updating when one of its
+queries was refreshed while a link on it was being preloaded. `src/modules/invoices/tests/e2e/credit-notes.test.ts` ("issued
+and settled") covers it.
 
 ## 13. SvelteKit/Svelte: a query first asked for in a preload fork can't be read outside it
 
@@ -305,7 +237,7 @@ the credit notes' test below passes without it.
   bits-ui's floating layer never positioned it (it stayed at `translate(0, -200%)`), and with
   the link's preload off (`data-sveltekit-preload-data={false}`) it did.
 - **Also seen:** every query a preload fork asks for first is requested twice, within a few
-  milliseconds (the session in `docs/plans/hover-cards.md`, "As built": 18 `getOrder` requests
+  milliseconds (18 `getOrder` requests in one session
   without the cards, 7 with them); a query that existed before the fork is asked once.
 - **Workaround:** the link asks for the record itself on the same 20 ms rest, from its pointer
   events, which come before the mouse events SvelteKit starts its timer on, so the query is the
@@ -460,16 +392,8 @@ not valid` for each. The dashboard's orders per week logged fifty.
 
 ## 20. Svelte: updates that overlap left part of the page never updating again
 
-**Fixed in Svelte** (between 5.57.2 and 5.63.0): nothing to report. Kept because it's why the app needs
-at least 5.63.
-
-- **What happened:** on 5.57.1, accepting a reported order now and then left its page half updated: the
-  order was accepted, the page kept showing the request, and a query's `null` was read as an order. The
-  command's own refreshes and the feed's each start a batch, and when one committed, the others were
-  gone over again with their pending effects thrown away (`batch.#traverse(root, [], [])` in
-  `Batch.#commit()`), so those effects never ran.
-- **How often:** 2 to 6 in 90 with the CPU slowed 1 and 4 times, with the order's page of pull request 7;
-  none in 96 on 5.63.0.
+**Fixed in Svelte** (between 5.57.2 and 5.63.0): nothing to report. It's why the app needs at least 5.63: on 5.57.1,
+accepting a reported order now and then left its page half updated (2 to 6 times in 90 on a slowed CPU, none in 96 on 5.63.0).
 
 ## 21. Svelte: an `{#each}` in a branch that's going away reads its list, which is gone
 

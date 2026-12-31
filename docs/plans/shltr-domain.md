@@ -1293,6 +1293,18 @@ These are needed before any of the modules are useful:
     the credit a discount on which no VAT falls? For now (phase 4b) no VAT is charged: the order
     stores a VAT of zero (`creditOrderVat()` in the parts shop's `model.ts`), to change in one place.
 
+Added after the client's own files (October 2026):
+
+22. Should components get their own interval and inspection, or do they follow their unit's?
+23. Is "SHLTR Connect" the name for everything, the office included, or only for what customers see? And may the office menu say "SHLTR Connect", "Salvo Docks" and "Partner Bonus"?
+24. Which documents should the app hold, who uploads them, and which may the customer see?
+25. Is brochure v10 the programme to build, without the project rules of the earlier versions?
+26. What does "Verzonden" mean for an order in My24Service, and should the import keep it?
+27. Should SHLTR's users be able to switch themes, or should Lagoon be fixed for the tenant?
+28. Does Salvo report the beacon, a booked time slot and a fault's reason, and who is the dock planner who gets the 40-minute notice?
+29. Is the energy kWh threshold per day, or per chosen period (the mockup compared it with the month's total too)?
+30. Does a partly paid invoice count partly, or only once it's paid in full?
+
 ---
 
 ### Decided for phase 0
@@ -1336,7 +1348,7 @@ Decided (the client can still overrule):
   rejected point makes the unit "Aandacht"; an expired inspection makes it "Kritiek". Engineer and customer
   both sign.
 - **Condition per unit**, no component table: "parts used" come from the unit's order lines (phase 2).
-  Overruled on 2026-10-17 by the client's own files (`shltr-deviations.md` §1.1–1.2): see "Decided
+  Overruled on 2026-10-17 by the client's own files (§8): see "Decided
   after the client's files" below.
 - **Locations as records with a QR code, and a QR code per unit**: after phase 1.
 - **Import from My24** (customers, locations, equipment, materials): a phase of its own when migrating.
@@ -1369,7 +1381,7 @@ Decided (the client can still overrule):
   its article's shop points), its order. A completed checklist scores each component over its own
   points; the unit keeps its score over all points. A component's status follows the unit's rules
   (its own condition, the unit's inspection and planned work); a unit's is the worst of its own and
-  its components'. Their own interval and inspection (question 2 of the deviations) wait: they take
+  its components'. Their own interval and inspection (question 22 of §5) wait: they take
   their unit's.
 - **The Connect page lists components**, and the units without any, a row each; its KPI counts the
   rows ("Onderdelen in beheer"). The module is "Onderdelenbeheer" (en "Components").
@@ -1451,12 +1463,12 @@ As of 2026-10-17, unreleased (`main` has none of it):
 | 5a    | Salvo Docks: docks per site, an event feed with integration tokens, the live board, the 40/60-minute rules, a simulator                                                                                                                                                                                       | `docks`                           |
 | 5b    | Energy: sites, zones, consumers, monitored doors, 15-minute readings through the feed, alerts that become orders, the report, the office's setup pages, a portal page, a simulator                                                                                                                            | `energy`                          |
 
-Not built yet: the real Salvo and P1 integrations; an import from My24Service. Phase 4b's notes
-are in `parts-shop.md`.
+Not built yet: the real Salvo and P1 integrations. The import from My24Service is built
+([import.md](my24service/import.md)). Phase 4b's notes
+are in [§9](#9-the-parts-shop-and-the-wallet-as-built).
 
-Where the build deviates from the mockup, and what the client's own files (the mockup's source,
-presentations and brochure, received on 2026-10-17) change about it: `shltr-deviations.md`. Its
-§1.1 and §1.2 are built: the client's rule for the condition score (the share of points passed in a
+Where the build deviates from the mockup, and what the client's own files change about it: [§8](#8-what-the-clients-own-files-changed).
+Two of those are described here: the client's rule for the condition score (the share of points passed in a
 keuring, 4 of 10 is 40%), recorded when a checklist is completed (`checklistScore()` in the
 checklists module's `model.ts`, told to the condition module through `checklists.completed`), and a
 register of components under each unit (`component`, `component_checkpoint`, a condition of a
@@ -1482,3 +1494,114 @@ programme's revenue is paid invoices less settled credit notes, by the day they'
 (§2.9), but not the cash bonus's own payout: the office pays a chosen cash bonus out as a
 standalone credit note ("Partner Bonus 2025") from the partner's card, linked to the year, or
 outside the app as before. Rules in `src/modules/invoices/credit-note.ts`.
+
+## 8. What the client's own files changed
+
+On 2026-10-17 we received the mockup's source, two presentations and the brochure. They were compared with what was
+built, page by page: 248 differences, most of them on purpose. That comparison is in git history
+(`docs/plans/shltr-deviations.md`, before 31 December 2026). The numbers with a # in this repository's documents and
+commits are its numbers.
+
+| What the files say                                                              | State                                                                                                    |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Connect follows a unit's parts, not only the unit                               | Built: components under each unit. Their own interval and inspection still follow the unit               |
+| The condition score comes from the checklist, and is worked out again each time | Built                                                                                                    |
+| A critical part is planned within 5 working days and reserved at once           | Partly: the order can be made automatically (a setting, off by default). The part isn't reserved         |
+| "SHLTR Connect" is the name of the whole platform                               | Not built                                                                                                |
+| Documents are a section of their own, "Techniek" and "Facilitair"               | Partly: orders, units and locations hold documents. There's no library of them all                       |
+| The bonus follows brochure v10: all regular revenue counts                      | The rules and categories are settings per year. Whether v10 is the programme to build is a question (§5) |
+| Fifteen conditions, some of them rules                                          | Partly: nine shortened ones as text. Overdue invoices and later returns aren't checked                   |
+| The brochure has a darker brand style                                           | Not built. Lagoon stays the theme to design for                                                          |
+
+The files also confirmed choices we had made: the mockup was meant for SHLTR's customers, so SHLTR is the tenant and
+its customers have a portal. The simulations were for the demo, so a real wallet and real feeds were the right reading.
+Focus AI is a sales tool and stays out. The orders and their statuses come from My24Service. Visit preferences belong
+to the site.
+
+What isn't built yet is in [the wishes](wishes.md#the-customer-portal-and-shltr).
+
+### Built afterwards to look and work like the mockup
+
+- **A live demo.** `simulation.run` (`src/lib/simulation/extensions.ts`) lets a module make up readings and events for
+  the demo organization, through the same path as a real feed. The docks and energy use it. The Worker's cron and an
+  open page's simulation bar move it along.
+- **The drawings and banners**: the docks' doors, trucks and lamps, the energy floor plan, and the shared pieces that
+  [shltr-style.md](shltr-style.md) lists.
+- **The "Werkbonnen" page** (`/checklists`): every unit with this year's checklist, its history, and buttons that make
+  an inspection or maintenance order. The office can fill in a checklist for an engineer.
+- **The three sides on staging**: demo sign-in as the office, an engineer or a customer.
+- **The bell and the global search.**
+
+## 9. The parts shop and the wallet, as built
+
+Phase 4b. How it's built, and where it went another way than the first design (§2.1, §2.8, §2.9, §3.5 and
+§4.2). Routes and folders have moved since: the pages are under each module's `routes/`.
+
+### The partner programme in the portal
+
+- `/partner-programme/portal` (the manifest's `portal` entry, "Partner bonus"): this year's level,
+  Partner Omzet, Bonus Omzet, the way to the next level and the expected cash and credit ("Nog niet
+  besteedbaar · na jaarafsluiting"); the wallet with its entries; the last closed years; the tiers,
+  "Omzet die meetelt", the year's cycle and the conditions, as messages. A customer that isn't a
+  partner gets only that it isn't.
+- The choice: a closed year with a bonus and no choice shows both forms; choosing asks first, saying
+  it's once and for good, and goes through `chooseBonus()` (which refuses a second choice, also from
+  another tab). In the demo Weggemans' last year waits for its contact's choice.
+- `client.home` gets the bonus card and the wallet, like the mockup's dashboard. The wallet card has
+  a slot, `partner-programme.client.wallet` (`api/extensions.ts`), where the shop puts "Besteed
+  Parts Credit": the programme doesn't know the shop.
+- `client/client-partner.remote.ts`, with `moduleRemote("partner-programme", "customer")`.
+
+### The wallet
+
+- `replayWallet()` in `model.ts` replays the ledger: what each spend took (`creditTaken()`, piece by
+  piece, oldest-expiring first). A `reversal` names the credit it gives back to (its date and bonus
+  year) and puts it back into that credit, so "awarded" stays as it was and credit that expired
+  meanwhile comes back expired (the daily job expires it again). Only what goes beyond what was taken
+  comes in as credit of its own.
+- `api/wallet.server.ts`: `isPartner()`, `walletToday()`, `spendCredit(tx, holder, amount, note)` and
+  `giveBackCredit(tx, holder, entryId, note)` (a reversal per piece), all through `addEntry()`, which
+  refuses going below zero inside the transaction. `api/tables.server.ts` exports `walletEntry` for
+  the shop order's key to its spend (a new unique index on `(organization_id, id)`).
+
+### The parts shop
+
+- **Dependencies**: requires `materials` and `partner-programme`, enhances `checklists`; checklists
+  enhances the shop back.
+- **Tables**: `shop_category` (the tenant's, managers set them up: the module's settings page),
+  `shop_product` (one per material: category, description, unit set/piece/pair, popular, credit
+  eligible, on request), `shop_product_checkpoint` (template point ids, no key), `shop_order`
+  (`SH-YYYY-NNN`, status placed → confirmed → shipped → delivered, or cancelled before it's shipped;
+  payment `parts_credit`; total excluding VAT, VAT zero; its spend's wallet entry) and
+  `shop_order_line` (the material, SKU, name, quantity and price then).
+- **Placing an order** (`server/orders.ts`, `placeShopOrder()`): one transaction checks the cart
+  against the catalogue and the credit (`checkoutProblems()` in `model.ts`: empty, unknown, quantity,
+  on request, not payable with credit, stock, balance), numbers it, spends the credit, inserts it and
+  its lines and reserves the stock (`reserveStock()` in materials' `api/stock.server.ts`, movement
+  kind `reservation`, the number in its note). Cancelling gives the credit back piece by piece and
+  releases the stock (`release`). Shipping and delivery move no stock.
+- **Pages**: the office's `/parts-shop` (open or all orders), `/parts-shop/orders/[number]` (the
+  steps, history), `/parts-shop/products` (every material, put in the shop in a dialog with its
+  checklist points) and `/parts-shop/settings`; the dashboard's stat of open orders. The portal's
+  `/parts-shop/portal` (catalogue by category, search by name or SKU, stock badge from the materials'
+  low threshold, "Parts Credit geschikt", points, the low-stock banner, cart, checkout with balance
+  before and after) and `/parts-shop/portal/orders[/number]`.
+- **The checklist link**: `parts-shop.checkpoints` (the shop's collector) is answered by checklists
+  with its template points by id. A checklist result now carries `templateItemId` (a subquery on its
+  checklist's template, group and text). Checklists' cards have slots with their rejected points:
+  `checklists.order.rejected` in the office ("Benodigd onderdeel", "Add to order": a material line
+  through materials' `api/lines.server.ts`, `addOrderLine()`, only on an order that can still change)
+  and `checklists.client.rejected` in the portal ("Bestel in de shop", for a partner with credit,
+  which opens the shop with the part in the cart, `?add=<product>`).
+- **VAT**: excluding VAT; credit pays the excluding-VAT total and no VAT is charged
+  (`creditOrderVat()`); see question 21 in §5.
+- **Seed**: SHLTR only (`shltrOnly`). Its categories and fourteen products on its materials, linked to
+  the template points they fix by text; Riedel's SH-…-007 (delivered, € 1.000) and SH-…-011
+  (confirmed, € 475) are the partner programme's seeded spends (`orderSpends` in its draft: the shop
+  sets their amounts and notes) and add reservations to the materials' draft (`movements`), which
+  its ledger takes into the opening balance, so the stock stays as it was.
+
+### Left out
+
+- A shop order can't be paid partly on invoice; non-credit products can't be ordered.
+- A material in a shop order can't be deleted (the order's line refers to it).

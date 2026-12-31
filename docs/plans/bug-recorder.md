@@ -7,7 +7,7 @@ bug, and the developer replays it.
 
 When a user says something went wrong, the developer has a sentence and maybe a screenshot. They
 don't have the clicks before it, what the page showed, or the console. Bugs that happen only
-sometimes, like the `undefined` race in [error-handling.md](error-handling.md), are the hardest to
+sometimes, like a page that reads an answer before it's there, are the hardest to
 reproduce from that.
 
 ## Decisions (grilling)
@@ -42,8 +42,7 @@ reproduce from that.
     (`blockSelector`), so a later screen can opt out.
   - Load it with `import()` on the first click, so it's not in the app's bundle.
 - **Console:** rrweb's console plugin, for errors and warnings only, plus `window` `error` and
-  `unhandledrejection`. This also catches what [error-handling.md](error-handling.md) logs, without
-  depending on it.
+  `unhandledrejection`. This also catches what the app's own error handling (`src/lib/errors/`) logs.
 - **Requests:** while recording, a `fetch` wrapper notes each remote function call and page data
   request: name or path, status, duration and size. Not the bodies.
 - **Context at the start:**

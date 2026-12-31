@@ -1,6 +1,12 @@
 # Field assistance
 
-**Revised proposal · 29 December 2026 · develop at `65fbd842`**
+**Built, and merged on 30 December 2026 (pull request 30).** What follows is the plan it was built from, for its
+reasons and its release checks.
+
+- **Built:** A1–A9, B1–B10, C0–C4, C6–C11, D1, D2, D7 and D8.
+- **Decided against for now:** a recorder in the app (C5), and measuring a journey continuously (D3). So D4–D6 stay
+  closed. [The decisions](field-assistance-pilot.md) say what would reopen them.
+- **Off outside the pilot:** suggestions written by a model. See [the measurements](field-assistance-evaluation.md).
 
 A routine visit should take **Onderweg → Start werkzaamheden → do the work → describe it
 once → sign**. The engineer should see a credible record of the visit, including kilometres,
@@ -59,7 +65,7 @@ experiment is one short explanation turned into editable report text.
   The PDF is generated from current data, so only promise that assistance cannot silently change
   it. No reopening, document-version workflow, new invoice block or customer reapproval. This plan
   takes precedence for these features over conflicting ideas in [Mobile UX](mobile-ux.md)
-  and [Voice notes](voice-notes.md).
+  and [Voice notes](field-assistance-ideas.md#voice-notes).
 - **Spend complexity where the cost is real.** Prevent duplicate travel, stock mistakes and
   disclosure of private information. Leave unusual routes and uncertain matches easy to enter by
   hand. No global workflow engine, mandatory tracking or general-purpose chatbot.
@@ -232,7 +238,7 @@ also covered 300 work minutes with both break variants, signed and unsigned PDFs
 and charges. Browser checks preserved signatures on replanning and cleared them when
 the saved travel total changed. Distances were entered manually. These checks do not
 measure field completion times or omission rates. Those still need a pilot, as does
-confirmation of the shared-van billing policy. See the [synthetic coverage count](field-assistance-coverage.md).
+confirmation of the shared-van billing policy. See the [synthetic coverage count](field-assistance-pilot.md#travel-coverage-in-the-synthetic-demo).
 
 ## 2. Distance and quick save
 

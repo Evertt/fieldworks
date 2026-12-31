@@ -15,6 +15,27 @@
 > **Evert's opinions** (below) override the discovery where they conflict: Lagoon stays the theme
 > to design for, decision A is reopened, and decision D is narrowed.
 
+## What's done and what isn't (31 December 2026)
+
+**Done:** the global search; theme and language in the user menu; the forms (white fields, one layout); the week schedule;
+the engineer's tab bar and the customer's navigation on a phone; the order, customer and equipment pages; lists as cards on
+phones; removable pills for active filters; Lagoon's neutral `secondary`.
+
+**Not done yet:**
+
+- **One header** (step 2). `ToolbarBand` is still on equipment, the schedule and the map. `PageBanner` is on checklists,
+  docks, components and the partner portal, and energy has its own `HeroBanner`. Whether the banners go is decision A, which
+  is open again.
+- **Lists** (step 3). `FilterChips` is still used in about twelve files. Shop orders, the product catalogue, checklist
+  templates and the ops pages don't use the shared table, so they are still tables on a phone.
+- **Shared parts** (steps 5 and 6): no `EmptyState`, `ListSummary`, `DocumentSheet` or `WalletSummary` yet. Energy still has
+  `KpiTile`, and the partner programme `KeyFigure` and `DarkPanel`.
+- **The sidebar** still hides its scrollbar.
+- **The dashboard as "needs attention today"**, **the onboarding** (an explanation per module, or a guided tour), and **the
+  SHLTR theme** to compare with Lagoon.
+
+The findings below were written in October. Look at the page before you work on one.
+
 ## Opinions from Evert (23 October 2026)
 
 These come from Evert, not from the reviews or the role-played discovery, and they take
@@ -50,17 +71,11 @@ What this changes below, until the plan is reworked around them:
   its own, to design after the consistency steps.
 
 Review of 23 October 2026, of every page of `develop` (e5d7b392) as the shltr planner, engineer and
-customer, in the Lagoon theme, at 1440 px and 390 px. The per-area findings, with file references,
-are in [`docs/reviews/ui-consistency/`](../reviews/ui-consistency/):
-[code-system](../reviews/ui-consistency/code-system.md) (the system and its primitives, from the
-code), [shell](../reviews/ui-consistency/shell.md) (shell, dashboard, settings, error pages, the
-theme), [lists](../reviews/ui-consistency/lists.md),
-[details-forms](../reviews/ui-consistency/details-forms.md),
-[modules](../reviews/ui-consistency/modules.md) and [portals](../reviews/ui-consistency/portals.md).
+customer, in the Lagoon theme, at 1440 px and 390 px. The numbers in brackets, such as (lists 2), refer to the findings per
+area, which are in git history (`docs/reviews/ui-consistency/`, before 31 December 2026).
 How Lagoon copies the mockup is in [shltr-style.md](shltr-style.md).
 
-A second, independent audit of the office app is included:
-[office-audit-2](../reviews/ui-consistency/office-audit-2.md), by another model, in Dutch, at
+A second, independent audit of the office app is included, by another model, in Dutch, at
 1600 px and at a 1038 px window. The narrow window and the longer Dutch words surfaced layout
 breakage that 1440 px in English hides. Findings taken from it are marked _(audit 2)_. Where this
 plan disagrees with it:
@@ -119,8 +134,7 @@ Take it off. Don't roll it out to the other lists.
 Two things in it are good and worth generalising, inside the standard parts:
 
 - **The count.** "514 units" becomes a count next to every list's title.
-- **The counts per category.** Every facet in the Filter menu gets them (see
-  [record-filter-counts.md](record-filter-counts.md)), with the active filters as removable pills
+- **The counts per category.** Every facet in the Filter menu gets them, with the active filters as removable pills
   under the toolbar.
 
 The band's one legitimate use is the schedule, where it holds the period navigation and the view
@@ -129,7 +143,6 @@ switch. That is a toolbar, so it becomes a neutral one (see step 2).
 ## The inconsistencies
 
 Grouped and deduplicated. **H** = visibly jarring or confusing, **M** = noticeable, **L** = polish.
-The number in brackets points to the detailed finding (e.g. lists 2).
 
 ### Page headers and navigation
 
@@ -297,8 +310,7 @@ The number in brackets points to the detailed finding (e.g. lists 2).
 31. **H. Unbounded related lists.** Materials detail is 9,649 px (all usage and stock history);
     engineers lists 32 open orders; contracts lists 19 units. Customers and equipment cap at 10
     with "View all". (details 3)
-32. **M. Detail layouts.** Columns (the majority), masonry (equipment, chosen on purpose, see
-    [equipment-masonry.md](equipment-masonry.md)), and two unrelated "document" pages: the invoice
+32. **M. Detail layouts.** Columns (the majority), masonry (equipment, chosen on purpose), and two unrelated "document" pages: the invoice
     and the work order. On phones the facts come after the big tables. (details 6, 14, 17)
 33. **M. Forms.**
     - **Text fields look disabled** _(audit 2)_. Lagoon gives inputs, textareas and input groups a

@@ -1,7 +1,7 @@
 # Orders from email
 
-An idea of 23 October 2026 (Cloudflare features worth using), not grilled yet. It's one of three,
-with [voice-notes.md](voice-notes.md) and [service-report-pdf.md](service-report-pdf.md).
+An idea of 23 October 2026 (Cloudflare features worth using), not grilled yet. It was one of
+three, with [voice notes](field-assistance-ideas.md#voice-notes) and the work order as a PDF, which is built.
 
 ## Problem
 

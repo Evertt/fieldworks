@@ -1,6 +1,7 @@
 # Fieldworks on a phone, from defect to resolution
 
-27 December 2026 · One plan for the mobile app · Nothing here has been built
+27 December 2026, status checked on 31 December · One plan for the mobile app · Release 1 is built, in a simpler form.
+[What's built and what isn't](#whats-built-and-what-isnt)
 
 **An engineer should be able to inspect a door, put the phone away halfway through, finish the
 visit and leave without reconstructing anything in the van.** A planner should know which promise
@@ -28,66 +29,73 @@ Dutch, and Astra's, mostly in English, on Evert's Mac in
 
 A release says when the whole of it should be ready, not when its work may start. Where someone has
 time, begin O1, P1, P2 and M3 alongside release 1. The
-[architecture plan](../reviews/2026-12-26-architecture/joint-recommendation.md) lets one company go
+[architecture plan](architecture-recommendation.md) lets one company go
 first, and what that company runs into may change the order of releases 2 to 5.
 
-## Release 1: before an engineer uses it on a real job
+## What's built and what isn't
 
-| Step       | What goes wrong now                                                                                                                                                                                                                    | How sure                              | Size    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------- |
-| R1         | After "Afkeur" the form is wider than the phone. In portrait "Eindstadium" can't be chosen, and in English neither can "Final stage".                                                                                                  | Both, measured                        | small   |
-| R4         | Both people sign, the app refuses, the engineer then rejects a point, and the old signatures count for the new result.                                                                                                                 | Astra, repeated by Claude             | small   |
-| R5         | One tap counts as a signature. A job was completed with two dots.                                                                                                                                                                      | Astra, repeated by Claude             | small   |
-| R2         | "Op telefoon bewaren" for a note always answers "Schrijf een notitie", also online.                                                                                                                                                    | Astra, seen, and the cause is in code | small   |
-| M2         | After a search an iPhone SE stays zoomed in. The customer's "Facturen" loses its way back.                                                                                                                                             | Astra, seen                           | small   |
-| R3         | A part that was picked but not saved is gone after completing the job, without a warning.                                                                                                                                              | Claude, seen                          | medium  |
-| R7         | Without a connection the app says "Er ging iets mis" and shows no offline bar.                                                                                                                                                         | Both, seen                            | medium  |
-| R6         | A field stays red after it's been corrected.                                                                                                                                                                                           | Both, seen                            | medium  |
-| R8         | A half-filled new order is lost by touching a tab.                                                                                                                                                                                     | Both, seen                            | medium  |
-| M1         | Dutch words fall out of their buttons, and two fire doors look the same.                                                                                                                                                               | Claude, seen                          | medium  |
-| H2         | The first time entry replaces the order's hours without a word: 41 hours 30 became 2 minutes.                                                                                                                                          | Astra, seen, and in code              | medium  |
-| P4         | Creating an order ended on an error page, while the order existed.                                                                                                                                                                     | Claude, seen once, cause unknown      | unknown |
-| H1, H3, H6 | Nothing says what's missing before people sign, and nobody sees what they sign for.                                                                                                                                                    | Both, seen                            | large   |
-| H4         | A change on another phone can still end up under a signature.                                                                                                                                                                          | In code                               | large   |
-| H5         | What was signed can still change. An engineer may add time after completion, and the office may change anything until it's invoiced. The work order is made again each time, so it then says something else under the same signatures. | Both, in code                         | large   |
+| Step              | State on 31 December 2026                                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1–R8, H1, H2, P4 | Built                                                                                                                                                                   |
+| M1, M2            | Built for the problems that were found. What M1 still asks for is under [M1](#m1-protect-identity-and-layout-in-both-languages-start)                                   |
+| H3–H6             | Built simpler: one screen where both sign, and marks that go when the work changes. The rest depends on [an open question](#open-does-a-signature-hold-what-was-signed) |
+| F2, F6            | Built: the visit's overview with its progress (`visit/`), and the review of the hours                                                                                   |
+| F5                | Mostly built                                                                                                                                                            |
+| P6, C6            | Partly: a follow-up order can be made from a finding, and earlier findings show on arrival. An unresolved finding has no owner or queue                                 |
+| P2                | Partly                                                                                                                                                                  |
+| O1–O7             | Open. Only notes wait on the phone for a connection, and there are still two buttons for them                                                                           |
+| H7, F1, F3, F4    | Open                                                                                                                                                                    |
+| P1, P3, P5        | Open. The planner's list takes the first 50 before it ranks them, and the unit picker is still a popover                                                                |
+| C1–C5             | Open                                                                                                                                                                    |
+| M3–M6             | Open. The apps don't follow the phone's text size yet, and iOS asks for permissions in English only                                                                     |
 
-R4 is the quick repair, and H4 and H5 are the lasting one. R4 alone isn't enough for a real job.
+Also still to check before customers use the app: large text, and the bars that shrink on iPhone or slide away on Android
+with VoiceOver and TalkBack. Google advises that the bottom bar stays put for people who use a screen reader.
 
-**How sure.** _Repeated_ means that one of us found it and the other made it happen again. _Seen_
-means that it happened in a review. _In code_ means that the source allows it, and nobody has tried
-it in the app. The sizes are Claude's rough guesses, to compare steps with each other.
+Rough sizes of what's open, to compare steps with each other:
 
-| Release | Small  | Medium             | Large              |
-| ------- | ------ | ------------------ | ------------------ |
-| 2       | F1     | F2, H7             |                    |
-| 3       | M5     | O1, O2, M3, M4     | O3, O4, O5, O6, O7 |
-| 4       | P2, P3 | P1, C1–C6          | P5, P6             |
-| 5       |        | F3, F4, F5, F6, M6 |                    |
+| Release | Small  | Medium         | Large              |
+| ------- | ------ | -------------- | ------------------ |
+| 2       | F1     | H7             |                    |
+| 3       | M5     | O1, O2, M3, M4 | O3, O4, O5, O6, O7 |
+| 4       | P2, P3 | P1, C1–C6      | P5, P6             |
+| 5       |        | F3, F4, M6     |                    |
 
-## Decided by Evert
+### What the built steps leave open
 
-On 27 December 2026:
+- **Failures (R7, R8).** Testing a lost connection on every kind of save, and deciding what may be stored on the phone and
+  for how long. An unfinished new order survives a change of tab, but not a restart of the app. Files must be picked again.
+- **Creating an order (P4).** A retry finds the same order again. What caused the one error page that was seen is still
+  unknown.
+- **Real phones.** The checks ran in iOS simulators. Real loss of reception, the camera, handing over the phone, Android and
+  updating the app with unsent work haven't been tried.
 
-- **A customer signs for everything: the result, the hours, the parts and the photos.** None of it
-  can change afterwards without a new signature from the customer, also not by the office (H3–H6).
-  The plan reads "result" as what was done and what was found, for each unit, with the advice that
-  goes with it.
-- **The engineer enters the way back before the customer signs**, because hours can't be added after
-  that. It's filled in with the same time as the way there (H2).
-- **A customer can sign again after the engineer has left**, for example when the office corrected
-  the hours: on the order in the customer portal, or on an engineer's phone if they have no account
-  (H5).
-- **The customer's own page (H6) comes in whichever order is easier to build.** That's in release 1,
-  right after H5. It shows exactly what H3 reads, H4 checks and H5 keeps, so those four can be built
-  in one go and the signing screen changes only once.
+## Open: does a signature hold what was signed?
 
-## What only Evert can decide
+**A question for the product owner.** The first version of this plan (27 December) had it as decided that a customer signs
+for the result, the hours, the parts and the photos, and that none of those can change afterwards without a new signature,
+also not by the office. That turned out to be a choice for the product owner (31 December). My24Service doesn't
+ask for a new signature when a signed order changes.
+
+- **For**: the signed work order keeps saying what the customer saw. Now the PDF is made again each time, so it can say
+  something else under the same signatures.
+- **Against**: every correction by the office costs a new signature, from a customer who has often gone.
+
+What the product owner has to answer:
+
+1. May the hours, parts, photos or result of a signed order change, and does the customer have to sign again?
+2. Without a new signature, is it enough to keep the version that was signed next to the current one?
+3. If they sign again: in the customer portal, or on an engineer's phone when they have no account?
+
+Until then Fieldworks does as My24Service does. H3–H6 below are the design for the strict answer, and H5's stored copy is
+useful for the lighter one too. Built already, and staying: the engineer is asked for the way back before signing (H2).
+
+## Other open decisions
 
 | Decision                                                                                                                                                                                                                                                                                                                                    | Needed for          |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | Are typed hours an estimate, or an agreement? Also open in the architecture plan. Evert isn't sure yet. An order in My24Service has no field for them: its hours always come from registered time. So this is only about hours that someone types in Fieldworks. Claude would call them an estimate. Ask whoever bills at the first company | the last part of H2 |
 | Does a rejected point always need a follow-up, who picks it up, and what may the customer see?                                                                                                                                                                                                                                              | P6, C1, C5          |
-| May the first company try the app on staging before H1–H5 are done? The architecture plan keeps nothing that's done in that trial, and no customer gets its mail. Claude would allow it. Astra wants the signed record kept first                                                                                                           | the trial           |
 | One button for notes instead of two? [offline.md](my24service/offline.md) chose two on purpose. Claude and Astra both advise one                                                                                                                                                                                                            | O2                  |
 
 Signing without a connection isn't in this table. The
@@ -147,7 +155,7 @@ Seed the named starting state directly in the test fixture. A later feature can 
 of an earlier step's output while its UI is under construction. Do not rely on a previous test's
 side effects. No release needs a single large merge.
 
-Paths below start in `src/`. Route groups such as `(field)` live in `src/routes/`, and
+Paths below start in `src/`. `(engineer)` and `(planner)` are in `src/routes/(mobile)/`, and
 Checklists, Condition and Materials live in `src/modules/`. See the
 [verification matrix](#how-to-verify-and-release) for the test files and shared checks.
 
@@ -185,185 +193,32 @@ organization.
 
 ## R. Repair the visit people use today
 
-### R1. Fit a rejected point on the phone (Start)
-
-In `modules/checklists/portal/field-checklist.svelte` constrain the group fieldset's minimum
-inline size to zero. Claude measured a 507 px fieldset in 295 px of space and verified the
-containment fix in a browser. Use the existing `FilterChips` tiles or wrapping choices in
-Condition's `slots/checklists.field.rejected/defect.svelte`. Stack group labels. Keep the percentage
-override, computed score, remark and full save control reachable. Check the shared `FieldSet`
-and other direct fieldsets for the same failure before broadening the fix.
-
-**Prove it.** On Door, reject the first and last points at 375 and 402 pt in Dutch and English. Choose
-the largest extent, change the precise percentage, enter a long remark and select N.v.t. on
-a different point. Every option is visible by vertical scrolling alone. Save and reopen.
-Check each group's actual content bounds as well as the viewport. Clipping is a failure.
-
-### R2. Make the installed note action work (Start)
-
-Exercise the rendered `(field)/my/[number]/notes-card.svelte` with a real remote form. Its
-local path and reset check read a literal `text` key while Kit generates a qualified name.
-Read the bound field consistently at both points. Keep the existing owner and key protocol in
-`(field)/note-outbox.ts`. Keep the two existing actions until O2 can safely replace them.
-Clear only the exact persisted draft, after local commit. Never turn an ambiguous failure of
-the ordinary form into a second submission.
-
-**Prove it.** With the server running, then stopped, choose Save on phone first on a populated
-field. Kill and reopen after the local receipt. Restore service, drop the first acknowledgment
-and retry. One note and one activity remain. Type a newer edit during persistence and retain
-it. A full store leaves the original selectable text. Cover delivery in `queued-notes.spec.ts`.
-Exercise field binding separately in a rendered control test and the installed app.
-
-### R3. Stop completion from discarding a chosen part (Start)
-
-Have `materials/portal/field-materials-form.svelte` expose edited, saving, saved and failed
-state to the enclosing job through its existing module boundary. Compare the selected item,
-quantity, location and removals with the loaded lines. Carry the state across `?part=`
-navigation. Intercept Review, Complete and checklist finalization where it could lock an
-unsaved defect. Offer **Review changes**, **Save and continue** and explicit **Discard**.
-Stay on the form if saving fails. Do not infer use from opening a blank picker.
-
-**Prove it.** Choose one part and go straight to completion without pressing Save materials.
-No mark can be collected silently over that edit. Confirm once and see two become one in the
-van, one order line and one part on the work order. Discard in a fresh case and see two
-remain. Change stock on another phone before saving and verify the refusal preserves the draft.
-
-### R4. Invalidate marks on a changed visit immediately (Start)
-
-In `(field)/my/[number]/+page.svelte` and `complete-form.svelte`, stop retaining marks solely
-by order and customer ID. Until H4 is available, clear both on leaving signing, a completion
-refusal, relevant refresh or any known change to the work. Preserve names and authorized
-recipient choices. Warn before abandoning an entered mark. Keep the existing server checks.
-This deliberately conservative patch closes the reproduced path. It cannot catch every
-concurrent edit.
-
-**Prove it.** On Door, draw both marks, hit the unfinished-checklist refusal, go back, add
-“Hinge cracked” and finish the checklist. On return both pads are empty and the earlier
-submission cannot complete via the UI. Reopening an unrelated note draft still works.
-
-### R5. Make signing intentional (Start)
-
-Fix `lib/components/form/signature-pad.svelte` and the signing form. Ignore isolated taps,
-canceled gestures and scrolling. Provide Clear, retry and an explicit, named confirmation
-after preview. Test deliberate short marks. Keep the server's structural image checks and
-require the new confirmation on the reviewed submission path in H4. Ink complexity cannot
-establish intent. Preserve the engineer's own acknowledgment even when the customer is absent.
-
-**Prove it.** A single tap, drag canceled by the OS, empty pad and cleared pad cannot become
-a named signature. A short intentional stroke can be confirmed. Switching to the unsigned
-route removes customer ink and requires a reason. Switching back presents an empty pad.
-Verify the result in both the portal and PDF.
-
-### R6. Retire obsolete form errors (Start)
-
-In the shared form fields and submit handling, associate issues with the submitted values.
-After the first refusal, recheck affected fields and dependent rules on edits. Remove a
-resolved required error promptly. Preserve unresolved server refusals and handle pending
-checks explicitly. Keep `SubmitButton` first-problem focus. Avoid a network request on
-every keystroke. Handle the photo picker and signature pad as well as text and select fields.
-
-**Prove it.** Submit empty, then correct only the door, description, photo, end time or
-signature in its respective form. Each corrected control loses the error and invalid state
-before resubmission. Other errors stay. A stale response never paints a newer value red.
-The keyboard leaves the first problem and recovery action reachable.
-
-### R7. Say precisely what failed (Start)
-
-Unify what `mobile/transport.ts`, `mobile/offline.ts`, `lib/errors/classify.ts`,
-`lib/components/form/submitted.ts` and `routes/error-view.svelte` know about an unreachable
-host. Treat a failed write independently from a cached read. Distinguish no connection,
-unreachable service, an expired session, a definite refusal and an unknown outcome. On a
-cache miss name the missing content and offer **Back to saved work** and **Retry**. Keep
-technical details expandable. For an ambiguous write without a replay key, check the latest
-server record before offering another attempt. A cached answer cannot settle the outcome.
-
-**Prove it.** Stop only the server during a material save and a sign-off. Repeat in flight
-mode. Keep the input and state exactly what is known. A lost response says confirmation
-is pending. No duplicate submission follows. A cached page shows its age, an unseen page
-offers a usable way back and a 403 never falls through to a cached answer.
-
-### R8. Preserve a new order through an interruption (Start)
-
-Use the existing form and part snapshot conventions around `lib/orders/form/order-steps.svelte`.
-Keep the step, site, contact, type, text, units and optional choices in an owner-scoped draft.
-Support **Resume**, **Start another** and deliberate discard. Revalidate site and unit access
-on resume. Before writing to the device, agree what can be stored, how long and under which
-account. Protect stored content across sign-out and app upgrades. If attachments cannot yet
-survive relaunch, say so before leaving. Expire completed and discarded drafts. Keep
-sensitive data out of URLs.
-
-**Prove it.** Enter “Inspect door tracks”, select one unit, reach Extra, visit Day, then
-Customers, reopen New order and resume. Repeat after process death. The same step, text and
-one unit return. A different user sees none of it. Explicit cancellation without edits is
-immediate. Discarding a meaningful draft removes it.
+R1–R8 are built: the form for a rejected point fits the phone, a note can be kept on the phone, a chosen part isn't lost at
+completion, marks go when the work changes, a tap isn't a signature, corrected fields lose their error, failures say what
+failed, and an unfinished new order can be resumed. The acceptance cases above still say what to test when one of these
+changes.
 
 ## H. Make the reviewed work the signed work
 
-The current `readWorkOrder` reads a done order. The PDF is rendered on request. An engineer may
-still add time after completion (`fieldActions()` in `lib/orders/lifecycle.ts`), and the office may
-change the order until it's invoiced (`isEditableOrder()` in `lib/models.ts`), so a later download
-can differ from what was signed. The
-[PDF plan](service-report-pdf.md) leaves keeping the signed version open. **Store the facts
-that were approved, including module contributions, in the completion transaction.** Keep
-the existing renderer. No new rendering service is needed.
+**H1 and H2 are built. H3–H6 are the design for the strict answer to
+[the open question](#open-does-a-signature-hold-what-was-signed): don't build them before it's answered.**
 
-**The customer signs for the result, the hours, the parts and the photos.** Everywhere in H3–H6
-"reviewed" and "approved" mean all four. After that, none of them changes without a new signature
-from the customer. Prices, internal notes, planning, follow-up and invoicing aren't signed for, and
-stay free.
+`readWorkOrder` reads a done order, and the PDF is rendered on request. An engineer may still add time after completion
+(`fieldActions()` in `lib/orders/lifecycle.ts`), and the office may change the order until it's invoiced
+(`isEditableOrder()` in `lib/models.ts`), so a later download can differ from what was signed. In the strict design the
+facts that were approved, including module contributions, are stored in the completion transaction. The renderer
+(`lib/orders/server/work-order-pdf.ts`) stays.
 
-### H1. Define what is left to do (R3)
+In that design the customer signs for the result, the hours, the parts and the photos. Everywhere in H3–H6 "reviewed" and
+"approved" mean all four. Prices, internal notes, planning, follow-up and invoicing aren't signed for, and stay free.
 
-Give each enabled contributor to the engineer job a stable section name, progress, destination
-and any unsaved change. Distinguish required, optional, not applicable, still loading, failed
-and ready. Keep the existing `portal.order` slots usable. Add a narrow typed contribution
-where needed. First migrate Checklists and Materials. Core owns time, photos and sign-off.
-A missing optional module contributes nothing. An enabled required check that cannot load
-blocks review with Retry. Never discard work because a module went away mid-edit.
+### H1 and H2: built
 
-Account for unsaved text, advice, time, uploads and edits to completed sections too. Keep
-each value when moving between parts. On exit, offer to save or discard anything that
-would disappear. Only promise recovery after termination for a verified durable save.
-Keep unsent private notes out of the signed record and visible in the engineer's own queue.
+Completion lists what's left to do and takes the engineer to it. The time form shows the old and new total before typed
+hours are replaced, and suggests the way back. Still open is what typed hours mean, an estimate or an agreement: see
+[the other open decisions](#other-open-decisions).
 
-**Prove it.** On Door distinguish 1/4 answered, 4/4 with a reason missing, ready to finish
-the checklist, and completed with one failure. Tap each blocker to land on its exact field.
-Disable Materials on Simple and see no empty material requirement. Fail the checklist query
-and verify the app cannot mistake failure for zero required checks. Edit advice, leave
-mid-save and return. Restore the exact input and prevent review of the older value.
-
-### H2. Make labour predictable before saving (Start)
-
-`order.laborHours` prices the order. The first saved time entry currently replaces that
-number with the payable total across the crew. See [Time](../agents/orders.md#time). Label
-a number without entries **Order labour**. Never invent a start time or call it planned.
-Show recorded work, travel and extra time separately. Preview the old and new payable totals
-in `lib/orders/time/time-card.svelte`. Check the same baseline in `lib/orders/server/time.ts`
-when writing. Require an explicit action for replacement. Route disputed values to the office.
-
-Three parts are right whatever typed hours turn out to mean, so build them first: the label, both
-totals before saving, and a travel-only row that leaves typed hours alone. Only the rule for
-replacing them waits.
-
-The customer signs for the hours, so they have to be complete by then, the way back included.
-`suggestEntry()` fills in only the way there. Ask for the way back before signing, filled in with
-the same time and distance as the way there. The engineer can change it, also to nothing when they
-drive on to the next job. Without a known way there, leave it empty and ask. Never make one up.
-
-Settle the typed-hours decision with whoever bills before enabling that rule for a tenant.
-For unknown or agreed amounts, protect the entered amount, keep a recoverable draft
-and require office reconciliation before changing the payable basis.
-When the amount is explicitly replaceable, let the authorized user confirm the delta. Handle
-deleting the last row deliberately. Never let a travel-only row silently wipe typed labour.
-
-**Prove it.** On Simple, preview 41 h 30 min → 2 min before a permitted replacement.
-Cancel and verify no change. Confirm and compare the ledger, price inputs and work order.
-Repeat with travel only, another worker's entry, a stale preview, last-row deletion and an
-invoiced order. Drive 25 minutes there and find 25 minutes back filled in before signing. Change it
-to nothing, and repeat without "Ik ben onderweg". Include `server/time.spec.ts` tests. No fabricated time
-or silent zero.
-
-### H3. Build the review from authoritative facts (H1, H2)
+### H3. Build the review from authoritative facts (H1, H2) · only for the strict answer
 
 In `lib/orders/server/field.ts` and `work-order.ts` extract the shared read of printable
 facts from the done-only delivery rule. Add a gated engineer review query. Leave the existing
@@ -392,7 +247,7 @@ One pending required save or missing explanation leads to the right section befo
 appears. On Simple, that's the missing sentence. A private note never enters the public payload.
 An unauthorized user cannot fetch the preview by guessing a number. Calling review twice writes nothing.
 
-### H4. Bind approval to the exact review (H3, R4, R5)
+### H4. Bind approval to the exact review (H3, R4, R5) · only for the strict answer
 
 Give the reviewed public content a server-verifiable revision scoped to actor, tenant, job,
 customer and included units. Use stable values and deterministic ordering, including module
@@ -415,7 +270,7 @@ sign-off. Re-review and complete once. Repeat with an internal note only and kee
 Send identical requests concurrently and receive the same receipt. A forged revision or reused key for
 different content is refused.
 
-### H5. Keep what was signed as it was signed (H4)
+### H5. Keep what was signed as it was signed (H4) · only for the strict answer
 
 Persist a versioned, tenant-scoped snapshot of the approved content with its sign-off or
 unsigned reason, actors, timestamps and rendering context. Bind it to the completion it
@@ -458,7 +313,7 @@ Change the hours once more while the page is open, and the old page can't be sig
 two versions, each with its own signature. Test Undo, restoration, an older record, an order without a
 signature and a contact losing access. A forced rollback stores no copy and sends nothing.
 
-### H6. Hand the phone over deliberately (H4, H5)
+### H6. Hand the phone over deliberately (H4, H5) · only for the strict answer
 
 Use two views of the same review. The engineer checks result, labour, stock, photos,
 follow-up and recipients, then signs. Customer mode shows **Dit hebben we gedaan**, the
@@ -479,6 +334,12 @@ failed, what remains, what they are acknowledging and who gets a copy. Try corre
 backgrounding, Back, unsigned completion and assisted input. No internal page leaks.
 A refused attempt never leaves the phone on a misleading success screen.
 
+### Ideas for the work order by mail
+
+From the first PDF plan of October 2026, not built: a "reports go to" address on the customer, falling back to the contact.
+Sending as the tenant, with at least their reply-to. Numbered versions, with "send again" for each. The work order
+as an attachment to the invoice.
+
 ### H7. End with a receipt and the next destination (H5, H6, R7)
 
 Show a stable receipt with order number, confirmed time, signed or unsigned status, work-order
@@ -498,7 +359,7 @@ sees the same outcome without refreshing.
 
 ### F1. Match the top of the job to its phase (H1)
 
-On `(field)/my` lead with the active visit and place directions inside the destination row.
+On `(engineer)/my` lead with the active visit and place directions inside the destination row.
 Offer location sharing at a relevant moment such as first departure. Explain frequency,
 retention and who sees it. Keep decline useful and reversible. Before arrival prioritize the
 entrance, window, access instructions and preferred channel. Distinguish site priority from
@@ -510,18 +371,7 @@ destination without opening either job and inspect the correct entrance before d
 Start directly in another run. “On my way” confirms the recorded update, never claims
 customer awareness. No actual calls or outbound messages in automation.
 
-### F2. Make progress the working screen (F1, H3)
-
-Use `PhoneRows`, `FootAction` and the existing job parts. After Start, lead with the required
-checklist and incomplete units. Give materials, time, photos, notes and conversation separate
-states. Show waiting, saved and failed changes beside their rows. Move secondary status
-changes into the job menu with a clear way to put work on hold. Keep the next action at the
-thumb and anchored through scrolling. Explain preview-only checks before Start.
-
-**Prove it.** Read progress and the first unmet requirement from the job without opening a
-section. Add one photo and one part, return to the same scroll position, and see both counts.
-On Simple the primary path goes directly to relevant work and review. Disable individual
-modules and verify links to unavailable parts return safely.
+### F2. Make progress the working screen (F1, H3): built
 
 ### F3. Test the interaction model before committing (F2, R1)
 
@@ -564,18 +414,7 @@ does not consume a suggested part. Mark one used, confirm and see one deduction.
 and verify stock returns. A failed photo can be retried without duplicating the finding.
 The reason survives a move to another point. No grading formula changes.
 
-### F6. Confirm time in one line in the ordinary case (H2, F2)
-
-Promote `suggestEntry` into the review. Show suggested travel and net work with **Klopt**
-and **Aanpassen**. Expand Start, End, break, distance, extra work and explanations on demand
-or whenever populated values need attention. Keep a direct travel-only path. Support a
-deliberate no-entry outcome only where policy allows it. Leave an unknown end open. Never
-fabricate minutes when rounding collapses an interval.
-
-**Prove it.** Confirm a normal interval in one action. Correct a break and see the new total
-before confirmation. Exercise rapid start/finish, no departure, a prior entry, a colleague,
-midnight and an Amsterdam daylight-saving change. Verify exact payable minutes, travel and
-printed labour. No duplicate crew time or unreviewed replacement of typed hours.
+### F6. Confirm time in one line in the ordinary case (H2, F2): built
 
 ## O. Finish the work when reception fails
 
@@ -741,19 +580,7 @@ stay put, exactly those units appear on review, and Cancel restores the original
 Changing a site explicitly reconciles units. With the keyboard open the last result and
 Done remain reachable.
 
-### P4. Separate creation success from failure to open the result (Start)
-
-Claude saw one post-create error with a successful creation toast. The order existed.
-Treat a disappearing header link as a hypothesis. Exercise `planner.new-order.test.ts`,
-the success redirect and `routes/phone-header.svelte` under delayed reads and fast Back.
-First correlate the create acknowledgment and failed detail load. Fix the demonstrated
-cause only. Preserve the order number and retry opening that order. Guard ambiguous create
-retries with a durable identity so an interrupted call cannot create a second order.
-
-**Prove it.** Force the first detail read to fail after commit. Show “Order created” with
-its reference and **Open again**, keep the draft from resubmitting and find one database
-row. Drop the create response separately and recover the same order. Run 20 consecutive
-creations on disposable data. If the original race remains elusive, record it as unconfirmed.
+### P4. Separate creation success from failure to open the result: built
 
 ### P5. Give each planner record one home (P1, P3)
 
@@ -885,6 +712,9 @@ and an unrelated engineer. No record crosses either boundary.
 
 ### M1. Protect identity and layout in both languages (Start)
 
+Built for the cases that were found. Still open: the visual hierarchy, copyable order numbers, and a check of every long
+name, larger text and deliberate zoom.
+
 In unit rows, order cards, `PhoneRows` and paired buttons, let meaningful names wrap before
 truncating. Move IDs and badges onto another line. Preserve the distinguishing suffix or
 local identifier even when two lines are insufficient. Stack actions when their measured
@@ -901,18 +731,7 @@ two nearly identical door names. Distinguish both without opening either. Test i
 padding and focus outline against the button bounds. Test expanded and compact bars.
 Include `i18n.test.ts` and a repeatable visual regression for the two material buttons.
 
-### M2. Fix navigation edges and keyboard zoom (Start)
-
-Use the customer `AppBar` on the invoices module as on quotations. Audit module entry
-points for safe areas and Back. In global search measure viewport scale, offset and final
-input size before focus and after selection. Try a default native reading size and adequate
-input height in `command-input.svelte` and restore focus cleanly. Preserve deliberate zoom.
-Keep a visible Back when edge gestures fail and avoid an action jumping during a bar change.
-
-**Prove it.** On iPhone SE, open one order via the magnifier with the keyboard shown and via Orders.
-Compare viewport and controls after selection and cancel. On iPhone 17, open Dutch Facturen,
-Offertes and Je energie twice. Titles, Back and notification controls stay visible at rest
-and during scroll. Check both populated and empty views.
+### M2. Fix navigation edges and keyboard zoom: built
 
 ### M3. Make reading size and contrast real (M1)
 
@@ -1000,20 +819,20 @@ Extend the following suites where relevant. These are starting points. New behav
 new assertions. Unit paths are under `src/tests/unit/` and browser tests under `src/tests/e2e/`.
 Each named module has its own `src/modules/<id>/tests/`.
 
-| Steps                       | Unit or component coverage                                                                                                                                                         | Browser coverage                                                                                                                       |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| R, H, F                     | `routes/(field)/my/{work,signed-mail}.spec.ts`, `lib/orders/server/{field,lifecycle-field,time,work-record}.spec.ts`, `lib/orders/time/time.spec.ts`, `routes/work-orders.spec.ts` | `portal.test.ts`, `portal.unsigned.test.ts`, `portal.photos.test.ts`, `portal.earlier.test.ts`                                         |
-| R1, R3, H1–H5, F4–F5, O4–O6 | Checklists `detail/checklist-draft.svelte.spec.ts`, new progress, conflict and snapshot cases                                                                                      | Module suites `checklists.portal.test.ts`, `checklists.work-orders.test.ts`, `condition.portal.test.ts` and `materials.portal.test.ts` |
-| R2, R7, O                   | `routes/(field)/my/queued-notes.spec.ts`, `mobile-offline.spec.ts`, new transport and device-store fault tests                                                                     | `portal.live.test.ts` and an installed replay run for each operation                                                                   |
-| R8, P                       | `routes/(planner)/planner.spec.ts`, `lib/orders/server/{triage,acceptance,creation}.spec.ts`                                                                                       | `planner.test.ts`, `planner.new-order.test.ts`, `planner.more.test.ts`                                                                 |
-| C                           | `routes/(customer)/portal/orders/timeline.spec.ts`, `lib/orders/server/{work-record,earlier}.spec.ts`, new state table                                                             | `client.{acceptance,head-office,progress,sites,tenancy,photos}.test.ts`                                                                |
-| M                           | `mobile/{bars,stack}.spec.ts`, new rendered form cases                                                                                                                             | `client.layout.test.ts`, `portal.frame.test.ts`, `i18n.test.ts` and both affected role and module suites                               |
+| Steps                       | Unit or component coverage                                                                                                                                                                     | Browser coverage                                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| R, H, F                     | `routes/(mobile)/(engineer)/my/{work,signed-mail}.spec.ts`, `lib/orders/server/{field,lifecycle-field,time,work-record}.spec.ts`, `lib/orders/time/time.spec.ts`, `routes/work-orders.spec.ts` | `portal.test.ts`, `portal.unsigned.test.ts`, `portal.photos.test.ts`, `portal.earlier.test.ts`                                         |
+| R1, R3, H1–H5, F4–F5, O4–O6 | Checklists `detail/checklist-draft.svelte.spec.ts`, new progress, conflict and snapshot cases                                                                                                  | Module suites `checklists.portal.test.ts`, `checklists.work-orders.test.ts`, `condition.portal.test.ts` and `materials.portal.test.ts` |
+| R2, R7, O                   | `routes/(mobile)/(engineer)/my/queued-notes.spec.ts`, `mobile-offline.spec.ts`, new transport and device-store fault tests                                                                     | `portal.live.test.ts` and an installed replay run for each operation                                                                   |
+| R8, P                       | `routes/(mobile)/(planner)/planner.spec.ts`, `lib/orders/server/{triage,acceptance,creation}.spec.ts`                                                                                          | `planner.test.ts`, `planner.new-order.test.ts`, `planner.more.test.ts`                                                                 |
+| C                           | `routes/(mobile)/(customer)/portal/orders/timeline.spec.ts`, `lib/orders/server/{work-record,earlier}.spec.ts`, new state table                                                                | `client.{acceptance,head-office,progress,sites,tenancy,photos}.test.ts`                                                                |
+| M                           | `mobile/{bars,stack}.spec.ts`, new rendered form cases                                                                                                                                         | `client.layout.test.ts`, `portal.frame.test.ts`, `i18n.test.ts` and both affected role and module suites                               |
 
 Run the matching [tests](../agents/tests.md) for each change. For example, on macOS use
 the shared lock for every browser run. On Linux replace `lockf -k` with `flock`.
 
 ```sh
-pnpm exec vp test run 'src/tests/unit/routes/(field)/my/queued-notes.spec.ts'
+pnpm exec vp test run 'src/tests/unit/routes/(mobile)/(engineer)/my/queued-notes.spec.ts'
 lockf -k /tmp/fieldworks-tests.lock pnpm exec vp test run --project e2e src/tests/e2e/portal.test.ts
 ```
 
@@ -1038,7 +857,7 @@ and permissions when shared or native behavior changes. Check the web portals to
   limits and migrations. Generate both migrations with `pnpm db:generate --name <change>`.
   Rehearse upgrade, interruption, restore, deletion and Undo against older data. Coordinate
   identity preservation, live access, completion hooks, colleague attribution and typed
-  labour with the [architecture plan](../reviews/2026-12-26-architecture/joint-recommendation.md).
+  labour with the [architecture plan](architecture-recommendation.md).
   Reuse its fixes and test the mobile consequences here.
 - Respect the [installed app contract](../agents/mobile.md). Preserve remote paths and names.
   Add compatible fields or a new operation. Check `src/mobile/remotes.json`,
