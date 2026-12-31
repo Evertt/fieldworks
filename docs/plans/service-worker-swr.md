@@ -1,6 +1,9 @@
-# Spike: a service worker that answers remote queries stale-while-revalidate
+# A service worker that shows the last answer while it asks for the new one
 
-Branch `service-worker-swr` (October 2026). The question: on Vercel with Turso, navigating is slow
+**Built**, in `src/service-worker/`. It started as an experiment in October 2026, when the app ran on Vercel with Turso.
+The measurements below are from then, with a made-up delay: how much it helps on Cloudflare was never measured.
+
+The question was: on Vercel with Turso, navigating is slow
 because each page waits for its remote queries' round trips to the database. Can a service worker
 make the office feel snappy? SvelteKit registers the worker on every page, the canonical way (its
 default `serviceWorker.register`, a module worker, so in `vp dev` too).
@@ -118,7 +121,7 @@ To see what a navigation asks for, and from where, `node scripts/sw-probe.ts <ur
 logs every request the page and the worker make in a later session's clicks, and hovers back and
 forth over the first link.
 
-## What's left, if it's adopted
+## What's left
 
 - **A public way to refresh a query by its key** (what `query_map` gives here) would be worth
   asking SvelteKit for.

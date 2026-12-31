@@ -1,7 +1,10 @@
 # Permissions: one way to ask who may read or change a record
 
-Plan of 21 October 2026. Design only: nothing here is built yet. Line numbers are from `develop` at
-`eeb84a3e`.
+**Built.** This is the plan of 21 October 2026, kept for its reasons. How to use it is in the kit,
+["Permissions"](../agents/kit.md). "Why" and section 1 describe the code before it was built, with line numbers from
+`develop` at `eeb84a3e`. [Progress](#progress) says what was built.
+
+Still a wish: [an engineer asks for a site's on-site details](#later-an-engineer-asks-for-a-sites-on-site-details).
 
 ## Why
 

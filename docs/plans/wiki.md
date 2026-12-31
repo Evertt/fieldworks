@@ -1,8 +1,7 @@
 # Wiki
 
 A wish of 30 October 2026, worked out in a brainstorm. Built (October 2026): 37 pages in six
-sections at `/wiki`, with search over titles and headings; the tasks were in
-[wiki-implementation.md](wiki-implementation.md).
+sections at `/wiki`, with search over titles and headings.
 
 ## Problem
 
@@ -33,9 +32,8 @@ wherever a concept is clearer seen or tried than read.
   the module map the manifests, the theme gallery `src/lib/themes`. When the code changes, the
   wiki changes with it. Real components are embedded only where they're pure (badges, the table
   on fixture rows, theme tokens), never the composite ones that need remote functions.
-- **Module privacy.** A public wiki names every module, which makes
-  [hide-unavailable-modules.md](hide-unavailable-modules.md) moot; that plan already calls module
-  existence "not a secret that matters". Mark it superseded when the wiki ships. The repo is
+- **Module privacy.** A public wiki names every module, so an
+  earlier plan to hide which modules exist from tenants without them was dropped. The repo is
   public, so the "How it works" halves reveal nothing new.
 
 ## Content
@@ -150,8 +148,7 @@ Each step ends committed, with `pnpm run check`, `pnpm knip` and its specs green
 5. **Pages.** Start, Orders, the domains, Modules, Across the app, Under the hood. Once step 4 is
    in, the sections can be written in parallel, one worktree agent each.
 6. **Polish.** Search over titles and headings; phone width and dark mode; a Lagoon check; the
-   coverage allow-list empty; [hide-unavailable-modules.md](hide-unavailable-modules.md) marked
-   superseded; the e2e file.
+   coverage allow-list empty; the e2e file.
 
 ## Out of scope
 

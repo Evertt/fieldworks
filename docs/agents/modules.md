@@ -394,7 +394,7 @@ filter, optionLabel, cell })` (isomorphic; the id is namespaced, `maintenance.ne
   (`withModuleColumns()`) and checks the query against the merged list, so a tenant without the
   module gets neither the column nor its URL parameter, and a query naming it is a 400. Core's list
   types stay exact: the merged list has the list's own type, and a module column is typed where it's
-  contributed. Sorting and set filters only (no grouping); see `docs/plans/maintenance-plans-implementation.md`.
+  contributed. Sorting and set filters only (no grouping).
 - A module's `routes/` holds route files (`+` files) only; everything they use is in the module's own
   folders (`list/`, `form/`, `detail/`, `server/`, the root) and imported as `#modules/<id>/…`.
   A module's routes are under its own id (`routes/(app)/…` is `/contracts/…`); it never adds files

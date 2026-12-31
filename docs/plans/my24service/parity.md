@@ -1,6 +1,6 @@
 # What My24Service does, and where Fieldworks does it
 
-The state on 26 December 2026, by what people do rather than by model. The data's side is in the
+The state on 26 December 2026 (push notifications: 31 December), by what people do rather than by model. The data's side is in the
 [schema map](schema-map.md), and moving a tenant over in [import.md](import.md).
 
 ## Covered
@@ -57,16 +57,17 @@ The state on 26 December 2026, by what people do rather than by model. The data'
 
 ## Not there yet
 
-| Missing                                  | How much it matters                                                                                                                                       |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Push notifications on the phone          | High for engineers. Needs a paid Apple developer team. Until then: the bell and mail                                                                      |
-| Android on a phone                       | The app runs in the emulator: sign-in, the portals, scanning, navigation. Not tried on a real phone, and there is no signed release                       |
-| Offline edits beyond notes               | My24's own app has none at all. Time entries and photos need a connection; [offline.md](offline.md) says what they'd take, and a real phone to try it on. |
-| Reservations at a supplier               | Low: 44 in 3 tenants, ever. Purchase orders by mail, as PDF, and receiving them are there                                                                 |
-| Text messages from an automation         | Medium. Needs a provider. Mail and office alerts are there                                                                                                |
-| Partner billing lines                    | Shared materials are informational. No price or invoice synchronization.                                                                                  |
-| Student roles, own trip statuses         | Low: one tenant has students (13). A trip has a crew that signs up. There is no separate student workflow, and its statuses are fixed                     |
-| Sales limited to their own customers     | Low: of the 10 sales users in the live data, one tenant links 2 customers to one. **My customers** filters, but doesn't restrict.                         |
-| Finalized invoices in the migration      | Only draft invoices come over; the rest needs its payment history reconciled                                                                              |
-| General staff chat                       | Chat is tied to orders.                                                                                                                                   |
-| Teamleader, BIM and the web shop's links | Only for tenants that use them. The Parts shop is there                                                                                                   |
+| Missing                                  | How much it matters                                                                                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Push notifications in production         | They work on iPhone from staging since 31 December. Production doesn't have Apple's key yet, and Android has none                                                                      |
+| Looking up addresses for the map         | The map uses coordinates that My24Service had, and a planner places the other pins by hand. An automatic lookup would send customers' addresses to a geocoder, or needs one of our own |
+| Android on a phone                       | The app runs in the emulator: sign-in, the portals, scanning, navigation. Not tried on a real phone, and there is no signed release                                                    |
+| Offline edits beyond notes               | My24's own app has none at all. Time entries and photos need a connection; [offline.md](offline.md) says what they'd take, and a real phone to try it on.                              |
+| Reservations at a supplier               | Low: 44 in 3 tenants, ever. Purchase orders by mail, as PDF, and receiving them are there                                                                                              |
+| Text messages from an automation         | Medium. Needs a provider. Mail and office alerts are there                                                                                                                             |
+| Partner billing lines                    | Shared materials are informational. No price or invoice synchronization.                                                                                                               |
+| Student roles, own trip statuses         | Low: one tenant has students (13). A trip has a crew that signs up. There is no separate student workflow, and its statuses are fixed                                                  |
+| Sales limited to their own customers     | Low: of the 10 sales users in the live data, one tenant links 2 customers to one. **My customers** filters, but doesn't restrict.                                                      |
+| Finalized invoices in the migration      | Only draft invoices come over; the rest needs its payment history reconciled                                                                                                           |
+| General staff chat                       | Chat is tied to orders.                                                                                                                                                                |
+| Teamleader, BIM and the web shop's links | Only for tenants that use them. The Parts shop is there                                                                                                                                |

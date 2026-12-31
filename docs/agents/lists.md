@@ -187,4 +187,4 @@ end may be a preset that stays relative in the URL (`?scheduled=today..`, `this-
 `datePresets` in `ranges.ts`). Like a set filter's, a range filter's value takes several,
 comma-separated, any of which keeps a row, and `none` with `orNone()`: `?scheduled=none,this-week`.
 Their SQL is `inDays()` and `between()`; a value that isn't in the database (an order's total) uses
-`match` instead of `filter` and is kept by id (see `docs/plans/table-query.md`, "Range filters").
+`match` instead of `filter` and is kept by id.
