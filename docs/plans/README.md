@@ -12,8 +12,8 @@ A plan that's finished is removed: its rules move to the guides, and what's left
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | [wishes.md](wishes.md)                                           | The backlog: every wish that has no plan of its own, and which plans hold the others                |
 | [architecture-recommendation.md](architecture-recommendation.md) | Five steps towards the first real company, two of them done, and the bugs the December review found |
-| [mobile-ux.md](mobile-ux.md)                                     | The phone apps, from a defect to its repair. Partly built                                           |
-| [ui-consistency.md](ui-consistency.md)                           | One look for every page. Partly built                                                               |
+| [mobile-ux.md](mobile-ux.md)                                     | What is still open for the phone apps                                                               |
+| [ui-consistency.md](ui-consistency.md)                           | What still differs between pages, and the rules for a new one                                       |
 | [undo.md](undo.md)                                               | Undo and Recently deleted, how they work, and what they don't cover yet                             |
 | [module-dependencies.md](module-dependencies.md)                 | What the module system can't do yet: roles of a module, the engineer portal as a module             |
 | [field-assistance-ideas.md](field-assistance-ideas.md)           | Ideas for helping an engineer, voice notes among them                                               |
