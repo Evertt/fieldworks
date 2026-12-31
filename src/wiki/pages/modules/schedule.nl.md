@@ -52,7 +52,7 @@ Met [Uren en verlof](/wiki/modules/workforce) zie je ook wie er afwezig is. Behe
 
 ### Werkt samen met
 
-Planning heeft niets nodig en verrijkt niets, en geen andere module hangt ervan af.
+Planning heeft niets nodig en verrijkt niets. [Ritten](/wiki/modules/trips) heeft Planning nodig.
 
 <TryIt as="planner" />
 

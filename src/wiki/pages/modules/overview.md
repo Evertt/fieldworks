@@ -76,7 +76,8 @@ A module's manifest can say two things about other modules.
 
 - **requires**: it cannot work without it. The partner programme requires invoices (its figures are
   the partners' paid invoices). The parts shop requires materials (its products are materials, with
-  their stock) and the partner programme (it is paid for with the partners' credit).
+  their stock) and the partner programme (it is paid for with the partners' credit). Purchasing and
+  quotations require materials too, and trips require the schedule.
 - **enhances**: it does more when the other is on, and works fine without it. Checklists enhance
   condition and the parts shop: with condition on, a unit's inspection status goes into its
   condition, and with the parts shop on, a rejected point suggests the part that fixes it.

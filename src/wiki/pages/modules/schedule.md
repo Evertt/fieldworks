@@ -52,7 +52,7 @@ With [Hours and leave](/wiki/modules/workforce) enabled, the board shows who is 
 
 ### Works with
 
-Schedule requires and enhances nothing, and no other module depends on it.
+Schedule requires and enhances nothing. [Trips](/wiki/modules/trips) requires it.
 
 <TryIt as="planner" />
 
