@@ -78,7 +78,8 @@ andere modules.
 - **requires** (nodig hebben): zonder de andere werkt hij niet. Partnerprogramma heeft
   Facturatie nodig (zijn cijfers zijn de betaalde facturen van de partners). Onderdelen Shop
   heeft Materialen nodig (zijn artikelen zijn materialen, met hun voorraad) en Partnerprogramma
-  (je betaalt er met het credit van de partners).
+  (je betaalt er met het credit van de partners). Ook Inkoop en Offertes hebben Materialen nodig,
+  en Ritten heeft Planning nodig.
 - **enhances** (verrijken): hij doet meer als de andere aan staat, en werkt prima zonder. Werkbonnen
   verrijkt Onderdelenbeheer en Onderdelen Shop: met Onderdelenbeheer aan gaat de keuringsstatus
   van een apparaat mee in zijn conditie, en met Onderdelen Shop aan stelt een afgekeurd punt het

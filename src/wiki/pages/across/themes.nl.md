@@ -1,6 +1,6 @@
 ---
 title: Thema's
-summary: Zes uiterlijken voor de hele app, elk in licht en donker, gekozen in je eigen menu en onthouden in een cookie.
+summary: Zeven uiterlijken voor de hele app, elk in licht en donker, gekozen in je eigen menu en onthouden in een cookie.
 ---
 
 <script>
@@ -10,7 +10,7 @@ summary: Zes uiterlijken voor de hele app, elk in licht en donker, gekozen in je
 	import ThemeGallery from "#wiki/widgets/theme-gallery/theme-gallery.svelte";
 </script>
 
-Fieldworks kan eruitzien als zes verschillende producten. Iedereen kiest een thema en een modus in
+Fieldworks kan eruitzien als zeven verschillende producten. Iedereen kiest een thema en een modus in
 het eigen menu, onder aan de zijbalk (in de portalen en op de inlogpagina in de kopbalk): een thema,
 en een modus, Licht, Donker of Systeem, dat de instelling van je apparaat volgt. De keuze wordt een jaar bewaard in een cookie,
 dus bij je volgende bezoek is hij hetzelfde, en omdat de server de cookie leest, flitsen er geen
